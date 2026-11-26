@@ -66,6 +66,7 @@ export const REGISTRY: Registry = {
   "packages/naive/src/checks/check-authorship.ts": plain("authorship across records (EE-264): parses each license against the identifier sets of the committed SPDX release and matches each contributor id and role against fixed sets, the CRediT enum in contributor.schema.json, the venture's people and the known roles; grammar and set membership, with no term judged"),
   "packages/naive/src/checks/check-authorship-test.ts": plain("breaks each rule of check-authorship.ts on records and temp ventures"),
   "packages/naive/src/checks/check-assets.ts": plain("each public asset has a source, a license, a credit and alt text"),
+  "packages/naive/src/checks/check-faithful-author.ts": symbolic,
   "packages/naive/src/checks/check-boundary.ts": plain("path text: no code names a module of an app that uses Naive, and registered connectors work offline"),
   "packages/naive/src/checks/check-brand.ts": plain("brand records: colors, licensed typefaces, marks and voice rules against fixed lists"),
   "packages/naive/src/checks/check-config.ts": plain("naive.config.json: shape, route patterns that match the route table, and pins"),
