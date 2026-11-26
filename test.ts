@@ -31,6 +31,7 @@ const steps: Step[] = [
   ["operating rules: default module, invalid module, venture override", "node", ["packages/naive/src/terms/operating-rules-test.ts"]],
   ["integrations and interfaces", "node", ["packages/naive/src/checks/check-integrations.ts"]],
   ["data model and kits", "node", ["packages/naive/src/checks/check-data-model.ts"]],
+  ["decision ids are unique", "node", ["packages/naive/src/checks/check-decisions-test.ts"]],
   ["data packages and raw: examples", "node", ["packages/naive/src/checks/check-data-packages.ts", "packages/naive/src/records/examples/workspace"]],
   ["data packages and raw (sensitive streams, originals, idea citations)", "node", ["packages/naive/src/engine/data-packages-test.ts"]],
   ["design additions (use model, gate, uncertain)", "node", ["packages/naive/src/interfaces/tests/design-additions-test.ts"]],
