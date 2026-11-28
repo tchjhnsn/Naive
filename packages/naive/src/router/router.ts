@@ -587,7 +587,7 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
       if (configured?.then === "refuse") return { ok: false, error: configured.why, gate_rule: configured.rule, refused_by: configured.source, ...deprecated };
     }
     const agent = agentFromEnv(actor === "person" ? "person" : "agent", via, { ...(actor_id && actor !== "person" ? { id: actor_id } : {}), ...provenance.agent });
-    return { ...(yield* Effect.promise(() => commitRawSource({ dir, id: String(params.id), route, input, store, sourceFile: file, agent, note: provenance.note, schemaName: schemaNameOf(String(r.schema)) }))), ...deprecated };
+    return { ...(yield* Effect.promise(() => commitRawSource({ dir, id: String(params.id), route, input, store, sourceFile: file, agent, note: provenance.note, schemaName: schemaNameOf(String(r.schema)), person: actor === "person" && !actingAgent(provenance.agent?.id) }))), ...deprecated };
   }
   // Not prose, so the input is the record, an object (checked above).
   let rec: Obj = handoffInput ?? {};
