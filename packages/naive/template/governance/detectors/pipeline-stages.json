@@ -1,0 +1,58 @@
+{
+  "id": "pipeline-stages",
+  "title": "Check an opportunity against its stage",
+  "description": "The weekly pipeline review's check-stages judge step asks one Noul per criterion of each open opportunity's stage and the stage after it (EE-263, packages/naive/src/engine/weekly-judges.ts); a move is proposed only when every next-stage criterion is at or above the yes line.",
+  "call_site": "packages/naive/src/engine/pipeline-stages.questions.json, named by marketing-and-sales/weekly-pipeline-review",
+  "tier": "low",
+  "question": {
+    "verb": "qualify",
+    "noun": "opportunity",
+    "asking_function": "marketing-and-sales",
+    "text": "Does this opportunity meet this stage criterion?"
+  },
+  "evidence": {
+    "kind": "founder-agent",
+    "sensor": "Jev (TypeSafe System 1) through the judge seam, packages/naive/src/engine/caching.ts",
+    "sources": [
+      {
+        "source": "venture",
+        "records": "sales/opportunities/[id]",
+        "note": "The stage a person or the write step settles"
+      }
+    ],
+    "scale": {
+      "min": 0,
+      "max": 1,
+      "meaning": "Jev's probability that the criterion is met, 0 to 1",
+      "yes_when": "above"
+    }
+  },
+  "criterion": {
+    "yes": {
+      "value": 0.7,
+      "set_by": "default"
+    },
+    "no": {
+      "value": 0.3,
+      "set_by": "default"
+    }
+  },
+  "costs": {
+    "hit": 1,
+    "miss": 1,
+    "false_alarm": 1,
+    "correct_rejection": 1,
+    "set_by": "tier"
+  },
+  "base_rate": {
+    "source": "ledger"
+  },
+  "resolution": {
+    "resolver": {
+      "kind": "person",
+      "id": "founder"
+    },
+    "time_to_detect": "2w"
+  },
+  "note": "Typesafe's default lines (EE-252), kept until the detector has enough outcomes a person confirmed; a line moves only through the detection ledger as a decision a person accepts (EE-263)."
+}
