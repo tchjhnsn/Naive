@@ -13,9 +13,11 @@
 // workflow, then time box, then function, then venture, then manual. A workflow the venture's phase does not list as
 // active is left alone unless a mode is set for that workflow by name or by a time box that covers it.
 //
-// No mode goes past the gate. Starting a workflow only starts its function agent (naive agent run, through
-// NAIVE_AGENT_CMD): every write that agent makes still meets the gate as that role, a write the gate holds still
-// waits as a draft for a person, and a one-way door is still a person's. There is no mode that skips this.
+// No mode goes past the gate. Starting a workflow runs it through the observed runner (naive workflow run,
+// packages/naive/src/engine/workflow-run.ts, EE-256) as its function agent: each step goes to its engine, a judge step
+// through the judge seam, a generate step through NAIVE_AGENT_CMD, a person's step left for a person, and the runner
+// records the run with its proof. Every write the agent makes still meets the gate as that role, a write the gate holds
+// still waits as a draft for a person, and a one-way door is still a person's. There is no mode that skips this.
 //
 // A workflow whose last run failed is not started again on the loop's own word, in any mode but manual: the loop
 // asks first. A workflow whose prerequisites are not met (EE-217) is blocked: no mode starts it, and only a person
@@ -31,7 +33,9 @@
 // plan() and modeFor() are pure. Reading and writing files is an Effect through VentureFs (EE-125).
 
 import { Duration, Effect, Schedule } from "effect";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { VentureFs } from "../core/effect/fs.ts";
 import { CannotRun, Refused } from "../core/effect/errors.ts";
 import type { NaiveError } from "../core/effect/errors.ts";
@@ -39,7 +43,6 @@ import { runMain } from "../core/effect/run.ts";
 import { actingAgent, agentFromEnv, record, withLockFileEffect } from "../core/provenance.ts";
 import { envCommand } from "../core/runtime.ts";
 import { ventureFile } from "../core/venture-paths.ts";
-import { main as agentMain } from "./agents/run.ts";
 import { decisionFile, propose } from "./decisions.ts";
 import { dueFor, recordRun, workflowsOf } from "./due.ts";
 import type { CoveringBox, DueEntry } from "./due.ts";
@@ -73,7 +76,12 @@ export interface LoopStep {
 /** A step and what the tick did with it. */
 export interface LoopResult extends LoopStep { readonly did: "started-done" | "started-failed" | "asked" | "skipped" | "nothing" }
 /** Starts one due workflow and returns its exit code. */
-export type Starter = (dir: string, step: LoopStep) => number;
+/**
+ * Starts one due workflow and returns its exit code. A starter whose `records` is true records the run itself (the
+ * observed runner does), so the loop records only a start that did not run (exit 3); any other starter's run is
+ * recorded by the loop, done on exit 0 and failed otherwise.
+ */
+export type Starter = ((dir: string, step: LoopStep) => number) & { records?: boolean };
 
 export const LOCK = ".naive/loop.lock";
 export const ASKER = "loop";
@@ -148,8 +156,14 @@ export const planFor = (dir: string, now: string, canStart = envCommand("NAIVE_A
   return plan(entries, yield* loopConfig(dir), yield* askedFor(dir, entries), canStart);
 });
 
-/** Starts the workflow as its function agent through NAIVE_AGENT_CMD. */
-export const startAgent: Starter = (dir, step) => agentMain(["run", step.role, `Run the workflow ${step.workflow} from start to end, as your workflows describe it. It is due: ${step.due}`, "--venture", dir, "--workflow", step.workflow]);
+/**
+ * Starts the workflow as its function agent through the observed runner (EE-256), in its own process, which records the
+ * run with its proof. Exit 0 when the run verifies, 1 when it failed or does not verify, 3 when it did not start.
+ */
+export const startAgent: Starter = Object.assign((dir: string, step: LoopStep) => {
+  const p = spawnSync(process.execPath, [fileURLToPath(new URL("./workflow-run.ts", import.meta.url)), dir, step.workflow, "--as", step.role], { stdio: ["ignore", "inherit", "inherit"] });
+  return p.error ? 3 : p.status ?? 3;
+}, { records: true });
 
 /**
  * One tick: plan, then ask, skip and start. Each started workflow is recorded in the run log as done or failed, by
@@ -177,9 +191,10 @@ export const tick = (dir: string, now: string, opts: { start?: Starter; max?: nu
         out.push({ ...s, did: "skipped" });
       } else if (s.action === "start" && started < max) {
         started++;
-        const code = yield* Effect.try({ try: () => start(dir, s), catch: (cause) => cause }).pipe(Effect.orElseSucceed(() => 1));
-        // The run is recorded when it ends, so the agent's own writes do not make its event workflow due again.
-        yield* recordRun(dir, { workflow: s.workflow, at: clock(), outcome: code === 0 ? "done" : "failed", by: s.role });
+        const code = yield* Effect.try({ try: () => start(dir, s), catch: (cause) => cause }).pipe(Effect.orElseSucceed(() => 3));
+        // The run is recorded when it ends, so the agent's own writes do not make its event workflow due again. The
+        // observed runner records its own run; a start that did not run is recorded here as failed.
+        if (!start.records || code === 3) yield* recordRun(dir, { workflow: s.workflow, at: clock(), outcome: code === 0 ? "done" : "failed", by: s.role });
         out.push({ ...s, did: code === 0 ? "started-done" : "started-failed" });
       } else out.push({ ...s, did: "nothing" });
     }
