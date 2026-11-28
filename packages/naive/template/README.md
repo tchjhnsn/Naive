@@ -1,6 +1,6 @@
 # template
 
-Up: [repository](../../../AGENTS.md)
+Up: [naive](../README.md)
 
 ## What this is
 
