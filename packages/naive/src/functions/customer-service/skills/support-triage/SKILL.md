@@ -13,6 +13,8 @@ Use this skill when you write or review `support/cases/[id]` records against the
 
 ## 1. Classify
 
+Run case triage first: `node packages/naive/src/engine/case-triage.ts <venture dir> <case id>` (EE-258). It asks the judge the severity, the contact reason, the capability or open bug the case concerns, whether it repeats a nearby case, each escalation rule and the route, and prints a proposed case with only the fields it was sure of. It writes nothing. Write that case through the router, set the kind and anything it left yourself, and take every escalation rule it names to the founder. With no judge it proposes nothing, and you classify as below.
+
 - `kind`: `question` (how do I), `problem` (something does not work), `request` (change my plan, add a seat), or `complaint` (the customer is unhappy with the venture and expects a response, ISO 10002). When a problem comes with anger or a demand for redress, it is a complaint.
 - `reason`: one id from the policy's `reasons` list. If none fits, use the closest and propose a new reason in `note`; a person adds it to the policy.
 - `repeat_of`: the earlier case when the same customer wrote about the same issue within seven days. A repeat means the first answer did not resolve it (Dixon, Freeman and Toman, HBR 2010).

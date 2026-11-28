@@ -14,7 +14,8 @@ import { catalog } from "../engine/documents.ts";
 import { adapters } from "../engine/adapters.ts";
 import { readDataModel, schemaFile } from "../records/index.ts";
 import { validateValue } from "../records/validate.ts";
-import { configProblems, DESIGN_RULES, levels, lintArtifact, type Finding, type LintContext, type LintInput } from "./artifact-lint.ts";
+import { runPromise } from "../core/effect/run.ts";
+import { configProblems, DESIGN_RULES, levels, lintArtifact, lintVenture, type Finding, type LintContext, type LintInput } from "./artifact-lint.ts";
 import type { DataModel } from "../records/types/records.d.ts";
 
 const repo = new URL("../../../../", import.meta.url).pathname;
@@ -108,6 +109,33 @@ const r = JSON.parse(report.out);
 t("naive lint report counts by role", report.status === 0 && r.groups.some((g: { key: string; errors: number }) => g.key === "product-manager" && g.errors >= 1), r);
 const viaCli = node("packages/naive/src/interfaces/cli/naive.ts", ["lint", "artifacts", v]);
 t("naive lint artifacts takes the venture directory", viaCli.status === 1 && /section-cited/.test(viaCli.out), viaCli);
+
+// section-supported (EE-260): code first, then the judge on what code passed, through a stand-in judge.
+const fresh = (name: string) => {
+  const d = join(tmp, name);
+  cpSync(EXAMPLE, d, { recursive: true });
+  node("packages/naive/src/engine/render-document.ts", [d, "one-pager"]);
+  const f = join(d, "artifacts/one-pager-reading-copy.md");
+  writeFileSync(f, readFileSync(f, "utf8")
+    .replace(/Small teams that publish a command-line tool lose users at install[^\n]*/, "Small teams never lose users at install.")
+    .replace("Source: `venture.json` (`core.promised_to`)", "Source: `foundation/missing.json` (`statement`)"));
+  return d;
+};
+const standIn = join(tmp, "judge.mjs");
+writeFileSync(standIn, `let s = ""; for await (const c of process.stdin) s += c;
+const req = JSON.parse(s);
+console.log(JSON.stringify({ model: "stand-in", answers: Object.fromEntries(Object.keys(req.questions).map((k) => [k, { type: "choice", choice: /never/.test(req.state.claims[k.split(":")[1]].sentence) ? "contradicts" : "supports", confidence: 0.9 }])) }));
+`);
+const supportedOf = (r: { findings: { rule: string; message: string; severity: string }[] }) => r.findings.filter((f) => f.rule === "section-supported");
+const judged = await runPromise(lintVenture(fresh("judged"), { judge: { cmd: ["node", standIn], send: true } }));
+const sj = supportedOf(judged);
+t("section-supported: a paraphrase the judge finds contradicted is a warn, a missing cited record is unresolved, verbatim blocks pass by code",
+  judged.support?.asked === true && sj.length === 2 && sj.some((f) => /contradicted/.test(f.message) && f.severity === "warn") && sj.some((f) => /unresolved/.test(f.message)), sj);
+const unjudged = await runPromise(lintVenture(fresh("unjudged"), { judge: { cmd: "", send: true } }));
+t("section-supported: with no judge only the code check runs and the run says the support check was not asked",
+  unjudged.support?.asked === false && /not asked/.test(unjudged.support?.why ?? "") && supportedOf(unjudged).length === 1 && /unresolved/.test(supportedOf(unjudged)[0]?.message ?? ""), unjudged.support);
+const quiet = await runPromise(lintVenture(fresh("quiet"), { config: { artifact_lint: { rules: { "section-supported": "off" } } }, judge: { cmd: ["node", standIn], send: true } }));
+t("section-supported: set off, nothing is read or asked", supportedOf(quiet).length === 0 && quiet.support === undefined);
 
 rmSync(tmp, { recursive: true, force: true });
 console.log(failed ? `${failed} failed` : "artifact lint: all pass");
