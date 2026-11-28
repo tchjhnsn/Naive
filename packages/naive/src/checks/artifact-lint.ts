@@ -12,7 +12,14 @@
 //             declared hole, and the ladder's rung order and approval hold (EE-218, through check-documents.ts).
 //   design    off, warn (the default) or error under artifact_lint.rules in naive.config.json: the brand fields the
 //             kind is styled with are filled, the copy uses no phrase the brand's voice avoids, the headings step down
-//             one level at a time under one title, and the copy fits the kind's length.
+//             one level at a time under one title, the copy fits the kind's length, and each cited block is supported
+//             by the field it cites (section-supported, EE-260).
+//
+// section-supported is the one rule that reads records and may ask a judge, so it runs in lintVenture, not in the pure
+// check: packages/naive/src/engine/citations.ts reads each cited record and field, a block whose words are the field's
+// own is supported by code, a cited record or field the venture lacks is a finding, and the rest go to the judge's
+// citation-check question through the seam (EE-252). With no judge or no consent only the code check runs, and the run
+// says the support check was not asked.
 //
 // Every finding, of either family and any severity, is appended to .naive/lint-findings.jsonl
 // (packages/naive/src/engine/lint-findings.ts) with the artifact's kind and, when the artifact record names them, its
@@ -35,6 +42,7 @@ import { adapters as readAdapters } from "../engine/adapters.ts";
 import { voiceCheck } from "../engine/brand.ts";
 import { readConfig } from "../engine/naive-config.ts";
 import { appendFindings, LOG, type LintFinding } from "../engine/lint-findings.ts";
+import { checkCitations, parseCited, type Support } from "../engine/citations.ts";
 import { globRegExp, readDataModel, venturePaths } from "../records/index.ts";
 import { documentLadderErrors, type Document } from "./check-documents.ts";
 import type { Adapter, Artifact, DataModel, DocumentCatalog, MarketingBrand, MarketingBrandRule, NaiveConfig } from "../records/types/records.d.ts";
@@ -43,7 +51,7 @@ export type Family = "protocol" | "design";
 export type Level = "off" | "warn" | "error";
 export const LEVELS: readonly Level[] = ["off", "warn", "error"];
 export const PROTOCOL_RULES = ["kind-exists", "format-allowed", "sections-present", "section-cited", "ladder"] as const;
-export const DESIGN_RULES = ["style-filled", "voice-terms", "heading-levels", "length"] as const;
+export const DESIGN_RULES = ["style-filled", "voice-terms", "heading-levels", "length", "section-supported"] as const;
 export type ProtocolRule = (typeof PROTOCOL_RULES)[number];
 export type DesignRule = (typeof DESIGN_RULES)[number];
 export type Rule = ProtocolRule | DesignRule;
@@ -59,6 +67,7 @@ export const RULES: Record<Rule, { family: Family; description: string }> = {
   "voice-terms": { family: "design", description: "The copy uses no phrase the brand's voice rules avoid" },
   "heading-levels": { family: "design", description: "One title first, and headings step down one level at a time" },
   "length": { family: "design", description: "The copy fits words_per_page times pages of its kind" },
+  "section-supported": { family: "design", description: "Each cited block is the cited field's own words, or a judge finds the field supports it (EE-260)" },
 };
 
 /** One artifact as the lint reads it. */
@@ -295,14 +304,30 @@ export const readArtifacts = (dir: string) => Effect.gen(function* () {
   return { inputs, ctx, skipped: records.length - typed.length };
 });
 
+/**
+ * The section-supported findings for every artifact with rendered copy: one request for all cited blocks the code check
+ * passed on, through the judge seam. Off, or with no cited block, nothing is read or asked.
+ */
+export const supportFindings = (dir: string, inputs: LintInput[], level: Level, judgeOpts: { cmd?: string | string[]; send?: boolean } = {}) => Effect.promise(async () => {
+  if (level === "off") return { findings: [] as { input: LintInput; findings: Finding[] }[], support: null as Support | null };
+  const cited = inputs.flatMap((input) => (typeof input.text === "string" ? parseCited(input.text).map((c) => ({ input, c })) : []));
+  if (!cited.length) return { findings: [], support: null };
+  const { results, support } = await checkCitations(dir, cited.map((x) => x.c), judgeOpts);
+  const severity = level as "warn" | "error";
+  const findings = inputs.map((input) => ({ input, findings: results.flatMap((r, i): Finding[] => cited[i]?.input !== input || r.verdict === "supported" || r.verdict === "not-asked" ? []
+    : [{ rule: "section-supported", family: "design", severity, message: `section ${r.at ?? "(none)"}: "${r.claim.slice(0, 60)}" cites ${r.ref}${r.field ? ` (${r.field})` : ""}, ${r.verdict}: ${r.why}` }]) }));
+  return { findings, support };
+});
+
 /** Lints every artifact the venture holds and appends every finding to the log. */
-export const lintVenture = (dir: string, { at = new Date().toISOString(), config }: { at?: string; config?: NaiveConfig } = {}) => Effect.gen(function* () {
+export const lintVenture = (dir: string, { at = new Date().toISOString(), config, judge }: { at?: string; config?: NaiveConfig; judge?: { cmd?: string | string[]; send?: boolean } } = {}) => Effect.gen(function* () {
   const { inputs, ctx, skipped } = yield* readArtifacts(dir);
   const lv = levels(config ?? readConfig(dir));
-  const results = inputs.map((input) => ({ input, findings: lintArtifact(input, ctx, lv) }));
+  const supported = yield* supportFindings(dir, inputs, lv["section-supported"], judge);
+  const results = inputs.map((input) => ({ input, findings: [...lintArtifact(input, ctx, lv), ...(supported.findings.find((f) => f.input === input)?.findings ?? [])] }));
   const lines = results.flatMap((r) => toLines(r.input, r.findings, at));
   yield* appendFindings(ventureFile(dir, LOG), lines);
-  return { artifacts: inputs.length, skipped, findings: lines, errors: lines.filter((l) => l.severity === "error").length };
+  return { artifacts: inputs.length, skipped, findings: lines, errors: lines.filter((l) => l.severity === "error").length, ...(supported.support ? { support: supported.support } : {}) };
 });
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -313,6 +338,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (argv.includes("--json")) console.log(JSON.stringify(r, null, 2));
     else {
       for (const f of r.findings) console.log(`${f.severity.padEnd(5)}  ${(f.family ?? "").padEnd(8)} ${f.rule.padEnd(16)} ${f.message}`);
+      if (r.support && !r.support.asked) console.log(`section-supported: only the code check ran; ${r.support.why}`);
       console.log(`${r.artifacts} artifact${r.artifacts === 1 ? "" : "s"} linted${r.skipped ? `, ${r.skipped} with no declared type skipped` : ""}: ${r.errors} error(s), ${r.findings.length - r.errors} warning(s), logged to ${LOG}`);
     }
     process.exitCode = r.errors ? 1 : 0;
