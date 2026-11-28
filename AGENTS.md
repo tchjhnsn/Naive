@@ -29,6 +29,9 @@ The Everything Ecosystem methodology, packaged as one private repo (EE-001). Pro
 | `packages/naive/test/` | Replayable verification fixtures (`verification/`) |
 | `packages/create-venture/` | The `create-venture` command |
 | `packages/naive/template/governance/` | The venture template, until step 8 moves it to `packages/naive/template/` |
+| `frameworks/` | The built-in frameworks for thinking, one folder each (`telos`, `ambition-tier`): a `framework.json` and an `adapter.mjs` that read and write the canonical records and never change the schema. `packages/naive/src/engine/check-frameworks.ts` checks them, `packages/naive/src/engine/user-frameworks.ts` reads a founder's own beside them. See `frameworks/README.md` |
+| `beta/` | `capabilities.json`, the plugin beta's capability order that `packages/naive/src/engine/beta-gate.ts` unlocks in turn |
+| `schema/` | `venture-paths.mjs` alone: a re-export of `packages/naive/src/core/venture-paths.ts` that keeps the path before the monorepo rebuild working for code outside this repository, named in the package's `exports` |
 | `site/` | Naive's docs and marketing site, a Nextra app on Next.js (moved from Mentura's repository on 2026-11-23). Its own npm project, linked to this checkout as `naive-framework` (`file:..`), not a workspace, so installing Naive never installs Next.js. See `site/AGENTS.md` |
 | `docs/reference/` | Generated reference: `ROUTES.md`, every route a venture has |
 | `docs/design/` | The ecosystem's own domain and systems design |
