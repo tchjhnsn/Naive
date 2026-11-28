@@ -29,22 +29,61 @@
     {
       "id": "read-the-pipeline-and-the-goals",
       "do": "Read the live goals that bind revenue and the opportunity records, and say which sales measures the records can already count, which they cannot and why.",
+      "engine": "generate",
       "skill": "develop-sales-strategy"
     },
     {
       "id": "propose-the-sales-measures",
       "do": "Propose the few measures that would show whether selling is working, such as qualified opportunities created, win rate, average value and days to close, each with the number it stands at now and how it is counted.",
+      "engine": "generate",
       "skill": "develop-sales-strategy"
     },
     {
       "id": "ask-for-the-targets",
       "do": "Ask the founder for the target and the date on each measure, say what the current number is before asking, and record each answer with the date it was given.",
+      "engine": "person",
       "ask": true,
       "skill": "develop-sales-strategy"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-sales-strategy",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a handoff to the strategy function with the agreed measures, targets and dates so they land on the goal records, and tell the growth lead which measure the venture cannot yet count and what it would take.",
+      "engine": "generate",
       "skill": "develop-sales-strategy",
       "writes": [
         "operations/handoff/[id]",

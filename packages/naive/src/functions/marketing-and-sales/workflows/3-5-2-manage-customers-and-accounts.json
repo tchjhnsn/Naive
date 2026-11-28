@@ -34,6 +34,7 @@
     {
       "id": "select-key-customers-accounts",
       "do": "Rank the customers by revenue, by what they could become and by what the venture would lose if they left, bring the founder the few that would get the most attention, and record the ones they name as key.",
+      "engine": "person",
       "ask": true,
       "skill": "develop-and-manage-sales-plans",
       "writes": [
@@ -47,6 +48,7 @@
     {
       "id": "develop-sales-key-account-plan",
       "do": "For each key account write what it buys now, what else it could buy, who inside it decides, what it needs next from the venture and the dated steps to get there, and keep the plan on the customer record.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "writes": [
         "customers/[id]"
@@ -56,6 +58,7 @@
     {
       "id": "manage-sales-key-account-plan",
       "do": "Each run check every key account's plan against what actually happened, mark the steps done, overdue or dropped, create an opportunity for each step that became a real chance to sell, and route to the owning function anything the account is waiting on.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "writes": [
         "customers/[id]",
@@ -70,6 +73,7 @@
     {
       "id": "manage-customer-relationships",
       "do": "Prepare each customer conversation for the founder, what they bought, what they asked for, what is still open and what has gone quiet, then ask what was said and write it on the customer record; you never contact a customer.",
+      "engine": "person",
       "ask": true,
       "skill": "develop-and-manage-sales-plans",
       "writes": [
@@ -83,6 +87,7 @@
     {
       "id": "manage-customer-master-data",
       "do": "Run the customer lint, bring every customer record up to date from the opportunity, support and money records, list the records that look like the same customer twice with the evidence, and ask the founder before merging or deleting anything.",
+      "engine": "person",
       "skill": "develop-and-manage-sales-plans",
       "writes": [
         "customers/[id]"
@@ -94,7 +99,43 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-and-manage-sales-plans",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add each account's position and risk to the decision or goal it bears on, and tell the growth lead which customer to speak to first and which account plan is going nowhere.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "writes": [
         "decisions/*"

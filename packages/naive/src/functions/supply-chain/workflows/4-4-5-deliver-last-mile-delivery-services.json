@@ -19,6 +19,7 @@
     {
       "id": "confirm-last-mile-delivery-service-requirements",
       "do": "Take each customer's delivery request and turn it into a delivery order, the address and access, the slot the customer agreed, what must happen on arrival such as installation or taking the old unit away, and keep that customer's standing requirements with their record so they are not asked twice.",
+      "engine": "generate",
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.5.1",
       "consider": {
@@ -29,6 +30,7 @@
     {
       "id": "identify-and-schedule-resources-for-last-mile-delivery",
       "do": "Plan who delivers and in what, with the hours, the vehicle and any two-person or equipment need, and build the fulfilment schedule that puts each delivery order in a slot the resources can actually meet.",
+      "engine": "generate",
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.5.2",
       "consider": {
@@ -39,6 +41,7 @@
     {
       "id": "provide-last-mile-delivery-service",
       "do": "Run the day's delivery schedule in the order that holds the slots, record for each delivery the arrival time, what was handed over, who signed and anything that stopped it, and tell the customer the same day when a slot will be missed.",
+      "engine": "generate",
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.5.3",
       "consider": {
@@ -49,6 +52,8 @@
     {
       "id": "ensure-quality-of-last-mile-delivery",
       "do": "Split the day's deliveries into completed and failed, draft the message asking the customer how the delivery went for the founder to send, and record each answer against the delivery order and the case it opens in `support/cases`.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Split the day's deliveries into completed and failed, draft the message asking the customer how the delivery went for the founder to send, and record each answer against the delivery order and the case it opens in `support/cases`." }], "detector": "supply-chain.4-4-5-deliver-last-mile-delivery-services.ensure-quality-of-last-mile-delivery" },
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.5.4",
       "raises": ["public-commitment"],
@@ -59,7 +64,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add a decision for what the deliveries show, keep doing it with the venture's own hands or hand it to a carrier, change the slot length or charge for installation, each with the cost per delivery and the failure rate behind it, and hand the order of that work to the product lead.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

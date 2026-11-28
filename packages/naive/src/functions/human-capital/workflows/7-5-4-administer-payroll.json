@@ -32,11 +32,13 @@
     {
       "id": "gather-what-is-owed",
       "do": "From the agreements recorded in `people` and the hours or milestones recorded for the period, work out what each person is owed, showing the arithmetic line by line so the founder can check it.",
+      "engine": "generate",
       "skill": "reward-and-retain-employees"
     },
     {
       "id": "check-before-paying",
       "do": "Check each amount against the agreement and against the previous run, list every difference with its reason, and name the withholdings and the filings the venture owes for each person with their due dates.",
+      "engine": "person",
       "skill": "reward-and-retain-employees",
       "raises": [
         "legal-or-terms"
@@ -45,6 +47,7 @@
     {
       "id": "hand-the-run-to-the-founder",
       "do": "Give the founder the run to approve and pay, naming the total, the date due and what a late payment costs or breaches, and ask for confirmation once it is paid; you never move money.",
+      "engine": "person",
       "skill": "reward-and-retain-employees",
       "ask": true,
       "raises": [
@@ -54,6 +57,7 @@
     {
       "id": "record-the-run",
       "do": "Once the founder confirms payment, record on the handoff who was paid what on which date, the withholdings taken and the filings made, and update `people` where a term or an end date changed, and say plainly that Naive has no payroll run record route.",
+      "engine": "generate",
       "skill": "reward-and-retain-employees",
       "writes": [
         "people"
@@ -61,7 +65,43 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "reward-and-retain-employees",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for every unexplained difference, every filing the venture has not made and any change to how payroll is run, and tell the strategy lead what the next filing date is.",
+      "engine": "person",
       "skill": "reward-and-retain-employees",
       "writes": [
         "decisions/*"

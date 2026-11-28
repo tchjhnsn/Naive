@@ -19,6 +19,7 @@
     {
       "id": "define-the-quality-strategy",
       "do": "Write what quality means for this venture in a sentence the founder would say out loud, which failures it will never accept and which it will tolerate for now, and bring it to the founder, since it is a statement of what the venture values.",
+      "engine": "person",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.4.1",
       "ask": true,
@@ -27,6 +28,7 @@
     {
       "id": "plan-and-deploy-eqms-scope",
       "do": "Say which processes the quality system covers now and which are left out on purpose, set a target for each covered process and the date it is read, and write the order in which the uncovered ones are brought in.",
+      "engine": "generate",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.4.2",
       "writes": ["capabilities/processes/[id]"],
@@ -38,6 +40,8 @@
     {
       "id": "identify-core-eqms-processes-controls-and-metrics",
       "do": "List the processes whose failure would be felt by a customer, the control point in each that catches it, and the one measure per process that says whether the control is working, and name any process on that list with no control at all.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "List the processes whose failure would be felt by a customer, the control point in each that catches it, and the one measure per process that says whether the control is working, and name any process on that list with no control at all." }], "detector": "capabilities.13-3-4-implement-and-maintain-the-enterprise-quality.identify-core-eqms-processes-controls-and-metrics" },
       "skill": "manage-enterprise-quality",
       "activity": "13.3.4.3",
       "writes": ["capabilities/processes/[id]"]
@@ -45,6 +49,7 @@
     {
       "id": "document-eqms-policies-and-measures",
       "do": "Write the procedures behind those controls as steps on the process records, with the standard each one follows where a standard applies, and record for each measure how it is computed and from which records.",
+      "engine": "generate",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.4.4",
       "writes": ["capabilities/processes/[id]"]
@@ -52,6 +57,7 @@
     {
       "id": "assess-the-eqms-performance",
       "do": "Read the system rather than a process: count the failures that reached a customer since the last reading, how many were caught by a control first, and how many postmortem actions are open past their due date.",
+      "engine": "generate",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.4.5",
       "writes": ["operations/handoff/[id]"],
@@ -60,6 +66,7 @@
     {
       "id": "create-environment-for-eqms-improvement",
       "do": "Write how what one process learns reaches the others, where a proven check is copied to a process that lacks it, and what the founder says about quality where customers can hear it, and leave every public statement and every reward to the founder.",
+      "engine": "generate",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.4.6",
       "writes": ["capabilities/processes/[id]"],
@@ -70,7 +77,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise to the strategy lead which uncontrolled process to bring into the quality system next, with what its failure has already cost.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

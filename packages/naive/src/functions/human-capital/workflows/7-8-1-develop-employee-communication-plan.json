@@ -32,6 +32,7 @@
     {
       "id": "list-what-must-be-said",
       "do": "List what the people who work on the venture must be told and how often: what changed in the goals, what was decided and why, what is expected of them, and anything the law where each person works requires the venture to tell them.",
+      "engine": "person",
       "skill": "manage-employee-communication",
       "raises": [
         "legal-or-terms"
@@ -40,16 +41,54 @@
     {
       "id": "choose-channel-and-cadence",
       "do": "For each of those, name the channel, the cadence and the person who says it, keeping the channels to the fewest the venture can actually keep up, and say what happens when a cadence is missed.",
+      "engine": "generate",
       "skill": "manage-employee-communication"
     },
     {
       "id": "draft-the-plan",
       "do": "Write the plan as one page, naming for each message who decides it and who delivers it, and hand it to the founder to adopt, because what the venture tells its people is the founder's to commit to.",
+      "engine": "generate",
       "skill": "manage-employee-communication"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "manage-employee-communication",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for the plan's adoption and for any message the law requires that the venture does not yet send, and tell the strategy lead which message is most overdue.",
+      "engine": "generate",
       "skill": "manage-employee-communication",
       "writes": [
         "decisions/*"

@@ -30,6 +30,7 @@
     {
       "id": "translate-the-figures",
       "do": "Translate each figure into the currency the books are kept in using the rate the policy names for that purpose, and state the rate used next to each line.",
+      "engine": "generate",
       "skill": "manage-international-funds-consolidation",
       "consider": {
         "why": "A translated figure with no rate beside it cannot be reconciled by anyone later.",
@@ -39,6 +40,7 @@
     {
       "id": "separate-the-currency-effect",
       "do": "Show how much of the change since last period came from trading and how much came from the rates moving, so the two are never read as one number.",
+      "engine": "generate",
       "skill": "manage-international-funds-consolidation",
       "consider": {
         "why": "A result that improved only because a rate moved is not a result the venture produced.",
@@ -48,6 +50,7 @@
     {
       "id": "report-the-combined-result",
       "do": "Report the combined result with each entity's and each currency's own figures beside it, and put the cash position in the reporting currency into the money summary. Set source to records and as_of to the time you write it, and leave synced_at out, since it is only for a summary that came from a sync.",
+      "engine": "generate",
       "skill": "manage-international-funds-consolidation",
       "writes": [
         "purpose/money/summary"
@@ -59,7 +62,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise any translation the policy does not cover as a decision for the founder, and record on the handoff that this process does not apply when the venture reports in one currency from one entity.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

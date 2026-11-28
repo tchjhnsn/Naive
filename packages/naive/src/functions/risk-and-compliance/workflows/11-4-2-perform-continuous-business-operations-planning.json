@@ -29,6 +29,7 @@
     {
       "id": "map-dependencies",
       "do": "For each thing the venture cannot stop, list every account, platform, key, payment rail and person it depends on, from the connections record and the ownership record, and mark the ones where a single account or a single person is the only way in.",
+      "engine": "generate",
       "skill": "manage-business-resiliency",
       "writes": [
         "operations/handoff/[id]"
@@ -37,6 +38,7 @@
     {
       "id": "write-the-runbook",
       "do": "Write the steps to keep going without each marked dependency, in the order someone would actually do them, naming who does it, which credential they need and where the backup is, short enough to follow on a bad day.",
+      "engine": "generate",
       "skill": "manage-business-resiliency",
       "writes": [
         "operations/handoff/[id]"
@@ -45,6 +47,7 @@
     {
       "id": "name-the-duties",
       "do": "Add to the obligations register the recurring duties the plan creates, a backup to verify, a contact list to refresh, a domain or certificate that must not lapse, each with an owner, a date and its preparation days.",
+      "engine": "generate",
       "skill": "manage-business-resiliency",
       "writes": [
         "legal/obligations/[id]"
@@ -53,6 +56,7 @@
     {
       "id": "plan-the-notices",
       "do": "Draft what the venture would tell its customers, its platform and any regulator during an outage, using only the facts it would know at the time, and leave every word of sending it to the founder.",
+      "engine": "generate",
       "skill": "manage-business-resiliency",
       "raises": [
         "public-commitment"
@@ -64,7 +68,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add each single point of failure and each runbook step nobody can perform to the decision it bears on, and raise to the finance lead which one to fix first.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

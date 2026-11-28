@@ -12,6 +12,7 @@
     {
       "id": "demolish-and-secure",
       "do": "Read the lease and list exactly what must be removed or made safe before the venture leaves (fit-out, fixtures, cabling, signage, anything the lease says must go), who is qualified to do each piece and what it costs, and bring the cost to the founder before any of it starts.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life",
       "activity": "10.4.10.1",
       "raises": ["spend-money"]
@@ -19,12 +20,14 @@
     {
       "id": "restore-site",
       "do": "Work from the lease's restoration clause rather than the landlord's wish list: list what must be put back and in what condition, have it done, and record what was done with dated photographs, the contractor's sign-off and the final meter readings.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life",
       "activity": "10.4.10.2"
     },
     {
       "id": "monitor-site-as-regulators-require",
       "do": "Where a regulator or the lease requires the site to be watched after the venture leaves, record what must be monitored, how often, by whom and until when, and keep each check with its date and result.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life",
       "activity": "10.4.10.3",
       "consider": {
@@ -35,6 +38,7 @@
     {
       "id": "prepare-handover",
       "do": "Assemble the handover for the landlord or new operator (keys, badges and codes, drawings, manuals, certificates, final meter readings and an inventory of what stays and what goes), update each listed item's record, and get written acceptance before the deposit is asked for.",
+      "engine": "person",
       "skill": "manage-asset-end-of-life",
       "activity": "10.4.10.4",
       "writes": ["assets/register/[id]", "assets/leases/[id]"],
@@ -42,7 +46,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the restoration evidence, the written acceptance and the final cost against the deposit to the decision that ends the lease, and raise to the founder every obligation that continues after the venture has gone.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["legal-or-terms"]
     }

@@ -19,6 +19,7 @@
     {
       "id": "model-and-simulate-plant",
       "do": "Model the line or bench as stations with their cycle times and buffers, run the planned quantity through it and report the output per day, the station that limits it and what one more pair of hands or one more fixture would change.",
+      "engine": "generate",
       "skill": "produce-assemble-test-product",
       "activity": "4.3.1.1",
       "consider": {
@@ -29,24 +30,28 @@
     {
       "id": "generate-line-level-plan",
       "do": "Turn the master schedule into a plan per line or bench for the period, how many units each one builds in each week and in what order the products run, and name the changeovers that cost time.",
+      "engine": "generate",
       "skill": "produce-assemble-test-product",
       "activity": "4.3.1.2"
     },
     {
       "id": "generate-detailed-schedule",
       "do": "Break the line plan down to days, with the hours each build needs, who is doing it and the materials and tools that must be at hand by the morning it starts, and list anything missing with the date it must arrive.",
+      "engine": "generate",
       "skill": "produce-assemble-test-product",
       "activity": "4.3.1.3"
     },
     {
       "id": "schedule-production-orders-and-create-lots",
       "do": "Write each build as a production order with its product, quantity, planned dates and lot number under the venture's numbering rule, and record which purchase orders supply its materials so the lot can be traced back later.",
+      "engine": "generate",
       "skill": "produce-assemble-test-product",
       "activity": "4.3.1.4"
     },
     {
       "id": "plan-for-preventive-maintenance",
       "do": "List the equipment, tooling and test gear the schedule depends on, with the service, calibration or consumable each needs and when it is next due, and place that work in the schedule where it does not block a build.",
+      "engine": "generate",
       "skill": "produce-assemble-test-product",
       "activity": "4.3.1.5",
       "consider": {
@@ -57,6 +62,7 @@
     {
       "id": "request-unplanned-maintenance",
       "do": "When something breaks, write the request with what failed, what it blocks, when it is needed back and the quote or rate you have for fixing it, and put it to the founder as a spend decision with the cost of the delay beside it.",
+      "engine": "generate",
       "skill": "produce-assemble-test-product",
       "activity": "4.3.1.6",
       "raises": ["spend-money"],
@@ -66,15 +72,32 @@
       }
     },
     {
+      "id": "request-unplanned-maintenance-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "support", "type": "Choice", "options": ["supports", "contradicts", "silent"], "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?" }, { "id": "unquoted", "type": "Noul", "criteria": "Does the sentence paraphrase a record that should have been quoted?" }], "detector": "citation-check" },
+      "consider": { "why": "The cost of a repair is judged against the cost of the builds it is holding up, which only the schedule shows.", "when": "Equipment or tooling a scheduled build depends on has failed." },
+      "writes": ["decisions/*"]
+    },
+    {
       "id": "release-production-orders-and-create-lots",
       "do": "Release a production order only when its materials are on hand, its procedure and acceptance standard are current and the founder has approved what the run commits in money and parts, then record the release date, the lot and what was authorised.",
+      "engine": "generate",
       "skill": "produce-assemble-test-product",
       "activity": "4.3.1.7",
       "raises": ["spend-money", "public-commitment"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add a decision for each run waiting on an approval, a part or a repair, with the quantity at stake, the cost and the days the delay adds, and hand the order of that work to the product lead.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

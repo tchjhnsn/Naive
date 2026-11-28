@@ -34,16 +34,47 @@
   "steps": [
     {
       "id": "read-evidence",
-      "do": "Read every validation record, competitor signal, decision and money figure since the last review, citing each by route."
+      "do": "Read every validation record, competitor signal, decision and money figure since the last review, citing each by route.",
+      "engine": "generate"
+    },
+    {
+      "id": "read-evidence-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "support",
+            "type": "Choice",
+            "options": [
+              "supports",
+              "contradicts",
+              "silent"
+            ],
+            "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?"
+          },
+          {
+            "id": "unquoted",
+            "type": "Noul",
+            "criteria": "Does the sentence paraphrase a record that should have been quoted?"
+          }
+        ],
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "test-kernel",
       "do": "Write the diagnosis, guiding policy and coherent actions the records support, and say plainly where they hold only goals.",
+      "engine": "generate",
       "skill": "strategy-review"
     },
     {
       "id": "check-kill-criteria",
       "do": "Check each live bet's kill criteria and raise a decision for the founder when one is met or has no date.",
+      "engine": "person",
       "skill": "strategy-review",
       "raises": [
         "continue-or-stop"
@@ -52,6 +83,7 @@
     {
       "id": "check-direction",
       "do": "Compare intended with realized strategy and the default-alive test, and raise a change of customer, product or model when the evidence contradicts the current one.",
+      "engine": "person",
       "skill": "strategy-review",
       "raises": [
         "change-direction",
@@ -61,6 +93,7 @@
     {
       "id": "next-assumption",
       "do": "Propose the next assumption to test and update the goal drafts, raising the order to the strategy lead.",
+      "engine": "generate",
       "writes": [
         "foundation/goals/[id]",
         "decisions/*"

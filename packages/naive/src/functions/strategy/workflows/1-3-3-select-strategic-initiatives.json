@@ -24,6 +24,7 @@
     {
       "id": "prioritize-strategic-initiatives",
       "do": "Rank the evaluated initiatives by the measure each moves against what it costs in money and in the venture's actual capacity, show what is dropped at each cut, ask the founder which cut the venture takes, and write their answer onto the goal records as drafts for them to accept.",
+      "engine": "person",
       "skill": "develop-and-measure-strategic-initiatives",
       "activity": "1.3.3.1",
       "ask": true,
@@ -33,13 +34,22 @@
     {
       "id": "communicate-strategic-initiatives",
       "do": "Open one handoff per function that must act, each naming the initiative, the measure, the owner, the date and what counts as done, and draft for the founder the few lines that say outside the venture what it is now working on, publishing none of it.",
+      "engine": "generate",
       "skill": "develop-and-measure-strategic-initiatives",
       "activity": "1.3.3.2",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record the selection as a decided decision with what was dropped and why, name any initiative that needs a time box only the founder can open, and recommend to the strategy lead when the selection is reviewed again.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

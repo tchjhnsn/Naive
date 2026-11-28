@@ -27,6 +27,7 @@
     {
       "id": "test-the-exit",
       "do": "Lay out the exit test the recall was started with, how the counts stand against it and anything an obligation still requires, and ask the founder and counsel whether the recall may end.",
+      "engine": "person",
       "ask": true,
       "raises": [
         "legal-or-terms"
@@ -36,6 +37,7 @@
     {
       "id": "close-the-cases",
       "do": "Resolve every case the recall opened with its outcome, leave open the ones where a customer is still owed something, and record the recall's end date and its final counts.",
+      "engine": "generate",
       "writes": [
         "support/cases/[id]"
       ],
@@ -47,6 +49,7 @@
     {
       "id": "carry-the-lesson",
       "do": "Propose the one product, process or policy change that would stop this recall happening again, with the cases that justify it, and draft the policy part of it for the founder.",
+      "engine": "generate",
       "writes": [
         "support/policy"
       ],
@@ -57,7 +60,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record the end of the recall with the founder's answer to the exit test, name the decision the proposed change bears on, and leave the final counts as evidence on the handoff.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

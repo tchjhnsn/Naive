@@ -12,13 +12,22 @@
     {
       "id": "acquire-workspace-and-facilities",
       "do": "Stand the chosen space or membership up: abstract the signed document into a lease record with its kind, counterparty, start, end, rent, notice days, auto-renewal, break clause and any personal guarantee, citing the clause for each, register the furniture and equipment that came with it above the capitalization threshold, and list what is still missing before the first working day.",
+      "engine": "generate",
       "skill": "plan-and-acquire-assets",
       "activity": "10.1.3.1",
       "writes": ["assets/leases/[id]", "assets/register/[id]"]
     },
     {
+      "id": "acquire-workspace-and-facilities-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "support", "type": "Choice", "options": ["supports", "contradicts", "silent"], "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?" }, { "id": "unquoted", "type": "Noul", "criteria": "Does the sentence paraphrase a record that should have been quoted?" }], "detector": "citation-check" },
+      "writes": ["decisions/*"]
+    },
+    {
       "id": "change-fit-form-function",
       "do": "Record each change to a space the venture already uses (more desks, a quieter room, a different membership tier, a sublet of part of it) with what it adds or saves each month and what it changes in the lease record, and raise the cost or the downgrade to the founder before it is committed.",
+      "engine": "generate",
       "skill": "plan-and-acquire-assets",
       "activity": "10.1.3.2",
       "writes": ["assets/leases/[id]"],
@@ -26,7 +35,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Name every workspace question the records now leave open (an insurance the lease requires and the venture does not hold, a notice date inside 90 days, a space the team has outgrown) and attach each one to the decision it belongs to, handing the insurance gap to risk and compliance as a handoff.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["legal-or-terms"]
     }

@@ -18,19 +18,30 @@
   "steps": [
     {
       "id": "check-trigger",
-      "do": "Check whether the change meets a postmortem trigger: a handoff failed twice, a customer-visible failure, data loss, a reversed one-way door, a security event or a request."
+      "do": "Check whether the change meets a postmortem trigger: a handoff failed twice, a customer-visible failure, data loss, a reversed one-way door, a security event or a request.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check whether the change meets a postmortem trigger: a handoff failed twice, a customer-visible failure, data loss, a reversed one-way door or a request." }], "detector": "capabilities.postmortem.check-trigger" }
     },
     {
       "id": "draft",
       "do": "Draft a blameless postmortem with timeline, contributing causes, actions and lessons, citing every source.",
+      "engine": "generate",
       "skill": "postmortem",
       "writes": [
         "capabilities/postmortems/[id]"
       ]
     },
     {
+      "id": "draft-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "support", "type": "Choice", "options": ["supports", "contradicts", "silent"], "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?" }, { "id": "unquoted", "type": "Noul", "criteria": "Does the sentence paraphrase a record that should have been quoted?" }], "detector": "citation-check" },
+      "writes": ["decisions/*"]
+    },
+    {
       "id": "act",
       "do": "Update the affected process record and open a handoff for each action that needs work.",
+      "engine": "generate",
       "writes": [
         "capabilities/processes/[id]",
         "operations/handoff/[id]"

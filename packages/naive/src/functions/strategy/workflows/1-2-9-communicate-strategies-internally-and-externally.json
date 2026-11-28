@@ -26,25 +26,50 @@
     {
       "id": "assemble-the-current-strategy",
       "do": "Write the strategy as the records now state it, the end state, the problem, the customer, the live goals and the limits, each clause citing its route and the date that record was last updated, and name every part that is still a draft the founder has not accepted.",
+      "engine": "generate",
       "skill": "develop-business-strategy"
+    },
+    {
+      "id": "assemble-the-current-strategy-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "support", "type": "Choice", "options": ["supports", "contradicts", "silent"], "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?" }, { "id": "unquoted", "type": "Noul", "criteria": "Does the sentence paraphrase a record that should have been quoted?" }], "detector": "citation-check" },
+      "writes": ["decisions/*"]
     },
     {
       "id": "draft-the-internal-statement",
       "do": "Turn that into the version the venture's people and function agents read, short enough to be read before work and saying for each function which goal measure its work moves, and put it on the handoff for the leads.",
+      "engine": "generate",
       "skill": "develop-business-strategy",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "draft-what-may-be-said-outside",
       "do": "Draft only the sentences the publication policy allows outside, mark every number, name and date in them with the record it comes from, leave out anything unregistered or unevidenced, and hand the draft to marketing and sales, because publishing is a commitment the founder makes and this function never publishes.",
+      "engine": "generate",
       "skill": "develop-business-strategy",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for every sentence the founder must approve before it is said outside, attach the records each cites, and recommend to the strategy lead when the statement is next refreshed.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
+    },
+    {
+      "id": "feed-decisions-write-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "support", "type": "Choice", "options": ["supports", "contradicts", "silent"], "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?" }, { "id": "unquoted", "type": "Noul", "criteria": "Does the sentence paraphrase a record that should have been quoted?" }], "detector": "citation-check" },
+      "writes": ["decisions/*"]
     }
   ],
   "done_criteria": [

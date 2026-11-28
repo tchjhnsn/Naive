@@ -19,12 +19,14 @@
     {
       "id": "pull-the-named-sources",
       "do": "Read each source the scope named through the venture's own records and connections, and record for each what was pulled, the window it covers and the date it was read.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "keep-it-to-what-is-needed",
       "do": "Leave out any field the analysis does not need, personal information above all, and never copy a record marked private into a working set.",
+      "engine": "person",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"],
       "raises": ["legal-or-terms"]
@@ -32,12 +34,21 @@
     {
       "id": "record-the-gaps",
       "do": "Write what could not be collected and why, a source that was unreadable, a window with no records, a measure nobody was keeping, and say what the analysis therefore cannot claim.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record the collected sets and their gaps as evidence on the handoff, and raise to the strategy lead whether to start recording something the venture does not keep today.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

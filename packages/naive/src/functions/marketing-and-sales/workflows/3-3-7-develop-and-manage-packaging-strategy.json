@@ -34,12 +34,14 @@
     {
       "id": "plan-packaging-strategy",
       "do": "Write what the venture sells as packages, the plans or bundles, what each contains and leaves out, who each is for and what a buyer first sees or receives, and say which packaging question the records cannot answer.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "activity": "3.3.7.1"
     },
     {
       "id": "test-packaging-options",
       "do": "Prepare two or three packagings of the same offering with the question that tells them apart, hand them to the founder to put to buyers, and record which one buyers understood without explanation and which they asked to change.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "raises": [
         "public-commitment"
@@ -53,6 +55,7 @@
     {
       "id": "execute-packaging-strategy",
       "do": "Draft every place the chosen packaging appears, the plan names and what each includes in the message records, the offer records and the first-run or unboxing words, and hand them to the founder to publish.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "writes": [
         "marketing/message/[id]"
@@ -69,6 +72,7 @@
     {
       "id": "refine-packaging",
       "do": "Count which package is bought, which is asked about and not bought and what support cases say buyers misread, and propose the one change with the counts behind it.",
+      "engine": "code",
       "skill": "develop-and-manage-marketing-plans",
       "raises": [
         "set-priorities"
@@ -81,7 +85,43 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-and-manage-marketing-plans",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Put a change of packaging to the founder as a decision with what it changes for existing customers, and add every count and buyer answer to the decision or goal it bears on.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "writes": [
         "decisions/*"

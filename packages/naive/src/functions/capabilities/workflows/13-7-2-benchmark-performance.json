@@ -20,6 +20,7 @@
     {
       "id": "conduct-performance-assessments",
       "do": "Read each active process's own measures over the last windows and say where this venture stands against itself, naming the processes that are getting slower and the ones with no measurement at all.",
+      "engine": "generate",
       "skill": "measure-and-benchmark",
       "activity": "13.7.2.1",
       "writes": ["operations/handoff/[id]"]
@@ -27,6 +28,7 @@
     {
       "id": "develop-benchmarking-capabilities",
       "do": "Write how a comparison is made here so two of them can be trusted together: the measure's definition, the unit, the window, what counts as the same work, and what must be said about a source before it is used.",
+      "engine": "generate",
       "skill": "measure-and-benchmark",
       "activity": "13.7.2.2",
       "writes": ["capabilities/processes/[id]"],
@@ -38,6 +40,7 @@
     {
       "id": "conduct-internal-and-external-benchmarking",
       "do": "Compare the process against the venture's own best run of the same work and against published figures for the same work from public sources only, cite each source with the date it was read, and mark a figure as not comparable rather than adjusting it.",
+      "engine": "code",
       "skill": "industry-awareness",
       "activity": "13.7.2.3",
       "writes": ["operations/handoff/[id]"]
@@ -45,6 +48,7 @@
     {
       "id": "conduct-gap-analysis",
       "do": "For each comparison, write the size of the gap, what the better performer does differently as far as public sources say, and what of that this venture could actually do at its size.",
+      "engine": "generate",
       "skill": "measure-and-benchmark",
       "activity": "13.7.2.4",
       "writes": ["operations/handoff/[id]"]
@@ -52,6 +56,7 @@
     {
       "id": "establish-need-for-change",
       "do": "Say for each gap what it costs the venture per month in hours or money and what closing it would take, and bring the founder the one or two where the cost is worth the work.",
+      "engine": "generate",
       "skill": "measure-and-benchmark",
       "activity": "13.7.2.5",
       "writes": ["operations/handoff/[id]"],
@@ -59,7 +64,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise to the strategy lead which gap to work on this cycle, with the comparison and its source behind it, and record every comparison as evidence on the handoff.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }
