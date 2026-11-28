@@ -6,7 +6,7 @@
 // The judge decides through the one judge seam (EE-252, judge in packages/naive/src/engine/caching.ts): one Choice over
 // the five destinations, asked of NAIVE_JUDGE_CMD on a laptop or the host's judge hook when hosted. Its answer is accepted
 // at confidence `accept` or more. That line is the feedback-accept detector's (an accept option, else the venture's
-// governance/detectors/feedback-accept.json, else Naive's shipped default, else ACCEPT, 0.95), stricter than Typesafe's
+// governance/detectors/feedback-accept.json, else Naive's shipped default, else ACCEPT, 0.95, from the question file), stricter than Typesafe's
 // 0.7 default because a wrong route hides a tester's words from the person who should read them. Below it, with no
 // judge, or with nothing allowed to send, the injected fallback decides; the default fallback is keyword rules that call
 // no model, and the result says it fell back. Feedback text leaves the machine only with consent: send is beta.jev in
@@ -14,6 +14,7 @@
 // Typesafe key and calls no Typesafe endpoint: the app's judge client does (EE-041).
 
 import type { ChoiceQuestion } from "../core/judge-protocol.ts";
+import { question, questionsBeside } from "../core/judge-questions.ts";
 import { judge } from "./caching.ts";
 import { line } from "./detectors.ts";
 
@@ -22,16 +23,11 @@ export type Feedback = { text?: unknown; answers?: Record<string, unknown>; capa
 /** Where a fallback sends feedback, and how sure it is. */
 export type Routed = { destination: string; confidence?: number; model?: string };
 
-/** Each destination, described for the judge. */
-const DESCRIBED = {
-  "product/bugs": "Something is broken: a crash, an error, lost data or a step that fails",
-  "validation/feedback": "An opinion or a reaction to the product: how it feels, what is confusing or what is missing",
-  "decisions": "A choice the venture has to make between options",
-  "foundation": "Who the venture is for: the customer, their problem, the mission or the telos",
-  "inbox": "None of these fits, so a person reads it",
-} as const;
-export const DESTINATIONS = Object.keys(DESCRIBED);
-export const ACCEPT = 0.95;
+/** The question, the destinations and the line are data in feedback-route.questions.json beside this module (EE-253). */
+const QUESTIONS = questionsBeside(import.meta.url, "feedback-route");
+const DESTINATION = question(QUESTIONS, "destination") as ChoiceQuestion;
+export const DESTINATIONS = Object.keys(DESTINATION.criteria);
+export const ACCEPT = QUESTIONS.line.yes;
 
 const RULES: [RegExp, string, number][] = [
   [/\b(crash\w*|errors?|broke|broken|bugs?|fails?|failed|exception|stack ?trace|lost (my|the) data)\b/i, "product/bugs", 0.8],
@@ -50,8 +46,7 @@ export function keywordFallback(fb: Feedback): Routed {
 
 /** The judge request: the feedback, and one Choice over the destinations. */
 export function request(fb: Feedback) {
-  const destination: ChoiceQuestion = { type: "choice", instructions: "A beta tester wrote the feedback in `feedback.text` about the capability in `feedback.capability`. Where should it go?", criteria: { ...DESCRIBED } };
-  return { state: { feedback: { text: textOf(fb), capability: fb.capability ?? null } }, questions: { destination } };
+  return { state: { feedback: { text: textOf(fb), capability: fb.capability ?? null } }, questions: { destination: DESTINATION } };
 }
 
 export async function route(feedback: Feedback, { send = false, fallback = keywordFallback, dir, accept = line(dir, "feedback-accept", ACCEPT), cmd }: {

@@ -1,0 +1,28 @@
+{
+  "site": "feedback-route",
+  "description": "Where a beta tester's feedback goes: one Choice over the five destinations. Its answer is taken at the line; below it, with no judge or no consent, the keyword fallback decides and the result says so.",
+  "module": "packages/naive/src/engine/feedback-route.ts",
+  "detector": "feedback-accept",
+  "line": {
+    "yes": 0.95,
+    "reason": "A wrong route hides a tester's words from the person who should read them, and the keyword fallback still catches the clear cases, so the judge's destination is taken only when it is nearly sure. The feedback-accept detector has held 0.95 since before the judge seam."
+  },
+  "state": {
+    "leaves_machine": true,
+    "consent": "beta.jev.send with beta.jev.set_by naming a person, else the venture's judge.send with judge.set_by.",
+    "redaction": "Only the feedback's text and checkpoint answers and the capability it is about are sent; the tester's id never is."
+  },
+  "questions": {
+    "destination": {
+      "type": "choice",
+      "instructions": "A beta tester wrote the feedback in `feedback.text` about the capability in `feedback.capability`. Where should it go?",
+      "criteria": {
+        "product/bugs": "Something is broken: a crash, an error, lost data or a step that fails",
+        "validation/feedback": "An opinion or a reaction to the product: how it feels, what is confusing or what is missing",
+        "decisions": "A choice the venture has to make between options",
+        "foundation": "Who the venture is for: the customer, their problem, the mission or the telos",
+        "inbox": "None of these fits, so a person reads it"
+      }
+    }
+  }
+}

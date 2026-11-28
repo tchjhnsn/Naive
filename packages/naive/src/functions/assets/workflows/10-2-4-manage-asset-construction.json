@@ -13,7 +13,7 @@
       "id": "monitor-work-performance",
       "do": "Compare what has been done with the schedule and the agreed scope at each milestone, report what is late, what has changed and what the change will cost, and flag at once any work done that nobody approved.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Compare what has been done with the schedule and the agreed scope at each milestone, report what is late, what has changed and what the change will cost, and flag at once any work done that nobody approved." }], "detector": "assets.10-2-4-manage-asset-construction.monitor-work-performance" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Compare what has been done with the schedule and the agreed scope at each milestone, report what is late, what has changed and what the change will cost, and flag at once any work done that nobody approved." }], "detector": "step-criteria" },
       "skill": "design-and-construct-assets",
       "activity": "10.2.4.1"
     },
@@ -53,7 +53,7 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
       "writes": ["decisions/*"]
     },
     {

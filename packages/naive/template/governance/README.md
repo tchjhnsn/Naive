@@ -66,8 +66,22 @@ Roles are not in this folder. Every role, agent or person, is one module in the 
 | `standing-earn-low`, `standing-earn-costly` | 0.8, 0.9 | at or above | not read yet (`operating-rules.json` `questions.standing` is not enforced) |
 | `standing-loss` | log 19 | at or above | not read yet (`operating-rules.json` `questions.loss` is not enforced) |
 | `seam-tools-spend` | 1 | at or above | `packages/naive/src/router/orchestration/seams.ts`, once per connection or spend line; a new detector (lead agents build item 6), not a threshold Naive had, tier costly, `assign_to: "finance-lead"` |
+| `triage-accept` | 0.95 | below (strict) | `triage.ts` `lineFor`, on Jev's certainty max(p, 1 - p) |
+| `venture-type` | 0.5 | at or above | `venture-type.ts` `classify`, through `venture-type.questions.json` |
+| `product-anatomy` | yes 0.7, no 0.3 | at or above | not read: Product Anatomy weighs the answers per phase |
+| `design-coverage` | 0.5 | above (strict at the site) | `design-coverage/check.ts`, through `design-coverage.questions.json` |
+| `frames` | yes 0.7, no 0.3 | at or above | `frames.ts` `verdicts`, through `frames.questions.json` |
+| `docket-eval` | yes 0.7, no 0.3 | at or above | not read: the evaluation takes the surest pick |
+| `presence` | 0.6 | at or above | `presence.ts` `score`, through `presence.questions.json` |
+| `idea-graph` | 0.5 | at or above | `graph.ts` `build`, through `idea-graph.questions.json` |
+| `feed-decisions` | yes 0.7, no 0.3 | at or above | not read yet: every feed-decisions judge step names it (Jev in Naive build item 4 is not built) |
+| `citation-check` | yes 0.7, no 0.3 | at or above | not read yet: every check-citations judge step names it |
+| `case-triage` | yes 0.7, no 0.3 | at or above | not read yet: `customer-service/case-triage` names it |
+| `step-criteria` | yes 0.7, no 0.3 | at or above | not read yet: every judge step still asking its placeholder Noul names it |
 
 Seam detectors (lead agents design, "Seam detectors") are detectors whose sensor is a check over two functions' records, with `assign_to` naming the lead a yes call's decision is put to. Only tools against spend is built; the others wait on records that do not exist yet (`node packages/naive/src/checks/check-seams.ts` lists them).
+
+Judge sites (EE-253): every judge site has a detector here, and its question file (`<site>.questions.json`) names it with the same line. A new one starts at Typesafe's default, yes 0.7 and no 0.3, and a site whose code already used another line keeps it and says why in its question file. `node packages/naive/src/checks/check-judges.ts` fails when a question file or a workflow's judge step names a detector that is not here, or when a question file's line differs from its detector's.
 
 Model steps have no detector here: each step's line is its own `threshold` in the step record, and a step's question is its own, so one detector cannot stand for them.
 

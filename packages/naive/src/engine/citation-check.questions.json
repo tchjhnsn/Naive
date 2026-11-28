@@ -1,0 +1,26 @@
+{
+  "site": "citation-check",
+  "description": "The judge step after a generate step whose words cite records (EE-254): for each cited record, whether it supports the sentence that cites it, contradicts it or says nothing, and whether the sentence paraphrases a record it should have quoted. A sentence that does not pass goes back as an open decision.",
+  "detector": "citation-check",
+  "line": { "yes": 0.7, "no": 0.3 },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person.",
+    "redaction": "Only the sentence and the cited field of each record are sent; a private or sensitive field is never cited into the state."
+  },
+  "questions": {
+    "support": {
+      "type": "choice",
+      "instructions": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?",
+      "criteria": {
+        "supports": "The cited record supports the sentence",
+        "contradicts": "The cited record contradicts the sentence",
+        "silent": "The cited record says nothing about the sentence"
+      }
+    },
+    "unquoted": {
+      "type": "noul",
+      "instructions": "Does the sentence paraphrase a record that should have been quoted?"
+    }
+  }
+}

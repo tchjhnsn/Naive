@@ -1,0 +1,54 @@
+{
+  "id": "idea-graph",
+  "title": "Keep a dependency between ideas",
+  "description": "The idea graph keeps an edge from one idea to another when Jev's Noul that the second depends on the first is at or above the line, strongest first, dropping one that would close a cycle.",
+  "call_site": "packages/naive/src/functions/strategy/frameworks/idea-map/graph.ts build, THRESHOLD from idea-graph.questions.json",
+  "tier": "low",
+  "question": {
+    "verb": "keep",
+    "noun": "dependency",
+    "asking_function": "strategy",
+    "text": "Does developing this idea depend on that one being worked out first?"
+  },
+  "evidence": {
+    "kind": "founder-agent",
+    "sensor": "Jev (TypeSafe System 1) through the judge seam, packages/naive/src/engine/caching.ts",
+    "sources": [
+      {
+        "source": "venture",
+        "records": "purpose/ideas",
+        "note": "The venture's idea graph"
+      }
+    ],
+    "scale": {
+      "min": 0,
+      "max": 1,
+      "meaning": "Jev's probability that the dependency holds, 0 to 1",
+      "yes_when": "above"
+    }
+  },
+  "criterion": {
+    "yes": {
+      "value": 0.5,
+      "set_by": "default"
+    }
+  },
+  "costs": {
+    "hit": 1,
+    "miss": 1,
+    "false_alarm": 1,
+    "correct_rejection": 1,
+    "set_by": "tier"
+  },
+  "base_rate": {
+    "source": "ledger"
+  },
+  "resolution": {
+    "resolver": {
+      "kind": "person",
+      "id": "founder"
+    },
+    "time_to_detect": "4w"
+  },
+  "note": "Kept at 0.5: Jev answers dependency questions conservatively, and the founder can reorder ideas."
+}

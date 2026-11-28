@@ -36,7 +36,7 @@ Read `<entity>/_meta/design-coverage/latest-quick.md`. Tell the owner, in one or
 node packages/naive/src/functions/capabilities/skills/design-coverage/check.ts --entity <vault>/projects/<entity> --send
 ```
 
-Deep mode sends document excerpts, so it runs only with `--send`, which is the owner's consent. It asks the judge in `NAIVE_JUDGE_CMD` (the host's judge hook when hosted), keeps the answers in the judgment cache beside the output, and reports the model the judge names and the input tokens it read. Without `--send` or without a judge it stops and says to use `--quick`. A question counts as answered above 0.5.
+Deep mode sends document excerpts, so it runs only with `--send`, which is the owner's consent. It asks the judge in `NAIVE_JUDGE_CMD` (the host's judge hook when hosted), keeps the answers in the judgment cache beside the output, and reports the model the judge names and the input tokens it read. Without `--send` or without a judge it stops and says to use `--quick`. A question counts as answered above 0.5. The question and that line are in `design-coverage.questions.json` beside `check.ts` (EE-253, detector `design-coverage`).
 
 **Vault-wide** (campaign start): `node packages/naive/src/functions/capabilities/skills/design-coverage/scan.ts` writes `<vault>/_meta/design-coverage/STATUS.md`.
 

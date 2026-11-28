@@ -26,7 +26,7 @@
       "id": "identify-cross-functional-processes",
       "do": "Find the processes whose steps are done by more than one function, from the handoffs each run produced, fill the record's functions field with every function it touches, and write the point where work passes from one to the next as a step with a control point.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Find the processes whose steps are done by more than one function, from the handoffs each run produced, fill the record's functions field with every function it touches, and write the point where work passes from one to the next as a step with a control point." }], "detector": "capabilities.13-1-2-define-and-manage-process-frameworks.identify-cross-functional-processes" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Find the processes whose steps are done by more than one function, from the handoffs each run produced, fill the record's functions field with every function it touches, and write the point where work passes from one to the next as a step with a control point." }], "detector": "step-criteria" },
       "skill": "manage-business-processes",
       "activity": "13.1.2.2",
       "writes": ["capabilities/processes/[id]"]
@@ -35,7 +35,7 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
       "writes": ["decisions/*"]
     },
     {

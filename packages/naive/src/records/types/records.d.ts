@@ -2578,9 +2578,9 @@ export type FunctionWorkflow = {
     engine: "code" | "judge" | "generate" | "person";
     /** For a judge step, and only for one: the questions the judge answers and the detector whose line it is held to. */
     judge?: {
-      /** The questions inline, or the path of a question file that holds them (the question files and their check are EE-253; only the inline form is checked here). */
+      /** The questions inline, or the path in the repository of a question file that holds them (<site>.questions.json, question-file.schema.json, EE-253), which check-functions.ts and check-judges.ts require to resolve. */
       questions: string | FunctionWorkflowQuestion[];
-      /** The detector whose line the answers are held to (governance/detectors/<id>.json in a venture), so the line moves only through the detection ledger. */
+      /** The detector whose line the answers are held to (governance/detectors/<id>.json in a venture, else Naive's default in packages/naive/template/governance/detectors/, which check-judges.ts requires), so the line moves only through the detection ledger. Its pattern is detector.schema.json's id pattern. */
       detector: string;
     };
     requires?: FunctionWorkflowRequires;
@@ -3254,6 +3254,49 @@ export type JudgeAnswer = {
   by?: string;
   /** The request was private to the person acting (C-7), so its answers are not written */
   private?: boolean;
+};
+
+/** One question a System 1 judge answers about a state, in the judge protocol (EE-252, packages/naive/src/core/judge-protocol.ts, which takes its question types from this schema so there is one definition). Four types: a noul is one yes or no condition, a choice picks one of 1 to 255 named options, a score places the state on 2 to 10 described levels, lowest first and zero-based, and a box finds a region of an image the state names. A question file holds these (question-file.schema.json, EE-253). */
+export type JudgeQuestion = JudgeQuestionNoul | JudgeQuestionChoice | JudgeQuestionScore | JudgeQuestionBox;
+
+/** What instructions and criteria may hold: words, a JSON object, a JSON array, or nothing. */
+export type JudgeQuestionEntry = string | {
+  [key: string]: unknown;
+} | unknown[] | null;
+
+/** One yes or no condition; the answer is the probability of yes. */
+export type JudgeQuestionNoul = {
+  type: "noul";
+  instructions: JudgeQuestionEntry;
+  /** What a yes and a no each mean. */
+  criteria?: {
+    true: JudgeQuestionEntry;
+    false: JudgeQuestionEntry;
+  };
+};
+
+/** One of 1 to 255 named options; the answer is the option, its probabilities and a confidence. */
+export type JudgeQuestionChoice = {
+  type: "choice";
+  instructions: JudgeQuestionEntry;
+  /** Each option's label and its description. */
+  criteria: {
+    [key: string]: JudgeQuestionEntry;
+  };
+};
+
+/** A position on 2 to 10 described levels, zero-based; the answer is the score and a confidence. */
+export type JudgeQuestionScore = {
+  type: "score";
+  instructions: JudgeQuestionEntry;
+  /** Each level described, lowest first. */
+  criteria: JudgeQuestionEntry[];
+};
+
+/** A region of an image named in the state; the answer is the box's edges as fractions and a confidence. */
+export type JudgeQuestionBox = {
+  type: "box";
+  instructions: JudgeQuestionEntry;
 };
 
 /** The output of one model step ("use model", EE-073), at <venture>/knowledge/judgments/<id>.json: the package and step that asked, the item it was asked about, the paths the model was given, its typed answer and confidence, the computed values it had to keep, and what code did with it. A judgment is the agent's until a person confirms it; the records it read stay their authors'. Written by packages/naive/src/router/orchestration/model-steps.ts through the router. */
@@ -4265,7 +4308,7 @@ export type NaiveConfig = {
   /** The plugin beta's gate (packages/naive/src/engine/beta-gate.ts): capabilities in beta/capabilities.json unlock in order, each after checkpoint feedback. Off by default. */
   beta?: {
     enabled?: boolean;
-    /** Opt-in for routing feedback through the judge (packages/naive/src/engine/feedback-route.ts): send lets feedback text leave the machine, and counts only with set_by naming the person who turned it on. A judge alone sends nothing; judge.send also lets feedback through. */
+    /** Opt-in for routing feedback through the judge (packages/naive/src/engine/feedback-route.ts): send lets feedback text leave the machine, and requires set_by naming the person who turned it on. A judge alone sends nothing; judge.send also lets feedback through. */
     jev?: {
       send?: boolean;
       set_by?: {
@@ -4277,7 +4320,7 @@ export type NaiveConfig = {
       };
     };
   };
-  /** Opt-in for System 1 judgments (EE-252, packages/naive/src/engine/caching.ts): send lets a judgment's state leave the machine for the judge (NAIVE_JUDGE_CMD on a laptop, the host's judge hook when hosted), and counts only with set_by naming the person who turned it on. Without it every judge site keeps its offline rule and says so. A cached answer is reused either way, since reusing one sends nothing. beta.jev still lets feedback routing alone send. */
+  /** Opt-in for System 1 judgments (EE-252, packages/naive/src/engine/caching.ts): send lets a judgment's state leave the machine for the judge (NAIVE_JUDGE_CMD on a laptop, the host's judge hook when hosted), and requires set_by naming the person who turned it on. Without it every judge site keeps its offline rule and says so. A cached answer is reused either way, since reusing one sends nothing. beta.jev still lets feedback routing alone send. */
   judge?: {
     send?: boolean;
     set_by?: {
@@ -6093,6 +6136,52 @@ export type PurchaseOrder = {
   /** The id of the decision record in which a person approved the spend */
   decision?: string;
   note?: string;
+};
+
+/** The questions one judge site asks, kept as data beside the code that asks them so they can be tuned without code (EE-253): <site>.questions.json. It names the site, the module that asks (none for a file that workflow steps name), the detector whose line the answers are held to, the line in force, whether the state may leave the machine and what is kept out of it, the placeholders the code fills, and the questions in the judge protocol (judge-question.schema.json). A question's words may hold {name} placeholders, each listed in fills; the code fills them before it asks (packages/naive/src/core/judge-questions.ts). packages/naive/src/checks/check-judges.ts checks every file. */
+export type QuestionFile = {
+  /** The judge site, as the judge answer log names it; the file's name without .questions.json. */
+  site: string;
+  /** What the site asks and what code does with the answers. */
+  description?: string;
+  /** The module that loads this file and asks its questions, by its path in the repository. Left out for a file that workflow steps name in judge.questions. */
+  module?: string;
+  /** The detector whose line the answers are held to: governance/detectors/<id>.json in a venture, else Naive's shipped default in packages/naive/template/governance/detectors/. */
+  detector: string;
+  /** The line in force, the same numbers as the detector's criterion. Typesafe's default is yes at 0.7 and no at 0.3, kept until the detector has enough outcomes a person confirmed (EE-252); a site whose code uses another line names it with a reason. */
+  line: {
+    /** At or above it the answer is yes, or the option is taken. */
+    yes: number;
+    /** At or below it the answer is no; between the two lines is its own outcome. */
+    no?: number;
+    /** Why the site's line differs from Typesafe's default; required when it does. */
+    reason?: string;
+  };
+  /** Whether the state these questions are asked about may leave the machine for the judge, and what is kept out of it. */
+  state: {
+    /** True when the state may be sent to a judge outside the machine once a person consented (the caller's send, or judge.send with judge.set_by in naive.config.json). False when it may go only to a judge on the machine. */
+    leaves_machine: boolean;
+    /** Whose consent sends it, and how. */
+    consent?: string;
+    /** What is kept out of the state before it leaves, or that nothing is and why. */
+    redaction: string;
+  };
+  /** Each {name} placeholder the questions' words use, and what the code fills it with. */
+  fills?: {
+    [key: string]: string;
+  };
+  /** Each question by name. The code chooses each request key and fills the placeholders; a name may be asked once per item, such as once per venture type. */
+  questions: {
+    [key: string]: JudgeQuestion | QuestionFileOpenChoice;
+  };
+};
+
+/** A choice whose options are a venture's records, such as its open decisions, so they are named only when it is asked: the code fills the fill named in options_from with each option and its description. */
+export type QuestionFileOpenChoice = {
+  type: "choice";
+  instructions: JudgeQuestionEntry;
+  /** The fill that holds the options at ask time, which fills must list. */
+  options_from: string;
 };
 
 /** One fundraise run as a bounded project, at investor-relations/raises/<id>.json (route investor-relations/raises/[id]): the ask and the milestone it pays for, the opening and stop dates, the securities exemption it relies on, the materials investors see, the target investors with each one's pipeline status, and every meeting with its follow-up. It follows APQC PCF 12.1 (build investor relationships) and the practice that a venture is either raising or not, with a start, a target and a stop date (Graham, How to Raise Money, 2013). The external-relationships function owns it, and only its agent (external-relationships-agent) or a person writes it (writer function). Investors are named by investor record id (investors/<id>.json); the raise never copies their contact details. Accepting a term sheet is never recorded here as done by an agent: it is an ownership-or-control decision a person takes. */

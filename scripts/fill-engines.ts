@@ -15,17 +15,18 @@
 //             comparison (arithmeticIn), which a judgment is weak at;
 //   judge     its verb picks from what exists (check, classify, match, route, flag, triage and the like), or it is
 //             a listing that flags, matches or decides whether; its question is one Noul whose criteria is the
-//             step's sentence, under a detector named for the step, for a person to sharpen;
+//             step's sentence, under the step-criteria detector, for a person to sharpen into its own questions and
+//             detector (EE-253);
 //   generate  everything else: it writes new words.
 //
 // Splits:
 //   - every feed-decisions step becomes a judge step that matches each finding to the open decision it bears on
 //     (W2 of the Jev inventory: a Choice over the open decisions, a Choice over confirms, changes or unrelated, and a
-//     Noul for none, under the feed-decisions detector), keeping the id, followed by `feed-decisions-write`, which
+//     Noul for none, in packages/naive/src/engine/feed-decisions.questions.json under the feed-decisions detector), keeping the id, followed by `feed-decisions-write`, which
 //     keeps the sentence, the writes, the raises and the activity and is generate, or person when it raises a
 //     one-way door or its activity is a person's;
 //   - a generate step whose words cite records is followed by `<id>-check-citations`, a judge step that asks whether
-//     each cited record supports, contradicts or is silent on its sentence, unless the next step is already a judge
+//     each cited record supports, contradicts or is silent on its sentence (packages/naive/src/engine/citation-check.questions.json), unless the next step is already a judge
 //     whose words are about citations.
 //
 // The writer keeps each file's layout: a file written by JSON.stringify(_, null, 2) is written that way again, and
@@ -62,29 +63,17 @@ export function engineOf(s: Step, c: Context): Engine {
   return "generate";
 }
 
-const detectorOf = (fn: string, wf: string, step: string) => `${fn}.${wf}.${step}`;
-const genericJudge = (fn: string, wf: string, s: Step) => ({ questions: [{ id: "meets", type: "Noul" as const, criteria: s.do }], detector: detectorOf(fn, wf, s.id) });
+/** The detector of a judge step whose question is still the placeholder Noul (EE-253). */
+const PLACEHOLDER_DETECTOR = "step-criteria";
+const genericJudge = (s: Step) => ({ questions: [{ id: "meets", type: "Noul" as const, criteria: s.do }], detector: PLACEHOLDER_DETECTOR });
 
 const FEED_JUDGE = {
   do: "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
-  judge: {
-    questions: [
-      { id: "decision", type: "Choice" as const, options_from: "decisions", criteria: "Which open decision in this function's scope does the finding bear on?" },
-      { id: "effect", type: "Choice" as const, options: ["confirms", "changes", "unrelated"], criteria: "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" },
-      { id: "none", type: "Noul" as const, criteria: "Does the finding bear on none of the open decisions?" },
-    ],
-    detector: "feed-decisions",
-  },
+  judge: { questions: "packages/naive/src/engine/feed-decisions.questions.json", detector: "feed-decisions" },
 };
 const CITATION_JUDGE = {
   do: "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
-  judge: {
-    questions: [
-      { id: "support", type: "Choice" as const, options: ["supports", "contradicts", "silent"], criteria: "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?" },
-      { id: "unquoted", type: "Noul" as const, criteria: "Does the sentence paraphrase a record that should have been quoted?" },
-    ],
-    detector: "citation-check",
-  },
+  judge: { questions: "packages/naive/src/engine/citation-check.questions.json", detector: "citation-check" },
 };
 
 /** A step with its engine placed after `do`, and its judge after the engine. Pure. */
@@ -103,7 +92,7 @@ export function fillStep(fn: string, wf: string, s: Step, c: Context): Step[] {
     return [match, withEngine(rest, personBound(rest, c) || PERSON.test(rest.do) ? "person" : "generate")];
   }
   const engine = engineOf(s, c);
-  return [withEngine(s, engine, engine === "judge" ? genericJudge(fn, wf, s) : undefined)];
+  return [withEngine(s, engine, engine === "judge" ? genericJudge(s) : undefined)];
 }
 
 /**

@@ -68,7 +68,7 @@
             "criteria": "Compare each project's spend and open commitments with its approved amount, say how much is left and how much work remains, and flag any project heading past its amount before it gets there."
           }
         ],
-        "detector": "finance.9-4-2-perform-capital-project-accounting.monitor-spending"
+        "detector": "step-criteria"
       },
       "skill": "manage-fixed-asset-project-accounting",
       "activity": "9.4.2.3",
@@ -104,29 +104,7 @@
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
       "judge": {
-        "questions": [
-          {
-            "id": "decision",
-            "type": "Choice",
-            "options_from": "decisions",
-            "criteria": "Which open decision in this function's scope does the finding bear on?"
-          },
-          {
-            "id": "effect",
-            "type": "Choice",
-            "options": [
-              "confirms",
-              "changes",
-              "unrelated"
-            ],
-            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
-          },
-          {
-            "id": "none",
-            "type": "Noul",
-            "criteria": "Does the finding bear on none of the open decisions?"
-          }
-        ],
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
         "detector": "feed-decisions"
       },
       "writes": [
