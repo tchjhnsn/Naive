@@ -67,10 +67,10 @@ Tests that run a module in `packages/naive/src/engine/` through the router: its 
 
 ## How it connects
 
-- Calls: [`packages/naive/src/router/router.ts`](../../router/router.ts), the MCP server and the HTTP API, and the `schema/` modules under test. A test that reads the data model or a schema reads it through [`packages/naive/src/records`](../../records/README.md), as `freshness-test.ts` does.
+- Calls: [`packages/naive/src/router/router.ts`](../../router/router.ts), the MCP server and the HTTP API, and the engine, checks and router modules under test. A test that reads the data model or a schema reads it through [`packages/naive/src/records`](../../records/README.md), as `freshness-test.ts` does.
 - `setup-test.ts` points finance at rho with `NAIVE_SYNC_RHO` naming the stand-in `packages/naive/src/records/examples/money-sync/sync.ts`.
 - `setup-test.ts` and `delegation-test.ts` run create-venture from [`packages/create-venture/`](../../../../create-venture/index.mjs), where it moved from the interface folder in step 2 of the Naive layout (EE-118).
-- A test in `schema/` that does not import the router, the MCP server, the HTTP API or a module in [`packages/naive/src/router/orchestration/`](../../router/orchestration/README.md) stays next to its module, even when it starts the CLI as a child process.
+- A test in another unit that does not import the router, the MCP server, the HTTP API or a module in [`packages/naive/src/router/orchestration/`](../../router/orchestration/README.md) stays next to its module, even when it starts the CLI as a child process.
 
 Tests that check a record against its schema run `node packages/naive/src/records/validate.ts`, not Python.
 
