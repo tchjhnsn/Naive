@@ -51,7 +51,7 @@ Drafting a regulatory report is a step to consider, because only a venture a rul
 
 Read: `legal/obligations`, `legal/risks`, `governance/ownership`, `governance/decision-rights`, `governance/publication-policy`, `it/connections`, `assets/leases`, `people/team`, `customers`, `knowledge/knowledge-sources` and `evidence`.
 
-Write: `legal/obligations/[id]` for every dated duty and its evidence, `operations/handoff/[id]` for the written rules, the shortfall list, the test results and the scorecard, and `decisions/[id]` to raise a filing, a signature, a fee, a publication or an access change.
+Write: `legal/obligations/[id]` for every dated duty and its evidence, `operations/handoff/[id]` for the written rules, the shortfall list, the test results, the scorecard and every access control to tighten that goes to the IT agent, and `decisions/[id]` to raise a filing, a signature, a fee or a publication.
 
 The written compliance rules, the regulatory procedures and the scorecard have no record type of their own: that is not built, so they stay on the handoff. There is also no route for a filed return or a regulator's correspondence; the evidence goes on the obligation it proves.
 
