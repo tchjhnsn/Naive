@@ -8,7 +8,7 @@ import { runSync } from "../core/effect/run.ts";
 import { approve, decisionFile } from "./decisions.ts";
 import { dueFor, readRuns } from "./due.ts";
 import type { DueEntry } from "./due.ts";
-import { askId, loopProblems, modeFor, plan, planFor, setMode, tick } from "./loop.ts";
+import { askId, loopProblems, modeFor, plan, planFor, setMode, startAgent, tick } from "./loop.ts";
 import type { Asked, LoopConfig, LoopStep } from "./loop.ts";
 
 let failed = 0;
@@ -116,6 +116,12 @@ try {
   expect("a tick starts at most max workflows and leaves the rest for the next", want > 1 && started.length === before + 1 && capped.filter((s) => s.did === "started-done").length === 1 && capped.filter((s) => s.action === "start" && s.did === "nothing").length === want - 1, { want, capped: capped.map((s) => [s.workflow, s.action, s.did]) });
   const blocked = runSync(tick(dir, t4, {}));
   expect("with no NAIVE_AGENT_CMD a tick starts nothing and says so", blocked.some((s) => s.action === "blocked") && blocked.every((s) => s.did === "nothing") && started.length === before + 1);
+  // The observed runner records its own run (EE-256): the loop records only a start that did not run.
+  const runsBefore = runSync(readRuns(dir)).length;
+  const own = runSync(tick(dir, t4, { start: Object.assign((_d: string, s: LoopStep) => { started.push(s.workflow); return 1; }, { records: true }), max: 1, clock: () => t4 }));
+  expect("a starter that records its own run is not recorded again by the loop, and the default starter is one", startAgent.records === true && own.filter((s) => s.did === "started-failed").length === 1 && runSync(readRuns(dir)).length === runsBefore, own.map((s) => [s.workflow, s.did]));
+  runSync(tick(dir, t4, { start: Object.assign(() => 3, { records: true }), max: 1, clock: () => t4 }));
+  expect("a start that did not run (exit 3) is recorded by the loop as failed", runSync(readRuns(dir)).length === runsBefore + 1 && runSync(readRuns(dir)).at(-1)?.outcome === "failed");
 
   const cli = (...a: string[]) => spawnSync(process.execPath, ["packages/naive/src/engine/loop.ts", dir, ...a], { encoding: "utf8", env: { ...process.env } });
   const planned = cli("plan", "--at", t4, "--json");
