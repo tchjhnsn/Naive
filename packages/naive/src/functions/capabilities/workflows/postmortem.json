@@ -20,7 +20,7 @@
       "id": "check-trigger",
       "do": "Check whether the change meets a postmortem trigger: a handoff failed twice, a customer-visible failure, data loss, a reversed one-way door, a security event or a request.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check whether the change meets a postmortem trigger: a handoff failed twice, a customer-visible failure, data loss, a reversed one-way door or a request." }], "detector": "step-criteria" }
+      "judge": { "questions": "packages/naive/src/engine/postmortem-trigger.questions.json", "detector": "postmortem-trigger" }
     },
     {
       "id": "draft",
