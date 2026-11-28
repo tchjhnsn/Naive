@@ -109,7 +109,8 @@ interface Department { id: string, label: string, apqc: { id: string, name: stri
 interface Route { route: string, record?: string, actions?: string[], files?: string[] }
 
 const MODULES = "packages/naive/src/functions";
-const departments = (): Department[] =>
+/** Every function in departments.json, in order, with its label and its governance and operations sides. */
+export const departments = (): Department[] =>
   (JSON.parse(readFileSync(naivePath(`${MODULES}/departments.json`), "utf8")) as { departments: Department[] }).departments;
 
 /** Every function agent the installed Naive defines, in departments.json order. */

@@ -1,0 +1,39 @@
+{
+  "site": "route-task",
+  "description": "Task routing rule 1 (EE-257): labels a task written in plain words with the function it belongs to, the decision class it needs and whether it is a one-way door, in one request, before the pure routing rules 2 to 5 in packages/naive/src/engine/route-task.ts pick who takes it. Functions and classes with a probability at or above the no line are labels; a lone function below the yes line widens the route to its lead; a one-way door above the no line always goes to a person.",
+  "module": "packages/naive/src/engine/classify-task.ts",
+  "detector": "route-task",
+  "line": {
+    "yes": 0.7,
+    "no": 0.3
+  },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person, or the person's own command (naive agent route --send).",
+    "redaction": "The task's words pass through engine/redact.ts before they are sent; the venture's records are not sent."
+  },
+  "fills": {
+    "functions": "the 13 function ids of departments.json, each with what it governs and runs, and none",
+    "classes": "the decision classes the venture's delegation names, and none"
+  },
+  "questions": {
+    "function": {
+      "type": "choice",
+      "instructions": "Which function of the business does the task in `task.text` belong to? Take none when it belongs to no function of the business.",
+      "options_from": "functions"
+    },
+    "class": {
+      "type": "choice",
+      "instructions": "Which decision class does doing the task in `task.text` need a person or an agent to hold? Take none when it needs no decision beyond doing the work.",
+      "options_from": "classes"
+    },
+    "one-way-door": {
+      "type": "noul",
+      "instructions": "Could doing the task in `task.text` be impossible or very costly to undo once it is done, such as deleting data, signing terms, publishing, spending money or changing who owns or controls the business?",
+      "criteria": {
+        "true": "Yes: it could be a one-way door",
+        "false": "No: it can be undone cheaply"
+      }
+    }
+  }
+}

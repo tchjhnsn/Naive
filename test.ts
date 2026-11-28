@@ -44,6 +44,7 @@ const steps: Step[] = [
   ["context: header first, session layouts, prefetch, context budget, agent vitals", "node", ["packages/naive/src/interfaces/context-test.ts"]],
   ["model steps: use model, judgments, kit boundaries, uncertain routing", "node", ["packages/naive/src/interfaces/tests/model-steps-test.ts"]],
   ["the gate: naive.config.json, one gate per venture, who is acting", "node", ["packages/naive/src/interfaces/tests/gate-test.ts"]],
+  ["task routing rule 1 on the judge: labels at the line, a possible one-way door to a person, no judge says so (EE-257)", "node", ["packages/naive/src/engine/classify-task-test.ts"]],
   ["the independent write check: the judge's confidence before the gate, never a person's write (EE-257)", "node", ["packages/naive/src/interfaces/tests/write-check-test.ts"]],
   ["a decision under a renamed route still locks what it unlocks; product-exists holds an agent's product card", "node", ["packages/naive/src/interfaces/tests/product-lock-test.ts"]],
   ["check-records: one business's records against their schemas, the done criterion records-valid", "node", ["packages/naive/src/checks/check-records-test.ts"]],
