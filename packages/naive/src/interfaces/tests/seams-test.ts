@@ -159,7 +159,7 @@ try {
   const offRun = await run(named);
   expect("with no consent the run matches nothing, says why, and calls the unpaid connection as before",
     offRun.matched.links.length === 0 && /not-consented/.test(offRun.matched.withheld ?? "") && offRun.called.map((c) => c.path).join() === "it/connections/slack.json", JSON.stringify(offRun));
-  const judgeScript = join(named, "judge.ts");
+  const judgeScript = join(named, "judge.mjs");
   writeFileSync(judgeScript, `let s = ""; for await (const c of process.stdin) s += c;
 const req = JSON.parse(s);
 console.log(JSON.stringify({ model: "stand-in", answers: Object.fromEntries(Object.keys(req.questions).map((k) => [k, { type: "choice", choice: "same tool", confidence: 0.9 }])) }));
