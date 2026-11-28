@@ -829,10 +829,9 @@
       "schema": null,
       "form": "json",
       "paths": [
-        "packages/naive/src/functions/products/frameworks/product-anatomy/phases.json",
-        "packages/naive/src/functions/products/frameworks/product-anatomy/questions.json"
+        "packages/naive/src/functions/products/frameworks/product-anatomy/phases.json"
       ],
-      "note": "Product Anatomy's Succession Matrix weights per phase and its questions; the phases and gates themselves are the phase modules. Self-describing, checked by its runner's tests"
+      "note": "Product Anatomy's Succession Matrix weights per phase; its questions are a question file (product-anatomy.questions.json, record type question-file, EE-253), and the phases and gates themselves are the phase modules. Self-describing, checked by its runner's tests"
     },
     {
       "id": "playbook",
