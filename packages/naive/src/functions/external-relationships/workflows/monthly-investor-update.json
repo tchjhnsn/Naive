@@ -19,7 +19,8 @@
   "steps": [
     {
       "id": "check-holders",
-      "do": "Stop here unless someone holds equity or a SAFE in the venture besides its founders, by the ownership record or the investor records."
+      "do": "Stop here unless someone holds equity or a SAFE in the venture besides its founders, by the ownership record or the investor records.",
+      "engine": "code"
     },
     {
       "id": "gather",

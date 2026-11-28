@@ -43,7 +43,7 @@ flowchart TD
   g -->|cites records| check["a judge step that checks the citations"]
 ```
 
-`node scripts/fill-engines.ts` filled the field across the shipped steps from their words, their activity's kind and the classes they raise. It is a first pass for a person to review by function, and it leaves a step that already has an engine alone, so a correction stands and a rerun writes the same bytes. After it the 2,715 steps are 445 person, 151 code, 554 judge and 1,565 generate. A generic judge step's one question is a Noul whose criteria is the step's own sentence, under a detector named `<function>.<workflow>.<step>`, until a person writes sharper questions; `customer-service/case-triage` `classify` and `route` already carry the inventory's questions.
+`node scripts/fill-engines.ts` filled the field across the shipped steps from their words, their activity's kind and the classes they raise. It is a first pass for a person to review by function, and it leaves a step that already has an engine alone, so a correction stands and a rerun writes the same bytes. After it the 2,715 steps were 445 person, 151 code, 554 judge and 1,565 generate. The step added since, `external-relationships/monthly-investor-update` `check-holders`, is code, a condition read from the ownership and investor records. A generic judge step's one question is a Noul whose criteria is the step's own sentence, under a detector named `<function>.<workflow>.<step>`, until a person writes sharper questions; `customer-service/case-triage` `classify` and `route` already carry the inventory's questions.
 
 Split:
 
