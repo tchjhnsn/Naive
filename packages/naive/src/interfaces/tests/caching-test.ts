@@ -135,7 +135,7 @@ const viaCli = spawnSync("node", [join(repo, "packages/naive/src/engine/caching.
 expect("S-8: node packages/naive/src/engine/caching.ts judge reuses the stored answers", viaCli.status === 0 && JSON.parse(viaCli.stdout).cache.status === "hit", viaCli.stderr);
 
 // EE-252: the one judge seam. The send gate, the answer log, the protocol's four question types, and the model and tokens.
-const typedJudge = join(ws, "typed-judge.ts");
+const typedJudge = join(ws, "typed-judge.mjs");
 writeFileSync(typedJudge, `let s = ""; for await (const c of process.stdin) s += c;
 const req = JSON.parse(s);
 const answer = (q) => q.type === "choice" ? { type: "choice", choice: Object.keys(q.criteria).at(-1), probabilities: {}, confidence: 0.91 }

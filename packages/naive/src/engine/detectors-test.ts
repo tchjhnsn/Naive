@@ -88,7 +88,7 @@ own(v, "idea-map-tag", 0.6);
 expect("(a) a venture idea-map-tag moves thresholds.idea-map", configFor(v).thresholds["idea-map"] === 0.6);
 own(v, "feedback-accept", 0.9);
 // A stand-in judge through the judge seam (EE-252): one Choice, decisions at 0.92.
-const fakeJudge = join(ws, "fake-judge.ts");
+const fakeJudge = join(ws, "fake-judge.mjs");
 writeFileSync(fakeJudge, "let s='';for await (const c of process.stdin) s+=c;const r=JSON.parse(s);console.log(JSON.stringify({model:'jev-test',answers:Object.fromEntries(Object.keys(r.questions).map((k)=>[k,{type:'choice',choice:'decisions',probabilities:{},confidence:0.92}]))}));\n");
 const opts = { cmd: ["node", fakeJudge], send: true };
 const fb = { capability: "venture", text: "which option" };

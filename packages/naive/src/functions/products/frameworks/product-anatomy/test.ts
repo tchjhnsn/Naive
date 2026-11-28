@@ -60,7 +60,7 @@ expect("the JSON and the Markdown report the same roles", data.phases.every((ph,
 expect("the JSON names the substrate and a flagship per phase", data.substrate === "kit" && data.phases.every((ph) => ph.flagship === "kit"));
 
 // score asks through the judge seam: --send is the consent, the stand-in judge answers by question type.
-const judgeScript = join(dir, "judge.ts");
+const judgeScript = join(dir, "judge.mjs");
 writeFileSync(judgeScript, `let s = ""; for await (const c of process.stdin) s += c;
 const req = JSON.parse(s);
 if (req.model !== undefined) { console.error("Naive pinned a model"); process.exit(1); }
