@@ -15,6 +15,8 @@
 // secrets are never opened. The agent is the harness in NAIVE_AGENT_CMD (EE-255), such as
 // `claude -p --output-format json --tools ""`: a command that reads the prompt on stdin and prints the answer. With no
 // NAIVE_AGENT_CMD, migrate prints the prompt and plans nothing; paste it into any agent and pass its answer with --answer.
+// Every file the agent would read first passes the guardrail screen (engine/screen.ts, EE-259, screenProject): a file it
+// quarantines is left behind with why and never reaches the agent's prompt, and a person decides whether to bring it in.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -26,6 +28,7 @@ import { ventureFile } from "../../core/venture-paths.ts";
 import { recordPath } from "../../records/index.ts";
 import { envCommand, HostedRefusal, isHosted } from "../../core/runtime.ts";
 import type { RouteEntry } from "../router.ts";
+import { quarantineWhy, screenText } from "../../engine/screen.ts";
 import type { DecisionRecord, KnowledgeSources, Venture } from "../../records/types/records.d.ts";
 
 /** One record the agent proposed, and what became of it. */
@@ -92,13 +95,30 @@ export function runAgent(prompt: string): string {
 const writable = (): RouteEntry[] => routes().filter((r: RouteEntry) => r.kind === "record" && r.record && r.actions.includes("write") && r.files?.some((g) => g.endsWith(".json")) && r.collection !== "list" && r.record !== "provenance");
 
 /** The plan for migrating `from` into the venture at `dir`: the agent's records, checked against the routes. */
-export function plan(from: string, dir: string, { agent = runAgent }: { agent?: (prompt: string) => string } = {}): MigratePlan {
+/**
+ * The guardrail screen over a project's readable files: each file it quarantines, as left behind with why, and the
+ * screen's note when it ran by code alone. Pass the files to plan as quarantine.
+ */
+export async function screenProject(from: string, dir: string): Promise<{ quarantine: Left[]; note?: string }> {
+  const quarantine: Left[] = [];
+  let note: string | undefined;
+  for (const f of scan(resolve(from)).files) {
+    const s = await screenText(dir, f.text, { site: "migrate", topic: "a file of the project being moved into the venture, such as its notes, plans, specs or code" });
+    note ??= s.note;
+    if (s.quarantined) quarantine.push({ from: f.path, why: `${quarantineWhy(s)}, so the agent was not given it; a person reads it and brings it in by hand` });
+  }
+  return { quarantine, ...(note ? { note } : {}) };
+}
+
+export function plan(from: string, dir: string, { agent = runAgent, quarantine = [] }: { agent?: (prompt: string) => string; quarantine?: Left[] } = {}): MigratePlan {
   const src = resolve(from);
   if (!existsSync(src) || !statSync(src).isDirectory()) throw new Error(`${from} is not a directory`);
   if (!existsSync(join(dir, "venture.json"))) throw new Error(`${dir} is not a venture: create one first with naive init`);
   if (resolve(dir).startsWith(src + sep) || resolve(dir) === src) throw new Error("the venture cannot sit inside the project it migrates from");
-  const { files, skipped } = scan(src);
-  const left = [...skipped], given: { path: string; text: string }[] = [];
+  const held = new Set(quarantine.map((q) => q.from));
+  const scanned = scan(src);
+  const files = scanned.files.filter((f) => !held.has(f.path));
+  const left = [...scanned.skipped, ...quarantine.filter((q) => scanned.files.some((f) => f.path === q.from))], given: { path: string; text: string }[] = [];
   let size = 0;
   for (const f of files) {
     if (size + f.text.length > MAX_PROMPT) { left.push({ from: f.path, why: "past what one agent pass reads; migrate the rest in another pass" }); continue; }
@@ -211,7 +231,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       const answer = opt("answer");
       let p: MigratePlan | null = null;
       // No process.exit after the prompt: exiting at once cuts a long prompt written to a pipe.
-      try { p = plan(from, dir, answer ? { agent: () => readFileSync(answer, "utf8") } : {}); }
+      const screened = await screenProject(from, dir);
+      if (screened.note) console.error(screened.note);
+      try { p = plan(from, dir, { quarantine: screened.quarantine, ...(answer ? { agent: () => readFileSync(answer, "utf8") } : {}) }); }
       catch (e) { if (!(e instanceof NoAgent)) throw e; process.stdout.write(e.prompt); console.error(`\n${e.message}`); }
       if (p) {
         const decisions = proposeDecisions(dir, p);

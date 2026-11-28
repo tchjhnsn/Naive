@@ -151,6 +151,7 @@ export function routeContext(dir: string | null): Context {
     leads: leadTemplates().map((t) => ({ id: t.id, portfolio: t.portfolio ?? [], default_measure_kinds: t.default_measure_kinds ?? [] })),
     plans, measures: dir ? measures(dir) as Measure[] : [],
     one_way_doors: list("one_way_doors"), never_redelegated: list("never_redelegated"), functions: functionIds(),
+    classes: [...new Set(delegation.flatMap((d) => ((d as { grants?: { classes?: string[] }[] }).grants ?? []).flatMap((g) => g.classes ?? [])))].sort(),
   };
 }
 
@@ -160,7 +161,11 @@ export function routeContext(dir: string | null): Context {
  * adds. A task for a person has no tool. With no venture folder every target counts as staffed.
  */
 export function routeFor(task: Task, dir: string | null): RouteAnswer {
-  const routed = routeTask(task, routeContext(dir));
+  return answerFor(routeTask(task, routeContext(dir)), dir);
+}
+
+/** A routing decision as Mentura answers it: the MCP tool that takes it, and whether the venture staffs that role. */
+export function answerFor(routed: Routed, dir: string | null): RouteAnswer {
   if (routed.to === "person" || !routed.role) return { ...routed, tool: null, staffed: true };
   const isLead = routed.to === "lead";
   const fn = isLead ? null : routed.role.replace(/-agent$/, "");

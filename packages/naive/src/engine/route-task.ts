@@ -1,6 +1,7 @@
 // The routing rule for a classified task (lead agents design, "Routing a task", rules 2 to 5; default 11 puts the code
 // in Naive so every harness routes the same way). A model labels the task with the functions it touches, the telos
-// measure it serves if it can and the decision classes it names (rule 1); this code picks the target. It is pure: no
+// measure it serves if it can and the decision classes it names (rule 1: the calling agent, or the venture's judge through
+// packages/naive/src/engine/classify-task.ts, EE-257); this code picks the target. It is pure: no
 // I/O and no model. The caller passes the venture's leads (library roles with a portfolio), its lead plans, its
 // telos measures and its delegation lists.
 //
@@ -23,6 +24,8 @@ export type Context = {
   measures?: readonly Measure[];
   one_way_doors?: readonly string[];
   never_redelegated?: readonly string[];
+  /** Every decision class the delegation's grants name, which a task may be labelled with (rule 1). */
+  classes?: readonly string[];
   /** The known function ids (departments.json); left out, any id is taken as known. */
   functions?: readonly string[];
 };

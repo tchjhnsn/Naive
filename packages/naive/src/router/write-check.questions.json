@@ -1,0 +1,38 @@
+{
+  "site": "write-check",
+  "description": "The independent write check (EE-257): before the gate, an agent's write is judged by the judge instead of by the agent that wrote it. Two Nouls over the record: does it satisfy what its record type is for at its route, and does it state something that nothing in the record or its cited records backs. The confidence the gate reads is the lower of p(satisfies) and 1 - p(unsupported), marked confidence_by judge. The gate stays code: it compares that number with its line and never calls a model.",
+  "module": "packages/naive/src/router/write-check.ts",
+  "detector": "gate-confidence",
+  "line": {
+    "yes": 0.7,
+    "reason": "The gate-confidence detector's line: the gate holds an agent's write whose confidence is below 0.7 and draws no no line, so the check keeps the same single line."
+  },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person. A person's write is never checked.",
+    "redaction": "Every string in the record passes through engine/redact.ts before it is sent, so a secret-shaped value or an email address never leaves the machine; a record marked private or sensitive is not sent at all."
+  },
+  "fills": {
+    "record": "the record type's name in the data model",
+    "route": "the route pattern the write goes through, such as foundation/goals/[id]",
+    "about": "the record type's schema description"
+  },
+  "questions": {
+    "satisfies": {
+      "type": "noul",
+      "instructions": "The record in `write.record` is being written as a {record} record at route {route}. A {record} record is described as: {about} Does this record do what a {record} record is for, with every field holding what its name says?",
+      "criteria": {
+        "true": "Yes: the record does what a {record} record is for",
+        "false": "No: the record is empty, off its purpose, or holds the wrong kind of content in its fields"
+      }
+    },
+    "unsupported": {
+      "type": "noul",
+      "instructions": "Does the record in `write.record` state a fact, a number or a claim that nothing in the record itself, or any record it names as a source, backs?",
+      "criteria": {
+        "true": "Yes: it states something unbacked",
+        "false": "No: every claim it makes is backed or it makes none beyond its fields"
+      }
+    }
+  }
+}

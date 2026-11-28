@@ -1,0 +1,58 @@
+{
+  "id": "route-task",
+  "title": "Label a task for routing",
+  "description": "Task routing asks one request per task written in plain words: the function it belongs to, the decision class it needs and whether it is a one-way door. Labels at or above the no line count; a lone function below the yes line widens the route to its lead; a one-way door above the no line goes to a person.",
+  "call_site": "packages/naive/src/engine/classify-task.ts classifyTask, the line from route-task.questions.json; mentura_route_task and naive agent route",
+  "tier": "costly",
+  "question": {
+    "verb": "label",
+    "noun": "task",
+    "asking_function": "capabilities",
+    "text": "Is Jev's label on this task right?"
+  },
+  "evidence": {
+    "kind": "founder-agent",
+    "sensor": "Jev (TypeSafe System 1) through the judge seam, packages/naive/src/engine/caching.ts",
+    "sources": [
+      {
+        "source": "venture",
+        "records": "operations/handoff/[id]",
+        "note": "The role a routed task's handoff names, as a person accepted it"
+      }
+    ],
+    "scale": {
+      "min": 0,
+      "max": 1,
+      "meaning": "Jev's probability or confidence for the label, 0 to 1",
+      "yes_when": "above"
+    }
+  },
+  "criterion": {
+    "yes": {
+      "value": 0.7,
+      "set_by": "default"
+    },
+    "no": {
+      "value": 0.3,
+      "set_by": "default"
+    }
+  },
+  "costs": {
+    "hit": 1,
+    "miss": 3,
+    "false_alarm": 1,
+    "correct_rejection": 1,
+    "set_by": "tier"
+  },
+  "base_rate": {
+    "source": "ledger"
+  },
+  "resolution": {
+    "resolver": {
+      "kind": "person",
+      "id": "founder"
+    },
+    "time_to_detect": "1w"
+  },
+  "note": "Typesafe's default lines (EE-252). Costly tier: a one-way door missed, a task an agent should not take, costs three times a task sent to a person that an agent could have taken."
+}
