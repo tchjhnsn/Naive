@@ -1,0 +1,37 @@
+{
+  "site": "postmortem-trigger",
+  "description": "The screen of the capabilities postmortem workflow's check-trigger step (EE-263, W9 of the Jev inventory), asked by the postmortem-trigger site in packages/naive/src/engine/weekly-judges.ts on every handoff written since the workflow last finished: one Noul per postmortem trigger the record's words can show. A handoff that failed twice is a count, so code decides it from attempts and status. When no trigger fires and none is unsure, the rest of the run records nothing to record and no agent drafts a postmortem.",
+  "module": "packages/naive/src/engine/weekly-judges.ts",
+  "detector": "postmortem-trigger",
+  "line": { "yes": 0.7, "no": 0.3 },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person.",
+    "redaction": "Only each handoff's title, status, escalations, verification and lesson are sent; its brief file and its inputs are kept out."
+  },
+  "fills": {
+    "handoff": "the id of one handoff written since the workflow last finished, a key of handoffs in the state"
+  },
+  "questions": {
+    "customer-visible": {
+      "type": "noul",
+      "instructions": "Did the failure in `handoffs.{handoff}` reach a customer, so that a customer saw it or was affected by it?",
+      "criteria": { "true": "Yes: a customer saw it or was affected", "false": "No" }
+    },
+    "data-loss": {
+      "type": "noul",
+      "instructions": "Did the work in `handoffs.{handoff}` lose or corrupt data?",
+      "criteria": { "true": "Yes: data was lost or corrupted", "false": "No" }
+    },
+    "reversed-door": {
+      "type": "noul",
+      "instructions": "Did the work in `handoffs.{handoff}` reverse a one-way door, a decision meant not to be undone?",
+      "criteria": { "true": "Yes: a one-way door was reversed", "false": "No" }
+    },
+    "requested": {
+      "type": "noul",
+      "instructions": "Does `handoffs.{handoff}` record that someone asked for a postmortem?",
+      "criteria": { "true": "Yes: a postmortem was asked for", "false": "No" }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "site": "compliance-duties",
+  "description": "The judge half of the weekly compliance check's catch-new step (EE-263, W6 of the Jev inventory), asked by the compliance-duties site in packages/naive/src/engine/weekly-judges.ts: for each ownership grant and lease that is new since the workflow last finished, one Noul per duty it may create (DUTIES in code: an 83(b) election for a grant; a notice to end or not renew and required insurance for a lease). Due dates are computed in code from the record, never asked. It writes nothing: catch-new-write is a person's step, and the founder adds each obligation.",
+  "module": "packages/naive/src/engine/weekly-judges.ts",
+  "detector": "compliance-duties",
+  "line": { "yes": 0.7, "no": 0.3 },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person.",
+    "redaction": "Only each grant's class, amount and vesting and each lease's kind, term, renewal, notice, break clause and insurance are sent; holders' names and the counterparty are kept out."
+  },
+  "fills": {
+    "item": "the id of one new grant or lease, a key of items in the state",
+    "duty": "one duty a grant or a lease may create, in words"
+  },
+  "questions": {
+    "creates": {
+      "type": "noul",
+      "instructions": "Does `items.{item}` create this duty for the venture: {duty}?",
+      "criteria": {
+        "true": "Yes: the record shows the duty arises",
+        "false": "No: it does not arise from this record"
+      }
+    }
+  }
+}

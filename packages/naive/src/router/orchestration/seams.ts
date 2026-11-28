@@ -17,7 +17,11 @@
 //
 //   node packages/naive/src/router/orchestration/seams.ts <venture dir> [--json]
 //
-// It runs no model and changes no record of either function: only a person acts on the decision.
+// Before the tools-against-spend seam is sensed, spend matching (packages/naive/src/engine/spend-match.ts, EE-262)
+// asks the judge which unlinked spend line pays for which connected tool, and the sensor takes its sure matches as
+// links. With no judge or no consent there are no links, the sensor is the code rule, and the result says why. The
+// judge only matches names: the detector's line, the trial and the decision stay code, and it changes no record of
+// either function: only a person acts on the decision.
 
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -28,6 +32,7 @@ import { decisionFile, decisionFiles } from "../../engine/decisions.ts";
 import { criterionFor, detectorFor } from "../../engine/detectors.ts";
 import { call as callAt } from "../../engine/generators/detector-trial.ts";
 import { SEAMS } from "../../checks/check-seams.ts";
+import { matchSpend, type SpendLink } from "../../engine/spend-match.ts";
 import type { Seam, Subject } from "../../checks/check-seams.ts";
 import type { DecisionRecord, DetectorTrial } from "../../records/types/records.d.ts";
 import { appendTrial, read as readLedger, resolveTrial } from "../detection-ledger.ts";
@@ -42,7 +47,9 @@ type Reply = { ok: boolean; error?: string; result?: Record<string, unknown> };
 type Criterion = NonNullable<DetectorTrial["criterion"]>;
 export type Called = { detector: string; subject: string; path: string; score: number; call: string; trial?: string; decision?: string; assigned_to?: string; error?: string };
 export type Resolved = { detector: string; trial: string; decision: string; outcome: "hit" | "false-alarm"; by: string; error?: string };
-export type RunResult = { ok: boolean; venture: string; called: Called[]; quiet: number; kept: string[]; resolved: Resolved[]; skipped: { detector: string; why: string }[]; problems: string[] };
+export type RunResult = { ok: boolean; venture: string; called: Called[]; quiet: number; kept: string[]; resolved: Resolved[]; skipped: { detector: string; why: string }[]; problems: string[];
+  /** What spend matching gave the sensor: the judge's links, or why it was not asked. */
+  matched: { links: SpendLink[]; withheld?: string } };
 
 const load = (f: string): unknown => JSON.parse(readFileSync(f, "utf8"));
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
@@ -67,12 +74,12 @@ function settledBy(dir: string, file: string, d: DecisionRecord): string {
   return last?.agent?.id ?? "founder";
 }
 
-async function callSeam(dir: string, venture: string, seam: Seam, out: RunResult): Promise<void> {
+async function callSeam(dir: string, venture: string, seam: Seam, out: RunResult, links: readonly SpendLink[]): Promise<void> {
   const found = detectorFor(dir, seam.detector) as { detector: { assign_to?: string; title?: string } } | null;
   const crit = criterionFor(dir, seam.detector) as { criterion: Criterion } | null;
   if (!found || !crit) { out.skipped.push({ detector: seam.detector, why: "no detector record in force (neither the venture's nor Naive's default)" }); return; }
   const assign = found.detector.assign_to;
-  const { subjects, problems } = seam.sense(dir);
+  const { subjects, problems } = seam.sense(dir, links);
   out.problems.push(...problems);
   const ctx = { venture, workspace: dir, via: "router" };
   for (const s of subjects) {
@@ -133,12 +140,13 @@ async function settle(dir: string, venture: string, out: RunResult): Promise<voi
   }
 }
 
-/** One pass over a venture: resolve the trials settled decisions carry, then call every built seam. */
-export async function run(dir: string): Promise<RunResult> {
+/** One pass over a venture: resolve the trials settled decisions carry, match spend through the judge, then call every built seam. */
+export async function run(dir: string, { cmd, send }: { cmd?: string | string[]; send?: boolean } = {}): Promise<RunResult> {
   const v = load(join(dir, "venture.json")) as { id: string };
-  const out: RunResult = { ok: true, venture: v.id, called: [], quiet: 0, kept: [], resolved: [], skipped: [], problems: [] };
+  const m = await matchSpend(dir, { cmd, send });
+  const out: RunResult = { ok: true, venture: v.id, called: [], quiet: 0, kept: [], resolved: [], skipped: [], problems: [], matched: { links: m.links, ...(m.withheld ? { withheld: m.withheld } : {}) } };
   await settle(dir, v.id, out);
-  for (const seam of SEAMS) await callSeam(dir, v.id, seam, out);
+  for (const seam of SEAMS) await callSeam(dir, v.id, seam, out, m.links);
   return out;
 }
 
@@ -157,6 +165,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     for (const id of r.kept) console.log(`kept      ${id}: already filed`);
     for (const s of r.skipped) console.log(`skipped   ${s.detector}: ${s.why}`);
     for (const p of r.problems) console.log(`problem   ${p}`);
+    if (r.matched.withheld) console.log(`judge     not asked for spend matching: ${r.matched.withheld}`);
+    for (const l of r.matched.links) console.log(`linked    spend line ${l.spend} to connection ${l.connection} by the judge (${l.p.toFixed(2)})`);
     console.log(`${r.called.length} called, ${r.quiet} quiet, ${r.kept.length} already filed, ${r.resolved.length} resolved`);
   }
   process.exit(r.ok && !r.problems.length ? 0 : 1);

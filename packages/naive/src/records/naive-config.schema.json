@@ -320,6 +320,39 @@
         }
       }
     },
+    "cascade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["set_by", "sites"],
+      "description": "The model cascade (EE-263, TypeSafe's sde_cascade pattern, packages/naive/src/engine/cascade.ts): per site, a cheap model drafts, the judge checks each field of the draft, and only a draft with a field that does not pass goes to the stronger model. Each model is named by the environment variable that holds its command, never by the command itself, so the config carries no command line, and hosted no environment command is read. set_by names the person who turned it on. With no cascade, or a draft variable that is not set, the site runs the one agent command as before. The check and this shape are built; running the cascade inside copy drafting is not built.",
+      "properties": {
+        "set_by": {
+          "type": "object",
+          "required": ["person", "at"],
+          "additionalProperties": false,
+          "properties": {
+            "person": { "type": "string", "minLength": 1 },
+            "at": { "type": "string", "format": "date-time" }
+          }
+        },
+        "sites": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The sites that cascade. copy-draft, the drafting in naive copy draft (packages/naive/src/functions/marketing-and-sales/marketing/copy.ts), is the first.",
+          "properties": {
+            "copy-draft": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["draft"],
+              "properties": {
+                "draft": { "type": "string", "pattern": "^NAIVE_[A-Z0-9_]+_CMD$", "description": "The environment variable holding the cheap model's command, such as NAIVE_DRAFT_CMD" },
+                "escalate": { "type": "string", "pattern": "^NAIVE_[A-Z0-9_]+_CMD$", "description": "The environment variable holding the stronger model's command. Defaults to NAIVE_AGENT_CMD" }
+              }
+            }
+          }
+        }
+      }
+    },
     "telemetry": {
       "type": "object",
       "additionalProperties": false,

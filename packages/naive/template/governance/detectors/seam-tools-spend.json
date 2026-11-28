@@ -1,7 +1,7 @@
 {
   "id": "seam-tools-spend",
   "title": "Tools against spend",
-  "description": "A seam between the it and finance functions (lead agents design, \"Seam detectors\"): IT's connection records and the spend register should agree about every paid tool. For each connection and each spend line the sensor counts the ways they disagree: a connected connection that no active spend line pays for, an active spend line that cites a connection that does not exist or is disconnected, and an active spend line whose approval cites no connection record. A yes call opens a decision for the finance lead; acting on it resolves the call as a hit, dismissing it as a false alarm.",
+  "description": "A seam between the it and finance functions (lead agents design, \"Seam detectors\"): IT's connection records and the spend register should agree about every paid tool. For each connection and each spend line the sensor counts the ways they disagree: a connected connection that no active spend line pays for, an active spend line that cites a connection that does not exist or is disconnected, and an active spend line whose approval cites no connection record. When the judge matched an active line that names no connection to a connected tool (spend-match, EE-262), the tool is not unpaid and the line counts once as unlinked instead. A yes call opens a decision for the finance lead; acting on it resolves the call as a hit, dismissing it as a false alarm.",
   "call_site": "packages/naive/src/router/orchestration/seams.ts run, one call per connection or spend line with a disagreement",
   "assign_to": "finance-lead",
   "tier": "costly",

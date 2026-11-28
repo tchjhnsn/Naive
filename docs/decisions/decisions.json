@@ -5010,6 +5010,314 @@
           "expect": "exists"
         }
       ]
+    },
+    {
+      "id": "EE-262",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "The P1 sites where a lint read words instead of meaning, or code matched records by name, ask the judge through the seam (EE-252), each with a question file, a detector at Typesafe's default lines (0.7 yes, 0.3 no) and a test with a stand-in judge, and each keeps its old rule, says so, when there is no judge or no consent. Lints: the publish lint's claims rule asks a claim Noul per sentence and checks each claim with a record source through the citation check (EE-260), the band at most warn; the premise lint asks a vagueness Noul and a term Choice per statement beside the word list, and a same, related or contradicts Choice over the Jaccard short list (at 0.3 or more) for restated bets and exit criteria, where a sure related clears a pair Jaccard flagged and a sure contradicts names a contradiction; activity kinds ask a Choice over the catalog's kinds and other and a person-kind Noul, where a Noul at or above 0.3 makes a person the default performer and an agent is the default only on a clear no with a sure other, and the venture's own assignment still wins (naive activities defaults --judge). The artifact lint's section-cited stays a code protocol rule, because section-supported (EE-260) already asks the judge. Matching: code puts pairs that share words on a short list (packages/naive/src/engine/alignment.ts) and the judge settles them; open decisions that ask the same question are proposed for mentura withdraw --duplicate-of, which a person runs (EE-185); spend lines are matched to connected tools and to each other for the seams run, whose sensor then reports an unlinked spend line instead of an unpaid tool, and the monthly spend review and quarterly access review steps name the question file; each migrate plan item's fields are checked against its source files through the citation check, the judge's least support replacing the agent's confidence, which is kept; an interview is coded down the problem tree (EE-219) by a staged Choice and three Nouls on the form reached; and each self-proof and review criterion of a handoff is read against its evidence through the citation check, suggesting accept, rework or unsure to the requester while conformance stays code. Nothing here writes a record: a person decides every link, withdrawal, coding, merge and verification.",
+      "why": "Build item 10 of the design \"Jev in Naive\", approved on 2026-11-28, the lint and matching half (the weekly reviews, skill suggestion, memory and model cascade are EE-263). A word list, a regular expression and Jaccard overlap miss paraphrase and flag harmless words, and names on a charge or a decision rarely match. Code still decides what reaches the judge and every number and date; the judge reads meaning only, and fails toward a person.",
+      "related": [
+        "EE-076",
+        "EE-179",
+        "EE-185",
+        "EE-214",
+        "EE-219",
+        "EE-227",
+        "EE-252",
+        "EE-253",
+        "EE-256",
+        "EE-260"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/alignment.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/decision-duplicates.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/decision-duplicates.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/decision-duplicates-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/spend-match.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/spend-match.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/spend-match-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/checks/premise-lint.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/checks/premise-lint-judge-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/publish-claims.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/publish-lint-judge-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/activity-kinds.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/activity-kinds-judge-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/interfaces/tests/migrate-grounding-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/interview-coding.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/interview-coding.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/interview-coding-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/handoff-review.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/handoff-review-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/template/governance/detectors/decision-duplicates.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/template/governance/detectors/spend-match.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/template/governance/detectors/premise-lint.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/template/governance/detectors/publish-claims.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/template/governance/detectors/activity-kind.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/template/governance/detectors/interview-coding.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-263",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "The P1 judge sites of build item 10, less the lints and the matching (EE-262). The observed runner's judge step is a registry of sites (SITES in packages/naive/src/engine/step-judge.ts): a site prepares a rule or a request, may stage more requests from the answers (at most six) and reads one call; the call goes to the step named <id>-write, else the next step, and a screen's none settles the rest of the run, which run proof accepts by the judge's answer line or by the rule. Six weekly reviews are judge steps on it (packages/naive/src/engine/weekly-judges.ts): bug severity as a Score and the capability as a Choice staged down the product tree, pipeline stage criteria, real-lead screening before a campaign's answer-leads step, new compliance duties whose due dates stay code, postmortem triggers on every handoff, and bet evidence screening, where a person still resolves every bet (EE-221). Skill suggestion (packages/naive/src/engine/agents/skill-suggest.ts) asks a Choice over the role's skill groups, skipped when it has one, then a Choice over the group's skills; naive agent run and mentura_agent_brief with a task carry only the suggested skills with their text, and keep every skill with why when there is no judge, no consent or no confident pick. Meeting memory (packages/naive/src/engine/meeting-memory.ts, naive memory propose) asks lasting-fact, decision-made and commitment Nouls per minute and transcript line of a closed meeting, and files facts and commitments as a takeaways candidate on one open decision and each decision made as its own open decision; nothing is written until a person decides. The model cascade's plan and per-field check are built (packages/naive/src/engine/cascade.ts) with cascade in naive.config.json naming each model's environment variable and the person who set it; a field passes only at or below the no line. Running the cascade inside copy drafting is not built, and quiet-function sentinels are planned only. Every site has a question file and a detector at TypeSafe's default lines, 0.7 and 0.3.",
+      "why": "Build item 10 of the design \"Jev in Naive\", approved on 2026-11-28. Each of these was a model judgment inside a generate step or a person's reading; a classifier answers it for a fraction of the cost, and the parts a classifier is weak at (dates, ages, counts, which records are new) stay code. Lines stay at the defaults until each detector has outcomes a person confirmed, and only a person decides.",
+      "related": [
+        "EE-058",
+        "EE-200",
+        "EE-211",
+        "EE-221",
+        "EE-227",
+        "EE-252",
+        "EE-253",
+        "EE-254",
+        "EE-255",
+        "EE-256",
+        "EE-261",
+        "EE-262"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/step-judge.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/weekly-judges.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/interfaces/tests/weekly-judges-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/bug-triage.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/pipeline-stages.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/lead-screen.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/compliance-duties.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/postmortem-trigger.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/bet-screen.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/agents/skill-suggest.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/agents/skill-suggest-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/agents/skill-suggestion.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/meeting-memory.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/meeting-memory-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/meeting-memory.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/cascade.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/cascade-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/cascade-check.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/naive-config.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
     }
   ]
 }
