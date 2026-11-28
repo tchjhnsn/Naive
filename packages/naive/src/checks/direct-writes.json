@@ -73,6 +73,10 @@
       "writes": 7,
       "why": "Template folders, folder READMEs, .gitkeep files and the root AGENTS.md, which are no records; and cannot move yet: the first venture.json of a structured or src venture, which its schema refuses (owners are null until a person names them, and a src venture has no layers at that point)"
     },
+    "packages/naive/src/engine/judge-answers.ts": {
+      "writes": 1,
+      "why": "An append to the judge answer log under .naive/, whose one writer is the judgment cache, the one judge seam (EE-252), as lint-findings.ts is for the lint findings log"
+    },
     "packages/naive/src/engine/lifecycle.ts": {
       "writes": 1,
       "why": "A temporary copy for the schema validator"
@@ -142,8 +146,8 @@
       "why": "Workspace-level files outside any venture: the meta logs, raw captures, inbox chunks, workspace.json, AGENTS.md and .gitkeep files; and one untriaged chunk dropped into a venture's raw/inbox/, which no record type claims"
     },
     "packages/naive/src/functions/capabilities/skills/design-coverage/check.ts": {
-      "writes": 3,
-      "why": "The model-answer cache and the coverage report (JSON and Markdown) of a vault entity, written where the command says; no venture's record"
+      "writes": 2,
+      "why": "The coverage report (JSON and Markdown) of a vault entity, written where the command says; no venture's record. Its model answers are kept by the judgment cache since EE-252"
     },
     "packages/naive/src/functions/capabilities/skills/design-coverage/scan.ts": {
       "writes": 1,

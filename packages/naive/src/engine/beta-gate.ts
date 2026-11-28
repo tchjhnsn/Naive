@@ -14,7 +14,8 @@
 //
 // The tester is one id for the CLI and the router: NAIVE_BETA_TESTER, default "tester". An agent's role is
 // not the tester. The id is anonymous (TESTER) because it lands in a committed file name. Feedback reaches
-// Jev only when beta.jev.send is true and beta.jev.set_by names the person who turned it on; a key is not consent.
+// the judge (EE-252) only when beta.jev.send is true and beta.jev.set_by names the person who turned it on, or under
+// the venture's judge.send; a judge alone is not consent.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";

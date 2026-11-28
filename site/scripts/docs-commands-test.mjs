@@ -38,7 +38,7 @@ for (const p of pages) {
   }
 }
 const env = /** @type {NodeJS.ProcessEnv} */ ({ ...process.env, HOME: home, PYTHONUSERBASE: process.env.PYTHONUSERBASE ?? join(homedir(), ".local") });
-delete env.MENTURA_WORKSPACE; delete env.MENTURA_AGENT_CMD;
+delete env.MENTURA_WORKSPACE; delete env.NAIVE_AGENT_CMD;
 const r = spawnSync("bash", ["-c", script.join("\n")], { env, encoding: "utf8" });
 const ok = r.status === 0;
 console.log(`${ok ? "pass" : "FAIL"}  ${blocks} sh blocks on ${pages.length} Get Started pages run as written${skipped ? `, ${skipped} skipped (they run Mentura kits; set MENTURA_DIR to a Mentura checkout)` : ""}`);

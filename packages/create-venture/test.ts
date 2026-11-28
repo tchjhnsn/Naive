@@ -13,8 +13,8 @@ const base = mkdtempSync(join(tmpdir(), "create-venture-test-"));
 const home = join(base, "home");
 mkdirSync(home);
 const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, ".config"), npm_config_user_agent: "" };
-// The generator calls a real model when TYPESAFE_API_KEY is set; these tests use the stand-in or the list.
-for (const k of ["TYPESAFE_API_KEY", "TYPESAFEAI_API_KEY", "MENTURA_TYPE_CMD"]) delete env[k];
+// The generator asks a judge when NAIVE_JUDGE_CMD is set; these tests use the stand-in or the list.
+delete env.NAIVE_JUDGE_CMD;
 delete env.MENTURA_WORKSPACE;
 const create = (args: string[], cwd = base, extra: Record<string, string> = {}) => spawnSync("node", [join(repo, "packages/create-venture/index.mjs"), ...args], { cwd, env: { ...env, ...extra }, encoding: "utf8" });
 const naive = (args: string[], cwd?: string) => spawnSync("node", [join(base, "kettle/node_modules/.bin/naive"), ...args], { cwd, env, encoding: "utf8" });
@@ -217,16 +217,16 @@ t("a VC fund with a team: an investor role, one file per founder, each function 
 });
 
 t("described in a few words, a model picks the type, and the founder confirms it", () => {
-  const r = prompts([], ["syndicate", "an angel syndicate for climate founders", "yes", "general-partner", "Sam Lee", "solo", "discovery", "none", "none", "none", "none", "recommended"], { MENTURA_TYPE_CMD: `node ${join(repo, "packages/naive/src/records/examples/venture-type/jev.ts")}` });
+  const r = prompts([], ["syndicate", "an angel syndicate for climate founders", "yes", "general-partner", "Sam Lee", "solo", "discovery", "none", "none", "none", "none", "recommended"], { NAIVE_JUDGE_CMD: `node ${join(repo, "packages/naive/src/records/examples/venture-type/jev.ts")}` });
   ok(r.status === 0, r.stdout + r.stderr);
   ok(/That sounds like a vc fund or firm/.test(r.stdout), r.stdout);
   ok(load(join(base, "syndicate/venture.json")).type === "vc-fund");
 });
 
-t("without a model key, describing it falls back to the list; an unclear description is uncertain", () => {
+t("without a judge, describing it falls back to the list; an unclear description is uncertain", () => {
   const r = create(["listed", "--describe", "a newsletter about cafes", "--yes", "--skip-install", "--no-git"]);
   ok(r.status === 1 && /pass --type/.test(r.stderr), r.stderr);
-  const u = spawnSync("node", [join(repo, "packages/naive/src/engine/venture-type.ts"), "classify", "something hard to name"], { env: { ...env, MENTURA_TYPE_CMD: `node ${join(repo, "packages/naive/src/records/examples/venture-type/jev.ts")}` }, encoding: "utf8" });
+  const u = spawnSync("node", [join(repo, "packages/naive/src/engine/venture-type.ts"), "classify", "something hard to name"], { env: { ...env, NAIVE_JUDGE_CMD: `node ${join(repo, "packages/naive/src/records/examples/venture-type/jev.ts")}` }, encoding: "utf8" });
   ok(u.status === 0 && JSON.parse(u.stdout).uncertain === true, u.stdout);
 });
 
