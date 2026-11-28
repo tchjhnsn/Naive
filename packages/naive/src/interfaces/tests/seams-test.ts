@@ -150,6 +150,24 @@ try {
   writeFileSync(join(broken, "finance/spend/bad.json"), "{ not json");
   const b = node("packages/naive/src/checks/check-seams.ts", broken);
   expect("check-seams exits 1 on a spend line that is not JSON, naming it", b.status === 1 && /finance\/spend\/bad\.json: not JSON/.test(b.stdout), b.stdout + b.stderr);
+
+  // The judge links an unlinked line to an unpaid tool (EE-262): the connection is no longer unpaid, the line is unlinked.
+  const linked = toolsAgainstSpend([{ id: "slack", status: "connected" }], [line("slack-technologies", { vendor: "Slack Technologies", connection: undefined, approval: "slack" })], [{ spend: "slack-technologies", connection: "slack", p: 0.9 }]);
+  expect("with a judge's link the connection scores nothing and the line scores one as unlinked-spend",
+    linked.find((s) => s.kind === "connection")?.score === 0 && linked.find((s) => s.kind === "spend")?.findings.map((f) => f.code).join() === "unlinked-spend", JSON.stringify(linked));
+  const named = venture("named", [connection("slack", "connected")], [line("slack-technologies", { vendor: "Slack Technologies", purpose: "Team chat for the slack workspace", connection: undefined, approval: "slack" })]);
+  const offRun = await run(named);
+  expect("with no consent the run matches nothing, says why, and calls the unpaid connection as before",
+    offRun.matched.links.length === 0 && /not-consented/.test(offRun.matched.withheld ?? "") && offRun.called.map((c) => c.path).join() === "it/connections/slack.json", JSON.stringify(offRun));
+  const judgeScript = join(named, "judge.ts");
+  writeFileSync(judgeScript, `let s = ""; for await (const c of process.stdin) s += c;
+const req = JSON.parse(s);
+console.log(JSON.stringify({ model: "stand-in", answers: Object.fromEntries(Object.keys(req.questions).map((k) => [k, { type: "choice", choice: "same tool", confidence: 0.9 }])) }));
+`);
+  const named2 = venture("named-judged", [connection("slack", "connected")], [line("slack-technologies", { vendor: "Slack Technologies", purpose: "Team chat for the slack workspace", connection: undefined, approval: "slack" })]);
+  const judged = await run(named2, { cmd: [process.execPath, judgeScript], send: true });
+  expect("with a stand-in judge the run links the line, opens a decision on the line and none on the connection",
+    judged.ok && judged.matched.links.length === 1 && judged.called.length === 1 && judged.called[0].path === "finance/spend/slack-technologies.json", JSON.stringify(judged));
 } finally {
   rmSync(ws, { recursive: true, force: true });
 }
