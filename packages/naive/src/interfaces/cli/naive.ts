@@ -639,10 +639,11 @@ else if (cmd === "build" || cmd === "start") {
   // What the activity catalog's scores propose for this venture (packages/naive/src/engine/activity-proposals.ts, EE-169).
   const [what = "list", ...args] = rest.filter((a, i) => !(a === "--venture" || rest[i - 1] === "--venture"));
   // The activities a person performs by default for their kind (packages/naive/src/engine/activity-kinds.ts, EE-179).
-  if (what === "defaults") process.exit(run("packages/naive/src/engine/activity-kinds.ts", args));
+  // With --judge it asks the judge for the kinds of the activities this venture has not assigned (EE-262).
+  if (what === "defaults") process.exit(run("packages/naive/src/engine/activity-kinds.ts", args.includes("--judge") ? ["--venture", here(), ...args.filter((a) => a !== "--judge")] : args));
   // The briefing a person reads, APQC levels 1 and 2 (packages/naive/src/engine/activity-briefing.ts, EE-180).
   if (what === "briefing") process.exit(run("packages/naive/src/engine/activity-briefing.ts", [here(), ...args]));
-  if (!["list", "propose"].includes(what)) { console.error("usage: naive activities [list|propose] [--venture <dir>] [--json], naive activities defaults [--function <id>] [--json], or naive activities briefing [--venture <dir>] [--function <id>] [--json] (time spent is naive activity)"); process.exit(2); }
+  if (!["list", "propose"].includes(what)) { console.error("usage: naive activities [list|propose] [--venture <dir>] [--json], naive activities defaults [--function <id>] [--judge] [--json], or naive activities briefing [--venture <dir>] [--function <id>] [--json] (time spent is naive activity)"); process.exit(2); }
   process.exit(run("packages/naive/src/engine/activity-proposals.ts", [here(), what, ...args]));
 } else if (cmd === "signals") {
   // The signal library (signal library design, build item 5): packages/naive/src/router/orchestration/signals.ts.
