@@ -14,11 +14,43 @@ A module is complete when it has every piece below; `node packages/naive/src/che
 |---|---|
 | `function.json` | Purpose, intake workflow, telos measure kinds, capability clusters (`packages/naive/src/records/function-module.schema.json`). Records owned, lead and write reach are derived from the data model, the lead roles in the role library and the route table |
 | `agent.md` | The function agent's instructions, harness-neutral, with frontmatter `role: <id>-agent`, `function: <id>` and `lead: <the lead whose portfolio holds it>`, and six sections in order: What you work toward, What you own, How you work, When you do not know, What you decide, and what you bring up, Skills (EE-215). Its `Writes:` line holds exactly the write reach derived from the data model, What you own also names how a route is read and written, every skill in the module is named, and `check-functions.ts` fails on any drift |
-| `workflows/<id>.json` | At least two: the intake and the recurring work, each with a `goal` (what one run must make true), the telos `measures` it moves (a subset of `function.json`'s, EE-215), a trigger, steps, the routes each writes, the classes it raises, optionally the activity a step performs (an APQC level 4 activity in `pcf.json` or an activity in `activities.json`, under the function's APQC category, EE-168) and done criteria (`packages/naive/src/records/function-workflow.schema.json`). A step with `consider` is optional: it says why a person might want it and when the agent runs it unasked, and every workflow keeps at least one required step (EE-181) |
+| `workflows/<id>.json` | At least two: the intake and the recurring work, each with a `goal` (what one run must make true), the telos `measures` it moves (a subset of `function.json`'s, EE-215), a trigger, steps, the routes each writes, the classes it raises, optionally the activity a step performs (an APQC level 4 activity in `pcf.json` or an activity in `activities.json`, under the function's APQC category, EE-168) and done criteria (`packages/naive/src/records/function-workflow.schema.json`). A step with `consider` is optional: it says why a person might want it and when the agent runs it unasked, and every workflow keeps at least one required step (EE-181). Every step names its `engine`, what decides its output: code, judge, generate or person (EE-254, below) |
 | `workflows/<process id>-<name>.json` | One workflow per APQC level 3 process in the function's category, 363 in all (EE-226): its `process` field names the process, its steps one per level 4 activity in APQC order with the activity's id in `activity` (a level 5 task is folded into its activity's step), and a closing `feed-decisions` step. Each runs on request and requires its function's intake meeting (`requires.meetings`), so process work stays locked until a person has walked the intake. Who does a step follows the kind of work (EE-179): a step that decides, commits money or the venture's name, or talks to someone outside the venture is prepared by the agent and asks the person or raises a decision class. A process workflow names a route in `writes` only when another shipped workflow also writes that route, so it never puts a lock on a route nothing locked before (a step that works on such a record describes it in its sentence). `node packages/naive/src/checks/check-pcf-coverage.ts --complete` fails when any category, process group, process or activity has no workflow, skill or step |
 | `skills/<process group name>/SKILL.md` | One skill per APQC level 2 process group (74 in all, EE-226), named by its frontmatter `process_group`: the method for each process in the group, the routes the work reads and writes and the records Naive does not have (marked not built), the standards it rests on, and what the person decides. Every step of the group's process workflows names it, and the layer manifests list it |
 | `decisions.json` | The decision matrix: decide, recommend or escalate per decision class; one-way doors and never-redelegated classes are always escalate (`packages/naive/src/records/function-decisions.schema.json`) |
 | `skills/` | At least one skill a workflow step loads. Every skill under the module is named by a step or by `agent.md`, so the agent is never handed a skill with no cue for when to load it (EE-215) |
+
+## Who decides a step: the engine (EE-254)
+
+Every workflow step names its `engine`: `code` (a deterministic rule: counts, sums, dates, set differences, schema checks), `judge` (a classifier within a line a detector calibrates: one of a known set, a yes or no, a level), `generate` (a generative model through the agent harness: new words) or `person` (a decision, a value, a commitment or a relationship, EE-179, and every one-way door). A judge step also names its questions, each a Noul, Choice, Score or Box with its options and criteria, inline or as the path of a question file, and the detector whose line holds the answers. The shared rules are in [`../engine/step-engine.ts`](../engine/step-engine.ts), and `node packages/naive/src/checks/check-functions.ts` refuses:
+
+- a step with no engine, and a judge step with no questions or no detector (the schema);
+- a judge or generate step whose activity is a person's by default (EE-179) or that raises a one-way door (`one_way_doors` in the default delegation), because its deciding part is a person's;
+- a generate step whose words cite records when the step after it is not a judge step whose words are about the citations;
+- an inline judge question whose criteria need arithmetic or a date (sum, total, count, days, date, percent, and before or after next to a date word or a number), because code does those.
+
+Only the inline form of the questions is checked here. The question files and their own check are EE-253.
+
+```mermaid
+flowchart TD
+  s["a workflow step"] --> p{"asks the person, a person-kind activity, a one-way door, or only a person may do it?"}
+  p -->|yes| person["person"]
+  p -->|no| c{"a rule decides it: computing, or arithmetic or a date?"}
+  c -->|yes| code["code"]
+  c -->|no| j{"one of a known set, a yes or no, or a level?"}
+  j -->|yes| judge["judge: questions and a detector"]
+  j -->|no| g["generate: new words"]
+  g -->|cites records| check["a judge step that checks the citations"]
+```
+
+`node scripts/fill-engines.ts` filled the field across the shipped steps from their words, their activity's kind and the classes they raise. It is a first pass for a person to review by function, and it leaves a step that already has an engine alone, so a correction stands and a rerun writes the same bytes. After it the 2,715 steps are 445 person, 151 code, 554 judge and 1,565 generate. A generic judge step's one question is a Noul whose criteria is the step's own sentence, under a detector named `<function>.<workflow>.<step>`, until a person writes sharper questions; `customer-service/case-triage` `classify` and `route` already carry the inventory's questions.
+
+Split:
+
+- Every `feed-decisions` step (364) became a judge step that keeps the id and matches each finding to the open decision it bears on (a Choice over the open decisions, a Choice over confirms, changes or unrelated, and a Noul for none, under the `feed-decisions` detector), followed by `feed-decisions-write`, which keeps the sentence, the writes, the raises and the activity and is generate, or person when it raises a one-way door or its activity is a person's. Both write only `decisions/*`, so a run may report either as nothing to record.
+- A generate step whose words cite records gained `<id>-check-citations` after it (88), a judge step that asks whether each cited record supports, contradicts or is silent on its sentence and sends a failing sentence back as an open decision.
+
+Not split: the generate steps whose sentences hold a judgment in passing (about 185 by the Jev inventory's count, with words such as "whether", "which" or "duplicate"). Each would need its question's options named from the records it reads, which the words alone do not give, so a script would invent them. A person splits one by hand into a judge step followed by a generate step, and the fill keeps it.
 
 ## Where things are
 
