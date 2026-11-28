@@ -62,6 +62,21 @@
       ]
     },
     {
+      "id": "screen-evidence",
+      "do": "Screen each evidence item the search appended to a bet in this run: does it bear on the claim, does it support it, contradict it or say nothing, and does a registered exclusion rule it out.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/bet-screen.questions.json", "detector": "bet-screen" }
+    },
+    {
+      "id": "screen-evidence-write",
+      "do": "For each evidence item the screen flagged, append a correcting entry with what the item shows and the entry it corrects in its note, or raise it to the founder as a decision, never editing or removing an entry and never resolving the bet.",
+      "engine": "generate",
+      "writes": [
+        "foundation/bets/[id]",
+        "decisions/*"
+      ]
+    },
+    {
       "id": "attack-the-premises",
       "do": "Attack each bet rather than defend it: run naive lint premises over the register, write the rival claim beside each bet and the observation that would tell them apart, write a pre-mortem that assumes the bet was wrong and says why, and answer each generated question or raise it as a decision. The agent that ran the search does not run this step, because the builder is not the verifier.",
       "engine": "generate",

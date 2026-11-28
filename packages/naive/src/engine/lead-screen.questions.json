@@ -1,0 +1,33 @@
+{
+  "site": "lead-screen",
+  "description": "The screen before a campaign's answer-leads step (EE-263, W5 of the Jev inventory), asked by the lead-screen site in packages/naive/src/engine/weekly-judges.ts: for each lead with no first response, whether it is a prospective buyer and whether it asks for an answer right away. A lead screened out gets no drafted reply; a lead between the lines gets one, marked for a quick look. The reply stays a person's to send.",
+  "module": "packages/naive/src/engine/weekly-judges.ts",
+  "detector": "lead-screen",
+  "line": { "yes": 0.7, "no": 0.3 },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person.",
+    "redaction": "Only each lead's title, source, channel and note are sent; the account and contact details are kept out."
+  },
+  "fills": {
+    "lead": "the id of one lead with no first response, a key of leads in the state"
+  },
+  "questions": {
+    "real-lead": {
+      "type": "noul",
+      "instructions": "Is `leads.{lead}` a prospective buyer of what the venture sells, not spam, a vendor's pitch or someone looking for a job?",
+      "criteria": {
+        "true": "Yes: someone who may buy",
+        "false": "No: spam, a pitch, a job seeker or anything else"
+      }
+    },
+    "urgent": {
+      "type": "noul",
+      "instructions": "Does `leads.{lead}` ask for an answer right away, or describe a problem that is stopping the buyer now?",
+      "criteria": {
+        "true": "Yes: it asks for a quick answer",
+        "false": "No"
+      }
+    }
+  }
+}

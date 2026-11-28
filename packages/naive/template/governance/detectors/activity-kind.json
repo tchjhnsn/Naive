@@ -1,0 +1,58 @@
+{
+  "id": "activity-kind",
+  "title": "Tell whether a person performs an activity",
+  "description": "The activity kinds ask the judge which kind an activity is (a decision, a value, a commitment, a relationship or other work) and whether any part of it is a person's (EE-262). A person-kind answer at or above the no line makes a person the default performer, failing toward the person; the venture's own assignment still replaces any default.",
+  "call_site": "packages/naive/src/engine/activity-kinds.questions.json, asked by packages/naive/src/engine/activity-kinds.ts",
+  "tier": "low",
+  "question": {
+    "verb": "classify",
+    "noun": "activity",
+    "asking_function": "capabilities",
+    "text": "Is any part of this activity a decision, a value, a commitment or a relationship?"
+  },
+  "evidence": {
+    "kind": "founder-agent",
+    "sensor": "Jev (TypeSafe System 1) through the judge seam, packages/naive/src/engine/caching.ts",
+    "sources": [
+      {
+        "source": "venture",
+        "records": "operations/activity-assignments",
+        "note": "The venture's own assignment, which replaces the default"
+      }
+    ],
+    "scale": {
+      "min": 0,
+      "max": 1,
+      "meaning": "Jev's probability that a person performs part of the activity, 0 to 1",
+      "yes_when": "above"
+    }
+  },
+  "criterion": {
+    "yes": {
+      "value": 0.7,
+      "set_by": "default"
+    },
+    "no": {
+      "value": 0.3,
+      "set_by": "default"
+    }
+  },
+  "costs": {
+    "hit": 1,
+    "miss": 1,
+    "false_alarm": 1,
+    "correct_rejection": 1,
+    "set_by": "tier"
+  },
+  "base_rate": {
+    "source": "ledger"
+  },
+  "resolution": {
+    "resolver": {
+      "kind": "person",
+      "id": "founder"
+    },
+    "time_to_detect": "2w"
+  },
+  "note": "Typesafe's default lines (EE-252), kept until the detector has enough outcomes a person confirmed."
+}

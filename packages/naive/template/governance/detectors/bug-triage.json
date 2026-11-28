@@ -1,0 +1,58 @@
+{
+  "id": "bug-triage",
+  "title": "Triage a bug down the product tree",
+  "description": "The products weekly review's triage-bugs judge step asks each new or untriaged open bug's severity and walks the product tree to the capability it breaks (EE-263, packages/naive/src/engine/weekly-judges.ts); a label is proposed only at or above the yes line, and a P0 or P1 the judge was unsure of goes to the product lead.",
+  "call_site": "packages/naive/src/engine/bug-triage.questions.json, named by products/weekly-product-review",
+  "tier": "low",
+  "question": {
+    "verb": "triage",
+    "noun": "bug",
+    "asking_function": "products",
+    "text": "Is Jev's severity or capability on this bug right?"
+  },
+  "evidence": {
+    "kind": "founder-agent",
+    "sensor": "Jev (TypeSafe System 1) through the judge seam, packages/naive/src/engine/caching.ts",
+    "sources": [
+      {
+        "source": "venture",
+        "records": "product/bugs/[id]",
+        "note": "The severity and capability a person or the write step settles"
+      }
+    ],
+    "scale": {
+      "min": 0,
+      "max": 1,
+      "meaning": "Jev's confidence for the severity or the picked node, 0 to 1",
+      "yes_when": "above"
+    }
+  },
+  "criterion": {
+    "yes": {
+      "value": 0.7,
+      "set_by": "default"
+    },
+    "no": {
+      "value": 0.3,
+      "set_by": "default"
+    }
+  },
+  "costs": {
+    "hit": 1,
+    "miss": 1,
+    "false_alarm": 1,
+    "correct_rejection": 1,
+    "set_by": "tier"
+  },
+  "base_rate": {
+    "source": "ledger"
+  },
+  "resolution": {
+    "resolver": {
+      "kind": "person",
+      "id": "founder"
+    },
+    "time_to_detect": "1w"
+  },
+  "note": "Typesafe's default lines (EE-252), kept until the detector has enough outcomes a person confirmed; a line moves only through the detection ledger as a decision a person accepts (EE-263)."
+}

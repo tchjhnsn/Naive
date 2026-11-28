@@ -1,0 +1,58 @@
+{
+  "id": "postmortem-trigger",
+  "title": "Screen a handoff for a postmortem trigger",
+  "description": "The postmortem workflow's check-trigger judge step asks one Noul per trigger on every handoff written since it last finished (EE-263, packages/naive/src/engine/weekly-judges.ts); failed twice is code, and with no trigger fired or unsure the rest of the run records nothing to record.",
+  "call_site": "packages/naive/src/engine/postmortem-trigger.questions.json, named by capabilities/postmortem",
+  "tier": "low",
+  "question": {
+    "verb": "trigger",
+    "noun": "handoff",
+    "asking_function": "capabilities",
+    "text": "Does this handoff meet a postmortem trigger?"
+  },
+  "evidence": {
+    "kind": "founder-agent",
+    "sensor": "Jev (TypeSafe System 1) through the judge seam, packages/naive/src/engine/caching.ts",
+    "sources": [
+      {
+        "source": "venture",
+        "records": "capabilities/postmortems/[id]",
+        "note": "Postmortems written, and handoffs a person says needed one"
+      }
+    ],
+    "scale": {
+      "min": 0,
+      "max": 1,
+      "meaning": "Jev's probability that the trigger fired, 0 to 1",
+      "yes_when": "above"
+    }
+  },
+  "criterion": {
+    "yes": {
+      "value": 0.7,
+      "set_by": "default"
+    },
+    "no": {
+      "value": 0.3,
+      "set_by": "default"
+    }
+  },
+  "costs": {
+    "hit": 1,
+    "miss": 1,
+    "false_alarm": 1,
+    "correct_rejection": 1,
+    "set_by": "tier"
+  },
+  "base_rate": {
+    "source": "ledger"
+  },
+  "resolution": {
+    "resolver": {
+      "kind": "person",
+      "id": "founder"
+    },
+    "time_to_detect": "2w"
+  },
+  "note": "Typesafe's default lines (EE-252), kept until the detector has enough outcomes a person confirmed; a line moves only through the detection ledger as a decision a person accepts (EE-263)."
+}

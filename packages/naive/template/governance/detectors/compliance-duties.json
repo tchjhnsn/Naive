@@ -1,0 +1,58 @@
+{
+  "id": "compliance-duties",
+  "title": "Catch a duty a new grant or lease creates",
+  "description": "The weekly compliance check's catch-new judge step asks one Noul per duty a new grant or lease may create (EE-263, packages/naive/src/engine/weekly-judges.ts); a duty at or above the yes line is brought to the founder with its due date computed in code.",
+  "call_site": "packages/naive/src/engine/compliance-duties.questions.json, named by risk-and-compliance/weekly-compliance-check",
+  "tier": "low",
+  "question": {
+    "verb": "catch",
+    "noun": "obligation",
+    "asking_function": "risk-and-compliance",
+    "text": "Does this grant or lease create this duty?"
+  },
+  "evidence": {
+    "kind": "founder-agent",
+    "sensor": "Jev (TypeSafe System 1) through the judge seam, packages/naive/src/engine/caching.ts",
+    "sources": [
+      {
+        "source": "venture",
+        "records": "legal/obligations/[id]",
+        "note": "The obligations the founder adds"
+      }
+    ],
+    "scale": {
+      "min": 0,
+      "max": 1,
+      "meaning": "Jev's probability that the duty arises, 0 to 1",
+      "yes_when": "above"
+    }
+  },
+  "criterion": {
+    "yes": {
+      "value": 0.7,
+      "set_by": "default"
+    },
+    "no": {
+      "value": 0.3,
+      "set_by": "default"
+    }
+  },
+  "costs": {
+    "hit": 1,
+    "miss": 1,
+    "false_alarm": 1,
+    "correct_rejection": 1,
+    "set_by": "tier"
+  },
+  "base_rate": {
+    "source": "ledger"
+  },
+  "resolution": {
+    "resolver": {
+      "kind": "person",
+      "id": "founder"
+    },
+    "time_to_detect": "2w"
+  },
+  "note": "Typesafe's default lines (EE-252), kept until the detector has enough outcomes a person confirmed; a line moves only through the detection ledger as a decision a person accepts (EE-263)."
+}
