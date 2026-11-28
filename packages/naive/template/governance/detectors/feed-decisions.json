@@ -1,7 +1,7 @@
 {
   "id": "feed-decisions",
   "title": "Attach a finding to an open decision",
-  "description": "The feed-decisions judge step matches each finding of a workflow run to the open decision it bears on and attaches it as evidence when the match clears the line. Code that acts on the answers is item 4 of the Jev in Naive design and is not built.",
+  "description": "The feed-decisions judge step matches the findings of a workflow run to the open decision they bear on (EE-256, packages/naive/src/engine/step-judge.ts); a match clears the yes line and the companion Noul the no line, and only then does the write step attach the finding as evidence.",
   "call_site": "packages/naive/src/engine/feed-decisions.questions.json, named by every feed-decisions step",
   "tier": "low",
   "question": {
@@ -54,5 +54,5 @@
     },
     "time_to_detect": "2w"
   },
-  "note": "Typesafe's default lines (EE-252). The design's routing for item 4 attaches at 0.8 and raises a change at 0.7; a person sets that when item 4 is built."
+  "note": "Typesafe's default lines (EE-252), kept until the detector has enough outcomes a person confirmed. The design's routing at 0.8 was not adopted: a line moves only through the detection ledger as a decision a person accepts."
 }

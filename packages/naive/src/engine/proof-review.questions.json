@@ -1,0 +1,36 @@
+{
+  "site": "proof-review",
+  "description": "The judge's review of a workflow run's proof of work (EE-261, Jev in Naive build item 9): for each step whose evidence the code verdict read, whether the records the step wrote do what the step's sentence says, and how completely. It is a flag beside the code verdict and never changes it: the code verdict stays the authority, and a person reads the flags.",
+  "module": "packages/naive/src/engine/run-proof.ts",
+  "detector": "proof-review",
+  "line": { "yes": 0.7, "no": 0.3 },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person.",
+    "redaction": "Only the step's sentence and the records it wrote are sent, read from the blob store; a private or sensitive record is left out and a record's private fields are dropped."
+  },
+  "fills": {
+    "do": "the step's sentence, its do field"
+  },
+  "questions": {
+    "does": {
+      "type": "noul",
+      "instructions": "Do the records written in this step do what the step says? The step says: {do}",
+      "criteria": {
+        "true": "The records carry out what the step says: {do}",
+        "false": "The records do not carry out what the step says, or they do something else"
+      }
+    },
+    "completeness": {
+      "type": "score",
+      "instructions": "How completely do the records written in this step carry out what the step says? The step says: {do}",
+      "criteria": [
+        "Not at all: the records do not touch what the step says",
+        "Barely: a small part of the step is there",
+        "Partly: some of the step is there and much is missing",
+        "Mostly: the step is there with small gaps",
+        "Fully: everything the step says is there"
+      ]
+    }
+  }
+}
