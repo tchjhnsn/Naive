@@ -41,7 +41,7 @@
       "id": "identify-core-eqms-processes-controls-and-metrics",
       "do": "List the processes whose failure would be felt by a customer, the control point in each that catches it, and the one measure per process that says whether the control is working, and name any process on that list with no control at all.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "List the processes whose failure would be felt by a customer, the control point in each that catches it, and the one measure per process that says whether the control is working, and name any process on that list with no control at all." }], "detector": "capabilities.13-3-4-implement-and-maintain-the-enterprise-quality.identify-core-eqms-processes-controls-and-metrics" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "List the processes whose failure would be felt by a customer, the control point in each that catches it, and the one measure per process that says whether the control is working, and name any process on that list with no control at all." }], "detector": "step-criteria" },
       "skill": "manage-enterprise-quality",
       "activity": "13.3.4.3",
       "writes": ["capabilities/processes/[id]"]
@@ -79,7 +79,7 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
       "writes": ["decisions/*"]
     },
     {

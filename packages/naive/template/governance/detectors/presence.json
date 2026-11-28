@@ -1,0 +1,54 @@
+{
+  "id": "presence",
+  "title": "Count an item on a page",
+  "description": "Site presence counts a marketing matrix item as on a page when Jev's Noul is at or above the line; without a judge the keyword rules decide.",
+  "call_site": "packages/naive/src/functions/marketing-and-sales/marketing/site/presence.ts score, the line from presence.questions.json",
+  "tier": "low",
+  "question": {
+    "verb": "count",
+    "noun": "site presence",
+    "asking_function": "marketing-and-sales",
+    "text": "Does this page tell a visitor this item?"
+  },
+  "evidence": {
+    "kind": "founder-agent",
+    "sensor": "Jev (TypeSafe System 1) through the judge seam, packages/naive/src/engine/caching.ts",
+    "sources": [
+      {
+        "source": "venture",
+        "records": "operations/marketing/site-presence",
+        "note": "site-presence.json, which records each item's pages"
+      }
+    ],
+    "scale": {
+      "min": 0,
+      "max": 1,
+      "meaning": "Jev's probability that the page states the item, 0 to 1",
+      "yes_when": "above"
+    }
+  },
+  "criterion": {
+    "yes": {
+      "value": 0.6,
+      "set_by": "default"
+    }
+  },
+  "costs": {
+    "hit": 1,
+    "miss": 1,
+    "false_alarm": 1,
+    "correct_rejection": 1,
+    "set_by": "tier"
+  },
+  "base_rate": {
+    "source": "ledger"
+  },
+  "resolution": {
+    "resolver": {
+      "kind": "person",
+      "id": "founder"
+    },
+    "time_to_detect": "4w"
+  },
+  "note": "Kept at 0.6 from the marketing matrix's threshold (EE-062), which moved into the question file (EE-253)."
+}

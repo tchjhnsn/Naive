@@ -79,7 +79,7 @@
             "criteria": "Separate what was spent keeping an asset working, which is a cost of the period, from what was spent making it better or longer-lived, which is added to the asset, and say which test you applied to each."
           }
         ],
-        "detector": "finance.9-3-3-perform-fixed-asset-accounting.maintenance-and-repair"
+        "detector": "step-criteria"
       },
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.3.5",
@@ -122,7 +122,7 @@
             "criteria": "Check the assets in the register against what is physically there and who holds each one, and list every asset missing, idle or held by someone no longer with the venture."
           }
         ],
-        "detector": "finance.9-3-3-perform-fixed-asset-accounting.track-assets"
+        "detector": "step-criteria"
       },
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.3.8",
@@ -147,29 +147,7 @@
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
       "judge": {
-        "questions": [
-          {
-            "id": "decision",
-            "type": "Choice",
-            "options_from": "decisions",
-            "criteria": "Which open decision in this function's scope does the finding bear on?"
-          },
-          {
-            "id": "effect",
-            "type": "Choice",
-            "options": [
-              "confirms",
-              "changes",
-              "unrelated"
-            ],
-            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
-          },
-          {
-            "id": "none",
-            "type": "Noul",
-            "criteria": "Does the finding bear on none of the open decisions?"
-          }
-        ],
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
         "detector": "feed-decisions"
       },
       "writes": [

@@ -48,7 +48,7 @@
       "id": "process-and-audit-carrier-invoices-and-documents",
       "do": "Check each carrier and forwarder invoice line against the shipments recorded, the weight and volume billed, the surcharges, the duty and the brokerage fee, draft the dispute for the founder where it does not match, and pass only the agreed amount for payment.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check each carrier and forwarder invoice line against the shipments recorded, the weight and volume billed, the surcharges, the duty and the brokerage fee, draft the dispute for the founder where it does not match, and pass only the agreed amount for payment." }], "detector": "supply-chain.4-4-4-operate-outbound-transportation.process-and-audit-carrier-invoices-and-documents" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check each carrier and forwarder invoice line against the shipments recorded, the weight and volume billed, the surcharges, the duty and the brokerage fee, draft the dispute for the founder where it does not match, and pass only the agreed amount for payment." }], "detector": "step-criteria" },
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.4.4",
       "raises": ["spend-money"]
@@ -57,7 +57,7 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
       "writes": ["decisions/*"]
     },
     {

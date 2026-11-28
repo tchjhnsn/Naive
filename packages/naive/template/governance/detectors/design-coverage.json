@@ -1,0 +1,54 @@
+{
+  "id": "design-coverage",
+  "title": "Count a design question answered",
+  "description": "Design coverage, deep mode, counts a registry question answered when Jev's Noul on the candidate file's excerpt is above the line.",
+  "call_site": "packages/naive/src/functions/capabilities/skills/design-coverage/check.ts, LINE from design-coverage.questions.json",
+  "tier": "low",
+  "question": {
+    "verb": "count",
+    "noun": "design question",
+    "asking_function": "capabilities",
+    "text": "Does this document answer the design question?"
+  },
+  "evidence": {
+    "kind": "founder-agent",
+    "sensor": "Jev (TypeSafe System 1) through the judge seam, packages/naive/src/engine/caching.ts",
+    "sources": [
+      {
+        "source": "venture",
+        "records": "venture",
+        "note": "The entity's design documents the check reads"
+      }
+    ],
+    "scale": {
+      "min": 0,
+      "max": 1,
+      "meaning": "Jev's probability that the excerpt answers the question, 0 to 1",
+      "yes_when": "above"
+    }
+  },
+  "criterion": {
+    "yes": {
+      "value": 0.5,
+      "set_by": "default"
+    }
+  },
+  "costs": {
+    "hit": 1,
+    "miss": 1,
+    "false_alarm": 1,
+    "correct_rejection": 1,
+    "set_by": "tier"
+  },
+  "base_rate": {
+    "source": "ledger"
+  },
+  "resolution": {
+    "resolver": {
+      "kind": "person",
+      "id": "founder"
+    },
+    "time_to_detect": "4w"
+  },
+  "note": "The site counts a score strictly above 0.5 as answered, where yes_when above counts a score at the line too; the line is the question file's, kept from before the judge seam."
+}

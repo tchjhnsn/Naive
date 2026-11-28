@@ -60,7 +60,7 @@
             "criteria": "Split each shared cost across the products or customers that caused it on a basis you state in writing, and show the split adding back up to the amount actually paid."
           }
         ],
-        "detector": "finance.9-3-2-perform-general-accounting.allocations"
+        "detector": "step-criteria"
       },
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.2.3"
@@ -119,7 +119,7 @@
             "criteria": "Pull the trial balance from the bookkeeping tool, check that it balances and that each account's figure matches the venture's own records, and list every difference you find."
           }
         ],
-        "detector": "finance.9-3-2-perform-general-accounting.trial-balance"
+        "detector": "step-criteria"
       },
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.2.8",
@@ -144,29 +144,7 @@
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
       "judge": {
-        "questions": [
-          {
-            "id": "decision",
-            "type": "Choice",
-            "options_from": "decisions",
-            "criteria": "Which open decision in this function's scope does the finding bear on?"
-          },
-          {
-            "id": "effect",
-            "type": "Choice",
-            "options": [
-              "confirms",
-              "changes",
-              "unrelated"
-            ],
-            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
-          },
-          {
-            "id": "none",
-            "type": "Noul",
-            "criteria": "Does the finding bear on none of the open decisions?"
-          }
-        ],
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
         "detector": "feed-decisions"
       },
       "writes": [

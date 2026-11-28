@@ -1,0 +1,58 @@
+{
+  "id": "citation-check",
+  "title": "Pass a cited sentence",
+  "description": "A citation check asks whether each cited record supports the sentence that cites it, contradicts it or says nothing; a sentence that does not clear the line goes back as an open decision.",
+  "call_site": "packages/naive/src/engine/citation-check.questions.json, named by every check-citations step",
+  "tier": "low",
+  "question": {
+    "verb": "pass",
+    "noun": "citation",
+    "asking_function": "capabilities",
+    "text": "Does the cited record support the sentence that cites it?"
+  },
+  "evidence": {
+    "kind": "founder-agent",
+    "sensor": "Jev (TypeSafe System 1) through the judge seam, packages/naive/src/engine/caching.ts",
+    "sources": [
+      {
+        "source": "venture",
+        "records": "decisions/[id]",
+        "note": "The open decisions a failed citation raises"
+      }
+    ],
+    "scale": {
+      "min": 0,
+      "max": 1,
+      "meaning": "Jev's probability that the record supports the sentence, 0 to 1",
+      "yes_when": "above"
+    }
+  },
+  "criterion": {
+    "yes": {
+      "value": 0.7,
+      "set_by": "default"
+    },
+    "no": {
+      "value": 0.3,
+      "set_by": "default"
+    }
+  },
+  "costs": {
+    "hit": 1,
+    "miss": 1,
+    "false_alarm": 1,
+    "correct_rejection": 1,
+    "set_by": "tier"
+  },
+  "base_rate": {
+    "source": "ledger"
+  },
+  "resolution": {
+    "resolver": {
+      "kind": "person",
+      "id": "founder"
+    },
+    "time_to_detect": "2w"
+  },
+  "note": "Typesafe's default lines (EE-252)."
+}

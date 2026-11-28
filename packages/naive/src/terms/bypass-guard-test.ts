@@ -91,6 +91,8 @@ export const REGISTRY: Registry = {
   "packages/naive/src/checks/check-data-model.ts": plain("every JSON file maps to a declared record type by path; record types are schema types, not glossary terms"),
   "packages/naive/src/checks/check-data-packages.ts": plain("data package layout, append-only streams and immutable raw sources"),
   "packages/naive/src/checks/check-delegation.ts": plain("grant chains, scopes and expiry between roles named in templates"),
+  "packages/naive/src/checks/check-judges.ts": plain("judge sites' question files and the workflow steps that name them (EE-253): schema shape, repeated keys, file names, that a module, a detector and a question file exist, that two lines are equal numbers, option and level counts, placeholders against a list, and a word list for arithmetic and dates; it never judges what a question means"),
+  "packages/naive/src/checks/check-judges-test.ts": plain("proves the judges check breaks on each rule on copies, and that the option-order helper catches a stand-in judge that leans on order"),
   "packages/naive/src/checks/check-detectors.ts": plain("detector records and detection ledgers: schema shape, hash chains, references to trials, sources, roles and record types, and arithmetic on resolved trials"),
   "packages/naive/src/checks/check-detectors-test.ts": plain("proves the detectors check breaks on each structural rule and proposes a criterion once"),
   "packages/naive/src/checks/check-departments.ts": plain("department ids are in the catalog and their folders match"),

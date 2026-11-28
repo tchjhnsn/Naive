@@ -22,6 +22,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { JudgeQuestion } from "../../../../core/judge-protocol.ts";
+import { question, questionsBeside } from "../../../../core/judge-questions.ts";
 import { ventureFile } from "../../../../core/venture-paths.ts";
 import { icpProfiles } from "../../../../engine/foundation.ts";
 import { writeRecord, programWriter } from "../../../../store/record-write.ts";
@@ -37,7 +39,6 @@ export type Matrix = {
   audiences: Record<string, { label: string; weight: number | Record<string, number>; why: string }>;
   facts: Record<string, string>;
   prominence: Record<string, { at_least: number; means: string; rank: number }>;
-  threshold: number;
   pages: Record<string, string>;
   items: Record<string, { label: string; question: string; record: string; audiences: Record<string, number>; belongs: string[]; keywords: string[]; why?: Record<string, string>; component: string }>;
   /** The words each page shows, as records (EE-216): the kind of each item's words, and the chrome no section covers. */
@@ -74,6 +75,8 @@ type Route = { path: string; parent: string | null; label: string; type: string;
 const here = dirname(fileURLToPath(import.meta.url));
 const load = (p: string | number): unknown => JSON.parse(readFileSync(p, "utf8"));
 export const MATRIX = load(join(here, "matrix.json")) as Matrix;
+/** The questions and the line an item counts at are data in presence.questions.json beside this module (EE-253). */
+const QUESTIONS = questionsBeside(import.meta.url, "presence");
 export const PRESENCE = "operations/marketing/site-presence.json";
 const LEVELS = Object.entries(MATRIX.prominence).sort(([, a], [, b]) => b.at_least - a.at_least);
 const TYPES = MATRIX.customer_types;
@@ -172,12 +175,9 @@ const pageText = (p: SitePage) => `[${p.path}] ${p.title}\n${(p.text ?? "").slic
 /** The Jev request: does each page tell a visitor each item, and which customer types the ICP is. */
 export function request(site: Site, icp: Icp = icpOf(null, site)) {
   const pages = site.pages.filter((p) => !p.error);
-  const questions: Record<string, { type: "noul"; instructions: string; criteria: { true: string; false: string } }> = {};
-  pages.forEach((p, i) => { for (const [id, it] of Object.entries(MATRIX.items))
-    questions[`has:${id}:p${i}`] = { type: "noul", instructions: `Does the web page in \`pages.p${i}\` tell a visitor ${it.question}? Judge what the page itself states, not what the venture might do.`,
-      criteria: { true: "Yes: the page states it", false: "No: the page does not state it" } }; });
-  for (const [id, t] of Object.entries(TYPES.types))
-    questions[`type:${id}`] = { type: "noul", instructions: `Are the customers described in \`icp\` mainly ${t.label.toLowerCase()} (${t.about})?`, criteria: { true: `Yes: they are ${t.label.toLowerCase()}`, false: "No" } };
+  const questions: Record<string, JudgeQuestion> = {};
+  pages.forEach((p, i) => { for (const [id, it] of Object.entries(MATRIX.items)) questions[`has:${id}:p${i}`] = question(QUESTIONS, "has", { page: `p${i}`, item: it.question }); });
+  for (const [id, t] of Object.entries(TYPES.types)) questions[`type:${id}`] = question(QUESTIONS, "type", { label: t.label.toLowerCase(), about: t.about });
   return { state: { site: site.site, icp: icp.text, guidelines: "Each page is a venture's public marketing page. Answer from the page's own words only.", pages: Object.fromEntries(pages.map((p, i) => [`p${i}`, pageText(p)])) }, questions };
 }
 
@@ -249,7 +249,7 @@ export function score(site: Site, { answers = null, facts = {}, venture = null, 
   const list = (xs: string[]) => xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : xs[0];
   const items = Object.entries(MATRIX.items).map(([id, it]): Item => {
     const n = need[id];
-    const found = pages.filter((p) => answers ? (answers[`has:${id}:p${p.i}`]?.noul ?? 0) >= MATRIX.threshold : byKeywords(p, id, it));
+    const found = pages.filter((p) => answers ? (answers[`has:${id}:p${p.i}`]?.noul ?? 0) >= QUESTIONS.line.yes : byKeywords(p, id, it));
     const at = found.map((p) => p.level).sort((a, b) => rankOf(b) - rankOf(a))[0] ?? null;
     const s = !at ? 0 : rankOf(at) >= rankOf(n.required) ? 1 : 0.5;
     const who = list(n.for.map(label));

@@ -36,7 +36,7 @@
             "criteria": "Group the cases and claims whose cause traces to one supplier, draft the recovery claim with the units affected, what each cost the venture and the term of the purchase order it relies on, and record it on the handoff."
           }
         ],
-        "detector": "customer-service.6-3-3-manage-supplier-recovery.create-claims"
+        "detector": "step-criteria"
       },
       "activity": "6.3.3.1",
       "writes": [
@@ -67,29 +67,7 @@
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
       "judge": {
-        "questions": [
-          {
-            "id": "decision",
-            "type": "Choice",
-            "options_from": "decisions",
-            "criteria": "Which open decision in this function's scope does the finding bear on?"
-          },
-          {
-            "id": "effect",
-            "type": "Choice",
-            "options": [
-              "confirms",
-              "changes",
-              "unrelated"
-            ],
-            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
-          },
-          {
-            "id": "none",
-            "type": "Noul",
-            "criteria": "Does the finding bear on none of the open decisions?"
-          }
-        ],
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
         "detector": "feed-decisions"
       },
       "writes": [
