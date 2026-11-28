@@ -3,7 +3,7 @@ title: Agents and people
 description: Declare the steps where a model judges or drafts, see what it is given, run it, and see whose each answer is.
 type: tutorial
 status: draft
-lastReviewed: 2026-10-29
+lastReviewed: 2026-11-28
 owner: technical-writer
 ---
 
@@ -137,7 +137,7 @@ What happened:
 - The answer for Bo was below its threshold, so it is uncertain and became an open decision for the founder. The other answers were not held up by it.
 - Each answer is a judgment record at `knowledge/judgments/<id>.json`, written through the router.
 
-Set `MENTURA_MODEL_CMD` to use a live model: a command that reads one request on stdin and prints `{"model", "answers"}`. Add `--stream` to print computed values first and then each judgment as it arrives, one JSON line each. A second run reuses a judgment while its question and state are unchanged; `--fresh` asks again.
+To use a live model, set `NAIVE_JUDGE_CMD` for the judgments and `NAIVE_AGENT_CMD` for the drafts. Judgments go through Naive's one judge seam, behind the judgment cache, and nothing is sent until `judge.send` is true and `judge.set_by` names a person in `naive.config.json`. Hosted, the host's judge hook answers instead. `NAIVE_AGENT_CMD` is the agent harness every Naive agent runs through, such as `claude -p --output-format json`: it reads a prompt holding the request on stdin and answers `{"answers"}`, bare or wrapped as that command wraps it. Add `--stream` to print computed values first and then each judgment as it arrives, one JSON line each. A second run reuses a judgment while its question and state are unchanged; `--fresh` asks again.
 
 ## Whose each answer is
 
@@ -244,4 +244,4 @@ Bo has 3 seats, so the condition did not hold and the answer asked for him was d
 
 ## People and agents at the keyboard
 
-The CLI writes as an agent unless you pass `--as person`. The MCP server always writes as an agent, so nothing an agent sends through it can approve itself. A write by an agent to a gated record becomes a draft ([Writing records](./writing-records)). The code is `packages/naive/src/router/orchestration/model-steps.ts` and `packages/naive/src/router/kit-boundary.ts`; `node packages/naive/src/interfaces/tests/model-steps-test.ts` tests them.
+The CLI writes as an agent unless you pass `--as person`. The MCP server always writes as an agent, so nothing an agent sends through it can approve itself. A write by an agent to a gated record becomes a draft ([Writing records](./writing-records)). An agent deployed as a role is a digital worker: a record a person can see, count and stop, which writes nothing until a person activates it ([Roles and digital workers](../concepts/roles-and-workers)). The code is `packages/naive/src/router/orchestration/model-steps.ts` and `packages/naive/src/router/kit-boundary.ts`; `node packages/naive/src/interfaces/tests/model-steps-test.ts` tests them.

@@ -32,7 +32,7 @@ node packages/naive/src/engine/frames.ts match "I need investors to scale, but I
 node packages/naive/src/engine/frames.ts check
 ```
 
-To judge the premises against a venture, Naive needs a judge: a command in `NAIVE_JUDGE_CMD` that answers typed questions, or `TYPESAFE_API_KEY` for Jev. Then, inside the venture:
+To judge the premises against a venture, Naive needs a judge: a command in `NAIVE_JUDGE_CMD` that answers typed questions in the judge protocol, or the host's judge hook when hosted. Naive holds no TypeSafe key: a Jev client lives outside Naive and is reached as that command. Nothing is sent until `judge.send` is true and `judge.set_by` names a person in the venture's `naive.config.json`. Then, inside the venture:
 
 ```txt
 npx naive frame "I need investors to scale, but I don't want to give up control"

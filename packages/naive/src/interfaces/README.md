@@ -39,6 +39,8 @@ The ways a person, or an agent, works with a venture: the `naive` and `mentura` 
 
 `naive upgrade --framework` moves a git pin (`git+https://...#<sha>`, which create-venture writes from a clone) to the commit of the Naive running it and installs from that clone with `npm install --no-save`, so the update needs no network. The clone is `PACKAGE_ROOT` from [`core/scripts.mjs`](../core/scripts.ts), the folder above `dist/` when the CLI runs compiled (EE-159).
 
+`naive migrate --from <project> --venture <dir> [--answer <file>]` is dispatched from `cli/naive.ts` to [`migrate-venture.ts`](../router/orchestration/migrate-venture.ts). Its agent is `NAIVE_AGENT_CMD` (EE-255); with none it prints the prompt and plans nothing, and `--answer` reads the answer a person got from any agent.
+
 `naive copy gaps|draft|check|one-shot` (EE-216) is dispatched from `cli/naive.ts` to [`copy.ts`](../functions/marketing-and-sales/marketing/copy.ts): a public page's words are `marketing-message` records a person approves before any design is built.
 
 ## Writes from the interfaces

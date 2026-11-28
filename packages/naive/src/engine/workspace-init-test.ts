@@ -14,7 +14,7 @@ import { ventureFile } from "../core/venture-paths.ts";
 const repo = new URL("../../../..", import.meta.url).pathname;
 const naive = join(repo, "packages/naive/src/interfaces/cli/naive.ts");
 const base = mkdtempSync(join(tmpdir(), "workspace-init-"));
-const env = ({ ...process.env, XDG_CONFIG_HOME: join(base, ".config"), MENTURA_AGENT_CMD: `node ${join(repo, "packages/naive/src/records/examples/migrate/agent.ts")}`, CREATE_VENTURE_PROMPTS: "" }) as NodeJS.ProcessEnv;
+const env = ({ ...process.env, XDG_CONFIG_HOME: join(base, ".config"), NAIVE_AGENT_CMD: `node ${join(repo, "packages/naive/src/records/examples/migrate/agent.ts")}`, CREATE_VENTURE_PROMPTS: "" }) as NodeJS.ProcessEnv;
 delete env.MENTURA_WORKSPACE;
 const sh = (args: string[], opts: { cwd?: string, input?: string, env?: NodeJS.ProcessEnv } = {}) => spawnSync("node", [naive, ...args], { cwd: base, env, encoding: "utf8", ...opts });
 const load = (f: string) => JSON.parse(readFileSync(f, "utf8"));

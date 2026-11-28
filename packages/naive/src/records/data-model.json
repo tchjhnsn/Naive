@@ -3398,6 +3398,21 @@
       "note": "Every finding of every lint run, any severity, one line each (packages/naive/src/engine/lint-findings.ts): the publish lint's (packages/naive/src/engine/publish-lint.ts) and the artifact lint's (packages/naive/src/checks/artifact-lint.ts, EE-231), each naming its rule and, for an artifact, its kind, role and harness when known. naive lint report aggregates it. Not routed: the router never routes .naive/."
     },
     {
+      "id": "judge-answer",
+      "layer": "evidence",
+      "function": null,
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/judge-answer.schema.json",
+      "generator": "packages/naive/src/engine/generators/judge-answer.ts",
+      "form": "json-lines",
+      "kind": "log",
+      "paths": [
+        "instance/**/.naive/judge-answers.jsonl"
+      ],
+      "note": "One line per judgment request the judgment cache answered (packages/naive/src/engine/caching.ts, EE-252), cached or not: the site that asked, the question ids, the versioned model and the input tokens the judge reported, and the answers unless the request was private. The cache is its one writer (packages/naive/src/engine/judge-answers.ts). Not routed: the router never routes .naive/."
+    },
+    {
       "id": "beta-capabilities",
       "layer": "interface",
       "function": null,
