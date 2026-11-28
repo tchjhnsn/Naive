@@ -43,7 +43,7 @@
             "criteria": "Test each money control against the period's record rather than against the policy: take the payments made, the bills recorded, the balances set and the decisions raised, and say for each control how often it should have run, how often it did and what it caught."
           }
         ],
-        "detector": "finance.9-8-2-operate-controls-and-monitor-compliance-with.monitor-effectiveness"
+        "detector": "step-criteria"
       },
       "skill": "manage-internal-controls",
       "activity": "9.8.2.1"
@@ -60,29 +60,7 @@
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
       "judge": {
-        "questions": [
-          {
-            "id": "decision",
-            "type": "Choice",
-            "options_from": "decisions",
-            "criteria": "Which open decision in this function's scope does the finding bear on?"
-          },
-          {
-            "id": "effect",
-            "type": "Choice",
-            "options": [
-              "confirms",
-              "changes",
-              "unrelated"
-            ],
-            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
-          },
-          {
-            "id": "none",
-            "type": "Noul",
-            "criteria": "Does the finding bear on none of the open decisions?"
-          }
-        ],
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
         "detector": "feed-decisions"
       },
       "writes": [

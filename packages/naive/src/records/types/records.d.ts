@@ -2559,9 +2559,9 @@ export type FunctionWorkflow = {
     engine: "code" | "judge" | "generate" | "person";
     /** For a judge step, and only for one: the questions the judge answers and the detector whose line it is held to. */
     judge?: {
-      /** The questions inline, or the path of a question file that holds them (the question files and their check are EE-253; only the inline form is checked here). */
+      /** The questions inline, or the path in the repository of a question file that holds them (<site>.questions.json, question-file.schema.json, EE-253), which check-functions.ts and check-judges.ts require to resolve. */
       questions: string | FunctionWorkflowQuestion[];
-      /** The detector whose line the answers are held to (governance/detectors/<id>.json in a venture), so the line moves only through the detection ledger. */
+      /** The detector whose line the answers are held to (governance/detectors/<id>.json in a venture, else Naive's default in packages/naive/template/governance/detectors/, which check-judges.ts requires), so the line moves only through the detection ledger. Its pattern is detector.schema.json's id pattern. */
       detector: string;
     };
     requires?: FunctionWorkflowRequires;

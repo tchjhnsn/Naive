@@ -75,29 +75,7 @@
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
       "judge": {
-        "questions": [
-          {
-            "id": "decision",
-            "type": "Choice",
-            "options_from": "decisions",
-            "criteria": "Which open decision in this function's scope does the finding bear on?"
-          },
-          {
-            "id": "effect",
-            "type": "Choice",
-            "options": [
-              "confirms",
-              "changes",
-              "unrelated"
-            ],
-            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
-          },
-          {
-            "id": "none",
-            "type": "Noul",
-            "criteria": "Does the finding bear on none of the open decisions?"
-          }
-        ],
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
         "detector": "feed-decisions"
       },
       "writes": [

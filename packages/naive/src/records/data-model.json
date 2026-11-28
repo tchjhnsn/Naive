@@ -3421,6 +3421,13 @@
       "paths": [
         "packages/naive/src/**/*.questions.json"
       ],
+      "refs": [
+        {
+          "field": "detector",
+          "to": "detector",
+          "checked_by": "packages/naive/src/checks/check-judges.ts"
+        }
+      ],
       "note": "The questions one judge site asks, beside the code that asks them or named by workflow steps (EE-253): the site, its detector, the line in force with a reason when it is not Typesafe's default, whether the state may leave the machine and what is kept out of it, the placeholders the code fills, and the questions in the judge protocol (judge-question.schema.json). Loaded by packages/naive/src/core/judge-questions.ts and checked by packages/naive/src/checks/check-judges.ts"
     },
     {

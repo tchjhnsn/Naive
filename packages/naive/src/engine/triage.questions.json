@@ -37,7 +37,7 @@
     "urgency": {
       "type": "score",
       "instructions": "How urgent is acting on `entry`?",
-      "criteria": ["It can wait months without loss", "Waiting even days loses something"]
+      "criteria": ["It can wait months without loss", "Waiting even briefly loses something"]
     },
     "venture": {
       "type": "noul",

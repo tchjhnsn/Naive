@@ -40,7 +40,7 @@
             "criteria": "Find which of the venture's goods, software or technical data is subject to export or import control in the countries it operates in and sells into, and write down for each what the control is and which authority sets it."
           }
         ],
-        "detector": "finance.9-11-2-control-exports-and-imports.find-the-controls"
+        "detector": "step-criteria"
       },
       "skill": "perform-global-trade-services",
       "consider": {
@@ -77,29 +77,7 @@
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
       "judge": {
-        "questions": [
-          {
-            "id": "decision",
-            "type": "Choice",
-            "options_from": "decisions",
-            "criteria": "Which open decision in this function's scope does the finding bear on?"
-          },
-          {
-            "id": "effect",
-            "type": "Choice",
-            "options": [
-              "confirms",
-              "changes",
-              "unrelated"
-            ],
-            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
-          },
-          {
-            "id": "none",
-            "type": "Noul",
-            "criteria": "Does the finding bear on none of the open decisions?"
-          }
-        ],
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
         "detector": "feed-decisions"
       },
       "writes": [
