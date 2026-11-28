@@ -1,6 +1,6 @@
 # Naive's architecture
 
-Date: 2026-11-28. This is an architecture description after ISO/IEC/IEEE 42010:2022, not a plan. It describes the system that is in this repository at this commit. Every claim here was read in the code, and each one names the file it was read from. Anything the code does not do says "not built" in the sentence that mentions it.
+Date: 2026-11-28. This is an architecture description after ISO/IEC/IEEE 42010:2022, not a plan. It describes the system that is in this repository at this commit. Every claim about the system was read in the code, and each one names the file it was read from. The stakeholders and their concerns are the one judgement in it. Anything the code does not do says "not built" in the sentence that mentions it.
 
 It replaces two documents as the overview: `docs/design/NAIVE_SYSTEMS_2026-11-01.md`, which described the six question systems before the role library, the judge seam and proof of work existed, and `docs/design/MONOREPO_ROUTER_INVERSION_2026-11-05.md`, which described the unit layering while it was still being built. Both stay as the record of what was decided then.
 
@@ -115,7 +115,7 @@ Four things in that table are easy to get wrong, so they are stated plainly.
 - `engine` does not import `terms`. The term engine is read by `checks`, `functions` and one dynamic import in `router/raw-source.ts`.
 - `phases` sits directly above `core` and is imported by `engine`, `checks` and `functions`. A phase's name, question and gate are defined in `packages/naive/src/phases/<id>/phase.json` and read only through `packages/naive/src/phases/phases.ts`.
 - `frameworks` is a top-level unit, not part of `packages/naive/src`. It holds the swappable frameworks for thinking, and `packages/naive/src/engine/canonical.ts` reads a venture's telos through its adapter.
-- `roles` imports `checks`, because a library role may ship a role program beside its `role.json`. `packages/naive/src/roles/product-design-lead/role.ts` imports `recordsOf` from `packages/naive/src/checks/role-program.ts`, which puts `roles` above `checks` and not beside `records`.
+- `roles` imports `checks`, because a library role may ship a role program beside its `role.json`. `packages/naive/src/roles/product-design-lead/role.ts` imports `recordsOf` from `packages/naive/src/checks/role-program.ts`, which puts `roles` above `checks`.
 
 Two rules beyond the cycle rule are in `scripts/dependency-rules.json`. `packages/naive/src/records/index.ts` is a leaf, so the resolver every unit reads imports nothing outside itself. `packages/naive/src/engine/signals` is private, so only its own files and `packages/naive/src/engine/signals.ts` may import it. The fourth rule holds every dependency to one version across the root manifest and its workspaces; the root declares no `workspaces`, so today it covers the root alone.
 
@@ -125,7 +125,7 @@ Why the order is this way. A record type and its schema are data, so they sit at
 
 A venture is a folder of JSON records. `packages/naive/src/records/data-model.json` names every record type, the layer that owns it, the function that owns it, its schema, where its records live and what it references. At this commit it holds 194 record types across six layers, with 175 schema files in `packages/naive/src/records`. Of those types, 122 are a venture's, 64 are the method's and 8 are a workspace's.
 
-Three fields on a record type decide how it behaves and are worth naming here.
+Three fields on a record type decide how it behaves.
 
 - `writer` says who may write it. 19 types are a function's, 3 are a person's alone, and 2 are the signal projector's. The rest have no writer and are open to any actor the gate allows. `writerRule` in `packages/naive/src/engine/gate.ts` is the one place that reads it.
 - `data` says what kind of data it is: master, reference, transactional or derived. A log is held to transactional (EE-184).
@@ -152,7 +152,7 @@ Every write through the router appends one line to the venture's `provenance.jso
 
 ## View 3. The write path
 
-One function writes every record. It is `writeRecord` in `packages/naive/src/router/router.ts`, an Effect over `VentureFs` and `Provenance`. `call` runs it with `runPromise`. Every refusal and every held draft below is in that function, in this order. The order is the architecture. A rule that must be a refusal rather than a draft sits before the gate, and a rule that depends on the record being valid sits after the schema.
+Every write through the router goes through one function, `writeRecord` in `packages/naive/src/router/router.ts`, an Effect over `VentureFs` and `Provenance`. `call` runs it with `runPromise`. Every refusal and every held draft below is in that function, in this order. The order is the architecture. A rule that must be a refusal rather than a draft sits before the gate, and a rule that depends on the record being valid sits after the schema.
 
 ```mermaid
 flowchart TD
@@ -343,7 +343,7 @@ flowchart LR
 - The boundary is checked, not trusted. `packages/naive/src/checks/check-boundary.ts` fails on any import or string literal in Naive's code that names a path under `platform/` or `console/`, and on any connector in the registry that fetches, opens a socket or holds a credential. An app hands Naive its modules by configuration instead, through an environment variable or through `registerConnector` in `packages/naive/src/store/connectors/index.ts`.
 - One module reads `NAIVE_RUNTIME`. `packages/naive/src/core/runtime.ts` says whether a run is hosted and holds the hooks a host registers for judge, site, trace, sandbox, git and SQL. A hosted run spawns no command an environment variable names, and every feature that needs a hook the host did not register refuses with a message naming the feature and why. On a laptop none of it is consulted.
 - Durable work is a choice of engine, not a dependency. `packages/naive/src/core/effect/durable.ts` runs on memory by default, on SQLite under the venture's own folder, or on the host's SQL client from the `sql` hook, so Naive depends on no database driver.
-- Offline sync is the fourth piece of the same design (EE-178). `packages/naive/src/engine/sync.ts` keeps the sync point, each record's base version and its base content hash in the working copy's own `.naive/sync.json`, reads each base copy from the blob store, merges base, local and store, files each same-field conflict as an open decision, and moves the sync point last, so a pull that stopped halfway runs again and ends in the same place. `syncable(path)` is the one filter both directions use, and it is a record route's own list, so a host cannot push a path into a working copy that the copy would never send. Naive names no vendor. The host is a flag or `sync.host` in `naive.config.json`, and the token lives in the operating system's keychain, never in the business folder.
+- Offline sync rests on the same split (EE-178). `packages/naive/src/engine/sync.ts` keeps the sync point, each record's base version and its base content hash in the working copy's own `.naive/sync.json`, reads each base copy from the blob store, merges base, local and store, files each same-field conflict as an open decision, and moves the sync point last, so a pull that stopped halfway runs again and ends in the same place. `syncable(path)` is the one filter both directions use, and it passes only a JSON record the data model owns that a record route takes writes for, so a host cannot push a path into a working copy that the copy would never send. Naive names no vendor. The host is a flag or `sync.host` in `naive.config.json`, and the token lives in the operating system's keychain, never in the business folder.
 
 The dependency this view rests on is Effect, pinned exactly at 4.1.5 as a peer dependency and a dev dependency, with its source vendored read-only at `repos/effect` at the same tag. `node scripts/vendored.ts` fails when the pin and the vendored copy differ.
 
@@ -384,9 +384,9 @@ node -e 'const{readdirSync,readFileSync,existsSync}=require("node:fs");let f=0,s
 Each of these was found while reading the code for this description. None of them is fixed here, because this document describes and does not change. The file that owns each one is named so its owner can correct it.
 
 1. `AGENTS.md` lists the unit order as core, records, terms and store, engine, checks, router, then interfaces. The measured graph has four more units in that order: `phases` above core, `frameworks` as a top-level unit that `engine` imports, `functions` between engine and router, and `roles` above checks. `engine` does not import `terms` at all.
-2. `AGENTS.md` says `naive signals emit` is not built. It is built. `packages/naive/src/interfaces/cli/naive.ts` dispatches it, and `EMIT_HINT` in `packages/naive/src/engine/gate.ts` is the refusal's hint.
+2. `AGENTS.md` contradicts itself about `naive signals emit`. Its one-writer paragraph calls the command not built, and its signal paragraph documents what the command does. It is built. `packages/naive/src/interfaces/cli/naive.ts` dispatches it, and `EMIT_HINT` in `packages/naive/src/engine/gate.ts` is the refusal's hint.
 3. The head comment of `packages/naive/src/engine/due.ts` says the loop is not built. `packages/naive/src/engine/loop.ts` is built (EE-183).
-4. The head comment of `packages/naive/src/core/blobs.ts` says the file is `.mjs` and not `.ts` so that an app can load it. The file is `packages/naive/src/core/blobs.ts`, and the compiled package (EE-159) is what makes that safe now.
+4. The head comment of `packages/naive/src/core/blobs.ts` says the file is kept as `.mjs` rather than `.ts` so that an app can load it. The file is a `.ts` file today, and the compiled package (EE-159) is what makes that safe, so the comment's reason no longer holds.
 5. `packages/create-venture/package.json` still names `tchjhnsn/everything-ecosystem` as its repository. Naive moved to its own repository in EE-118.
 6. `docs/design/README_DOCS_CONVENTIONS_2026-11-02.md` recommends that `docs/design/` be an archive with a README and a status per file, and that live reference move to `docs/reference/`. This document is live reference in `docs/design/`, as the work asked, and `docs/design/README.md` does not exist (not built).
 7. `docs/design/NAIVE_SYSTEMS_2026-11-01.md` still describes an `identity/` folder replacing `foundation/`. The code keeps `foundation/` and has no `identity/` record type. That document now carries a note at its top pointing here.
