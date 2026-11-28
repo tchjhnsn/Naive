@@ -1,0 +1,82 @@
+---
+title: Service delivery
+description: What the service delivery function owns for a venture that sells a service, what its agent may do, and which decisions go to the founder.
+type: explanation
+status: draft
+lastReviewed: 2026-11-28
+owner: technical-writer
+---
+
+{/* DRAFT: agent-written, needs Torian */}
+
+This page explains the service delivery function, so you know whether your venture needs it, which offer and engagement records it keeps and what its agent always brings to you.
+
+## What service delivery is for
+
+Service delivery is APQC category 5.0 Deliver Services. It says which services the venture sells and delivers each client engagement on time, inside its scope and with the client's written acceptance. Its work moves three kinds of telos measure: revenue, flow and lead time, and cost or time saved.
+
+It is for ventures that sell a service. Naive's prior that a venture needs it is zero in Discovery and rises to at least 0.7 for a venture whose offering is a service.
+
+{/* Source: packages/naive/src/functions/service-delivery/function.json, packages/naive/src/functions/departments.json (service-delivery: base, when, why) */}
+
+## When it matters
+
+The weekly engagement review is active in Beachhead and Scale. No phase lists the intake. When Naive ranks open decisions across functions, service delivery counts most in Beachhead and Scale and least in Discovery. These weights are unvalidated priors.
+
+{/* Source: packages/naive/src/phases/<id>/phase.json (workflows, weights) */}
+
+## The records it owns
+
+The agent writes service offers and client engagements. An offer is one entry of the service catalogue: its outcome, what it includes and excludes, its price model and price, its duration and its prerequisites. An engagement holds the client, the offer, each deliverable with its acceptance criteria, change requests, budget, status and close review, and it lists the handoffs its work runs as. It also reads the activity log, the time spent in the venture from transcript timestamps, which `naive activity` writes. It writes decisions and progress on handoffs addressed to it, and it reads every record, including customers and their opportunities.
+
+{/* Source: packages/naive/src/functions/service-delivery/agent.md (What you own), docs/reference/ROUTES.md (service-delivery/offers, service-delivery/engagements, operations/activity) */}
+
+## The service delivery agent
+
+The agent keeps offers and engagements true. It never signs, sends or commits anything to a client on its own. Every write goes through the router, which refuses a route outside the agent's reach and holds a write the gate reserves for a person as a draft.
+
+The work inside an engagement runs as handoffs, one per deliverable, with the deliverable's acceptance test as the done criteria. No deliverable starts without an acceptance test, and no scope change is worked before it is approved. The agent cites the engagement, handoff or evidence record behind every status, date and figure, and a claim with no source is labelled a guess.
+
+{/* Source: packages/naive/src/functions/service-delivery/agent.md (How you work) */}
+
+## Workflows
+
+- **Intake** runs when the venture has no offers or engagements. It waits on nothing. It drafts one offer per service the venture sells, writes each running or signed engagement with its deliverables, due dates and acceptance tests, and opens a handoff for each deliverable due in the next two weeks. Those three steps are steps to consider. It ends by telling you what is due, every deliverable without an acceptance test and any unsigned statement of work.
+- **Weekly engagement review** runs weekly. It updates each deliverable's status, writes every scope change the client asked for as a change request with its price and date impact, flags a forecast margin under 35% and any week where delivery took more than half of the founder's time, prepares finished deliverables for you to send, and closes engagements whose deliverables are all accepted. On the third delivery of the same request it proposes a fixed-scope offer.
+- **One workflow per APQC level 3 process**, 12 in all, named by hierarchy id. Each runs on request, after a meeting has walked the intake.
+
+{/* Source: packages/naive/src/functions/service-delivery/workflows/intake.json, weekly-engagement-review.json, workflows/5-*.json, packages/naive/src/functions/service-delivery/README.md (APQC processes) */}
+
+## Decisions it raises
+
+| Decision class | Who settles it |
+| --- | --- |
+| A domain fact, such as a delivery date or a late deliverable | The agent decides |
+| Setting priorities, such as the order of work or a cap on the founder's delivery hours | The agent recommends, the product lead approves |
+| Adding or retiring an offer | The founder |
+| Legal or terms, such as signing a statement of work or accepting a change request | The founder |
+| A public commitment, such as sending a deliverable or publishing an offer and its price | The founder |
+| Spending money, such as a subcontractor or a tool licence for one engagement | The founder |
+
+The agent brings each escalation with the options, the effect on price and date, and its recommendation. The product lead's portfolio holds service delivery.
+
+{/* Source: packages/naive/src/functions/service-delivery/decisions.json, packages/naive/src/functions/service-delivery/agent.md (What you decide), packages/naive/src/roles/product-lead/role.json (portfolio) */}
+
+## Skills
+
+Steps in the intake and the weekly review name `engagement-delivery`, which runs a client engagement from statement of work to close: acceptance criteria, change requests, margin and capacity, the close review and turning a repeated request into an offer. One skill covers each APQC process group, 5.1 to 5.4. The module also holds a setup checklist for one offer.
+
+{/* Source: packages/naive/src/functions/service-delivery/agent.md (Skills), packages/naive/src/functions/service-delivery/skills/engagement-delivery/SKILL.md, packages/naive/src/functions/service-delivery/checklists/ */}
+
+## See it in a venture
+
+Run these in a venture folder.
+
+```sh
+naive agent brief service-delivery-agent
+naive due --function service-delivery
+naive activities briefing --function service-delivery
+naive owners --function service-delivery
+```
+
+{/* Source: packages/naive/src/interfaces/cli/naive.ts, AGENTS.md (Build and test) */}
