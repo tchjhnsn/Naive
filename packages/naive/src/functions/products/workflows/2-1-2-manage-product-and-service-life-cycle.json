@@ -35,6 +35,7 @@
     {
       "id": "plan-introduction",
       "do": "Draft the plan for the product being built: the stages from first build to a customer using it, what each stage must produce before the next begins, who or which agent does it, and the date the founder named, and put the plan on the handoff for the founder to approve.",
+      "engine": "person",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.2.1",
       "writes": [
@@ -44,6 +45,7 @@
     {
       "id": "introduce-the-product",
       "do": "Prepare the release: list what is in it, which capabilities become live, which bugs ship with it and which of them are P0 or P1, and what a user has to do differently, then bring it to the founder as a decision, and once the founder releases it set each capability's status to live.",
+      "engine": "person",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.2.2",
       "raises": [
@@ -53,6 +55,7 @@
     {
       "id": "retire-outdated",
       "do": "For each product or capability with no active users, no revenue and no live goal behind it, prepare the case to retire it with the usage and money records behind it and what retiring it would cost the customers who are left, and once the founder decides set the product card and its capabilities to retired.",
+      "engine": "person",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.2.3",
       "writes": [
@@ -69,6 +72,7 @@
     {
       "id": "performance-indicators",
       "do": "Name the few indicators that will say whether this product is working (the customer reaching the job's end, coming back, the open P0 count, the cost to serve), bind each to a telos measure kind, say where each number is read from today, and record them on the product card; an indicator no record can produce is written as a hole, not a number.",
+      "engine": "generate",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.2.4",
       "writes": [
@@ -78,6 +82,7 @@
     {
       "id": "post-launch-review",
       "do": "After a launch, review what actually happened: usage and retention since the release against the indicators, the support cases and bugs it caused, what it cost against the spend records, how the real dates compared with the planned ones, how the path the product reaches the customer by held up, and what the venture would do differently, and write the review on the handoff with one lesson and the evidence for it.",
+      "engine": "generate",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.2.5",
       "writes": [
@@ -86,7 +91,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach each review finding to the open decision it confirms or changes, raise anything that argues for stopping or changing direction to the founder with the evidence, and give the product lead the next cycle's product order.",
+      "engine": "person",
       "writes": [
         "decisions/*"
       ],

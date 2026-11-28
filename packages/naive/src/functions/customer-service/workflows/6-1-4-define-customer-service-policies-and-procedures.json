@@ -28,11 +28,13 @@
     {
       "id": "read-what-was-decided",
       "do": "Read the decided decisions about customers, refunds and replies and write the rule each one set, so the policy records what the venture already does rather than something new.",
+      "engine": "generate",
       "skill": "develop-customer-service-strategy"
     },
     {
       "id": "draft-refund-rule",
       "do": "Draft the refund and credit rule, when it applies, up to how much and what always goes to a person, and raise it for the founder, because it changes what the venture owes a customer.",
+      "engine": "person",
       "writes": [
         "support/policy"
       ],
@@ -44,6 +46,7 @@
     {
       "id": "draft-escalation-list",
       "do": "Draft the list of contacts that go to a person at once, a legal threat, a safety risk, a chargeback, a request to delete data, a public post and anything over the refund limit, with the decision class each is raised as.",
+      "engine": "generate",
       "writes": [
         "support/policy"
       ],
@@ -52,6 +55,7 @@
     {
       "id": "draft-what-the-agent-answers",
       "do": "Draft what the agent may answer alone from the records and the published help, what it must hold for the founder, and the words it uses when it cannot answer at all.",
+      "engine": "generate",
       "writes": [
         "support/policy"
       ],
@@ -59,7 +63,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Name the decision each new rule settles or reopens, add the draft rule there, and recommend to the growth lead which missing rule costs the venture most time today.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

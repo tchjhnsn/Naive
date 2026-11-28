@@ -12,23 +12,34 @@
     {
       "id": "choose-the-recycling-route",
       "do": "For each item or part to be recycled, name the route (the maker's programme, a municipal electronics drop-off, a certified recycler, the landlord's waste contractor), what it accepts, what it charges and what it requires, each with its source and the date read.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life"
     },
     {
       "id": "destroy-the-data-first",
       "do": "Confirm that every part holding data has been wiped or physically destroyed before it leaves, name where that proof is kept, and bring the destruction to the founder beforehand, since a recycler's promise is not the venture's evidence.",
+      "engine": "person",
       "skill": "manage-asset-end-of-life",
       "raises": ["irreversible-data-change"]
     },
     {
       "id": "record-the-receipt",
       "do": "Record on each item's disposal the route used, the date it left, the method recycled and where the certificate, weight receipt or drop-off confirmation is kept, and close the record.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life",
       "writes": ["assets/register/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the routes and their costs to the disposal decision, and raise to the founder anything a recycler refused to take and what it would cost to dispose of another way.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["spend-money"]
     }

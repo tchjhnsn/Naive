@@ -31,12 +31,42 @@
     {
       "id": "budget-rules",
       "do": "Write the venture's budget rules on one page: the spend categories, the record each line must cite, how often the budget is revised, and the amount above which a cost needs the founder's approval before it is committed, and put the page on the handoff as evidence.",
+      "engine": "generate",
       "skill": "perform-planning-and-management-accounting",
       "activity": "9.1.2.1"
     },
     {
+      "id": "budget-rules-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "support",
+            "type": "Choice",
+            "options": [
+              "supports",
+              "contradicts",
+              "silent"
+            ],
+            "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?"
+          },
+          {
+            "id": "unquoted",
+            "type": "Noul",
+            "criteria": "Does the sentence paraphrase a record that should have been quoted?"
+          }
+        ],
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "prepare-budget",
       "do": "Draft or revise the next 12 months one line per category and month, costs from the spend register and the accounts and revenue from the deals and pricing records, each line citing its record or marked as an assumption with what would show it wrong.",
+      "engine": "generate",
       "skill": "perform-planning-and-management-accounting",
       "activity": "9.1.2.2",
       "writes": [
@@ -44,14 +74,44 @@
       ]
     },
     {
+      "id": "prepare-budget-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "support",
+            "type": "Choice",
+            "options": [
+              "supports",
+              "contradicts",
+              "silent"
+            ],
+            "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?"
+          },
+          {
+            "id": "unquoted",
+            "type": "Noul",
+            "criteria": "Does the sentence paraphrase a record that should have been quoted?"
+          }
+        ],
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "operationalize",
       "do": "Turn each budget line into something someone can act on by naming the function that owns it, the month it starts and the renewal or invoice date it depends on, and hand the founder the lines that need an action this month.",
+      "engine": "generate",
       "skill": "perform-planning-and-management-accounting",
       "activity": "9.1.2.3"
     },
     {
       "id": "forecast",
       "do": "Project cash forward month by month from the budget and the current balances and rewrite the money summary with that forecast and the months of runway it gives, saying which months rest on assumptions. Set source to records and as_of to the time you write it, and leave synced_at out, since it is only for a summary that came from a sync.",
+      "engine": "generate",
       "skill": "perform-planning-and-management-accounting",
       "activity": "9.1.2.4",
       "writes": [
@@ -61,6 +121,7 @@
     {
       "id": "variance",
       "do": "Compare the period's actual spend and revenue with the budget and the last forecast line by line, list every category more than 10% off with the amount and the cause, and revise the future lines from the facts while leaving past months as they were planned.",
+      "engine": "code",
       "skill": "perform-planning-and-management-accounting",
       "activity": "9.1.2.5",
       "writes": [
@@ -69,7 +130,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Name the open decision each variance or funding gap bears on and add it there as evidence, and raise to the finance lead which lines to cut first when the forecast puts runway under six months.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

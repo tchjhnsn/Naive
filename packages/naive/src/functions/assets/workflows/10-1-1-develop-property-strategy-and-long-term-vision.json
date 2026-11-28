@@ -12,25 +12,36 @@
     {
       "id": "confirm-alignment",
       "do": "Read the venture's goals, telos and team plan and write what they require of a place of work (how many people, in which cities, what the work needs on site, by when), and name every place requirement no live goal supports, as evidence on the handoff.",
+      "engine": "generate",
       "skill": "plan-and-acquire-assets",
       "activity": "10.1.1.1"
     },
     {
       "id": "appraise-external-environment",
       "do": "Collect current asking rents, coworking day and desk rates and the terms usually offered in the places the team actually works, from public listings only, each with its source and the date it was read, and put the range and what moved it on the handoff.",
+      "engine": "code",
       "skill": "plan-and-acquire-assets",
       "activity": "10.1.1.2"
     },
     {
       "id": "build-buy-or-lease",
       "do": "Put staying remote with a stipend, coworking, a short lease and buying side by side over the same period with rent, deposit, fit-out, insurance, utilities and the cost to exit each, say how many months of runway each one uses, recommend one and raise the choice to the founder, who decides.",
+      "engine": "person",
       "skill": "plan-and-acquire-assets",
       "activity": "10.1.1.3",
       "raises": ["spend-money", "legal-or-terms"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the position and the costed options to the open decision they answer, and recommend to the finance lead which property question to settle first and which to leave until the venture knows its headcount.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

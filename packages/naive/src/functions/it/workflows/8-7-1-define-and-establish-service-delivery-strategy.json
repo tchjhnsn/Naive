@@ -22,6 +22,7 @@
     {
       "id": "assess-objectives",
       "do": "Read the venture's goals and telos measures and write, for each one, what has to keep running for it to be met, so the service list comes from the venture's ends and not from the tools it happens to have.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.1.1",
       "writes": ["operations/handoff/[id]"]
@@ -29,6 +30,7 @@
     {
       "id": "delivery-portfolio",
       "do": "List the IT services the venture actually delivers to itself and its customers, naming for each one who uses it, what it promises in plain words, what it costs to run and what stops without it.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.1.2",
       "writes": ["operations/handoff/[id]"]
@@ -36,6 +38,7 @@
     {
       "id": "delivery-model",
       "do": "For each service, write how it is actually delivered: which system runs it, who or which agent role operates it, what is automated, what is still done by hand, and how a person knows it is working.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.1.3",
       "writes": ["it/connections/[id]"]
@@ -43,6 +46,7 @@
     {
       "id": "delivery-locations",
       "do": "Write where each service runs and where its data sits, by region and provider, and name any service whose location the venture's own commitments or a customer's contract would not allow.",
+      "engine": "person",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.1.4",
       "writes": ["it/connections/[id]"],
@@ -51,6 +55,7 @@
     {
       "id": "sourcing-strategy",
       "do": "For each service, write whether the venture runs it itself, buys it or has someone else operate it, with the cost and the way out of each, and bring to the founder every change that would cost money or hand an outside party access.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.1.5",
       "writes": ["operations/handoff/[id]"],
@@ -58,7 +63,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the service list and its sourcing answers as evidence to the decision each one bears on, and raise to the product lead which service to make reliable or to stop running first.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

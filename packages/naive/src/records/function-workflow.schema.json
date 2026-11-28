@@ -7,6 +7,22 @@
   "required": ["id", "function", "title", "goal", "measures", "trigger", "steps", "done_criteria"],
   "additionalProperties": false,
   "$defs": {
+    "question": {
+      "type": "object",
+      "required": ["id", "type", "criteria"],
+      "additionalProperties": false,
+      "description": "One question a judge answers about the step's state. Noul is a yes or no, Choice one of its options, Score a level, Box a region.",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "type": { "enum": ["Noul", "Choice", "Score", "Box"] },
+        "options": { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "type": "string", "minLength": 1 }, "description": "The answers a Choice picks from." },
+        "options_from": { "type": "string", "minLength": 1, "description": "For a Choice whose answers are a venture's records, such as its open decisions: the route they are read from." },
+        "criteria": { "type": "string", "minLength": 1, "description": "What the judge reads the state against, in one plain sentence. Criteria that need arithmetic or a date comparison are refused, because code does those." }
+      },
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "Choice" } } }, "then": { "anyOf": [{ "required": ["options"] }, { "required": ["options_from"] }] } }
+      ]
+    },
     "requires": {
       "type": "object",
       "additionalProperties": false,
@@ -69,11 +85,28 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["id", "do"],
+        "required": ["id", "do", "engine"],
         "additionalProperties": false,
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
           "do": { "type": "string", "minLength": 1, "description": "What the agent does, in one plain sentence." },
+          "engine": { "enum": ["code", "judge", "generate", "person"], "description": "What decides the step's output (EE-254, packages/naive/src/engine/step-engine.ts). code: a deterministic rule (counts, sums, dates, set differences, schema checks). judge: a classifier within a line a detector calibrates (one of a known set, a yes or no, a level). generate: a generative model through the agent harness (new words). person: a person (a decision, a value, a commitment or a relationship, EE-179, and every one-way door). check-functions.ts refuses a judge or generate step whose activity is a person's by default or that raises a one-way door, a generate step whose words cite records with no judge step after it, and a judge question whose criteria need arithmetic or a date." },
+          "judge": {
+            "type": "object",
+            "required": ["questions", "detector"],
+            "additionalProperties": false,
+            "description": "For a judge step, and only for one: the questions the judge answers and the detector whose line it is held to.",
+            "properties": {
+              "questions": {
+                "description": "The questions inline, or the path of a question file that holds them (the question files and their check are EE-253; only the inline form is checked here).",
+                "oneOf": [
+                  { "type": "string", "minLength": 1 },
+                  { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/question" } }
+                ]
+              },
+              "detector": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$", "description": "The detector whose line the answers are held to (governance/detectors/<id>.json in a venture), so the line moves only through the detection ledger." }
+            }
+          },
           "requires": { "$ref": "#/$defs/requires" },
           "skill": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "A skill in the function's skills/ folder to load for this step." },
           "ask": { "type": "boolean", "description": "True when the step asks the person, because only they know the answer." },
@@ -94,7 +127,10 @@
             "pattern": "^(\\d{1,2}(\\.\\d{1,2}){3}|[a-z0-9]+(-[a-z0-9]+)*)$",
             "description": "The activity this step performs: the hierarchy id of an APQC level 4 activity in packages/naive/src/functions/pcf.json, such as 3.5.1.6, or the id of an activity in packages/naive/src/functions/activities.json. It must sit under the function's APQC category."
           }
-        }
+        },
+        "allOf": [
+          { "if": { "required": ["engine"], "properties": { "engine": { "const": "judge" } } }, "then": { "required": ["judge"] }, "else": { "not": { "required": ["judge"] } } }
+        ]
       }
     },
     "done_criteria": {

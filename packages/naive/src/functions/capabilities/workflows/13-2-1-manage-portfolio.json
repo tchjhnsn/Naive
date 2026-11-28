@@ -19,6 +19,7 @@
     {
       "id": "establish-portfolio-strategy",
       "do": "List every handoff and improvement in flight with the goal and measure it serves, mark the ones that serve no live goal, and write that list as the portfolio the founder is actually funding with time.",
+      "engine": "generate",
       "skill": "manage-portfolio-program-and-project",
       "activity": "13.2.1.1",
       "writes": ["operations/handoff/[id]"]
@@ -26,6 +27,7 @@
     {
       "id": "define-portfolio-governance",
       "do": "Write, as a process record, the rule for admitting work to the portfolio and for stopping it: who may start a piece of work, what a piece must name before it starts, how many may run at once, and when a stalled piece is stopped.",
+      "engine": "generate",
       "skill": "manage-portfolio-program-and-project",
       "activity": "13.2.1.2",
       "writes": ["capabilities/processes/[id]"],
@@ -37,13 +39,22 @@
     {
       "id": "monitor-and-control-portfolio",
       "do": "For each piece in flight, report days since its last evidence, whether it is blocked and on what, and name the pieces that should be stopped or paused so the rest can finish.",
+      "engine": "generate",
       "skill": "manage-portfolio-program-and-project",
       "activity": "13.2.1.3",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise to the strategy lead the order of the portfolio for this cycle, naming what to carry on, what to pause and what to stop, each with the goal it serves or fails to serve.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

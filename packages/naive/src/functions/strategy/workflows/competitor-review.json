@@ -27,11 +27,13 @@
     {
       "id": "name-the-decision",
       "do": "Name the open decision or goal this review serves and the date it is needed by, and when there is none say so and keep the review to bringing the records up to date.",
+      "engine": "generate",
       "skill": "competitor-research"
     },
     {
       "id": "identify-competitors",
       "do": "List who serves the same customer with an offering that can replace the venture's, from public sources only, and write or update one competitor record each, citing every source and the date it was read.",
+      "engine": "code",
       "skill": "competitor-research",
       "activity": "1.1.1.1",
       "writes": [
@@ -41,6 +43,7 @@
     {
       "id": "identify-alternatives",
       "do": "List what the customer does today in place of the venture's offering, doing nothing included, from the interview records, and mark each one a guess where no interview says it.",
+      "engine": "generate",
       "skill": "competitor-research",
       "activity": "1.1.1.3",
       "writes": [
@@ -50,6 +53,7 @@
     {
       "id": "evaluate",
       "do": "For each competitor that bears on the decision, write what it does and does not do next to the venture's product as the records describe it, and say which claims rest on the competitor's own words.",
+      "engine": "generate",
       "skill": "competitor-research",
       "activity": "1.1.1.2",
       "writes": [
@@ -59,6 +63,7 @@
     {
       "id": "predict-next-move",
       "do": "For each competitor that bears on the decision, write what it is likely to do next from its goals, its assumptions, its present strategy and its capabilities, and what would show the prediction wrong.",
+      "engine": "generate",
       "skill": "competitor-research",
       "activity": "1.1.1.2",
       "consider": {
@@ -69,6 +74,7 @@
     {
       "id": "try-the-product",
       "do": "Sign up for the competitor's product as an ordinary customer under the venture's real name, use it for the customer's main task, and record what it does.",
+      "engine": "generate",
       "skill": "competitor-research",
       "consider": {
         "why": "A product page says what a competitor claims, and using the product shows what it does."
@@ -77,6 +83,7 @@
     {
       "id": "win-loss",
       "do": "Read the reason recorded on each sale won or lost since the last review and count which competitor or alternative the buyer chose in its place.",
+      "engine": "generate",
       "skill": "competitor-research",
       "consider": {
         "why": "Buyers say which alternatives they weighed, which a competitor's site cannot.",
@@ -86,6 +93,7 @@
     {
       "id": "propose-stance",
       "do": "Propose the venture's stance toward a competitor (compete, ignore, partner or build on) as a decision for the founder, with the evidence for each option.",
+      "engine": "generate",
       "skill": "competitor-research",
       "raises": [
         "strategy-or-constitution"
@@ -97,7 +105,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "For each finding, name the open decision it confirms or changes and add it there as evidence, and raise what to look into next to the strategy lead.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

@@ -20,6 +20,7 @@
     {
       "id": "develop-km-governance-model",
       "do": "Write, as a process record, which kinds of knowledge the venture keeps as records, who may write each kind, who is accountable for its being current, and what happens when a record goes stale.",
+      "engine": "generate",
       "skill": "develop-and-manage-enterprise-wide-knowledge",
       "activity": "13.5.1.1",
       "writes": ["capabilities/processes/[id]"]
@@ -27,6 +28,7 @@
     {
       "id": "define-core-and-unit-roles",
       "do": "Say which knowledge is kept once for the whole venture, the glossary, the sources and the decision ledger, and which each function keeps for itself, and name the owner on each side of that line.",
+      "engine": "generate",
       "skill": "develop-and-manage-enterprise-wide-knowledge",
       "activity": "13.5.1.2",
       "writes": ["capabilities/processes/[id]"],
@@ -38,6 +40,7 @@
     {
       "id": "develop-km-funding-models",
       "do": "Cost what keeping knowledge current takes in hours and in tools, bring the founder the smallest version that still answers the venture's questions, and leave any spending to them.",
+      "engine": "person",
       "skill": "develop-and-manage-enterprise-wide-knowledge",
       "activity": "13.5.1.3",
       "ask": true,
@@ -49,6 +52,7 @@
     {
       "id": "identify-links-to-key-initiatives",
       "do": "Tie each kind of knowledge the venture keeps to the live goal or open decision it serves, and name the kinds that serve none so they can be dropped rather than maintained.",
+      "engine": "generate",
       "skill": "develop-and-manage-enterprise-wide-knowledge",
       "activity": "13.5.1.4",
       "writes": ["capabilities/processes/[id]"]
@@ -56,13 +60,22 @@
     {
       "id": "develop-core-km-methodologies",
       "do": "Write the few ways the venture will actually capture what it learns, a record written at the moment of the decision, a postmortem after a failure and a source cited for every default, and put each one inside the process that produces it rather than as a separate chore.",
+      "engine": "generate",
       "skill": "develop-and-manage-enterprise-wide-knowledge",
       "activity": "13.5.1.5",
       "writes": ["capabilities/processes/[id]"]
     },
     {
+      "id": "develop-core-km-methodologies-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "support", "type": "Choice", "options": ["supports", "contradicts", "silent"], "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?" }, { "id": "unquoted", "type": "Noul", "criteria": "Does the sentence paraphrase a record that should have been quoted?" }], "detector": "citation-check" },
+      "writes": ["decisions/*"]
+    },
+    {
       "id": "assess-km-it-needs",
       "do": "List what the knowledge the venture keeps needs from its tools, somewhere to put a file a record names, search across records, and a way to see what changed, and hand the gaps to the IT function as a handoff rather than choosing a tool here.",
+      "engine": "generate",
       "skill": "develop-and-manage-enterprise-wide-knowledge",
       "activity": "13.5.1.6",
       "writes": ["operations/handoff/[id]"]
@@ -70,6 +83,7 @@
     {
       "id": "develop-km-training-and-communication",
       "do": "Write how anyone who joins learns where the venture keeps what it knows, starting from the function READMEs and the glossary, and what is said when a kind of record changes.",
+      "engine": "generate",
       "skill": "develop-and-manage-enterprise-wide-knowledge",
       "activity": "13.5.1.7",
       "consider": {
@@ -80,6 +94,7 @@
     {
       "id": "develop-km-change-approaches",
       "do": "Say how a change to how knowledge is kept will be made, one kind of record at a time, with the old place left readable until the new one is filled, so nothing is lost in the move.",
+      "engine": "generate",
       "skill": "develop-and-manage-enterprise-wide-knowledge",
       "activity": "13.5.1.8",
       "consider": {
@@ -90,13 +105,29 @@
     {
       "id": "develop-km-measures",
       "do": "Name the two or three measures that say whether the knowledge is working, how long it takes to find the answer to a question the venture has answered before, the share of defaults with a cited source, and the number of stale records, and say where each is read.",
+      "engine": "generate",
       "skill": "develop-and-manage-enterprise-wide-knowledge",
       "activity": "13.5.1.9",
       "writes": ["capabilities/processes/[id]"]
     },
     {
+      "id": "develop-km-measures-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "support", "type": "Choice", "options": ["supports", "contradicts", "silent"], "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?" }, { "id": "unquoted", "type": "Noul", "criteria": "Does the sentence paraphrase a record that should have been quoted?" }], "detector": "citation-check" },
+      "writes": ["decisions/*"]
+    },
+    {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Bring the founder the strategy as one page and raise which kind of knowledge to keep properly first, with what not having it has already cost in repeated work.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

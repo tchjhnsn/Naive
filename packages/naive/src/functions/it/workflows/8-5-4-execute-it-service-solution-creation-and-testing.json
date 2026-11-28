@@ -20,13 +20,22 @@
     {
       "id": "development-lifecycle",
       "do": "Run the build end to end for this solution: restate each requirement as something that can be checked and get the founder's yes where a requirement is ambiguous, write the design against the architecture, build and unit-test each component, integrate it with the systems the design names, validate the whole against the requirements with the checks written down and run, package it with its configuration and a way back to the previous version, and record every departure from the standards as an exception with its reason, putting the test output and the package on the handoff as evidence.",
+      "engine": "generate",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.4.1",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the test evidence and each exception to the decision the build serves, name any requirement the build could not meet, and raise to the product lead what should be built next and what is left unfinished.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

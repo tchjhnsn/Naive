@@ -27,11 +27,13 @@
   "steps": [
     {
       "id": "read-what-exists",
-      "do": "Read the investor, raise, update and ownership records, and list what is missing, most needed first."
+      "do": "Read the investor, raise, update and ownership records, and list what is missing, most needed first.",
+      "engine": "generate"
     },
     {
       "id": "ask-investors",
       "do": "Ask who already holds equity, a SAFE or a note, and who the founder has talked to about investing, and record one investor record each.",
+      "engine": "person",
       "ask": true,
       "writes": [
         "investors/[id]"
@@ -44,6 +46,7 @@
     {
       "id": "ask-raise",
       "do": "Ask whether the venture is raising or means to, and if so draft the raise with its ask, milestone and stop date for the founder to decide.",
+      "engine": "person",
       "skill": "fundraise",
       "ask": true,
       "writes": [
@@ -60,11 +63,13 @@
     {
       "id": "ask-metrics",
       "do": "Ask which metrics investors should see every month, and find the record each comes from.",
+      "engine": "person",
       "ask": true
     },
     {
       "id": "draft-first-update",
       "do": "If anyone holds equity or a SAFE, draft the first investor update for the founder to approve and send.",
+      "engine": "person",
       "skill": "stakeholder-update",
       "writes": [
         "investor-relations/updates/[id]"
@@ -80,6 +85,7 @@
     {
       "id": "summarize",
       "do": "Summarize for the strategy lead: investors, the raise if any, and the next outreach in order.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

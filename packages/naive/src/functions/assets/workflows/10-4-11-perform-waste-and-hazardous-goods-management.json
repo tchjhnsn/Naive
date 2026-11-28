@@ -12,6 +12,7 @@
     {
       "id": "maintain-material-safety-data-sheets",
       "do": "Keep the current safety data sheet for every hazardous material the venture holds, with the date it was obtained and where it is kept, and replace any sheet the supplier has since revised.",
+      "engine": "code",
       "skill": "manage-asset-end-of-life",
       "activity": "10.4.11.1",
       "consider": {
@@ -22,6 +23,7 @@
     {
       "id": "maintain-awareness-of-requirements",
       "do": "Read the rules that apply to the materials the venture holds and the places it works, write in plain words what each one requires with its source and the date read, and tell everyone who handles the material what changed.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life",
       "activity": "10.4.11.2",
       "consider": {
@@ -32,6 +34,7 @@
     {
       "id": "maintain-handling-and-disposal",
       "do": "Write how each material is stored, labelled, handled and disposed of, what protective equipment and spill kit the venture must keep, and check that what the rule and the safety data sheet require is actually on hand rather than on the list.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life",
       "activity": "10.4.11.3",
       "consider": {
@@ -42,6 +45,7 @@
     {
       "id": "manage-compliance-audits",
       "do": "Prepare for an inspection, audit or permit review: assemble the material list, the safety data sheets, the training records and the disposal receipts, name every gap against the written requirements, and close what can be closed before the date.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life",
       "activity": "10.4.11.4",
       "consider": {
@@ -52,6 +56,7 @@
     {
       "id": "recognize-need-to-disposition",
       "do": "Flag the material that must now leave (expired, contaminated, no longer used, or held longer than a rule allows) with the reason, the quantity and the date the clock started.",
+      "engine": "code",
       "skill": "manage-asset-end-of-life",
       "activity": "10.4.11.5",
       "consider": {
@@ -62,6 +67,7 @@
     {
       "id": "determine-disposition",
       "do": "For each flagged material put the lawful routes side by side (return to the supplier, licensed disposal, treatment, recycling, a household or small-quantity collection where it is allowed) with what each costs and what each requires of the venture, recommend one and raise it to the founder.",
+      "engine": "person",
       "skill": "manage-asset-end-of-life",
       "activity": "10.4.11.6",
       "raises": ["spend-money", "legal-or-terms"],
@@ -73,6 +79,7 @@
     {
       "id": "manage-disposition-and-disposal",
       "do": "Arrange the chosen route, confirm that the handler is licensed for that material before anything moves, and record what left, when, how much, to whom and under which paperwork.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life",
       "activity": "10.4.11.7",
       "consider": {
@@ -83,6 +90,7 @@
     {
       "id": "manage-documentation-and-reporting",
       "do": "Keep the disposal paperwork (manifests, receipts, certificates, weights) with its dates in one place named on the handoff, and draft any return a rule requires for a person to check and sign.",
+      "engine": "code",
       "skill": "manage-asset-end-of-life",
       "activity": "10.4.11.8",
       "consider": {
@@ -92,7 +100,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the material list, the written requirements and the costed disposal routes to the decisions they settle, and hand to risk and compliance as a handoff anything that is a duty of the venture rather than a fact about an asset.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

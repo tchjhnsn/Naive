@@ -28,6 +28,7 @@
     {
       "id": "obtain-candidate-background",
       "do": "Collect only what the candidate gave you and what the role's work requires, ask the candidate directly for anything else rather than inferring it, and leave any check that needs a third party or the candidate's consent to the founder.",
+      "engine": "person",
       "activity": "7.2.5.1",
       "skill": "recruit-source-and-select-employees",
       "raises": [
@@ -37,18 +38,31 @@
     {
       "id": "create-applicant-record",
       "do": "Write one entry per applicant on the handoff, since Naive has no applicant record route: name, the role applied for, where they came from, the date of each step and the scores, and nothing about the person beyond that.",
+      "engine": "generate",
       "activity": "7.2.5.2",
       "skill": "recruit-source-and-select-employees"
     },
     {
       "id": "track-applicant-data",
       "do": "Keep each applicant's stage current, record the role's classification and the level of experience the work calls for, and never carry a note from one search into another unless the applicant said it again.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Keep each applicant's stage current, record the role's classification and the level of experience the work calls for, and never carry a note from one search into another unless the applicant said it again."
+          }
+        ],
+        "detector": "human-capital.7-2-5-manage-applicant-information.track-applicant-data"
+      },
       "activity": "7.2.5.3",
       "skill": "recruit-source-and-select-employees"
     },
     {
       "id": "archive-non-hires",
       "do": "Archive each non-hire with the date the search closed and the date their record may be removed, taken from the obligation that sets it, and put every removal of a person's data to the founder.",
+      "engine": "person",
       "activity": "7.2.5.4",
       "skill": "recruit-source-and-select-employees",
       "raises": [
@@ -58,7 +72,43 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "recruit-source-and-select-employees",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for each removal of personal data that is now due and for any field the venture holds but the work does not need, and tell the strategy lead what the retention dates oblige next.",
+      "engine": "generate",
       "skill": "recruit-source-and-select-employees",
       "writes": [
         "decisions/*"

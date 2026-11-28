@@ -30,6 +30,7 @@
     {
       "id": "collect-the-documents",
       "do": "Gather every contract, set of terms, notice and policy the event touches and quote the clause in each that bears on it with the file and the date it came from, so nobody later argues the terms from memory.",
+      "engine": "code",
       "skill": "manage-remediation-efforts",
       "writes": [
         "operations/handoff/[id]"
@@ -38,6 +39,7 @@
     {
       "id": "state-the-exposure",
       "do": "Write what the venture may owe and to whom as a 90% range with its basis, with the deadline attached to each, and carry the range onto the risk record the event proves.",
+      "engine": "generate",
       "skill": "manage-remediation-efforts",
       "writes": [
         "legal/risks/[id]"
@@ -46,6 +48,7 @@
     {
       "id": "preserve-the-record",
       "do": "List the records, messages and logs that must not be changed or deleted while the matter is live, and bring to the founder before it happens any deletion a retention rule or a customer request would otherwise make.",
+      "engine": "person",
       "skill": "manage-remediation-efforts",
       "raises": [
         "irreversible-data-change"
@@ -54,6 +57,7 @@
     {
       "id": "name-what-needs-a-lawyer",
       "do": "Say plainly which questions a licensed lawyer must answer, write each as the question to put to counsel with the facts it needs, and give nothing in this run as legal advice.",
+      "engine": "person",
       "skill": "manage-remediation-efforts",
       "raises": [
         "legal-or-terms",
@@ -62,7 +66,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the exposure and its deadlines to the decision the event opened, and raise to the finance lead which question goes to counsel first.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

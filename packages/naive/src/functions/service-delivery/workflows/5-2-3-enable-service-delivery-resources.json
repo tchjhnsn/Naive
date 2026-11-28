@@ -29,6 +29,7 @@
     {
       "id": "training-plan",
       "do": "Write, for each live offer, who must be able to run its procedure (the founder, a named agent, a named supplier), what each of them must be able to do unaided, and in what order it is learned, on the handoff.",
+      "engine": "generate",
       "skill": "manage-service-delivery-resources",
       "activity": "5.2.3.1",
       "writes": [
@@ -38,6 +39,7 @@
     {
       "id": "training-materials",
       "do": "Turn each offer's procedure into what someone can learn from (the runbook with its checks, one worked example from a closed engagement with the client's identifying details removed, and the list of mistakes already made) and point the offer's runbook at it.",
+      "engine": "generate",
       "skill": "manage-service-delivery-resources",
       "activity": "5.2.3.2",
       "writes": [
@@ -47,6 +49,7 @@
     {
       "id": "training-schedule",
       "do": "Put each performer's learning into dated slots that collide with no committed deliverable, and open one handoff per session with what it must leave the person able to do.",
+      "engine": "generate",
       "skill": "manage-service-delivery-resources",
       "activity": "5.2.3.3",
       "writes": [
@@ -60,6 +63,7 @@
     {
       "id": "operations-training",
       "do": "Prepare the session on how the work runs (opening an engagement, recording status and evidence, raising a change request, who may speak to the client) with its exercises, and leave giving the session to the founder.",
+      "engine": "person",
       "skill": "manage-service-delivery-resources",
       "activity": "5.2.3.4",
       "ask": true,
@@ -71,6 +75,7 @@
     {
       "id": "technical-training",
       "do": "Prepare the session on the craft of one offer, with its tools, its data and two exercises taken from a closed engagement whose answer is already known, and leave giving it to the founder or to the agent that holds the skill.",
+      "engine": "generate",
       "skill": "manage-service-delivery-resources",
       "activity": "5.2.3.5",
       "consider": {
@@ -81,6 +86,7 @@
     {
       "id": "skill-testing",
       "do": "Set the test for each skill as a task from a closed engagement judged by its own acceptance test, record who attempted it, the result and the date on the handoff, and name who may not yet take a client's deliverable.",
+      "engine": "generate",
       "skill": "manage-service-delivery-resources",
       "activity": "5.2.3.6",
       "writes": [
@@ -94,6 +100,7 @@
     {
       "id": "training-effectiveness",
       "do": "After the next delivery by a trained performer, compare its rework, hours and on-time result with earlier deliveries of the same offer and say plainly whether the training changed anything.",
+      "engine": "generate",
       "skill": "manage-service-delivery-resources",
       "activity": "5.2.3.7",
       "writes": [
@@ -106,7 +113,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add what the plan and the tests showed to the decisions they bear on, and recommend to the product lead which skill to build, buy or stop offering.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

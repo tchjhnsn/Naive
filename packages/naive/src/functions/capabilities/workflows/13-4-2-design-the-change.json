@@ -18,6 +18,7 @@
     {
       "id": "assess-connection-to-other-initiatives",
       "do": "Name every other piece of work in flight that touches the same process, tool or person, and say for each whether it must land first, can land together or must wait.",
+      "engine": "generate",
       "skill": "manage-change",
       "activity": "13.4.2.1",
       "writes": ["operations/handoff/[id]"]
@@ -25,6 +26,7 @@
     {
       "id": "develop-change-management-plans",
       "do": "Write the change as an ordered set of handoffs with done criteria, the smallest first, each one reversible on its own, and say what is left in place until the handoff after it passes.",
+      "engine": "generate",
       "skill": "manage-change",
       "activity": "13.4.2.2",
       "writes": ["operations/handoff/[id]"]
@@ -32,6 +34,7 @@
     {
       "id": "develop-training-plan",
       "do": "Write what each affected person must be able to do afterwards and how they will be walked through it, using the new process record's steps as the material.",
+      "engine": "generate",
       "skill": "manage-change",
       "activity": "13.4.2.3",
       "consider": {
@@ -42,6 +45,7 @@
     {
       "id": "develop-communication-plan",
       "do": "Draft what is said to each affected group, when it is said and by whom, mark every message that goes outside the venture, and leave each of those for the founder to send.",
+      "engine": "person",
       "skill": "manage-change",
       "activity": "13.4.2.4",
       "writes": ["operations/handoff/[id]"],
@@ -50,6 +54,7 @@
     {
       "id": "assign-change-champions",
       "do": "Bring the founder the name proposed to carry the change with what it would ask of them, and record the assignment once the founder has asked them and they have agreed.",
+      "engine": "person",
       "skill": "manage-change",
       "activity": "13.4.2.5",
       "ask": true,
@@ -61,6 +66,7 @@
     {
       "id": "develop-rewards-plan",
       "do": "Set out the ways the new way of working could be made worth doing, time given back, a task removed, or payment, with what each costs, and leave the choice and any money to the founder.",
+      "engine": "person",
       "skill": "manage-change",
       "activity": "13.4.2.6",
       "ask": true,
@@ -72,6 +78,7 @@
     {
       "id": "establish-change-adoption-measures",
       "do": "Name how it will be known that the new way is actually being used, the share of runs that followed the new steps and the share that fell back, and say where each is read and how often.",
+      "engine": "generate",
       "skill": "manage-change",
       "activity": "13.4.2.7",
       "writes": ["capabilities/processes/[id]"]
@@ -79,6 +86,7 @@
     {
       "id": "clarify-new-roles",
       "do": "Write who does what after the change, process record by process record, with one owner each, and name any step that would end up with nobody doing it.",
+      "engine": "generate",
       "skill": "manage-change",
       "activity": "13.4.2.8",
       "writes": ["capabilities/processes/[id]"]
@@ -86,6 +94,7 @@
     {
       "id": "identify-budget-and-roles",
       "do": "Total the hours and the money the plan needs, by handoff, name the role each hour falls on, and bring the total to the founder as the ask before any of it is spent.",
+      "engine": "person",
       "skill": "manage-change",
       "activity": "13.4.2.9",
       "ask": true,
@@ -94,7 +103,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise the plan to the founder for a yes or no as a whole, with the order of the handoffs and the point at which it could still be stopped.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

@@ -30,11 +30,41 @@
     {
       "id": "record-the-conversions",
       "do": "List every conversion in the period from the statements with the amount sent, the amount received, the rate quoted, the fees charged and the effective rate once they are counted.",
+      "engine": "generate",
       "skill": "perform-global-trade-services"
+    },
+    {
+      "id": "record-the-conversions-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "support",
+            "type": "Choice",
+            "options": [
+              "supports",
+              "contradicts",
+              "silent"
+            ],
+            "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?"
+          },
+          {
+            "id": "unquoted",
+            "type": "Noul",
+            "criteria": "Does the sentence paraphrase a record that should have been quoted?"
+          }
+        ],
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "compare-the-routes",
       "do": "Compare the effective rate the venture got with the published mid-market rate for the same date and with the other routes open to it, and say what each route would have cost on the same transactions.",
+      "engine": "code",
       "skill": "perform-global-trade-services",
       "consider": {
         "why": "The spread inside a quoted rate is usually larger than the fee, and only a comparison shows it.",
@@ -44,6 +74,7 @@
     {
       "id": "record-the-cost",
       "do": "Record the conversion cost, the fee plus the distance from the mid-market rate, in the spend register as its own line, so the venture can see what moving money between currencies costs it.",
+      "engine": "generate",
       "skill": "perform-global-trade-services",
       "writes": [
         "finance/spend/[id]"
@@ -55,7 +86,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Bring the founder the cheaper route where one exists, with what it would have saved on the period's conversions, since moving to another provider or account is theirs to decide.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

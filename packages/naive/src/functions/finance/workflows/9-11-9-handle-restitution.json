@@ -30,6 +30,7 @@
     {
       "id": "find-the-claims",
       "do": "Review the period's customs payments against the shipments and returns and list every amount that could be reclaimed, with the ground for each and the deadline it must be claimed by.",
+      "engine": "generate",
       "skill": "perform-global-trade-services",
       "consider": {
         "why": "Overpaid duty is reclaimable only inside a window that nobody is reminded of.",
@@ -39,6 +40,7 @@
     {
       "id": "assemble-the-evidence",
       "do": "Assemble what each claim needs, the original declaration, the payment, the proof of return or re-export and the corrected classification or value, and list what cannot be produced.",
+      "engine": "generate",
       "skill": "perform-global-trade-services",
       "consider": {
         "why": "A reclaim is only as good as the original declaration and the proof of what happened next.",
@@ -48,6 +50,7 @@
     {
       "id": "file-the-claim",
       "do": "Hand the founder or the broker the assembled claim with its amount and deadline, and once the money arrives record the receipt and the new balance from the statement; the agent never files with an authority.",
+      "engine": "person",
       "skill": "perform-global-trade-services",
       "ask": true,
       "writes": [
@@ -63,7 +66,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise each claim whose evidence is incomplete as a decision for the founder, and tell the finance lead which deadline is nearest and worth the most.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

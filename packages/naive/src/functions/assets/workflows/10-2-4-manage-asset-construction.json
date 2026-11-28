@@ -12,12 +12,15 @@
     {
       "id": "monitor-work-performance",
       "do": "Compare what has been done with the schedule and the agreed scope at each milestone, report what is late, what has changed and what the change will cost, and flag at once any work done that nobody approved.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Compare what has been done with the schedule and the agreed scope at each milestone, report what is late, what has changed and what the change will cost, and flag at once any work done that nobody approved." }], "detector": "assets.10-2-4-manage-asset-construction.monitor-work-performance" },
       "skill": "design-and-construct-assets",
       "activity": "10.2.4.1"
     },
     {
       "id": "undertake-construction-quality-control",
       "do": "Inspect the work against the specification, list every defect with where it is, what it breaches and who must fix it by when, and hold the question of the final payment for the founder until that list is closed.",
+      "engine": "generate",
       "skill": "design-and-construct-assets",
       "activity": "10.2.4.2",
       "raises": ["spend-money"]
@@ -25,6 +28,7 @@
     {
       "id": "create-work-and-asset-records",
       "do": "Register each asset the work produced with its cost, acquisition date, useful life, warranty end and serial, and name in its note where the drawings, manuals, test certificates and contractor details are kept.",
+      "engine": "generate",
       "skill": "design-and-construct-assets",
       "activity": "10.2.4.3",
       "writes": ["assets/register/[id]"]
@@ -32,6 +36,7 @@
     {
       "id": "manage-site-safety-security-and-access",
       "do": "Record who may be on site, what each of them must hold before they are (insurance, a licence, an induction, protective equipment) and who has the keys or codes while the work runs, and flag anything the lease or the insurer requires that is not in place as a handoff to risk and compliance.",
+      "engine": "person",
       "skill": "design-and-construct-assets",
       "activity": "10.2.4.4",
       "raises": ["legal-or-terms"]
@@ -39,13 +44,22 @@
     {
       "id": "schedule-and-perform-commissioning",
       "do": "Schedule the checks that prove the asset works as specified, record the result of each with its date and who witnessed it, and set the asset's status to in-use only once they pass, naming the date they passed in its note.",
+      "engine": "generate",
       "skill": "design-and-construct-assets",
       "activity": "10.2.4.5",
       "writes": ["assets/register/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the defect list, the commissioning results and the final cost against the approved figure to the decision that approved the build, and bring the final payment and the release of any retention to the founder.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["spend-money"]
     }

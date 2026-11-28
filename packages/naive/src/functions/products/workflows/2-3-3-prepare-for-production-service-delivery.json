@@ -26,6 +26,7 @@
     {
       "id": "obtain-capabilities-and-equipment",
       "do": "List what producing and delivering this product needs that the venture does not have yet (a tool or account, a service it depends on, equipment, materials, a skill nobody has), say for each whether to buy, rent, build or do without, and put what costs money to the founder with the figure.",
+      "engine": "person",
       "skill": "develop-products-and-services",
       "activity": "2.3.3.1",
       "ask": true,
@@ -34,6 +35,7 @@
     {
       "id": "identify-process-changes",
       "do": "Compare the way the venture works today with what this product needs and name each change: a step added, a step that must become faster or repeatable, a hand-off that must stop being a person remembering, with what each change would cost in time.",
+      "engine": "generate",
       "skill": "develop-products-and-services",
       "activity": "2.3.3.2",
       "writes": ["operations/handoff/[id]"]
@@ -41,6 +43,7 @@
     {
       "id": "request-process-change",
       "do": "Write each change as a request the function that owns it can act on: what changes, why, what breaks if it is not done, who has to approve it, and the date it is needed by, and hand it to that function rather than changing their work yourself.",
+      "engine": "generate",
       "skill": "develop-products-and-services",
       "activity": "2.3.3.3",
       "writes": ["operations/handoff/[id]"]
@@ -48,6 +51,7 @@
     {
       "id": "install-and-validate-the-process",
       "do": "Set the delivery path up for real and run it on the first units or the first sessions, watching those initial runs: record how long each step took, what needed a person, what failed, and whether the output met the quality document, and raise anything that cannot be run twice the same way.",
+      "engine": "generate",
       "skill": "develop-products-and-services",
       "activity": "2.3.3.4",
       "writes": ["operations/handoff/[id]"]
@@ -55,6 +59,7 @@
     {
       "id": "validate-launch-procedures",
       "do": "Walk the launch steps through on a rehearsal: what is switched on in what order, who watches what for the first hours, what tells the venture it has gone wrong, how it is turned back, and who answers the first customer, and bring the result to the founder, since only the founder says when it goes live.",
+      "engine": "person",
       "skill": "develop-products-and-services",
       "activity": "2.3.3.5",
       "writes": ["decisions/*"],
@@ -62,7 +67,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "List what is still missing before this can be produced or delivered, most blocking first, attach each item to the decision or handoff it blocks, and give the product lead the order to clear them in.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

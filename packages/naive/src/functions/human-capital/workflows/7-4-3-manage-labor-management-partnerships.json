@@ -30,11 +30,13 @@
     {
       "id": "list-the-forums",
       "do": "List every forum where the venture and the people who do its work decide something together, a founders' meeting, a contractor check-in, a works council, with who sits in it, how often it meets and what it covers.",
+      "engine": "generate",
       "skill": "manage-employee-relations"
     },
     {
       "id": "define-what-each-decides",
       "do": "For each forum, write what it may decide and what it only advises on, against `governance/decision-rights` and `governance/delegation`, and flag every claim of authority the delegation does not back.",
+      "engine": "person",
       "skill": "manage-employee-relations",
       "raises": [
         "legal-or-terms"
@@ -43,11 +45,48 @@
     {
       "id": "keep-the-record",
       "do": "After each meeting, record on the handoff its date, who was there, what was agreed and what was left open, reading `operations/meeting` for anything already recorded there so nothing is written twice.",
+      "engine": "generate",
       "skill": "manage-employee-relations"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "manage-employee-relations",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for every forum whose authority the delegation does not back and for every agreement that binds the venture, and tell the strategy lead which forum is deciding things nobody delegated to it.",
+      "engine": "generate",
       "skill": "manage-employee-relations",
       "writes": [
         "decisions/*"
