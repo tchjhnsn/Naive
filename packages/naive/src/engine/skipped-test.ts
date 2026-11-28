@@ -21,12 +21,12 @@ expect("an APQC activity's process group is its first two segments, and a catalo
 
 const flow = (id: string, fn: string, steps: SkippedWorkflow["steps"]): SkippedWorkflow => ({ id, function: fn, title: `the ${id} workflow`, steps });
 const review = flow("review", "f", [
-  { id: "first", do: "Do the first thing." },
-  { id: "deep", do: "Dig in.", activity: "1.1.1.2" },
-  { id: "maybe", do: "Try the product.", consider: { why: "Using it shows what it does.", when: "A competitor bears on an open decision." } },
-  { id: "last", do: "Write it up." },
+  { id: "first", do: "Do the first thing.", engine: "generate" },
+  { id: "deep", do: "Dig in.", engine: "generate", activity: "1.1.1.2" },
+  { id: "maybe", do: "Try the product.", engine: "generate", consider: { why: "Using it shows what it does.", when: "A competitor bears on an open decision." } },
+  { id: "last", do: "Write it up.", engine: "generate" },
 ]);
-const sell = flow("sell", "g", [{ id: "call", do: "Call the buyer.", activity: "catalog-act" }, { id: "log", do: "Log the call." }]);
+const sell = flow("sell", "g", [{ id: "call", do: "Call the buyer.", engine: "generate", activity: "catalog-act" }, { id: "log", do: "Log the call.", engine: "generate" }]);
 const now = "2026-06-15T00:00:00.000Z";
 const run = (workflow: string, at: string, outcome: WorkflowRun["outcome"], steps?: string[]): WorkflowRun => ({ workflow, at, outcome, by: "f-agent", ...(steps ? { steps } : {}) });
 const by = (list: readonly SkippedItem[]) => Object.fromEntries(list.map((i) => [i.id, i]));

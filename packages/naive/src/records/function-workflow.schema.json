@@ -85,7 +85,7 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["id", "do"],
+        "required": ["id", "do", "engine"],
         "additionalProperties": false,
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },

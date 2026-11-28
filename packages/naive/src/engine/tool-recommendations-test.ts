@@ -54,7 +54,7 @@ const silent: Step[] = [{ workflow: "finance/intake", step: "ask", writes: [] }]
 ok(gapOf("agent", undefined, []) === "no-record" && gapOf("person", undefined, silent) === "no-record", "no step, and a step that writes nothing, is no-record");
 ok(gapOf("person", undefined, wrote) === "outcome-only" && gapOf("agent", "person", wrote) === "outcome-only", "a person performing or approving it, with a step that writes, is outcome-only");
 ok(gapOf("agent", "none", wrote) === "visible", "an agent performing it with a step that writes is visible");
-const workflows: RecStep[] = [{ id: "intake", function: "finance", steps: [{ id: "a", do: "x", activity: "9.6.1.4", writes: ["finance/spend"] }, { id: "b", do: "y" }, { id: "c", do: "z", activity: "9.6.1.4" }] }];
+const workflows: RecStep[] = [{ id: "intake", function: "finance", steps: [{ id: "a", do: "x", engine: "generate", activity: "9.6.1.4", writes: ["finance/spend"] }, { id: "b", do: "y", engine: "generate" }, { id: "c", do: "z", engine: "generate", activity: "9.6.1.4" }] }];
 const byActivity = stepsByActivity(workflows);
 ok(byActivity.get("9.6.1.4")?.map((s) => `${s.workflow}#${s.step}`).join() === "finance/intake#a,finance/intake#c" && byActivity.size === 1, "the steps that perform each activity, in the workflows' order, and a step with no activity is skipped", byActivity);
 
@@ -71,7 +71,7 @@ const owners: ElementOwner[] = [
   owner("9.3.0", "A process, not an activity", { level: 3, performer: undefined }),
 ];
 const steps = stepsByActivity([
-  { id: "w", function: "finance", steps: [{ id: "writes", do: "x", activity: "9.9.9.1", writes: ["finance/spend"] }, { id: "silent", do: "y", activity: "9.9.9.2" }] },
+  { id: "w", function: "finance", steps: [{ id: "writes", do: "x", engine: "generate", activity: "9.9.9.1", writes: ["finance/spend"] }, { id: "silent", do: "y", engine: "generate", activity: "9.9.9.2" }] },
 ]);
 const needs = needsFor(owners, steps, rubric, scope);
 ok(needs.map((n) => n.activity).join() === "9.6.1.4,9.3.1.1,9.9.9.2", "a person's activity, and an agent's whose step writes nothing, need a tool", needs.map((n) => `${n.activity} ${n.gap}`));
