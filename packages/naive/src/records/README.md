@@ -111,4 +111,5 @@ It is `.mjs`, like [`packages/naive/src/core`](../core/README.md), until its uni
 - The record types have not moved here yet; that is step 5a-2 in the design.
 - This folder is not an npm workspace package yet, like `packages/naive/src/core`.
 
+- `provenance-entry.schema.json` carries `confidence` (EE-257): the number an agent's write carried through the router, which the gate's confidence rules read. `confidence_by` says whether it is the agent's own or the judge's from the independent write check (`packages/naive/src/router/write-check.ts`), and `agent_confidence` keeps the agent's own number beside the judge's, never read by the gate.
 - `provenance-entry.schema.json` lists two more activities the code already wrote: `create`, a record written for the first time by code that knows it is new, and `port`, a folder moved into the venture whole. `data-model.json` names `packages/naive/src/checks/direct-writes.json` as a file that is not a record.

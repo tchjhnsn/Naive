@@ -1,0 +1,81 @@
+---
+title: Marketing and sales
+description: What the marketing and sales function owns, why its agent never sends or publishes, its workflows, and the decisions it escalates.
+type: explanation
+status: draft
+lastReviewed: 2026-11-28
+owner: technical-writer
+---
+
+{/* DRAFT: agent-written, needs Torian */}
+
+This page explains the marketing and sales function, so you know which customer, pipeline and site records it keeps, and why everything that leaves the venture comes to you first.
+
+## What marketing and sales is for
+
+Marketing and sales is APQC category 3.0 Market and Sell Products and Services. It finds the people the venture is for, tells them clearly what it offers, and keeps every potential sale written down until it is won or lost. Its work moves two kinds of telos measure: revenue and usage or adoption.
+
+{/* Source: packages/naive/src/functions/marketing-and-sales/function.json, packages/naive/src/functions/departments.json */}
+
+## When it matters
+
+The marketing and sales intake is active in Discovery. The weekly pipeline review and the daily campaign review are active in Validation, Beachhead and Scale. When Naive ranks open decisions across functions, marketing and sales counts most of any function in Beachhead, because winning a segment repeatably is a go-to-market problem first. These weights are unvalidated priors.
+
+{/* Source: packages/naive/src/phases/<id>/phase.json (workflows, weights) */}
+
+## The records it owns
+
+The agent writes customers, sales opportunities, the brand, the marketing design system, the sitemap, the site's public content variants, one message record per element of a page's words, the publish terms, markets and, for a fund, deals. It also writes decisions and handoff progress, and it reads every record.
+
+{/* Source: packages/naive/src/functions/marketing-and-sales/agent.md (What you own) */}
+
+## The marketing and sales agent
+
+The agent keeps the customer and pipeline records true and prepares everything that goes outside. It never sends, publishes or signs anything itself. It writes what buyers did, not what they said they might do, and cites a record or a message for every claim in a page, a draft or a count.
+
+For any page, the words come first. `naive copy draft --propose` turns each missing element into an open decision with two or three cited options, and you choose. The copy gate refuses to build while any planned element is unapproved. You can skip approval with `naive copy one-shot --by <name>`, and every build then marks those words unapproved. The agent never chooses that path for you.
+
+{/* Source: packages/naive/src/functions/marketing-and-sales/agent.md (How you work, steps 5 to 10), AGENTS.md (EE-216) */}
+
+## Workflows
+
+- **Intake** runs when the venture has no customer or pipeline records. It waits on a live customer profile and product record. It records customers, open opportunities and a brand draft, each a step to consider, and proposes the channels to test first.
+- **Weekly pipeline review** runs weekly and waits on a live customer profile. It drafts replies to unanswered leads for you to send, moves opportunities to the stage their evidence supports, and records why each closed deal was won or lost.
+- **Campaign daily review** runs daily, only while a campaign time box covers it. It drafts replies to new leads and compares responses with the pace the campaign's goal needs.
+- **Site copy** runs on request and writes a page's words as records you approve before anything is designed.
+- **Site documents** runs on request after site copy. It renders the settled copy as one reading copy, and nothing above that rung is built until a person approves it.
+- **One workflow per APQC level 3 process**, 31 in all, named by hierarchy id. Each runs on request, after a meeting has walked the intake.
+
+{/* Source: packages/naive/src/functions/marketing-and-sales/workflows/intake.json, weekly-pipeline-review.json, campaign-daily-review.json, site-copy.json, site-documents.json, workflows/3-*.json */}
+
+## Decisions it raises
+
+| Decision class | Who settles it |
+| --- | --- |
+| A domain fact, such as a deal's stage or a loss reason | The agent decides |
+| Deferring or routing, such as sending a feature ask to products | The agent decides |
+| Setting priorities, such as which channels to test | The agent recommends, the growth lead approves |
+| A public commitment: any message to a buyer, page, post or brand change | The founder |
+| Legal or terms, spending money, experience design, strategy or constitution, an irreversible data change | The founder |
+
+{/* Source: packages/naive/src/functions/marketing-and-sales/decisions.json */}
+
+## Skills
+
+Steps name `pipeline-review`, which qualifies opportunities and records win and loss reasons, and `site-copy`, for any page. `brand-pillar` and `publication-policy` give background. One skill covers each APQC process group, 3.1 to 3.5.
+
+{/* Source: packages/naive/src/functions/marketing-and-sales/agent.md (Skills), packages/naive/src/functions/marketing-and-sales/skills/ */}
+
+## See it in a venture
+
+Run these in a venture folder.
+
+```sh
+naive agent brief marketing-and-sales-agent
+naive due --function marketing-and-sales
+naive copy gaps
+naive copy check
+naive render site-copy
+```
+
+{/* Source: packages/naive/src/interfaces/cli/naive.ts, packages/naive/src/functions/marketing-and-sales/marketing/copy.ts, AGENTS.md (Build and test) */}
