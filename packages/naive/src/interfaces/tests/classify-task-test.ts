@@ -9,12 +9,12 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { classifyRequest, LINE, readClassification, routeClassified, routeText } from "./classify-task.ts";
-import { routeContext } from "./agents/lead-spec.ts";
-import { JudgeWithheld } from "./caching.ts";
-import type { JudgeAnswer } from "../core/judge-protocol.ts";
+import { classifyRequest, LINE, readClassification, routeClassified, routeText } from "../../engine/classify-task.ts";
+import { routeContext } from "../../engine/agents/lead-spec.ts";
+import { JudgeWithheld } from "../../engine/caching.ts";
+import type { JudgeAnswer } from "../../core/judge-protocol.ts";
 
-const repo = new URL("../../../..", import.meta.url).pathname;
+const repo = new URL("../../../../..", import.meta.url).pathname;
 let failed = 0;
 const expect = (name: string, ok: unknown, detail: unknown = ""): void => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${JSON.stringify(detail).slice(0, 600)}`}`); if (!ok) failed++; };
 
@@ -84,7 +84,7 @@ const nj = await routeText("reconcile something else", dir).then(() => null, (e)
 expect("with no judge JudgeWithheld says so", nj instanceof JudgeWithheld && nj.reason === "no-judge", String(nj));
 
 // mentura_route_task and naive agent route.
-const { handle } = await import("../interfaces/mcp/server.ts");
+const { handle } = await import("../mcp/server.ts");
 const mcp = async (args: Record<string, unknown>) => {
   const a = await handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "mentura_route_task", arguments: args } }) as { result: { isError: boolean; content: { text: string }[] } };
   return { isError: a.result.isError, text: a.result.content[0].text };
