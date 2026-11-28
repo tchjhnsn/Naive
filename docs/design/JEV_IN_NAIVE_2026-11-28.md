@@ -282,6 +282,42 @@ Not built. The full rows are in the inventory that came with the review.
 - Agent cost (P1): skill suggestion over Naive's skills, in two staged requests. TypeSafe measured wrong skill loads falling from 15.7% to 7.9% and needless loads from 14.0% to 5.2% on its own skill set.
 - P2: channel of an activity for tool recommendations, re-ranking O*NET suggestions, semantic grep for agent files, sync conflicts that say the same thing, personal data flags before redaction, skipped-work recommendations, bet kind checks, competitor screening, intake coverage, session attribution and re-ranking in the decision index.
 
+### Lints and matching (built, EE-262)
+
+The lints and the matching sites in the first two bullets above are built. Each has a question file, a detector at Typesafe's default lines (0.7 yes, 0.3 no) and a test with a stand-in judge, and each keeps its old rule with no judge or no consent and says so. Code chooses what reaches the judge and keeps every number and date; the judge reads meaning; a person decides.
+
+```mermaid
+flowchart LR
+  subgraph lints["Lints: the rule stays, the judge reads beside it"]
+    PL["publish lint claims"] -->|claim Noul| CL{claim?}
+    CL -->|yes, record source| CC["citation check (EE-260)"]
+    PR["premise lint"] -->|vague Noul and term Choice| VG["undefined-term"]
+    PR -->|"pair Choice over Jaccard >= 0.3"| RS["restates, contradicts or cleared"]
+    AK["activity kinds"] -->|kind Choice and person Noul| PK["person at >= 0.3, else the verb rule"]
+  end
+  subgraph matching["Matching: code short-lists, the judge settles, a person decides"]
+    SL["alignment.ts shortlist"] --> DD["duplicate decisions"] --> WD["mentura withdraw --duplicate-of, run by a person"]
+    SL --> SM["spend lines and tools"] --> SE["seams run and spend reviews"]
+    MP["migrate plan items"] --> CC
+    HR["handoff self-proof and review"] --> CC
+    IC["interview"] -->|staged Choice down the tree, three Nouls| PE["proposed problems entry"]
+  end
+  CC --> P["a person decides"]
+  WD --> P
+  SE --> P
+  PE --> P
+```
+
+- Publish lint (`engine/publish-lint.ts`, `publish-claims.questions.json`): a claim Noul per sentence, then the citation check for each claim whose page names a record source. A claim with no source is an error, a claim in the band at most a warn, and a claim its source contradicts an error.
+- Premise lint (`checks/premise-lint.ts`, `premise-lint.questions.json`): a vagueness Noul and a term Choice per statement beside the word list, and a same, related or contradicts Choice for restated bets and exit criteria over pairs at Jaccard 0.3 or more. A sure related clears a pair Jaccard flagged, a sure contradicts names a contradiction, and an unsure pair keeps Jaccard's call at most warn. Phase-mismatch keeps its Jaccard rule and asks nothing.
+- Activity kinds (`engine/activity-kinds.ts`, `activity-kinds.questions.json`, `naive activities defaults --judge`): a Choice over the kinds and other and a person-kind Noul. At or above 0.3 a person performs it; an agent does only on a clear no with a sure other; the venture's own assignment still wins. The agent brief still reads the verb rule alone (not built).
+- The artifact lint's `section-cited` is not asked of a judge: it stays a code protocol rule, because `section-supported` (EE-260) already asks the support Choice per section.
+- Duplicate decisions (`engine/decision-duplicates.ts`): open decisions sharing two terms or more are asked same question, related or different, and a sure same is printed as the withdrawal command a person runs.
+- Spend (`engine/spend-match.ts`): unlinked active spend lines against connected tools no line pays for, and pairs of active lines. The seams run passes the links to the sensor, which then reports an unlinked spend line instead of an unpaid tool. The monthly spend review's `find-unused` step and the quarterly access review's `match-spend` step name the question file; the observed runner builds no state for them yet (not built), so their agent runs the command.
+- Migrate (`router/orchestration/migrate-venture.ts`): each plan item's sentence-like fields go through the citation check against its source files; the judge's least support replaces the confidence and the agent's is kept; an item below 0.7 is named in its decision note. Asking for the route with a Choice and each field's meaning against its schema are not built.
+- Interview coding (`engine/interview-coding.ts`): a staged Choice down `foundation/problem.json`, then three Nouls on the form reached, proposed for a person to write. Nothing is sent without the interview's consent, and one form per interview is reached (more is a person's, not built).
+- Handoff review (`engine/handoff-review.ts`): conformance and missing evidence are code; each self-proof and review criterion is read against its evidence output through the citation check, suggesting accept, rework or unsure to the requester. A clarity Score over the brief is not built.
+
 ## TypeSafe use cases Naive had not considered
 
 Not built.
@@ -392,6 +428,7 @@ One pull request per item in tchjhnsn/naive, plus one in Mentura's repository fo
 8. Fetch-first answers and citation checks (EE-260). Built for copy candidates, the artifact lint and the Claude Code hook.
 9. Proof of work review. Built (EE-261): `naive runs verify` adds a review and flags beside the code verdict.
 10. P1 sites: lints, matching, weekly reviews, skill suggestion, memory, model cascade. Not built.
+    Lints and matching built (EE-262): the publish lint's claims, the premise lint's vagueness and pairs, activity kinds, duplicate decisions, spend matching, migrate grounding, interview coding and handoff review, as in the section above; the artifact lint's `section-cited` is left to `section-supported`.
 11. Mentura's TypeSafe client behind the host's judge hook, with a pinned model and retries, in Mentura's repository. Not built.
 
 Cost check: a business with 50 agent writes, 20 tasks and 40 feed-decisions a day would make about 110 judge calls a day. At about 3,500 input tokens each, that is about $0.016 a day at TypeSafe's published price.
@@ -434,3 +471,13 @@ Found while building items 6 and 8:
 - `engine/README.md` said raw triage asks up to five duplicate candidates; it is now three, as the design's "at most a few".
 - The artifact lint's header said every rule is pure. `section-supported` reads records and may ask a judge, so it runs in `lintVenture`, and the header says so.
 - The design's raw triage row asked for one Choice over the ventures; this build added the destination Choice the item 6 brief asked for and left the venture as one Noul per venture.
+
+Found while building item 10 (lints and matching):
+
+- This design's P1 row said a vagueness Noul "instead of" the 29-word list. The build asks it beside the list, as its brief said, so a listed word is still flagged with no judge.
+- The inventory's pair Choice had a fourth option and a line of 0.8. The build uses same, related and contradicts, and Typesafe's 0.7.
+- The monthly spend review's `find-unused` step asks for lines "renewing soon" in the same sentence as unused tools. A renewal date is code's; only the matching is the judge's.
+- Workflow steps that name a judge question file other than feed decisions fall back to their agent, because `step-judge.ts` builds state for feed decisions alone; `spend-match.questions.json` is one.
+- The migrate prompt asked the agent for a confidence from 0 to 1, and nothing read it. It is now kept as `agent_confidence` beside the judge's.
+- `naive activities` strips `--venture`, so the judged defaults are reached with `--judge`, which passes the current venture.
+

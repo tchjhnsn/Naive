@@ -78,6 +78,12 @@ Roles are not in this folder. Every role, agent or person, is one module in the 
 | `citation-check` | yes 0.7, no 0.3 | at or above | not read yet: every check-citations judge step names it |
 | `case-triage` | yes 0.7, no 0.3 | at or above | not read yet: `customer-service/case-triage` names it |
 | `step-criteria` | yes 0.7, no 0.3 | at or above | not read yet: every judge step still asking its placeholder Noul names it |
+| `decision-duplicates` | yes 0.7, no 0.3 | at or above | `decision-duplicates.ts` `decideDuplicates`, through `decision-duplicates.questions.json` (EE-262) |
+| `spend-match` | yes 0.7, no 0.3 | at or above | `spend-match.ts` `decideSpend`, through `spend-match.questions.json`; the spend review steps name it (EE-262) |
+| `premise-lint` | yes 0.7, no 0.3 | at or above | `premise-lint.ts` `decidePremises`, through `premise-lint.questions.json` (EE-262) |
+| `publish-claims` | yes 0.7, no 0.3 | at or above | `publish-lint.ts` `judgeClaims`, through `publish-claims.questions.json` (EE-262) |
+| `activity-kind` | yes 0.7, no 0.3 | at or above | `activity-kinds.ts` `judgedKind`, through `activity-kinds.questions.json`; a person performs at the no line or above (EE-262) |
+| `interview-coding` | yes 0.7, no 0.3 | at or above | `interview-coding.ts` `descend` and `decideCodes`, through `interview-coding.questions.json` (EE-262) |
 
 Seam detectors (lead agents design, "Seam detectors") are detectors whose sensor is a check over two functions' records, with `assign_to` naming the lead a yes call's decision is put to. Only tools against spend is built; the others wait on records that do not exist yet (`node packages/naive/src/checks/check-seams.ts` lists them).
 

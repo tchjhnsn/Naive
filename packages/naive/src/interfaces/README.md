@@ -41,6 +41,8 @@ The ways a person, or an agent, works with a venture: the `naive` and `mentura` 
 
 `naive migrate --from <project> --venture <dir> [--answer <file>]` is dispatched from `cli/naive.ts` to [`migrate-venture.ts`](../router/orchestration/migrate-venture.ts). Its agent is `NAIVE_AGENT_CMD` (EE-255); with none it prints the prompt and plans nothing, and `--answer` reads the answer a person got from any agent.
 
+Before it proposes the decisions, migrate checks each plan item's sentence-like fields against its source files through the citation check (EE-262): the judge's least support becomes the item's confidence, the agent's is kept as `agent_confidence`, and an item below 0.7 is named in its decision's note. With no judge the agent's confidence stands and the note says so. `naive activities defaults --judge` asks the judge for the kinds of the activities the current venture has not assigned (EE-262, [`packages/naive/src/engine/activity-kinds.ts`](../engine/activity-kinds.ts)).
+
 `naive copy gaps|draft|check|one-shot` (EE-216) is dispatched from `cli/naive.ts` to [`copy.ts`](../functions/marketing-and-sales/marketing/copy.ts): a public page's words are `marketing-message` records a person approves before any design is built.
 
 ## Writes from the interfaces
