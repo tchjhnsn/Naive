@@ -91,6 +91,7 @@ const steps: Step[] = [
   ["premise-attack linter (questions by formula, rules off|warn|error, findings proposed open)", "node", ["packages/naive/src/checks/premise-lint-test.ts"]],
   ["effect base: tagged errors, VentureFs on memory and on disk, and the runners (EE-125)", "node", ["packages/naive/src/core/effect/effect-test.ts"]],
   ["naive.config.json as an Effect service: the file layer, fixed configs, the runtime override", "node", ["packages/naive/src/core/effect/config-test.ts"]],
+  ["judge protocol: Noul, Choice up to 255 options, Score of 2 to 10 levels and Box; each answer read against its question; Typesafe's lines (EE-252)", "node", ["packages/naive/src/core/judge-protocol-test.ts"]],
   ["HostRuntime and Judge as layers: laptop, hosted with its hooks, the live layer reading registerHook at each call, the judge on each", "node", ["packages/naive/src/core/effect/host-test.ts"]],
   ["Provenance as a service: the log over MemoryFs chains and stores blobs, an override, two ventures apart", "node", ["packages/naive/src/core/effect/provenance-test.ts"]],
   ["NaiveTracer: an Effect.fn run writes chained spans that check-traces accepts, nested under withSpan, errors as status error, nothing with traces off, provenance naming its Effect span", "node", ["packages/naive/src/checks/effect-tracer-test.ts"]],
