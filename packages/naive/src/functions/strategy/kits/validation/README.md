@@ -10,5 +10,6 @@ Purpose layer, second kit (EE-026). How probable it is that a venture is validat
 | Skills | `skills/problem-validation/`, `skills/validation-score/` |
 | Templates | `templates/<sub-score>.md` for each record, plus `templates/problem-interview.md` |
 | References | `references/references.json`, each naming the research method that found it (EE-233) |
+| Behaviors | `features/problem-assessment.feature` with its step definitions beside it, run as a test by `node packages/naive/src/engine/bdd.ts packages/naive/src/functions/strategy/kits/validation/features/problem-assessment.feature` (EE-050) |
 
 Sub-scores: problem, solution, product-market fit, pricing, go-to-market, team, operations readiness per MAD tier.

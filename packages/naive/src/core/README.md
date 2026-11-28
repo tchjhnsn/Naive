@@ -37,6 +37,7 @@ The old path `schema/venture-paths.mjs` re-exports `venture-paths.ts` for one re
 - `node packages/naive/src/core/provenance-effect-test.ts` tests the provenance and blob Effects on a memory file system: the lock released however the work ends, the gate chain, and blobs stored and refused by hash.
 - `node packages/naive/src/core/rechain-test.ts` tests re-chaining: what a re-chained line keeps, that its original hash is recomputable from the line alone, what `rechain` refuses, and that `check-provenance.ts` passes on a store chain holding re-chained lines and refuses a tampered original hash, a prev that no longer names the line before, a block with no working copy and a line edited after the push.
 - `node packages/naive/src/checks/check-traces.ts <dir>` checks a venture's trace files and the spans its provenance names.
+- `node packages/naive/src/core/judge-protocol-test.ts` tests the judge protocol (EE-252): the four question types a request may carry, each answer read against its question, the Noul lines and the tokens a response reports.
 - `node packages/naive/src/interfaces/test.ts` and `node packages/naive/src/interfaces/context-test.ts` cover these modules through the router. `node test.ts` runs both.
 
 ## How it connects
