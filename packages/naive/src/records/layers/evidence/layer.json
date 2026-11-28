@@ -38,7 +38,8 @@
     "bug",
     "telemetry-event",
     "lint-finding",
-    "judge-answer"
+    "judge-answer",
+    "question-file"
   ],
   "reads": [
     "handoff",

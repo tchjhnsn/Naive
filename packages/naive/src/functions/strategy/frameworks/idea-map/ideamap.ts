@@ -19,6 +19,8 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { JudgeQuestion } from "../../../../core/judge-protocol.ts";
+import { question, questionsBeside } from "../../../../core/judge-questions.ts";
 import { answersFor, configFor, questionsFor, threshold } from "../../../../engine/naive-config.ts";
 import type { DepartmentCatalog, Venture } from "../../../../records/types/records.d.ts";
 
@@ -49,6 +51,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "../../../../../../..");
 const load = (p: string): unknown => JSON.parse(readFileSync(p, "utf8"));
 export const CONVENTIONS = load(join(here, "conventions.json")) as Conventions;
+/** The questions are data in idea-map.questions.json beside this module (EE-253). */
+const QUESTIONS = questionsBeside(import.meta.url, "idea-map");
 const DEPARTMENTS = (load(join(repo, "packages/naive/src/functions/departments.json")) as DepartmentCatalog).departments;
 export const DUMP = "purpose/ideas/dump.md", MAP = "purpose/ideas/map.mdx";
 const pillarOf = Object.fromEntries(Object.entries(CONVENTIONS.pillars).flatMap(([p, ds]) => ds.map((d) => [d, p])));
@@ -87,12 +91,12 @@ export function split(text: string): DumpIdea[] {
 /** One typed request for Jev: for each idea, a yes-no-unknown judgment per department, per record,
  *  and whether it already exists. Jev answers each with a probability. */
 export function request(ideas: DumpIdea[], venture: Partial<Venture> = {}) {
-  const questions: Record<string, { type: "noul", instructions: string, criteria: { true: string, false: string } }> = {};
-  const ask = (key: string, id: string, about: string) => { questions[`${key}:${id}`] = { type: "noul", instructions: `Is the idea in \`ideas.${id}\` mainly about ${about}?`, criteria: { true: "Yes: this is one of the one or two things the idea is mainly about", false: "No: it is about this only in passing, or not at all" } }; };
+  const questions: Record<string, JudgeQuestion> = {};
+  const ask = (key: string, id: string, about: string) => { questions[`${key}:${id}`] = question(QUESTIONS, "about", { idea: id, about }); };
   for (const i of ideas) {
     for (const [d, about] of Object.entries(CONVENTIONS.departments)) ask(`dept.${d}`, i.id, about);
     for (const [r, { about }] of Object.entries(CONVENTIONS.records)) ask(`rec.${r}`, i.id, about);
-    questions[`exists:${i.id}`] = { type: "noul", instructions: `Does the idea in \`ideas.${i.id}\` say that ${CONVENTIONS.exists}?`, criteria: { true: "Yes: it says this exists now", false: "No: it is planned, wished for or unclear" } };
+    questions[`exists:${i.id}`] = question(QUESTIONS, "exists", { idea: i.id, exists: CONVENTIONS.exists });
   }
   return { state: { venture: { id: venture.id, phase: venture.phase }, guidelines: { dump: CONVENTIONS.guidelines.dump, tags: CONVENTIONS.guidelines.tags }, ideas: Object.fromEntries(ideas.map((i) => [i.id, i.section ? `[${i.section}] ${i.text}` : i.text])) }, questions };
 }

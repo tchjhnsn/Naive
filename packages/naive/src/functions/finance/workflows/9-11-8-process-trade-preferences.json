@@ -39,7 +39,7 @@
             "criteria": "Find which trade agreements cover the venture's routes and products and write down for each the preferential rate, the origin rule it requires and the evidence that rule needs."
           }
         ],
-        "detector": "finance.9-11-8-process-trade-preferences.find-the-agreements"
+        "detector": "step-criteria"
       },
       "skill": "perform-global-trade-services",
       "consider": {
@@ -59,7 +59,7 @@
             "criteria": "Test each product against the origin rule using the bill of materials and the suppliers' own statements, and say plainly whether the evidence proves it, only suggests it, or cannot support it."
           }
         ],
-        "detector": "finance.9-11-8-process-trade-preferences.test-the-origin"
+        "detector": "step-criteria"
       },
       "skill": "perform-global-trade-services",
       "consider": {
@@ -86,29 +86,7 @@
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
       "judge": {
-        "questions": [
-          {
-            "id": "decision",
-            "type": "Choice",
-            "options_from": "decisions",
-            "criteria": "Which open decision in this function's scope does the finding bear on?"
-          },
-          {
-            "id": "effect",
-            "type": "Choice",
-            "options": [
-              "confirms",
-              "changes",
-              "unrelated"
-            ],
-            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
-          },
-          {
-            "id": "none",
-            "type": "Noul",
-            "criteria": "Does the finding bear on none of the open decisions?"
-          }
-        ],
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
         "detector": "feed-decisions"
       },
       "writes": [

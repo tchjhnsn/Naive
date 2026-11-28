@@ -15,6 +15,7 @@ import { ACCEPT, route } from "./feedback-route.ts";
 import { THRESHOLD as INDEX_THRESHOLD, rebuild } from "./decision-index.ts";
 import { call } from "./generators/detector-trial.ts";
 import { TIER_COSTS } from "./generators/detector.ts";
+import { SUFFIX, loadQuestions } from "../core/judge-questions.ts";
 
 const repo = new URL("../../../..", import.meta.url).pathname;
 let failed = 0;
@@ -35,6 +36,13 @@ const own = (dir: string, id: string, yes: number): void => {
 const rules = load(join(repo, "packages/naive/src/terms/operating-rules.json")) as { jev: { yes: number; no: number }; questions: { standing: { low: number; costly: number } } };
 const weights = load(join(repo, "packages/naive/src/functions/strategy/kits/validation/weights.json")) as { threshold: number };
 const conventions = load(join(repo, "packages/naive/src/functions/strategy/frameworks/idea-map/conventions.json")) as { threshold: number };
+/** Each detector a question file names, other than the ones listed above, with the file's line. */
+function judgeSites(): [string, number, number?][] {
+  const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (e.name === "node_modules" ? [] : files(join(dir, e.name))) : e.name.endsWith(SUFFIX) ? [join(dir, e.name)] : []);
+  const out = new Map<string, [string, number, number?]>();
+  for (const f of files(join(repo, "packages/naive/src"))) { const q = loadQuestions(f); if (!["feedback-accept", "idea-map-tag", "triage-accept"].includes(q.detector)) out.set(q.detector, [q.detector, q.line.yes, q.line.no]); }
+  return [...out.values()];
+}
 const today: [string, number, number?][] = [
   ["gate-confidence", DEFAULTS.thresholds.confidence],
   ["feedback-accept", ACCEPT],
@@ -49,6 +57,10 @@ const today: [string, number, number?][] = [
   ["seam-tools-spend", 1],
   // New with raw triage (docs/design/RAW_TRIAGE_2026-11-09.md): the line Jev's labels clear, as feedback-accept's.
   ["triage-accept", 0.95],
+  // A judge site's detector (EE-253): its line is the one its question file names, which check-judges holds equal.
+  ...judgeSites(),
+  // The placeholder judge steps' shared detector (EE-253): Typesafe's default pair, since their one question is the step's sentence.
+  ["step-criteria", rules.jev.yes, rules.jev.no],
 ];
 for (const [id, yes, no] of today) {
   const c = criterionFor(undefined, id);

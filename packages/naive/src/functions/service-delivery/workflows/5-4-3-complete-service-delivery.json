@@ -110,7 +110,7 @@
             "criteria": "Check that every deliverable's evidence id is on the engagement, every handoff is closed with its result and nothing of the client's that the venture agreed not to keep remains in its records, and list what was removed."
           }
         ],
-        "detector": "service-delivery.5-4-3-complete-service-delivery.archive-records"
+        "detector": "step-criteria"
       },
       "skill": "deliver-service-to-customer",
       "activity": "5.4.3.7",
@@ -123,29 +123,7 @@
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
       "judge": {
-        "questions": [
-          {
-            "id": "decision",
-            "type": "Choice",
-            "options_from": "decisions",
-            "criteria": "Which open decision in this function's scope does the finding bear on?"
-          },
-          {
-            "id": "effect",
-            "type": "Choice",
-            "options": [
-              "confirms",
-              "changes",
-              "unrelated"
-            ],
-            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
-          },
-          {
-            "id": "none",
-            "type": "Noul",
-            "criteria": "Does the finding bear on none of the open decisions?"
-          }
-        ],
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
         "detector": "feed-decisions"
       },
       "writes": [

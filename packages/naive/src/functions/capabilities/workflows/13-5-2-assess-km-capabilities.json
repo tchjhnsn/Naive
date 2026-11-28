@@ -29,7 +29,7 @@
       "id": "evaluate-existing-km-approaches",
       "do": "Judge each way the venture captures knowledge by whether it actually ran, counting the records written in the last quarter against the runs that should have produced one, and name the capture steps that are skipped every time.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Judge each way the venture captures knowledge by whether it actually ran, counting the records written in the last quarter against the runs that should have produced one, and name the capture steps that are skipped every time." }], "detector": "capabilities.13-5-2-assess-km-capabilities.evaluate-existing-km-approaches" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Judge each way the venture captures knowledge by whether it actually ran, counting the records written in the last quarter against the runs that should have produced one, and name the capture steps that are skipped every time." }], "detector": "step-criteria" },
       "skill": "develop-and-manage-enterprise-wide-knowledge",
       "activity": "13.5.2.2",
       "writes": ["operations/handoff/[id]"]
@@ -46,7 +46,7 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
       "writes": ["decisions/*"]
     },
     {

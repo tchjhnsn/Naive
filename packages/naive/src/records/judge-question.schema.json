@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "judge-question.schema.json",
+  "title": "Judge question",
+  "description": "One question a System 1 judge answers about a state, in the judge protocol (EE-252, packages/naive/src/core/judge-protocol.ts, which takes its question types from this schema so there is one definition). Four types: a noul is one yes or no condition, a choice picks one of 1 to 255 named options, a score places the state on 2 to 10 described levels, lowest first and zero-based, and a box finds a region of an image the state names. A question file holds these (question-file.schema.json, EE-253).",
+  "oneOf": [
+    { "$ref": "#/$defs/noul" },
+    { "$ref": "#/$defs/choice" },
+    { "$ref": "#/$defs/score" },
+    { "$ref": "#/$defs/box" }
+  ],
+  "$defs": {
+    "entry": {
+      "type": ["string", "object", "array", "null"],
+      "description": "What instructions and criteria may hold: words, a JSON object, a JSON array, or nothing."
+    },
+    "noul": {
+      "type": "object",
+      "required": ["type", "instructions"],
+      "additionalProperties": false,
+      "description": "One yes or no condition; the answer is the probability of yes.",
+      "properties": {
+        "type": { "const": "noul" },
+        "instructions": { "$ref": "#/$defs/entry" },
+        "criteria": {
+          "type": "object",
+          "required": ["true", "false"],
+          "additionalProperties": false,
+          "description": "What a yes and a no each mean.",
+          "properties": {
+            "true": { "$ref": "#/$defs/entry" },
+            "false": { "$ref": "#/$defs/entry" }
+          }
+        }
+      }
+    },
+    "choice": {
+      "type": "object",
+      "required": ["type", "instructions", "criteria"],
+      "additionalProperties": false,
+      "description": "One of 1 to 255 named options; the answer is the option, its probabilities and a confidence.",
+      "properties": {
+        "type": { "const": "choice" },
+        "instructions": { "$ref": "#/$defs/entry" },
+        "criteria": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 255,
+          "description": "Each option's label and its description.",
+          "additionalProperties": { "$ref": "#/$defs/entry" }
+        }
+      }
+    },
+    "score": {
+      "type": "object",
+      "required": ["type", "instructions", "criteria"],
+      "additionalProperties": false,
+      "description": "A position on 2 to 10 described levels, zero-based; the answer is the score and a confidence.",
+      "properties": {
+        "type": { "const": "score" },
+        "instructions": { "$ref": "#/$defs/entry" },
+        "criteria": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 10,
+          "description": "Each level described, lowest first.",
+          "items": { "$ref": "#/$defs/entry" }
+        }
+      }
+    },
+    "box": {
+      "type": "object",
+      "required": ["type", "instructions"],
+      "additionalProperties": false,
+      "description": "A region of an image named in the state; the answer is the box's edges as fractions and a confidence.",
+      "properties": {
+        "type": { "const": "box" },
+        "instructions": { "$ref": "#/$defs/entry" }
+      }
+    }
+  }
+}

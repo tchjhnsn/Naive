@@ -1,0 +1,54 @@
+{
+  "id": "venture-type",
+  "title": "Propose a venture type",
+  "description": "The venture type classifier proposes the type whose Noul is highest when it is at or above the line; below it the founder picks from the list. The founder confirms every type it proposes.",
+  "call_site": "packages/naive/src/engine/venture-type.ts classify, THRESHOLD from venture-type.questions.json",
+  "tier": "low",
+  "question": {
+    "verb": "propose",
+    "noun": "venture type",
+    "asking_function": "strategy",
+    "text": "Is the venture the founder described this type of venture?"
+  },
+  "evidence": {
+    "kind": "founder-agent",
+    "sensor": "Jev (TypeSafe System 1) through the judge seam, packages/naive/src/engine/caching.ts",
+    "sources": [
+      {
+        "source": "venture",
+        "records": "venture",
+        "note": "venture.json type, as the founder confirmed it"
+      }
+    ],
+    "scale": {
+      "min": 0,
+      "max": 1,
+      "meaning": "Jev's probability that the venture is this type, 0 to 1",
+      "yes_when": "above"
+    }
+  },
+  "criterion": {
+    "yes": {
+      "value": 0.5,
+      "set_by": "default"
+    }
+  },
+  "costs": {
+    "hit": 1,
+    "miss": 1,
+    "false_alarm": 1,
+    "correct_rejection": 1,
+    "set_by": "tier"
+  },
+  "base_rate": {
+    "source": "ledger"
+  },
+  "resolution": {
+    "resolver": {
+      "kind": "person",
+      "id": "founder"
+    },
+    "time_to_detect": "1w"
+  },
+  "note": "The line is the question file's (venture-type.questions.json, EE-253), kept at 0.5 from before the judge seam; the founder confirms every proposal, so a wrong proposal costs one correction."
+}
