@@ -58,6 +58,7 @@ What changed in Naive, newest first. Each entry says what you can now do, or wha
 - Function agents agree with their workflows and the router (naive#223). A function agent's write reach leaves out routes only the signal projector writes. Every intake summary step that raises a priority decision may write `decisions/*`, so `naive runs verify` no longer refuses the decision. The site documents workflow hands each hole to the function that owns the record.
 - A second round of function agent and skill docs made true to the code (naive#225). The finance agent writes the money summary from records. The monthly investor update workflow now stops at its first step unless someone besides the founders holds equity or a SAFE. The postmortem workflow accepts a security event as a trigger.
 - The activity summary route only reads now, and a money summary needs `synced_at` only when it came from a sync (naive#235).
+- Validation, Beachhead, Scale and Platform listed a function's recurring review as active but not that function's intake, so the loop ran the review and never started the intake it waits on. Every phase now lists the intake of each function whose work it lists. An intake already walked is not due, so nothing changes for a business that walked it; a phase is now closed only once each intake it lists, of a function the business runs, has a verified run or a meeting closed with its goal reached.
 
 ### Removed
 

@@ -14,8 +14,13 @@ cpSync(join(repo, "packages/naive/src/records/examples/workspace/ventures/tandem
 let failed = 0;
 const expect = (name: string, ok: unknown, detail: unknown = "") => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${detail}`}`); if (!ok) failed++; };
 const person = { kind: "person", via: "cli", id: "maya" };
-// Proof of work (EE-227): the phase's intake for finance, a function Tandem lists, was walked in a meeting a person closed.
-const closeIntake = (d: string): void => { mkdirSync(join(d, "operations/meetings"), { recursive: true }); writeFileSync(join(d, "operations/meetings/finance-intake.json"), JSON.stringify({ id: "finance-intake", title: "Finance intake", goal: "Settle how money is tracked.", outcome_expected: ["a budget"], workflow: "finance/intake", called_by: "maya", attendees: [{ id: "maya", kind: "person" }], status: "closed", agenda: [{ id: "money", title: "Money", status: "done" }], outcome: { reached: "yes", summary: "Settled." } })); };
+// Proof of work (EE-227): each intake the phase lists, of a function Tandem lists (finance, marketing and sales), was
+// walked in a meeting a person closed.
+const INTAKES = ["finance", "marketing-and-sales"];
+const closeIntake = (d: string): void => {
+  mkdirSync(join(d, "operations/meetings"), { recursive: true });
+  for (const fn of INTAKES) writeFileSync(join(d, `operations/meetings/${fn}-intake.json`), JSON.stringify({ id: `${fn}-intake`, title: `${fn} intake`, goal: "Settle how the function works.", outcome_expected: ["a record"], workflow: `${fn}/intake`, called_by: "maya", attendees: [{ id: "maya", kind: "person" }], status: "closed", agenda: [{ id: "work", title: "Work", status: "done" }], outcome: { reached: "yes", summary: "Settled." } }));
+};
 const phaseOf = () => JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")).phase;
 
 const l = lifecycle(dir);
@@ -28,7 +33,7 @@ expect("skipping a phase needs an override", /skips beachhead/.test(advance(dir,
 expect("an agent cannot mark a criterion met", !meet(dir, "retention", { by: { kind: "agent", via: "mcp" } }).ok);
 expect("a person marks a criterion met, with evidence", meet(dir, "retention", { evidence: "evidence/cohort-oct.json", by: person }).ok && lifecycle(dir).exit_criteria[0].met?.by === "maya");
 meet(dir, "time-saved", { by: person });
-expect("with every criterion met, the gate still waits on proof of the phase's work", !lifecycle(dir).ready && lifecycle(dir).blocking.every((b) => b.startsWith("proof: finance/intake")), lifecycle(dir).blocking);
+expect("with every criterion met, the gate still waits on proof of the phase's work", !lifecycle(dir).ready && INTAKES.every((fn) => lifecycle(dir).blocking.includes(`proof: ${fn}/intake: the intake has no verified run and no meeting closed with its goal reached: hold the meeting or run naive workflow run ${fn}/intake`)) && lifecycle(dir).blocking.every((b) => b.startsWith("proof: ")), lifecycle(dir).blocking);
 closeIntake(dir);
 expect("with every criterion met and the phase's work proven, the venture is ready", lifecycle(dir).ready, lifecycle(dir).blocking);
 r = advance(dir, "beachhead", { by: person });
