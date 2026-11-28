@@ -9,6 +9,14 @@
 // Each rule is set like an ESLint rule, off | warn | error, under publish_lint.rules in the venture's
 // naive.config.json. Defaults: leaks, claims and secrets are error; the rest warn. Exit 1 on any error.
 //
+// One rule may ask a judge, claims (EE-262). With a venture whose judge.send a person set, one request through the
+// judge seam (EE-252) asks a claim Noul per sentence (publish-claims.questions.json beside this file) in place of the
+// number and customer regular expressions; then each claim of a file with record sources goes to the citation check
+// (citations.ts), which reads the sources and asks its support Choice. A claim with no source, or one its record
+// sources contradict or do not support, is a claims finding; a claim in the band between the lines is one at most
+// warn; a sentence the judge clears is none. A claim whose only sources are URLs passes as before, because the lint
+// fetches nothing. With no judge or no consent the regular expressions decide, as before. Every other stage is code.
+//
 // Copy a page renders out of a JSON record is linted too (EE-214): packages/naive/src/engine/record-copy.ts gathers the
 // strings a public reader may see from a record, a field a person approved as public and the marketing sitemap's
 // drafted copy, and every text stage runs over them as it runs over a page.
@@ -31,6 +39,11 @@ import { configFile, logical, ventureFile } from "../core/venture-paths.ts";
 import { frontmatter } from "./frontmatter.ts";
 import { leaks, patterns } from "./check-leaks.ts";
 import { appendFindings, LOG, lintOf, readFindings, type LintFinding } from "./lint-findings.ts";
+import { noulCall } from "../core/judge-protocol.ts";
+import { lineOf as lineOfQuestions, question, questionsBeside } from "../core/judge-questions.ts";
+import { judge, JudgeWithheld } from "./caching.ts";
+import { fieldText, supportCheck, type Verdict } from "./citations.ts";
+import { redact } from "./redact.ts";
 import { runSync } from "../core/effect/run.ts";
 import type { NaiveConfig, PublishTerms } from "../records/types/records.d.ts";
 
@@ -124,16 +137,31 @@ export type Text = {
   /** The sources list to name in a claims message. */ where?: string,
 };
 
-function textStages(t: Text, cfg: LintConfig, venture: string | undefined) {
+/** The sentences of a text the claims rule reads: headings dropped, tags and table bars blanked. Pure. */
+export const sentencesOf = (vis: string): string[] => vis.replace(/^#+.*$/gm, "").split(/(?<=[.!?])\s+|\n/).map((s) => s.replace(/<[^>]+>|\|/g, " ")).map((s) => s.trim()).filter(Boolean);
+
+/** What the judge said of one sentence: claim or not, and when it is one with record sources, whether they support it. */
+export type ClaimJudgment = { call: "yes" | "no" | "unsure", p: number, support?: { verdict: Verdict, why: string } };
+
+function textStages(t: Text, cfg: LintConfig, venture: string | undefined, judged?: ReadonlyMap<string, ClaimJudgment>) {
   const out: Finding[] = [], vis = t.text, whole = t.whole ?? t.text;
   const where = t.where ?? "sources in the frontmatter";
   const add = (rule: string, found: string, message: string, extra: Partial<Finding> = {}) => out.push({ rule, file: t.file, ...(t.field ? { field: t.field } : {}),
     ...(t.lineOfFound ? { line: t.lineOfFound(found) } : {}), text: found, message, published: t.published, ...extra });
 
-  // claims
+  // claims: the judge's claim Noul and the citation check when it answered (EE-262), else the regular expressions
   const good = t.sources.filter((s) => sourceOk(s, t.file, venture));
-  if (!good.length) {
-    for (const sentence of vis.replace(/^#+.*$/gm, "").split(/(?<=[.!?])\s+|\n/).map((s) => s.replace(/<[^>]+>|\|/g, " ")).map((s) => s.trim()).filter(Boolean)) {
+  if (judged) {
+    for (const sentence of sentencesOf(vis)) {
+      const j = judged.get(sentence);
+      if (!j || j.call === "no") continue;
+      const band: Partial<Finding> = j.call === "unsure" ? { at_most: "warn" } : {};
+      const judgedAt = `the judge read it as a claim (${j.p.toFixed(2)})`;
+      if (!good.length) add("claims", sentence.slice(0, 80), `${judgedAt} and ${t.sources.length ? `none of its sources (${t.sources.join(", ")}) is a URL or a record that exists` : `it has no source: list the record or URL under ${where}`}`, band);
+      else if (j.support && j.support.verdict !== "supported" && j.support.verdict !== "not-asked") add("claims", sentence.slice(0, 80), `${judgedAt}, and the citation check found it ${j.support.verdict} by its record sources: ${j.support.why}`, band);
+    }
+  } else if (!good.length) {
+    for (const sentence of sentencesOf(vis)) {
       if (CLAIM_NUMBER.test(sentence) || CLAIM_CUSTOMER.test(sentence))
         add("claims", sentence.slice(0, 80), t.sources.length ? `asserts a number or customers, and none of its sources (${t.sources.join(", ")}) is a URL or a record that exists` : `asserts a number or customers without a source: list the record or URL under ${where}`);
     }
@@ -159,10 +187,56 @@ function pageText(file: string, text: string): Text {
     lineOfFound: (found) => lineOf(text, text.length - body.length + Math.max(0, body.indexOf(found))) };
 }
 
-export type Finding = { rule: string, file: string, field?: string, line?: number, text: string, message: string, published: boolean, severity?: string, term_severity?: string, at_least?: Level, waived?: boolean };
+export type Finding = { rule: string, file: string, field?: string, line?: number, text: string, message: string, published: boolean, severity?: string, term_severity?: string, at_least?: Level, at_most?: Level, waived?: boolean };
+
+const CLAIMS = questionsBeside(import.meta.url, "publish-claims");
+const CLAIM_LINE = { yes: lineOfQuestions(CLAIMS).yes, no: lineOfQuestions(CLAIMS).no ?? 1 - lineOfQuestions(CLAIMS).yes };
+
+/** The record text a file's sources hold, for the citation check: each source that is a venture file, not a URL. */
+function sourceText(t: Text, venture: string): string {
+  return t.sources.filter((s) => !/^https?:\/\//.test(s)).flatMap((s) => {
+    const f = [join(venture, s), join(dirname(t.file), s)].find((p) => existsSync(p) && statSync(p).isFile());
+    if (!f) return [];
+    const raw = readFileSync(f, "utf8");
+    try { return [fieldText(JSON.parse(raw)) ?? ""]; } catch { return [raw]; }
+  }).filter(Boolean).join("\n");
+}
+
+/**
+ * The claims rule's judge (EE-262): one claim Noul per sentence in one request, then the citation check on each claim
+ * of a text with record sources. Returns the judgments by text, or null with why when no judge was asked.
+ */
+export async function judgeClaims(venture: string, texts: readonly Text[], { cmd, send }: { cmd?: string | string[], send?: boolean } = {}):
+  Promise<{ judged: Map<Text, Map<string, ClaimJudgment>> | null, why?: string }> {
+  const items = texts.flatMap((t) => sentencesOf(t.text).map((sentence) => ({ t, sentence })));
+  if (!items.length) return { judged: new Map() };
+  const state: Record<string, string> = {}, questions: Record<string, ReturnType<typeof question>> = {};
+  items.forEach((x, i) => { state[String(i + 1)] = redact(x.sentence); questions[`claim:${i + 1}`] = question(CLAIMS, "claim", { s: String(i + 1) }); });
+  let answers: Record<string, unknown>;
+  try { answers = (await judge(venture, { state: { sentences: state }, questions }, { cmd, send, site: "publish-claims" })).answers; }
+  catch (e) {
+    if (e instanceof JudgeWithheld) return { judged: null, why: `the claims judge was not asked (${e.reason}): the regular expressions decided` };
+    return { judged: null, why: `the claims judge failed (${e instanceof Error ? e.message : String(e)}): the regular expressions decided` };
+  }
+  const judged = new Map<Text, Map<string, ClaimJudgment>>(texts.map((t) => [t, new Map()]));
+  const claims: { t: Text, sentence: string, j: ClaimJudgment, cited: string }[] = [];
+  items.forEach((x, i) => {
+    const a = answers[`claim:${i + 1}`] as { noul?: number } | undefined;
+    // A sentence the judge left unanswered is read by the regular expressions' standard: a claim in the band.
+    const p = typeof a?.noul === "number" ? a.noul : (CLAIM_NUMBER.test(x.sentence) || CLAIM_CUSTOMER.test(x.sentence) ? 0.5 : 0);
+    const j: ClaimJudgment = { call: noulCall(p, CLAIM_LINE), p };
+    judged.get(x.t)?.set(x.sentence, j);
+    if (j.call !== "no") { const cited = sourceText(x.t, venture); if (cited) claims.push({ ...x, j, cited }); }
+  });
+  if (claims.length) {
+    const { results } = await supportCheck(venture, claims.map((c) => ({ claim: redact(c.sentence), cited: c.cited, ref: c.t.sources.join(", "), why: "a claim checked against its record sources" })), { cmd, send });
+    claims.forEach((c, i) => { c.j.support = { verdict: results[i].verdict, why: results[i].why }; });
+  }
+  return { judged };
+}
 
 /** Runs every stage in order. Returns { ok, findings, stages }. */
-export async function check(paths: string[], { venture }: { venture?: string } = {}) {
+export async function check(paths: string[], { venture, judgeCmd, send }: { venture?: string, judgeCmd?: string | string[], send?: boolean } = {}) {
   const cfg = configFor(venture), findings = ([]) as Finding[], stages: string[] = [];
   const on = (r: string) => cfg.rules[r] !== "off";
   // A path that is not there is an error, never a clean pass: a typo must not read as "nothing wrong".
@@ -209,8 +283,10 @@ export async function check(paths: string[], { venture }: { venture?: string } =
   }
   // 4-7. claims, marks, personal data, secrets, over every page and every run of a record's copy
   stages.push("claims", "marks", "personal-data", "secrets");
-  for (const t of [...files.map((f) => pageText(f, readFileSync(f, "utf8"))), ...copy])
-    for (const x of textStages(t, cfg, venture)) if (on(x.rule)) findings.push(x);
+  const texts = [...files.map((f) => pageText(f, readFileSync(f, "utf8"))), ...copy];
+  const claimJudge = on("claims") && venture ? await judgeClaims(venture, texts, { cmd: judgeCmd, send }) : { judged: null };
+  for (const t of texts)
+    for (const x of textStages(t, cfg, venture, claimJudge.judged?.get(t))) if (on(x.rule)) findings.push(x);
 
   const base = venture ?? process.cwd();
   for (const f of findings) {
@@ -219,11 +295,14 @@ export async function check(paths: string[], { venture }: { venture?: string } =
     const level = f.term_severity === "warn" && cfg.rules[f.rule] === "error" ? "warn" : cfg.rules[f.rule];
     // A name the venture keeps private is an error even where its rule only warns (at_least).
     f.severity = f.at_least && LEVELS.indexOf(f.at_least) > LEVELS.indexOf(level) ? f.at_least : level;
+    // A claim the judge put in the band is worth a look, never an error (at_most).
+    if (f.at_most && LEVELS.indexOf(f.severity as Level) > LEVELS.indexOf(f.at_most)) f.severity = f.at_most;
     delete f.term_severity;
     delete f.at_least;
+    delete f.at_most;
     f.waived = cfg.waived.some((w) => w.rule === f.rule && (!w.file || w.file === f.file) && (!w.text || w.text === f.text));
   }
-  return { ok: !findings.some((f) => f.severity === "error" && !f.waived), stages, findings };
+  return { ok: !findings.some((f) => f.severity === "error" && !f.waived), stages, findings, ...(claimJudge.why ? { claims_judge: claimJudge.why } : {}) };
 }
 
 export const logFile = (venture: string | undefined, log: string | undefined) => log ?? join(venture ?? process.cwd(), LOG);
@@ -231,7 +310,7 @@ export const logFile = (venture: string | undefined, log: string | undefined) =>
 /** Appends a run's findings to the shared lint findings log, tagged as the publish lint's; a rule set off writes nothing. */
 export function append(file: string, findings: Finding[], at = new Date().toISOString()) {
   const lines = findings.filter((f) => f.severity === "warn" || f.severity === "error")
-    .map((f) => { const l: Finding & { at: string, lint: "publish" } = { at, lint: "publish", ...f }; delete l.term_severity; delete l.at_least; return l as LintFinding; });
+    .map((f) => { const l: Finding & { at: string, lint: "publish" } = { at, lint: "publish", ...f }; delete l.term_severity; delete l.at_least; delete l.at_most; return l as LintFinding; });
   runSync(appendFindings(file, lines));
 }
 
@@ -272,6 +351,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (json) console.log(JSON.stringify(r, null, 2));
   else {
     for (const f of r.findings.filter((f) => f.severity !== "off")) console.error(`${f.waived ? "WAIVED" : f.severity === "error" ? "ERROR " : "WARN  "} ${f.rule}  ${f.file}${f.line ? `:${f.line}` : ""}${f.field ? ` ${f.field}` : ""}  ${f.message}${f.text && f.rule !== "claims" ? ` ("${f.text}")` : ""}`);
+    if (r.claims_judge) console.log(r.claims_judge);
     console.log(`${r.stages.join(" > ")}: ${r.findings.filter((f) => f.severity === "error" && !f.waived).length} error(s), ${r.findings.filter((f) => f.severity === "warn" && !f.waived).length} warning(s)`);
   }
   process.exit(r.ok ? 0 : 1);

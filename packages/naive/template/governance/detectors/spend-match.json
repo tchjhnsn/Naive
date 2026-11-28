@@ -1,0 +1,58 @@
+{
+  "id": "spend-match",
+  "title": "Match a spend line to a tool or another spend line",
+  "description": "Spend matching asks the judge whether a spend line and a connection are the same tool, and whether two spend lines pay for the same tool, an overlapping one or different ones (EE-262). A match changes what the seams check and the monthly spend review show a person; only a person cancels, keeps or links anything.",
+  "call_site": "packages/naive/src/engine/spend-match.questions.json, asked by packages/naive/src/engine/spend-match.ts and named by finance/monthly-spend-review and it/quarterly-access-review",
+  "tier": "low",
+  "question": {
+    "verb": "match",
+    "noun": "spend",
+    "asking_function": "finance",
+    "text": "Do these two records name the same tool?"
+  },
+  "evidence": {
+    "kind": "founder-agent",
+    "sensor": "Jev (TypeSafe System 1) through the judge seam, packages/naive/src/engine/caching.ts",
+    "sources": [
+      {
+        "source": "venture",
+        "records": "finance/spend/[id]",
+        "note": "Each spend line's vendor, purpose and connection"
+      }
+    ],
+    "scale": {
+      "min": 0,
+      "max": 1,
+      "meaning": "Jev's confidence in its label for the pair, 0 to 1",
+      "yes_when": "above"
+    }
+  },
+  "criterion": {
+    "yes": {
+      "value": 0.7,
+      "set_by": "default"
+    },
+    "no": {
+      "value": 0.3,
+      "set_by": "default"
+    }
+  },
+  "costs": {
+    "hit": 1,
+    "miss": 1,
+    "false_alarm": 1,
+    "correct_rejection": 1,
+    "set_by": "tier"
+  },
+  "base_rate": {
+    "source": "ledger"
+  },
+  "resolution": {
+    "resolver": {
+      "kind": "person",
+      "id": "founder"
+    },
+    "time_to_detect": "2w"
+  },
+  "note": "Typesafe's default lines (EE-252), kept until the detector has enough outcomes a person confirmed."
+}

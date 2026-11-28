@@ -52,8 +52,12 @@ expect("an unknown roadmap is refused", !(await install(dir, "nope")).ok);
 // ---- playbooks ----
 expect("product-first and revenue-first exist", ["product-first", "revenue-first"].every((id) => playbookOf(id)));
 for (const p of playbooks()) { const f = join(repo, "packages/naive/src/functions/products/frameworks/product-anatomy/playbooks", `${p.id}.json`); const v = valid("lifecycle-playbook.schema.json", f); expect(`${p.id} matches its schema`, v.status === 0, v.stdout + v.stderr); }
-// Proof of work (EE-227): the phase's intake for finance, a function Tandem lists, was walked in a meeting a person closed.
-const closeIntake = (d: string): void => { mkdirSync(join(d, "operations/meetings"), { recursive: true }); writeFileSync(join(d, "operations/meetings/finance-intake.json"), JSON.stringify({ id: "finance-intake", title: "Finance intake", goal: "Settle how money is tracked.", outcome_expected: ["a budget"], workflow: "finance/intake", called_by: "maya", attendees: [{ id: "maya", kind: "person" }], status: "closed", agenda: [{ id: "money", title: "Money", status: "done" }], outcome: { reached: "yes", summary: "Settled." } })); };
+// Proof of work (EE-227): each intake the phase lists, of a function Tandem lists (finance, marketing and sales), was
+// walked in a meeting a person closed.
+const closeIntake = (d: string): void => {
+  mkdirSync(join(d, "operations/meetings"), { recursive: true });
+  for (const fn of ["finance", "marketing-and-sales"]) writeFileSync(join(d, `operations/meetings/${fn}-intake.json`), JSON.stringify({ id: `${fn}-intake`, title: `${fn} intake`, goal: "Settle how the function works.", outcome_expected: ["a record"], workflow: `${fn}/intake`, called_by: "maya", attendees: [{ id: "maya", kind: "person" }], status: "closed", agenda: [{ id: "work", title: "Work", status: "done" }], outcome: { reached: "yes", summary: "Settled." } }));
+};
 const person = { kind: "person", via: "cli", id: "maya" };
 let l = lifecycle(dir);
 expect("with no playbook named, product-first is read and the gate is unchanged", l.playbook?.id === "product-first" && !l.playbook?.chosen && l.current?.gate === "Product-market fit: retention holds" && l.gate_evidence[0].id === "retention");

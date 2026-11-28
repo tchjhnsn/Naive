@@ -11,6 +11,19 @@
 //
 // Rules (one per aspect) are ESLint-shaped: naive.config.json premise_lint.rules.<aspect> is "off",
 // "warn" or "error" (default warn). Any error-level finding exits 1.
+//
+// Two rules may ask a judge (EE-262), through the one judge seam (EE-252) with the questions in
+// premise-lint.questions.json beside this file, in one request per venture that judgePremises() makes before lint():
+//   undefined-term   beside the VAGUE word list, which still runs, a vague Noul per statement and a term Choice over
+//                    its words. A statement the list passes but the judge calls vague at the yes line is a finding;
+//                    in the band between the lines it is one at most warn. A clear no adds nothing.
+//   conflict         for the restates rules (two bets, two exit criteria in different phases), every pair at Jaccard
+//                    SHORTLIST or more is asked a same, related or contradicts Choice. A sure same is a restatement, a
+//                    sure contradicts a contradiction, a sure related nothing. A pair the judge did not settle keeps
+//                    the code rule, Jaccard 0.6, at most warn when the judge was unsure.
+// cells() and lint() stay pure: they take the judge's answers as data (Judged). With no judge or no consent the
+// answers are empty, every rule is the word list and Jaccard as before, and the command says so. phase-mismatch keeps
+// its Jaccard 0.5 and asks no judge.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,6 +32,9 @@ import { ventureFile } from "../core/venture-paths.ts";
 import { readConfig } from "../engine/naive-config.ts";
 import { decisions, decisionFiles, propose, decisionFile } from "../engine/decisions.ts";
 import { claimGaps, statusOf } from "../engine/bets.ts";
+import { judge, JudgeWithheld } from "../engine/caching.ts";
+import { noulCall, type JudgeAnswer, type JudgeQuestion } from "../core/judge-protocol.ts";
+import { lineOf, question, questionsBeside } from "../core/judge-questions.ts";
 import type { Bet, Constraints, DecisionRecord, ExitCriteria, Goal, NaiveConfig, Requirement, Venture } from "../records/types/records.d.ts";
 
 type Aspect = "undefined-term" | "unmeasurable" | "no-owner" | "unsupported-premise" | "no-counter-evidence" | "orphan" | "conflict" | "dependency" | "phase-mismatch";
@@ -47,9 +63,25 @@ type Node = { id: string, phase?: string, _draft?: boolean };
 // The values a cell is filled with, beyond its record, field and aspect.
 type Fill = { term?: string, detail?: string, claim?: string, expected?: string, phase?: string, other?: string, later?: string };
 /** One state(record, field, aspect) whose state is a premise to attack. */
-export type Cell = { kind: Kind, record: string, field: string, aspect: Aspect } & Fill & { links: string[], draft: boolean };
+export type Cell = { kind: Kind, record: string, field: string, aspect: Aspect } & Fill & { links: string[], draft: boolean } & Asked;
 /** One finding, after the rules are applied. */
-export type Finding = { record: string, field: string, aspect: Aspect, question: string, links: string[], severity: string, term?: string, draft?: boolean };
+export type Finding = { record: string, field: string, aspect: Aspect, question: string, links: string[], severity: string, term?: string, draft?: boolean } & Asked;
+/** Whether the judge made a cell (EE-262): its probability, and band when it fell between the lines, which caps the finding at warn. */
+type Asked = { by?: "judge", p?: number, band?: boolean };
+/** One statement the vague Noul is asked about. */
+export type Statement = { key: string, record: string, field: string, text: string, parents: string };
+/** One pair on the Jaccard short list that the pair Choice is asked about. */
+export type PairCandidate = { key: string, a: string, b: string, textA: string, textB: string, overlap: number };
+/** The judge's answers, as cells() reads them: by statement key and by pair key. Empty when no judge was asked. */
+export type Judged = {
+  vague: ReadonlyMap<string, { call: "yes" | "no" | "unsure", p: number, term: string | null }>,
+  pairs: ReadonlyMap<string, { choice: string | null, p: number | null, sure: boolean }>,
+};
+export const NO_JUDGE: Judged = { vague: new Map(), pairs: new Map() };
+/** Pairs at or above this Jaccard are asked about; the code rule with no judge stays 0.6. */
+export const SHORTLIST = 0.3;
+const QUESTIONS = questionsBeside(import.meta.url, "premise-lint");
+const LINE = { yes: lineOf(QUESTIONS).yes, no: lineOf(QUESTIONS).no ?? 1 - lineOf(QUESTIONS).yes };
 type Entry = { rel: string, rec: unknown, draft: boolean };
 type Proposed = { finding: Finding, ok: boolean, result?: { kept?: string, proposed?: string, file?: string | null, status?: string }, error?: string, errors?: string[] };
 
@@ -57,7 +89,7 @@ export const PHASES = ["discovery", "validation", "beachhead", "scale", "platfor
 
 // The aspects, each a rule id. ask(cell) is the formula that turns a filled cell into a question.
 export const ASPECTS: Record<Aspect, { description: string, ask: (c: Cell) => string }> = {
-  "undefined-term": { description: "A vague word with no definition or threshold in the record or its parents", ask: (c) => `What exactly does "${c.term}" mean in ${c.record}.${c.field}, and what threshold separates it from its opposite?` },
+  "undefined-term": { description: "A vague word with no definition or threshold in the record or its parents", ask: (c) => c.term ? `What exactly does "${c.term}" mean in ${c.record}.${c.field}, and what threshold separates it from its opposite?` : `Which term in ${c.record}.${c.field} has no definition or threshold, and what threshold separates it from its opposite?` },
   "unmeasurable": { description: "No verified_by, measure or evidence path", ask: (c) => `How would anyone know ${c.record}.${c.field} holds? ${c.detail}` },
   "no-owner": { description: "No owner or decider", ask: (c) => `Who owns ${c.record}${c.field ? ` (${c.field})` : ""}, and who decides when it changes?` },
   "unsupported-premise": { description: "A claim with no evidence or reason cited", ask: (c) => `What evidence or reason supports ${c.record}.${c.field}: "${c.claim}"?` },
@@ -141,10 +173,14 @@ const routeOf: Record<Kind, (r: Node) => string> = {
 
 // ---- Cells and the formula -------------------------------------------------------------------
 
-/** Generates the cells: every (record, field, aspect) whose state is a premise to attack. No model. */
-export function cells(g: PremiseGraph): Cell[] {
-  const out: Cell[] = [];
-  const cell = (kind: Kind, rec: Node, field: string, aspect: Aspect, fill: Fill = {}, links: string[] = []) => out.push({ kind, record: routeOf[kind](rec), field, aspect, ...fill, links, draft: !!rec._draft });
+/** Generates the cells: every (record, field, aspect) whose state is a premise to attack, reading the judge's answers as data. No model. */
+export const cells = (g: PremiseGraph, judged: Judged = NO_JUDGE): Cell[] => walk(g, judged).cells;
+/** The statements and the short-listed pairs the judge is asked about, from the same walk as cells(). Pure. */
+export const asked = (g: PremiseGraph): { statements: Statement[], pairs: PairCandidate[] } => { const w = walk(g, NO_JUDGE); return { statements: w.statements, pairs: w.pairs }; };
+
+function walk(g: PremiseGraph, judged: Judged): { cells: Cell[], statements: Statement[], pairs: PairCandidate[] } {
+  const out: Cell[] = [], statements: Statement[] = [], pairs: PairCandidate[] = [];
+  const cell = (kind: Kind, rec: Node, field: string, aspect: Aspect, fill: Fill = {}, links: string[] = [], by: Asked = {}) => out.push({ kind, record: routeOf[kind](rec), field, aspect, ...fill, links, draft: !!rec._draft, ...by });
   const goalOf = (id: string | undefined) => g.goals.find((x) => x.id === id);
   // Measures are keyed <goal>/<measure>. A bare measure id resolves only when exactly one goal has it.
   const measuresNamed = (id: string): Measure[] => { const m = g.measures.get(id); return m ? [m] : [...g.measures.values()].filter((x) => x.id === id); };
@@ -163,7 +199,24 @@ export function cells(g: PremiseGraph): Cell[] {
       || new RegExp(`\\b(define|definition of)\\b[^.]{0,20}${esc(term)}`, "i").test(both);
   };
   const vague = (kind: Kind, rec: Node, field: string, text: string | undefined, parentIds: string[] | undefined) => {
-    for (const term of VAGUE) if (hasWord(text, term) && !defined(term, JSON.stringify(rec), parentsText(parentIds))) cell(kind, rec, field, "undefined-term", { term }, parentIds ?? []);
+    let listed = false;
+    for (const term of VAGUE) if (hasWord(text, term) && !defined(term, JSON.stringify(rec), parentsText(parentIds))) { listed = true; cell(kind, rec, field, "undefined-term", { term }, parentIds ?? []); }
+    if (!text) return;
+    const key = `${routeOf[kind](rec)}|${field}`;
+    statements.push({ key, record: routeOf[kind](rec), field, text, parents: parentsText(parentIds) });
+    // The judge adds what the word list missed; a clear no or a listed word leaves the list's answer.
+    const j = judged.vague.get(key);
+    if (!listed && j && j.call !== "no") cell(kind, rec, field, "undefined-term", j.term ? { term: j.term } : {}, parentIds ?? [], { by: "judge", p: j.p, ...(j.call === "unsure" ? { band: true } : {}) });
+  };
+  // A pair of statements: on the short list at SHORTLIST, settled by the judge when it is sure, else by Jaccard 0.6.
+  const pair = (a: { route: string, text: string | undefined }, b: { route: string, text: string | undefined }, restates: () => void, contradicts: (p: number) => void) => {
+    const overlap = jaccard(a.text, b.text);
+    if (overlap < SHORTLIST) return;
+    const key = `${a.route}|${b.route}`;
+    pairs.push({ key, a: a.route, b: b.route, textA: a.text ?? "", textB: b.text ?? "", overlap });
+    const j = judged.pairs.get(key);
+    if (j?.sure) { if (j.choice === "same") restates(); else if (j.choice === "contradicts") contradicts(j.p ?? 0); return; }
+    if (overlap >= 0.6) restates();
   };
 
   // Goals
@@ -240,8 +293,11 @@ export function cells(g: PremiseGraph): Cell[] {
   }
   // One claim per bet: two bets whose statements restate each other mean one of them is not singular.
   for (let i = 0; i < g.bets.length; i++) for (let j = i + 1; j < g.bets.length; j++) {
-    const a = g.bets[i], b = g.bets[j];
-    if (jaccard(a.statement, b.statement) >= 0.6) cell("bet", b, "statement", "conflict", { detail: `${routeOf.bet(b)} restates ${routeOf.bet(a)}, so one of the two is not one claim, or one of them is the other's premise.` }, [routeOf.bet(a)]);
+    const a = g.bets[i], b = g.bets[j], ja = judged.pairs.get(`${routeOf.bet(a)}|${routeOf.bet(b)}`);
+    const by: Asked = ja?.sure ? { by: "judge", p: ja.p ?? 0 } : ja ? { band: true } : {};
+    pair({ route: routeOf.bet(a), text: a.statement }, { route: routeOf.bet(b), text: b.statement },
+      () => cell("bet", b, "statement", "conflict", { detail: `${routeOf.bet(b)} restates ${routeOf.bet(a)}, so one of the two is not one claim, or one of them is the other's premise.` }, [routeOf.bet(a)], by),
+      () => cell("bet", b, "statement", "conflict", { detail: `${routeOf.bet(b)} contradicts ${routeOf.bet(a)}, so both cannot hold.` }, [routeOf.bet(a)], by));
   }
 
   // Exit criteria
@@ -268,7 +324,12 @@ export function cells(g: PremiseGraph): Cell[] {
   // Sibling conflict: two criteria in different phases stating the same thing.
   for (let i = 0; i < g.criteria.length; i++) for (let j = i + 1; j < g.criteria.length; j++) {
     const a = g.criteria[i], b = g.criteria[j];
-    if (a.phase !== b.phase && jaccard(a.statement, b.statement) >= 0.6) cell("criterion", b, "statement", "conflict", { detail: `${routeOf.criterion(b)} restates ${routeOf.criterion(a)} in a different phase.` }, [routeOf.criterion(a)]);
+    if (a.phase === b.phase) continue;
+    const ja = judged.pairs.get(`${routeOf.criterion(a)}|${routeOf.criterion(b)}`);
+    const by: Asked = ja?.sure ? { by: "judge", p: ja.p ?? 0 } : ja ? { band: true } : {};
+    pair({ route: routeOf.criterion(a), text: a.statement }, { route: routeOf.criterion(b), text: b.statement },
+      () => cell("criterion", b, "statement", "conflict", { detail: `${routeOf.criterion(b)} restates ${routeOf.criterion(a)} in a different phase.` }, [routeOf.criterion(a)], by),
+      () => cell("criterion", b, "statement", "conflict", { detail: `${routeOf.criterion(b)} contradicts ${routeOf.criterion(a)}, an exit criterion of another phase, so both cannot hold.` }, [routeOf.criterion(a)], by));
   }
 
   // Constraints
@@ -289,7 +350,7 @@ export function cells(g: PremiseGraph): Cell[] {
     const seen = new Set([d.id]); let p = d.parent;
     while (p && ids.has(p)) { if (seen.has(p)) { cell("decision", d, "parent", "dependency", { detail: "is, through its parents, its own ancestor" }); break; } seen.add(p); p = ids.get(p)?.parent; }
   }
-  return out;
+  return { cells: out, statements, pairs };
 }
 
 // ---- Rules -----------------------------------------------------------------------------------
@@ -300,21 +361,68 @@ export function levels(config: NaiveConfig = {}): Record<string, string> {
   return Object.fromEntries(Object.keys(ASPECTS).map((a) => { const lvl = set[a]; return [a, typeof lvl === "string" && ["off", "warn", "error"].includes(lvl) ? lvl : "warn"]; }));
 }
 
-/** Findings: {record, field, aspect, question, links, severity, term?}, deduplicated, rules applied. */
-export function lint(dir: string, { route, includeDrafts = false, config }: { route?: string, includeDrafts?: boolean, config?: NaiveConfig } = {}): Finding[] {
+/** Findings: {record, field, aspect, question, links, severity, term?}, deduplicated, rules applied. judged is the judge's answers (judgePremises), none by default. */
+export function lint(dir: string, { route, includeDrafts = false, config, judged = NO_JUDGE }: { route?: string, includeDrafts?: boolean, config?: NaiveConfig, judged?: Judged } = {}): Finding[] {
   const lv = levels(config ?? readConfig(dir));
   const seen = new Set<string>();
   const out: Finding[] = [];
-  for (const c of cells(graph(dir, { includeDrafts }))) {
+  for (const c of cells(graph(dir, { includeDrafts }), judged)) {
     if (lv[c.aspect] === "off") continue;
     if (route && !(c.record === route || c.record.startsWith(route.replace(/\/$/, "") + "/") || c.record.startsWith(route + "#"))) continue;
     const question = ASPECTS[c.aspect].ask(c);
     const key = `${c.record}|${c.field}|${c.aspect}|${question}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ record: c.record, field: c.field, aspect: c.aspect, question, links: c.links, severity: lv[c.aspect], ...(c.term ? { term: c.term } : {}), ...(c.draft ? { draft: true } : {}) });
+    // A judge answer between the lines is worth a look, never an error.
+    const severity = c.band && lv[c.aspect] === "error" ? "warn" : lv[c.aspect];
+    out.push({ record: c.record, field: c.field, aspect: c.aspect, question, links: c.links, severity, ...(c.term ? { term: c.term } : {}), ...(c.draft ? { draft: true } : {}), ...(c.by ? { by: c.by } : {}), ...(c.p !== undefined ? { p: c.p } : {}), ...(c.band ? { band: true } : {}) });
   }
   return out;
+}
+
+// ---- The judge (EE-262) ----------------------------------------------------------------------
+
+/** The words of a statement a term Choice offers: each distinct word of three letters or more, as many as a Choice holds. Pure. */
+const candidates = (text: string): Record<string, string> => Object.fromEntries([...words(text)].slice(0, 254).map((w) => [w, w]));
+
+/** The judge request: every statement with its parents' text, every short-listed pair, and their questions. Pure. */
+export function premiseRequest(statements: readonly Statement[], pairs: readonly PairCandidate[]): { state: Record<string, unknown>, questions: Record<string, JudgeQuestion> } {
+  const st: Record<string, unknown> = {}, ps: Record<string, unknown> = {}, questions: Record<string, JudgeQuestion> = {};
+  statements.forEach((x, i) => {
+    const s = String(i + 1);
+    st[s] = { text: x.text, ...(x.parents ? { parents: x.parents } : {}) };
+    questions[`vague:${s}`] = question(QUESTIONS, "vague", { s });
+    const words = candidates(x.text);
+    if (Object.keys(words).length) questions[`term:${s}`] = question(QUESTIONS, "term", { s, words });
+  });
+  pairs.forEach((x, i) => { const k = String(i + 1); ps[k] = { a: x.textA, b: x.textB }; questions[`pair:${k}`] = question(QUESTIONS, "pair", { p: k }); });
+  return { state: { statements: st, pairs: ps }, questions };
+}
+
+/** The answers as cells() reads them, by statement and pair key. Pure: no I/O and no model. */
+export function decidePremises(statements: readonly Statement[], pairs: readonly PairCandidate[], answers: Readonly<Record<string, JudgeAnswer>>, line = LINE): Judged {
+  const vague = new Map<string, { call: "yes" | "no" | "unsure", p: number, term: string | null }>();
+  statements.forEach((x, i) => {
+    const v = answers[`vague:${i + 1}`], t = answers[`term:${i + 1}`];
+    if (v?.type !== "noul") return;
+    vague.set(x.key, { call: noulCall(v.noul, line), p: v.noul, term: t?.type === "choice" && t.confidence >= line.yes ? t.choice : null });
+  });
+  const ps = new Map<string, { choice: string | null, p: number | null, sure: boolean }>();
+  pairs.forEach((x, i) => { const a = answers[`pair:${i + 1}`]; if (a?.type === "choice") ps.set(x.key, { choice: a.choice, p: a.confidence, sure: a.confidence >= line.yes }); });
+  return { vague, pairs: ps };
+}
+
+/** Asks the judge about a venture's statements and pairs. With no judge or no consent the answers are empty and withheld says why. */
+export async function judgePremises(dir: string, { includeDrafts = false, cmd, send }: { includeDrafts?: boolean, cmd?: string | string[], send?: boolean } = {}): Promise<{ judged: Judged, asked: number, model: string | null, withheld?: string }> {
+  const { statements, pairs } = asked(graph(dir, { includeDrafts }));
+  if (!statements.length && !pairs.length) return { judged: NO_JUDGE, asked: 0, model: null };
+  try {
+    const j = await judge(dir, premiseRequest(statements, pairs), { cmd, send, site: "premise-lint" });
+    return { judged: decidePremises(statements, pairs, j.answers), asked: statements.length + pairs.length, model: j.model };
+  } catch (e) {
+    if (!(e instanceof JudgeWithheld)) throw e;
+    return { judged: NO_JUDGE, asked: 0, model: null, withheld: `${e.reason}: ${e.message}. The word list and Jaccard decided.` };
+  }
 }
 
 // What tells two cells of one (record, field, aspect) apart. Anything else may change without
@@ -340,11 +448,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const flags = new Set(args.filter((a) => a.startsWith("--")));
   const [dir, route] = args.filter((a) => !a.startsWith("--"));
   if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/checks/premise-lint.ts <venture dir> [<route>] [--drafts] [--json] [--propose]"); process.exit(2); }
-  const findings = lint(dir, { route, includeDrafts: flags.has("--drafts") });
+  const j = await judgePremises(dir, { includeDrafts: flags.has("--drafts") });
+  const findings = lint(dir, { route, includeDrafts: flags.has("--drafts"), judged: j.judged });
   const proposed = flags.has("--propose") ? proposeFindings(dir, findings) : null;
-  if (flags.has("--json")) console.log(JSON.stringify({ findings, ...(proposed ? { proposed: proposed.map((p) => ({ record: p.finding.record, aspect: p.finding.aspect, ok: p.ok, ...(p.result ?? { error: p.error }) })) } : {}) }, null, 2));
+  if (flags.has("--json")) console.log(JSON.stringify({ findings, judge: j.withheld ? { asked: false, why: j.withheld } : { asked: j.asked > 0, model: j.model }, ...(proposed ? { proposed: proposed.map((p) => ({ record: p.finding.record, aspect: p.finding.aspect, ok: p.ok, ...(p.result ?? { error: p.error }) })) } : {}) }, null, 2));
   else {
-    for (const f of findings) console.log(`${f.severity.padEnd(5)}  ${f.aspect.padEnd(19)} ${f.record} ${f.field}${f.draft ? " (draft)" : ""}\n       ${f.question}`);
+    if (j.withheld) console.log(`judge not asked: ${j.withheld}\n`);
+    for (const f of findings) console.log(`${f.severity.padEnd(5)}  ${f.aspect.padEnd(19)} ${f.record} ${f.field}${f.draft ? " (draft)" : ""}${f.by ? ` (judge ${f.p?.toFixed(2)})` : ""}\n       ${f.question}`);
     if (proposed) console.log(`\nproposed ${proposed.filter((p) => p.result?.proposed).length} open decisions, kept ${proposed.filter((p) => p.result?.kept).length} already filed`);
     console.log(`\n${findings.length} findings (${findings.filter((f) => f.severity === "error").length} errors)`);
   }

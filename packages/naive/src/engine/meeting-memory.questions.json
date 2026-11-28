@@ -1,0 +1,41 @@
+{
+  "site": "meeting-memory",
+  "description": "Simple memory for meetings (EE-263, TypeSafe's simple memory pattern, docs/design/JEV_IN_NAIVE_2026-11-28.md), asked by packages/naive/src/engine/meeting-memory.ts: for each line of a closed meeting's minutes, and of its transcript when the meeting names one inside the venture, three Nouls, whether the line states a fact worth keeping past the meeting, records a decision made in it and holds a commitment someone made. Nothing is written from an answer: a fact or a commitment is proposed as a takeaway in one open decision a person chooses, and a decision made is filed as its own open decision a person accepts.",
+  "module": "packages/naive/src/engine/meeting-memory.ts",
+  "detector": "meeting-memory",
+  "line": { "yes": 0.7, "no": 0.3 },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person.",
+    "redaction": "Only the meeting's title, goal, outcome summary and the text of each line with who said it are sent; attendees' contact details and the rest of the venture are kept out."
+  },
+  "fills": {
+    "line": "the index of one line, a key of lines in the state"
+  },
+  "questions": {
+    "lasting-fact": {
+      "type": "noul",
+      "instructions": "Does `lines.{line}` state a fact about the business, its customers or its work that will still be true and useful after this meeting, not a greeting, a question or talk about the meeting itself?",
+      "criteria": {
+        "true": "Yes: a fact worth remembering",
+        "false": "No"
+      }
+    },
+    "decision-made": {
+      "type": "noul",
+      "instructions": "Does `lines.{line}` record that the people in the meeting chose one course over others, not that they discussed it, proposed it or put it off?",
+      "criteria": {
+        "true": "Yes: a decision was made",
+        "false": "No"
+      }
+    },
+    "commitment": {
+      "type": "noul",
+      "instructions": "Does `lines.{line}` hold a promise by someone in the meeting to do a named thing, not a wish or a suggestion?",
+      "criteria": {
+        "true": "Yes: someone committed to do something",
+        "false": "No"
+      }
+    }
+  }
+}

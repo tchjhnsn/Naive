@@ -16,7 +16,8 @@
 //   nothing-to-record  only for a step whose declared writes are all decisions/*: no decision was needed, and the run
 //                      says why. Reported as reasoned. A judge step the judge answered (EE-256) records nothing to record
 //                      too, and its evidence is its line in .naive/judge-answers.jsonl, named by hash in `judged`: the
-//                      line must be in the log, or the step is unproven.
+//                      line must be in the log, or the step is unproven. A step a judge step's none settled cites the
+//                      same line, and a step a rule in code settled (engine.by rule) is reasoned on its reason (EE-263).
 //   skipped            the step was left out. It goes on the skipped ledger (packages/naive/src/engine/skipped.ts) and
 //                      the run does not verify.
 // A step with no result is missing, and the run does not verify. A run verifies when every step of its workflow is
@@ -77,7 +78,7 @@ export type StepResult = {
    * the step waits for one), or a rule in code. Left out by a run recorded before EE-256 or by hand.
    */
   engine?: { declared: string; by: "judge" | "agent" | "person" | "rule"; why?: string };
-  /** For a judge step the judge answered: its site, the sha256 of its line in .naive/judge-answers.jsonl, and the call. */
+  /** For a judge step the judge answered, or a step its none settled: its site, the sha256 of its line in .naive/judge-answers.jsonl, and the call. */
   judged?: { site: string; line: string; call: string };
 };
 export type StepVerdict = "proven" | "considered" | "reasoned" | "unproven" | "skipped" | "missing" | "not-allowed";
@@ -140,10 +141,12 @@ export function verifyStep(step: Step, result: StepResult | undefined, run: { ru
     return why.length >= 12 ? out("considered") : out("not-allowed", ["a step judged not needed must say why, against the step's own when"]);
   }
   if (result.status === "nothing-to-record") {
-    // A judge step's evidence is its answer log line (EE-256): the line must be in the log, or the step is unproven.
-    const judged = step.engine === "judge" && result.judged;
+    // A judge step's evidence is its answer log line (EE-256), and so is the evidence of a step a judge step's none
+    // settled (EE-263): the line must be in the log, or the step is unproven. A step a rule in code settled (the runner
+    // says engine.by rule: nothing needed judging) is reasoned on its reason.
+    const judged = result.judged;
     if (judged && !facts.answers?.has(judged.line)) return out("unproven", [`${step.id} cites the judge answer line ${judged.line.slice(0, 12)}, which .naive/judge-answers.jsonl does not hold`]);
-    if (!decisionStep(step) && !judged) return out("not-allowed", [`${step.id} does not only feed decisions, so it must leave evidence: nothing-to-record is for a step whose writes are all decisions/*, or a judge step whose answer line is logged`]);
+    if (!decisionStep(step) && !judged && result.engine?.by !== "rule") return out("not-allowed", [`${step.id} does not only feed decisions, so it must leave evidence: nothing-to-record is for a step whose writes are all decisions/*, a step whose judge answer line is logged, or a step a rule in code settled`]);
     return why.length >= 12 ? out("reasoned") : out("not-allowed", ["nothing-to-record must say why no decision was needed"]);
   }
   const session = result.session ?? sessionOf(run.run, step.id);

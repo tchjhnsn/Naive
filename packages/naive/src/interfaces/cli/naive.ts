@@ -81,6 +81,10 @@
 //                                                   blocks downstream (EE-213)
 //   naive skipped handback <item> [--to <role>]     hand one item to the owning function agent as an open decision:
 //                                                   it recommends do-now, defer or drop, and a person decides
+//   naive memory propose <meeting> [--send] [--json]
+//                                                   what a closed meeting should be remembered for (EE-263): the judge
+//                                                   reads each minute for a lasting fact, a decision made and a
+//                                                   commitment, and each is filed as an open decision a person decides
 //   naive problems [tree|rank] [--json]             the customer problem tree: each problem a narrower case (parent)
 //                                                   or a cause (cause_of) of another, the one target and each
 //                                                   profile's core problem; rank orders them by what the interviews
@@ -585,6 +589,11 @@ else if (cmd === "build" || cmd === "start") {
   const [what, ...more] = args;
   if (what !== "recommend") { console.error("usage: naive tools recommend [--goal <id>] [--activity <id>] [--function <id>] [--json] [--propose] [--venture <dir>]"); process.exit(2); }
   process.exit(run("packages/naive/src/engine/tool-recommendations.ts", [here(), ...more]));
+} else if (cmd === "memory") {
+  // Simple memory for meetings (packages/naive/src/engine/meeting-memory.ts, EE-263). --send and --json pass through.
+  const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
+  if (args[0] !== "propose" || !args[1] || args[1].startsWith("--")) { console.error("usage: naive memory propose <meeting> [--send] [--json] [--venture <dir>]"); process.exit(2); }
+  process.exit(run("packages/naive/src/engine/meeting-memory.ts", [here(), ...args.slice(1)]));
 } else if (cmd === "skipped") {
   // The work left behind, and handing one item to its function agent (packages/naive/src/engine/skipped.ts, EE-213).
   // --function, --at and --json pass through, and --to for handback.
@@ -639,10 +648,11 @@ else if (cmd === "build" || cmd === "start") {
   // What the activity catalog's scores propose for this venture (packages/naive/src/engine/activity-proposals.ts, EE-169).
   const [what = "list", ...args] = rest.filter((a, i) => !(a === "--venture" || rest[i - 1] === "--venture"));
   // The activities a person performs by default for their kind (packages/naive/src/engine/activity-kinds.ts, EE-179).
-  if (what === "defaults") process.exit(run("packages/naive/src/engine/activity-kinds.ts", args));
+  // With --judge it asks the judge for the kinds of the activities this venture has not assigned (EE-262).
+  if (what === "defaults") process.exit(run("packages/naive/src/engine/activity-kinds.ts", args.includes("--judge") ? ["--venture", here(), ...args.filter((a) => a !== "--judge")] : args));
   // The briefing a person reads, APQC levels 1 and 2 (packages/naive/src/engine/activity-briefing.ts, EE-180).
   if (what === "briefing") process.exit(run("packages/naive/src/engine/activity-briefing.ts", [here(), ...args]));
-  if (!["list", "propose"].includes(what)) { console.error("usage: naive activities [list|propose] [--venture <dir>] [--json], naive activities defaults [--function <id>] [--json], or naive activities briefing [--venture <dir>] [--function <id>] [--json] (time spent is naive activity)"); process.exit(2); }
+  if (!["list", "propose"].includes(what)) { console.error("usage: naive activities [list|propose] [--venture <dir>] [--json], naive activities defaults [--function <id>] [--judge] [--json], or naive activities briefing [--venture <dir>] [--function <id>] [--json] (time spent is naive activity)"); process.exit(2); }
   process.exit(run("packages/naive/src/engine/activity-proposals.ts", [here(), what, ...args]));
 } else if (cmd === "signals") {
   // The signal library (signal library design, build item 5): packages/naive/src/router/orchestration/signals.ts.

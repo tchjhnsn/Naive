@@ -1,0 +1,58 @@
+{
+  "id": "interview-coding",
+  "title": "Code an interview to the problem tree",
+  "description": "Interview coding asks the judge which problem of the venture's tree an interview bears on, one level of the tree at a time, and whether the person raised it unprompted, ranked it first and pays for a workaround (EE-262). The codes are proposed for a person to confirm; the band is left uncoded.",
+  "call_site": "packages/naive/src/engine/interview-coding.questions.json, asked by packages/naive/src/engine/interview-coding.ts",
+  "tier": "low",
+  "question": {
+    "verb": "code",
+    "noun": "interview",
+    "asking_function": "strategy",
+    "text": "Does this interview bear on this problem, and how?"
+  },
+  "evidence": {
+    "kind": "founder-agent",
+    "sensor": "Jev (TypeSafe System 1) through the judge seam, packages/naive/src/engine/caching.ts",
+    "sources": [
+      {
+        "source": "venture",
+        "records": "validation/interviews/[id]",
+        "note": "The interview's problems coding once a person confirms it"
+      }
+    ],
+    "scale": {
+      "min": 0,
+      "max": 1,
+      "meaning": "Jev's probability or confidence for the code, 0 to 1",
+      "yes_when": "above"
+    }
+  },
+  "criterion": {
+    "yes": {
+      "value": 0.7,
+      "set_by": "default"
+    },
+    "no": {
+      "value": 0.3,
+      "set_by": "default"
+    }
+  },
+  "costs": {
+    "hit": 1,
+    "miss": 1,
+    "false_alarm": 1,
+    "correct_rejection": 1,
+    "set_by": "tier"
+  },
+  "base_rate": {
+    "source": "ledger"
+  },
+  "resolution": {
+    "resolver": {
+      "kind": "person",
+      "id": "founder"
+    },
+    "time_to_detect": "2w"
+  },
+  "note": "Typesafe's default lines (EE-252), kept until the detector has enough outcomes a person confirmed."
+}
