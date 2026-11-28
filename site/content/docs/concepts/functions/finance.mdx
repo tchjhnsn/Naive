@@ -1,0 +1,91 @@
+---
+title: Finance and accounting
+description: What the finance function owns, why its agent never moves money, its workflows, and the money decisions it brings to the founder.
+type: explanation
+status: draft
+lastReviewed: 2026-11-28
+owner: technical-writer
+---
+
+{/* DRAFT: agent-written, needs Torian */}
+
+This page explains the finance function, so you know which money and ownership records it keeps, and why every money decision comes to you.
+
+## What finance is for
+
+Finance is APQC category 9.0 Manage Financial Resources. It knows where the venture's money comes from, where it goes and how long it lasts, and keeps who owns what written down. Its work moves two kinds of telos measure: revenue, and cost or time saved.
+
+Naive's prior that a venture needs it is 0.2 in Discovery and reaches 1 in Scale and Platform. It rises to at least 0.7 once the venture has a legal form and at least 0.8 once it has funding.
+
+{/* Source: packages/naive/src/functions/finance/function.json, packages/naive/src/functions/departments.json (finance: base, when, why) */}
+
+## When it matters
+
+The intake is active in Validation. The monthly spend review is active in Beachhead, Scale and Platform. When Naive ranks open decisions across functions, finance counts most in Scale and least in Discovery, where runway still bounds how long discovery can last. These weights are unvalidated priors.
+
+{/* Source: packages/naive/src/phases/<id>/phase.json (workflows, weights) */}
+
+## The records it owns
+
+The agent writes:
+
+- money accounts, one per bank, card or payment account;
+- the spend register, one paid service per record;
+- budgets: planned revenue and spend by category and month, each line citing its source;
+- the money summary: cash, monthly burn and runway;
+- ownership, the cap table, and exits, the exit paths kept open and the sale values to model;
+- for a fund, its thesis and terms.
+
+It also writes decisions and progress on handoffs addressed to it, and it reads every record.
+
+{/* Source: packages/naive/src/functions/finance/agent.md (What you own), docs/reference/ROUTES.md (money/[id], finance/spend/[id], finance/budget/[id], purpose/money/summary, governance/ownership, governance/exit, fund/thesis, fund/terms) */}
+
+## The finance agent
+
+The agent keeps the money records true and never moves money. Every write goes through the router, which refuses a route outside the agent's reach and holds a write the gate reserves for a person as a draft. It cites a record for every figure it writes. A number with no source is labelled a guess.
+
+{/* Source: packages/naive/src/functions/finance/agent.md (How you work) */}
+
+## Workflows
+
+- **Intake** runs when the venture has no money records. It waits on nothing. It records the venture's accounts and balances, drafts one spend register entry per recurring cost, records who owns the venture and in what shares, drafts a base budget for the next 12 months with each line citing its record or marked as an assumption, and writes the money summary. Every step after reading what exists is a step to consider.
+- **Monthly spend review** runs monthly. It updates each account's balance, flags anything unused, duplicated or renewing soon and proposes cancel, downgrade or keep, compares actual spend and revenue with the budget and flags categories more than 10% over, revises the budget's future lines while leaving past months as planned, and rewrites the money summary. If runway falls under six months, it raises priorities to the finance lead.
+- **One workflow per APQC level 3 process**, 47 in all, named by hierarchy id. Each runs on request, after a meeting has walked the intake.
+
+{/* Source: packages/naive/src/functions/finance/workflows/intake.json, monthly-spend-review.json, workflows/9-*.json */}
+
+## Decisions it raises
+
+| Decision class | Who settles it |
+| --- | --- |
+| A domain fact, such as a balance or a charge's category | The agent decides |
+| Keeping the spend register, such as adding a subscription or correcting a renewal date | The founder |
+| Cancelling or downgrading, such as an unused tool | The founder |
+| Spending money, such as paying an invoice | The founder |
+| Moving a payment method | The founder |
+| Ownership or control, such as issuing options or signing a SAFE | The founder |
+| Legal or terms, such as a lender's terms | The founder |
+| Setting priorities, such as which costs to cut first when runway drops | The agent recommends, the finance lead approves |
+
+The agent brings each escalation with the options, the cost of each and its recommendation. The finance lead's portfolio holds finance.
+
+{/* Source: packages/naive/src/functions/finance/decisions.json, packages/naive/src/roles/finance-lead/role.json (portfolio) */}
+
+## Skills
+
+Steps name `budget-and-runway`, which drafts and keeps the budget and projects runway from it, and `equity-and-share-classes`, which keeps the cap table in step with the founder's choices. The module also has `financing-and-investor-rights` and `exit-planning`. One skill covers each APQC process group, 9.1 to 9.11.
+
+{/* Source: packages/naive/src/functions/finance/agent.md (Skills), packages/naive/src/functions/finance/skills/ */}
+
+## See it in a venture
+
+Run these in a venture folder.
+
+```sh
+naive agent brief finance-agent
+naive due --function finance
+naive activities briefing --function finance
+naive owners --function finance
+```
+
+{/* Source: packages/naive/src/interfaces/cli/naive.ts, AGENTS.md (Build and test) */}
