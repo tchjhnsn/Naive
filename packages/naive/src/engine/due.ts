@@ -2,8 +2,8 @@
 // What is due (EE-182). Every function workflow says what starts it (function-workflow.schema.json `trigger`):
 // intake, a schedule, an event on a route, or a request. This reads those triggers for the functions a venture lists
 // in venture.json departments, the venture's run log and its provenance log, and says which workflows are due now
-// and why. It starts nothing: a person or the loop (not built) starts a due workflow as its function agent and then
-// records the run.
+// and why. It starts nothing: a person or the loop (packages/naive/src/engine/loop.ts, EE-183) starts a due workflow as
+// its function agent and then records the run.
 //
 //   intake    due until it has run once.
 //   schedule  due when it has never run, or when the cadence has passed since its last finished run.
