@@ -41,19 +41,21 @@ const handoffs = ventureFile(dir, "operations/handoffs");
 mkdirSync(handoffs, { recursive: true });
 writeFileSync(join(handoffs, "h1.json"), JSON.stringify({ ...HANDOFF, id: "h1", done_criteria: [{ id: "c1", kind: "conformance", check: "true" }] }, null, 2) + "\n");
 const judgeScript = join(ws, "judge.ts");
-writeFileSync(judgeScript, "let s='';process.stdin.on('data',(d)=>s+=d).on('end',()=>{const r=JSON.parse(s);console.log(JSON.stringify({model:'cmd',answers:Object.fromEntries(Object.keys(r.questions).map((k)=>[k,'from the command']))}));});\n");
+writeFileSync(judgeScript, "let s='';process.stdin.on('data',(d)=>s+=d).on('end',()=>{const r=JSON.parse(s);console.log(JSON.stringify({model:'cmd',answers:Object.fromEntries(Object.keys(r.questions).map((k)=>[k,{noul:0.25}]))}));});\n");
+// A person let judgments leave the machine (EE-252); without it the judge seam sends nothing, laptop or hosted.
+writeFileSync(join(dir, "naive.config.json"), JSON.stringify({ judge: { send: true, set_by: { person: "Ana", at: "2026-11-28T00:00:00Z" } } }));
 process.env.NAIVE_JUDGE_CMD = `node ${judgeScript}`;
 process.env.NAIVE_SYNC_RHO = "echo synced";
 process.env.NAIVE_CACHE = "off";
-const ask = (q: string) => judge(dir, { model: "m", questions: { q } }, { now: Date.now() });
+const ask = (q: string) => judge(dir, { questions: { q: { type: "noul", instructions: q } } }, { now: Date.now() });
 
 // The laptop path: no NAIVE_RUNTIME. Hooks are ignored and environment commands run.
 delete process.env.NAIVE_RUNTIME;
-registerHook("judge", () => ({ status: 0, stdout: JSON.stringify({ model: "hook", answers: { q: "from the hook" } }), stderr: "" }));
+registerHook("judge", () => ({ status: 0, stdout: JSON.stringify({ model: "hook", answers: { q: { noul: 0.75 } } }), stderr: "" }));
 ok("laptop: an environment command is read", envCommand("NAIVE_JUDGE_CMD") === `node ${judgeScript}`);
 ok("laptop: a registered hook is not consulted", hostHook("judge") === undefined);
 const laptopAnswer = await ask("laptop");
-ok("laptop: the judge runs NAIVE_JUDGE_CMD", laptopAnswer.model === "cmd" && (laptopAnswer.answers as Record<string, unknown>).q === "from the command", JSON.stringify(laptopAnswer));
+ok("laptop: the judge runs NAIVE_JUDGE_CMD", laptopAnswer.model === "cmd" && JSON.stringify(laptopAnswer.answers.q) === '{"type":"noul","noul":0.25}', JSON.stringify(laptopAnswer));
 ok("laptop: git runs", git("a test", ["--version"], { encoding: "utf8" }).status === 0);
 ok("laptop: NAIVE_SYNC_* names the sync command", syncCommand("rho") === "echo synced");
 ok("laptop: a judge command can classify a type", canClassify());
@@ -125,9 +127,9 @@ const health = ventureHealth(broken);
 ok("hosted: a broken venture.json's recovery says git is refused", health !== null && health.recovery.some((r: string) => r.startsWith("restoring venture.json from git is refused in hosted mode")), JSON.stringify(health?.recovery));
 
 // Hosted, with hooks: the host's functions stand in.
-registerHook("judge", async (args, input) => ({ status: 0, stdout: JSON.stringify({ model: "hook", answers: Object.fromEntries(Object.keys(JSON.parse(input ?? "{}").questions).map((k) => [k, "from the hook"])) }), stderr: "" }));
+registerHook("judge", async (args, input) => ({ status: 0, stdout: JSON.stringify({ model: "hook", answers: Object.fromEntries(Object.keys(JSON.parse(input ?? "{}").questions).map((k) => [k, { noul: 0.75 }])) }), stderr: "" }));
 const hooked = await ask("hosted with a hook");
-ok("hosted: the judge hook answers in place of NAIVE_JUDGE_CMD", hooked.model === "hook" && (hooked.answers as Record<string, unknown>).q === "from the hook", JSON.stringify(hooked));
+ok("hosted: the judge hook answers in place of NAIVE_JUDGE_CMD", hooked.model === "hook" && JSON.stringify(hooked.answers.q) === '{"type":"noul","noul":0.75}', JSON.stringify(hooked));
 
 const checks: string[] = [];
 registerHook("sandbox", (command) => { checks.push(command); return { status: 0, stdout: "sandboxed\n", stderr: "" }; });

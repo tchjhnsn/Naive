@@ -162,7 +162,7 @@ async function ask(dir: string, req: ReturnType<typeof request> & { package?: st
   const { judge } = await import("./caching.ts");
   // The judgment cache keeps answers by question key, in the Jev protocol's shape.
   // caching.ts is untyped JavaScript whose answers are an untyped object: the result is read as unknown and given the shape the Jev protocol promises.
-  const judged: unknown = await judge(dir, req, { ...(cmd ? { cmd } : {}), packages: [req.package].filter((x): x is string => !!x) });
+  const judged: unknown = await judge(dir, req, { ...(cmd ? { cmd } : {}), site: "frames", packages: [req.package].filter((x): x is string => !!x) });
   return judged as Judged;
 }
 
