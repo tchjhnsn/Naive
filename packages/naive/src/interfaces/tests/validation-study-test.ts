@@ -21,7 +21,7 @@ let failed = 0;
 const expect = (name: string, ok: unknown, detail: unknown = ""): void => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${detail}`}`); if (!ok) failed++; };
 const ws = mkdtempSync(join(tmpdir(), "validation-study-test-"));
 const env: NodeJS.ProcessEnv = { ...process.env, MENTURA_WORKSPACE: ws };
-delete env.MENTURA_ACTOR_ID; delete env.TYPESAFE_API_KEY;
+delete env.MENTURA_ACTOR_ID;
 delete process.env.MENTURA_ACTOR_ID;
 const cli = (...a: string[]) => spawnSync("node", [join(repo, "packages/naive/src/interfaces/cli/mentura.ts"), ...a], { encoding: "utf8", env });
 const naive = (...a: string[]) => spawnSync("node", [join(repo, "packages/naive/src/interfaces/cli/naive.ts"), ...a], { encoding: "utf8", env: { ...env, NAIVE_BETA_TESTER: "t1" } });

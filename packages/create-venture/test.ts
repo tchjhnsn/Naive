@@ -13,8 +13,8 @@ const base = mkdtempSync(join(tmpdir(), "create-venture-test-"));
 const home = join(base, "home");
 mkdirSync(home);
 const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, ".config"), npm_config_user_agent: "" };
-// The generator calls a real model when TYPESAFE_API_KEY is set; these tests use the stand-in or the list.
-for (const k of ["TYPESAFE_API_KEY", "TYPESAFEAI_API_KEY", "NAIVE_JUDGE_CMD"]) delete env[k];
+// The generator asks a judge when NAIVE_JUDGE_CMD is set; these tests use the stand-in or the list.
+delete env.NAIVE_JUDGE_CMD;
 delete env.MENTURA_WORKSPACE;
 const create = (args: string[], cwd = base, extra: Record<string, string> = {}) => spawnSync("node", [join(repo, "packages/create-venture/index.mjs"), ...args], { cwd, env: { ...env, ...extra }, encoding: "utf8" });
 const naive = (args: string[], cwd?: string) => spawnSync("node", [join(base, "kettle/node_modules/.bin/naive"), ...args], { cwd, env, encoding: "utf8" });

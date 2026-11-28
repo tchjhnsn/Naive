@@ -22,7 +22,7 @@
 //
 // --yes takes the recommended defaults: a software startup, you as its solo founder wearing every hat,
 // the discovery phase, the type's packages, checks on, and AGENTS.md. --describe classifies only when
-// TYPESAFE_API_KEY is set; otherwise pick with --type. Answers are kept in
+// a judge answers (NAIVE_JUDGE_CMD, through the judge seam, EE-252); otherwise pick with --type. Answers are kept in
 // ~/.config/naive/create-venture.json, so the next venture can reuse them.
 
 import { spawnSync } from "node:child_process";

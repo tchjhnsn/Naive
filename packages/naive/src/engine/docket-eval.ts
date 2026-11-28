@@ -70,7 +70,7 @@ export function request(list = states()) {
       criteria: { true: "Yes: this one should come first", false: "No: another listed decision should come first" } };
   const state = Object.fromEntries(list.map((st) => [st.id, { phase: st.phase, situation: st.scenario.situation,
     open: Object.fromEntries(st.decisions.map((d) => [d.id, `${d.question} [${d.function.title}; ${d.render}${d.held_by ? `, waits on ${d.held_by}` : ""}${d.due ? `; due ${d.due}` : ""}]`])) }]));
-  return { state: { guidelines: "Each state is a venture at one moment: its phase, its situation, and its open decisions with their function and whether each can be settled now or waits on another. Judge as an experienced startup advisor would.", states: state }, model: "jev-latest", questions };
+  return { state: { guidelines: "Each state is a venture at one moment: its phase, its situation, and its open decisions with their function and whether each can be settled now or waits on another. Judge as an experienced startup advisor would.", states: state }, questions };
 }
 
 export function score(answers: Answers | null = null, list = states()) {

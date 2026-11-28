@@ -25,7 +25,7 @@ const dump: Entry = { path: "raw/dump/c1.md", text: "Owners keep a second paper 
 // --- request ---
 const req = request(dump, context);
 const keys = Object.keys(req.questions);
-ok("the request names the Jev model and carries state and questions", req.model === "jev-latest" && typeof req.state === "object");
+ok("the request pins no model and carries state and questions (EE-252)", !("model" in req) && typeof req.state === "object");
 ok("it asks the two kind Nouls, the one-way door Noul and the urgency Score", ["kind:idea", "kind:reference", "door:one-way"].every((k) => req.questions[k]?.type === "noul") && req.questions.urgency?.type === "score");
 ok("one venture Noul per fragment and venture", keys.filter((k) => k.startsWith("venture:")).length === 2 * 2, keys.filter((k) => k.startsWith("venture:")));
 ok("one function Noul per fragment and each of the 13 functions", keys.filter((k) => k.startsWith("function:f1:")).length === 13 && keys.filter((k) => k.startsWith("function:f2:")).length === 13);
