@@ -114,7 +114,7 @@ export function stringCheck(items: readonly Cited[], read: Read): (Cited & { ver
     if (it.quote !== undefined && !has(it.quote)) return { ...it, file: rec.file, cited, verdict: "fabricated" as const, why: `the quote is not in ${where}` };
     if (!it.claim.trim()) return { ...it, file: rec.file, cited, verdict: "supported" as const, why: `the quote is ${where} verbatim` };
     if (it.quote === undefined && has(it.claim)) return { ...it, file: rec.file, cited, verdict: "supported" as const, why: `the words are ${where} verbatim` };
-    return { ...it, file: rec.file, cited, why: `the quote is in ${where}` };
+    return { ...it, file: rec.file, cited, why: it.quote === undefined ? `${where} holds text to judge the words against` : `the quote is in ${where}` };
   });
 }
 
@@ -166,6 +166,6 @@ export async function checkCitations(dir: string, items: readonly Cited[], opts:
   return { results: coded.map((c) => (c.verdict === undefined ? judged[n++] : (c as Checked))), support };
 }
 
-/** The checked items that are not supported, as lines a person reads. Pure. */
-export const problems = (results: readonly Checked[]): string[] => results.filter((r) => r.verdict !== "supported")
+/** The checked items that failed a check (not supported and not merely not asked), as lines a person reads. Pure. */
+export const problems = (results: readonly Checked[]): string[] => results.filter((r) => r.verdict !== "supported" && r.verdict !== "not-asked")
   .map((r) => `${r.verdict}: "${(r.claim || r.quote || "").slice(0, 80)}" cites ${r.ref}${r.field ? `#${r.field}` : ""}: ${r.why}`);
