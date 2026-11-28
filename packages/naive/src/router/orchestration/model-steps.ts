@@ -27,10 +27,17 @@
 //                 unanswered), which goes to the founder as an open decision (E-1, E-9). When a judgment
 //                 and a code check disagree, the code wins (overruled)
 //
-// The model is passed in: a function (tests), an answers file (--answers, written by the founder's agent
-// or by the app's Jev client), or MENTURA_MODEL_CMD, a command that reads one request on stdin
-// and prints {model, answers} (the same protocol as Jev). With none, run refuses and payload shows what
-// would be asked. This module never names a vendor or a credential.
+// The model is passed in: a function (tests), an answers file (--answers, written by the founder's agent),
+// or judgeModel. judgeModel asks every judgment the judge protocol can carry through the one judge seam
+// (EE-252, judge in packages/naive/src/engine/caching.ts): NAIVE_JUDGE_CMD on a laptop, the host's judge
+// hook when hosted, behind the judgment cache, and only once the venture's naive.config.json sets
+// judge.send with judge.set_by naming a person. A noul, a choice or classify, and a score on a whole-number
+// scale of 2 to 10 levels go to the judge; a draft, and a score the protocol cannot carry, go to
+// NAIVE_AGENT_CMD, the agent harness every Naive agent runs through (EE-255): it reads a prompt holding the
+// request on stdin and answers {answers}, bare or as claude -p --output-format json wraps it. A noul's
+// answer is the judge's number, so the default threshold 0.7 on max(p, 1 - p) is the protocol's lines
+// 0.7 and 0.3. With neither, run refuses and payload shows what would be asked. No model is pinned, and
+// this module never names a vendor or a credential.
 //
 //   node packages/naive/src/router/orchestration/model-steps.ts <venture dir> payload [--package <name>] [--kit <kit.json>] [--json]
 //   node packages/naive/src/router/orchestration/model-steps.ts <venture dir> run [--package <name>] [--kit <kit.json>] [--answers <file>] [--speculate] [--stream] [--fresh] [--json]
@@ -53,6 +60,8 @@ import { decisions as decisionsOf, propose } from "../../engine/decisions.ts";
 import { loadPackages } from "../../engine/load-packages.ts";
 import { ventureFile } from "../../core/venture-paths.ts";
 import { envCommand } from "../../core/runtime.ts";
+import type { JudgeAnswer, JudgeQuestion } from "../../core/judge-protocol.ts";
+import { judge, judgeAvailable, type Judged, JudgeWithheld } from "../../engine/caching.ts";
 
 const repo = new URL("../../../../..", import.meta.url).pathname;
 const load = (p: string): unknown => JSON.parse(readFileSync(p, "utf8"));
@@ -102,8 +111,8 @@ type Input = { form: "item"; path: string; route?: undefined; id?: undefined; er
 /** One judgment as settle returns it, before it is written. */
 type Settled = { outcome: Judgment["outcome"]; answer: unknown; confidence: number | null; threshold: number | null; why: string; kept?: Obj; overruled?: Judgment["overruled"]; decision?: string; state_sha256?: string };
 type Question = ReturnType<typeof questionFor>;
-/** One request to a model: the state each question receives, and the questions. */
-export type Request = { model: string; state: Record<string, Obj>; questions: Record<string, Question> };
+/** One request to a model: the state each question receives, and the questions. It names no model. */
+export type Request = { state: Record<string, Obj>; questions: Record<string, Question> };
 /** What a model is given: a request, of which a model needs only the question keys. */
 type Asked = { model?: string; state?: Record<string, Obj>; questions: Record<string, unknown> };
 /** What a model answers: its name and an answer per question key. */
@@ -467,20 +476,95 @@ export function answersModel(src: string | object): Ask {
   return async (req) => ({ model: a.model ?? "answers-file", answers: Object.fromEntries(Object.keys(req.questions).filter((k) => k in all).map((k) => [k, all[k]])) });
 }
 
-/** A model behind a command that reads one request on stdin and prints {model, answers} (the Jev protocol). */
+/** The prompt an agent harness reads for a model step request: what to answer, how, then the request as JSON after "Request: ". */
+export const agentPrompt = (req: Asked) => `Answer each question in the request below from its state alone. A draft's answer is {"value": "<text>"}, keeping every {{name}} placeholder the question asks for. Any other answer is {"value": <answer>, "confidence": <0 to 1>}.
+Answer with JSON only, no prose: {"answers": {"<question key>": <answer>, ...}}
+
+Request: ${JSON.stringify(req)}
+`;
+
+/** An agent's answer: claude -p --output-format json wraps its text in result, and a model may wrap its JSON in prose. */
+export function readAgentReply(out: string): ModelReply {
+  let text = out;
+  try { const r = JSON.parse(out) as { result?: unknown; answers?: unknown }; if (r && typeof r.result === "string" && r.answers === undefined) text = r.result; } catch { /* not one JSON value: read the outermost object */ }
+  const start = text.indexOf("{"), end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Expected(`the agent did not answer with JSON: ${text.trim().slice(0, 200)}`, "failed request");
+  try { return JSON.parse(text.slice(start, end + 1)) as ModelReply; } catch { throw new Expected(`the agent's JSON does not parse: ${text.trim().slice(0, 200)}`, "failed request"); }
+}
+
+/** A model behind an agent harness (NAIVE_AGENT_CMD, EE-255): the prompt on stdin, the answers read from what it prints. */
 export function commandModel(cmdline: string): Ask {
   const argv = cmdline.split(" ").filter(Boolean);
   return (req) => new Promise<ModelReply>((ok, fail) => {
     const p = spawn(argv[0], argv.slice(1), { stdio: ["pipe", "pipe", "pipe"] });
     let out = "", err = "";
     p.stdout.on("data", (d) => (out += d)); p.stderr.on("data", (d) => (err += d));
-    p.on("error", (e) => fail(new Expected(`could not run the model command ${argv[0]}: ${e.message}`, "failed request")));
+    p.on("error", (e) => fail(new Expected(`could not run the agent ${argv[0]}: ${e.message}`, "failed request")));
     p.on("close", (code) => {
-      if (code !== 0) return fail(new Expected(`the model command stopped with status ${code}: ${err.trim().slice(0, 300)}`, "failed request"));
-      try { ok(JSON.parse(out) as ModelReply); } catch { fail(new Expected(`the model command did not answer with JSON: ${out.trim().slice(0, 200)}`, "failed request")); }
+      if (code !== 0) return fail(new Expected(`the agent stopped with status ${code}: ${err.trim().slice(0, 300)}`, "failed request"));
+      try { ok(readAgentReply(out)); } catch (e) { fail(e); }
     });
-    p.stdin.end(JSON.stringify(req));
+    p.stdin.end(agentPrompt(req));
   });
+}
+
+/** A model step's question in the judge protocol, or null when the protocol cannot carry it (a draft, a score off a 2 to 10 level scale). */
+export function judgeQuestion(q: { type?: unknown; instructions?: unknown; options?: unknown; scale?: unknown }): JudgeQuestion | null {
+  const instructions = String(q.instructions ?? "");
+  if (q.type === "noul") return { type: "noul", instructions, criteria: { true: "Yes", false: "No" } };
+  if ((q.type === "choice" || q.type === "classify") && Array.isArray(q.options) && q.options.length >= 1 && q.options.length <= 255)
+    return { type: "choice", instructions, criteria: Object.fromEntries(q.options.map((o) => [String(o), String(o)])) };
+  if (q.type === "score" && Array.isArray(q.scale)) {
+    const [lo, hi] = q.scale as number[];
+    const levels = hi - lo + 1;
+    if (Number.isInteger(lo) && Number.isInteger(hi) && levels >= 2 && levels <= 10) return { type: "score", instructions, criteria: Array.from({ length: levels }, (_, i) => String(lo + i)) };
+  }
+  return null;
+}
+
+/** The judge's typed answer as a model step reads it: a noul's number, else the value and its confidence. */
+export function fromJudge(q: { scale?: unknown }, a: JudgeAnswer): unknown {
+  if (a.type === "noul") return a.noul;
+  if (a.type === "choice") return { value: a.choice, confidence: a.confidence };
+  if (a.type === "score") return { value: (Array.isArray(q.scale) ? Number(q.scale[0]) : 0) + a.score, confidence: a.confidence };
+  return undefined;
+}
+
+/**
+ * The default model: each judgment the protocol carries goes through the judge seam (site model-steps), and
+ * the rest to agent, a command for drafts, when there is one. A question neither answers comes back
+ * unanswered, so it is uncertain and goes to the founder. A judge that is missing or not consented to
+ * is an expected failure that names the fix.
+ */
+export function judgeModel(dir: string, { agent = null }: { agent?: Ask | null } = {}): Ask {
+  return async (req) => {
+    const toJudge: Record<string, JudgeQuestion> = {}, rest: Record<string, unknown> = {};
+    for (const [k, q] of Object.entries(req.questions)) { const j = isObj(q) ? judgeQuestion(q) : null; if (j) toJudge[k] = j; else rest[k] = q; }
+    const answers: Record<string, unknown> = {}, models: string[] = [];
+    if (Object.keys(toJudge).length) {
+      const state = Object.fromEntries(Object.keys(toJudge).map((k) => [k, req.state?.[k] ?? {}]));
+      let j: Judged;
+      try { j = await judge(dir, { state, questions: toJudge }, { site: "model-steps" }); }
+      catch (e) { if (e instanceof JudgeWithheld) throw new Expected(`${e.message}; or pass --answers <file>`, "no model"); throw e; }
+      for (const [k, a] of Object.entries(j.answers)) answers[k] = fromJudge(req.questions[k] as { scale?: unknown }, a);
+      if (j.model) models.push(j.model);
+    }
+    if (Object.keys(rest).length && agent) {
+      const state = Object.fromEntries(Object.keys(rest).map((k) => [k, req.state?.[k] ?? {}]));
+      const r = await agent({ state, questions: rest });
+      Object.assign(answers, Object.fromEntries(Object.entries(r?.answers ?? {}).filter(([k]) => k in rest)));
+      if (r?.model) models.push(String(r.model));
+    }
+    return { ...(models.length ? { model: models.join(" + ") } : {}), answers };
+  };
+}
+
+/** The model the command line uses: an answers file, else judgeModel when a judge or an agent harness is set, else none. */
+export function modelFromEnv(dir: string, answersFile?: string): Ask | null {
+  if (answersFile) return answersModel(answersFile);
+  const draft = envCommand("NAIVE_AGENT_CMD");
+  if (!judgeAvailable() && !draft) return null;
+  return judgeModel(dir, { agent: draft ? commandModel(String(draft)) : null });
 }
 
 // ---- The payload and the run ---------------------------------------------------------------------
@@ -528,14 +612,14 @@ export async function payload(dir: string, steps: Declared[], opts: { call?: Cal
  * Runs the steps: asks the model in one batch per package per wave, packages in parallel, and writes
  * each judgment through the router. Options: ask (a model function), speculate, write (default true),
  * onEvent (computed first, then each judgment as it arrives), hooks.compute (wraps the code's compute),
- * call (the router's call, or a kit's wrapped one), model (the model name to request), fresh (ask again even
+ * call (the router's call, or a kit's wrapped one), fresh (ask again even
  * when a judgment on the same state exists; otherwise it is reused, and a person's answer always is).
  */
-export async function run(dir: string, declared: Declared[], { ask, speculate = false, write = true, fresh = false, onEvent = () => {}, hooks = {}, call = routerCall, workspace, model }: {
+export async function run(dir: string, declared: Declared[], { ask, speculate = false, write = true, fresh = false, onEvent = () => {}, hooks = {}, call = routerCall, workspace }: {
   ask?: Ask | null; speculate?: boolean; write?: boolean; fresh?: boolean; onEvent?: (e: Obj) => void;
-  hooks?: { compute?: (f: () => Promise<Record<string, Obj>>) => Record<string, Obj> | Promise<Record<string, Obj>> }; call?: Call; workspace?: string; model?: string;
+  hooks?: { compute?: (f: () => Promise<Record<string, Obj>>) => Record<string, Obj> | Promise<Record<string, Obj>> }; call?: Call; workspace?: string;
 } = {}) {
-  if (typeof ask !== "function") throw new Expected("no model: pass --answers <file> or set MENTURA_MODEL_CMD (payload shows what would be asked)", "no model");
+  if (typeof ask !== "function") throw new Expected("no model: pass --answers <file>, or set NAIVE_JUDGE_CMD for judgments (the host's judge hook when hosted) and NAIVE_AGENT_CMD for drafts (payload shows what would be asked)", "no model");
   const t0 = Date.now();
   const { ctx, steps, order, items, founder } = await plan(dir, declared, { call, workspace });
   const out: { venture: string; speculate: boolean; judgments: Entry[]; reused: Entry[]; uncertain: Entry[]; discarded: Entry[]; skipped: Entry[]; waiting: Entry[]; withheld: Entry[]; errors: Entry[]; uncaught: Entry[]; computed?: Obj; ms?: number } =
@@ -616,7 +700,7 @@ export async function run(dir: string, declared: Declared[], { ask, speculate = 
       if (!fresh && prior?.by?.kind === "model" && prior.outcome !== "uncertain" && prior.state_sha256 === sha) { reuse(prior, "asked before on the same state"); continue; }
       if (JSON.stringify(state).length > (s.budget ?? BUDGET)) { out.errors.push({ key, error: `the state is over the step's context budget of ${s.budget ?? BUDGET} characters: ask a narrower question` }); continue; }
       let b = batches.get(s.package);
-      if (!b) { b = { req: { model: model ?? "default", state: {}, questions: {} }, qs: [] }; batches.set(s.package, b); }
+      if (!b) { b = { req: { state: {}, questions: {} }, qs: [] }; batches.set(s.package, b); }
       b.req.state[key] = state;
       b.req.questions[key] = questionFor(s, key);
       b.qs.push({ key, s, it, reads, files: [...new Set(files)], sha, speculative: !!(s.when && !computed) });
@@ -781,7 +865,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         ...p.pending.map((x) => `  ${x.placeholder}  ${x.kind}${x.waits_on.length ? `  waits on ${x.waits_on.join(", ")}` : ""}`), ...p.withheld.map((x) => `  withheld ${x.key}: ${x.why}`)].join("\n"));
     } else if (sub === "run") {
       const answersFile = opt("answers");
-      const ask = answersFile ? answersModel(resolvePath(answersFile)) : envCommand("MENTURA_MODEL_CMD") ? commandModel(String(envCommand("MENTURA_MODEL_CMD"))) : null;
+      const ask = modelFromEnv(dir, answersFile ? resolvePath(answersFile) : undefined);
       const stream = flag("stream");
       const r = await run(dir, pick(), { ask, speculate: flag("speculate"), fresh: flag("fresh"), call: await kitCall(), onEvent: stream ? (e) => console.log(JSON.stringify(e)) : undefined });
       if (!stream) print(json ? r : [

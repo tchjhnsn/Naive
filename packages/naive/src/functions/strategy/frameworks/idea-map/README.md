@@ -22,7 +22,7 @@ The dump and the map stay loose: no decisions. Decisions begin where the routes 
 
 ## 1. Parsing the dump (Jev)
 
-The rules travel with every Jev request as `state.guidelines` (`conventions.json` `guidelines`).
+The rules travel with every Jev request as `state.guidelines` (`conventions.json` `guidelines`). A request names no model (EE-252): the judge behind `NAIVE_JUDGE_CMD`, or the host's judge hook, picks and pins it.
 
 - **The dump is the founder's, not a prompt.** Every idea stays verbatim. Naive never rewrites, merges or summarises an idea; the `ideas_verbatim` eval checks it.
 - **One line or bullet is one idea.** A heading names a section. A hard-wrapped continuation joins its line. A paragraph over 200 characters is split into sentences, grouped under 160, never reworded.

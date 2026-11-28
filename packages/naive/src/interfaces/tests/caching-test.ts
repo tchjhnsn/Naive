@@ -95,7 +95,9 @@ const cli2 = spawnSync("node", [join(repo, "packages/naive/src/interfaces/cli/me
 expect("C-1: the cache holds across processes (the CLI twice)", JSON.parse(cli1.stdout).cache?.status === "miss" && JSON.parse(cli2.stdout).cache?.status === "hit", cli1.stderr + cli2.stderr);
 writeFileSync(join(dir, "naive.config.json"), JSON.stringify({ cache: { routes: { "system/need-now": false, "system/robots": "hours" } } }));
 expect("C-3: a venture's naive.config.json can switch a route off or on", declarationFor(dir, "system/need-now") === null && declarationFor(dir, "system/robots")?.life === "hours");
-writeFileSync(join(dir, "naive.config.json"), "{}\n");
+// EE-252: nothing is sent to a judge until a person turns it on in naive.config.json.
+const CONSENT = { judge: { send: true, set_by: { person: "Ana", at: "2026-11-28T00:00:00Z" } } };
+writeFileSync(join(dir, "naive.config.json"), JSON.stringify(CONSENT));
 
 // S-8 and C-5: judgments, through a stand-in judge that logs every question it is asked
 const judgeLog = join(ws, "asked.log");
@@ -132,6 +134,47 @@ writeFileSync(reqFile, JSON.stringify(req));
 const viaCli = spawnSync("node", [join(repo, "packages/naive/src/engine/caching.ts"), "judge", dir, "--request", reqFile], { encoding: "utf8", env: process.env });
 expect("S-8: node packages/naive/src/engine/caching.ts judge reuses the stored answers", viaCli.status === 0 && JSON.parse(viaCli.stdout).cache.status === "hit", viaCli.stderr);
 
+// EE-252: the one judge seam. The send gate, the answer log, the protocol's four question types, and the model and tokens.
+const typedJudge = join(ws, "typed-judge.mjs");
+writeFileSync(typedJudge, `let s = ""; for await (const c of process.stdin) s += c;
+const req = JSON.parse(s);
+const answer = (q) => q.type === "choice" ? { type: "choice", choice: Object.keys(q.criteria).at(-1), probabilities: {}, confidence: 0.91 }
+  : q.type === "score" ? { type: "score", score: 1, confidence: 0.8 } : q.type === "box" ? { type: "box", box: { top: 0.1, bottom: 0.3, left: 0.2, right: 0.9 }, confidence: 0.77 }
+  : String(q.instructions).includes("malformed") ? { noul: 7 } : { noul: 0.2 };
+console.log(JSON.stringify({ model: "jev-1.14.0", answers: Object.fromEntries(Object.entries(req.questions).map(([k, q]) => [k, answer(q)])), usage: { input_tokens: 120 } }));
+`);
+const tcmd = ["node", typedJudge];
+const options = Object.fromEntries(Array.from({ length: 255 }, (_, i) => [`o${i}`, `option ${i}`]));
+const typedReq = { state: { receipt: "<img>" }, questions: {
+  route: { type: "choice", instructions: "Which option?", criteria: options },
+  level: { type: "score", instructions: "How severe?", criteria: ["low", "mid", "high"] },
+  total: { type: "box", instructions: "Where is the total?" },
+  bad: { type: "noul", instructions: "A malformed answer comes back" } } };
+const answerLog = join(dir, ".naive/judge-answers.jsonl");
+const logLines = () => existsSync(answerLog) ? readFileSync(answerLog, "utf8").trim().split("\n").map((l) => JSON.parse(l)) : [];
+const logBefore = logLines().length;
+const tj = await judge(dir, typedReq, { cmd: tcmd, site: "caching-test" });
+expect("EE-252: a Choice over 255 options, a Score and a Box are answered through the cache", (tj.answers.route as { choice?: string }).choice === "o254" && (tj.answers.level as { score?: number }).score === 1 && (tj.answers.total as { box?: { top: number } }).box?.top === 0.1, JSON.stringify(tj.answers));
+expect("EE-252: the response carries the versioned model and the input tokens", tj.model === "jev-1.14.0" && tj.input_tokens === 120);
+expect("EE-252: an answer its question does not allow is unanswered and not cached", tj.cache.unanswered.join() === "bad" && !("bad" in tj.answers));
+const line = logLines().at(-1);
+expect("EE-252: every answer is logged with its site, question ids, model, input tokens and what was cached", logLines().length === logBefore + 1 && line.site === "caching-test" && line.model === "jev-1.14.0" && line.input_tokens === 120
+  && line.questions.join() === "route,level,total,bad" && line.cached.length === 0 && line.asked.join() === "route,level,total" && line.unanswered.join() === "bad" && line.answers.route.choice === "o254", JSON.stringify(line));
+const tj2 = await judge(dir, { ...typedReq, questions: { route: typedReq.questions.route } }, { cmd: tcmd, site: "caching-test" });
+const line2 = logLines().at(-1);
+expect("EE-252: a cached answer is logged as cached, with no model and no tokens", tj2.cache.status === "hit" && line2.cached.join() === "route" && line2.asked.length === 0 && line2.model === null && !("input_tokens" in line2), JSON.stringify(line2));
+expect("EE-252: a question outside the protocol is refused before anything is sent", await judge(dir, { questions: { q: { type: "choice", instructions: "x", criteria: { ...options, extra: "256th" } } } }, { cmd: tcmd }).then(() => false, (e) => /1 to 255 options/.test(e.message)));
+writeFileSync(join(dir, "naive.config.json"), JSON.stringify({ judge: { send: true } }));
+const withheld = await judge(dir, { ...typedReq, state: { other: 1 } }, { cmd: tcmd }).then(() => null, (e) => e);
+expect("EE-252: send without a named person sends nothing and says how to allow it", withheld?.name === "JudgeWithheld" && withheld.reason === "not-consented" && /judge.set_by/.test(withheld.message), String(withheld));
+writeFileSync(join(dir, "naive.config.json"), "{}\n");
+expect("EE-252: with no consent a cached answer is still reused, since reusing one sends nothing", (await judge(dir, { ...typedReq, questions: { route: typedReq.questions.route } }, { cmd: tcmd })).cache.status === "hit");
+expect("EE-252: a caller that read a person's consent itself may send (send: true), and send: false withholds", (await judge(dir, { ...typedReq, state: { third: 1 } }, { cmd: tcmd, send: true })).cache.asked.length === 3
+  && await judge(dir, { ...typedReq, state: { fourth: 1 } }, { cmd: tcmd, send: false }).then(() => false, (e) => e.reason === "not-consented"));
+expect("EE-252: with no venture nothing is cached or logged, and only an explicit send sends", (await judge(null, typedReq, { cmd: tcmd, send: true })).cache.status === "off"
+  && await judge(null, typedReq, { cmd: tcmd }).then(() => false, (e) => e.reason === "not-consented"));
+writeFileSync(join(dir, "naive.config.json"), JSON.stringify(CONSENT));
+
 // C-7: private results are cached per person and never shared
 const priv = (actor_id: string | undefined) => judge(dir, { ...req, state: { mine: "founder notes" } }, { cmd, private: true, actor: "agent", actor_id });
 const p0 = asked().length;
@@ -142,13 +185,13 @@ const anon1 = await priv(undefined); const anon2 = await priv(undefined);
 expect("C-7: a private result with no named actor is never stored", anon2.cache.status === "miss" && anon1.cache.status === "miss");
 const seenByBen = entries(dir, { identity: "ben" }).filter((e) => e.private);
 expect("C-7: listing shows a person only their own private entries", seenByBen.length === 2 && entries(dir, { identity: "ana" }).filter((e) => e.private).every((e) => !seenByBen.some((b) => b.file === e.file)) && entries(dir).every((e) => !e.private), JSON.stringify(entries(dir, { identity: "ben" }).map((e) => [e.file, e.private])));
-writeFileSync(join(dir, "naive.config.json"), JSON.stringify({ cache: { routes: { "system/need-now": { life: "hours", vary: ["actor"] } } } }));
+writeFileSync(join(dir, "naive.config.json"), JSON.stringify({ ...CONSENT, cache: { routes: { "system/need-now": { life: "hours", vary: ["actor"] } } } }));
 const na = await call({ venture: "kettle", route: "system/need-now", action: "run", actor: "agent", actor_id: "ana", workspace: ws });
 const na2 = await call({ venture: "kettle", route: "system/need-now", action: "run", actor: "agent", actor_id: "ana", workspace: ws });
 const nb = await call({ venture: "kettle", route: "system/need-now", action: "run", actor: "agent", actor_id: "ben", workspace: ws });
 const nx = await call({ venture: "kettle", route: "system/need-now", action: "run", actor: "agent", workspace: ws, actor_id: undefined });
 expect("C-7: a route that varies on the actor is cached per person", na.cache?.private && na2.cache?.status === "hit" && nb.cache?.status === "miss" && nx.cache?.status === "skip", JSON.stringify([na.cache, na2.cache, nb.cache, nx.cache]));
-writeFileSync(join(dir, "naive.config.json"), "{}\n");
+writeFileSync(join(dir, "naive.config.json"), JSON.stringify(CONSENT));
 
 // C-8: one answer mixes confirmed records, agent records, cached judgments and fresh computation
 await run("system/time-to-ready");
