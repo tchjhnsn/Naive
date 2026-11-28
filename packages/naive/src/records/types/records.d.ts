@@ -3278,7 +3278,7 @@ export type Kit = {
   /** The kit's program, relative to its folder, run as node <entry> <venture dir> */
   entry?: string;
   agent?: {
-    /** The agent it runs by default; MENTURA_AGENT_CMD replaces it */
+    /** The agent it runs by default; NAIVE_AGENT_CMD replaces it (EE-255) */
     command: string[];
     /** Environment variables it reads, by name */
     env?: string[];

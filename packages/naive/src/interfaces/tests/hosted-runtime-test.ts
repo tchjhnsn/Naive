@@ -111,7 +111,7 @@ const typed = await refusal(() => classify("a coffee shop", { send: true }));
 ok("hosted: classifying a venture's type goes to the judge seam, which refuses without a judge hook", HOSTED.test(typed) && typed.startsWith("judging ") && typed.includes('registerHook("judge", fn)'), typed);
 
 const agent = await refusal(() => runAgent("hello"));
-ok("hosted: the migration agent refuses", HOSTED.test(agent) && agent.startsWith("running the migration agent") && agent.includes("MENTURA_AGENT_CMD is ignored"), agent);
+ok("hosted: the migration agent refuses", HOSTED.test(agent) && agent.startsWith("running the migration agent") && agent.includes("NAIVE_AGENT_CMD is ignored"), agent);
 
 const harness = spawnSync("node", [join(repo, "packages/naive/src/interfaces/harness/run.ts"), "discovery"], { encoding: "utf8", env: { ...process.env } });
 ok("hosted: the discovery harness exits 2 with the refusal", harness.status === 2 && harness.stderr.startsWith("the discovery harness is refused in hosted mode"), `${harness.status} ${harness.stderr}`);

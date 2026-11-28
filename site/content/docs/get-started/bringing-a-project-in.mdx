@@ -55,13 +55,13 @@ node packages/naive/src/interfaces/cli/mentura.ts decide migrate-product --ventu
 node packages/naive/src/interfaces/cli/naive.ts migrate --venture ~/ventures/new-venture --apply
 ```
 
-The agent is `claude -p` by default, so Claude Code must be installed and signed in. Set `MENTURA_AGENT_CMD` to use another command that reads the prompt on stdin and answers as `claude -p --output-format json` does. To try migrate without a model, use the stand-in agent the tests use:
+The agent is the harness in `NAIVE_AGENT_CMD`, the one every Naive agent runs through (EE-255): a command that reads the prompt on stdin and answers, bare or as `claude -p --output-format json` wraps it. With no `NAIVE_AGENT_CMD`, migrate starts no agent: it prints the prompt and plans nothing. Paste the prompt into any agent, save its answer, and run migrate again with `--answer <file>`. To try migrate without a model, use the stand-in agent the tests use:
 
 ```sh
 node packages/naive/src/interfaces/cli/mentura.ts init ~/ventures/kettle --id kettle --layers purpose
 export MENTURA_WORKSPACE=~/ventures
 mkdir -p ~/kettles/notes && printf '# Plan\n\nWe sell kettles to cafes.\n' > ~/kettles/notes/plan.md
-MENTURA_AGENT_CMD="node packages/naive/src/records/examples/migrate/agent.ts" node packages/naive/src/interfaces/cli/naive.ts migrate --from ~/kettles --venture ~/ventures/kettle
+NAIVE_AGENT_CMD="node packages/naive/src/records/examples/migrate/agent.ts" node packages/naive/src/interfaces/cli/naive.ts migrate --from ~/kettles --venture ~/ventures/kettle
 node packages/naive/src/interfaces/cli/mentura.ts decide migrate-product --venture kettle --by Founder --confirm migrate-product
 node packages/naive/src/interfaces/cli/naive.ts migrate --venture ~/ventures/kettle --apply
 ```

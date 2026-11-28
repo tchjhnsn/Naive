@@ -35,7 +35,7 @@
 //   naive port <folder> --venture <dir> [--to <path>]  plan moving a folder into the venture as it is (codebase/<name>)
 //   naive port --venture <dir> --apply --confirm port
 //                                                   carry out that plan (EE-076)
-//   naive migrate --from <project> --venture <dir>  an agent rewrites the project as Naive records, as a plan and decisions
+//   naive migrate --from <project> --venture <dir> [--answer <file>]  an agent (NAIVE_AGENT_CMD) rewrites the project as Naive records, as a plan and decisions
 //   naive migrate --venture <dir> --apply           write what a person decided (EE-076)
 //   naive publish check <paths>... [--json]         the publish lint: copy distance, leaks, brand, claims, marks,
 //                                                   personal data, secrets; rules off|warn|error in naive.config.json

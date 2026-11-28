@@ -28,7 +28,7 @@ const fingerprint = () => createHash("sha256").update(JSON.stringify(readdirSync
   .map((f) => [f, statSync(join(src, f)).isFile() ? readFileSync(join(src, f)).toString("hex") : "dir"]))).digest("hex");
 const before = fingerprint();
 
-const env = { ...process.env, MENTURA_WORKSPACE: ws, MENTURA_AGENT_CMD: `node ${join(repo, "packages/naive/src/records/examples/migrate/agent.ts")}` };
+const env = { ...process.env, MENTURA_WORKSPACE: ws, NAIVE_AGENT_CMD: `node ${join(repo, "packages/naive/src/records/examples/migrate/agent.ts")}` };
 const naive = (...a: string[]) => spawnSync("node", [join(repo, "packages/naive/src/interfaces/cli/naive.ts"), ...a], { env, encoding: "utf8" });
 const mentura = (...a: string[]) => spawnSync("node", [join(repo, "packages/naive/src/interfaces/cli/mentura.ts"), ...a], { env, encoding: "utf8" });
 const init = (id: string) => spawnSync("node", [join(repo, "packages/naive/src/engine/init-venture.ts"), join(ws, "ventures", id), id], { encoding: "utf8" }).status === 0;
@@ -66,8 +66,15 @@ for (const c of ["check-ventures", "check-provenance", "check-sources"]) {
 }
 
 expect("a second venture for the failing agent", init("kettle2"));
-const bad = spawnSync("node", [join(repo, "packages/naive/src/interfaces/cli/naive.ts"), "migrate", "--from", src, "--venture", join(ws, "ventures", "kettle2")], { env: { ...env, MENTURA_AGENT_CMD: "node -e process.exit(3)" }, encoding: "utf8" });
+const bad = spawnSync("node", [join(repo, "packages/naive/src/interfaces/cli/naive.ts"), "migrate", "--from", src, "--venture", join(ws, "ventures", "kettle2")], { env: { ...env, NAIVE_AGENT_CMD: "node -e process.exit(3)" }, encoding: "utf8" });
 expect("a failing agent stops the migrate and says so, with nothing planned", bad.status === 1 && /agent/.test(bad.stderr) && !existsSync(join(ws, "ventures/kettle2/.release/migrate-plan.json")), bad.stderr);
+
+const none = spawnSync("node", [join(repo, "packages/naive/src/interfaces/cli/naive.ts"), "migrate", "--from", src, "--venture", join(ws, "ventures", "kettle2")], { env: { ...env, NAIVE_AGENT_CMD: "" }, encoding: "utf8" });
+expect("EE-255 with no NAIVE_AGENT_CMD, migrate prints the prompt, starts no claude process and plans nothing", none.status === 0 && /Files: /.test(none.stdout) && /No NAIVE_AGENT_CMD is set/.test(none.stderr) && !existsSync(join(ws, "ventures/kettle2/.release/migrate-plan.json")), none.stderr);
+const pasted = join(ws, "pasted-answer.json");
+writeFileSync(pasted, JSON.stringify({ items: [], left_behind: [{ from: "notes/plan.md", why: "a person's agent left it" }] }));
+const answered = spawnSync("node", [join(repo, "packages/naive/src/interfaces/cli/naive.ts"), "migrate", "--from", src, "--venture", join(ws, "ventures", "kettle2"), "--answer", pasted], { env: { ...env, NAIVE_AGENT_CMD: "" }, encoding: "utf8" });
+expect("EE-255 --answer reads the pasted agent's answer and plans from it", answered.status === 0 && /a person's agent left it/.test(answered.stdout), answered.stdout + answered.stderr);
 
 const up = mentura("migrate", "--venture", "kettle");
 expect("mentura migrate without --from still runs upgrade for one release, with a notice", /now naive upgrade/.test(up.stderr));
