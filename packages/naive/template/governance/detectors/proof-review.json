@@ -1,0 +1,58 @@
+{
+  "id": "proof-review",
+  "title": "Flag a step whose records do not do what it says",
+  "description": "The proof-review judge asks, for each step of a workflow run whose evidence the code verdict read, whether the records the step wrote do what the step's sentence says (EE-261). A no or unsure answer is a flag beside the code verdict, which stays the authority.",
+  "call_site": "packages/naive/src/engine/proof-review.questions.json, asked by packages/naive/src/engine/run-proof.ts",
+  "tier": "low",
+  "question": {
+    "verb": "flag",
+    "noun": "step",
+    "asking_function": "capabilities",
+    "text": "Do the records this step wrote do what the step says?"
+  },
+  "evidence": {
+    "kind": "founder-agent",
+    "sensor": "Jev (TypeSafe System 1) through the judge seam, packages/naive/src/engine/caching.ts",
+    "sources": [
+      {
+        "source": "venture",
+        "records": "provenance.jsonl",
+        "note": "The records each step wrote, read from the blob store by the hash its provenance line names"
+      }
+    ],
+    "scale": {
+      "min": 0,
+      "max": 1,
+      "meaning": "Jev's probability that the records do what the step says, 0 to 1",
+      "yes_when": "above"
+    }
+  },
+  "criterion": {
+    "yes": {
+      "value": 0.7,
+      "set_by": "default"
+    },
+    "no": {
+      "value": 0.3,
+      "set_by": "default"
+    }
+  },
+  "costs": {
+    "hit": 1,
+    "miss": 1,
+    "false_alarm": 1,
+    "correct_rejection": 1,
+    "set_by": "tier"
+  },
+  "base_rate": {
+    "source": "ledger"
+  },
+  "resolution": {
+    "resolver": {
+      "kind": "person",
+      "id": "founder"
+    },
+    "time_to_detect": "2w"
+  },
+  "note": "Typesafe's default lines (EE-252), kept until the detector has enough outcomes a person confirmed."
+}
