@@ -39,7 +39,7 @@ put("venture.json", { id: "acme", name: "Acme", phase: "discovery" });
 for (const d of open) put(`decisions/${d.id}.decision.json`, { ...d, status: "open" });
 put("decisions/old-bank.decision.json", { id: "old-bank", question: "Which bank holds the operating account today?", status: "decided" });
 const before = readdirSync(join(v, "decisions")).map((f) => readFileSync(join(v, "decisions", f), "utf8")).join();
-const script = join(v, "judge.ts");
+const script = join(v, "judge.mjs");
 writeFileSync(script, `let s = ""; for await (const c of process.stdin) s += c;
 const req = JSON.parse(s);
 console.log(JSON.stringify({ model: "stand-in", answers: Object.fromEntries(Object.keys(req.questions).map((k) => [k, { type: "choice", choice: "same question", confidence: 0.92 }])) }));

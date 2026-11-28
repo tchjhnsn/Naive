@@ -45,7 +45,7 @@ for (const x of connections) put(`it/connections/${x.id}.json`, x);
 for (const x of spend) put(`finance/spend/${x.id}.json`, x);
 const off = await matchSpend(v, { cmd: "", send: true });
 ok("with no judge nothing is matched, the short list is kept and it says why", off.links.length === 0 && off.asked.length === 3 && /no-judge/.test(off.withheld ?? ""), off);
-const script = join(v, "judge.ts");
+const script = join(v, "judge.mjs");
 writeFileSync(script, `let s = ""; for await (const c of process.stdin) s += c;
 const req = JSON.parse(s);
 console.log(JSON.stringify({ model: "stand-in", answers: Object.fromEntries(Object.keys(req.questions).map((k) => [k, { type: "choice", choice: k === "pays:chat-pro:slack" ? "related" : "same tool", confidence: 0.9 }])) }));

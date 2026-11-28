@@ -42,13 +42,13 @@ put("evidence/results/json-output-1.json", { id: "json-output-1", subject: { kin
   { criterion: "fit", kind: "review", passed: true, by: "architect", output: "The shape names ids, not display text, which agents and tests rely on." },
 ] });
 put("evidence/results/other.json", { id: "other", subject: { kind: "handoff", id: "another" }, ran_at: "2026-11-28T10:00:00Z", runner: "builder", passed: false, results: [{ criterion: "tests", kind: "conformance", passed: false }] });
-const files = () => readdirSync(d, { recursive: true, encoding: "utf8" }).filter((f) => !f.startsWith(".naive") && f !== "judge.ts").sort().join();
+const files = () => readdirSync(d, { recursive: true, encoding: "utf8" }).filter((f) => !f.startsWith(".naive") && f !== "judge.mjs").sort().join();
 const before = files();
 
 const off = await reviewHandoff(d, "json-output", { cmd: "", send: true });
 ok("with no judge the asked criteria are not asked, the suggestion is unsure and it says why", off.suggest === "unsure" && off.items.filter((i) => i.verdict === "not-asked").length === 2 && /no-judge/.test(off.withheld ?? ""), off);
 ok("evidence about another handoff is not read", off.items[0].verdict === "passed");
-const script = join(d, "judge.ts");
+const script = join(d, "judge.mjs");
 writeFileSync(script, `let s = ""; for await (const c of process.stdin) s += c;
 const req = JSON.parse(s);
 const answer = (k) => { const c = req.state.claims[k.slice(8)]; return { type: "choice", choice: /JSON shape/.test(c.sentence) ? "supports" : "silent", confidence: 0.9 }; };

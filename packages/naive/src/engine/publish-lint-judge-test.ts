@@ -32,7 +32,7 @@ try {
   expect("with no judge the regular expressions decide: the 10 teams page is flagged and the renewed page is missed", claimsOff.join() === "pages/teams.mdx", claimsOff);
   expect("with no judge the run says the regular expressions decided", /not asked \(no-judge\)/.test(off.claims_judge ?? ""), off.claims_judge);
 
-  const script = join(ws, "judge.ts");
+  const script = join(ws, "judge.mjs");
   writeFileSync(script, `let s = ""; for await (const c of process.stdin) s += c;
 const req = JSON.parse(s);
 const claim = (t) => /renewed|weekend rush/.test(t) ? 0.92 : /Most owners/.test(t) ? 0.5 : 0.05;

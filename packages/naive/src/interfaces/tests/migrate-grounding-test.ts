@@ -30,7 +30,7 @@ const off = await groundPlan(fresh(), dir, { cmd: "", send: true, read });
 ok("with no judge the agent's confidence stands and the plan says the check was not asked", off.grounding?.by === "agent" && /no-judge/.test(off.grounding.why) && off.items[0].confidence === 0.9 && off.items[0].agent_confidence === undefined, off.grounding);
 ok("with no judge the note says nothing about support", noteLine(off.items[1], off.grounding) === "m-2: brand.md -> marketing/brand");
 
-const script = join(dir, "judge.ts");
+const script = join(dir, "judge.mjs");
 writeFileSync(script, `let s = ""; for await (const c of process.stdin) s += c;
 const req = JSON.parse(s);
 const answer = (k) => { const c = req.state.claims[k.slice(8)];

@@ -57,7 +57,7 @@ const off = await codeInterview(v, "i1", { cmd: "", send: true });
 ok("with no judge the interview stays uncoded and it says why", "withheld" in off && /no-judge/.test(off.withheld), off);
 const refused = await codeInterview(v, "i2", { cmd: ["node", "-e", "process.exit(9)"], send: true });
 ok("an interview with no consent given is never sent", "withheld" in refused && /no consent/.test(refused.withheld), refused);
-const script = join(v, "judge.ts");
+const script = join(v, "judge.mjs");
 writeFileSync(script, `let s = ""; for await (const c of process.stdin) s += c;
 const req = JSON.parse(s);
 const answer = (k, q) => {

@@ -48,7 +48,7 @@ put("operations/activity-assignments.json", { activities: { approve: { performer
 ok("the venture's own assignments are read so no default replaces them", assignedIn(v).has("approve") && assignedIn(v).size === 1);
 const off = await judgeKinds(v, kinds, items, { cmd: "", send: true });
 ok("with no judge every default is the rule's and it says why", off.kinds.every((k) => k.by === "rule") && off.kinds[0].performer === "person" && /no-judge/.test(off.withheld ?? ""), off);
-const script = join(v, "judge.ts");
+const script = join(v, "judge.mjs");
 writeFileSync(script, `let s = ""; for await (const c of process.stdin) s += c;
 const req = JSON.parse(s);
 const answer = (k) => { const t = req.state.activities[k.split(":")[1]];

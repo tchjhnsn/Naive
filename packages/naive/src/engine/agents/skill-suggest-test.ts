@@ -34,7 +34,7 @@ expect("a lead's groups are its portfolio's", skillGroups("growth-lead").map((g)
 // ---- Through the seam.
 const ws = mkdtempSync(join(tmpdir(), "skill-suggest-"));
 const dir = join(ws, "v");
-const asked = join(ws, "asked.jsonl"), answers = join(ws, "answers.json"), judgeScript = join(ws, "judge.ts");
+const asked = join(ws, "asked.jsonl"), answers = join(ws, "answers.json"), judgeScript = join(ws, "judge.mjs");
 writeFileSync(judgeScript, `import { appendFileSync, readFileSync } from "node:fs";
 let s = ""; for await (const c of process.stdin) s += c;
 const req = JSON.parse(s);

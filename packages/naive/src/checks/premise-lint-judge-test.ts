@@ -67,7 +67,7 @@ const off = await judgePremises(dir, { cmd: "", send: true });
 ok("with no judge nothing is judged and it says the word list and Jaccard decided", off.judged === NO_JUDGE && /no-judge/.test(off.withheld ?? "") && /word list and Jaccard/.test(off.withheld ?? ""), off);
 const cli = spawnSync(process.execPath, [new URL("./premise-lint.ts", import.meta.url).pathname, dir, "--json"], { encoding: "utf8", env: { ...process.env, NAIVE_JUDGE_CMD: "" } });
 ok("the command says when the judge was not asked", /"asked": false/.test(cli.stdout) && /not-consented|no-judge/.test(cli.stdout), cli.stdout.slice(0, 400) + cli.stderr);
-const script = join(dir, "judge.ts");
+const script = join(dir, "judge.mjs");
 writeFileSync(script, `let s = ""; for await (const c of process.stdin) s += c;
 const req = JSON.parse(s);
 const answer = (k, q) => k.startsWith("vague:") ? { type: "noul", noul: req.state.statements[k.slice(6)].text.includes("traction") ? 0.9 : 0.05 }

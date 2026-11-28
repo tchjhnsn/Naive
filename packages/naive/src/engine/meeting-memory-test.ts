@@ -53,7 +53,7 @@ expect("a decision made is its own open decision, unless its agenda item already
 // ---- Through the seam.
 const ws = mkdtempSync(join(tmpdir(), "meeting-memory-"));
 const dir = join(ws, "v");
-const answersFile = join(ws, "answers.json"), judgeScript = join(ws, "judge.ts"), asked = join(ws, "asked.jsonl");
+const answersFile = join(ws, "answers.json"), judgeScript = join(ws, "judge.mjs"), asked = join(ws, "asked.jsonl");
 writeFileSync(judgeScript, `import { appendFileSync, readFileSync } from "node:fs";
 let s = ""; for await (const c of process.stdin) s += c;
 const req = JSON.parse(s);
