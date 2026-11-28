@@ -7,8 +7,8 @@
 //   type (the venture type, EE-082).
 // Departments (EE-047) are scored the same way, from their priors in packages/naive/src/functions/departments.json, and
 // held once venture.json lists them. Records that already exist are listed as held; a record in a layer the venture has turned off is
-// listed as layer off, not suggested. Jev re-scores the priors per venture once the
-// scorer runs; until then the priors are the default.
+// listed as layer off, not suggested. The priors are the default for every venture: a judge re-scoring
+// them per venture is not built.
 //
 //   node packages/naive/src/engine/need-now.ts <venture dir> [--json]
 
