@@ -7144,6 +7144,10 @@ export type SupportCase = {
   repeat_of?: string;
   /** The bug record (product/bugs/<id>.json) it was filed as */
   bug?: string;
+  /** The product capability (product/capabilities/<id>.json) the case concerns, when it names no bug (EE-258) */
+  capability?: string;
+  /** How badly the case stops the customer, on the bug scale: P0 cannot use the product or loses data, P1 a capability is broken, P2 a workaround exists, P3 nothing is broken (EE-258) */
+  severity?: "P0" | "P1" | "P2" | "P3";
   /** A refund or credit granted on the case, with the decision that approved it */
   refund?: {
     amount: number;
