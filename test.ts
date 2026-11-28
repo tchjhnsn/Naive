@@ -52,6 +52,7 @@ const steps: Step[] = [
   ["a person withdraws a decision as a duplicate of another (EE-185)", "node", ["packages/naive/src/interfaces/tests/decision-withdraw-test.ts"]],
   ["one CLI: naive new, and every record command through naive", "node", ["packages/naive/src/interfaces/tests/naive-cli-test.ts"]],
   ["naive agent: list, brief and run an agent from the terminal", "node", ["packages/naive/src/interfaces/tests/naive-agent-test.ts"]],
+  ["skill suggestion for an agent's brief: a Choice over skill groups, then over the group's skills, the brief narrowed to them, and the full list kept with why when there is no judge, no consent or no confident pick (EE-263)", "node", ["packages/naive/src/engine/agents/skill-suggest-test.ts"]],
   ["the setup page (people, sources of truth, the docket, a discovery goal)", "node", ["packages/naive/src/interfaces/dev/test.ts"]],
   ["naive workspace init and rename, the clock and the calendar (derived events, .ics)", "node", ["packages/naive/src/engine/workspace-init-test.ts"]],
   ["the Claude Code plugin (manifest, skills, MCP server outside a venture, marketplaces)", "node", ["packages/naive/src/interfaces/plugin-test.ts"]],

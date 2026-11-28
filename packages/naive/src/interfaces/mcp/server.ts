@@ -63,8 +63,9 @@ export const TOOLS = [
     as_is: { type: "boolean", description: "purpose/validation/assess: run even though the record is incomplete. Set it only after the person chose to run as is" },
     agent_id: { type: "string", description: "Your role in the team plan" } }, required: ["venture", "route"] } },
   // Agents (EE-124, packages/naive/src/engine/agents/): any MCP client staffs a function agent or lead from these, with no harness plugin.
-  { name: "mentura_agent_brief", description: "How to act as one of Naive's agents: for <function>-agent, the function agent spec with the full text of its agent.md, its workflows and decision matrix; for a lead id (such as finance-lead), the lead spec and its skill. env is what to act under (MENTURA_ACTOR_ID), team_plan_entry is what a person adds so a venture staffs the role, and with a venture, staffed says whether it is. Paths are relative to the Naive root. An unknown role is an error naming every role.", inputSchema: { type: "object", properties: {
-    role: { type: "string", description: "A function agent's role, such as finance-agent, or a lead id, such as finance-lead" }, venture }, required: ["role"] } },
+  { name: "mentura_agent_brief", description: "How to act as one of Naive's agents: for <function>-agent, the function agent spec with the full text of its agent.md, its workflows and decision matrix; for a lead id (such as finance-lead), the lead spec and its skill. env is what to act under (MENTURA_ACTOR_ID), team_plan_entry is what a person adds so a venture staffs the role, and with a venture, staffed says whether it is. Paths are relative to the Naive root. An unknown role is an error naming every role. With task, the venture's judge suggests the skills the task needs and the brief carries only those, with their text, and skill_suggestion says which; with no judge or no consent it keeps every skill and says why (EE-263).", inputSchema: { type: "object", properties: {
+    role: { type: "string", description: "A function agent's role, such as finance-agent, or a lead id, such as finance-lead" },
+    task: { type: "string", description: "The task in plain words, for the judge to suggest the skills it needs" }, venture }, required: ["role"] } },
   { name: "mentura_route_task", description: "Who takes a task: a function agent, a lead or a person (Naive's routing rule). A one-way door or a never-redelegated class goes to a person, one function to its agent, functions in one lead's portfolio to that lead, and functions across portfolios to the lead whose plan binds the measure. Give functions, or give the task in plain words as task and the venture's judge labels it (EE-257; a possible one-way door then always goes to a person); with no judge or no judge consent, functions are needed. The answer has to, role, tool, staffed (and the team-plan entry a person adds when not), why, and classified when the judge labelled it. Then call mentura_agent_brief for the role.", inputSchema: { type: "object", properties: {
     functions: { type: "array", items: { type: "string" }, description: "The functions the task touches, such as [\"finance\", \"risk-and-compliance\"]" },
     task: { type: "string", description: "The task in plain words, for the judge to label when functions is not given" },
@@ -156,7 +157,10 @@ export async function handle(msg: Message, notify: (m: unknown) => void = () => 
           const dir = a.venture ? ventureDir(a.venture) : null;
           if (a.venture && !dir) { r = { ok: false, error: `no venture ${a.venture}` }; break; }
           const b = (await import("../../engine/agents/brief.ts")).agentBrief(String(a.role ?? ""), dir);
-          r = b instanceof Error ? { ok: false, error: b.message } : { ok: true, result: b };
+          if (b instanceof Error) { r = { ok: false, error: b.message }; break; }
+          if (typeof a.task !== "string" || !a.task.trim()) { r = { ok: true, result: b }; break; }
+          const { suggestSkills, withSuggestedSkills } = await import("../../engine/agents/skill-suggest.ts");
+          r = { ok: true, result: withSuggestedSkills(b, await suggestSkills(dir, b.role, a.task)) };
           break;
         }
         case "mentura_route_task": {

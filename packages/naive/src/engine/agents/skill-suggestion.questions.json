@@ -1,0 +1,38 @@
+{
+  "site": "skill-suggestion",
+  "description": "Skill suggestion for an agent's brief (EE-263, Typesafe's skill_suggestion pattern, C16 and N5 of the Jev inventory), asked by suggestSkills in packages/naive/src/engine/agents/skill-suggest.ts in at most two staged requests over the task: first a Choice over the skill groups the role may use with a companion Noul that none fits (skipped when the role has one group), then a Choice over the picked group's skills with a companion Noul. The brief then carries only the suggested skills; with no judge, no consent or no confident pick it keeps the full list and says why.",
+  "module": "packages/naive/src/engine/agents/skill-suggest.ts",
+  "detector": "skill-suggestion",
+  "line": { "yes": 0.7, "no": 0.3 },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person, or the person's own --send on naive agent run.",
+    "redaction": "Only the task's words are sent, beside the skill names and their SKILL.md descriptions, which are Naive's own files."
+  },
+  "fills": {
+    "groups": "the skill groups the role may use, each a function with its label, APQC category and skill names, and none",
+    "skills": "the picked group's skills, each with its SKILL.md description, and none"
+  },
+  "questions": {
+    "group": {
+      "type": "choice",
+      "instructions": "Which group of skills in `groups` does the `task` need, or none of them?",
+      "options_from": "groups"
+    },
+    "group-none": {
+      "type": "noul",
+      "instructions": "Does the `task` need none of these groups of skills?",
+      "criteria": { "true": "Yes: no group fits the task", "false": "No: a group fits" }
+    },
+    "skill": {
+      "type": "choice",
+      "instructions": "Which skill in `skills` does the `task` need most, or none of them?",
+      "options_from": "skills"
+    },
+    "skill-none": {
+      "type": "noul",
+      "instructions": "Does the `task` need none of these skills?",
+      "criteria": { "true": "Yes: no skill fits the task", "false": "No: a skill fits" }
+    }
+  }
+}
