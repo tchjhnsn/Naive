@@ -3,7 +3,7 @@
 // the verdicts, and the frame's decisions are proposed open for the founder.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ventureFile } from "../core/venture-paths.ts";
@@ -13,10 +13,12 @@ const base = mkdtempSync(join(tmpdir(), "frames-test-"));
 const dir = join(base, "acme");
 // finance=rho syncs through the app's command (packages/naive/src/core/sync.ts); the test names a stand-in.
 const env: Record<string, string | undefined> = { ...process.env, HOME: base, NAIVE_SYNC_RHO: `node ${join(repo, "packages/naive/src/records/examples/money-sync/sync.ts")}` };
-for (const k of ["MENTURA_WORKSPACE", "TYPESAFE_API_KEY", "TYPESAFEAI_API_KEY", "MENTURA_TYPE_CMD"]) delete env[k];
+for (const k of ["MENTURA_WORKSPACE", "NAIVE_JUDGE_CMD"]) delete env[k];
 const made = spawnSync("node", [join(repo, "packages/create-venture/index.mjs"), dir, "--type", "software-startup", "--name", "Pat Doe", "--source", "finance=rho", "--yes", "--skip-install", "--no-git"], { env, encoding: "utf8" });
 if (made.status !== 0) { console.log(`FAIL create-venture: ${made.stderr}`); process.exit(1); }
-for (const k of ["TYPESAFE_API_KEY", "TYPESAFEAI_API_KEY"]) delete process.env[k];
+// A person let judgments leave the machine (EE-252, judge.send in naive.config.json); the judge seam sends nothing without it.
+const configFile = ventureFile(dir, "naive.config.json");
+writeFileSync(configFile, JSON.stringify({ ...(existsSync(configFile) ? JSON.parse(readFileSync(configFile, "utf8")) : {}), judge: { send: true, set_by: { person: "Pat Doe", at: "2026-11-28T00:00:00Z" } } }, null, 2) + "\n");
 process.env.NAIVE_JUDGE_CMD = `node ${join(repo, "packages/naive/src/records/examples/frames/judge.ts")}`;
 process.env.MENTURA_WORKSPACE = base;
 const F = await import("./frames.ts");

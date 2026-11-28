@@ -87,11 +87,13 @@ rmSync(join(v, "naive.config.json"));
 own(v, "idea-map-tag", 0.6);
 expect("(a) a venture idea-map-tag moves thresholds.idea-map", configFor(v).thresholds["idea-map"] === 0.6);
 own(v, "feedback-accept", 0.9);
-const jev = async (): Promise<{ destination: string; confidence: number }> => ({ destination: "decisions", confidence: 0.92 });
-const opts = { jev, send: true, env: { TYPESAFE_API_KEY: "test" } };
+// A stand-in judge through the judge seam (EE-252): one Choice, decisions at 0.92.
+const fakeJudge = join(ws, "fake-judge.mjs");
+writeFileSync(fakeJudge, "let s='';for await (const c of process.stdin) s+=c;const r=JSON.parse(s);console.log(JSON.stringify({model:'jev-test',answers:Object.fromEntries(Object.keys(r.questions).map((k)=>[k,{type:'choice',choice:'decisions',probabilities:{},confidence:0.92}]))}));\n");
+const opts = { cmd: ["node", fakeJudge], send: true };
 const fb = { capability: "venture", text: "which option" };
 const moved = await route(fb, { ...opts, dir: v }), kept = await route(fb, { ...opts, dir: bare }), forced = await route(fb, { ...opts, dir: v, accept: 0.95 });
-expect("(a) a venture feedback-accept at 0.9 takes Jev's 0.92; the default does not", moved.model === "jev" && kept.model === "fallback", JSON.stringify([moved, kept]));
+expect("(a) a venture feedback-accept at 0.9 takes the judge's 0.92; the default does not", moved.model === "jev-test" && kept.model === "fallback", JSON.stringify([moved, kept]));
 expect("an accept option still overrides the venture's detector", forced.model === "fallback");
 own(v, "decision-index-note", 0.4);
 put(join(v, "venture.json"), { id: "moved", name: "Moved", phase: "discovery" });

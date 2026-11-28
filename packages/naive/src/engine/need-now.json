@@ -1370,6 +1370,16 @@
       },
       "why": "A lint's findings log; it fills itself when a lint runs, so a venture never needs to write one"
     },
+    "judge-answer": {
+      "base": {
+        "discovery": 0.1,
+        "validation": 0.2,
+        "beachhead": 0.3,
+        "scale": 0.3,
+        "platform": 0.3
+      },
+      "why": "The judge answer log (EE-252); it fills itself when the judgment cache answers, so a venture never needs to write one. Its priors are lint-finding's, the other self-filling log"
+    },
     "telemetry-event": {
       "base": {
         "discovery": 0.1,

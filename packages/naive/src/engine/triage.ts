@@ -1,13 +1,14 @@
 // Raw triage (raw capture and triage design, docs/design/RAW_TRIAGE_2026-11-09.md, "The questions" and "Deciding"):
-// the questions Jev (TypeSafe System 1) is asked about one raw entry, and the code that decides from its answers.
+// the questions a System 1 judge is asked about one raw entry, and the code that decides from its answers.
 //
-//   request(entry, context)       the Jev request: { state, model, questions }, in the shape platform/integrations/jev.mjs sends
+//   request(entry, context)       the judge request: { state, questions } in the judge protocol (packages/naive/src/core/judge-protocol.ts),
+//                                 naming no model, as the judge seam (EE-252) asks it
 //   decide(entry, answers, line)  pure: no I/O and no model; which labels are sure, what is filed, what is held, and
 //                                 whether the routed work goes to a person
 //   lineFor(dir)                  the triage-accept detector's line for a venture, else 0.95
 //
-// Jev answers only Noul (yes or no, with a probability) and Score questions; a choice among options is one Noul per
-// option, and code takes the strongest, as the idea map does. A label is sure when its probability is at or above
+// The protocol also has Choice and Box (EE-252), but triage still asks a choice among options as one Noul per option,
+// and code takes the strongest, as the idea map does. A label is sure when its probability is at or above
 // the line, or at or below one minus it. Everything sure files; anything not sure is held for a person. A Score is
 // never a filing decision. The one-way-door Noul at or above one minus the line (not sure the step is two-way) sends
 // the routed work to a person whatever else holds. Nothing here calls a model or the network: the platform sends the
@@ -16,7 +17,6 @@
 import { line } from "./detectors.ts";
 import { split, terms } from "./workspace.ts";
 
-export const MODEL = "jev-latest";
 export const ACCEPT = 0.95;
 export const MAX_CANDIDATES = 5;
 
@@ -40,7 +40,7 @@ export type Context = {
   send?: boolean;
 };
 export type Question = { type: "noul"; instructions: string; criteria: { true: string; false: string } } | { type: "score"; instructions: string; criteria: { low: string; high: string } };
-export type Request = { state: Record<string, unknown>; model: string; questions: Record<string, Question> };
+export type Request = { state: Record<string, unknown>; questions: Record<string, Question> };
 /** Jev's answers by question key: a Noul's probability of yes (or a boolean), or a Score. */
 export type Answers = Record<string, { noul?: number | boolean; score?: number } | number | boolean | null | undefined>;
 export type Label = { key: string; kind: "noul" | "score"; p: number | null; sure: boolean };
@@ -97,7 +97,7 @@ export function request(entry: Entry, context: Context): Request {
     ventures: Object.fromEntries(context.ventures.map((v) => [v.id, v.about ?? v.id])),
     ideas: cands,
   };
-  return { state, model: MODEL, questions };
+  return { state, questions };
 }
 
 /** A Noul's probability of yes, or a Score, from one answer; null when it is missing or not a number. */
