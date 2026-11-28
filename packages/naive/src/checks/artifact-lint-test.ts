@@ -121,7 +121,7 @@ const fresh = (name: string) => {
     .replace("Source: `venture.json` (`core.promised_to`)", "Source: `foundation/missing.json` (`statement`)"));
   return d;
 };
-const standIn = join(tmp, "judge.ts");
+const standIn = join(tmp, "judge.mjs");
 writeFileSync(standIn, `let s = ""; for await (const c of process.stdin) s += c;
 const req = JSON.parse(s);
 console.log(JSON.stringify({ model: "stand-in", answers: Object.fromEntries(Object.keys(req.questions).map((k) => [k, { type: "choice", choice: /never/.test(req.state.claims[k.split(":")[1]].sentence) ? "contradicts" : "supports", confidence: 0.9 }])) }));

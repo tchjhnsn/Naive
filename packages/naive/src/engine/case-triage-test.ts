@@ -70,7 +70,7 @@ put("product/capabilities/reorder-draft.json", { id: "reorder-draft", name: "Reo
 put("product/bugs/empty-draft.json", { id: "empty-draft", title: "The weekend reorder draft comes back empty", severity: "P1", status: "open" });
 put("product/bugs/old.json", { id: "old", title: "Fixed long ago", severity: "P3", status: "fixed" });
 const before = readFileSync(join(v, "support/cases/c3.json"), "utf8");
-const script = join(v, "judge.ts");
+const script = join(v, "judge.mjs");
 writeFileSync(script, `let s = ""; for await (const c of process.stdin) s += c;
 const req = JSON.parse(s);
 const fixed = ${JSON.stringify(sure)};

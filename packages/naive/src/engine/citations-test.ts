@@ -62,7 +62,7 @@ writeFileSync(join(v, "venture.json"), JSON.stringify({ id: "acme" }));
 mkdirSync(join(v, "foundation"), { recursive: true });
 writeFileSync(join(v, "foundation/problem.json"), JSON.stringify(records["foundation/problem"]));
 ok("a route resolves to its record's file", fileOf(v, "foundation/problem") === "foundation/problem.json" && fileOf(v, "foundation/telos") === null);
-const script = join(v, "judge.ts");
+const script = join(v, "judge.mjs");
 writeFileSync(script, `let s = ""; for await (const c of process.stdin) s += c;
 const req = JSON.parse(s);
 const pick = (k) => { const st = req.state.claims[k.split(":")[1]]; return /paper list/.test(st.sentence) ? "supports" : /never/.test(st.sentence) ? "contradicts" : "silent"; };

@@ -39,7 +39,7 @@ writeFileSync(transcript, [
 ].join("\n"));
 ok("the last assistant message with text is the answer", lastAnswer(readFileSync(transcript, "utf8")) === answer);
 
-const judgeScript = join(v, "judge.ts");
+const judgeScript = join(v, "judge.mjs");
 writeFileSync(judgeScript, `let s = ""; for await (const c of process.stdin) s += c;
 const req = JSON.parse(s);
 console.log(JSON.stringify({ answers: Object.fromEntries(Object.keys(req.questions).map((k) => [k, { type: "choice", choice: /never/.test(req.state.claims[k.split(":")[1]].sentence) ? "contradicts" : "supports", confidence: 0.92 }])) }));

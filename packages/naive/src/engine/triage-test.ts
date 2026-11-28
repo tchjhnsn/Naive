@@ -99,7 +99,7 @@ ok("a venture's own triage-accept detector sets the line", lineFor(v) === 0.9, l
 
 // --- through the judge seam, with a stand-in judge ---
 const w = mkdtempSync(join(tmpdir(), "triage-judge-"));
-const judgeScript = join(w, "judge.ts");
+const judgeScript = join(w, "judge.mjs");
 writeFileSync(judgeScript, `let s = ""; for await (const c of process.stdin) s += c;
 const req = JSON.parse(s);
 const fixed = ${JSON.stringify(sureAnswers())};

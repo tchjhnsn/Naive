@@ -95,7 +95,7 @@ expect("one decision is filed per element to draft, beside the record it decides
 const dec = json<{ status: string; answer: string | null; question: string; note: string; class: string; decides: { path: string }; candidates: { id: string; why?: string; proposed_by: { kind: string }; body: { text: string } }[] }>("marketing/message/decisions/home-what.decision.json");
 expect("with no judge each candidate's why says the code check ran and the support check was not asked (EE-260)",
   dec.candidates.every((c) => /Citation check: every cited record and field exists\. Only the code check ran: the support check was not asked/.test(c.why ?? "")) && d.support?.asked === false, dec.candidates.map((c) => c.why));
-const standIn = join(vj, "judge.ts");
+const standIn = join(vj, "judge.mjs");
 writeFileSync(standIn, `let s = ""; for await (const c of process.stdin) s += c;
 const req = JSON.parse(s);
 console.log(JSON.stringify({ answers: Object.fromEntries(Object.keys(req.questions).map((k) => [k, { type: "choice", choice: /whole business/.test(req.state.claims[k.split(":")[1]].sentence) ? "contradicts" : "supports", confidence: 0.9 }])) }));
