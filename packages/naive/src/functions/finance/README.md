@@ -78,3 +78,7 @@ Every level 3 process of APQC category 9.0, Manage Financial Resources, has one 
 | 9.11.8 | Process trade preferences | [9-11-8-process-trade-preferences.json](./workflows/9-11-8-process-trade-preferences.json) | [perform-global-trade-services](./skills/perform-global-trade-services) |
 | 9.11.9 | Handle restitution | [9-11-9-handle-restitution.json](./workflows/9-11-9-handle-restitution.json) | [perform-global-trade-services](./skills/perform-global-trade-services) |
 | 9.11.10 | Prepare letter of credit | [9-11-10-prepare-letter-of-credit.json](./workflows/9-11-10-prepare-letter-of-credit.json) | [perform-global-trade-services](./skills/perform-global-trade-services) |
+
+## Engines (EE-254)
+
+Every step of these workflows names its `engine`, what decides its output: code, judge, generate or person. Each `feed-decisions` step is a judge match of findings to open decisions followed by `feed-decisions-write`, which writes them up; a step whose words cite records is followed by a judge step that checks the citations. The engines were filled by `node scripts/fill-engines.ts` as a first pass for a person to review; the rules, and what `node packages/naive/src/checks/check-functions.ts` refuses, are in [the functions README](../README.md).

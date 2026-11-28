@@ -30,6 +30,7 @@
     {
       "id": "check-against-the-promise",
       "do": "Compare each active engagement with what was promised it (the offer's inclusions and duration, the dates and the response time in the statement of work) and list every place the venture is behind, each line citing the handoff or evidence that shows it.",
+      "engine": "code",
       "skill": "manage-and-operate-service-delivery-system",
       "writes": [
         "operations/handoff/[id]"
@@ -38,6 +39,7 @@
     {
       "id": "find-the-cause",
       "do": "For each shortfall and each piece of rework, name the step of the offer's procedure where it started and the check that would have caught it, and add that check to the procedure so the next delivery cannot pass the step without it.",
+      "engine": "generate",
       "skill": "manage-and-operate-service-delivery-system",
       "writes": [
         "service-delivery/offers/[id]"
@@ -46,6 +48,7 @@
     {
       "id": "tell-the-client",
       "do": "Prepare for the founder what the client should be told, what the venture will do about it and by when, and the options if a credit, a discount or a new date is wanted; the founder decides and speaks.",
+      "engine": "person",
       "skill": "manage-and-operate-service-delivery-system",
       "ask": true,
       "raises": [
@@ -59,7 +62,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add each shortfall and its cause to the decision it bears on as evidence, and recommend to the product lead which procedure change or promise to change first.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

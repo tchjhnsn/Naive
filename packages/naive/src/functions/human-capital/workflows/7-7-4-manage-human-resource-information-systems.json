@@ -31,16 +31,19 @@
     {
       "id": "list-the-systems",
       "do": "List every place people data sits, the router's own records, a payroll service, a bank, a document store, a messaging tool, from `it/connections`, with what each holds, what it costs and who at the venture can reach it.",
+      "engine": "generate",
       "skill": "manage-employee-information-and-analytics"
     },
     {
       "id": "name-the-source-of-truth",
       "do": "For each field, say which system is the source of truth and which only holds a copy, and raise every field that two systems both claim, naming which copy is stale.",
+      "engine": "generate",
       "skill": "manage-employee-information-and-analytics"
     },
     {
       "id": "close-the-gaps",
       "do": "Recommend at most one change, a system to add, drop or connect, with its yearly cost, the data obligations it creates and the hours it would save, for the founder to decide.",
+      "engine": "person",
       "skill": "manage-employee-information-and-analytics",
       "raises": [
         "spend-money",
@@ -49,7 +52,43 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "manage-employee-information-and-analytics",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for the recommended change and for every field two systems claim, attach the system list as evidence, and tell the strategy lead which copy of people data is most at risk of being wrong.",
+      "engine": "generate",
       "skill": "manage-employee-information-and-analytics",
       "writes": [
         "decisions/*"

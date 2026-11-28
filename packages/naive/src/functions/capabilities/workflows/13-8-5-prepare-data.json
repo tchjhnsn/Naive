@@ -16,24 +16,35 @@
     {
       "id": "put-it-in-one-shape",
       "do": "Bring the sets into one table with one row per thing being counted, name each column and its unit, and say which key joins the sets.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "write-down-every-change",
       "do": "Record each cleaning step in order, what was renamed, filled, dropped or recomputed, with the rule used, so the set could be rebuilt from the sources alone.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "count-what-was-left-out",
       "do": "Count the rows dropped and say why for each reason, and name the reason that could bend the answer, such as dropping exactly the runs that failed.",
+      "engine": "code",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the prepared set, its steps and its dropped counts to the handoff as evidence, and raise any cleaning rule that changes what the analysis can mean.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["implementation-detail"]
     }

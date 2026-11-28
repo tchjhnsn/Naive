@@ -30,8 +30,9 @@
   "steps": [
     {
       "id": "receive-claim",
-      "activity": "6.3.2.1",
       "do": "Write the claim as a case of kind request with what failed, when it was bought, how it was used and what the customer asks for, a repair, a replacement or money back.",
+      "engine": "generate",
+      "activity": "6.3.2.1",
       "writes": [
         "support/cases/[id]"
       ],
@@ -39,8 +40,9 @@
     },
     {
       "id": "validate-claim",
-      "activity": "6.3.2.2",
       "do": "Check the purchase date, the product and version and the published terms, and record on the case whether the claim falls inside the warranty, naming the term and the date that decide it.",
+      "engine": "code",
+      "activity": "6.3.2.2",
       "writes": [
         "support/cases/[id]"
       ],
@@ -51,23 +53,54 @@
     },
     {
       "id": "investigate-issue",
-      "activity": "6.3.2.3",
       "do": "State the fault in one line, draft the steps or the part the customer must send for it to be reproduced, put any site visit or part return to the founder to arrange, and record the cause found and the corrective action recommended, linking the open bug when the fault is in the product.",
+      "engine": "generate",
+      "activity": "6.3.2.3",
       "skill": "service-products-after-sales"
     },
     {
       "id": "determine-responsible-party",
-      "activity": "6.3.2.4",
       "do": "Say from the evidence whether the fault lies with the venture, with a supplier or with how the product was used, citing the investigation, the supplier record and the bug, and mark it a guess where the evidence does not reach.",
+      "engine": "generate",
+      "activity": "6.3.2.4",
       "raises": [
         "domain-fact"
       ],
       "skill": "service-products-after-sales"
     },
     {
+      "id": "determine-responsible-party-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "support",
+            "type": "Choice",
+            "options": [
+              "supports",
+              "contradicts",
+              "silent"
+            ],
+            "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?"
+          },
+          {
+            "id": "unquoted",
+            "type": "Noul",
+            "criteria": "Does the sentence paraphrase a record that should have been quoted?"
+          }
+        ],
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "manage-pre-authorizations",
-      "activity": "6.3.2.5",
       "do": "Prepare for the founder the cost of the part, the inspection or the repair the investigation needs before the claim is decided, with the amount, who would be paid and what the claim itself is worth.",
+      "engine": "generate",
+      "activity": "6.3.2.5",
       "raises": [
         "spend-money"
       ],
@@ -79,8 +112,9 @@
     },
     {
       "id": "approve-or-reject",
-      "activity": "6.3.2.6",
       "do": "Put the claim in front of the founder with the coverage verdict, the cause, the responsible party, the cost of each outcome, what was done on the nearest earlier claim and a recommendation, and leave the approval or rejection to the founder.",
+      "engine": "person",
+      "activity": "6.3.2.6",
       "raises": [
         "spend-money",
         "legal-or-terms"
@@ -89,8 +123,9 @@
     },
     {
       "id": "notify-originator",
-      "activity": "6.3.2.7",
       "do": "Draft the message telling the customer the decision, the reason in plain words and what happens next and by when, and record on the case when the founder sent it.",
+      "engine": "generate",
+      "activity": "6.3.2.7",
       "writes": [
         "support/cases/[id]"
       ],
@@ -101,8 +136,9 @@
     },
     {
       "id": "authorize-payment",
-      "activity": "6.3.2.8",
       "do": "Prepare the payment for the founder to authorize: the amount, the payee, the claim it settles and the approval it follows, and leave the paying to the founder.",
+      "engine": "person",
+      "activity": "6.3.2.8",
       "raises": [
         "spend-money"
       ],
@@ -114,8 +150,9 @@
     },
     {
       "id": "close-claim",
-      "activity": "6.3.2.9",
       "do": "Mark the case resolved once the customer confirms the outcome arrived, recording the outcome, the money given and the days from claim to close.",
+      "engine": "code",
+      "activity": "6.3.2.9",
       "writes": [
         "support/cases/[id]"
       ],
@@ -126,8 +163,19 @@
     },
     {
       "id": "reconcile-disposition",
-      "activity": "6.3.2.10",
       "do": "Check each closed claim's recorded outcome against the spend records and the unit or part it concerned, and list every claim where the two disagree.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check each closed claim's recorded outcome against the spend records and the unit or part it concerned, and list every claim where the two disagree."
+          }
+        ],
+        "detector": "customer-service.6-3-2-process-warranty-claims.reconcile-disposition"
+      },
+      "activity": "6.3.2.10",
       "consider": {
         "why": "A claim closed as paid with no spend record behind it hides what the warranty actually costs.",
         "when": "The venture records its spending."
@@ -136,7 +184,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Report the open and closed claims with their causes and costs, name the decision the top cause bears on, and recommend to the growth lead whether to fix the product, change the terms or keep paying claims.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

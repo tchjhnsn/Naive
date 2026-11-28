@@ -32,12 +32,24 @@
     {
       "id": "manage-product-images",
       "do": "List every image the planned pages use with where it came from, the licence it carries and whether it shows the product as it is today, record each image against the sitemap section that uses it, and name every image with no licence or no record of its origin so it can be removed.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "List every image the planned pages use with where it came from, the licence it carries and whether it shows the product as it is today, record each image against the sitemap section that uses it, and name every image with no licence or no record of its origin so it can be removed."
+          }
+        ],
+        "detector": "marketing-and-sales.3-3-9-manage-product-marketing-material.manage-product-images"
+      },
       "skill": "develop-and-manage-marketing-plans",
       "activity": "3.3.9.1"
     },
     {
       "id": "manage-product-copy",
       "do": "Run the copy gap report, list element by element which record holds the words and which record upstream of it is missing, held or undecided, draft the missing elements as message records citing their sources, and bring each to the founder to choose.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "writes": [
         "marketing/message/[id]"
@@ -48,8 +60,72 @@
       "activity": "3.3.9.2"
     },
     {
+      "id": "manage-product-copy-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "support",
+            "type": "Choice",
+            "options": [
+              "supports",
+              "contradicts",
+              "silent"
+            ],
+            "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?"
+          },
+          {
+            "id": "unquoted",
+            "type": "Noul",
+            "criteria": "Does the sentence paraphrase a record that should have been quoted?"
+          }
+        ],
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-and-manage-marketing-plans",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Put each unapproved element and each unlicensed image to the founder as a decision with what the page would say or show without it, and tell the growth lead how many elements are still waiting.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "writes": [
         "decisions/*"

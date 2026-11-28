@@ -21,23 +21,41 @@
     {
       "id": "open-the-work",
       "do": "For each selected initiative open one handoff per function that must act, naming the goal it serves, the measure, the owner role, the date and the done criteria that would prove it finished, and leave each one for its own role to claim.",
+      "engine": "generate",
       "skill": "develop-and-measure-strategic-initiatives",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "track-the-work",
       "do": "Read each initiative's handoffs and write on the ones addressed to you what has been finished and the evidence for it, quoting the result record, and report for the rest only what their own evidence says rather than what you expect.",
+      "engine": "generate",
       "skill": "develop-and-measure-strategic-initiatives",
       "writes": ["operations/handoff/[id]"]
     },
     {
+      "id": "track-the-work-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "support", "type": "Choice", "options": ["supports", "contradicts", "silent"], "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?" }, { "id": "unquoted", "type": "Noul", "criteria": "Does the sentence paraphrase a record that should have been quoted?" }], "detector": "citation-check" },
+      "writes": ["decisions/*"]
+    },
+    {
       "id": "name-what-is-blocked",
       "do": "For every handoff that has not moved, name what blocks it, a decision nobody has made, a workflow still locked by its prerequisites, a role nobody holds or money not budgeted, and say which of those only the founder can clear.",
+      "engine": "person",
       "skill": "develop-and-measure-strategic-initiatives"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open one decision for each block the founder must clear, attach the handoff and its evidence, and recommend to the strategy lead whether to wait, reroute the work or stop the initiative.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["set-priorities", "continue-or-stop"]
     }

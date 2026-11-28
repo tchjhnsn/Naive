@@ -27,11 +27,13 @@
     {
       "id": "list-audiences",
       "do": "List who must hear about the recall, the affected customers, everyone else, the site and each channel the venture answers, what each needs to know and when, reading the publication policy for who may publish.",
+      "engine": "generate",
       "skill": "manage-product-recalls-and-regulatory-audits"
     },
     {
       "id": "draft-the-messages",
       "do": "Draft each message, what is wrong, what the customer should do now, what the venture will do and by when, in plain words with no blame and no selling, and hand them to the founder to send or hold.",
+      "engine": "generate",
       "raises": [
         "public-commitment"
       ],
@@ -40,6 +42,7 @@
     {
       "id": "track-replies",
       "do": "Write a case for every reply the recall brings, tagged with the recall as its reason, and report how many replied, what they asked and which question the messages failed to answer.",
+      "engine": "generate",
       "writes": [
         "support/cases/[id]"
       ],
@@ -47,7 +50,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Name what the replies change in the next message and open that change as a decision for the founder, leaving which message went to whom and when as evidence on the handoff.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

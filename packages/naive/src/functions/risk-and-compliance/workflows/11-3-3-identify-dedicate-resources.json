@@ -29,11 +29,13 @@
     {
       "id": "list-what-the-plan-needs",
       "do": "For each step of the plan say what it needs, whose hours, how much money, which tool and which outside help, and read the budget and the spend register for what the venture already has against each.",
+      "engine": "generate",
       "skill": "manage-remediation-efforts"
     },
     {
       "id": "propose-the-allocation",
       "do": "Propose who does what and what it costs, naming the work that would be dropped to make room and what dropping it delays, and bring it to the founder as one decision rather than as several small asks.",
+      "engine": "generate",
       "skill": "manage-remediation-efforts",
       "raises": [
         "spend-money",
@@ -43,6 +45,7 @@
     {
       "id": "record-the-commitment",
       "do": "Once the founder has chosen, write the owner and the date onto each plan step, open one handoff per owner saying what they must produce, and add to the obligations register any dated duty the choice created.",
+      "engine": "person",
       "skill": "manage-remediation-efforts",
       "ask": true,
       "writes": [
@@ -52,7 +55,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the allocation the founder chose to the decision the plan opened, and raise to the finance lead any step still without the hours or the money it needs.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

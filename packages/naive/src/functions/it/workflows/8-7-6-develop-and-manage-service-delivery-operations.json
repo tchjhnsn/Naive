@@ -20,6 +20,8 @@
     {
       "id": "monitor-online-systems",
       "do": "Check each live service the venture runs against what a user would do with it, not only its health endpoint, and record on its connection when it was last seen working and what its error rate and response time were.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check each live service the venture runs against what a user would do with it, not only its health endpoint, and record on its connection when it was last seen working and what its error rate and response time were." }], "detector": "it.8-7-6-develop-and-manage-service-delivery-operations.monitor-online-systems" },
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.6.1",
       "writes": ["it/connections/[id]"]
@@ -27,6 +29,7 @@
     {
       "id": "monitor-scheduled-jobs",
       "do": "Read the result of every scheduled job since the last run, list the ones that failed, the ones that did not start and the ones that ran longer than usual, and record the last successful run of each on its connection.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.6.2",
       "writes": ["it/connections/[id]"]
@@ -34,6 +37,7 @@
     {
       "id": "manage-workloads",
       "do": "Compare what is queued and waiting with what the systems can take, and reorder, pause or spread the work so the jobs a customer is waiting on finish first, saying what was moved and why.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.6.3",
       "writes": ["operations/handoff/[id]"],
@@ -45,6 +49,7 @@
     {
       "id": "performance-and-capacity",
       "do": "Read the use of each host, database, queue and quota against its limit, report the headroom left and the date the trend says it runs out, and bring any plan change that would cost money to the founder.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.6.4",
       "writes": ["it/connections/[id]"],
@@ -53,6 +58,7 @@
     {
       "id": "respond-to-issues",
       "do": "For each unplanned failure, write what it stopped and from when, take the first step its triage rule gives, record every action with its time, and hand anything that needs a refund, a public statement or a promise to a customer to the founder.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.6.5",
       "writes": ["operations/handoff/[id]"],
@@ -61,6 +67,7 @@
     {
       "id": "produce-output-media",
       "do": "Produce and deliver the scheduled outputs the venture owes, the exports, invoices, statements and reports, and record for each one that it was produced, where it went and that its figures match the records it came from.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.6.6",
       "writes": ["operations/handoff/[id]"],
@@ -72,6 +79,7 @@
     {
       "id": "monitor-infrastructure-security",
       "do": "Read the security signals each system exposes, the failed sign-ins, the new sessions and devices, the permission changes and the alerts the provider sent, and name every one nobody can account for.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.6.7",
       "writes": ["it/connections/[id]"],
@@ -80,13 +88,22 @@
     {
       "id": "manage-recovery",
       "do": "Check that a current backup exists for every system that holds records the venture could not rebuild, restore one of them into a scratch copy and compare it with the live records, and record the date and the result on the connection.",
+      "engine": "code",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.6.8",
       "writes": ["it/connections/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the failures, the headroom figures and the unaccounted security signals as evidence to the decision each bears on, and raise to the product lead the order of the fixes, worst exposure and most customer harm first.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

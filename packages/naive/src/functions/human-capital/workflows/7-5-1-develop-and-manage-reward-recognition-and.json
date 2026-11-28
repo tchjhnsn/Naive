@@ -34,6 +34,7 @@
     {
       "id": "develop-compensation-structure",
       "do": "Draft the pay structure for the roles the plan holds: a range per role from public comparable ranges cited and dated, how a person moves within a range, and what the whole structure would cost at full staffing, for the founder to decide.",
+      "engine": "person",
       "activity": "7.5.1.1",
       "skill": "reward-and-retain-employees",
       "raises": [
@@ -43,6 +44,7 @@
     {
       "id": "develop-benefits-and-rewards-plan",
       "do": "Draft what the venture would offer beyond cash, separating what the law requires where it employs someone from what it chooses, each with its cost per person per year and the obligation it creates.",
+      "engine": "person",
       "activity": "7.5.1.2",
       "skill": "reward-and-retain-employees",
       "raises": [
@@ -57,6 +59,7 @@
     {
       "id": "analyze-benefits-and-rewards-competitively",
       "do": "Collect what comparable ventures publish for the same roles, from public sources with the date read, set the venture's draft beside them, and mark every figure whose only source is a survey the venture has not bought.",
+      "engine": "code",
       "activity": "7.5.1.3",
       "skill": "reward-and-retain-employees",
       "consider": {
@@ -67,12 +70,24 @@
     {
       "id": "identify-compensation-requirements",
       "do": "Check the draft against `finance/budget`, `purpose/money/summary` and the venture's runway, and say for each proposed package how many months of runway it costs and what the venture would stop doing to afford it.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check the draft against `finance/budget`, `purpose/money/summary` and the venture's runway, and say for each proposed package how many months of runway it costs and what the venture would stop doing to afford it."
+          }
+        ],
+        "detector": "human-capital.7-5-1-develop-and-manage-reward-recognition-and.identify-compensation-requirements"
+      },
       "activity": "7.5.1.4",
       "skill": "reward-and-retain-employees"
     },
     {
       "id": "administer-compensation-and-rewards",
       "do": "Prepare each run for the founder: who is owed what for which period, taken from the agreements and the recorded time or milestones, with the total, the date due and the withholdings named; the founder, or the payroll service the founder chose, makes every payment.",
+      "engine": "generate",
       "activity": "7.5.1.5",
       "skill": "reward-and-retain-employees",
       "raises": [
@@ -86,6 +101,7 @@
     {
       "id": "reward-and-motivate-employees",
       "do": "Propose the specific and cheap recognition the work actually warrants, naming what was done, when, and the record that shows it, and leave the saying of it to the founder.",
+      "engine": "generate",
       "activity": "7.5.1.6",
       "skill": "reward-and-retain-employees",
       "consider": {
@@ -96,6 +112,7 @@
     {
       "id": "review-engagement-and-retention-indicators",
       "do": "Report only what the records can actually show about whether people stay and keep working, who left and the reason they gave, how long each engagement lasted, and say plainly what the records cannot show.",
+      "engine": "generate",
       "activity": "7.5.1.7",
       "skill": "reward-and-retain-employees",
       "consider": {
@@ -106,6 +123,7 @@
     {
       "id": "review-compensation-plan",
       "do": "Set what the venture pays each person now against the structure and against current public ranges, and raise every person whose pay has drifted outside their range, with the cost of bringing it back in.",
+      "engine": "generate",
       "activity": "7.5.1.8",
       "skill": "reward-and-retain-employees",
       "raises": [
@@ -119,6 +137,7 @@
     {
       "id": "review-benefits-and-rewards-plan",
       "do": "Report what each benefit and reward cost last period from `finance/spend`, how many people used it, and which to keep, change or drop, for the founder to decide.",
+      "engine": "person",
       "activity": "7.5.1.9",
       "skill": "reward-and-retain-employees",
       "raises": [
@@ -131,7 +150,43 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "reward-and-retain-employees",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for the pay structure and for every range, raise, reward or benefit that commits money or equity, attach the cited ranges and the runway arithmetic as evidence, and tell the strategy lead which pay question to settle first.",
+      "engine": "person",
       "skill": "reward-and-retain-employees",
       "writes": [
         "decisions/*"

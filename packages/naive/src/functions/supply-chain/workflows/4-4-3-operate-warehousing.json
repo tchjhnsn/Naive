@@ -19,12 +19,14 @@
     {
       "id": "manage-and-track-inventory-deployment",
       "do": "Keep one list of what is held where, parts, work in progress and finished units, at the founder's place, the assembler and any fulfilment partner, and say for each line how it was counted and when.",
+      "engine": "generate",
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.3.1"
     },
     {
       "id": "receive-inspect-and-store-inbound-deliveries",
       "do": "On arrival count the goods against the purchase order, check them against the acceptance standard, put them away in a named place and record the quantity received, the quantity rejected and where each went.",
+      "engine": "generate",
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.3.2",
       "writes": ["supply-chain/purchase-orders/[id]"],
@@ -33,18 +35,22 @@
     {
       "id": "track-product-availability",
       "do": "Report how many units of each product can be sold today and from which place, separating stock that is already committed to an order and stock held back as samples or returns.",
+      "engine": "generate",
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.3.3"
     },
     {
       "id": "pick-pack-and-ship-product-for-delivery",
       "do": "Pick each order against its lines, pack it to the written packing standard with its lot recorded, hand it to the carrier and record the shipment, the tracking reference and the shipping cost actually paid.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Pick each order against its lines, pack it to the written packing standard with its lot recorded, hand it to the carrier and record the shipment, the tracking reference and the shipping cost actually paid." }], "detector": "supply-chain.4-4-3-operate-warehousing.pick-pack-and-ship-product-for-delivery" },
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.3.4"
     },
     {
       "id": "track-inventory-accuracy",
       "do": "Count a part of the stock on a regular cycle rather than everything once a year, compare the count with the record, report the difference by item and by value and correct the record with the count noted as its source.",
+      "engine": "code",
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.3.5",
       "raises": ["domain-fact"]
@@ -52,6 +58,8 @@
     {
       "id": "track-third-party-logistics-storage-and-shipping-performance",
       "do": "Check the fulfilment partner's own numbers against the venture's records, units received and held, orders shipped on time, damage and the fees charged per order, and record the difference on that supplier's record.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check the fulfilment partner's own numbers against the venture's records, units received and held, orders shipped on time, damage and the fees charged per order, and record the difference on that supplier's record." }], "detector": "supply-chain.4-4-3-operate-warehousing.track-third-party-logistics-storage-and-shipping-performance" },
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.3.6",
       "writes": ["supply-chain/suppliers/[id]"],
@@ -63,12 +71,14 @@
     {
       "id": "manage-physical-finished-goods-inventory",
       "do": "Look after the finished stock itself, how it is stacked and labelled, how old each lot is, what is at risk of damage or expiry and what has not moved, and name the units that should be sold, discounted or written off first.",
+      "engine": "generate",
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.3.7"
     },
     {
       "id": "manage-warehouse-transfers",
       "do": "Record each movement of stock between places as a transfer with its quantity, its date, its cost and the stock counts on both sides after it, so no unit is counted twice or lost in transit.",
+      "engine": "generate",
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.3.8",
       "consider": {
@@ -78,7 +88,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add a decision for each thing the stock position forces, write off what cannot be sold, discount what has not moved, hold less of what is overstocked or rent more room, each with the cash it frees or costs, and hand the order of that work to the product lead.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities", "spend-money"]
     }

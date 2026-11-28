@@ -12,12 +12,14 @@
     {
       "id": "schedule-construction-work",
       "do": "Turn the plan into dated work with its order and its dependencies, mark what cannot move (a landlord's access hours, an inspection slot, a delivery date, a day the team cannot lose), and keep the dates current as each piece finishes rather than rewriting them at the end.",
+      "engine": "generate",
       "skill": "design-and-construct-assets",
       "activity": "10.2.3.1"
     },
     {
       "id": "obtain-resources",
       "do": "Hand the orders the schedule needs to the supply chain function as a handoff with the part, the quantity and the date needed, track each promised delivery against that date, and bring every purchase to the founder before it is placed.",
+      "engine": "generate",
       "skill": "design-and-construct-assets",
       "activity": "10.2.3.2",
       "raises": ["spend-money"]
@@ -25,6 +27,7 @@
     {
       "id": "construct-new-assets",
       "do": "Keep the record of the work as it happens (what was done on which day, by whom, and what it cost against the plan) and register each finished asset with its name, category, cost, acquisition date, useful life and where its manuals and certificates are kept.",
+      "engine": "code",
       "skill": "design-and-construct-assets",
       "activity": "10.2.3.3",
       "writes": ["assets/register/[id]"]
@@ -32,6 +35,7 @@
     {
       "id": "augment-existing-assets",
       "do": "When the work extends or improves an asset the venture already has, add what was spent and what changed to that item's own record instead of creating a second entry, and ask finance whether the spend is capitalized or expensed before setting the field.",
+      "engine": "generate",
       "skill": "design-and-construct-assets",
       "activity": "10.2.3.4",
       "writes": ["assets/register/[id]"]
@@ -39,6 +43,7 @@
     {
       "id": "renew-or-replace-assets",
       "do": "When the work replaces an asset, register the new item and close the old one with its disposal date, method and proceeds, and bring the wipe of any device that holds data to the founder before it happens.",
+      "engine": "person",
       "skill": "design-and-construct-assets",
       "activity": "10.2.3.5",
       "writes": ["assets/register/[id]"],
@@ -46,7 +51,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach what the work has cost so far and every slipped date to the decision that approved it, and raise to the founder any change that would cost more than the approved figure before the work goes on.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["spend-money"]
     }

@@ -19,15 +19,18 @@
   "steps": [
     {
       "id": "check-holders",
-      "do": "Stop here unless someone holds equity or a SAFE in the venture besides its founders, by the ownership record or the investor records."
+      "do": "Stop here unless someone holds equity or a SAFE in the venture besides its founders, by the ownership record or the investor records.",
+      "engine": "code"
     },
     {
       "id": "gather",
-      "do": "Read last month's update and gather the same metrics, defined the same way, from their source records."
+      "do": "Read last month's update and gather the same metrics, defined the same way, from their source records.",
+      "engine": "generate"
     },
     {
       "id": "draft",
       "do": "Draft the update with a headline, metrics, highlights, lowlights first when there is bad news, at most three asks and runway.",
+      "engine": "generate",
       "skill": "stakeholder-update",
       "writes": [
         "investor-relations/updates/[id]"
@@ -36,6 +39,7 @@
     {
       "id": "ask-to-send",
       "do": "Raise a decision for the founder to approve and send it; record sent only after the founder sends it.",
+      "engine": "person",
       "writes": [
         "decisions/*"
       ],

@@ -26,11 +26,13 @@
     {
       "id": "count-reach",
       "do": "Count, against the list of affected customers, how many were messaged, how many replied and how many have done what the recall asked, with the date of each count.",
+      "engine": "code",
       "skill": "manage-product-recalls-and-regulatory-audits"
     },
     {
       "id": "find-the-unreached",
       "do": "Name every affected customer who has not replied or acted, draft a second message for the founder on another channel where the records allow one, and say which holders cannot be reached at all.",
+      "engine": "generate",
       "raises": [
         "public-commitment"
       ],
@@ -39,14 +41,78 @@
     {
       "id": "report-the-numbers",
       "do": "Hand the week's numbers, reached, acted, outstanding and unreachable, to the founder and risk and compliance on the handoff, each count citing the cases and customer records behind it.",
+      "engine": "generate",
       "writes": [
         "operations/handoff/[id]"
       ],
       "skill": "manage-product-recalls-and-regulatory-audits"
     },
     {
+      "id": "report-the-numbers-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "support",
+            "type": "Choice",
+            "options": [
+              "supports",
+              "contradicts",
+              "silent"
+            ],
+            "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?"
+          },
+          {
+            "id": "unquoted",
+            "type": "Noul",
+            "criteria": "Does the sentence paraphrase a record that should have been quoted?"
+          }
+        ],
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Name the decision the week's reach bears on, add the counts there as evidence, and recommend to the growth lead whether to widen the recall, change the message or keep going.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

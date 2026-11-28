@@ -21,6 +21,7 @@
     {
       "id": "assess-support-objectives",
       "do": "Read the venture's goals, its support policy and the cases it has already taken, and write what support has to achieve for the venture, keeping a customer, keeping the founder's hours free, or meeting an obligation, with the evidence for each.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.2.1",
       "writes": ["operations/handoff/[id]"]
@@ -28,6 +29,7 @@
     {
       "id": "support-portfolio",
       "do": "List the kinds of help the venture offers and to whom: who can ask, about what, through which channel, in what hours, and what is explicitly not supported.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.2.2",
       "writes": ["operations/handoff/[id]"]
@@ -35,6 +37,7 @@
     {
       "id": "support-model",
       "do": "Write the path a request takes from arrival to closure, who or which agent role touches it at each point, what an agent may answer on its own and what always reaches a person, and how the asker is kept informed.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.2.3",
       "writes": ["operations/handoff/[id]"]
@@ -42,6 +45,7 @@
     {
       "id": "support-sourcing",
       "do": "Say which parts of support the venture answers itself, which an agent drafts for a person to send, and which an outside provider would take, with the cost and the access each would need, and leave the choice to the founder.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.2.4",
       "writes": ["operations/handoff/[id]"],
@@ -54,6 +58,7 @@
     {
       "id": "support-framework",
       "do": "Write the few rules that hold support together: how a request is rated by its effect on the asker, the time within which each rating gets a first answer, when it is escalated and when it may be closed, and keep the ratings to three.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.2.5",
       "writes": ["operations/handoff/[id]"]
@@ -61,6 +66,7 @@
     {
       "id": "support-tools",
       "do": "Choose the one place requests arrive and are tracked, scoring the candidates with the tool-selection skill and favouring the one that leaves the venture holding the record of its own cases, and record it as a connection with its scopes.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.2.6",
       "writes": ["it/connections/[id]"],
@@ -68,7 +74,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the support path and its rules as evidence to the decision they bear on, and raise to the product lead what to put in place first, counting the hours it would give the founder back.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }
