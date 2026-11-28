@@ -19,11 +19,13 @@
     {
       "id": "recheck-roles",
       "do": "For each role, check again whether an agent can now do the work, using the capability register's dated entries, as a proposed decision for the founder: only a person writes the team plan, because it sets every agent's reach.",
+      "engine": "person",
       "skill": "team-design"
     },
     {
       "id": "recheck-contractors",
       "do": "Apply the behavioral, financial and relationship test to every contractor and raise any that looks like employment.",
+      "engine": "person",
       "raises": [
         "legal-or-terms"
       ]
@@ -31,6 +33,7 @@
     {
       "id": "propose-openings",
       "do": "Propose any person role the goals need, with its cost at about 1.4 times wages and a recruiting brief, as a decision for the founder.",
+      "engine": "generate",
       "skill": "recruiting",
       "writes": [
         "decisions/*"
@@ -44,6 +47,7 @@
     {
       "id": "update-people",
       "do": "Update the people record with every change since last quarter.",
+      "engine": "generate",
       "writes": [
         "people"
       ]

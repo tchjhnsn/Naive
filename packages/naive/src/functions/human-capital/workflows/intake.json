@@ -17,11 +17,13 @@
   "steps": [
     {
       "id": "read-what-exists",
-      "do": "Read the people, founder and team plan records, and list what is missing, most needed first."
+      "do": "Read the people, founder and team plan records, and list what is missing, most needed first.",
+      "engine": "generate"
     },
     {
       "id": "ask-founders",
       "do": "Ask who the founders are, what each one does and which functions each owns, and record them.",
+      "engine": "person",
       "ask": true,
       "writes": [
         "people/founders/[id]",
@@ -31,6 +33,7 @@
     {
       "id": "ask-others",
       "do": "Ask who else works on the venture, as contractor, advisor or employee, and on what terms; any agreement or grant goes to the founder.",
+      "engine": "person",
       "ask": true,
       "writes": [
         "people"
@@ -43,6 +46,7 @@
     {
       "id": "draft-team-plan",
       "do": "Draft the team plan: the roles the work needs, agent or person for each from the capability register, and the human loops, as a proposed decision for the founder: only a person writes the team plan, because it sets every agent's reach.",
+      "engine": "person",
       "skill": "team-design",
       "raises": [
         "set-priorities"
@@ -51,6 +55,7 @@
     {
       "id": "summarize",
       "do": "Summarize for the strategy lead who does what, which roles are open, and why each is a person or an agent.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

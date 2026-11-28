@@ -20,13 +20,22 @@
     {
       "id": "maintenance-lifecycle",
       "do": "Run the fix end to end for each bug or small change in scope: read the bug and the support cases behind it and say what the fix is worth against what it risks, change the design only as far as the fix needs, make the change with a test that fails before it and passes after, keep the solution running while the fix is prepared, and package the fixed version with its configuration and a way back, putting the test output and the before and after behaviour on the handoff.",
+      "engine": "generate",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.5.1",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the fix and its evidence to the decision or bug it closes, name every bug left open with why, and raise to the product lead the order of the remaining fixes, most customer harm first.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

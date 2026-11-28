@@ -18,6 +18,7 @@
     {
       "id": "measure",
       "do": "Update each active process's runs, cycle time, rework rate and first-pass yield from this week's handoffs and evidence.",
+      "engine": "generate",
       "writes": [
         "capabilities/processes/[id]"
       ]
@@ -25,6 +26,8 @@
     {
       "id": "find-new-repeats",
       "do": "Find work done three or more times with no process record and draft one.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Find work done three or more times with no process record and draft one." }], "detector": "capabilities.weekly-process-review.find-new-repeats" },
       "skill": "working-procedure",
       "writes": [
         "capabilities/processes/[id]"
@@ -33,6 +36,7 @@
     {
       "id": "find-bottleneck",
       "do": "Name the step with the longest queue of waiting handoffs and propose one change to it, raising the order to the strategy lead.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],
@@ -43,6 +47,7 @@
     {
       "id": "chase-actions",
       "do": "List postmortem actions past due and open a handoff for each that has none.",
+      "engine": "generate",
       "writes": [
         "operations/handoff/[id]"
       ]

@@ -30,22 +30,54 @@
     {
       "id": "collect-promises",
       "do": "Read the published messages, the offers and the legal obligations and list every promise the venture has already made about help, response time, uptime, refunds or returns, each quoted with the record it sits in.",
+      "engine": "generate",
       "skill": "develop-customer-service-strategy"
+    },
+    {
+      "id": "collect-promises-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "support",
+            "type": "Choice",
+            "options": [
+              "supports",
+              "contradicts",
+              "silent"
+            ],
+            "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?"
+          },
+          {
+            "id": "unquoted",
+            "type": "Noul",
+            "criteria": "Does the sentence paraphrase a record that should have been quoted?"
+          }
+        ],
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "count-what-customers-need",
       "do": "Count the open and closed cases by reason and by channel and name the requirement each cluster implies, such as a reason that needs published help or a channel nobody answers at the weekend, with the case counts behind it.",
+      "engine": "code",
       "skill": "develop-customer-service-strategy"
     },
     {
       "id": "ask-the-limits",
       "do": "Ask the founder how many hours a week support may take, who besides the founder may answer a customer, and what must never be promised, because no record says any of it.",
+      "engine": "person",
       "ask": true,
       "skill": "develop-customer-service-strategy"
     },
     {
       "id": "draft-requirements",
       "do": "Draft the requirements into the support policy, each one citing the promise, the case count or the obligation behind it, and raise the draft for the founder, because the policy is what the venture tells its customers.",
+      "engine": "generate",
       "writes": [
         "support/policy"
       ],
@@ -55,8 +87,71 @@
       "skill": "develop-customer-service-strategy"
     },
     {
+      "id": "draft-requirements-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "support",
+            "type": "Choice",
+            "options": [
+              "supports",
+              "contradicts",
+              "silent"
+            ],
+            "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?"
+          },
+          {
+            "id": "unquoted",
+            "type": "Noul",
+            "criteria": "Does the sentence paraphrase a record that should have been quoted?"
+          }
+        ],
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Name the open decision each requirement bears on and add the requirement there as evidence, and recommend to the growth lead which requirement to meet first.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

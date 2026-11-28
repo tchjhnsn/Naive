@@ -19,6 +19,7 @@
     {
       "id": "identify-regulatory-and-stakeholder-requirements",
       "do": "List the duties that reach this venture from its obligations record, its lease and its customer contracts, cite each one, and name the ones that are only guessed at so the founder can take them to counsel.",
+      "engine": "person",
       "skill": "manage-environmental-health-and-safety-ehs",
       "activity": "13.9.2.1",
       "writes": ["capabilities/processes/[id]"],
@@ -27,6 +28,7 @@
     {
       "id": "assess-future-risks-and-opportunities",
       "do": "Name what would create a duty the venture does not have today, a first employee, a workplace, a shipped physical product, a supplier that handles materials, and write what each would require.",
+      "engine": "generate",
       "skill": "manage-environmental-health-and-safety-ehs",
       "activity": "13.9.2.2",
       "writes": ["operations/handoff/[id]"]
@@ -34,6 +36,7 @@
     {
       "id": "create-ehs-policy",
       "do": "Draft the policy as what the venture will and will not do, keeping it to what it can actually keep, and bring it to the founder, since a policy is a public commitment only they make.",
+      "engine": "person",
       "skill": "manage-environmental-health-and-safety-ehs",
       "activity": "13.9.2.3",
       "ask": true,
@@ -47,13 +50,22 @@
     {
       "id": "record-and-manage-ehs-events",
       "do": "Write the one way an injury, a near miss or a spill is recorded and who is told, and record each event as a postmortem with its timeline, its causes as conditions and its actions with owners.",
+      "engine": "generate",
       "skill": "manage-environmental-health-and-safety-ehs",
       "activity": "13.9.2.4",
       "writes": ["capabilities/processes/[id]", "capabilities/postmortems/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise to the founder every duty the venture may already be under and the policy for approval, and record the requirement list as evidence on the handoff.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["legal-or-terms", "set-priorities"]
     }

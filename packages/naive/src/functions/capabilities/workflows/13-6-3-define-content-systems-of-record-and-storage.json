@@ -19,6 +19,7 @@
     {
       "id": "define-content-access-controls",
       "do": "For each kind of content, write who may read it, who may change it and who may publish it, by role, and name any kind that is private or carries someone else's personal information so it is never handed to a model or a public page.",
+      "engine": "person",
       "skill": "manage-content",
       "activity": "13.6.3.1",
       "writes": ["capabilities/processes/[id]"],
@@ -27,6 +28,7 @@
     {
       "id": "develop-content-audit-and-retention-requirements",
       "do": "Write how long each kind is kept and when it is checked, taking any period a contract or a regulation fixes from the obligations record and citing it, and leave every shortening of a period to the founder and counsel.",
+      "engine": "person",
       "skill": "manage-content",
       "activity": "13.6.3.2",
       "writes": ["capabilities/processes/[id]"],
@@ -34,7 +36,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise to the founder each kind of content whose one true place is still ambiguous, and record the storage and retention rules as evidence on the handoff.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

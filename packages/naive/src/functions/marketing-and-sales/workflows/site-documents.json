@@ -9,21 +9,25 @@
   "steps": [
     {
       "id": "reading-copy",
-      "do": "This workflow runs after site-copy, which settles the copy records element by element; those records are what it reads. Follow the writing-documents skill and render the site-copy document kind, the catalog's name for the site's words as one reading copy (naive render site-copy), then read it for holes: a fact with no record is a record to write, never a sentence to invent."
+      "do": "This workflow runs after site-copy, which settles the copy records element by element; those records are what it reads. Follow the writing-documents skill and render the site-copy document kind, the catalog's name for the site's words as one reading copy (naive render site-copy), then read it for holes: a fact with no record is a record to write, never a sentence to invent.",
+      "engine": "generate"
     },
     {
       "id": "fill-the-holes",
       "do": "For each hole the reading copy shows, hand the record it names to the function that owns it (the problem and the customer profiles are strategy's, and the promise and what the venture will not claim sit in venture.json, which no route writes, so raise those for the founder) or raise the question, then render again once that record is live, so the copy is a view of records and not a draft of its own.",
       "writes": ["operations/handoff/[id]", "decisions/*"],
+      "engine": "generate",
       "raises": ["defer-or-route"]
     },
     {
       "id": "hand-it-over",
-      "do": "Give the printed reading copy to the person who decides and say plainly that nothing above this rung is built until they have approved it."
+      "do": "Give the printed reading copy to the person who decides and say plainly that nothing above this rung is built until they have approved it.",
+      "engine": "generate"
     },
     {
       "id": "interactive",
       "do": "Once a person has approved the reading copy, build the one interactive page from it, changing no fact, with the harness skill the adapter names for html.",
+      "engine": "generate",
       "consider": {
         "why": "A question about how a reader moves through the page can only be answered by clicking it.",
         "when": "A person approved the reading copy and the open question is layout or interaction, not what the words say."
@@ -32,6 +36,7 @@
     {
       "id": "publish",
       "do": "Once a person has approved the page, publish it through the publishing gate (naive publish), which is a one-way door in public and the founder's to approve.",
+      "engine": "generate",
       "raises": ["public-commitment"],
       "consider": {
         "why": "Published words cannot be unpublished, so the live site is the last rung and never the first.",

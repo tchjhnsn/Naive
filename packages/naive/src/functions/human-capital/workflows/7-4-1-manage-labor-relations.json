@@ -30,11 +30,13 @@
     {
       "id": "read-the-workforce",
       "do": "Read `people` and `governance/internal-terms` and list everyone who works on the venture with their classification, how they are paid and the place they work from, since the obligations follow those three facts.",
+      "engine": "generate",
       "skill": "manage-employee-relations"
     },
     {
       "id": "find-what-applies",
       "do": "From that list, name the labour obligations that reach the venture at its size and in each of those places, citing the statute or authority and the date you read it, and say plainly where you cannot tell.",
+      "engine": "person",
       "skill": "manage-employee-relations",
       "raises": [
         "legal-or-terms"
@@ -43,11 +45,13 @@
     {
       "id": "say-what-it-requires",
       "do": "For each obligation, write in one sentence what the venture must do, by when and what it costs, and mark the ones that depend on how a person is classified.",
+      "engine": "generate",
       "skill": "manage-employee-relations"
     },
     {
       "id": "hand-the-hard-ones-over",
       "do": "Write the question for the founder and counsel wherever the answer turns on a classification, a termination, a collective obligation or a place the venture has not employed anyone before, and stop there: you give no legal advice and you contact no authority.",
+      "engine": "person",
       "skill": "manage-employee-relations",
       "raises": [
         "legal-or-terms"
@@ -55,13 +59,77 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "manage-employee-relations",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for each obligation the venture is not meeting and each question counsel must answer, attach the citations as evidence, and tell the strategy lead which one carries the nearest date.",
+      "engine": "generate",
       "skill": "manage-employee-relations",
       "writes": [
         "decisions/*"
       ],
       "raises": [
         "set-priorities"
+      ]
+    },
+    {
+      "id": "feed-decisions-write-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "support",
+            "type": "Choice",
+            "options": [
+              "supports",
+              "contradicts",
+              "silent"
+            ],
+            "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?"
+          },
+          {
+            "id": "unquoted",
+            "type": "Noul",
+            "criteria": "Does the sentence paraphrase a record that should have been quoted?"
+          }
+        ],
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
       ]
     }
   ],

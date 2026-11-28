@@ -32,18 +32,21 @@
     {
       "id": "confirm-marketing-alignment-to-business-strategy",
       "do": "Name for every proposed line of marketing spend the live goal it serves and the measure it moves, and list any line that serves no goal so it can be dropped before it is costed.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "activity": "3.3.2.1"
     },
     {
       "id": "determine-costs-of-marketing",
       "do": "Read the spend records and list what marketing costs the venture per month today, tool by tool and channel by channel, counting the hours a person spends as hours and not as money unless the venture pays for them.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "activity": "3.3.2.2"
     },
     {
       "id": "create-marketing-budget",
       "do": "Draft the budget line by line with the channel, the amount, the month and the goal each line serves, keep the total inside what the finance records say is available, and open a handoff to finance to put it in the books.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "writes": [
         "operations/handoff/[id]"
@@ -56,12 +59,49 @@
     {
       "id": "determine-projected-roi-for-marketing-investment",
       "do": "For each line write the return it is expected to produce with the arithmetic and the inputs it uses, name the assumption it rests on and mark it unvalidated where no record supports it, and rank the lines by return per dollar.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "activity": "3.3.2.4"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-and-manage-marketing-plans",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Put the budget to the founder as one spend decision with the ranked lines, what each is expected to return and what is dropped if it is cut, and add the costs and returns to the goal they bear on.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "writes": [
         "decisions/*"

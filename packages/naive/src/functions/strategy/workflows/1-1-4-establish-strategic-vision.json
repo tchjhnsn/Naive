@@ -35,6 +35,7 @@
     {
       "id": "define-the-strategic-vision",
       "do": "Bring the founder two or three candidate end states, each written as what is true in the world when the venture has done its job, with the problem record, the customer profile and the registered pre-registration each one rests on, ask which they mean and by when, and write their answer into the telos end_state and horizon as a draft for them to accept.",
+      "engine": "person",
       "skill": "define-the-business-concept-and-long-term-vision",
       "activity": "1.1.4.1",
       "ask": true,
@@ -45,6 +46,7 @@
     {
       "id": "align-stakeholders-around-strategic-vision",
       "do": "List everyone who must stand behind the end state, a cofounder, an early customer, an investor or a lender, write for each what they would ask and what the records answer, and after the founder has spoken to them record each answer and open every objection as a decision rather than arguing it away.",
+      "engine": "generate",
       "skill": "define-the-business-concept-and-long-term-vision",
       "activity": "1.1.4.2",
       "writes": [
@@ -57,6 +59,7 @@
     {
       "id": "communicate-strategic-vision-to-stakeholders",
       "do": "Draft the one or two sentences of the end state that may be said outside the venture, cite the record each clause comes from, and hand them to the marketing and sales function to publish, because saying it in public is a commitment and neither you nor this function publishes.",
+      "engine": "generate",
       "skill": "define-the-business-concept-and-long-term-vision",
       "activity": "1.1.4.3",
       "writes": [
@@ -64,8 +67,71 @@
       ]
     },
     {
+      "id": "communicate-strategic-vision-to-stakeholders-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "support",
+            "type": "Choice",
+            "options": [
+              "supports",
+              "contradicts",
+              "silent"
+            ],
+            "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?"
+          },
+          {
+            "id": "unquoted",
+            "type": "Noul",
+            "criteria": "Does the sentence paraphrase a record that should have been quoted?"
+          }
+        ],
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the chosen end state and every objection to the decision that settles it, name which existing goals or bets it contradicts, and recommend to the strategy lead what must be rewritten next because the end state changed.",
+      "engine": "person",
       "writes": [
         "decisions/*"
       ],
