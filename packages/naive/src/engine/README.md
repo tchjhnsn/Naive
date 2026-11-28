@@ -3,13 +3,33 @@ type: index
 source: hybrid
 created: 2026-10-27T01:15:00Z
 ai-model: claude-opus-5.5
-tags: [everything-ecosystem, schema, index]
-description: "Index of the Everything Ecosystem schema: every record type an instance uses, where it is defined, and what is still missing. Independent of any one builder's workspace."
+tags: [naive, engine, records, index]
+description: "The engine unit, and the index of every record type a venture uses: where it is defined and what is still missing. Independent of any one builder's workspace."
 ---
 
-# Schema index
+# engine
 
-Code reads the schema files and `packages/naive/src/records/data-model.json` through the record types' resolver, [`packages/naive/src/records`](../records/README.md), never by building the path from the folder name; `node packages/naive/src/checks/check-record-paths.ts` fails when it does. The files themselves stay here until step 5a-2 of the monorepo rebuild (design in pull request #243) moves them. A test that builds a copy of the repository points the resolver at it with `recordsIn(copy)`.
+Up: [src](../README.md)
+
+## What this is
+
+What a venture's records mean and do: the lifecycle, need-now, decisions, freshness, the loop and the runners, the upgrades and migrations, the agents and the record generators. The unit sits above records, terms and store and below checks, so nothing here imports the router. The modules that compose routes are in [`../router/orchestration/`](../router/orchestration/README.md).
+
+| Path | Holds |
+|---|---|
+| [`agents/`](./agents/README.md) | The function and lead agents derived from Naive's data, the role briefs, write reach and the digital workers (EE-124, EE-235). |
+| `features/` | Feature flags for work behind a switch. |
+| `generators/` | One generator per framework file, each writing the file this repository commits. |
+| `migrations/` | One module per migration `naive upgrade` runs, named in `upgrades.json`. |
+| [`recipes/`](./recipes/README.md) | The recipe sandbox, the eval sets and the scoring (autoresearch). |
+| `scaffold/` | The defaults `init-venture.ts` starts a venture from. |
+| [`signals/`](./signals/README.md) | The pure signal render, private to the signal engine. |
+
+The rest of this file is the record index: every record type a venture uses, where it is defined and what is still missing, so anyone can build an instance from this repository alone.
+
+## The record index
+
+Code reads the schema files and `packages/naive/src/records/data-model.json` through the record types' resolver, [`packages/naive/src/records`](../records/README.md), never by building the path from the folder name; `node packages/naive/src/checks/check-record-paths.ts` fails when it does. A test that builds a copy of the repository points the resolver at it with `recordsIn(copy)`.
 
 Where a venture's logical files sit (`ventureFile`, `physical`) moved to [`packages/naive/src/core/venture-paths.ts`](../core/venture-paths.ts) in the monorepo rebuild; `schema/venture-paths.mjs` re-exports it for code outside this repository.
 
@@ -26,7 +46,7 @@ Status:
 - **prose**: the shape is described only in Markdown.
 - **missing**: the record type has no definition yet.
 
-Hosted mode (`NAIVE_RUNTIME=hosted`, [`packages/naive/src/core/runtime.ts`](../core/runtime.ts)) changes these modules and nothing on a laptop. The judge asks the host's `judge` hook and refuses without one. `judge` in `caching.ts` is the one judge seam (EE-252): every judge site (frames, model steps, the venture type classifier, feedback routing, Product Anatomy and design coverage) asks through it, behind the judgment cache, and it asks through the Judge service in `packages/naive/src/core/effect/host.ts`. It checks each request and answer against the judge protocol (`packages/naive/src/core/judge-protocol.ts`), sends nothing until `naive.config.json` `judge.send` is true with `judge.set_by` naming a person (a caller may pass `send` only when it read a person's consent itself, such as `beta.jev`), throws `JudgeWithheld` when it may not send or no judge answers so the site keeps its offline rule, and in a venture appends one line per request to `.naive/judge-answers.jsonl` through `judge-answers.ts`. `run-handoff.ts` sends each bash done-criterion to the host's `sandbox` hook and refuses without one (on a laptop it runs bash from the repository root; either way `NAIVE_VENTURE` names the business folder, so a criterion such as `node packages/naive/src/checks/check-records.ts "$NAIVE_VENTURE"` checks the business and not Naive), while an effect criterion (`runs: "effect"`) runs on the venture runtime and needs no sandbox; `runCriterion`, `evidenceOf` and `readHandoff` are shared with the durable runner (`packages/naive/src/router/orchestration/durable-handoff.ts`); it also exports `runHandoff(dir, id, opts)`, and without a git working copy its evidence names the package version (`naive-framework@<version>`). `activity.ts` refuses to read a transcript folder outside the venture, such as `~/.claude/projects`. `venture-type.ts` refuses to classify. Git goes through `git()` in core: `updateFramework` in `upgrades.ts` and planning a port of a git repository in `port-venture.ts` refuse without the host's `git` hook, and where git only adds something (a tracked move in `upgrades.ts` and the layout migrations, first-seen dates in `time-to-ready.ts`) a refused call acts as a folder with no git. `port-venture.ts` ships its trace through the host's `trace` hook in place of `NAIVE_TRACE_CMD`.
+Hosted mode (`NAIVE_RUNTIME=hosted`, [`packages/naive/src/core/runtime.ts`](../core/runtime.ts)) changes these modules and nothing on a laptop. The judge asks the host's `judge` hook and refuses without one. `judge` in `caching.ts` is the one judge seam (EE-252): every judge site asks through it, behind the judgment cache, from frames and model steps to the observed runner's judge steps, the write check, the guardrail screen, task routing, skill suggestion and the lints that read meaning, and it asks through the Judge service in `packages/naive/src/core/effect/host.ts`. It checks each request and answer against the judge protocol (`packages/naive/src/core/judge-protocol.ts`), sends nothing until `naive.config.json` `judge.send` is true with `judge.set_by` naming a person (a caller may pass `send` only when it read a person's consent itself, such as `beta.jev`), throws `JudgeWithheld` when it may not send or no judge answers so the site keeps its offline rule, and in a venture appends one line per request to `.naive/judge-answers.jsonl` through `judge-answers.ts`. `run-handoff.ts` sends each bash done-criterion to the host's `sandbox` hook and refuses without one (on a laptop it runs bash from the repository root; either way `NAIVE_VENTURE` names the business folder, so a criterion such as `node packages/naive/src/checks/check-records.ts "$NAIVE_VENTURE"` checks the business and not Naive), while an effect criterion (`runs: "effect"`) runs on the venture runtime and needs no sandbox; `runCriterion`, `evidenceOf` and `readHandoff` are shared with the durable runner (`packages/naive/src/router/orchestration/durable-handoff.ts`); it also exports `runHandoff(dir, id, opts)`, and without a git working copy its evidence names the package version (`naive-framework@<version>`). `activity.ts` refuses to read a transcript folder outside the venture, such as `~/.claude/projects`. `venture-type.ts` refuses to classify. Git goes through `git()` in core: `updateFramework` in `upgrades.ts` and planning a port of a git repository in `port-venture.ts` refuse without the host's `git` hook, and where git only adds something (a tracked move in `upgrades.ts` and the layout migrations, first-seen dates in `time-to-ready.ts`) a refused call acts as a folder with no git. `port-venture.ts` ships its trace through the host's `trace` hook in place of `NAIVE_TRACE_CMD`.
 
 ## Instance level
 

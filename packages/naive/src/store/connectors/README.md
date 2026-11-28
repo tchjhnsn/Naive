@@ -7,16 +7,18 @@ tags: [everything-ecosystem, knowledge, connectors, storage]
 description: "How the knowledge layer reaches the sources a venture keeps records in: the connector contract, the source map, the catalog and the evals (EE-037)."
 ---
 
-# Knowledge connectors
+# connectors
 
-The knowledge layer is where every record is stored and found. It does not copy records into one place. Each venture keeps its records wherever it already works, and Mentura reaches each source through a connector (EE-037).
+Up: [store](../README.md)
+
+The knowledge layer is where every record is stored and found. It does not copy records into one place. Each venture keeps its records wherever it already works, and the store reaches each source through a connector (EE-037). Naive ships the filesystem connector only; an app that hosts Naive, such as Mentura, registers the connectors that reach a vendor.
 
 ## The parts
 
 | Part | File | What it does |
 |---|---|---|
 | Contract | `contract.ts` | The five things every connector does: `list`, `read`, `version`, `search`, `write`. A version is the git blob SHA-1 of the content in every source. `write` compares versions when asked (see below). |
-| Registry | `../tooling/integrations.json`, `index.mjs` | An integration with a `connector` names the module that implements the contract for it. An app that hosts Naive adds its own connectors at run time with `registerConnector(id, { module, writes, options })` in `index.mjs`, naming its module by absolute path; a registered id replaces the framework's entry of the same id. |
+| Registry | `packages/naive/src/records/layers/knowledge/tooling/integrations.json`, `index.ts` | An integration with a `connector` names the module that implements the contract for it. An app that hosts Naive adds its own connectors at run time with `registerConnector(id, { module, writes, options })` in `index.ts`, naming its module by absolute path; a registered id replaces the framework's entry of the same id. |
 | Source map | `<venture>/knowledge/sources.json` | Optional. The venture's sources, and which record type lives in which. Unnamed record types stay in the venture folder. Schema: `packages/naive/src/records/knowledge-sources.schema.json`; checked by `packages/naive/src/checks/check-sources.ts`. |
 | Connectors | `filesystem.ts` | A folder or git repository (writes in place). Naive ships only this one: it works offline and names no vendor. It maps a logical path to where the venture's layout keeps it, in any layout other than flat (structured, or src, where a package folder sits under its function). Connectors that reach a vendor, such as GitHub, belong to the app that hosts Naive (Mentura), which registers them (EE-041). Hosted, the last commit a read reports comes from the host's git working copy, and a read has no `commit` without one. |
 | Matrix | `resolve.ts` | The source-of-truth matrix (EE-042): `rules` in the source map name a system of record and owner per record type, attribute and context (phase, product, account, actor). The most specific rule wins; a tie is an error. `records` is shorthand for rules that match anything. An attribute rule (a price in another source) is read from and written to that source, so the record's own file holds no second copy. |
@@ -28,7 +30,7 @@ The knowledge layer is where every record is stored and found. It does not copy 
 
 The connectors are written as Effects (EE-125): they reach files through `VentureFs` and fail with Naive's tagged errors (`packages/naive/src/core/effect/errors.ts`). The plain exports keep their old names and shapes, so the router, the checks and an app's `registerConnector` calls do not change. The naming is fixed once:
 
-- Every exported function `name` that reads files or can fail has an Effect version `nameEffect` with the same arguments, which succeeds with what `name` returns or resolves to: `sourcesOfEffect`, `sourceForEffect`, `attributeSourcesEffect`, `registryEffect`, `registerConnectorEffect`, `connectEffect` and `connectAllEffect` in `index.mjs`; `safePathEffect` and `checkWriteEffect` in `contract.ts`; `loadEffect`, `buildEffect` and `searchLiveEffect` in `catalog.ts`. `name` runs it with `runSync` or `runPromise`.
+- Every exported function `name` that reads files or can fail has an Effect version `nameEffect` with the same arguments, which succeeds with what `name` returns or resolves to: `sourcesOfEffect`, `sourceForEffect`, `attributeSourcesEffect`, `registryEffect`, `registerConnectorEffect`, `connectEffect` and `connectAllEffect` in `index.ts`; `safePathEffect` and `checkWriteEffect` in `contract.ts`; `loadEffect`, `buildEffect` and `searchLiveEffect` in `catalog.ts`. `name` runs it with `runSync` or `runPromise`.
 - A connector's own methods are the one exception, because the contract is an object: `connectEffects(options)` in `filesystem.ts` gives the filesystem connector whose five methods return Effects, and `connect(options)` gives the same connector with each method run as a Promise.
 - Pure functions stay plain: `resolve.ts` whole, `search`, `blobSha`, `address`, `words`, `matches`, `isText` and `conformance`.
 
