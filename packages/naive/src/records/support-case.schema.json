@@ -22,6 +22,8 @@
     "root_cause": { "type": "string", "description": "Why it happened, for a problem or a complaint" },
     "repeat_of": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "An earlier case on the same issue for the same customer, so repeat contacts can be counted" },
     "bug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "The bug record (product/bugs/<id>.json) it was filed as" },
+    "capability": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "The product capability (product/capabilities/<id>.json) the case concerns, when it names no bug (EE-258)" },
+    "severity": { "enum": ["P0", "P1", "P2", "P3"], "description": "How badly the case stops the customer, on the bug scale: P0 cannot use the product or loses data, P1 a capability is broken, P2 a workaround exists, P3 nothing is broken (EE-258)" },
     "refund": {
       "type": "object",
       "required": ["amount", "currency", "decision"],
