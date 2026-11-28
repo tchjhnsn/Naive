@@ -40,7 +40,7 @@ export type Context = {
   send?: boolean;
 };
 export type Question = { type: "noul"; instructions: string; criteria: { true: string; false: string } } | { type: "score"; instructions: string; criteria: { low: string; high: string } };
-export type Request = { state: Record<string, unknown>; model: string; questions: Record<string, Question> };
+export type Request = { state: Record<string, unknown>; questions: Record<string, Question> };
 /** Jev's answers by question key: a Noul's probability of yes (or a boolean), or a Score. */
 export type Answers = Record<string, { noul?: number | boolean; score?: number } | number | boolean | null | undefined>;
 export type Label = { key: string; kind: "noul" | "score"; p: number | null; sure: boolean };

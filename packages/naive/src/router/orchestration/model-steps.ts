@@ -61,7 +61,7 @@ import { loadPackages } from "../../engine/load-packages.ts";
 import { ventureFile } from "../../core/venture-paths.ts";
 import { envCommand } from "../../core/runtime.ts";
 import type { JudgeAnswer, JudgeQuestion } from "../../core/judge-protocol.ts";
-import { judge, judgeAvailable, JudgeWithheld } from "../../engine/caching.ts";
+import { judge, judgeAvailable, type Judged, JudgeWithheld } from "../../engine/caching.ts";
 
 const repo = new URL("../../../../..", import.meta.url).pathname;
 const load = (p: string): unknown => JSON.parse(readFileSync(p, "utf8"));
@@ -543,7 +543,7 @@ export function judgeModel(dir: string, { agent = null }: { agent?: Ask | null }
     const answers: Record<string, unknown> = {}, models: string[] = [];
     if (Object.keys(toJudge).length) {
       const state = Object.fromEntries(Object.keys(toJudge).map((k) => [k, req.state?.[k] ?? {}]));
-      let j;
+      let j: Judged;
       try { j = await judge(dir, { state, questions: toJudge }, { site: "model-steps" }); }
       catch (e) { if (e instanceof JudgeWithheld) throw new Expected(`${e.message}; or pass --answers <file>`, "no model"); throw e; }
       for (const [k, a] of Object.entries(j.answers)) answers[k] = fromJudge(req.questions[k] as { scale?: unknown }, a);
