@@ -210,6 +210,17 @@ export type Adapter = {
   verify?: string[];
   /** Where the harness documents what it reads */
   sources: string[];
+  /** Naive's scripts the harness can run on its own events, such as the citation hook after the agent stops (EE-260). A venture installs each in the harness's own settings; the adapter names it and adapt writes nothing for it */
+  hooks?: {
+    /** The harness's event name, such as Stop */
+    event: string;
+    /** The script in Naive's repository, run as node <script>; installed from the package, its compiled copy is dist/<script> with .mjs for .ts */
+    script: string;
+    /** Arguments the hook passes */
+    args?: string[];
+    /** What the hook checks, in one sentence */
+    why: string;
+  }[];
   /** Which of this harness's own tools renders each document format the catalog leaves to the harness (EE-218). The catalog (packages/naive/src/functions/documents.json) names no vendor, so the mapping lives here, one entry per format, and a format with no entry is left to whatever the agent has. Naive renders Markdown itself and never delegates it. */
   documents?: { [K in "pdf" | "docx" | "pptx" | "xlsx" | "html"]?: {
       /** The skill, tool or command the agent loads for this format in this harness. */
