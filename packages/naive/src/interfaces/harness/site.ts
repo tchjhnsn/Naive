@@ -14,6 +14,7 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { judgeCommand } from "../../engine/caching.ts";
+import { quarantineWhy, screenText } from "../../engine/screen.ts";
 import { envCommand, hostHook, isHosted, missingHook } from "../../core/runtime.ts";
 import { ventureFile } from "../../core/venture-paths.ts";
 import { writeRecord, programWriter } from "../../store/record-write.ts";
@@ -45,6 +46,15 @@ export async function scan(url: string, { venture = null, flags = {}, pages = 10
   if (r.code !== 0) throw new Error(`could not read ${url}: ${r.err.trim() || `exit ${r.code}`}`);
   const site = JSON.parse(r.out) as Site;
   log(`read ${site.pages.filter((p) => !p.error).length} pages of ${site.site} via ${site.via} in ${Date.now() - t0} ms`);
+  // Guardrail hook (engine/screen.ts, EE-259): every page is untrusted text. A page the screen quarantines is marked
+  // with why, which the scoring counts as not read, so its words reach neither the judge's request nor the record.
+  let noted = false;
+  for (const p of site.pages) {
+    if (p.error || !p.text) continue;
+    const sc = await screenText(venture, `${p.title ?? ""}\n\n${p.text}`, { site: "site-pages", topic: `a public page of ${site.site}, the venture's own website` });
+    if (sc.note && !noted) { log(sc.note); noted = true; }
+    if (sc.quarantined) { p.error = `quarantined: ${quarantineWhy(sc)}; a person reads the page before it is scored`; log(`${p.path}: ${p.error}`); }
+  }
   const icp = icpOf(venture, site);
   let answers: Record<string, { noul?: number } | undefined> | null = null;
   const judgeHook = hostHook("judge");

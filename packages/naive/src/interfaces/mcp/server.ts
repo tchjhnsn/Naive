@@ -65,10 +65,11 @@ export const TOOLS = [
   // Agents (EE-124, packages/naive/src/engine/agents/): any MCP client staffs a function agent or lead from these, with no harness plugin.
   { name: "mentura_agent_brief", description: "How to act as one of Naive's agents: for <function>-agent, the function agent spec with the full text of its agent.md, its workflows and decision matrix; for a lead id (such as finance-lead), the lead spec and its skill. env is what to act under (MENTURA_ACTOR_ID), team_plan_entry is what a person adds so a venture staffs the role, and with a venture, staffed says whether it is. Paths are relative to the Naive root. An unknown role is an error naming every role.", inputSchema: { type: "object", properties: {
     role: { type: "string", description: "A function agent's role, such as finance-agent, or a lead id, such as finance-lead" }, venture }, required: ["role"] } },
-  { name: "mentura_route_task", description: "Who takes a classified task: a function agent, a lead or a person (Naive's routing rule). A one-way door or a never-redelegated class goes to a person, one function to its agent, functions in one lead's portfolio to that lead, and functions across portfolios to the lead whose plan binds the measure. The answer has to, role, tool, staffed (and the team-plan entry a person adds when not) and why. Then call mentura_agent_brief for the role.", inputSchema: { type: "object", properties: {
+  { name: "mentura_route_task", description: "Who takes a task: a function agent, a lead or a person (Naive's routing rule). A one-way door or a never-redelegated class goes to a person, one function to its agent, functions in one lead's portfolio to that lead, and functions across portfolios to the lead whose plan binds the measure. Give functions, or give the task in plain words as task and the venture's judge labels it (EE-257; a possible one-way door then always goes to a person); with no judge or no judge consent, functions are needed. The answer has to, role, tool, staffed (and the team-plan entry a person adds when not), why, and classified when the judge labelled it. Then call mentura_agent_brief for the role.", inputSchema: { type: "object", properties: {
     functions: { type: "array", items: { type: "string" }, description: "The functions the task touches, such as [\"finance\", \"risk-and-compliance\"]" },
+    task: { type: "string", description: "The task in plain words, for the judge to label when functions is not given" },
     measure: { type: "string", description: "The telos measure the task serves, when there is one" },
-    classes: { type: "array", items: { type: "string" }, description: "The decision classes the task needs, such as spend-money" }, venture }, required: ["functions"] } },
+    classes: { type: "array", items: { type: "string" }, description: "The decision classes the task needs, such as spend-money" }, venture } } },
 ];
 
 let client: string | null = null; // the harness, as it named itself at initialize
@@ -161,8 +162,13 @@ export async function handle(msg: Message, notify: (m: unknown) => void = () => 
         case "mentura_route_task": {
           const dir = a.venture ? ventureDir(a.venture) : null;
           if (a.venture && !dir) { r = { ok: false, error: `no venture ${a.venture}` }; break; }
-          if (!Array.isArray(a.functions) || !a.functions.length) { r = { ok: false, error: "functions is a list of at least one function id" }; break; }
-          r = { ok: true, result: (await import("../../engine/agents/lead-spec.ts")).routeFor({ functions: a.functions, measure: a.measure ?? null, classes: a.classes ?? [] }, dir) };
+          if (Array.isArray(a.functions) && a.functions.length) { r = { ok: true, result: (await import("../../engine/agents/lead-spec.ts")).routeFor({ functions: a.functions, measure: a.measure ?? null, classes: a.classes ?? [] }, dir) }; break; }
+          if (typeof a.task !== "string" || !a.task.trim()) { r = { ok: false, error: "give functions, a list of at least one function id, or task, the task in plain words for the judge to label" }; break; }
+          // Rule 1 on the judge (EE-257): with no judge or no consent the caller labels the task, as before, and the answer says so.
+          const { routeText } = await import("../../engine/classify-task.ts");
+          const { JudgeWithheld } = await import("../../engine/caching.ts");
+          try { r = { ok: true, result: await routeText(a.task, dir, { measure: a.measure ?? null }) }; }
+          catch (e) { r = { ok: false, error: e instanceof JudgeWithheld ? `the task was not labelled: ${e.message}. Give functions (and classes) yourself, as without a judge` : (e as Error).message }; }
           break;
         }
         default: return fail(-32602, `unknown tool ${params.name}`);
