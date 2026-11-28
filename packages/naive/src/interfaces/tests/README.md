@@ -56,6 +56,7 @@ Tests that run a module in `packages/naive/src/engine/` through the router: its 
 
 - `node packages/naive/src/interfaces/tests/<name>-test.mjs` runs one test. Each prints its checks and exits 1 on a failure.
 - `node test.ts` runs all of them.
+- The tests that judge (`caching-test.ts`, `model-steps-test.ts`, `hosted-runtime-test.ts`, `validation-study-test.ts`) use a stand-in judge command or hook and write `judge.send` with `judge.set_by` into the venture's `naive.config.json` first, because the judge seam sends nothing without a person's consent (EE-252). `model-steps-test.ts` and the migrate tests use a stand-in agent in `NAIVE_AGENT_CMD` (EE-255).
 
 ## How it connects
 
