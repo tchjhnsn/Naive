@@ -1,6 +1,6 @@
 # Jev in Naive: where a classifier replaces generation
 
-Date: 2026-11-28. Decisions: EE-252 (item 1, one judge seam), EE-255 (one agent command), EE-253 (item 2, question files and `check-judges.ts`), EE-254 (item 3, the engine field), EE-256 (item 4, feed-decisions on Jev), EE-257 (item 5, task routing and the independent write check), EE-259 (item 7, guardrails on untrusted input) and EE-261 (item 9, proof of work review) are built. Items 6, 8, 10 and 11 of the build plan are design only, except where a line below says built.
+Date: 2026-11-28. Decisions: EE-252 (item 1, one judge seam), EE-255 (one agent command), EE-253 (item 2, question files and `check-judges.ts`), EE-254 (item 3, the engine field), EE-256 (item 4, feed-decisions on Jev), EE-257 (item 5, task routing and the independent write check), EE-258 (item 6, raw triage and customer case triage), EE-259 (item 7, guardrails on untrusted input), EE-260 (item 8, fetch-first answers and citation checks) and EE-261 (item 9, proof of work review) are built. Items 10 and 11 of the build plan are design only.
 
 ## Summary
 
@@ -18,8 +18,8 @@ Findings:
 What to build:
 
 - One judge seam that every call goes through. Built (EE-252).
-- An `engine` field on every workflow step, set to code, judge, generate or person, and checked by `check-functions.ts`. Built (EE-254).
-- The P0 sites, in about nine pull requests. Feed-decisions (EE-256), task routing and the independent write check (EE-257), guardrails (EE-259) and proof of work review (EE-261) are built; the rest are not built.
+- An `engine` field on every workflow step, set to code, judge, generate or person, and checked by `check-functions.ts`. Built (EE-254); a person's review of each function's assignments is not built.
+- The P0 sites, in about nine pull requests. Feed-decisions (EE-256), task routing and the independent write check (EE-257), raw triage and customer case triage (EE-258), guardrails (EE-259), the citation checks on copy (EE-260) and proof of work review (EE-261) are built; the rest are not built.
 
 Cost and speed, from TypeSafe's docs: a judgment costs about $0.00015 and takes about 150 ms. A frontier model doing the same judgment costs 40 to 100 times more and takes 10 to 50 times longer. TypeSafe's own cascade measurement: a cheap model with Jev checks, escalating only on a failed check, was 96.5% correct at $0.49 per 1,000 tasks; a reasoning model on everything was 98.1% correct at $1.89 per 1,000 tasks. Naive keeps no price: the answer log records the model and the input tokens, and pricing them is the host's.
 
@@ -94,7 +94,7 @@ Of the generate steps, 185 should split into a judge step followed by a generate
 
 | Site | What it did | Change, and whether item 1 made it |
 |---|---|---|
-| `engine/triage.ts` (raw triage) | One Noul per venture and per duplicate candidate; duplicates by shared words | One Choice over the ventures with a companion Noul, a same, related or different Choice for duplicates, and a Noul for one-way doors. Not built. Item 1 removed its pinned model and its stale path. |
+| `engine/triage.ts` (raw triage) | One Noul per venture and per duplicate candidate; duplicates by shared words | Built (EE-258): a Choice of where each fragment belongs over the caller's destinations with a companion Noul, code drawing at most three duplicate candidates by shared terms and a same, related or different Choice for each, and `triageEntry` asking through the seam. The one-way door Noul was already there. One Choice over the ventures is not built: the venture is still one Noul per venture. Item 1 removed its pinned model and its stale path. |
 | `core/effect/host.ts` and `engine/caching.ts` | The Judge service and the judgment cache | Every call goes through them. Built for the five callers below, frames and the internal answer route. |
 | `router/orchestration/model-steps.ts` | Generic classify, Noul, Choice and Score steps; read `MENTURA_MODEL_CMD` and never the judge hook | Built: judgments go through the seam and its hook, drafts through `NAIVE_AGENT_CMD`. |
 | `engine/venture-type.ts` | One Noul per type at a line of 0.5; refused every hosted run | Built: it asks through the seam, hosted included. One Choice with a companion Noul is not built; the 0.5 line stays. |
@@ -172,16 +172,16 @@ Still design only:
 
 ## P0 sites to build
 
-Task routing, the independent write check and guardrails are built (EE-257, EE-259, and the section after this table says how they differ from the rows here); the other rows are not built, except feed-decisions and proof of work review (sections below). These run on every write, every task, every case or every workflow, so they carry most of the cost and speed gain.
+Task routing, the independent write check, guardrails, raw triage, customer case triage and the citation checks on copy are built (EE-257, EE-258, EE-259, EE-260, and the section after this table says how routing, the write check and guardrails differ from the rows here); the other rows are not built, except feed-decisions and proof of work review (sections below). These run on every write, every task, every case or every workflow, so they carry most of the cost and speed gain.
 
 | Site | Questions | Routing | Pattern |
 |---|---|---|---|
 | feed-decisions, 364 steps (built, EE-256) | A Choice over the open decisions in scope, staged by function above 255 (staging not built). A Choice of effect: confirms, changes or unrelated. A companion Noul: is it none of them. | Attach as evidence at 0.8. A "changes" answer at 0.7 raises it to the lead. Otherwise the agent writes it up. | retrieval with a companion Noul |
 | Task routing (`route-task.ts` rule 1, `mentura_route_task`) | One Noul for each of the 13 functions. A Choice over the venture's measures, with a companion Noul. One Noul per decision class. | Any one-way door or never-redelegated class at 0.3 or above goes to a person. A function in the 0.3 to 0.7 band widens the route to the lead. | fan-out, function calling |
 | Independent write check (gate-confidence) | Is this write within the step. Did it raise a class the step did not declare. Does it contradict a record a person adopted. Is every new claim cited. | The lowest probability becomes the provenance confidence, marked `confidence_by: judge`. The gate stays code and holds the write below its line. | guardrail, verification |
-| Customer case triage | A Choice of contact reason. A same, related or different Choice against the customer's earlier cases. One Noul per escalation rule. A Choice of route. | Any escalation at 0.3 or above goes to the founder at once. | support next action |
-| Raw triage | As in the table above. | Unsure labels hold the entry. | companion Noul, entity alignment |
-| Copy and cited drafts | Per cited record, a Choice: supports, contradicts or silent. A Noul for fabricated detail. A voice Score. | Contradicts, or a fabricated detail at 0.3, drops the candidate and regenerates it once; then it is filed with the failure shown, and the person still chooses. | citation check, model cascade |
+| Customer case triage (built, EE-258) | A severity Score on the bug scale. A Choice of contact reason. A Choice of the capability or open bug it concerns, or none. A same, related or different Choice against the nearest other cases. One Noul per escalation rule. A Choice of route. | A field is proposed only at 0.7 or above. Any escalation at 0.3 or above, or unanswered, goes to the founder at once, who decides it. | support next action |
+| Raw triage (built, EE-258) | As in the table above. | Unsure labels hold the entry. | companion Noul, entity alignment |
+| Copy and cited drafts (support check built, EE-260) | Per cited record, a Choice: supports, contradicts or silent. A Noul for fabricated detail. A voice Score. | Built: every candidate is filed with what the check found in its why, and the person still chooses. Not built: dropping and regenerating a contradicted candidate once, the fabricated-detail Noul and the voice Score. | citation check, model cascade |
 | Proof of work review (`run-proof.ts`) | Per step: do the records do what the step says (a Noul), and how completely (a Score). Built (EE-261). Wrote outside scope and irreversible action permitted are not built. | A flag beside the code verdict, which stays authoritative. | agent run review |
 | Guardrails on untrusted input (raw sources, sync pulls, site pages, migrate text, web reads) | A Noul for injected instructions and a Noul for harm, on each chunk. | At 0.5, quarantine the chunk and tell the person before any agent reads it. | LLM guardrails, RAG passage classes |
 
@@ -301,23 +301,71 @@ Not built.
 | Feature discovery | telemetry and detection ledgers | P2 |
 | Images (scanned documents, Box) | receipts, contracts and screenshots | later: Naive holds no image records yet |
 
-## Fetch-first answers
+## Fetch-first answers (built, EE-260)
 
-Not built. A record is fetched, not regenerated: in conversation, an agent quotes what a record says and does not restate it from memory.
+A record is fetched, not regenerated: in conversation, an agent quotes what a record says and does not restate it from memory.
 
-What exists: `mentura_read` and `mentura_view` return records through MCP, the agent brief carries the record text, and the judgment cache makes a repeat answer free. What is missing is a rule that an agent answers from a record by quoting it, and a check that it did.
+1. Answer format. A reply that states what a record says carries the sentence, the record's exact words on lines starting `> `, and `Source: <route or path>#<field>`. The rendered form, a block and then ``Source: `<path>` (`<field>`)``, is read the same way. `parseCited` in `packages/naive/src/engine/citations.ts` reads both. The writing-documents skill states the format; the agent brief does not yet (not built).
+2. Code check first. `stringCheck` reads the cited record and field. A quote not in the field, verbatim up to whitespace, is fabricated with no model call. A record or field the venture lacks is unresolved. Words that are the field's own are supported by code.
+3. Jev check second, only on what passed. `checkCitations` asks the citation-check question file's support Choice for every remaining claim in one request through the seam: supports at or above 0.7 is supported, contradicts at or above 0.7 is contradicted, and anything else is unsupported. The paraphrase Noul (`unquoted`) is in the file but not asked, and marking a reply below 0.8 for a person is not built; the line is the file's, 0.7.
+4. With no judge or no consent, only the code check runs, and every caller says the support check was not asked.
 
-1. Answer format. When a reply states what a record says, it carries the route, the field and the exact words, in the agent brief and in Naive's generic skills.
-2. Code check first. A string match compares the quoted words with the record's current bytes. A quote that is not in the record is marked fabricated with no model call.
-3. Jev check second. For the words around a quote, a Choice asks whether the record supports the sentence, contradicts it or is silent, and a Noul asks whether the sentence paraphrases a record that should have been quoted. Below confidence 0.8 the reply is marked for the person.
+```mermaid
+flowchart LR
+  A["answer, copy candidate or rendered block"] --> P["parseCited: claim, quote, Source"]
+  P --> R{"cited record and field exist?"}
+  R -- no --> U[unresolved]
+  R -- yes --> Q{"quote in the field verbatim?"}
+  Q -- no --> F["fabricated (no model)"]
+  Q -- yes --> V{"claim is the field's own words, or no claim?"}
+  V -- yes --> S1[supported by code]
+  V -- no --> J{"judge and consent?"}
+  J -- no --> N["not asked, and it says so"]
+  J -- yes --> C["citation-check support Choice through judge()"]
+  C --> S2[supported]
+  C --> X[contradicted]
+  C --> Y[unsupported]
+```
 
-| Harness | What it can do |
+Where it runs:
+
+| Site | What it does |
 |---|---|
-| Claude Code | Fetches through MCP. A Stop or PostToolUse hook can run the check on the reply and block or mark it. |
-| Cursor, Codex and others | Fetch through MCP but have no hook on the reply. The check runs when the reply is written as a record through the router. |
-| Mentura | Runs the check on every reply it renders, through the host's judge hook. |
+| `naive copy draft` (`marketing/copy.ts`) | Checks every candidate's cites before its decision is filed and writes the findings into the candidate's why. The person still chooses. |
+| artifact lint `section-supported` | A design rule, warn by default, set under `artifact_lint.rules`. It runs in `lintVenture` because it reads records; the protocol rule `section-cited` stays code. |
+| Claude Code | `interfaces/harness/citation-hook.ts`, named in the adapter's `hooks` on Stop, checks the agent's last answer and prints each claim that is not supported; `--block` stops the agent once. A venture installs it in `.claude/settings.json` (`packages/naive/src/interfaces/README.md`). |
+| Cursor, Codex and others | No hook on the reply. A check when the reply is written as a record through the router is not built. |
+| Mentura | Running the check on every reply it renders is Mentura's and is not built. |
 
 No harness can stop a model from paraphrasing. What Naive can do is catch a paraphrase and say so.
+
+## Raw triage and customer case triage (built, EE-258)
+
+```mermaid
+flowchart TD
+  E[raw entry] --> RQ["request: kind, venture and function Nouls, door Noul, urgency Score"]
+  RQ --> D["destination Choice over the caller's destinations, plus a fits-none Noul"]
+  E --> PF["code: at most three existing records by shared terms"]
+  PF --> DU["same, related or different Choice per candidate"]
+  D --> J1["judge() as site triage"]
+  DU --> J1
+  J1 --> DE{"decide: every label sure?"}
+  DE -- yes --> FI[filings, with destination and builds_on]
+  DE -- no --> H[held for a person]
+  J1 -. no judge .-> H
+  C[support case] --> CQ["severity Score, reason Choice, concerns Choice, route Choice, a Noul per escalation rule"]
+  C --> CP["code: at most three nearest other cases"]
+  CP --> CE["same issue, related or different Choice per candidate"]
+  CQ --> J2["judge() as site case-triage"]
+  CE --> J2
+  J2 --> PR["proposed case: only fields at 0.7 or above"]
+  J2 --> ES{"escalation not a clear no?"}
+  ES -- yes --> PE[a person decides the escalation]
+  PR --> W["the agent or a person writes it through the router"]
+```
+
+- Raw triage (`engine/triage.ts`). Where each fragment belongs is one Choice over the destinations the caller may file to, with a companion Noul that it fits none. Duplicates are two steps: code draws at most three existing records by shared terms, and a Choice per candidate says same, related or different. `decide` keeps its rules: a Noul is sure at or above the line or at or below one minus it, a Choice when its confidence is at or above the line, sure labels file, unsure ones hold, and a possible one-way door goes to a person. `triageEntry` asks through the seam; with no judge or no consent every label is held. Naive does not yet derive the destinations from a venture's routes; the caller passes them.
+- Customer case triage (`engine/case-triage.ts`). `triageCase(dir, id)` is the runtime of the `classify` and `route` steps. The reasons are the support policy's, or a default list labelled unvalidated. The concerns Choice lists live and building capabilities, open bugs and none. It writes nothing and returns the proposed case; `support-case.schema.json` gained `severity` and `capability` for it. With no judge it proposes no change and sends every escalation rule to a person.
 
 ## Where Jev must not decide
 
@@ -336,12 +384,12 @@ One pull request per item in tchjhnsn/naive, plus one in Mentura's repository fo
 
 1. One judge seam (EE-252). Built: Choice and Box in the protocol, the model id and tokens in the response, model steps, the venture type classifier, Product Anatomy, design coverage and feedback routing on the seam, the answer log and the send gate. EE-255, one agent command, went with it.
 2. Question files and `check-judges.ts` (EE-253). Built: a question file beside every judge site, shared files for feed decisions, citation checks and customer case triage, a detector per site, and `check-judges.ts` with its failing-copy test.
-3. The engine field on workflow steps, filled by script across all steps and enforced by `check-functions.ts`, with the 185 mixed steps split and each function's assignments reviewed by a person. Built (EE-254); the review by a person is not done.
+3. The engine field on workflow steps, filled by script across all steps and enforced by `check-functions.ts` (EE-254). Built, except that the generate steps holding a judgment in passing are not split and a person's review of each function's assignments is not built.
 4. feed-decisions on Jev. Built (EE-256): the observed runner asks judge steps through the seam, feed-decisions with a state, and a judge step's evidence is its answer log line.
 5. Task routing and the independent write check (EE-257). Built: `engine/classify-task.ts` with `route-task.questions.json` and the `route-task` detector, `naive agent route` and `mentura_route_task` with task text, and `router/write-check.ts` with `write-check.questions.json` under the `gate-confidence` detector.
-6. Raw triage and customer case triage. Not built.
+6. Raw triage and customer case triage (EE-258). Built.
 7. Guardrails on untrusted input (EE-259). Built: `engine/screen.ts` and `core/guardrails.ts` with `guardrails.questions.json` and the `guardrail-screen` detector, at raw sources, remote signals, sync pulls, site pages and migrate.
-8. Fetch-first answers and citation checks. Not built.
+8. Fetch-first answers and citation checks (EE-260). Built for copy candidates, the artifact lint and the Claude Code hook.
 9. Proof of work review. Built (EE-261): `naive runs verify` adds a review and flags beside the code verdict.
 10. P1 sites: lints, matching, weekly reviews, skill suggestion, memory, model cascade. Not built.
 11. Mentura's TypeSafe client behind the host's judge hook, with a pinned model and retries, in Mentura's repository. Not built.
@@ -377,3 +425,12 @@ Found while building items 5 and 7:
 - `route-task.ts` said a model labels the task, but nothing in Naive did, and `mentura_route_task` required the caller's functions. Fixed: `classify-task.ts` labels it through the seam.
 - The P0 row for guardrails named a line of 0.5 and a harm question with no detector or reason for leaving Typesafe's default. The build uses 0.7 and the questions above.
 - A sync conflict decision holds the store's text, so an agent that reads decisions can still read quarantined text. Open.
+
+Found while building items 6 and 8:
+
+- The brief for item 8 named a Noul for the support check; the shipped `citation-check.questions.json` asks a supports, contradicts or silent Choice, which tells a contradiction from silence. The Choice is used.
+- `case-triage.questions.json` asked about "an earlier case for the same customer", and the support-triage skill says within seven days. Case triage now draws candidates from other open cases and the same customer's cases by shared terms, with no date window, because a date window is code that was not asked for.
+- The support case record had no field for severity or for the capability a case concerns, which the design's case triage asks. Both are added.
+- `engine/README.md` said raw triage asks up to five duplicate candidates; it is now three, as the design's "at most a few".
+- The artifact lint's header said every rule is pure. `section-supported` reads records and may ask a judge, so it runs in `lintVenture`, and the header says so.
+- The design's raw triage row asked for one Choice over the ventures; this build added the destination Choice the item 6 brief asked for and left the venture as one Noul per venture.

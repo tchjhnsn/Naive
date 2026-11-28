@@ -773,7 +773,8 @@
             "style-filled": { "enum": ["off", "warn", "error"] },
             "voice-terms": { "enum": ["off", "warn", "error"] },
             "heading-levels": { "enum": ["off", "warn", "error"] },
-            "length": { "enum": ["off", "warn", "error"] }
+            "length": { "enum": ["off", "warn", "error"] },
+            "section-supported": { "enum": ["off", "warn", "error"] }
           }
         },
         "set_by": {

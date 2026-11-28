@@ -4908,6 +4908,110 @@
       ]
     },
     {
+      "id": "EE-258",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "Raw triage and customer case triage ask Jev through the judge seam. Raw triage (packages/naive/src/engine/triage.ts) adds a Choice of where each fragment belongs over the destinations the caller may file to, with a companion Noul that it fits none, and finds duplicates in two steps: code draws at most three existing records by shared terms, and a Choice per candidate says same, related or different. decide keeps its filing rules: a Noul is sure at or above the triage-accept line or at or below one minus it, a Choice when its confidence is at or above the line, sure labels file, unsure ones are held, and a possible one-way door goes to a person. triageEntry asks through the seam and, with no judge or no consent, holds every label for a person and says why. A triage run's labels may be of kind choice and carry the option picked. Customer case triage (packages/naive/src/engine/case-triage.ts) is the runtime of the customer-service case-triage steps classify and route: triageCase asks, in one request per case, a severity Score on the bug scale, a Choice over the support policy's contact reasons or an unvalidated default list, a Choice over the venture's live and building capabilities, its open bugs and none, a same issue, related or different Choice for each of at most three nearest other cases drawn by code, one Noul per escalate_when rule and the route. It writes nothing: it returns the answers and a proposed case with each field set only from an answer at or above the yes line, for the agent or a person to write through the router. An escalation rule that is not a clear no, or that the judge did not answer, goes to a person, who decides the escalation. support-case.schema.json gains severity and capability.",
+      "why": "Build item 6 of the design \"Jev in Naive\", approved on 2026-11-28. Every capture and every support case is triaged, so these are among the highest-volume judgments; a Choice gives one calibrated distribution over options instead of independent Nouls that can both be high, and drawing candidates in code keeps each request to a few options. Keeping escalation and filing decisions in code, with a person behind every unsure label, holds the rule that only a person decides.",
+      "related": [
+        "EE-095",
+        "EE-252",
+        "EE-253",
+        "EE-254"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/triage.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/triage-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/case-triage.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/case-triage-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/case-triage.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/support-case.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-260",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "An agent answer that says what a record says quotes it: the sentence, the record's exact words on lines starting \"> \", and Source: <route or path>#<field>; the rendered form Source: `<path>` (`<field>`) is read the same way. packages/naive/src/engine/citations.ts checks it code first: a quote not in the cited field, verbatim up to whitespace, is fabricated with no model call, a record or field the venture lacks is unresolved, and words that are the field's own are supported. Only the rest go to the support Choice of packages/naive/src/engine/citation-check.questions.json through the judge seam in one request, under the citation-check detector: supports at or above 0.7 is supported, contradicts at or above 0.7 is contradicted, and anything else is unsupported. With no judge or no consent the support check is not asked and every caller says so. It runs on marketing copy candidates before their decision is filed (the findings go into each candidate's why and the person still chooses), as the artifact lint's design rule section-supported (warn by default, set under artifact_lint.rules; section-cited stays a code protocol rule), and as a Stop hook for Claude Code (packages/naive/src/interfaces/harness/citation-hook.ts), which the adapter names in a new hooks list and a venture installs in its own .claude/settings.json.",
+      "why": "Build item 8 of the design \"Jev in Naive\", approved on 2026-11-28. A model restating a record from memory drifts from it, and nothing caught it. A string match is free and certain, so it runs first, and the judge, which is cheap but weak at exact matching, is asked only whether a real quote supports the sentence around it.",
+      "related": [
+        "EE-216",
+        "EE-218",
+        "EE-231",
+        "EE-252",
+        "EE-253",
+        "EE-254"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/citations.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/citations-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/citation-check.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/interfaces/harness/citation-hook.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/interfaces/harness/citation-hook-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/checks/artifact-lint.ts",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
       "id": "EE-152",
       "date": "2026-11-19",
       "status": "in-force",
