@@ -8,6 +8,12 @@
 //   naive agent brief <role> [--venture <dir>] [--json]       how to act as the role
 //   naive agent run <role> "<task>" [--venture <dir>] [--workflow <function>/<workflow>] [--print]
 //   naive agent spawn <function>-agent --task "<text>" [--skills a,b] [--ttl "2 hours"] [--writes a,b] [--sponsor <person>] [--print]
+//   naive agent route "<task>" [--venture <dir>] [--functions a,b] [--classes a,b] [--measure <id>] [--send] [--json]
+//
+// route says who takes a task (EE-257): with --functions it is Naive's routing rule as mentura_route_task gives it;
+// without, the venture's judge labels the task first (packages/naive/src/engine/classify-task.ts), when a person gave
+// judge consent or passes --send, and a possible one-way door always goes to a person. With no judge, it says so and
+// asks for --functions. It starts nothing: run the role it names with naive agent run.
 //
 // spawn is a function agent dividing its own work (EE-213, a temporary digital worker since EE-235): it deploys a
 // temporary worker of that agent in the venture (operations/workers/<id>.json, packages/naive/src/engine/agents/workers.ts)
@@ -67,7 +73,7 @@ function findVenture(from: string = process.cwd()): string | null {
 const flag = (args: string[], name: string): string | null => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] ?? null : null; };
 const list = (args: string[], name: string): string[] | undefined => flag(args, name)?.split(",").map((s) => s.trim()).filter(Boolean);
 /** Every flag that takes a value, so the positional arguments can be told from them. */
-const VALUED = ["--venture", "--workflow", "--task", "--skills", "--ttl", "--writes", "--by", "--sponsor"];
+const VALUED = ["--venture", "--workflow", "--task", "--skills", "--ttl", "--writes", "--by", "--sponsor", "--functions", "--classes", "--measure"];
 
 function venture(args: string[]): string | null {
   const v = flag(args, "--venture");
@@ -134,8 +140,30 @@ export function main(argv: string[]): number {
     if (!rest.includes("--print") && envCommand("NAIVE_AGENT_CMD")) runSync(move(dir, rec.id, { event: "end", by: rec.id, how: "finished" }));
     return code;
   }
-  console.error('usage: naive agent [list] | brief <role> [--json] | run <role> "<task>" [--workflow <function>/<workflow>] [--print] | spawn <function>-agent --task "<text>" [--skills a,b] [--ttl "2 hours"] [--writes a,b]   (each takes --venture <dir>)');
+  console.error('usage: naive agent [list] | brief <role> [--json] | run <role> "<task>" [--workflow <function>/<workflow>] [--print] | spawn <function>-agent --task "<text>" [--skills a,b] [--ttl "2 hours"] [--writes a,b] | route "<task>" [--functions a,b] [--classes a,b] [--measure <id>] [--send] [--json]   (each takes --venture <dir>)');
   return 2;
+}
+
+/** naive agent route: who takes a task, labelled by the judge when no functions are given. Returns the exit code. */
+export async function routeCli(rest: string[]): Promise<number> {
+  const positional = rest.filter((a, i) => !a.startsWith("--") && !(i > 0 && VALUED.includes(rest[i - 1])));
+  const dir = venture(rest);
+  const task = positional.join(" ").trim();
+  const measure = flag(rest, "--measure");
+  const functions = list(rest, "--functions");
+  const { routeFor } = await import("./lead-spec.ts");
+  let answer: Record<string, unknown> & { to: string; role: string | null; why: string };
+  if (functions?.length) answer = routeFor({ functions, measure, classes: list(rest, "--classes") ?? [] }, dir);
+  else {
+    if (!task) throw new Error('give a task: naive agent route "<task>", or name its functions with --functions a,b');
+    const { routeText } = await import("../classify-task.ts");
+    const { JudgeWithheld } = await import("../caching.ts");
+    try { answer = await routeText(task, dir, { measure, ...(rest.includes("--send") ? { send: true } : {}) }); }
+    catch (e) { if (e instanceof JudgeWithheld) throw new Error(`the task was not labelled: ${e.message}. Name its functions with --functions a,b, as without a judge`); throw e; }
+  }
+  if (rest.includes("--json")) console.log(pretty(answer));
+  else console.log(`${answer.to === "person" ? "a person" : answer.role}: ${answer.why}${answer.to === "person" ? "" : `\nnaive agent run ${answer.role} "${task || "<task>"}"`}`);
+  return 0;
 }
 
 /** The task a brief already carries: a temporary worker's is its deployment record's. */
@@ -158,5 +186,6 @@ function start(b: AgentBrief, task: string, dir: string | null, rest: string[]):
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // exitCode, not process.exit: exiting at once cuts a long brief written to a pipe (--json passes 146 KB).
-  try { process.exitCode = main(process.argv.slice(2)); } catch (e) { console.error((e as Error).message); process.exitCode = 1; }
+  const argv = process.argv.slice(2);
+  try { process.exitCode = argv[0] === "route" ? await routeCli(argv.slice(1)) : main(argv); } catch (e) { console.error((e as Error).message); process.exitCode = 1; }
 }
