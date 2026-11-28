@@ -74,9 +74,9 @@ Roles are not in this folder. Every role, agent or person, is one module in the 
 | `docket-eval` | yes 0.7, no 0.3 | at or above | not read: the evaluation takes the surest pick |
 | `presence` | 0.6 | at or above | `presence.ts` `score`, through `presence.questions.json` |
 | `idea-graph` | 0.5 | at or above | `graph.ts` `build`, through `idea-graph.questions.json` |
-| `feed-decisions` | yes 0.7, no 0.3 | at or above | not read yet: every feed-decisions judge step names it (Jev in Naive build item 4 is not built) |
-| `citation-check` | yes 0.7, no 0.3 | at or above | not read yet: every check-citations judge step names it |
-| `case-triage` | yes 0.7, no 0.3 | at or above | not read yet: `customer-service/case-triage` names it |
+| `feed-decisions` | yes 0.7, no 0.3 | at or above | `step-judge.ts` `feedCall`: every feed-decisions judge step names it, and the observed runner reads the line (EE-256) |
+| `citation-check` | yes 0.7, no 0.3 | at or above | `citations.ts` `checkCitations`, through `citation-check.questions.json` (EE-260); the check-citations workflow steps name it and fall back to their agent, since the runner builds no state for them |
+| `case-triage` | yes 0.7, no 0.3 | at or above | `case-triage.ts` `decideCase`, through `case-triage.questions.json` (EE-258); `customer-service/case-triage` names it |
 | `step-criteria` | yes 0.7, no 0.3 | at or above | not read yet: every judge step still asking its placeholder Noul names it |
 | `decision-duplicates` | yes 0.7, no 0.3 | at or above | `decision-duplicates.ts` `decideDuplicates`, through `decision-duplicates.questions.json` (EE-262) |
 | `spend-match` | yes 0.7, no 0.3 | at or above | `spend-match.ts` `decideSpend`, through `spend-match.questions.json`; the spend review steps name it (EE-262) |

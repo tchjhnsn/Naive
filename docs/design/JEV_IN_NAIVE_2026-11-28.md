@@ -274,7 +274,7 @@ Where the build differs from the P0 rows above:
 
 ## P1 and P2 sites
 
-Not built. The full rows are in the inventory that came with the review.
+The P1 sites below are built (EE-262 for lints and matching, EE-263 for the weekly reviews and agent cost), as the two sections after this list say, except the parts those sections name as not built. The P2 sites are not built. The full rows are in the inventory that came with the review.
 
 - Lints that read words instead of meaning (P1): artifact-lint `section-cited` (a Choice per block: supports, contradicts or silent), publish-lint claims (a claim Noul first), premise-lint vagueness (a vagueness Noul instead of a 29-word list), premise-lint conflict and restates (a same, related or contradicts Choice over a Jaccard shortlist), and `activity-kinds.ts` (EE-179, a Choice over kinds plus a person-kind Noul).
 - Matching across records (P1): duplicate decisions in the queue (EE-185), tools against spend, spend lines in the monthly review, migrate plans against their source text, interview coding down the problem tree (EE-219) and done criteria against handoff evidence. A person still decides every merge, withdrawal or acceptance.
@@ -320,7 +320,7 @@ flowchart LR
 
 ## TypeSafe use cases Naive had not considered
 
-Not built.
+Verify answers against their sources, guardrails and agent run review are built (EE-260, EE-259, EE-261). Skill suggestion and simple memory for meetings are built (EE-263). The model cascade's check and config are built and its runtime is not (EE-263). Quiet-function sentinels are planned only. The P2 and later rows are not built.
 
 | Use case (TypeSafe source) | Where it goes in Naive | Plan |
 |---|---|---|
@@ -328,7 +328,7 @@ Not built.
 | Guardrails and RAG passage classes | raw sources, sync pulls, site pages, web reads | P0 |
 | Agent run review (71.6% accuracy, $0.0003 and 0.5 s a case) | proof of work (EE-227), and loop auto mode before a run is recorded done | P0 |
 | Model cascade | copy, migrate, documents, handoff evidence | P1: a cheap model drafts, Jev checks each field, a stronger model runs only on a failed check |
-| Simple memory | meetings and agent transcripts | P1: Nouls for lasting fact, decision made and commitment, proposed as held drafts |
+| Simple memory | meetings and agent transcripts | P1: Nouls for lasting fact, decision made and commitment, proposed as open decisions a person accepts (built for meetings, EE-263) |
 | Skill suggestion | agent briefs | P1 |
 | Quiet-function sentinels | every judged write | P1: one Noul per sentinel wakes a function agent only when it fires |
 | Self-consistency | every detector | P2: ask the same state several times and log the spread beside the ledger |
@@ -535,8 +535,8 @@ One pull request per item in tchjhnsn/naive, plus one in Mentura's repository fo
 7. Guardrails on untrusted input (EE-259). Built: `engine/screen.ts` and `core/guardrails.ts` with `guardrails.questions.json` and the `guardrail-screen` detector, at raw sources, remote signals, sync pulls, site pages and migrate.
 8. Fetch-first answers and citation checks (EE-260). Built for copy candidates, the artifact lint and the Claude Code hook.
 9. Proof of work review. Built (EE-261): `naive runs verify` adds a review and flags beside the code verdict.
-10. P1 sites: lints, matching, weekly reviews, skill suggestion, memory, model cascade. Not built.
-    Lints and matching built (EE-262): the publish lint's claims, the premise lint's vagueness and pairs, activity kinds, duplicate decisions, spend matching, migrate grounding, interview coding and handoff review, as in the section above; the artifact lint's `section-cited` is left to `section-supported`.
+10. P1 sites: lints, matching, weekly reviews, skill suggestion, memory, model cascade. Built (EE-262, EE-263), except as the lines below say.
+    - Lints and matching built (EE-262): the publish lint's claims, the premise lint's vagueness and pairs, activity kinds, duplicate decisions, spend matching, migrate grounding, interview coding and handoff review, as in the section above; the artifact lint's `section-cited` is left to `section-supported`.
     - EE-263 built the weekly reviews as judge steps, skill suggestion for agent briefs, simple memory for meetings and the model cascade's plan, check and config; running the cascade inside copy drafting is not built, and quiet-function sentinels are planned only, in their sections above.
 11. Mentura's TypeSafe client behind the host's judge hook, with a pinned model and retries, in Mentura's repository. Not built.
 
