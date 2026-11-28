@@ -65,6 +65,7 @@ import { readFlag as freshnessFlag } from "../engine/freshness.ts";
 // the gate's verdict, where held drafts wait, and check settings. The logic lives in these modules.
 import { PROJECTOR, actingCall, isProjector, itemId, mayReadItem, mayReadSome } from "./acting.ts";
 import { asOfStore, cutFor, inEval, observedBy, refusal as asOfRefusal } from "./reads-as-of.ts";
+import { writeCheckEffect } from "./write-check.ts";
 import { checkPlan, gateWriteEffect, heldDraft, ledgerHook, ownerOfWrite, prerequisiteOfWrite, reachOfWrite } from "./gate-hooks.ts";
 // Appends (packages/naive/src/router/appends.ts): one hash-chained line added to a log route, such as the detection ledger.
 import { appendLine } from "./appends.ts";
@@ -112,7 +113,13 @@ const isObj = (x: unknown): x is Obj => !!x && typeof x === "object";
 /** A thrown value's message, or the value itself. */
 const messageOf = (e: unknown): string => String((isObj(e) ? e.message : undefined) ?? e);
 /** What a call logs in provenance beside the write. */
-export type CallProvenance = { derived_from?: string[]; decision?: string; note?: string; agent?: { id?: string; [k: string]: unknown }; activity?: string; confidence?: number | string | null; override?: { by?: string; why?: string } | null };
+export type CallProvenance = {
+  derived_from?: string[]; decision?: string; note?: string; agent?: { id?: string; [k: string]: unknown }; activity?: string; confidence?: number | string | null; override?: { by?: string; why?: string } | null;
+  /** Who gave confidence: the writing agent, or the judge through the independent write check (router/write-check.ts, EE-257). */
+  confidence_by?: "agent" | "judge";
+  /** The writing agent's own number when the judge's replaced it; kept, never read by the gate. */
+  agent_confidence?: number;
+};
 /** One router call: an action on a route for a venture. */
 export type CallArgs = {
   venture?: string; route: string; action: string; input?: unknown; actor?: string; actor_id?: string; workspace?: string; via?: string;
@@ -580,7 +587,7 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
       if (configured?.then === "refuse") return { ok: false, error: configured.why, gate_rule: configured.rule, refused_by: configured.source, ...deprecated };
     }
     const agent = agentFromEnv(actor === "person" ? "person" : "agent", via, { ...(actor_id && actor !== "person" ? { id: actor_id } : {}), ...provenance.agent });
-    return { ...(yield* Effect.promise(() => commitRawSource({ dir, id: String(params.id), route, input, store, sourceFile: file, agent, note: provenance.note, schemaName: schemaNameOf(String(r.schema)) }))), ...deprecated };
+    return { ...(yield* Effect.promise(() => commitRawSource({ dir, id: String(params.id), route, input, store, sourceFile: file, agent, note: provenance.note, schemaName: schemaNameOf(String(r.schema)), person: actor === "person" && !actingAgent(provenance.agent?.id) }))), ...deprecated };
   }
   // Not prose, so the input is the record, an object (checked above).
   let rec: Obj = handoffInput ?? {};
@@ -629,8 +636,19 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
     if (w !== null) return { ok: false, error: `${file} does not match packages/naive/src/records/venture.schema.json, so nothing was written:\n${w}`, fix: fix(r) };
   }
   const agent = agentFromEnv(actor === "person" ? "person" : "agent", via, { ...(actor_id && actor !== "person" ? { id: actor_id } : {}), ...provenance.agent });
+  const agentWrite = actor !== "person" || !!actingAgent(provenance.agent?.id);
+  // Independent write check hook (packages/naive/src/router/write-check.ts, EE-257): with a person's judge consent, an
+  // agent's write that a confidence rule covers is judged before the gate, and the judge's number replaces the agent's
+  // own on the write the gate, the ledger and the provenance line read. A person's write is never checked.
+  const checked = remote ? null : yield* writeCheckEffect({ dir, route, table: r.route, recordType: r.record, schema: r.schema ?? undefined, record: rec, file, person: !agentWrite, projector, role: actor_id, provenance });
+  if (checked) provenance = checked.provenance;
+  const confidenceFields = (): Obj => {
+    const n = provenance.confidence === undefined || provenance.confidence === null || provenance.confidence === "" ? NaN : Number(provenance.confidence);
+    if (!agentWrite || Number.isNaN(n) || n < 0 || n > 1) return {};
+    return { confidence: n, confidence_by: provenance.confidence_by ?? "agent", ...(typeof provenance.agent_confidence === "number" ? { agent_confidence: provenance.agent_confidence } : {}) };
+  };
   // The person's override of the prerequisite lock, when they passed one, is kept on every line this write writes.
-  const log = (entity: string, activity: string, extra: Obj = {}) => recordProvenance(dir, { entity, route, activity, agent, derived_from: provenance.derived_from, decision: provenance.decision ?? gate?.class ?? undefined, note: provenance.note, override: locked?.override, ...extra });
+  const log = (entity: string, activity: string, extra: Obj = {}) => recordProvenance(dir, { entity, route, activity, agent, derived_from: provenance.derived_from, decision: provenance.decision ?? gate?.class ?? undefined, note: provenance.note, override: locked?.override, ...confidenceFields(), ...extra });
 
   // Attributes mastered elsewhere (EE-042) go to their own system of record, each as a JSON
   // object holding only that attribute at the record's path, and leave the record's own file, so
@@ -729,7 +747,7 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
     yield* writeItem(store, briefFile, briefText);
     briefOut = { brief: { written: briefFile, provenance: (yield* log(briefFile, provenance.activity ?? "write", { derived_from: [file] })).hash } };
   }
-  return { ok: true, result: { ...briefOut, written: held2 ? held2.written : file, draft, gate: gate?.class ?? null, provenance: entry.hash, note: draft ? (gate?.drafts ? `${r.record} is a ${gate.class} decision (${gate.level}, owner ${gate.owner}): written as a draft for a person to accept` : held ? `decision ${held.id} ${held.why}: written as a draft for a person to accept` : configured ? configured.why : "only a person settles a decision: written as a draft for a person to accept") : "written", ...(held ? { held_by: held.id } : {}), ...(configured ? { gate_rule: configured.rule, ...(configured.owner ? { owner: configured.owner } : {}) } : {}), ...(held2?.variants ? { variant: held2.variant, variants: held2.variants, decision: held2.decision } : {}), ...attributesOut, ...(detector ? { detector } : {}) }, ...deprecated };
+  return { ok: true, result: { ...briefOut, written: held2 ? held2.written : file, draft, gate: gate?.class ?? null, provenance: entry.hash, note: draft ? (gate?.drafts ? `${r.record} is a ${gate.class} decision (${gate.level}, owner ${gate.owner}): written as a draft for a person to accept` : held ? `decision ${held.id} ${held.why}: written as a draft for a person to accept` : configured ? configured.why : "only a person settles a decision: written as a draft for a person to accept") : "written", ...(held ? { held_by: held.id } : {}), ...(configured ? { gate_rule: configured.rule, ...(configured.owner ? { owner: configured.owner } : {}) } : {}), ...(held2?.variants ? { variant: held2.variant, variants: held2.variants, decision: held2.decision } : {}), ...attributesOut, ...(detector ? { detector } : {}), ...(checked ? { write_check: checked.check } : {}) }, ...deprecated };
 });
 
 // A write of prose or Markdown, whole: a research program (writer person in the data model, programs/<function>.md;

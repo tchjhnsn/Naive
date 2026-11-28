@@ -5818,6 +5818,12 @@ export type ProvenanceEntry = {
     why: string;
     missing: string[];
   };
+  /** The confidence an agent's write carried when it went through the router, the number the gate's confidence rules read (EE-257). A person's write carries none. */
+  confidence?: number;
+  /** Who gave confidence: agent, the writing agent's own number; judge, the independent write check (packages/naive/src/router/write-check.ts), which asked the judge before the gate. */
+  confidence_by?: "agent" | "judge";
+  /** judge only: the writing agent's own number, kept beside the judge's and never read by the gate. */
+  agent_confidence?: number;
   /** For a record kept outside the venture folder (EE-037): the source it was written to, its version there, and the commit or pull request that holds it */
   source?: {
     /** The source id from the venture's knowledge/sources.json */

@@ -1,0 +1,81 @@
+---
+title: Supply chain
+description: What the supply chain function owns for a venture with physical goods, what its agent may do, and which decisions go to the founder.
+type: explanation
+status: draft
+lastReviewed: 2026-11-28
+owner: technical-writer
+---
+
+{/* DRAFT: agent-written, needs Torian */}
+
+This page explains the supply chain function, so you know whether your venture needs it, which records it keeps and what its agent always brings to you.
+
+## What supply chain is for
+
+Supply chain is APQC category 4.0 Manage Supply Chain for Physical Products. For a venture that makes, buys or ships physical goods, it knows who supplies the venture, what each order commits and what each unit really costs to land. Its work moves two kinds of telos measure: cost or time saved, and flow and lead time.
+
+A venture with no physical goods does not need it. Naive's prior that a venture needs supply chain is zero in Discovery and stays low in every later phase, and the builder adds the function when the venture makes or ships goods.
+
+{/* Source: packages/naive/src/functions/supply-chain/function.json, packages/naive/src/functions/departments.json (supply-chain: base, why) */}
+
+## When it matters
+
+Only Scale lists one of its workflows as active: the monthly supply review. No phase lists its intake. When Naive ranks open decisions across functions, supply chain counts least, or close to least, in every phase. These weights are unvalidated priors.
+
+{/* Source: packages/naive/src/phases/<id>/phase.json (workflows, weights) */}
+
+## The records it owns
+
+The agent writes the approved supplier list and purchase orders. A supplier entry says what the supplier may supply, its status and who approved it. A purchase order carries its lines, currency, Incoterms rule and delivery date. The agent also writes decisions and progress on handoffs addressed to it, and it reads every record, including the product cards and the spend register.
+
+{/* Source: packages/naive/src/functions/supply-chain/agent.md (What you own), docs/reference/ROUTES.md (supply-chain/suppliers, supply-chain/purchase-orders) */}
+
+## The supply chain agent
+
+The agent keeps supplier and order records true. It never approves a supplier, places an order or sends anything to a supplier on its own. Every write goes through the router, which refuses a route outside the agent's reach and holds a write the gate reserves for a person as a draft.
+
+The agent never prices from the bill of materials alone: unit cost is landed cost, and it says which parts of it are still unknown. It cites the supplier confirmation, quote or order behind every figure and date. A figure with no source is labelled a guess. When the venture makes, buys and ships no physical goods, the agent says so and stops.
+
+{/* Source: packages/naive/src/functions/supply-chain/agent.md (How you work) */}
+
+## Workflows
+
+- **Intake** runs when the venture has no supplier records. It waits on nothing. It first asks whether the venture makes, buys or ships physical goods, and stops if it does not. Otherwise it drafts candidate suppliers with lead times and minimum orders, writes open orders as purchase orders, and names every critical item with a single source. The supplier and order steps are steps to consider.
+- **Monthly supply review** runs monthly. It updates each order's status from supplier confirmations, prepares a keep, condition or suspend decision for suppliers due for review, proposes a response to each single-sourced item, and drafts reorders for you to approve and send.
+- **One workflow per APQC level 3 process**, 22 in all, named by hierarchy id. Each runs on request, after a meeting has walked the intake.
+
+{/* Source: packages/naive/src/functions/supply-chain/workflows/intake.json, monthly-supply-review.json, workflows/4-*.json */}
+
+## Decisions it raises
+
+| Decision class | Who settles it |
+| --- | --- |
+| A domain fact, such as a quoted lead time or units received | The agent decides |
+| Setting priorities, such as finding a second source first | The agent recommends, the product lead approves |
+| Spending money, such as placing or paying an order | The founder |
+| Legal or terms, such as approving a manufacturer or agreeing delivery terms | The founder |
+| A public commitment, such as sending a purchase order or a request for quotation | The founder |
+
+The product lead's portfolio holds supply chain, so the agent takes its handoffs from the product lead.
+
+{/* Source: packages/naive/src/functions/supply-chain/decisions.json, packages/naive/src/roles/product-lead/role.json (portfolio) */}
+
+## Skills
+
+Steps in the intake and the monthly review name `supplier-and-purchasing`, which covers supplier evaluation, risk classes and single sources, Incoterms 2020, landed cost and reorder points. One skill covers each APQC process group, 4.1 to 4.4.
+
+{/* Source: packages/naive/src/functions/supply-chain/agent.md (Skills), packages/naive/src/functions/supply-chain/skills/supplier-and-purchasing/SKILL.md */}
+
+## See it in a venture
+
+Run these in a venture folder.
+
+```sh
+naive agent brief supply-chain-agent
+naive due --function supply-chain
+naive activities briefing --function supply-chain
+naive owners --function supply-chain
+```
+
+{/* Source: packages/naive/src/interfaces/cli/naive.ts, AGENTS.md (Build and test) */}

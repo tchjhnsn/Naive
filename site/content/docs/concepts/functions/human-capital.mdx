@@ -1,0 +1,86 @@
+---
+title: Human capital
+description: What the human capital function owns, how its agent tests each role against what agents can do, and which decisions go to the founder.
+type: explanation
+status: draft
+lastReviewed: 2026-11-28
+owner: technical-writer
+---
+
+{/* DRAFT: agent-written, needs Torian */}
+
+This page explains the human capital function, so you know which people records it keeps, how it decides whether a role needs a person, and what its agent always brings to you.
+
+## What human capital is for
+
+Human capital is APQC category 7.0 Develop and Manage Human Resources. It knows who works on the venture, person or agent, in which role and on what terms, and it opens a person role only when agents cannot do the work. Its work moves two kinds of telos measure: cost or time saved, and compliance met.
+
+Naive's prior that a venture needs it is zero in Discovery and Validation and rises to at least 0.7 once two or more people work on the venture. Before the first hire, the team plan covers agents alone.
+
+{/* Source: packages/naive/src/functions/human-capital/function.json, packages/naive/src/functions/departments.json (human-capital: base, when, why) */}
+
+## When it matters
+
+The intake is active in Beachhead and the quarterly team review in Scale. When Naive ranks open decisions across functions, human capital counts most in Scale, where the team grows fastest, and least in Discovery and Validation. These weights are unvalidated priors.
+
+{/* Source: packages/naive/src/phases/<id>/phase.json (workflows, weights) */}
+
+## The records it owns
+
+The agent writes the people record and one record per founder. It also writes decisions and progress on handoffs addressed to it, and it reads every record, including the team plan and the agent capability register.
+
+The team plan is never the agent's to write. It sets every agent's reach, so only a person writes it, and the agent proposes it as a decision. Naive leaves every team-plan file out of every function agent's write reach.
+
+{/* Source: packages/naive/src/functions/human-capital/agent.md (What you own), packages/naive/src/engine/agents/reach.ts (functionWrites) */}
+
+## The human capital agent
+
+The agent keeps the people records true and never hires, signs or grants anything. Every write goes through the router, which refuses a route outside the agent's reach and holds a write the gate reserves for a person as a draft.
+
+It keeps personal data to what a record needs: names, roles and terms. It never records inferred traits, and no candidate signal the candidate did not choose to share. It cites the people record, the agreement or the capability register behind every role, term and date, and a claim with no source is labelled a guess.
+
+{/* Source: packages/naive/src/functions/human-capital/agent.md (How you work) */}
+
+## Workflows
+
+- **Intake** runs when the venture has no people records or team plan. It waits on nothing. It records the founders and what each owns, records everyone else who works on the venture and on what terms, and drafts the team plan as a proposed decision: the roles the work needs, agent or person for each from the capability register, and where a person stays in the loop. It ends with a summary for the strategy lead.
+- **Quarterly team review** runs quarterly. It checks each role again against what agents can now do, applies the behavioral, financial and relationship test to every contractor, proposes any person role the goals need with its cost at about 1.4 times wages and a recruiting brief, and updates the people record.
+- **One workflow per APQC level 3 process**, 38 in all, named by hierarchy id. Each runs on request, after a meeting has walked the intake. One of them, 7.2.1 Manage employee requisitions, also waits on a live team plan.
+
+{/* Source: packages/naive/src/functions/human-capital/workflows/intake.json, quarterly-team-review.json, workflows/7-*.json (requires) */}
+
+## Decisions it raises
+
+| Decision class | Who settles it |
+| --- | --- |
+| A domain fact, such as when a contractor's engagement ends | The agent decides |
+| Setting priorities, such as which open role to fill first | The agent recommends, the strategy lead approves |
+| Opening the first person role, or changing the founder operating model | The founder |
+| Ownership or control, such as admitting a cofounder or granting options | The founder |
+| Legal or terms, such as a contractor agreement, an offer letter or a classification | The founder |
+| Spending money, such as a paid contractor or a recruiting tool | The founder |
+| A public commitment, such as a job posting or a hire announcement | The founder |
+| An irreversible data change, such as deleting a candidate's records | The founder |
+
+The agent brings each escalation with the options, the cost and the agent alternative. The strategy lead's portfolio holds human capital.
+
+{/* Source: packages/naive/src/functions/human-capital/decisions.json, packages/naive/src/functions/human-capital/agent.md (What you decide), packages/naive/src/roles/strategy-lead/role.json (portfolio) */}
+
+## Skills
+
+Steps name `team-design`, which decides who the venture needs, agent or person, and when, and `recruiting`, which writes a brief for a person role and leaves contact and the decision to a person. The agent may also use `agent-capabilities`, which keeps the capability register current, and `cofounder-structure`, `executive-roles` and `role-and-candidate-authoring`. One skill covers each APQC process group, 7.1 to 7.8.
+
+{/* Source: packages/naive/src/functions/human-capital/agent.md (Skills), packages/naive/src/functions/human-capital/skills/ */}
+
+## See it in a venture
+
+Run these in a venture folder. `naive blocked` shows whether the process workflow that waits on the team plan is blocked.
+
+```sh
+naive agent brief human-capital-agent
+naive due --function human-capital
+naive blocked
+naive owners --function human-capital
+```
+
+{/* Source: packages/naive/src/interfaces/cli/naive.ts, AGENTS.md (Build and test) */}
