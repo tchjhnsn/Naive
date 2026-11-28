@@ -65,6 +65,8 @@ export type Library = {
   /** The source id an address names: venture for the local library. */
   readonly sourceId: string;
   readonly problem?: string;
+  /** A source whose connector is not the filesystem: its signals are untrusted text, screened before a pull reads them (EE-259). */
+  readonly remote?: boolean;
 };
 
 /** A signal as a pull holds it: where it came from, and its address for derived_from. */
@@ -86,7 +88,7 @@ export async function libraries(dir: string): Promise<Library[]> {
         problem: `${s.id} is not read: reading a ${s.connector} library tells its publisher which signal types this venture hears, so a person confirms it by name first (confirmed_by: { person, at } on the source in knowledge/sources.json)` });
       continue;
     }
-    try { out.push({ id: s.id, kind: "source", store: await connect(s, dir) as Store, prefix: "", sourceId: s.id }); }
+    try { out.push({ id: s.id, kind: "source", store: await connect(s, dir) as Store, prefix: "", sourceId: s.id, ...(s.connector !== "filesystem" ? { remote: true } : {}) }); }
     catch (e) { out.push({ id: s.id, kind: "source", store: null, prefix: "", sourceId: s.id, problem: `${s.id} is not read: ${e instanceof Error ? e.message : String(e)}` }); }
   }
   out.push({ id: NAIVE_LIBRARY, kind: "naive", store: null, prefix: "", sourceId: NAIVE_LIBRARY });
