@@ -1110,7 +1110,7 @@
     "packages/naive/src/interfaces/tests/caching-test.ts"
    ],
    "page": "get-started/caching",
-   "note": "New route system/judge (and node packages/naive/src/engine/caching.ts judge) reuses stored answers and sends only uncached questions to NAIVE_JUDGE_CMD (for example node platform/integrations/jev.mjs) in one request. Tested with a stand-in judge that logs what it is asked. ideamap and anatomy do not call it yet; they still build Jev requests for the founder to pipe."
+   "note": "New route system/judge (and node packages/naive/src/engine/caching.ts judge) reuses stored answers and sends only uncached questions to NAIVE_JUDGE_CMD (for example node platform/integrations/jev.mjs) in one request. Tested with a stand-in judge that logs what it is asked. Product Anatomy's `score --send` asks through it. The idea map does not call it yet; it still builds a Jev request for the founder to pipe."
   },
   {
    "id": "S-9",
