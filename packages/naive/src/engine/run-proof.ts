@@ -14,7 +14,9 @@
 //   not-needed         only for a step with `consider` (EE-181): the run judged it not right for this business now,
 //                      and says why. Reported as considered.
 //   nothing-to-record  only for a step whose declared writes are all decisions/*: no decision was needed, and the run
-//                      says why. Reported as reasoned.
+//                      says why. Reported as reasoned. A judge step the judge answered (EE-256) records nothing to record
+//                      too, and its evidence is its line in .naive/judge-answers.jsonl, named by hash in `judged`: the
+//                      line must be in the log, or the step is unproven.
 //   skipped            the step was left out. It goes on the skipped ledger (packages/naive/src/engine/skipped.ts) and
 //                      the run does not verify.
 // A step with no result is missing, and the run does not verify. A run verifies when every step of its workflow is
@@ -29,15 +31,28 @@
 //   node packages/naive/src/engine/run-proof.ts <venture dir> verify <run id> [--json]
 //   naive runs [list | verify <run id>]
 //
+// The judge's review (EE-261): verify also asks, for each step with evidence, whether the records it wrote do what the
+// step's sentence says (a Noul whose criteria are built from the step's do, and a completeness Score 0 to 4, in one
+// request, engine/proof-review.questions.json, detector proof-review). Each step gets review { answer, p, completeness,
+// line }, and the run a flags list of the steps it doubts. It never changes a verdict, which stays the authority. With
+// no consent (judge.send with judge.set_by) or no judge, each review is not asked, with why.
+//
 // verifyRun is pure. Reading the venture is an Effect through VentureFs (EE-125). verify exits 1 on a run that does
-// not verify, 2 on a bad call.
+// not verify, 2 on a bad call; a flag never changes the exit.
 
 import { Effect } from "effect";
-import { hasBlobEffect } from "../core/blobs.ts";
+import { hasBlobEffect, readBlob } from "../core/blobs.ts";
 import { CannotRun, Refused } from "../core/effect/errors.ts";
 import type { NaiveError } from "../core/effect/errors.ts";
-import { runMain } from "../core/effect/run.ts";
+import { runMain, runSync } from "../core/effect/run.ts";
+import { VentureFs } from "../core/effect/fs.ts";
 import { entriesEffect, lineHash, type Entry } from "../core/provenance.ts";
+import { ventureFile } from "../core/venture-paths.ts";
+import { noulCall, type NoulAnswer, type ScoreAnswer } from "../core/judge-protocol.ts";
+import { question, questionsBeside } from "../core/judge-questions.ts";
+import { answerLineHash, judge, judgeConsented, JudgeWithheld } from "./caching.ts";
+import { criterionFor } from "./detectors.ts";
+import { LOG as ANSWER_LOG } from "./judge-answers.ts";
 import { functionOfAgent, functionWrites, within, workerOfAgent } from "./agents/reach.ts";
 import { readRuns, routeMatches, workflowsOf, type DueWorkflow, type WorkflowRun } from "./due.ts";
 import type { FunctionWorkflow } from "../records/types/records.d.ts";
@@ -57,17 +72,36 @@ export type StepResult = {
   ended?: string;
   /** The hash of each provenance line the step wrote. */
   evidence?: string[];
+  /**
+   * What the step's engine was (EE-254) and what ran it (EE-256): the judge, the agent harness, a person (nothing ran;
+   * the step waits for one), or a rule in code. Left out by a run recorded before EE-256 or by hand.
+   */
+  engine?: { declared: string; by: "judge" | "agent" | "person" | "rule"; why?: string };
+  /** For a judge step the judge answered: its site, the sha256 of its line in .naive/judge-answers.jsonl, and the call. */
+  judged?: { site: string; line: string; call: string };
 };
 export type StepVerdict = "proven" | "considered" | "reasoned" | "unproven" | "skipped" | "missing" | "not-allowed";
-export type StepCheck = { step: string; verdict: StepVerdict; required: boolean; evidence: { hash: string; route: string | null; entity: string | null; activity: string | null; held: boolean }[]; problems: string[]; why: string | null };
+/**
+ * The judge's review of one step's records (EE-261): whether they do what the step says (the Noul's probability read
+ * against the proof-review detector's line) and how completely (a Score, 0 to 4), with the answer log line. It never
+ * changes the verdict. Not asked, with why, when no person consented, there is no judge, or the step left no record.
+ */
+export type Review = { answer: "yes" | "no" | "unsure"; p: number; completeness: number | null; line: string | null } | { answer: "not asked"; why: string };
+export type StepCheck = { step: string; verdict: StepVerdict; required: boolean; evidence: { hash: string; route: string | null; entity: string | null; activity: string | null; held: boolean }[]; problems: string[]; why: string | null; review?: Review };
 export type RunVerdict = "verified" | "unverified" | "not-finished";
 export type RunCheck = {
   run: string; workflow: string; at: string; by: string; observed: boolean; verdict: RunVerdict;
   steps: StepCheck[]; problems: string[];
   counts: Record<StepVerdict, number>;
+  /** Steps the judge's review doubts (EE-261), beside the verdict, which they never change. Present once reviewed. */
+  flags?: string[];
 };
 /** What verification reads of the venture, gathered once. */
-export type ProofFacts = { byHash: ReadonlyMap<string, Entry>; blob: (_sha256: string) => boolean; brokenAt: string | null };
+export type ProofFacts = {
+  byHash: ReadonlyMap<string, Entry>; blob: (_sha256: string) => boolean; brokenAt: string | null;
+  /** The hash of every line of the judge answer log (answerLineHash), which a judge step's result cites. */
+  answers?: ReadonlySet<string>;
+};
 
 /** The session a run's step writes under. */
 export const sessionOf = (run: string, step: string): string => `run:${run}/${step}`;
@@ -106,7 +140,10 @@ export function verifyStep(step: Step, result: StepResult | undefined, run: { ru
     return why.length >= 12 ? out("considered") : out("not-allowed", ["a step judged not needed must say why, against the step's own when"]);
   }
   if (result.status === "nothing-to-record") {
-    if (!decisionStep(step)) return out("not-allowed", [`${step.id} does not only feed decisions, so it must leave evidence: nothing-to-record is for a step whose writes are all decisions/*`]);
+    // A judge step's evidence is its answer log line (EE-256): the line must be in the log, or the step is unproven.
+    const judged = step.engine === "judge" && result.judged;
+    if (judged && !facts.answers?.has(judged.line)) return out("unproven", [`${step.id} cites the judge answer line ${judged.line.slice(0, 12)}, which .naive/judge-answers.jsonl does not hold`]);
+    if (!decisionStep(step) && !judged) return out("not-allowed", [`${step.id} does not only feed decisions, so it must leave evidence: nothing-to-record is for a step whose writes are all decisions/*, or a judge step whose answer line is logged`]);
     return why.length >= 12 ? out("reasoned") : out("not-allowed", ["nothing-to-record must say why no decision was needed"]);
   }
   const session = result.session ?? sessionOf(run.run, step.id);
@@ -176,7 +213,10 @@ export const proofFacts = (dir: string): Effect.Effect<ProofFacts, NaiveError, "
   const shas = [...new Set(lines.map((l) => l.sha256).filter((s): s is string => typeof s === "string"))];
   const held = new Set<string>();
   for (const s of shas) if (yield* hasBlobEffect(dir, s)) held.add(s);
-  return { byHash: new Map(lines.filter((l) => l.hash).map((l) => [l.hash as string, l])), blob: (s) => held.has(s), brokenAt: chainBreak(lines) };
+  const fs = yield* VentureFs, log = ventureFile(dir, ANSWER_LOG);
+  const text = (yield* fs.exists(log)) ? yield* fs.readText(log).pipe(Effect.orElseSucceed(() => "")) : "";
+  const answers = new Set(text.split("\n").filter(Boolean).map(answerLineHash));
+  return { byHash: new Map(lines.filter((l) => l.hash).map((l) => [l.hash as string, l])), blob: (s) => held.has(s), brokenAt: chainBreak(lines), answers };
 });
 
 /** Every run in the venture's log, checked, oldest first; with `workflow`, that workflow's only. */
@@ -193,11 +233,78 @@ export const verifyRunById = (dir: string, id: string): Effect.Effect<RunCheck, 
   return hit[hit.length - 1];
 });
 
+/** A record with what may not reach a model kept out: none for a private or sensitive record, else its private fields dropped. Pure. */
+export function shareable(record: unknown): unknown {
+  if (!record || typeof record !== "object" || Array.isArray(record)) return record;
+  const r = record as Record<string, unknown> & { private_fields?: unknown };
+  if (r.private === true || r.sensitive === true) return null;
+  const hidden = new Set(Array.isArray(r.private_fields) ? r.private_fields.filter((f): f is string => typeof f === "string") : []);
+  return Object.fromEntries(Object.entries(r).filter(([k]) => !hidden.has(k) && k !== "private_fields"));
+}
+
+const REVIEW = questionsBeside(import.meta.url, "proof-review");
+/** The completeness level at or below which a yes is still flagged: barely or not at all. */
+const THIN = 1;
+
+/** The state one step's review reads: the step's sentence and the records it wrote, from the blob store, shareable. */
+function reviewState(dir: string, step: Step, s: StepCheck, byHash: ReadonlyMap<string, Entry>): { step: string; records: { record: string | null; route: string | null; body: unknown }[] } {
+  const records = s.evidence.flatMap((e) => {
+    const sha = byHash.get(e.hash)?.sha256;
+    const bytes = sha ? readBlob(dir, sha) : null;
+    let body: unknown = null;
+    try { body = bytes ? shareable(JSON.parse(bytes.toString("utf8"))) : null; } catch { body = bytes ? bytes.toString("utf8").slice(0, 4000) : null; }
+    return body === null ? [] : [{ record: e.entity, route: e.route, body }];
+  });
+  return { step: step.do, records };
+}
+
+/** The flags from a reviewed run: each step the judge doubts, in step order. Pure. */
+export const reviewFlags = (steps: readonly StepCheck[]): string[] => steps.flatMap((s) => {
+  const r = s.review;
+  if (!r || r.answer === "not asked") return [];
+  if (r.answer === "yes" && (r.completeness === null || r.completeness > THIN)) return [];
+  const what = r.answer === "yes" ? "says the records do what the step says but barely" : r.answer === "no" ? "says the records do not do what the step says" : "is unsure the records do what the step says";
+  return [`${s.step}: the judge ${what} (p ${r.p.toFixed(2)}${r.completeness !== null ? `, completeness ${r.completeness} of 4` : ""}), beside a code verdict of ${s.verdict}`];
+});
+
+/**
+ * Adds the judge's review to a checked run (EE-261): for each step with evidence, one request asks whether its records
+ * do what the step's sentence says and how completely. The verdicts are not touched. Only when a person consented
+ * (send, else judge.send with judge.set_by); otherwise each step's review is not asked, with why.
+ */
+export async function reviewRun(dir: string, check: RunCheck, workflow: DueWorkflow | undefined, { send }: { send?: boolean } = {}): Promise<RunCheck> {
+  const byStep = new Map((workflow?.steps ?? []).map((s) => [s.id, s]));
+  const consented = send ?? judgeConsented(dir);
+  const byHash = consented ? new Map(runSync(entriesEffect(dir)).filter((l) => l.hash).map((l) => [l.hash as string, l])) : new Map<string, Entry>();
+  const c = criterionFor(dir, REVIEW.detector)?.criterion;
+  const line = { yes: c?.yes ?? REVIEW.line.yes, no: c?.no ?? REVIEW.line.no ?? 1 - REVIEW.line.yes };
+  const steps: StepCheck[] = [];
+  for (const s of check.steps) {
+    const step = byStep.get(s.step);
+    if (!step || !s.evidence.length) { steps.push(s); continue; }
+    if (!consented) { steps.push({ ...s, review: { answer: "not asked", why: "no person has let a judgment's state leave the machine (judge.send with judge.set_by in naive.config.json)" } }); continue; }
+    const state = reviewState(dir, step, s, byHash);
+    if (!state.records.length) { steps.push({ ...s, review: { answer: "not asked", why: "the blob store holds none of the step's records in a form that may be shared" } }); continue; }
+    try {
+      const j = await judge(dir, { state, questions: { does: question(REVIEW, "does", { do: step.do }), completeness: question(REVIEW, "completeness", { do: step.do }) } }, { site: REVIEW.site, send: consented });
+      const does = j.answers.does as NoulAnswer | undefined, full = j.answers.completeness as ScoreAnswer | undefined;
+      if (!does) { steps.push({ ...s, review: { answer: "not asked", why: "the judge left the question unanswered" } }); continue; }
+      steps.push({ ...s, review: { answer: noulCall(does.noul, line), p: does.noul, completeness: full ? full.score : null, line: j.line } });
+    } catch (e) {
+      steps.push({ ...s, review: { answer: "not asked", why: e instanceof JudgeWithheld ? (e.reason === "no-judge" ? "there is no judge (NAIVE_JUDGE_CMD on a laptop, the host's judge hook when hosted)" : "no person has let a judgment's state leave the machine") : `the judge failed: ${e instanceof Error ? e.message : String(e)}` } });
+    }
+  }
+  return { ...check, steps, flags: reviewFlags(steps) };
+}
+
+const reviewText = (r: Review | undefined): string => !r ? "" : r.answer === "not asked" ? `\n      review: not asked (${r.why})` : `\n      review: ${r.answer} at ${r.p.toFixed(2)}${r.completeness !== null ? `, completeness ${r.completeness} of 4` : ""}${r.line ? `, answer line ${r.line.slice(0, 12)}` : ""}`;
+
 const mark = (v: StepVerdict) => (OK.has(v) ? "✓" : v === "skipped" || v === "missing" ? "○" : "✗");
 export const runText = (r: RunCheck): string => [
   `${r.verdict === "verified" ? "verified" : r.verdict === "not-finished" ? "not finished" : "NOT VERIFIED"}  ${r.workflow}  run ${r.run}  ${r.at.slice(0, 16)}  by ${r.by}${r.observed ? " (observed)" : " (reported)"}`,
-  ...r.steps.map((s) => `  ${mark(s.verdict)} ${s.step}: ${s.verdict}${s.evidence.length ? `, ${s.evidence.length} line${s.evidence.length === 1 ? "" : "s"}${s.evidence.some((e) => e.held) ? " (held for a person)" : ""}` : ""}${s.problems.length ? `\n      ${s.problems.join("\n      ")}` : s.why && s.verdict !== "proven" ? `\n      ${s.why}` : ""}`),
+  ...r.steps.map((s) => `  ${mark(s.verdict)} ${s.step}: ${s.verdict}${s.evidence.length ? `, ${s.evidence.length} line${s.evidence.length === 1 ? "" : "s"}${s.evidence.some((e) => e.held) ? " (held for a person)" : ""}` : ""}${s.problems.length ? `\n      ${s.problems.join("\n      ")}` : s.why && s.verdict !== "proven" ? `\n      ${s.why}` : ""}${reviewText(s.review)}`),
   ...(r.steps.length ? [] : r.problems.map((p) => `  ${p}`)),
+  ...(r.flags?.length ? ["  flags from the judge's review (the verdict above stands):", ...r.flags.map((f) => `    ${f}`)] : []),
 ].join("\n");
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -211,7 +318,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   await runMain(Effect.gen(function* () {
     if (cmd === "verify") {
-      const r = yield* verifyRunById(dir, id as string);
+      const checked = yield* verifyRunById(dir, id as string);
+      const flow = (yield* workflowsOf(dir)).find((w) => `${w.function}/${w.id}` === checked.workflow);
+      const r = yield* Effect.promise(() => reviewRun(dir, checked, flow));
       console.log(json ? JSON.stringify(r, null, 2) : runText(r));
       if (r.verdict !== "verified") process.exitCode = 1;
       return;
