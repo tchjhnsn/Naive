@@ -32,6 +32,7 @@
     {
       "id": "cash-positions",
       "do": "Reconcile each account against its statement, set its balance and the date it was read, and report the venture's total cash as one figure with the accounts behind it.",
+      "engine": "code",
       "skill": "manage-treasury-operations",
       "activity": "9.7.2.1",
       "writes": [
@@ -44,6 +45,7 @@
     {
       "id": "cash-equivalents",
       "do": "Record what each holding is, what it earns, how quickly it can become spendable cash and what breaking it early would cost.",
+      "engine": "generate",
       "skill": "manage-treasury-operations",
       "activity": "9.7.2.2",
       "consider": {
@@ -54,12 +56,24 @@
     {
       "id": "electronic-transfers",
       "do": "List every way money can leave electronically, each payment service, standing order and direct debit, say what each is for, how much it may take and who approved it, and flag the ones the venture no longer needs.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "List every way money can leave electronically, each payment service, standing order and direct debit, say what each is for, how much it may take and who approved it, and flag the ones the venture no longer needs."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "manage-treasury-operations",
       "activity": "9.7.2.3"
     },
     {
       "id": "cash-flow-forecast",
       "do": "Build the next thirteen weeks of cash in and out week by week from the invoices owed, the bills due, the recurring spend and the pay dates, and mark every week the balance would fall below the minimum the rules set.",
+      "engine": "generate",
       "skill": "manage-treasury-operations",
       "activity": "9.7.2.4",
       "writes": [
@@ -69,6 +83,7 @@
     {
       "id": "manage-cash-flows",
       "do": "For each week the forecast goes short, set out what could be delayed, invoiced earlier, collected or cut and what each would move, and bring the order to the finance lead.",
+      "engine": "generate",
       "skill": "manage-treasury-operations",
       "activity": "9.7.2.5",
       "raises": [
@@ -77,7 +92,8 @@
     },
     {
       "id": "cash-reports",
-      "do": "Write the cash position, the period's receipts and payments and the months of runway into the money summary, each figure citing the account and the records behind it.",
+      "do": "Write the cash position, the period's receipts and payments and the months of runway into the money summary, each figure citing the account and the records behind it. Set source to records and as_of to the time you write it, and leave synced_at out, since it is only for a summary that came from a sync.",
+      "engine": "generate",
       "skill": "manage-treasury-operations",
       "activity": "9.7.2.6",
       "writes": [
@@ -85,8 +101,21 @@
       ]
     },
     {
+      "id": "cash-reports-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "banking-relationships",
       "do": "Prepare what the founder needs for the bank, the account and service list, the fees paid, what the venture wants changed and the questions to ask, and leave the relationship and every instruction to the bank to them.",
+      "engine": "person",
       "skill": "manage-treasury-operations",
       "ask": true,
       "activity": "9.7.2.7",
@@ -97,6 +126,7 @@
     {
       "id": "bank-fees",
       "do": "Pull every fee charged on each account for the period into the spend register, set each against the service it paid for and the alternatives, and bring the founder the fees worth questioning or moving.",
+      "engine": "generate",
       "skill": "manage-treasury-operations",
       "activity": "9.7.2.8",
       "writes": [
@@ -108,7 +138,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the forecast to the open decision each short week bears on and raise to the finance lead what to do first about the nearest week the balance goes below the minimum.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

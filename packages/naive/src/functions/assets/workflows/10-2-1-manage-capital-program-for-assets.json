@@ -12,6 +12,7 @@
     {
       "id": "define-capital-investment-plan",
       "do": "Build one list of the asset purchases the next twelve months need, taken from the live goals, the team plan and the register's worn-out and out-of-warranty items, each line with what it is, what it costs, the month it is needed and the goal it serves, and put the list on the handoff for the founder to approve as the plan.",
+      "engine": "person",
       "skill": "design-and-construct-assets",
       "activity": "10.2.1.1",
       "raises": ["set-priorities"]
@@ -19,6 +20,7 @@
     {
       "id": "monitor-capital-program",
       "do": "Compare the spend register's equipment and facilities lines with the plan line by line and report what is over its figure, what has not been bought yet and is now late, and what the venture no longer needs because a goal changed.",
+      "engine": "generate",
       "skill": "design-and-construct-assets",
       "activity": "10.2.1.2",
       "raises": ["set-priorities"]
@@ -26,6 +28,7 @@
     {
       "id": "secure-construction-financing",
       "do": "When a planned purchase or build is larger than the cash the budget leaves for it, put the ways to pay for it side by side (cash, equipment finance, a lease, buying used, renting, deferring) with the total cost of each over the same period and what each one commits the venture to, and raise it to the founder, who decides and signs.",
+      "engine": "person",
       "skill": "design-and-construct-assets",
       "activity": "10.2.1.3",
       "raises": ["spend-money", "legal-or-terms"],
@@ -36,7 +39,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the plan, what has been spent against it and the financing options to the decisions they settle, and recommend to the finance lead which purchases to defer while runway is short and which cannot wait.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

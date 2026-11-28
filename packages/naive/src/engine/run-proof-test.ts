@@ -17,6 +17,8 @@ import { skippedFor } from "./skipped.ts";
 import { runWorkflow } from "./workflow-run.ts";
 
 const repo = new URL("../../../../", import.meta.url).pathname;
+/** How many steps the shipped strategy intake has, so a run records one result per step. */
+const INTAKE_STEPS = (JSON.parse(readFileSync(join(repo, "packages/naive/src/functions/strategy/workflows/intake.json"), "utf8")) as { steps: unknown[] }).steps.length;
 let failed = 0;
 const expect = (name: string, ok: boolean, detail: unknown = ""): void => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${JSON.stringify(detail).slice(0, 900)}`}`); if (!ok) failed++; };
 for (const k of ["MENTURA_ACTOR_ID", "MENTURA_ACTOR", "MENTURA_SESSION", "MENTURA_MODEL", "NAIVE_AGENT_CMD", "NAIVE_DURABLE_KILL"]) Reflect.deleteProperty(process.env, k);
@@ -47,8 +49,8 @@ for (const [name, over, why, blobs] of lies) {
   expect(`${name} does not prove the step`, v.verdict === "unproven" && v.problems.some((p) => why.test(p)), v);
 }
 expect("evidence that is no line of the log does not prove the step", /no line of this venture's provenance log/.test(verifyStep(step(), done(["zz"]), run, facts([line({})])).problems.join()));
-expect("a specialist of the runner's function stands for it",
-  verifyStep(step(), done(["h1"]), run, facts([line({ agent: { kind: "agent", via: "cli", id: "strategy-specialist-pricing", session: "run:r1/s" } })])).verdict === "proven");
+expect("a worker of the runner's function, migrated from a specialist (strategy-specialist-pricing) or new (strategy-worker-pricing), stands for it",
+  ["strategy-specialist-pricing", "strategy-worker-pricing"].every((id) => verifyStep(step(), done(["h1"]), run, facts([line({ agent: { kind: "agent", via: "cli", id, session: "run:r1/s" } })])).verdict === "proven"));
 expect("a held draft is evidence of work, marked held", verifyStep(step(), done(["h1"]), run, facts([line({ activity: "draft" })])).evidence[0].held);
 expect("with no declared writes, a write inside the function's reach fits", verifyStep(step({ writes: undefined }), done(["h1"]), run, facts([line({ route: "operations/handoff/x" })])).verdict === "proven");
 expect("a required step cannot be judged not needed", verifyStep(step(), { step: "s", status: "not-needed", why: "we are too early for this" }, run, facts([])).verdict === "not-allowed");
@@ -88,19 +90,17 @@ seen[step] = (seen[step] ?? 0) + 1;
 writeFileSync(${JSON.stringify(count)}, JSON.stringify(seen));
 const say = (r) => writeFileSync(process.env.NAIVE_STEP_RESULT, JSON.stringify(r));
 const write = (route, input) => call({ workspace: ${JSON.stringify(ws)}, venture: "v", route, action: "write", actor: "agent", actor_id: process.env.MENTURA_ACTOR_ID, input });
-if (step === "pre-register-the-first-test") {
+if (step === "read-what-exists") {
   const r = await write("foundation/pre-registration/first", { id: "first", status: "draft", thesis: { statement: "Solo founders pay for a weekly plan", falsified_if: "Fewer than two of ten pay" } });
   if (!r.ok) { console.error(r.error); process.exit(3); }
   say({ status: "done" });
-} else if (step === "read-what-exists") say({ status: "done" });
-else if (step === "ask-limits") say({ status: "not-needed", why: "the founder named no limits worth writing yet" });
-else if (step === "summarize") say({ status: "nothing-to-record", why: "nothing in the intake needed a decision" });
-else if (step === "ask-telos") {
-  process.env.MENTURA_SESSION = "run:someone-else/ask-telos";
+} else if (step === "summarize") {
+  process.env.MENTURA_SESSION = "run:someone-else/summarize";
   await write("foundation/pre-registration/second", { id: "second", status: "draft", thesis: { statement: "A second thesis", falsified_if: "It fails" } });
   say({ status: "done" });
 }
-else say({ status: "skipped", why: "only the founder can answer it, and the founder was not reachable" });
+else if (step === "summarize-check-citations") say({ status: "nothing-to-record", why: "every record the summary cites holds its sentence" });
+else say({ status: "skipped", why: "the runner should never hand this step to the agent" });
 `);
 writeFileSync(join(ws, "v.json"), "{}");
 try {
@@ -110,20 +110,26 @@ try {
   const lines: string[] = [];
   const r = await runWorkflow(dir, "strategy/intake", { harness: `${process.execPath} ${harness}`, log: (l) => lines.push(l) });
   const v = new Map(r.check.steps.map((s) => [s.step, s]));
-  expect("the runner records the run with one result per step, observed", r.run.observed === true && r.run.results?.length === 7 && r.run.outcome === "done", r.run);
-  expect("the step that wrote its record is proven from the log, with the evidence the runner gathered", v.get("pre-register-the-first-test")?.verdict === "proven" && (v.get("pre-register-the-first-test")?.evidence.length ?? 0) >= 1, v.get("pre-register-the-first-test"));
-  expect("the step that only said done is unproven", v.get("read-what-exists")?.verdict === "unproven", v.get("read-what-exists"));
-  expect("the step that wrote under another session has no evidence, so it is unproven", v.get("ask-telos")?.verdict === "unproven" && (v.get("ask-telos")?.evidence.length ?? 1) === 0, v.get("ask-telos"));
-  expect("a step to consider judged not needed is considered, and the decision step with nothing to record is reasoned", v.get("ask-limits")?.verdict === "considered" && v.get("summarize")?.verdict === "reasoned");
-  expect("the run does not verify, and says why step by step", r.check.verdict === "unverified" && r.check.counts.skipped === 2, r.check);
+  const ran = existsSync(count) ? JSON.parse(readFileSync(count, "utf8")) as Record<string, number> : {};
+  const byResult = new Map((r.run.results ?? []).map((x) => [x.step, x]));
+  expect("the runner records the run with one result per step, observed", r.run.observed === true && r.run.results?.length === INTAKE_STEPS && r.run.outcome === "done", r.run);
+  expect("the step that wrote its record is proven from the log, with the evidence the runner gathered", v.get("read-what-exists")?.verdict === "proven" && (v.get("read-what-exists")?.evidence.length ?? 0) >= 1, v.get("read-what-exists"));
+  expect("the step that wrote under another session has no evidence, so it is unproven", v.get("summarize")?.verdict === "unproven" && (v.get("summarize")?.evidence.length ?? 1) === 0, v.get("summarize"));
+  const person = ["pre-register-the-first-test", "ask-telos", "ask-problem-and-customer", "ask-limits", "ask-goals-and-kill-criteria"];
+  expect("a person's step (engine person) is never handed to the agent: it is skipped for a person, saying so (EE-256)",
+    person.every((id) => !ran[id] && v.get(id)?.verdict === "skipped" && byResult.get(id)?.engine?.by === "person" && /a person's step/.test(byResult.get(id)?.why ?? "")), { ran, results: person.map((id) => byResult.get(id)) });
+  expect("a judge step the runner builds no state for falls back to the agent and says why; its nothing to record is reasoned",
+    ran["summarize-check-citations"] === 1 && byResult.get("summarize-check-citations")?.engine?.by === "agent" && /no state for the judge site citation-check/.test(byResult.get("summarize-check-citations")?.engine?.why ?? "") && v.get("summarize-check-citations")?.verdict === "reasoned", byResult.get("summarize-check-citations"));
+  expect("the run does not verify, and says why step by step", r.check.verdict === "unverified" && r.check.counts.skipped === person.length, r.check);
   const ledger = runSync(skippedFor(dir, new Date().toISOString()));
-  expect("the skipped ledger lists the step claimed done but not proven, and not the proven one", ledger.some((i) => i.id === "strategy/intake#read-what-exists") && !ledger.some((i) => i.id === "strategy/intake#pre-register-the-first-test"), ledger.map((i) => i.id));
+  expect("the skipped ledger lists the step claimed done but not proven and each person's step, not the proven one", ledger.some((i) => i.id === "strategy/intake#summarize") && ledger.some((i) => i.id === "strategy/intake#ask-telos") && !ledger.some((i) => i.id === "strategy/intake#read-what-exists"), ledger.map((i) => i.id));
   const listed = spawnSync(process.execPath, [join(repo, "packages/naive/src/engine/run-proof.ts"), dir, "verify", r.run.run as string], { encoding: "utf8" });
-  expect("naive runs verify exits 1 on a run that does not verify, naming the unproven steps", listed.status === 1 && /NOT VERIFIED/.test(listed.stdout) && /read-what-exists: unproven/.test(listed.stdout), listed.stdout + listed.stderr);
+  expect("naive runs verify exits 1 on a run that does not verify, naming the unproven steps", listed.status === 1 && /NOT VERIFIED/.test(listed.stdout) && /summarize: unproven/.test(listed.stdout), listed.stdout + listed.stderr);
+  expect("with no consent, naive runs verify says the judge's review was not asked, and why (EE-261)", /review: not asked \(no person has let/.test(listed.stdout) && !/flags from the judge/.test(listed.stdout), listed.stdout);
 
   // A run recorded by hand with a package: evidence is gathered by session, never listed by the agent.
   const results = join(ws, "results.json");
-  writeFileSync(results, JSON.stringify([{ step: "pre-register-the-first-test", status: "done" }]));
+  writeFileSync(results, JSON.stringify([{ step: "read-what-exists", status: "done" }]));
   const at = new Date().toISOString();
   const rec = spawnSync(process.execPath, [join(repo, "packages/naive/src/engine/due.ts"), dir, "record", "strategy/intake", "--run", "hand", "--started", "2026-01-01T00:00:00.000Z", "--results", results, "--by", "strategy-agent", "--json"], { encoding: "utf8" });
   const hand = JSON.parse(rec.stdout || "{}") as WorkflowRun;
@@ -137,12 +143,12 @@ try {
   const marker = join(ws, "killed");
   const script = join(ws, "drive.ts");
   writeFileSync(script, `import { runWorkflow } from ${JSON.stringify(join(repo, "packages/naive/src/engine/workflow-run.ts"))};\nconst r = await runWorkflow(${JSON.stringify(dir)}, "strategy/intake", { harness: ${JSON.stringify(`${process.execPath} ${harness}`)}, log: () => {} });\nconsole.log(JSON.stringify({ run: r.run.run, results: r.run.results.length }));\n`);
-  const killed = spawnSync(process.execPath, [script], { encoding: "utf8", env: { ...process.env, NAIVE_DURABLE_KILL: `step/ask-telos:${marker}` } });
+  const killed = spawnSync(process.execPath, [script], { encoding: "utf8", env: { ...process.env, NAIVE_DURABLE_KILL: `step/summarize:${marker}` } });
   const resumed = spawnSync(process.execPath, [script], { encoding: "utf8" });
   const seen = existsSync(count) ? JSON.parse(readFileSync(count, "utf8")) as Record<string, number> : {};
   expect("a run killed after a step resumes and finishes, recording every result once",
-    killed.status !== 0 && existsSync(marker) && resumed.status === 0 && JSON.parse(resumed.stdout.trim().split("\n").at(-1) ?? "{}").results === 7, { killed: killed.stderr.slice(-300), resumed: resumed.stdout + resumed.stderr });
-  expect("steps finished before the crash ran once; the interrupted step ran again", seen["read-what-exists"] === 1 && seen["pre-register-the-first-test"] === 1 && seen["ask-telos"] === 2 && seen["summarize"] === 1, seen);
+    killed.status !== 0 && existsSync(marker) && resumed.status === 0 && JSON.parse(resumed.stdout.trim().split("\n").at(-1) ?? "{}").results === INTAKE_STEPS, { killed: killed.stderr.slice(-300), resumed: resumed.stdout + resumed.stderr });
+  expect("steps finished before the crash ran once; the interrupted step ran again", seen["read-what-exists"] === 1 && seen["summarize"] === 2 && seen["summarize-check-citations"] === 1, seen);
   const evidenceLines = runSync(entriesEffect(dir)).filter((l) => l.agent?.session === sessionOf("x", "y"));
   expect("no line names a session the runner did not set", evidenceLines.length === 0);
 } finally {

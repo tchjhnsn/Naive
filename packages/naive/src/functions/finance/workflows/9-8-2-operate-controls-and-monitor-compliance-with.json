@@ -34,18 +34,43 @@
     {
       "id": "monitor-effectiveness",
       "do": "Test each money control against the period's record rather than against the policy: take the payments made, the bills recorded, the balances set and the decisions raised, and say for each control how often it should have run, how often it did and what it caught.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Test each money control against the period's record rather than against the policy: take the payments made, the bills recorded, the balances set and the decisions raised, and say for each control how often it should have run, how often it did and what it caught."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "manage-internal-controls",
       "activity": "9.8.2.1"
     },
     {
       "id": "remediate-deficiencies",
       "do": "For each control that failed or never ran, write what it let through, what that cost, the change that would fix it and who must do it by when, and mark the ones that need the founder's own authority.",
+      "engine": "generate",
       "skill": "manage-internal-controls",
       "activity": "9.8.2.2"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise each fix needing the founder's authority as a decision with the exposure it closes, and tell the finance lead the order to work the rest in.",
+      "engine": "person",
       "writes": [
         "decisions/*"
       ],

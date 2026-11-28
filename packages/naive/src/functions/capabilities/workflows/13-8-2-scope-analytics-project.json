@@ -18,24 +18,35 @@
     {
       "id": "list-the-data-in-reach",
       "do": "List which of the venture's records and connected sources could bear on the question, how far back each goes and how complete it is, and name what is simply not recorded.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "size-the-work",
       "do": "Say what the analysis will take in hours and what it needs that the venture does not have, and write the smallest version that would still change the decision.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "write-the-scope",
       "do": "Write what is in and out of scope, the window the analysis covers and the question it will not answer, and open the handoff with those done criteria.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise to the strategy lead whether to run the small version, the full one or neither, with what each would cost and what it could settle.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

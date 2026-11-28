@@ -27,6 +27,7 @@
     {
       "id": "determine-business-value-for-each-priority",
       "do": "For each priority write what the venture gains if it is reached, in the measure's own unit and in money where the records allow it, name every assumption the figure rests on and what would show it wrong, and write it into the goal's value and why rather than keeping it in prose.",
+      "engine": "generate",
       "skill": "develop-and-measure-strategic-initiatives",
       "activity": "1.3.2.1",
       "writes": ["foundation/goals/[id]"]
@@ -34,13 +35,29 @@
     {
       "id": "determine-customer-value-for-each-priority",
       "do": "For each priority write what the customer gains, taken from the interview records and the ranked problem forms, quoting the words customers used, and mark as a guess any priority no customer has spoken about.",
+      "engine": "generate",
       "skill": "develop-and-measure-strategic-initiatives",
       "activity": "1.3.2.2",
       "writes": ["foundation/goals/[id]"]
     },
     {
+      "id": "determine-customer-value-for-each-priority-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
+      "writes": ["decisions/*"]
+    },
+    {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach both valuations to the decision that will select the initiatives, say plainly which figures are estimates and which are observed, and recommend to the strategy lead which valuation to firm up before the choice is made.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

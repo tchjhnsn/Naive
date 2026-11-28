@@ -1,0 +1,44 @@
+{
+  "site": "premise-lint",
+  "description": "The premise lint's judge (C9 and C10 of the Jev inventory, EE-262). For every statement the lint reads (a goal, requirement, bet, exit criterion, constraint or decision question), whether it uses a term with no threshold or definition in it or its parents, and which word that is; beside the 29-word VAGUE list, which still runs. For every pair of statements Jaccard put on the short list, whether they state the same claim, related claims, or contradict each other; the code rule of Jaccard 0.6 decides a pair the judge did not settle. packages/naive/src/checks/premise-lint.ts asks it in one request per venture; each finding is a question for the record's owner, and nothing is edited.",
+  "module": "packages/naive/src/checks/premise-lint.ts",
+  "detector": "premise-lint",
+  "line": {
+    "yes": 0.7,
+    "no": 0.3
+  },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person.",
+    "redaction": "Only the statements themselves and the text of the goals and measures they derive from are sent; owners, decisions' answers and provenance are kept out."
+  },
+  "fills": {
+    "s": "the key of one statement in the state's statements",
+    "words": "the distinct words of that statement, each a candidate term",
+    "p": "the key of one pair in the state's pairs"
+  },
+  "questions": {
+    "vague": {
+      "type": "noul",
+      "instructions": "Does `statements.{s}.text` use a term that has no threshold or definition, either in it or in `statements.{s}.parents`, so nobody could check whether it holds?",
+      "criteria": {
+        "true": "Yes: a term in it is vague and nothing here defines it or puts a number on it",
+        "false": "No: every term is defined, measured, or plain enough to check"
+      }
+    },
+    "term": {
+      "type": "choice",
+      "instructions": "Which word of `statements.{s}.text` is the term with no threshold or definition?",
+      "options_from": "words"
+    },
+    "pair": {
+      "type": "choice",
+      "instructions": "Do `pairs.{p}.a` and `pairs.{p}.b` state the same claim, related claims, or claims that contradict each other?",
+      "criteria": {
+        "same": "One claim in different words: if one holds the other holds",
+        "related": "About the same subject, and each could hold or fail on its own",
+        "contradicts": "Both cannot hold at once"
+      }
+    }
+  }
+}

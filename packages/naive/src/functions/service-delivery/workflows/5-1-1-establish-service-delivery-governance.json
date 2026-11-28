@@ -30,6 +30,7 @@
     {
       "id": "management-system",
       "do": "Write the rules delivery runs by (no deliverable is worked without an acceptance test, no change request is worked before the founder approves it, one handoff per deliverable, status only from evidence) and set each live offer's runbook field to the file that holds its delivery steps, so one place says how this venture delivers.",
+      "engine": "person",
       "skill": "establish-service-delivery-governance-and",
       "activity": "5.1.1.1",
       "writes": [
@@ -39,6 +40,7 @@
     {
       "id": "measure-performance",
       "do": "Count from the engagements and their handoffs the share of deliverables delivered by their due date, the share the client accepted at the first attempt, the days from signature to the first deliverable and each active engagement's forecast margin, and put the figures with the engagement and handoff ids they were counted from on the handoff as evidence.",
+      "engine": "code",
       "skill": "establish-service-delivery-governance-and",
       "activity": "5.1.1.2",
       "writes": [
@@ -48,6 +50,7 @@
     {
       "id": "direction",
       "do": "Propose at most three changes to how delivery is run next period, each naming the figure above it should move, what it costs in founder hours and which offer or runbook it changes, and recommend the order to the product lead.",
+      "engine": "generate",
       "skill": "establish-service-delivery-governance-and",
       "activity": "5.1.1.3",
       "raises": [
@@ -57,6 +60,7 @@
     {
       "id": "client-feedback",
       "do": "Draft three questions about the last delivery (what it was worth to them, what was hard to work with, what they would want next) and the message that asks them, for the founder to send, then write each answer into that engagement's review in the client's own words and never a summary of your own.",
+      "engine": "person",
       "skill": "establish-service-delivery-governance-and",
       "activity": "5.1.1.4",
       "ask": true,
@@ -73,7 +77,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "For each figure and each client answer, name the open decision it confirms or changes and add it there as evidence, and recommend to the product lead which delivery change to make first.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

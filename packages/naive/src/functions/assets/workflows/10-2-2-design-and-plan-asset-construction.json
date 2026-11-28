@@ -12,12 +12,14 @@
     {
       "id": "develop-construction-strategy",
       "do": "Write how the work will be done: what the venture does itself and what a contractor does, the order of the work, the dates it must fit between (a lease start, a landlord's access hours, a customer commitment) and what happens to the rest of the plan if a piece slips, as evidence on the handoff.",
+      "engine": "generate",
       "skill": "design-and-construct-assets",
       "activity": "10.2.2.1"
     },
     {
       "id": "perform-construction-performance-management",
       "do": "Set how progress and quality will be judged before any work starts: the milestones, what each one must show to count as reached, who signs it off, how it is paid against and what triggers a stop, and record the figure each milestone is measured by.",
+      "engine": "generate",
       "skill": "design-and-construct-assets",
       "activity": "10.2.2.2",
       "consider": {
@@ -28,6 +30,7 @@
     {
       "id": "obtain-construction-permissions",
       "do": "List every permission the work needs (the landlord's written consent, a building or electrical permit, an inspection, an insurance endorsement, a body corporate approval), what each one takes and how long it usually takes, draft the applications, and bring to the founder every one that must be signed or filed by a person.",
+      "engine": "person",
       "skill": "design-and-construct-assets",
       "activity": "10.2.2.3",
       "raises": ["legal-or-terms"]
@@ -35,12 +38,14 @@
     {
       "id": "design-assets",
       "do": "Draft the layout or specification of what is being built, with its dimensions, the power, data, water and ventilation it needs, the loads it must carry and the standards it must meet, and name every assumption that a licensed professional has to check before anyone builds to it.",
+      "engine": "generate",
       "skill": "design-and-construct-assets",
       "activity": "10.2.2.4"
     },
     {
       "id": "plan-construction-resources",
       "do": "List the labour, materials, tools and hired equipment the plan needs, with who supplies each, what it costs and its lead time from the supplier records, and flag anything whose lead time is longer than the dates allow so the schedule is fixed before it is published.",
+      "engine": "code",
       "skill": "design-and-construct-assets",
       "activity": "10.2.2.5",
       "consider": {
@@ -50,7 +55,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the specification, the permissions list and the costed resource plan to the decision that approves the build, and tell the finance lead what the plan commits and what the venture loses if it stops halfway.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["spend-money"]
     }

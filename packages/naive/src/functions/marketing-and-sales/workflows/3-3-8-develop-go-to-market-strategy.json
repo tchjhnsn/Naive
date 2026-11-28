@@ -36,22 +36,51 @@
     {
       "id": "read-what-the-records-already-decide",
       "do": "Read the foundation, ICP, problem, product, pricing and go-to-market records and say for each of the five parts, the segment, the offer, the price, the channel and the motion, whether a live record settles it or it is still a guess.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans"
     },
     {
       "id": "draft-the-plan",
       "do": "Draft the plan as one page, each part citing the record it rests on, every gap written as an assumption with what would show it wrong, and the first test named with the date it would be judged on.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans"
+    },
+    {
+      "id": "draft-the-plan-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "ask-the-founder-what-only-they-decide",
       "do": "Ask the founder what the records cannot settle, what to sell first, what the venture will not sell, which buyer to go to before any other and the promise it will keep, one question at a time.",
+      "engine": "person",
       "ask": true,
       "skill": "develop-and-manage-marketing-plans"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-and-manage-marketing-plans",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Put the plan to the founder as one decision with its assumptions listed and the first test attached, and tell the growth lead which assumption carries the most of the plan.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "writes": [
         "decisions/*"

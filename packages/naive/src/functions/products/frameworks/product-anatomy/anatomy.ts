@@ -1,7 +1,7 @@
 // Product Anatomy Matrix runner, version 0.3.0 (unevaluated).
 //
 //   node anatomy.ts request <venture>                      print the Jev request; sends nothing
-//   node anatomy.ts score   <venture> <answers.json> --send ask Jev, write the answers file
+//   node anatomy.ts score   <venture> <answers.json> --send ask the judge, write the answers file
 //   node anatomy.ts matrix  <venture> <answers.json> [--json] deduce portfolio roles for every phase (Markdown, or JSON)
 //
 // <venture> is a venture folder (venture.json plus products/*.json, EE-011) or a
@@ -9,24 +9,28 @@
 //
 // Order matters: the venture's core product (promise, who it is made to, what it must
 // not deliver, the competence behind it) is fixed first, and every product is
-// judged against it. Jev answers the typed questions in questions.json, one per
+// judged against it. Jev answers the typed questions in product-anatomy.questions.json (EE-253), one per
 // product. Spillover comes from each product's `flows_to` (or the input's `flows`). A wedge flows into the
 // flagship or is a standalone part of it (`part_of`); a revenue engine needs a revenue score of at least
 // must_hold.revenue_engine. Must-holds are checked in
 // code, never by Jev. Weights live in phases.json, so re-weighting a phase never
-// needs re-scoring. Without TYPESAFE_API_KEY, a reasoning model fills the same
-// answers file by hand and says so in its `scorer` field.
+// needs re-scoring. score asks through the one judge seam (EE-252, judge in
+// packages/naive/src/engine/caching.ts): NAIVE_JUDGE_CMD on a laptop, the host's judge hook
+// when hosted. --send is the person's consent to send the products; the scorer is the
+// model the judge reports. Without a judge, a reasoning model fills the same answers file
+// by hand and says so in its `scorer` field.
 
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ventureFile } from "../../../../core/venture-paths.ts";
 import { runSync } from "../../../../core/effect/run.ts";
+import type { JudgeQuestion } from "../../../../core/judge-protocol.ts";
+import { question, questionsBeside } from "../../../../core/judge-questions.ts";
+import { judge, type Judged, JudgeWithheld } from "../../../../engine/caching.ts";
 import { loadPhases } from "../../../../phases/phases.ts";
 import type { Product, Venture } from "../../../../records/types/records.d.ts";
 
-/** One typed question Jev answers per product (questions.json). */
-type Question = { type: "noul" | "score"; instructions: string; criteria: string[] };
 /** The runner's input: a venture folder read as one, or a single input file. */
 type Input = { venture: Venture; core?: Venture["core"]; products: Record<string, Product>; flows?: { from: string; to: string }[] };
 /** Each product's answers by question id, and `<question>_confidence`. */
@@ -35,10 +39,9 @@ type Weights = Record<string, Record<string, number>>;
 type MustHold = { flagship: { promise_delivery_at_least: number; promise_breach_below: number }; revenue_engine: { revenue_at_least: number } };
 
 const here = dirname(fileURLToPath(import.meta.url));
-const ENDPOINT = "https://api.typesafe.ai/v1/systemone";
-const MODEL = "jev-latest";
 const load = (p: string) => JSON.parse(readFileSync(p, "utf8"));
-const { questions } = load(join(here, "questions.json")) as { questions: Record<string, Question> };
+/** One typed question Jev answers per product, from product-anatomy.questions.json (EE-253). */
+const QUESTIONS = questionsBeside(import.meta.url, "product-anatomy");
 const { weights, must_hold, tie } = load(join(here, "phases.json")) as { weights: Weights; must_hold: MustHold; tie: number };
 // The phases, their questions and gates come from the phase modules (EE-126); phases.json holds only the weights.
 // Discovery has no weights: no product is ranked before the core product exists.
@@ -61,41 +64,36 @@ function readVenture(path: string): Input {
 }
 
 function request(input: Input) {
-  const qs: Record<string, Question> = {};
+  const qs: Record<string, JudgeQuestion> = {};
   for (const pid of Object.keys(input.products)) {
-    for (const [qid, q] of Object.entries(questions)) {
-      qs[`${qid}:${pid}`] = { ...q, instructions: `About the product in \`products.${pid}\`: ${q.instructions}` };
-    }
+    for (const qid of Object.keys(QUESTIONS.questions)) qs[`${qid}:${pid}`] = question(QUESTIONS, qid, { product: pid });
   }
-  return { state: { venture: { ...input.venture, core: input.core }, products: input.products }, model: MODEL, questions: qs };
+  return { state: { venture: { ...input.venture, core: input.core }, products: input.products }, questions: qs };
 }
 
-async function score(input: Input, outPath: string) {
-  if (!process.env.TYPESAFE_API_KEY) {
-    console.error("No TYPESAFE_API_KEY set: fill the answers file with a reasoning model instead, and name it in `scorer`.");
+async function score(input: Input, outPath: string, dir: string | null) {
+  let judged: Judged;
+  try { judged = await judge(dir, request(input), { site: "product-anatomy", send: true }); }
+  catch (e) {
+    if (!(e instanceof JudgeWithheld)) throw e;
+    console.error(`${e.message}. Fill the answers file with a reasoning model instead, and name it in \`scorer\`.`);
     process.exit(3);
   }
-  const res = await fetch(ENDPOINT, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${process.env.TYPESAFE_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify(request(input)),
-  });
-  if (!res.ok) throw new Error(`TypeSafe returned ${res.status}: ${await res.text()}`);
-  const { answers } = (await res.json()) as { answers: Record<string, { type: string; noul?: number; score?: number; confidence?: number }> };
-  const out: { scorer: string; scored: string; answers: Record<string, Record<string, number | null | undefined>> } = { scorer: MODEL, scored: new Date().toISOString(), answers: {} };
-  for (const [key, a] of Object.entries(answers)) {
+  const scorer = judged.model ?? "judge";
+  const out: { scorer: string; scored: string; answers: Record<string, Record<string, number | null>> } = { scorer, scored: new Date().toISOString(), answers: {} };
+  for (const [key, a] of Object.entries(judged.answers)) {
     const [qid, pid] = key.split(":");
     out.answers[pid] ??= {};
-    out.answers[pid][qid] = a.type === "noul" ? a.noul : a.score;
-    out.answers[pid][`${qid}_confidence`] = a.confidence ?? null;
+    out.answers[pid][qid] = a.type === "noul" ? a.noul : a.type === "score" ? a.score : null;
+    out.answers[pid][`${qid}_confidence`] = a.type === "score" ? a.confidence : null;
   }
   writeFileSync(outPath, JSON.stringify(out, null, 2) + "\n");
-  console.log(`wrote ${outPath} (${Object.keys(answers).length} answers from ${MODEL})`);
+  console.log(`wrote ${outPath} (${Object.keys(judged.answers).length} answers from ${scorer})`);
 }
 
 function norm(qid: string, v: number) {
-  const q = questions[qid];
-  return q.type === "score" ? v / (q.criteria.length - 1) : v;
+  const q = QUESTIONS.questions[qid];
+  return q.type === "score" && "criteria" in q ? v / (q.criteria.length - 1) : v;
 }
 
 function deduce(input: Input, answersFile: AnswersFile) {
@@ -203,8 +201,8 @@ const input = readVenture(inputPath);
 if (!input.core) { console.error("This venture has no core product yet. State it before ranking products (it is required once the venture leaves discovery)."); process.exit(2); }
 if (cmd === "request") console.log(JSON.stringify(request(input), null, 2));
 else if (cmd === "score") {
-  if (!process.argv.includes("--send")) { console.log(JSON.stringify(request(input), null, 2)); console.error("Printed only. Add --send to call TypeSafe."); }
-  else await score(input, answersPath);
+  if (!process.argv.includes("--send")) { console.log(JSON.stringify(request(input), null, 2)); console.error("Printed only. Add --send to ask the judge."); }
+  else await score(input, answersPath, statSync(inputPath).isDirectory() ? inputPath : null);
 } else if (cmd === "matrix") {
   const answers = load(answersPath);
   const d = deduce(input, answers);

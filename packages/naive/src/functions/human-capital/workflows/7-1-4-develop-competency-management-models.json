@@ -29,26 +29,56 @@
     {
       "id": "read-the-work",
       "do": "Read `operations/activity-assignments`, `capabilities/processes` and the role descriptions, and list the work the venture actually performs, with who or what performs each piece today.",
+      "engine": "generate",
       "skill": "develop-and-manage-human-resources-hr-planning"
     },
     {
       "id": "name-the-competencies",
       "do": "For each piece of that work, name in plain words the competency it takes and the level it takes, enough to do it alone or enough to do it under review, reusing the venture's own words from `glossary` rather than coining new ones.",
+      "engine": "generate",
       "skill": "develop-and-manage-human-resources-hr-planning"
     },
     {
       "id": "map-who-holds-each",
       "do": "Say, competency by competency, who or what holds it today, founder, person or agent, citing the capability register entry and the date it was written, and mark every competency nothing holds.",
+      "engine": "generate",
       "skill": "develop-and-manage-human-resources-hr-planning"
+    },
+    {
+      "id": "map-who-holds-each-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "set-the-bar-per-role",
       "do": "For each role the plan keeps, record the competencies it requires at which level, so a candidate or an agent can be judged against the same list twice.",
+      "engine": "generate",
       "skill": "develop-and-manage-human-resources-hr-planning"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-and-manage-human-resources-hr-planning",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for each competency nothing holds, naming whether to learn it, hire it, contract it or drop the work, and recommend to the strategy lead which gap to close first.",
+      "engine": "generate",
       "skill": "develop-and-manage-human-resources-hr-planning",
       "writes": [
         "decisions/*"

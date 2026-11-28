@@ -31,6 +31,17 @@
     {
       "id": "find-the-controls",
       "do": "Find which of the venture's goods, software or technical data is subject to export or import control in the countries it operates in and sells into, and write down for each what the control is and which authority sets it.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Find which of the venture's goods, software or technical data is subject to export or import control in the countries it operates in and sells into, and write down for each what the control is and which authority sets it."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "perform-global-trade-services",
       "consider": {
         "why": "Software and technical data can be controlled exports even when nothing physical moves.",
@@ -40,6 +51,7 @@
     {
       "id": "map-the-destinations",
       "do": "List for each controlled item the countries, end uses and kinds of customer it may and may not go to, and name the licence or exemption each permitted route relies on.",
+      "engine": "generate",
       "skill": "perform-global-trade-services",
       "consider": {
         "why": "A control is a rule about where something may go, to whom and for what use, not a label on the product.",
@@ -49,6 +61,7 @@
     {
       "id": "check-before-release",
       "do": "Check the destination, the end use and the party against the control list and the sanctions screening before anything moves, and hand the founder anything that needs a licence; the agent never releases a shipment or a download.",
+      "engine": "person",
       "skill": "perform-global-trade-services",
       "ask": true,
       "raises": [
@@ -61,7 +74,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise each item whose control status nobody has established and each route needing a licence as a decision for the founder, and record on the handoff when nothing the venture makes crosses a border.",
+      "engine": "person",
       "writes": [
         "decisions/*"
       ],

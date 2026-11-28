@@ -18,6 +18,7 @@
     {
       "id": "create-commitment-for-change",
       "do": "Put in front of the founder what committing to this change means, the date it starts, what stops to make room for it and what will be said to whom, and record the commitment only in the founder's own words once they have given them.",
+      "engine": "person",
       "skill": "manage-change",
       "activity": "13.4.3.1",
       "ask": true,
@@ -27,6 +28,7 @@
     {
       "id": "reengineer-processes-and-systems",
       "do": "Rewrite the affected process records to the new steps with their control points, list the tool or connection changes each new step needs, and hand those to the IT function rather than making them here.",
+      "engine": "generate",
       "skill": "manage-change",
       "activity": "13.4.3.2",
       "writes": ["capabilities/processes/[id]", "operations/handoff/[id]"]
@@ -34,6 +36,7 @@
     {
       "id": "support-transition-to-new-roles",
       "do": "For each person whose work changes, write what they stop doing, what they start doing and what is taken off them first, and leave every conversation about someone's role or leaving to the founder.",
+      "engine": "person",
       "skill": "manage-change",
       "activity": "13.4.3.3",
       "ask": true,
@@ -45,6 +48,7 @@
     {
       "id": "monitor-change",
       "do": "Count the runs since the change started, the share that followed the new steps and the share that fell back to the old way, and write the first week's numbers against the targets the design named.",
+      "engine": "code",
       "skill": "manage-change",
       "activity": "13.4.3.4",
       "writes": ["capabilities/processes/[id]"],
@@ -53,13 +57,22 @@
     {
       "id": "report-on-change",
       "do": "Report what is in force, what is still waiting and what fell back, with the runs behind each number, and say plainly whether the change is landing or not.",
+      "engine": "generate",
       "skill": "manage-change",
       "activity": "13.4.3.5",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise to the strategy lead whether to carry on, pause or roll back, with what rolling back would cost now compared with a week ago.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

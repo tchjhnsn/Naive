@@ -36,7 +36,10 @@
     "benchmark",
     "agent-capability",
     "bug",
-    "telemetry-event"
+    "telemetry-event",
+    "lint-finding",
+    "judge-answer",
+    "question-file"
   ],
   "reads": [
     "handoff",

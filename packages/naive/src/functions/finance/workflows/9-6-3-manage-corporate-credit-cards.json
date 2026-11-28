@@ -30,6 +30,7 @@
     {
       "id": "card-policy",
       "do": "Draft the card rule, who may hold one, what it may be used for, the per-transaction and monthly limits and how a receipt is submitted, and bring it to the founder to set.",
+      "engine": "person",
       "skill": "process-accounts-payable-and-expense",
       "ask": true,
       "activity": "9.6.3.1",
@@ -40,6 +41,7 @@
     {
       "id": "card-requests",
       "do": "Take each card request with what it is for, the limit asked for and what it would replace, check it against the rule, and hand the founder a recommendation.",
+      "engine": "generate",
       "skill": "process-accounts-payable-and-expense",
       "activity": "9.6.3.2",
       "consider": {
@@ -50,6 +52,7 @@
     {
       "id": "order-cards",
       "do": "Prepare everything the bank's application needs and hand it to the founder, who applies; the agent never opens an account or orders a card.",
+      "engine": "person",
       "skill": "process-accounts-payable-and-expense",
       "ask": true,
       "activity": "9.6.3.3",
@@ -64,6 +67,17 @@
     {
       "id": "manage-card-accounts",
       "do": "Match every line on each card statement to a spend register entry with its receipt, set the card account's balance from the statement, and list every line nobody can account for.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Match every line on each card statement to a spend register entry with its receipt, set the card account's balance from the statement, and list every line nobody can account for."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "process-accounts-payable-and-expense",
       "activity": "9.6.3.4",
       "writes": [
@@ -77,6 +91,7 @@
     {
       "id": "credit-limits",
       "do": "Prepare the case for each limit change, what the card carries now, what the change would allow and what it exposes if the card is lost, and leave asking the bank to the founder.",
+      "engine": "person",
       "skill": "process-accounts-payable-and-expense",
       "ask": true,
       "activity": "9.6.3.5",
@@ -87,6 +102,7 @@
     {
       "id": "cancel-cards",
       "do": "List every subscription and recurring charge on the card to be stopped and where each must move first, and hand the founder the order of operations; the agent never cancels a card.",
+      "engine": "generate",
       "skill": "process-accounts-payable-and-expense",
       "activity": "9.6.3.6",
       "raises": [
@@ -99,7 +115,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise each unaccounted statement line and each card or subscription that should move or stop as a decision for the founder, with the saving and the risk of each.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

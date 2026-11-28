@@ -31,21 +31,25 @@
     {
       "id": "draft-each-message",
       "do": "Draft each message the plan calls for: what changed, what it means for the reader and what they must do, in the venture's own voice from `marketing/brand`, with the record behind every fact named.",
+      "engine": "generate",
       "skill": "manage-employee-communication"
     },
     {
       "id": "get-it-said",
       "do": "Hand each draft to the founder, or to the lead whose message it is, to send, and never send a message to the people who work on the venture yourself, because the venture's word to them is a person's to give.",
+      "engine": "generate",
       "skill": "manage-employee-communication"
     },
     {
       "id": "record-what-was-sent",
       "do": "Record each message sent with its date, channel, who it went to and anything it promised, so the next message does not contradict it and a promise is not forgotten.",
+      "engine": "generate",
       "skill": "manage-employee-communication"
     },
     {
       "id": "check-against-what-was-decided",
       "do": "Before each message goes, check it against the decisions in `decisions` it reports, and flag every sentence that says more than the decision settled.",
+      "engine": "generate",
       "skill": "manage-employee-communication",
       "raises": [
         "public-commitment"
@@ -53,7 +57,21 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "manage-employee-communication",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for every promise a message would make that nobody has decided, record each sent message against the decision it reports, and tell the strategy lead which promise is outstanding.",
+      "engine": "generate",
       "skill": "manage-employee-communication",
       "writes": [
         "decisions/*"

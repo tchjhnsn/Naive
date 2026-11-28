@@ -12,18 +12,18 @@
   },
   "evidence": {
     "kind": "founder-agent",
-    "sensor": "the agent that wrote the record, through provenance.confidence on the write",
+    "sensor": "the independent write check when a person gave judge consent (Jev through the judge seam, packages/naive/src/router/write-check.ts, write-check.questions.json, EE-257), else the agent that wrote the record; the write's confidence and confidence_by say which",
     "sources": [
       {
         "source": "venture",
         "records": "system/provenance",
-        "note": "The confidence each agent write carries"
+        "note": "The confidence each agent write carries, with confidence_by"
       }
     ],
     "scale": {
       "min": 0,
       "max": 1,
-      "meaning": "The writing agent's confidence in the write, 0 to 1",
+      "meaning": "The confidence in the write, 0 to 1: the judge's lower of p(satisfies) and 1 - p(unsupported), or the writing agent's own",
       "yes_when": "below"
     }
   },

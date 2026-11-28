@@ -19,6 +19,7 @@
     {
       "id": "information-policies",
       "do": "Draft one page per kind of record saying how it is named, where the authoritative copy lives, how long it is kept, who may reach it and how it is destroyed, and bring any rule that touches a person's data, a customer's contract or a retention period to the founder, since that rule is a legal commitment and not an agent's call.",
+      "engine": "person",
       "skill": "manage-information",
       "activity": "8.4.3.1",
       "raises": ["legal-or-terms"]
@@ -26,6 +27,7 @@
     {
       "id": "data-administration",
       "do": "Put the rule in force in each system that holds a copy, by setting the retention and sharing settings the connection allows, recording on the connection the backup schedule and the date a restore was last tested, and running a restore of the venture's records into a scratch copy so the backup is proved rather than assumed.",
+      "engine": "generate",
       "skill": "manage-information",
       "activity": "8.4.3.2",
       "writes": ["it/connections/[id]"],
@@ -33,7 +35,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Prepare as a decision for the founder every deletion, purge or system retirement the rule now calls for, naming what would be lost and whether a copy is kept, and raise the order of the remaining lifecycle work to the product lead.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["irreversible-data-change", "set-priorities"]
     }

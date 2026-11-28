@@ -20,6 +20,7 @@
     {
       "id": "establish-project-scope",
       "do": "Write what the project must make true, what it will not do, the people, money and tools it needs, and the measures and indicators it will be judged by, and bring the founder the case for doing it now against the other work in flight, since choosing and funding a project is the founder's.",
+      "engine": "person",
       "skill": "manage-portfolio-program-and-project",
       "activity": "13.2.3.1",
       "ask": true,
@@ -29,6 +30,8 @@
     {
       "id": "identify-project-methodologies",
       "do": "Pick how this project will be run from how uncertain its outcome is, a short fixed sequence when the work is known and a set of timeboxed attempts when it is not, and write the choice and its reason on the project's handoff.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Pick how this project will be run from how uncertain its outcome is, a short fixed sequence when the work is known and a set of timeboxed attempts when it is not, and write the choice and its reason on the project's handoff." }], "detector": "step-criteria" },
       "skill": "manage-portfolio-program-and-project",
       "activity": "13.2.3.2",
       "writes": ["operations/handoff/[id]"]
@@ -36,6 +39,7 @@
     {
       "id": "develop-project-plans",
       "do": "Break the project into handoffs with done criteria in the order they must finish, name the role on each and the tools or access it needs, say who is told what as the work lands, and leave the hiring, the spending and the launch date to the founder.",
+      "engine": "generate",
       "skill": "manage-portfolio-program-and-project",
       "activity": "13.2.3.3",
       "writes": ["operations/handoff/[id]"],
@@ -44,6 +48,7 @@
     {
       "id": "execute-projects",
       "do": "Work the handoffs in order, write evidence against each done criterion as it passes, report the project's status with what moved and what is blocked, and bring any change to its scope back to the founder rather than absorbing it.",
+      "engine": "generate",
       "skill": "manage-portfolio-program-and-project",
       "activity": "13.2.3.4",
       "writes": ["operations/handoff/[id]"]
@@ -51,21 +56,38 @@
     {
       "id": "review-and-report-project-performance",
       "do": "Report the project against the measures its scope named: what was delivered, what the measure now reads, how long each stage took and where the time went, each cited to a handoff or an evidence record.",
+      "engine": "generate",
       "skill": "manage-portfolio-program-and-project",
       "activity": "13.2.3.5",
       "writes": ["operations/handoff/[id]"],
       "raises": ["domain-fact"]
     },
     {
+      "id": "review-and-report-project-performance-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
+      "writes": ["decisions/*"]
+    },
+    {
       "id": "close-projects",
       "do": "Close the project's handoffs, write the recurring work it leaves behind as a process record with an owner, and record what would be done differently next time as lessons another project can reuse.",
+      "engine": "generate",
       "skill": "manage-portfolio-program-and-project",
       "activity": "13.2.3.6",
       "writes": ["capabilities/processes/[id]", "operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise to the strategy lead whether the project met what it was started for, and what the venture should do with the capability it now has.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

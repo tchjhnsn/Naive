@@ -32,16 +32,19 @@
     {
       "id": "name-the-lists",
       "do": "Name which official sanctions and restricted-party lists apply to the venture, from the countries it is established in, sells into and pays from, and record where each is published and how often it changes.",
+      "engine": "generate",
       "skill": "perform-global-trade-services"
     },
     {
       "id": "screen-the-parties",
       "do": "Check each customer, supplier, payee and investor against those lists, record the list, its version and the date used for each check, and keep the result whether or not anything matched.",
+      "engine": "code",
       "skill": "perform-global-trade-services"
     },
     {
       "id": "stop-on-a-match",
       "do": "Stop the transaction, record exactly what matched and what differs, and hand it to the founder and their counsel; the agent never clears a match and never contacts the party.",
+      "engine": "person",
       "skill": "perform-global-trade-services",
       "ask": true,
       "raises": [
@@ -54,7 +57,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise every possible match and every party the venture cannot screen as a decision for the founder, and record on the handoff the date the venture was last screened in full.",
+      "engine": "person",
       "writes": [
         "decisions/*"
       ],

@@ -35,6 +35,7 @@
     {
       "id": "monitor-and-respond-to-social-media-activity",
       "do": "Read the public posts and comments that name the venture or its product since the last run, sort them into a question, a complaint, a compliment and a factual error, draft the reply to each for the founder, and route a service complaint to customer service as a handoff.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "writes": [
         "operations/handoff/[id]"
@@ -48,18 +49,21 @@
     {
       "id": "analyze-customer-website-activity",
       "do": "Read the site activity the venture records, count for each page the visits, the people who went on to the next step and the people who left, name the page that loses the most, and say plainly when the venture records no site activity at all.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "activity": "3.3.6.2"
     },
     {
       "id": "analyze-customer-purchase-patterns",
       "do": "Count from the customer and opportunity records what is bought together, what is bought first, how long a buyer waits before buying again and which first purchase leads to a second one.",
+      "engine": "code",
       "skill": "develop-and-manage-marketing-plans",
       "activity": "3.3.6.3"
     },
     {
       "id": "develop-business-rules-to-provide-personalized-offers",
       "do": "Write each rule as a plain condition and the offer it triggers, naming the record field the condition reads, and leave out any rule that would use something a customer has not agreed to the venture using.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "consider": {
         "why": "An offer aimed with a rule nobody wrote down is an offer nobody can correct.",
@@ -70,6 +74,7 @@
     {
       "id": "monitor-effectiveness-of-personalized-offers-and-adjust-offers-accordingly",
       "do": "Count for each rule how many offers it sent and how many were taken, compare that with customers who got no offer, and propose keeping, changing or dropping the rule with the counts behind it.",
+      "engine": "code",
       "skill": "develop-and-manage-marketing-plans",
       "consider": {
         "why": "A rule that fires often and sells nothing costs attention the venture cannot buy back.",
@@ -79,7 +84,21 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-and-manage-marketing-plans",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Name for each pattern the open decision or goal it bears on and add it there as evidence, and recommend to the growth lead the one page or one customer group to work on next.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "writes": [
         "decisions/*"

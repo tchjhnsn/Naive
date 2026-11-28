@@ -28,16 +28,19 @@
     {
       "id": "name-the-segments",
       "do": "List the customer segments from the ICP and the customer records, with how many customers and how much revenue each holds, and say which segment each open case belongs to.",
+      "engine": "generate",
       "skill": "develop-customer-service-strategy"
     },
     {
       "id": "measure-today",
       "do": "For each segment count the median and the worst first response and resolution time from the closed cases, and the share answered inside whatever target the policy states now.",
+      "engine": "generate",
       "skill": "develop-customer-service-strategy"
     },
     {
       "id": "propose-targets",
       "do": "Propose a first response and a resolution target per segment with what meeting it would cost in the founder's hours, and raise it for the founder, because a target told to customers is a promise.",
+      "engine": "generate",
       "writes": [
         "support/policy"
       ],
@@ -48,7 +51,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record the proposed targets next to what the cases show today, name the decision they bear on, and recommend to the growth lead which segment's target to meet first.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

@@ -118,16 +118,18 @@
         }
       }
     },
-    "specialists": {
+    "workers": {
       "type": "object",
       "additionalProperties": false,
-      "description": "The venture's own lines for the temporary specialists a function agent spawns (EE-213, packages/naive/src/engine/agents/specialist.ts, naive agent spawn). Naive's defaults are unvalidated priors in packages/naive/src/engine/specialists.json.",
+      "description": "The venture's own lines for its digital workers (EE-235, packages/naive/src/engine/agents/workers.ts, naive workers and naive agent spawn). Naive's defaults are unvalidated priors in packages/naive/src/engine/workers.json. Replaces specialists (EE-213), which naive upgrade moves here.",
       "properties": {
         "default_ttl": {
           "type": "string",
           "pattern": "^[0-9]+(\\.[0-9]+)? (millis?|seconds?|minutes?|hours?|days?|weeks?)$",
-          "description": "How long a specialist's reach lasts when the spawn names no ttl, as a number and a unit such as \"2 hours\". A spawn's own --ttl still wins"
-        }
+          "description": "How long a temporary worker's reach lasts when the deployment names no ttl, as a number and a unit such as \"2 hours\". A deployment's own --ttl still wins"
+        },
+        "default_level": { "type": "integer", "minimum": 1, "maximum": 7, "description": "The SFIA level a worker works at when neither the deployment nor its role names one" },
+        "promote_after": { "type": "integer", "minimum": 1, "description": "How many deployments of a temporary role propose it, as an open decision, to become durable. Only a person accepts" }
       }
     },
     "activity_proposals": {
@@ -259,7 +261,9 @@
         "jev": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Opt-in for routing feedback through Jev: send lets feedback text leave the machine, and counts only with set_by naming the person who turned it on. A TYPESAFE_API_KEY alone sends nothing.",
+          "if": { "required": ["send"], "properties": { "send": { "const": true } } },
+          "then": { "required": ["set_by"] },
+          "description": "Opt-in for routing feedback through the judge (packages/naive/src/engine/feedback-route.ts): send lets feedback text leave the machine, and requires set_by naming the person who turned it on. A judge alone sends nothing; judge.send also lets feedback through.",
           "properties": {
             "send": {
               "type": "boolean"
@@ -280,6 +284,69 @@
                   "type": "string",
                   "format": "date-time"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "judge": {
+      "type": "object",
+      "additionalProperties": false,
+      "if": { "required": ["send"], "properties": { "send": { "const": true } } },
+      "then": { "required": ["set_by"] },
+      "description": "Opt-in for System 1 judgments (EE-252, packages/naive/src/engine/caching.ts): send lets a judgment's state leave the machine for the judge (NAIVE_JUDGE_CMD on a laptop, the host's judge hook when hosted), and requires set_by naming the person who turned it on. Without it every judge site keeps its offline rule and says so. A cached answer is reused either way, since reusing one sends nothing. beta.jev still lets feedback routing alone send.",
+      "properties": {
+        "send": {
+          "type": "boolean"
+        },
+        "set_by": {
+          "type": "object",
+          "required": [
+            "person",
+            "at"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "person": {
+              "type": "string",
+              "minLength": 1
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        }
+      }
+    },
+    "cascade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["set_by", "sites"],
+      "description": "The model cascade (EE-263, TypeSafe's sde_cascade pattern, packages/naive/src/engine/cascade.ts): per site, a cheap model drafts, the judge checks each field of the draft, and only a draft with a field that does not pass goes to the stronger model. Each model is named by the environment variable that holds its command, never by the command itself, so the config carries no command line, and hosted no environment command is read. set_by names the person who turned it on. With no cascade, or a draft variable that is not set, the site runs the one agent command as before. The check and this shape are built; running the cascade inside copy drafting is not built.",
+      "properties": {
+        "set_by": {
+          "type": "object",
+          "required": ["person", "at"],
+          "additionalProperties": false,
+          "properties": {
+            "person": { "type": "string", "minLength": 1 },
+            "at": { "type": "string", "format": "date-time" }
+          }
+        },
+        "sites": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The sites that cascade. copy-draft, the drafting in naive copy draft (packages/naive/src/functions/marketing-and-sales/marketing/copy.ts), is the first.",
+          "properties": {
+            "copy-draft": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["draft"],
+              "properties": {
+                "draft": { "type": "string", "pattern": "^NAIVE_[A-Z0-9_]+_CMD$", "description": "The environment variable holding the cheap model's command, such as NAIVE_DRAFT_CMD" },
+                "escalate": { "type": "string", "pattern": "^NAIVE_[A-Z0-9_]+_CMD$", "description": "The environment variable holding the stronger model's command. Defaults to NAIVE_AGENT_CMD" }
               }
             }
           }
@@ -724,6 +791,28 @@
         "set_by": {
           "type": "string",
           "description": "The person who set these weights"
+        }
+      }
+    },
+    "artifact_lint": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The artifact lint (packages/naive/src/checks/artifact-lint.ts, EE-231): each design rule off, warn (the default) or error. The protocol rules (kind-exists, format-allowed, sections-present, section-cited, ladder) are always errors and cannot be set here.",
+      "properties": {
+        "rules": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "style-filled": { "enum": ["off", "warn", "error"] },
+            "voice-terms": { "enum": ["off", "warn", "error"] },
+            "heading-levels": { "enum": ["off", "warn", "error"] },
+            "length": { "enum": ["off", "warn", "error"] },
+            "section-supported": { "enum": ["off", "warn", "error"] }
+          }
+        },
+        "set_by": {
+          "type": "string",
+          "description": "The person who set these levels"
         }
       }
     },

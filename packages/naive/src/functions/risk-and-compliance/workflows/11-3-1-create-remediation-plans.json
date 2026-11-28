@@ -29,14 +29,28 @@
     {
       "id": "scope-the-harm",
       "do": "Write what went wrong, when it started, what it touched in records, customers, money and duties, and whether it is still happening, citing the record or the founder's account behind each line, and tie it to the risk record it proves or write that risk now.",
+      "engine": "generate",
       "skill": "manage-remediation-efforts",
       "writes": [
         "legal/risks/[id]"
       ]
     },
     {
+      "id": "scope-the-harm-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "draft-the-plan",
       "do": "Write the plan on the handoff in two parts, the steps that stop the harm now and the steps that put it right afterwards, each with one owner, a date and the evidence that closes it, keeping the two apart so the urgent part is not held up by the thorough part.",
+      "engine": "generate",
       "skill": "manage-remediation-efforts",
       "writes": [
         "operations/handoff/[id]"
@@ -45,6 +59,7 @@
     {
       "id": "record-the-deadlines",
       "do": "Add every duty the event creates to the obligations register with its deadline, such as a notification window, a filing or a customer's contractual notice, the ones that cannot be cured first, and bring each to the founder as a decision.",
+      "engine": "person",
       "skill": "manage-remediation-efforts",
       "writes": [
         "legal/obligations/[id]"
@@ -55,7 +70,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the plan and its deadlines to the decision the event opened, and raise to the finance lead which steps come before the venture's other work this week.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

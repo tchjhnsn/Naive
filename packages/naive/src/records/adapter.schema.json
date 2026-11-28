@@ -28,6 +28,21 @@
     "skills": { "type": ["string", "null"], "description": "The folder the harness loads skills from; each open package's skill is copied to <folder>/<skill id>/SKILL.md. null when the harness reaches skills through AGENTS.md" },
     "verify": { "type": "array", "items": { "type": "string" }, "description": "A platform adapter: the test programs it must pass, each run as node <path> and ending with all passing or exit 0" },
     "sources": { "type": "array", "items": { "type": "string", "format": "uri" }, "description": "Where the harness documents what it reads" },
+    "hooks": {
+      "type": "array",
+      "description": "Naive's scripts the harness can run on its own events, such as the citation hook after the agent stops (EE-260). A venture installs each in the harness's own settings; the adapter names it and adapt writes nothing for it",
+      "items": {
+        "type": "object",
+        "required": ["event", "script", "why"],
+        "additionalProperties": false,
+        "properties": {
+          "event": { "type": "string", "minLength": 1, "description": "The harness's event name, such as Stop" },
+          "script": { "type": "string", "pattern": "^packages/naive/src/.+\\.ts$", "description": "The script in Naive's repository, run as node <script>; installed from the package, its compiled copy is dist/<script> with .mjs for .ts" },
+          "args": { "type": "array", "items": { "type": "string" }, "description": "Arguments the hook passes" },
+          "why": { "type": "string", "minLength": 1, "description": "What the hook checks, in one sentence" }
+        }
+      }
+    },
     "documents": {
       "type": "object",
       "description": "Which of this harness's own tools renders each document format the catalog leaves to the harness (EE-218). The catalog (packages/naive/src/functions/documents.json) names no vendor, so the mapping lives here, one entry per format, and a format with no entry is left to whatever the agent has. Naive renders Markdown itself and never delegates it.",
@@ -38,6 +53,21 @@
         "additionalProperties": false,
         "properties": {
           "use": { "type": "string", "minLength": 1, "description": "The skill, tool or command the agent loads for this format in this harness." },
+          "how": { "type": "string", "description": "What to watch for, in one plain sentence." }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "description": "Every kind of artifact this harness can produce (EE-230), each with the formats it yields and the skill or tool that makes it. The document catalog says which formats a document takes and names no vendor; this list says how this harness makes them. Every format in documents must be yielded by an entry here that uses the same tool, which node packages/naive/src/interfaces/adapters.ts verify checks. An empty list says the harness has no tool Naive names, so every format past Markdown is left to the agent.",
+      "items": {
+        "type": "object",
+        "required": ["id", "formats", "use"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The artifact kind as this harness names it, unique in the list." },
+          "formats": { "type": "array", "minItems": 1, "items": { "enum": ["md", "pdf", "docx", "pptx", "xlsx", "html", "site"] }, "description": "The formats it yields, as the document catalog names them (xlsx beside them for a spreadsheet)." },
+          "use": { "type": "string", "minLength": 1, "description": "The skill, tool or command the agent loads to make it in this harness." },
           "how": { "type": "string", "description": "What to watch for, in one plain sentence." }
         }
       }

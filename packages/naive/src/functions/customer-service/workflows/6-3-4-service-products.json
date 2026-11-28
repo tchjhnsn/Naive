@@ -28,8 +28,9 @@
   "steps": [
     {
       "id": "confirm-requirements",
-      "activity": "6.3.4.1",
       "do": "Read the request on the case, ask the founder what can be promised this customer and by when, and record on the case the product, the fault, the agreed outcome and the date, which together are the service order.",
+      "engine": "person",
+      "activity": "6.3.4.1",
       "ask": true,
       "writes": [
         "support/cases/[id]"
@@ -38,8 +39,9 @@
     },
     {
       "id": "schedule-resources",
-      "activity": "6.3.4.2",
       "do": "Say what each open service case needs, whose hours, which part, which access, and propose the order and the dates they should be worked in, naming every promise the schedule cannot meet.",
+      "engine": "generate",
+      "activity": "6.3.4.2",
       "raises": [
         "set-priorities"
       ],
@@ -47,8 +49,9 @@
     },
     {
       "id": "provide-service",
-      "activity": "6.3.4.3",
       "do": "Keep the day's service cases in order, record on each what was done, when and what it used, and hand to the person every step that needs hands, a site visit or an account the agent does not hold.",
+      "engine": "generate",
+      "activity": "6.3.4.3",
       "writes": [
         "support/cases/[id]"
       ],
@@ -56,8 +59,9 @@
     },
     {
       "id": "ensure-quality",
-      "activity": "6.3.4.4",
       "do": "List the service cases closed and the ones that failed or ran past the promised date, draft one short question to each served customer about what was delivered for the founder to send, and record their answers on the cases as reasons.",
+      "engine": "code",
+      "activity": "6.3.4.4",
       "writes": [
         "support/cases/[id]"
       ],
@@ -68,7 +72,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Report how many services were delivered on the agreed date and what the failures had in common, name the decision they bear on, and recommend to the growth lead whether to change the promise, the schedule or the product.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

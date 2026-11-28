@@ -1,24 +1,65 @@
 ---
 title: Changelog
-description: What changed in these docs, in Keep a Changelog format, from this migration.
+description: What changed in Naive, newest first. Each entry says what you can now do, or what you must change.
 type: reference
 status: draft
-lastReviewed: 2026-10-28
-owner: builder
+lastReviewed: 2026-11-28
+owner: technical-writer
 ---
 
-This log starts when the docs moved to Fumadocs. It follows Keep a Changelog.
+What changed in Naive, newest first. Each entry says what you can now do, or what you must change. Naive has no release tags yet, so entries are grouped by week until the first one.
 
-## [Unreleased]
-
-### Changed
-
-- The site in `site/` uses Fumadocs instead of Nextra.
-- Docs URLs live under `/docs`, in four sections: get started, guides, concepts and reference.
-- The docs home that was `/` is now `/docs`. `/` is the marketing page. Old Nextra paths redirect.
+## Unreleased, week of 2026-11-23
 
 ### Added
 
-- A quickstart, a Naive and Mentura page, and this changelog.
-- Marketing pages at `/`, `/why` and `/for`.
-- `/llms.txt`, `/llms-full.txt`, `/docs/<slug>.md`, and Markdown on `Accept: text/markdown`.
+- Proof of work. A workflow run is checked against the record of what was written, step by step. A phase cannot be closed without it unless a person overrides.
+- Prerequisites. Each workflow says what must exist before it can run, and the work stays locked until it does.
+- Pre-registration. A business writes down what would prove its idea wrong before it writes its strategy.
+- Bets. A strategy claim is a record with a line that can fail, a rival, and a score once it resolves.
+- Goals as durable records, settled only by a person, with their full history.
+- Several ideas held on one open decision, so nothing is guessed while a question is open.
+- A page's words as records, each tied to the records it comes from, with a gate that refuses to build a page a person has not approved.
+- The document catalog and `naive render`: a printable copy first, then slides or a page, then the live site.
+- Feature reports written from a business's own records.
+- A workflow for every process in the APQC framework, and a report of what is covered.
+- One role record and one role library (EE-229). Every role, a person's or an agent's, is a module at `packages/naive/src/roles/<id>/`: a `role.json` and a SKILL.md. A business's own roles at `governance/roles/<id>/role.json` replace a library role with the same id or add new ones. `node packages/naive/src/checks/check-roles.ts` checks every role file, and `naive check` runs it on a business. The role template and venture role schemas are gone, replaced by `role.schema.json`.
+- Every artifact a role makes is a record type or a document kind (EE-230). The document catalog gains `adr`, `release-note`, `changelog-entry` and `requirements-spec`, each kind names the brand fields that style it, and each harness adapter lists the artifacts its harness can produce. `naive render` prints the catalog.
+- `naive lint artifacts` and `naive lint report` (EE-231). Each artifact is checked against the type it declares. Protocol rules are always errors, and design rules warn unless you set them under `artifact_lint.rules` in `naive.config.json`. Every finding goes to `.naive/lint-findings.jsonl`, and `naive lint report --by rule|role|harness` counts them.
+- Roles linked to the APQC Process Classification Framework both ways, and to O*NET (EE-232). A role names the elements it answers for with its RACI part. `node scripts/pcf-roles.ts --check` fails when the generated element map is stale, and `node packages/naive/src/checks/check-roles.ts --complete` lists elements no role covers, with suggested O*NET occupations.
+- Every reference names the research method that found it (EE-233): standards, scientific, organizational, practitioner or stakeholder. `node packages/naive/src/records/validate.ts` fails a reference with none.
+- Roles in the element graph (EE-234). `naive graph --role <id>` shows what a role depends on, what depends on it, its elements by RACI part, its artifacts and any cycles. Dependencies are derived from what each role reads and produces.
+- Digital workers (EE-235). An agent deployed as a role is a record at `operations/workers/<id>.json`, and only a person activates or resumes it. `naive workers` lists, counts and shows the history of workers, and deploys, suspends and ends them. An agent's `naive agent spawn` now waits, proposed, until a person runs `naive workers activate`. Run `naive upgrade` to move `operations/specialists/*.json` to `operations/workers/`.
+- The staffing gate (EE-236). `naive staffing` asks the gate questions for 0A to 1B of a business's own records. After 1B, `naive staffing draft` files one decision whose candidates are teams of proposed workers, and `naive staffing apply --by <person>` activates the team a person chose.
+- Role programs and `naive role check` (EE-237). Each role has deterministic checks of what it makes, derived from its `role.json`, and a library role can add its own in `role.ts`. `naive role check <role>` or `naive role check --all` runs them and logs every finding.
+- Naive's own roles under `agents/` (EE-238): product manager, architect, requirements engineer, release manager, technical writer and instruction steward. `node packages/naive/src/checks/check-roles.ts` checks them when no business is given. The catalog gains `docs-page`, and only the technical writer makes `docs-page`, `release-note` and `changelog-entry`.
+- A library role for each APQC process group that no role was responsible or accountable for, added one function at a time and each named after its closest O*NET occupation (EE-239 to EE-251). `node packages/naive/src/checks/check-roles.ts --complete` now finds every process group of the 13 functions covered.
+- One judge seam for every System 1 judgment Naive asks (EE-252). `judge()` in `packages/naive/src/engine/caching.ts` sits behind the judgment cache and asks the judge: the command in `NAIVE_JUDGE_CMD` on your own machine, the host's judge hook when hosted. Naive holds no judge key, calls no judge's API and pins no model, so the client stays outside the framework. The protocol is one pure module, `packages/naive/src/core/judge-protocol.ts`: a yes or no, a choice of 1 to 255 options, a score on 2 to 10 described levels, or a box in an image, all over one state. Nothing is sent until a person consents: `judge.send` true with `judge.set_by` naming a person in `naive.config.json`, the person's own `--send` on the command that asks (venture type, Product Anatomy, design coverage), or `beta.jev` for feedback routing. Until then the seam answers from the cache and every caller keeps its offline rule and says so. In a business each request is logged to `.naive/judge-answers.jsonl` (record type `judge-answer`) with the site, the question ids, the model and the input tokens it read, and never the state.
+- A question file for every judge site, and `node packages/naive/src/checks/check-judges.ts` (EE-253). The words a judge is asked are data at `<site>.questions.json` beside the module that asks them (record type `question-file`), so they can be changed without code. A file names its site, the module that asks it when one does, the detector whose line the answers are held to, the line in force, whether the state may leave the machine, and the placeholders the code fills. Every site has a detector in `packages/naive/template/governance/detectors/`, and the line is the default, yes at 0.7 and no at 0.3, unless the file gives a reason; it must equal its detector's. The check fails on a file that breaks the schema or repeats a key, a site that is not the file's name, a line that does not match its detector, choice options that differ only in case or spacing, and criteria that need arithmetic or a date.
+- Every workflow step names its engine, what decides its output (EE-254): `code` for a deterministic rule, `judge` for a classifier within a line a detector calibrates, `generate` for new words through the agent harness, or `person` for a decision, a value, a commitment, a relationship or a one-way door. A judge step also names its questions and its detector. `node packages/naive/src/checks/check-functions.ts` requires the field and refuses a judge or generate step whose activity is a person's by default or that raises a one-way door, a generate step whose words cite records with no judge step checking the citations after it, and a judge question whose criteria need arithmetic or a date. `node scripts/fill-engines.ts` filled the shipped steps as a first pass for a person to review, splitting nearly every `feed-decisions` step into a judge match and `feed-decisions-write`.
+- The engine on a step is real when the work runs (EE-256). `naive workflow run` sends each step to its engine. A judge step whose questions are a question file the runner builds a state for, `feed-decisions` today, is asked through the judge seam, with every question of the step over one state in one request (`packages/naive/src/engine/step-judge.ts`), instead of going to the agent harness. For `feed-decisions` the state is the records the run wrote in its earlier steps and the business's open decisions, and the call hands the step named `<id>-write` the decision to attach the findings to, or records nothing to record and starts no agent, or says the judge was unsure. Any other judge site, and a step with inline questions, still goes to the agent, and the result says why. A judge step writes no record, so its proof is its line in the answer log, named by hash, which `naive runs verify` checks. A person's step is never handed to an agent: it is skipped for a person and stays on the skipped ledger. A code step still goes to the agent, because a runner for code steps is not built.
+- The judge's review of proof of work (EE-261). `naive runs verify` prints the judge's review beside the verdict from code: for each step that left evidence, whether the records it wrote do what the step says and how completely, and for the run a `flags` list naming each step the judge doubts. A flag never changes a verdict or the exit code; the verdict from code stays the authority. With no consent or no judge each review is not asked, and the output says why.
+- A page for each of the 13 functions, with an index, under Concepts on this site.
+
+### Changed
+
+- `naive check` runs every checker that needs only a business folder, apart from the seam sensors, the readiness check and the premise lint. It ran 22 before and runs 43 now.
+- Record writes outside the router go through one shared writer. A check fails on any new write that skips it, and the list of older modules that still skip it may only shrink.
+- The router's write path runs on Effect.
+- Five judge sites moved onto the one seam (EE-252): model steps, the venture type classifier, Product Anatomy, design coverage and feedback routing. Each had reached a judge its own way, with its own cache or none. The classifier no longer refuses a hosted run, model steps honour the judge hook, and no request pins a model.
+- `NAIVE_AGENT_CMD` is the one agent harness Naive runs (EE-255). It replaces the two older agent and model command variables, which Naive no longer reads, with no fallback, so set `NAIVE_AGENT_CMD` in your shell. `naive migrate` no longer falls back to an agent of its own choosing: with no command it prints the prompt and plans nothing, and `--answer <file>` reads the answer you got by pasting that prompt into any agent.
+- `naive loop` in auto mode starts a workflow through the observed runner, `naive workflow run` in its own process, which sends each step to its engine and records the run with its proof (EE-256). The loop records a start that did not run as failed.
+
+### Fixed
+
+- The publish lint reported a missing path as a pass. It is now an error.
+- Starting a business on the src layout past Discovery wrote its files in the wrong place.
+- An agent could reopen a decision a person had withdrawn by proposing it again.
+- Function agents agree with their workflows and the router (naive#223). A function agent's write reach leaves out routes only the signal projector writes. Every intake summary step that raises a priority decision may write `decisions/*`, so `naive runs verify` no longer refuses the decision. The site documents workflow hands each hole to the function that owns the record.
+- A second round of function agent and skill docs made true to the code (naive#225). The finance agent writes the money summary from records. The monthly investor update workflow now stops at its first step unless someone besides the founders holds equity or a SAFE. The postmortem workflow accepts a security event as a trigger.
+- The activity summary route only reads now, and a money summary needs `synced_at` only when it came from a sync (naive#235).
+- Validation, Beachhead, Scale and Platform listed a function's recurring review as active but not that function's intake, so the loop ran the review while the intake was never started, and the strategy review, which waits on the strategy intake meeting, stayed blocked with nothing active to unblock it. Every phase now lists the intake of each function whose work it lists. An intake with a finished run is not due, so nothing changes for a business that ran it; a phase is now closed only once each intake it lists, of a function the business runs, has a verified run or a meeting closed with its goal reached.
+
+### Removed
+
+- The blog and the showcase on this site.

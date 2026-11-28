@@ -66,8 +66,32 @@ Roles are not in this folder. Every role, agent or person, is one module in the 
 | `standing-earn-low`, `standing-earn-costly` | 0.8, 0.9 | at or above | not read yet (`operating-rules.json` `questions.standing` is not enforced) |
 | `standing-loss` | log 19 | at or above | not read yet (`operating-rules.json` `questions.loss` is not enforced) |
 | `seam-tools-spend` | 1 | at or above | `packages/naive/src/router/orchestration/seams.ts`, once per connection or spend line; a new detector (lead agents build item 6), not a threshold Naive had, tier costly, `assign_to: "finance-lead"` |
+| `triage-accept` | 0.95 | below (strict) | `triage.ts` `lineFor`, on Jev's certainty max(p, 1 - p) |
+| `venture-type` | 0.5 | at or above | `venture-type.ts` `classify`, through `venture-type.questions.json` |
+| `product-anatomy` | yes 0.7, no 0.3 | at or above | not read: Product Anatomy weighs the answers per phase |
+| `design-coverage` | 0.5 | above (strict at the site) | `design-coverage/check.ts`, through `design-coverage.questions.json` |
+| `frames` | yes 0.7, no 0.3 | at or above | `frames.ts` `verdicts`, through `frames.questions.json` |
+| `docket-eval` | yes 0.7, no 0.3 | at or above | not read: the evaluation takes the surest pick |
+| `presence` | 0.6 | at or above | `presence.ts` `score`, through `presence.questions.json` |
+| `idea-graph` | 0.5 | at or above | `graph.ts` `build`, through `idea-graph.questions.json` |
+| `feed-decisions` | yes 0.7, no 0.3 | at or above | `step-judge.ts` `feedCall`: every feed-decisions judge step names it, and the observed runner reads the line (EE-256) |
+| `citation-check` | yes 0.7, no 0.3 | at or above | `citations.ts` `checkCitations`, through `citation-check.questions.json` (EE-260); the check-citations workflow steps name it and fall back to their agent, since the runner builds no state for them |
+| `case-triage` | yes 0.7, no 0.3 | at or above | `case-triage.ts` `decideCase`, through `case-triage.questions.json` (EE-258); `customer-service/case-triage` names it |
+| `step-criteria` | yes 0.7, no 0.3 | at or above | not read yet: every judge step still asking its placeholder Noul names it |
+| `decision-duplicates` | yes 0.7, no 0.3 | at or above | `decision-duplicates.ts` `decideDuplicates`, through `decision-duplicates.questions.json` (EE-262) |
+| `spend-match` | yes 0.7, no 0.3 | at or above | `spend-match.ts` `decideSpend`, through `spend-match.questions.json`; the spend review steps name it (EE-262) |
+| `premise-lint` | yes 0.7, no 0.3 | at or above | `premise-lint.ts` `decidePremises`, through `premise-lint.questions.json` (EE-262) |
+| `publish-claims` | yes 0.7, no 0.3 | at or above | `publish-lint.ts` `judgeClaims`, through `publish-claims.questions.json` (EE-262) |
+| `activity-kind` | yes 0.7, no 0.3 | at or above | `activity-kinds.ts` `judgedKind`, through `activity-kinds.questions.json`; a person performs at the no line or above (EE-262) |
+| `interview-coding` | yes 0.7, no 0.3 | at or above | `interview-coding.ts` `descend` and `decideCodes`, through `interview-coding.questions.json` (EE-262) |
+| `bug-triage`, `pipeline-stages`, `lead-screen`, `compliance-duties`, `postmortem-trigger`, `bet-screen` | yes 0.7, no 0.3 | at or above | the weekly review judge sites in `packages/naive/src/engine/weekly-judges.ts` (EE-263), through each site's question file |
+| `skill-suggestion` | yes 0.7, no 0.3 | at or above | `packages/naive/src/engine/agents/skill-suggest.ts`, through `skill-suggestion.questions.json` (EE-263) |
+| `meeting-memory` | yes 0.7, no 0.3 | at or above | `packages/naive/src/engine/meeting-memory.ts`, through `meeting-memory.questions.json` (EE-263) |
+| `cascade-check` | yes 0.7, no 0.3 | at or above | `packages/naive/src/engine/cascade.ts`, through `cascade-check.questions.json` (EE-263); yes means a field is wrong, and a field passes only at or below the no line |
 
 Seam detectors (lead agents design, "Seam detectors") are detectors whose sensor is a check over two functions' records, with `assign_to` naming the lead a yes call's decision is put to. Only tools against spend is built; the others wait on records that do not exist yet (`node packages/naive/src/checks/check-seams.ts` lists them).
+
+Judge sites (EE-253): every judge site has a detector here, and its question file (`<site>.questions.json`) names it with the same line. A new one starts at Typesafe's default, yes 0.7 and no 0.3, and a site whose code already used another line keeps it and says why in its question file. `node packages/naive/src/checks/check-judges.ts` fails when a question file or a workflow's judge step names a detector that is not here, or when a question file's line differs from its detector's. Since EE-256 the observed runner asks each judge step through the judge seam (`packages/naive/src/engine/step-judge.ts`), so `feed-decisions` is read at run time: a match clears its yes line and the companion Noul its no line before the write step attaches the finding. `proof-review` (EE-261) is the line at which `naive runs verify` flags a step whose records do not do what its sentence says; the flag sits beside the code verdict, which stays the authority. `route-task` (EE-257) is the line at which a task's function labels are read before the routing rule, and `guardrail-screen` (EE-259) the line at which untrusted text is quarantined before it enters a record or a prompt.
 
 Model steps have no detector here: each step's line is its own `threshold` in the step record, and a step's question is its own, so one detector cannot stand for them.
 

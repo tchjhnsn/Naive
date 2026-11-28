@@ -16,23 +16,29 @@
 //                        (EE-211) a person picks between. Drafting words needs judgment, so the candidates come
 //                        from the agent harness (NAIVE_AGENT_CMD, the same one naive agent run uses). With no
 //                        harness it prints the prompt and files each decision with the gap alone, no words.
+//                        Before a decision is filed, each candidate's cites are checked (EE-260,
+//                        packages/naive/src/engine/citations.ts): code reads each cited record and field, and the
+//                        judge is asked only whether the ones that exist support the words. What it finds is
+//                        written into the candidate's why, and the person still chooses. With no judge only the
+//                        code check runs, and the why says so.
 //   naive copy one-shot  a person's choice to skip approving the text and have the pages built in one pass. It
 //                        is recorded as a decided decision (who, when, why, which elements were skipped), the
 //                        build marks its output unapproved, and no agent ever chooses it.
 //
 // The elements come from the venture's own records, never from this file: each section the sitemap plans
 // (operations/marketing/sitemap.json, planned by site/plan.ts), plus the chrome the marketing matrix names
-// (site/matrix.json copy.chrome), which no section covers. Nothing here asks a model or reaches the network;
-// the only model is the one the person's own harness runs for the drafts.
+// (site/matrix.json copy.chrome), which no section covers. The only models are the one the person's own harness
+// runs for the drafts and the judge the citation check asks through the seam (EE-252), with the venture's consent.
 //
-// This module is sync, like its neighbours in this folder (publish-build.ts, site/plan.ts) and the decision
-// doors it calls (packages/naive/src/engine/decisions.ts).
+// draft is async because the citation check asks the judge; the rest is sync, like its neighbours in this folder
+// (publish-build.ts, site/plan.ts) and the decision doors it calls (packages/naive/src/engine/decisions.ts).
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { addCandidate, approve, decisionFile, propose, refusedPerson, undecidedFor } from "../../../engine/decisions.ts";
 import { agentBrief } from "../../../engine/agents/brief.ts";
+import { checkCitations, problems, type Cited, type Support } from "../../../engine/citations.ts";
 import { agentPrompt } from "../../../engine/agents/run.ts";
 import { envCommand } from "../../../core/runtime.ts";
 import { ventureFile } from "../../../core/venture-paths.ts";
@@ -76,7 +82,7 @@ export type Drafted = { id: string; label: string; why?: string; body: Marketing
 /** What the harness answers: candidates per element. */
 export type Answer = { elements: { element: string; candidates: Drafted[] }[] };
 /** What one element's drafting did. */
-export type Proposed = { element: string; decision: string; ok: boolean; error?: string; filed?: "proposed" | "kept"; candidates?: string[] };
+export type Proposed = { element: string; decision: string; ok: boolean; error?: string; filed?: "proposed" | "kept"; candidates?: string[]; cites?: Record<string, string[]> };
 
 const load = <T,>(f: string): T | null => { try { return JSON.parse(readFileSync(f, "utf8")) as T; } catch { return null; } };
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -316,8 +322,8 @@ export function note(e: Element): string {
  * decision still open takes any new candidate the harness drafts. With no harness, the decision is filed with
  * the gap alone and the prompt is printed, because words are judgment and nothing here invents them.
  */
-export function draft(dir: string, opts: { element?: string; propose?: boolean; ask?: (prompt: string) => string | null; print?: boolean } = {}):
-  { elements: Element[]; prompt: string; answer?: Answer; error?: string; proposed: Proposed[] } {
+export async function draft(dir: string, opts: { element?: string; propose?: boolean; ask?: (prompt: string) => string | null; print?: boolean; judge?: { cmd?: string | string[]; send?: boolean } } = {}):
+  Promise<{ elements: Element[]; prompt: string; answer?: Answer; error?: string; proposed: Proposed[]; support?: Support }> {
   const r = report(dir);
   const elements = toDraft(r, opts.element);
   const prompt = elements.length ? promptFor(dir, elements) : "";
@@ -328,10 +334,25 @@ export function draft(dir: string, opts: { element?: string; propose?: boolean; 
   const answer = parsed?.ok ? parsed.answer : undefined;
   const error = parsed && !parsed.ok ? parsed.error : undefined;
   if (!opts.propose) return { elements, prompt, ...(answer ? { answer } : {}), ...(error ? { error } : {}), proposed: [] };
+  // The citation check (EE-260): every cite of every candidate in one pass, code first, the judge on the rest.
+  const draftsOf = (element: string) => (answer?.elements.find((x) => x.element === element)?.candidates ?? []).filter((c) => !schemaError(c.body));
+  const owners: { element: string; candidate: string }[] = [];
+  const items: Cited[] = [];
+  for (const e of elements) for (const c of draftsOf(e.element)) for (const cite of c.body.cites ?? []) {
+    owners.push({ element: e.element, candidate: c.id });
+    items.push({ claim: c.body.text, ref: cite.record, ...(cite.field ? { field: cite.field } : {}) });
+  }
+  const checked = items.length ? await checkCitations(dir, items, opts.judge) : null;
+  const findings = (element: string, candidate: string): string[] => problems((checked?.results ?? []).filter((_, i) => owners[i]?.element === element && owners[i]?.candidate === candidate));
+  const notAsked = checked && !checked.support.asked ? ` Only the code check ran: ${(checked.support.why ?? "").split(":")[0]}.` : "";
   const proposed: Proposed[] = [];
   for (const e of elements) {
     const id = elementDecision(e.element);
-    const drafts = (answer?.elements.find((x) => x.element === e.element)?.candidates ?? []).filter((c) => !schemaError(c.body));
+    const drafts = draftsOf(e.element).map((c) => {
+      const f = findings(e.element, c.id);
+      const said = (c.body.cites ?? []).length ? `Citation check: ${f.length ? f.join("; ") : notAsked ? "every cited record and field exists" : "every cite supports these words"}.${notAsked}` : "";
+      return said ? { ...c, why: [c.why, said].filter(Boolean).join(" "), cites: f } : { ...c, cites: f };
+    });
     const already = decisionFile(dir, id);
     if (!already) {
       const filed = propose(dir, { id, question: question(e), note: note(e), class: "public-commitment",
@@ -345,9 +366,10 @@ export function draft(dir: string, opts: { element?: string; propose?: boolean; 
         evidence: (c.body.cites ?? []).map((x) => x.record) }, { agentId: DRAFTER, via: "cli" });
       if (put.ok) added.push(c.id); else failed = put.error;
     }
-    proposed.push({ element: e.element, decision: id, ok: !failed, ...(failed ? { error: failed } : {}), filed: already ? "kept" : "proposed", candidates: added });
+    proposed.push({ element: e.element, decision: id, ok: !failed, ...(failed ? { error: failed } : {}), filed: already ? "kept" : "proposed", candidates: added,
+      cites: Object.fromEntries(drafts.filter((c) => c.cites.length).map((c) => [c.id, c.cites])) });
   }
-  return { elements, prompt, ...(answer ? { answer } : {}), ...(error ? { error } : {}), proposed };
+  return { elements, prompt, ...(answer ? { answer } : {}), ...(error ? { error } : {}), proposed, ...(checked ? { support: checked.support } : {}) };
 }
 
 /**
@@ -420,7 +442,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(0);
   }
   if (what === "draft") {
-    const r = draft(dir, { ...(flag("element") ? { element: flag("element") } : {}), propose: argv.includes("--propose"), print: argv.includes("--print") });
+    const r = await draft(dir, { ...(flag("element") ? { element: flag("element") } : {}), propose: argv.includes("--propose"), print: argv.includes("--print") });
     if (json) console.log(JSON.stringify(r, null, 2));
     else if (!r.elements.length) console.log("every element already has a record or an open decision with options: nothing to draft");
     else {
@@ -428,7 +450,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         console.log(r.prompt);
         console.error(`\nNo words were drafted${r.error ? `: ${r.error}` : ": no agent harness answered"}. Paste the prompt above into any agent with MENTURA_ACTOR_ID=${ROLE} set, or set NAIVE_AGENT_CMD (for example "claude -p") and run again.`);
       }
-      for (const p of r.proposed) console.log(`${p.ok ? "ok  " : "FAIL"} ${p.decision} (${p.filed ?? "not filed"}): ${p.error ?? `${p.candidates?.length ?? 0} option(s)`}`);
+      for (const p of r.proposed) {
+        console.log(`${p.ok ? "ok  " : "FAIL"} ${p.decision} (${p.filed ?? "not filed"}): ${p.error ?? `${p.candidates?.length ?? 0} option(s)`}`);
+        for (const [c, f] of Object.entries(p.cites ?? {})) for (const line of f) console.log(`       option ${c}: ${line}`);
+      }
+      if (r.support && !r.support.asked) console.log(`citation check: only the code check ran; ${r.support.why}`);
       if (r.proposed.length) console.log("\nYou choose: mentura decide <decision> --by <your name> --answer <option>, then mentura merge <decision> writes the record.");
     }
     process.exit(r.proposed.some((p) => !p.ok) ? 1 : 0);

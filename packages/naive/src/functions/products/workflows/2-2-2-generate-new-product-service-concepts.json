@@ -27,6 +27,7 @@
     {
       "id": "gather-ideas",
       "do": "Collect into one list every idea and ask the venture's records hold (the interviews, the beta feedback, the support cases, the bug list, the founder's raw dumps and the open decisions), each with the record it came from and, where there is one, the customer's own words.",
+      "engine": "generate",
       "skill": "generate-and-define-new-product-service-ideas",
       "activity": "2.2.2.1",
       "writes": ["operations/handoff/[id]"]
@@ -34,6 +35,7 @@
     {
       "id": "analyze-ideas",
       "do": "Group the list by the job and the ICP profile it serves, count how many separate sources raised each group and how many paid or worked around it, and for each group separate the thing asked for from the problem behind the ask.",
+      "engine": "code",
       "skill": "generate-and-define-new-product-service-ideas",
       "activity": "2.2.2.2",
       "writes": ["operations/handoff/[id]"]
@@ -41,6 +43,7 @@
     {
       "id": "evaluate-inputs",
       "do": "Weigh each group against the target form of the primary problem, the profile it would serve, the live goals' measures and the limits in the constraints record, and set aside the groups that serve no live problem, no target profile or nothing the venture is allowed to do, naming the reason for each.",
+      "engine": "generate",
       "skill": "generate-and-define-new-product-service-ideas",
       "activity": "2.2.2.3",
       "writes": ["operations/handoff/[id]"]
@@ -48,6 +51,7 @@
     {
       "id": "formulate-concepts",
       "do": "Turn the groups that survive into two or three concepts, each one stated as who it is for, the job it does, how it does it and what the customer would stop doing, with the evidence for and against it and what it would cost to try, and bring them to the founder side by side.",
+      "engine": "generate",
       "skill": "generate-and-define-new-product-service-ideas",
       "activity": "2.2.2.4",
       "writes": ["decisions/*"],
@@ -56,6 +60,7 @@
     {
       "id": "improvements-to-existing",
       "do": "List the changes to products the venture already has that the same evidence asks for, each naming the capability it touches and the interview, feedback, support case or bug behind it, and record the ones worth doing on the product card as candidate changes.",
+      "engine": "generate",
       "skill": "generate-and-define-new-product-service-ideas",
       "activity": "2.2.2.5",
       "writes": ["product/[id]"],
@@ -66,7 +71,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach each concept and each set-aside group to the decision it bears on as evidence, and raise to the product lead which concept to take into discovery next and what the next test for it is.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

@@ -31,6 +31,7 @@
     {
       "id": "determine-stakeholder-requirements",
       "do": "Ask the founder and the strategy lead which decision the analysis is for and the date it is needed by, write both down, and when there is no decision behind it say so and stop rather than producing a report nobody uses.",
+      "engine": "person",
       "activity": "7.7.7.1",
       "skill": "manage-employee-information-and-analytics",
       "ask": true
@@ -38,12 +39,14 @@
     {
       "id": "identify-research-questions",
       "do": "Turn that decision into the few questions the analysis must answer, each one answerable from data the venture has or can honestly get, and drop every question that would not change the decision.",
+      "engine": "generate",
       "activity": "7.7.7.2",
       "skill": "manage-employee-information-and-analytics"
     },
     {
       "id": "select-workforce-analysis-methodology",
       "do": "Put the two or three ways the questions could be answered to the founder, with what each needs, what each would miss and the chance it says nothing at the venture's size, and record the founder's choice as the method for this analysis.",
+      "engine": "person",
       "activity": "7.7.7.3",
       "skill": "manage-employee-information-and-analytics",
       "ask": true,
@@ -54,12 +57,14 @@
     {
       "id": "identify-workforce-data-sources",
       "do": "For each question, name the record, the system or the person that holds the data, how current it is and whether the venture may use it for this purpose, and mark the questions nothing answers.",
+      "engine": "generate",
       "activity": "7.7.7.4",
       "skill": "manage-employee-information-and-analytics"
     },
     {
       "id": "gather-workforce-data",
       "do": "Collect the named data as of one date, keep it to what the questions need, record where each piece came from and when, and aggregate anything about an identifiable person before it leaves its record.",
+      "engine": "person",
       "activity": "7.7.7.5",
       "skill": "manage-employee-information-and-analytics",
       "raises": [
@@ -68,7 +73,21 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "manage-employee-information-and-analytics",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record the decision this analysis serves and the method chosen against it, open a decision where a question cannot be answered at all, and tell the strategy lead whether the analysis is worth running.",
+      "engine": "generate",
       "skill": "manage-employee-information-and-analytics",
       "writes": [
         "decisions/*"

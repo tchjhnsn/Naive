@@ -1,0 +1,33 @@
+{
+  "site": "citation-check",
+  "description": "Citation checks (EE-254, EE-260): for each sentence that cites a record, whether the cited field supports it, contradicts it or says nothing about it, and whether the sentence paraphrases a record it should have quoted. packages/naive/src/engine/citations.ts asks it only after code has found every quote verbatim in the record and field it cites, for marketing copy candidates, the artifact lint's section-supported rule, the Claude Code hook and the judge steps after a generate step whose words cite records. A sentence that does not pass goes back as an open decision or a finding.",
+  "module": "packages/naive/src/engine/citations.ts",
+  "detector": "citation-check",
+  "line": {
+    "yes": 0.7,
+    "no": 0.3
+  },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person.",
+    "redaction": "Only the sentence and the cited field of each record are sent; a private or sensitive field is never cited into the state."
+  },
+  "fills": {
+    "claim": "the number of one cited sentence in the state's claims"
+  },
+  "questions": {
+    "support": {
+      "type": "choice",
+      "instructions": "Does `claims.{claim}.cited`, the cited record's field, support `claims.{claim}.sentence`, contradict it, or say nothing about it? `claims.{claim}.quote`, when given, is the part of the record the sentence quotes.",
+      "criteria": {
+        "supports": "The cited record supports the sentence",
+        "contradicts": "The cited record contradicts the sentence",
+        "silent": "The cited record says nothing about the sentence"
+      }
+    },
+    "unquoted": {
+      "type": "noul",
+      "instructions": "Does `claims.{claim}.sentence` paraphrase a record that should have been quoted?"
+    }
+  }
+}

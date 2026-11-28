@@ -34,6 +34,7 @@
     {
       "id": "inventory",
       "do": "Count the physical stock and prepaid units the venture holds, value them at what was paid for them, and record what was consumed in the period against the spend entries that bought it.",
+      "engine": "code",
       "skill": "perform-planning-and-management-accounting",
       "activity": "9.1.3.1",
       "consider": {
@@ -44,6 +45,17 @@
     {
       "id": "profit-centres",
       "do": "Split revenue and cost by line of business so each one's own result stands alone, and state which costs had to be shared and on what basis they were split.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Split revenue and cost by line of business so each one's own result stands alone, and state which costs had to be shared and on what basis they were split."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "perform-planning-and-management-accounting",
       "activity": "9.1.3.2",
       "consider": {
@@ -54,24 +66,28 @@
     {
       "id": "cost-of-sales",
       "do": "Work out what it costs to serve one paying customer for a month from the spend register, hosting, per-seat fees, payment processing and support time included, and record the figure with the entries behind it.",
+      "engine": "generate",
       "skill": "perform-planning-and-management-accounting",
       "activity": "9.1.3.3"
     },
     {
       "id": "product-costing",
       "do": "Give each product its own cost: the costs that exist only because of it plus its share of the shared ones on a basis you state, and mark every figure that rests on an estimate.",
+      "engine": "generate",
       "skill": "perform-planning-and-management-accounting",
       "activity": "9.1.3.4"
     },
     {
       "id": "variance",
       "do": "Compare this period's cost per customer and cost per product with the last period's and explain each move of more than 10% by the spend entries that caused it.",
+      "engine": "code",
       "skill": "perform-planning-and-management-accounting",
       "activity": "9.1.3.5"
     },
     {
       "id": "profitability",
-      "do": "Write margin per product and per customer into the money summary with the cost and revenue figures behind each, and say plainly which of them are negative.",
+      "do": "Write margin per product and per customer into the money summary with the cost and revenue figures behind each, and say plainly which of them are negative. Set source to records and as_of to the time you write it, and leave synced_at out, since it is only for a summary that came from a sync.",
+      "engine": "generate",
       "skill": "perform-planning-and-management-accounting",
       "activity": "9.1.3.6",
       "writes": [
@@ -80,7 +96,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach each negative margin and each cost that grew faster than the revenue it serves to the open decision it bears on, and raise to the finance lead which of them to act on first.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

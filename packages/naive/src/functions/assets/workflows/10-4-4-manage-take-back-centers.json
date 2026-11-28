@@ -12,6 +12,7 @@
     {
       "id": "find-take-back-routes",
       "do": "For each class of item the venture disposes of, find the maker's, retailer's or carrier's take-back, trade-in or recycling programme, and record what it accepts, what it pays or charges, what it requires of the item and where to send it, each with its source and the date read.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life",
       "consider": {
         "why": "A take-back route is often cheaper than any other and is the one that returns proof of responsible disposal.",
@@ -21,6 +22,7 @@
     {
       "id": "use-the-recorded-route",
       "do": "When an item leaves, use the recorded route, keep the certificate, receipt or trade-in credit it returns, and name it as the disposal evidence on that item's record.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life",
       "writes": ["assets/register/[id]"],
       "consider": {
@@ -31,6 +33,7 @@
     {
       "id": "plan-taking-the-venture-product-back",
       "do": "If the venture sells a physical product it may be asked to take back, draft how a returned item is received, inspected, sorted and then refurbished, recycled or scrapped, what it costs per item and who answers for it, and bring any public promise about it to the founder.",
+      "engine": "person",
       "skill": "manage-asset-end-of-life",
       "raises": ["legal-or-terms"],
       "consider": {
@@ -40,7 +43,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the routes and their costs to the disposal decision they serve, and tell the finance lead where a take-back or trade-in changes what a replacement really costs.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

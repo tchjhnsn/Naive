@@ -18,6 +18,7 @@
     {
       "id": "model-production-network",
       "do": "Build a simple model of the sites and lines that make the product, each with its capacity, its changeover time and its lead time, and run two or three alternatives, such as one big batch against several small ones, to show what each costs in cash and weeks.",
+      "engine": "generate",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.4.1",
       "consider": {
@@ -28,18 +29,28 @@
     {
       "id": "create-master-production-schedule",
       "do": "Write the schedule week by week for the planning horizon, each line a product, a quantity, a start and a finish, and show under each line which materials are already on order and which are not yet committed.",
+      "engine": "generate",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.4.2"
     },
     {
       "id": "maintain-master-production-schedule",
       "do": "Rework the schedule whenever an order slips, a forecast moves or a build fails, record each change with its cause and the days gained or lost, and tell the founder which customer promise is now at risk.",
+      "engine": "generate",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.4.3"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Where the schedule can no longer meet a promise, add a decision with the choices, expedite, split the shipment, tell the customer a new date or cut the quantity, and hand the order of that work to the product lead.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

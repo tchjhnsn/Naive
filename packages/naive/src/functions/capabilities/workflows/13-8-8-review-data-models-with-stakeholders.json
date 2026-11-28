@@ -17,12 +17,14 @@
     {
       "id": "prepare-the-review",
       "do": "Put the model in front of the asker as one page: the question, the answer, the assumptions in plain words, the error on unseen data, and what it cannot tell them.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "ask-which-assumptions-are-wrong",
       "do": "Ask the asker which assumptions do not match what they know, since only they know the business behind the numbers, and record each answer against the assumption it corrects.",
+      "engine": "person",
       "skill": "develop-manage-and-deliver-analytics",
       "ask": true,
       "writes": ["operations/handoff/[id]"]
@@ -30,12 +32,21 @@
     {
       "id": "record-the-objections",
       "do": "Write each objection with the part of the model it touches and whether it would change the answer, and mark the ones that must be settled before anyone acts on it.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the review and its objections to the decision the analysis serves, and raise whether to refine the model or act on it as it stands.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

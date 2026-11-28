@@ -20,12 +20,14 @@
     {
       "id": "develop-procurement-plan",
       "do": "Write the plan for what the venture buys over the next period, each item or service with its quantity, the window it must be ordered in, the expected spend and the approval it needs, and show the total against the budget in `finance/budget`.",
+      "engine": "generate",
       "skill": "procure-materials-and-services",
       "activity": "4.2.1.1"
     },
     {
       "id": "clarify-purchasing-requirements",
       "do": "Turn each vague need into something a supplier can quote, the specification or part number, the quantity, the tolerance, the packaging and the date it is needed by, and ask the founder only for the requirements no record answers.",
+      "engine": "person",
       "skill": "procure-materials-and-services",
       "activity": "4.2.1.2",
       "ask": true
@@ -33,30 +35,43 @@
     {
       "id": "establish-materials-management-contingency-plans",
       "do": "For every item the venture cannot build or ship without, write what it does if that supply stops, the named alternative, the weeks to switch, the buffer stock that would cover the gap and what the switch costs per unit.",
+      "engine": "generate",
       "skill": "procure-materials-and-services",
       "activity": "4.2.1.3"
     },
     {
       "id": "match-needs-to-supply-capabilities",
       "do": "Put each requirement next to what the approved suppliers can actually do on quantity, tolerance, lead time and minimum order, and name every requirement no current supplier meets.",
+      "engine": "generate",
       "skill": "procure-materials-and-services",
       "activity": "4.2.1.4"
     },
     {
       "id": "analyze-spend-profile",
       "do": "Group what the venture has spent in `finance/spend` by supplier and by category, show the few lines that carry most of the money and the share that goes to a single supplier, and put the table on the handoff.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Group what the venture has spent in `finance/spend` by supplier and by category, show the few lines that carry most of the money and the share that goes to a single supplier, and put the table on the handoff." }], "detector": "step-criteria" },
       "skill": "procure-materials-and-services",
       "activity": "4.2.1.5"
     },
     {
       "id": "seek-opportunities-to-improve-efficiency-and-value",
       "do": "From that profile name the two or three changes worth most, a larger order at a better price, a second quote on the biggest line, a cheaper freight term or a part that can be standardised across products, each with the saving per unit and what it costs in cash or lead time.",
+      "engine": "generate",
       "skill": "procure-materials-and-services",
       "activity": "4.2.1.6"
     },
     {
+      "id": "seek-opportunities-to-improve-efficiency-and-value-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
+      "writes": ["decisions/*"]
+    },
+    {
       "id": "collaborate-with-suppliers-on-long-term-goals",
       "do": "Prepare for the founder's conversation with each supplier that matters, the volumes the venture expects over the next year, what it needs from the supplier to get there and what the supplier gets in return, and record afterwards what the supplier said it would do.",
+      "engine": "generate",
       "skill": "procure-materials-and-services",
       "activity": "4.2.1.7",
       "writes": ["supply-chain/suppliers/[id]"],
@@ -67,7 +82,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add a decision for each sourcing choice the plan raises, the approval limit for an order, whether to second-source the largest line and which saving to take first, with the evidence from the spend profile, and hand the order of that work to the product lead.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

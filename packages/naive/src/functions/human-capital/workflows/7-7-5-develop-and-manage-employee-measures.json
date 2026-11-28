@@ -31,21 +31,38 @@
     {
       "id": "choose-the-few",
       "do": "Propose the few measures the venture's people decisions actually need, each tied to the telos measure kinds cost_or_time_saved or compliance_met, and drop every measure no decision would use.",
+      "engine": "generate",
       "skill": "manage-employee-information-and-analytics"
     },
     {
       "id": "define-each-measure",
       "do": "Write each measure's definition, the records and fields it is read from, the period it covers, how a missing value is treated and who reads it, so that two runs a month apart give comparable numbers.",
+      "engine": "generate",
       "skill": "manage-employee-information-and-analytics"
     },
     {
       "id": "read-and-report",
       "do": "Read each measure for the current period from those records, show the arithmetic, and say which measures the records cannot yet produce and what record would be needed.",
+      "engine": "generate",
       "skill": "manage-employee-information-and-analytics"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "manage-employee-information-and-analytics",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for each measure the venture should start keeping a record for, add the readings as evidence to the decisions they bear on, and tell the strategy lead which measure is worth the most and costs the least to read.",
+      "engine": "generate",
       "skill": "manage-employee-information-and-analytics",
       "writes": [
         "decisions/*"

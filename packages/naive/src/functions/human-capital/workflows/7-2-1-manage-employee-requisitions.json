@@ -34,18 +34,31 @@
     {
       "id": "align-staffing-plan",
       "do": "Check each role the venture wants to fill against `people/team-plan` and `foundation/goals`, and for any role the plan does not hold, stop and say which goal it would serve and that the plan must change first.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check each role the venture wants to fill against `people/team-plan` and `foundation/goals`, and for any role the plan does not hold, stop and say which goal it would serve and that the plan must change first."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "activity": "7.2.1.1",
       "skill": "recruit-source-and-select-employees"
     },
     {
       "id": "open-job-requisitions",
       "do": "Draft one requisition per aligned role: what the role is for, what it decides, the work an agent cannot do with the capability register entry behind that, the terms, the fully loaded cost and the date the role must be filled by, and keep it on the handoff as evidence.",
+      "engine": "generate",
       "activity": "7.2.1.2",
       "skill": "recruit-source-and-select-employees"
     },
     {
       "id": "approve-job-requisition",
       "do": "Put the drafted requisition to the founder with its cost, the agent alternative and what the venture stops doing while the role is empty, record the founder's answer as the decision, and start no search until it is approved.",
+      "engine": "person",
       "activity": "7.2.1.3",
       "skill": "recruit-source-and-select-employees",
       "writes": [
@@ -59,6 +72,7 @@
     {
       "id": "post-job-requisitions",
       "do": "Draft the public wording of the approved requisition, with pay stated where the venture must or chooses to state it, list the places to post it with each one's cost, and hand both to the founder, who posts it, because a job posting is a public statement.",
+      "engine": "generate",
       "activity": "7.2.1.4",
       "skill": "recruit-source-and-select-employees",
       "raises": [
@@ -68,6 +82,7 @@
     {
       "id": "modify-job-requisitions",
       "do": "When the role changes mid-search, write the change, its date and its reason onto the requisition, tell every candidate already in the search through the founder, and put any change to pay, scope or equity back to the founder.",
+      "engine": "person",
       "activity": "7.2.1.5",
       "skill": "recruit-source-and-select-employees",
       "raises": [
@@ -82,18 +97,34 @@
     {
       "id": "notify-hiring-manager",
       "do": "Tell whoever will actually work with the hire, which in a solo venture is the founder, that the requisition is approved, what they must do and by when, and record the date you told them.",
+      "engine": "generate",
       "activity": "7.2.1.6",
       "skill": "recruit-source-and-select-employees"
     },
     {
       "id": "manage-requisition-dates",
       "do": "Keep each requisition's opened, posted, target and close dates current, and flag every requisition past its close date for the founder to extend, refill or close.",
+      "engine": "code",
       "activity": "7.2.1.7",
       "skill": "recruit-source-and-select-employees"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "recruit-source-and-select-employees",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record each approved, changed or closed requisition against the decision that settled it, open a decision for any role still waiting on the founder, and recommend to the strategy lead which open requisition to work first.",
+      "engine": "generate",
       "skill": "recruit-source-and-select-employees",
       "writes": [
         "decisions/*"

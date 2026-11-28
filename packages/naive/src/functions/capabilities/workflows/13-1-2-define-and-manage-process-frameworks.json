@@ -17,6 +17,7 @@
     {
       "id": "establish-process-framework",
       "do": "Place each process record under the APQC process group that matches the work it does, read from the venture's activity briefing, and note on the record which group it sits in so two names for the same work are found and merged.",
+      "engine": "generate",
       "skill": "manage-business-processes",
       "activity": "13.1.2.1",
       "writes": ["capabilities/processes/[id]"]
@@ -24,13 +25,23 @@
     {
       "id": "identify-cross-functional-processes",
       "do": "Find the processes whose steps are done by more than one function, from the handoffs each run produced, fill the record's functions field with every function it touches, and write the point where work passes from one to the next as a step with a control point.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Find the processes whose steps are done by more than one function, from the handoffs each run produced, fill the record's functions field with every function it touches, and write the point where work passes from one to the next as a step with a control point." }], "detector": "step-criteria" },
       "skill": "manage-business-processes",
       "activity": "13.1.2.2",
       "writes": ["capabilities/processes/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record the framework as it now stands on the handoff as evidence, and raise to the strategy lead which uncovered process group the venture should write a process for next.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

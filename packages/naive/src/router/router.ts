@@ -55,6 +55,7 @@ import { address } from "../store/connectors/contract.ts";
 import { decisionFile, holding, locked, undecidedFor } from "../engine/decisions.ts";
 // Goal ledger hook (EE-210): a goal's lifecycle is a person's (packages/naive/src/engine/goals.ts).
 import { goalSettles, goalWriteRefusal } from "../engine/goals.ts";
+import { workerWriteRefusal } from "../engine/agents/workers.ts";
 import { timeBoxSpan } from "../engine/time-box-span.ts";
 import { configOf, hold } from "../engine/gate.ts";
 import { blocked as betaBlocked } from "../engine/beta-gate.ts";
@@ -64,6 +65,7 @@ import { readFlag as freshnessFlag } from "../engine/freshness.ts";
 // the gate's verdict, where held drafts wait, and check settings. The logic lives in these modules.
 import { PROJECTOR, actingCall, isProjector, itemId, mayReadItem, mayReadSome } from "./acting.ts";
 import { asOfStore, cutFor, inEval, observedBy, refusal as asOfRefusal } from "./reads-as-of.ts";
+import { writeCheckEffect } from "./write-check.ts";
 import { checkPlan, gateWriteEffect, heldDraft, ledgerHook, ownerOfWrite, prerequisiteOfWrite, reachOfWrite } from "./gate-hooks.ts";
 // Appends (packages/naive/src/router/appends.ts): one hash-chained line added to a log route, such as the detection ledger.
 import { appendLine } from "./appends.ts";
@@ -98,7 +100,7 @@ import { coreOf, statementsIn, withCore } from "../engine/venture-core.ts";
 import { telosView } from "../../../../frameworks/telos/adapter.ts";
 import { migrated, scale } from "../engine/canonical.ts";
 import { schemaNameOf } from "../records/index.ts";
-import type { Bet, DecisionRecord, Goal, PreRegistration, TeamPlan, Venture } from "../records/types/records.d.ts";
+import type { Bet, DecisionRecord, Goal, PreRegistration, TeamPlan, Venture, Worker } from "../records/types/records.d.ts";
 import type { RecordRoute, Route } from "../records/routes/routes.ts";
 import {
   ID_CHECKS, PHASES, allowed, deepItem, defaultWorkspace, files, gateOf, glob, groups, kits, load, repo, resolve, routes, skillsOf, ventureDir, ventures,
@@ -111,7 +113,13 @@ const isObj = (x: unknown): x is Obj => !!x && typeof x === "object";
 /** A thrown value's message, or the value itself. */
 const messageOf = (e: unknown): string => String((isObj(e) ? e.message : undefined) ?? e);
 /** What a call logs in provenance beside the write. */
-export type CallProvenance = { derived_from?: string[]; decision?: string; note?: string; agent?: { id?: string; [k: string]: unknown }; activity?: string; confidence?: number | string | null; override?: { by?: string; why?: string } | null };
+export type CallProvenance = {
+  derived_from?: string[]; decision?: string; note?: string; agent?: { id?: string; [k: string]: unknown }; activity?: string; confidence?: number | string | null; override?: { by?: string; why?: string } | null;
+  /** Who gave confidence: the writing agent, or the judge through the independent write check (router/write-check.ts, EE-257). */
+  confidence_by?: "agent" | "judge";
+  /** The writing agent's own number when the judge's replaced it; kept, never read by the gate. */
+  agent_confidence?: number;
+};
 /** One router call: an action on a route for a venture. */
 export type CallArgs = {
   venture?: string; route: string; action: string; input?: unknown; actor?: string; actor_id?: string; workspace?: string; via?: string;
@@ -543,8 +551,8 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
     claimed = !!rule.stored?.requested_by && !!rule.stored?.claimed_by && rule.stored.role === actor_id;
   }
   // Function agent reach (reachOfWrite in packages/naive/src/router/gate-hooks.ts): <function>-agent writes only
-  // decisions and its function's record routes, and a temporary specialist only its spawn record's globs inside
-  // its parent's reach while it is live (EE-213), refused before the schema. A handoff addressed to its role that it
+  // decisions and its function's record routes, and a digital worker only its deployment record's globs inside its
+  // role's reach and its deployer's while it is active (EE-235), refused before the schema. A handoff addressed to its role that it
   // has claimed is the exception: the claim rule above already limits the claimant to progress and evidence.
   const outOfReach = claimed ? null : reachOfWrite({ dir, r, route, projector, actor, acting: !!actingAgent(provenance.agent?.id), role: actor_id });
   if (outOfReach) return { ...outOfReach, ...deprecated };
@@ -557,6 +565,14 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
   if (r.record === "goal" && inp) {
     const why = goalWriteRefusal({ stored: storedGoal, input: inp as Goal, person: actor === "person" && !actingAgent(provenance.agent?.id) });
     if (why) return { ok: false, error: why, ...deprecated };
+  }
+  // Worker hook (workerWriteRefusal in packages/naive/src/engine/agents/workers.ts, EE-235): a worker's status moves
+  // only along its statechart, so an agent never activates or resumes one, proposes one only in its own name, and
+  // nobody widens a worker's writes or rewrites what it was deployed as. Refused before the schema.
+  if (r.record === "worker" && inp && !remote) {
+    const storedWorker = (yield* fs.exists(ventureFile(dir, file))) ? (yield* readJson(ventureFile(dir, file))) as Worker : null;
+    const why = workerWriteRefusal({ stored: storedWorker, input: inp as Worker, person: actor === "person" && !actingAgent(provenance.agent?.id), by: actor_id ?? provenance.agent?.id ?? null });
+    if (why) return { ok: false, error: why, gate_rule: "worker-lifecycle", refused_by: "digital worker", ...deprecated };
   }
   // Prerequisites hook (prerequisiteOfWrite in packages/naive/src/router/gate-hooks.ts, EE-217): a route that only
   // blocked function workflows write is refused, for an agent and for a person alike, until the records and meetings
@@ -571,7 +587,7 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
       if (configured?.then === "refuse") return { ok: false, error: configured.why, gate_rule: configured.rule, refused_by: configured.source, ...deprecated };
     }
     const agent = agentFromEnv(actor === "person" ? "person" : "agent", via, { ...(actor_id && actor !== "person" ? { id: actor_id } : {}), ...provenance.agent });
-    return { ...(yield* Effect.promise(() => commitRawSource({ dir, id: String(params.id), route, input, store, sourceFile: file, agent, note: provenance.note, schemaName: schemaNameOf(String(r.schema)) }))), ...deprecated };
+    return { ...(yield* Effect.promise(() => commitRawSource({ dir, id: String(params.id), route, input, store, sourceFile: file, agent, note: provenance.note, schemaName: schemaNameOf(String(r.schema)), person: actor === "person" && !actingAgent(provenance.agent?.id) }))), ...deprecated };
   }
   // Not prose, so the input is the record, an object (checked above).
   let rec: Obj = handoffInput ?? {};
@@ -620,8 +636,19 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
     if (w !== null) return { ok: false, error: `${file} does not match packages/naive/src/records/venture.schema.json, so nothing was written:\n${w}`, fix: fix(r) };
   }
   const agent = agentFromEnv(actor === "person" ? "person" : "agent", via, { ...(actor_id && actor !== "person" ? { id: actor_id } : {}), ...provenance.agent });
+  const agentWrite = actor !== "person" || !!actingAgent(provenance.agent?.id);
+  // Independent write check hook (packages/naive/src/router/write-check.ts, EE-257): with a person's judge consent, an
+  // agent's write that a confidence rule covers is judged before the gate, and the judge's number replaces the agent's
+  // own on the write the gate, the ledger and the provenance line read. A person's write is never checked.
+  const checked = remote ? null : yield* writeCheckEffect({ dir, route, table: r.route, recordType: r.record, schema: r.schema ?? undefined, record: rec, file, person: !agentWrite, projector, role: actor_id, provenance });
+  if (checked) provenance = checked.provenance;
+  const confidenceFields = (): Obj => {
+    const n = provenance.confidence === undefined || provenance.confidence === null || provenance.confidence === "" ? NaN : Number(provenance.confidence);
+    if (!agentWrite || Number.isNaN(n) || n < 0 || n > 1) return {};
+    return { confidence: n, confidence_by: provenance.confidence_by ?? "agent", ...(typeof provenance.agent_confidence === "number" ? { agent_confidence: provenance.agent_confidence } : {}) };
+  };
   // The person's override of the prerequisite lock, when they passed one, is kept on every line this write writes.
-  const log = (entity: string, activity: string, extra: Obj = {}) => recordProvenance(dir, { entity, route, activity, agent, derived_from: provenance.derived_from, decision: provenance.decision ?? gate?.class ?? undefined, note: provenance.note, override: locked?.override, ...extra });
+  const log = (entity: string, activity: string, extra: Obj = {}) => recordProvenance(dir, { entity, route, activity, agent, derived_from: provenance.derived_from, decision: provenance.decision ?? gate?.class ?? undefined, note: provenance.note, override: locked?.override, ...confidenceFields(), ...extra });
 
   // Attributes mastered elsewhere (EE-042) go to their own system of record, each as a JSON
   // object holding only that attribute at the record's path, and leave the record's own file, so
@@ -720,7 +747,7 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
     yield* writeItem(store, briefFile, briefText);
     briefOut = { brief: { written: briefFile, provenance: (yield* log(briefFile, provenance.activity ?? "write", { derived_from: [file] })).hash } };
   }
-  return { ok: true, result: { ...briefOut, written: held2 ? held2.written : file, draft, gate: gate?.class ?? null, provenance: entry.hash, note: draft ? (gate?.drafts ? `${r.record} is a ${gate.class} decision (${gate.level}, owner ${gate.owner}): written as a draft for a person to accept` : held ? `decision ${held.id} ${held.why}: written as a draft for a person to accept` : configured ? configured.why : "only a person settles a decision: written as a draft for a person to accept") : "written", ...(held ? { held_by: held.id } : {}), ...(configured ? { gate_rule: configured.rule, ...(configured.owner ? { owner: configured.owner } : {}) } : {}), ...(held2?.variants ? { variant: held2.variant, variants: held2.variants, decision: held2.decision } : {}), ...attributesOut, ...(detector ? { detector } : {}) }, ...deprecated };
+  return { ok: true, result: { ...briefOut, written: held2 ? held2.written : file, draft, gate: gate?.class ?? null, provenance: entry.hash, note: draft ? (gate?.drafts ? `${r.record} is a ${gate.class} decision (${gate.level}, owner ${gate.owner}): written as a draft for a person to accept` : held ? `decision ${held.id} ${held.why}: written as a draft for a person to accept` : configured ? configured.why : "only a person settles a decision: written as a draft for a person to accept") : "written", ...(held ? { held_by: held.id } : {}), ...(configured ? { gate_rule: configured.rule, ...(configured.owner ? { owner: configured.owner } : {}) } : {}), ...(held2?.variants ? { variant: held2.variant, variants: held2.variants, decision: held2.decision } : {}), ...attributesOut, ...(detector ? { detector } : {}), ...(checked ? { write_check: checked.check } : {}) }, ...deprecated };
 });
 
 // A write of prose or Markdown, whole: a research program (writer person in the data model, programs/<function>.md;

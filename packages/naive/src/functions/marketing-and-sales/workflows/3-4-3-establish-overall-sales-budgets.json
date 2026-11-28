@@ -33,6 +33,7 @@
     {
       "id": "calculate-product-market-share",
       "do": "Set each product's revenue against the serviceable market on the market record, state the share with both inputs and their dates, and say plainly that it is an estimate when the market figure is estimated.",
+      "engine": "generate",
       "skill": "develop-sales-strategy",
       "consider": {
         "why": "Share is only meaningful once the market size rests on something better than a guess.",
@@ -43,30 +44,35 @@
     {
       "id": "calculate-product-revenue",
       "do": "Count revenue per product for the period from the closed opportunities and the money records, reconcile the two and report the difference rather than choosing one silently.",
+      "engine": "code",
       "skill": "develop-sales-strategy",
       "activity": "3.4.3.2"
     },
     {
       "id": "determine-variable-costs",
       "do": "List what each sale costs the venture, the payment fees, the delivery, the hours someone must spend and any partner margin, and give the cost per sale with the record each input came from.",
+      "engine": "generate",
       "skill": "develop-sales-strategy",
       "activity": "3.4.3.3"
     },
     {
       "id": "determine-overhead-and-fixed-costs",
       "do": "List what selling costs the venture whatever it sells, the tools, the subscriptions and the committed spend, from the spend and budget records, and spread each over the period being budgeted.",
+      "engine": "generate",
       "skill": "develop-sales-strategy",
       "activity": "3.4.3.4"
     },
     {
       "id": "calculate-net-profit",
       "do": "Subtract the variable and fixed costs from product revenue, show the arithmetic per product and in total, and name the one input that would change the answer most if it is wrong.",
+      "engine": "generate",
       "skill": "develop-sales-strategy",
       "activity": "3.4.3.5"
     },
     {
       "id": "create-budget",
       "do": "Draft the sales budget for the period line by line with the amount, the month and the goal each line serves, and open a handoff to finance to put it in the books.",
+      "engine": "generate",
       "skill": "develop-sales-strategy",
       "writes": [
         "operations/handoff/[id]"
@@ -78,7 +84,21 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-sales-strategy",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Put the budget to the founder as one spend decision with the profit arithmetic behind it, and add the per product numbers to the goal they bear on.",
+      "engine": "generate",
       "skill": "develop-sales-strategy",
       "writes": [
         "decisions/*"

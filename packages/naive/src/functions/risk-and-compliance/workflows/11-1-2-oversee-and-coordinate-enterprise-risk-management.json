@@ -33,6 +33,7 @@
     {
       "id": "identify-enterprise-level-risks",
       "do": "Read the constraints, the ownership record, the leases, the connections that hold personal data, the spend register and the money summary, and write one risk record for each event that could end the venture or cost it more than the tolerance, each written as a cause and a consequence rather than as a worry.",
+      "engine": "generate",
       "skill": "manage-enterprise-risk",
       "activity": "11.1.2.1",
       "writes": [
@@ -42,6 +43,7 @@
     {
       "id": "assess-risks-to-mitigate",
       "do": "Give each risk a 90% range for the chance it happens in the next twelve months and a 90% range for what it would cost, name the record or reference behind the impact or mark it an estimate with its basis and whose it is, and rank the register by expected loss.",
+      "engine": "generate",
       "skill": "manage-enterprise-risk",
       "activity": "11.1.2.2",
       "writes": [
@@ -51,6 +53,7 @@
     {
       "id": "mitigation-strategy",
       "do": "For every risk above tolerance propose one of the four treatments, name the goal and the measure it protects so the treatment is weighed against other work rather than beside it, and set an owner and a review date on the record.",
+      "engine": "generate",
       "skill": "manage-enterprise-risk",
       "activity": "11.1.2.3",
       "writes": [
@@ -63,6 +66,17 @@
     {
       "id": "verify-plans-implemented",
       "do": "Check each treatment named on the register against the evidence or the handoff that was meant to carry it out, and mark every treatment with no evidence behind it as still open on its risk record rather than as done.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check each treatment named on the register against the evidence or the handoff that was meant to carry it out, and mark every treatment with no evidence behind it as still open on its risk record rather than as done."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "manage-enterprise-risk",
       "activity": "11.1.2.4",
       "writes": [
@@ -72,6 +86,7 @@
     {
       "id": "ensure-risks-monitored",
       "do": "Give each live risk the one observable signal that would move its range and the date it is next read, and flag every risk whose review date has passed or whose owner no longer works on the venture.",
+      "engine": "generate",
       "skill": "manage-enterprise-risk",
       "activity": "11.1.2.5",
       "writes": [
@@ -81,6 +96,7 @@
     {
       "id": "report-enterprise-risk-activities",
       "do": "Write the risk summary for the founder and the finance lead on the handoff: the top risks by expected loss, what moved since the last run and the evidence that moved it, the treatments with no evidence, and the risks you closed with the reason.",
+      "engine": "generate",
       "skill": "manage-enterprise-risk",
       "activity": "11.1.2.6",
       "writes": [
@@ -90,6 +106,7 @@
     {
       "id": "coordinate-function-risk",
       "do": "Ask each function's agent for the risks it holds on its own records and the treatment evidence it has, and fold the answers into the one register instead of leaving a second list beside it.",
+      "engine": "generate",
       "skill": "manage-enterprise-risk",
       "activity": "11.1.2.7",
       "writes": [
@@ -103,6 +120,7 @@
     {
       "id": "follow-the-risk-process",
       "do": "Check that each function's risks were written through the risk register with ranges, an owner and a review date rather than left in notes or inside a decision, and list the ones that were not so they can be written properly.",
+      "engine": "code",
       "skill": "manage-enterprise-risk",
       "activity": "11.1.2.8",
       "consider": {
@@ -113,6 +131,7 @@
     {
       "id": "follow-the-reporting-process",
       "do": "Say which functions reported their risks in the last cycle and name the ones that reported nothing, so a silent function is not read as a safe one.",
+      "engine": "generate",
       "skill": "manage-enterprise-risk",
       "activity": "11.1.2.9",
       "consider": {
@@ -122,7 +141,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "For each risk above tolerance with no treatment and each treatment with no evidence, add the finding to the decision it bears on, and raise to the finance lead which risks to treat this quarter.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

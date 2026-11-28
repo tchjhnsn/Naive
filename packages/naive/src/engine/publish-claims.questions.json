@@ -1,0 +1,28 @@
+{
+  "site": "publish-claims",
+  "description": "The publish lint's claims rule (C5 of the Jev inventory, EE-262). For each sentence of a page or of a record's public copy, whether it asserts a checkable fact about the venture: a number, a customer, a result, a comparison. packages/naive/src/engine/publish-lint.ts asks it in one request per run, in place of the number and customer regular expressions, and then checks each claim against the file's record sources through the citation check (citation-check.questions.json, packages/naive/src/engine/citations.ts). A claim with no source, or one its sources do not support, is a claims finding; in the band between the lines it is at most a warning.",
+  "module": "packages/naive/src/engine/publish-lint.ts",
+  "detector": "publish-claims",
+  "line": {
+    "yes": 0.7,
+    "no": 0.3
+  },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person.",
+    "redaction": "Only the sentences a reader sees are sent, each redacted of secret-shaped strings and email addresses (packages/naive/src/engine/redact.ts); frontmatter is not sent. The page is about to be public, so its words are no secret, but a secret in it is still never sent."
+  },
+  "fills": {
+    "s": "the key of one sentence in the state's sentences"
+  },
+  "questions": {
+    "claim": {
+      "type": "noul",
+      "instructions": "Does `sentences.{s}` assert a fact about the venture that someone could check: a number, a customer, a result, a comparison or a promise of an outcome?",
+      "criteria": {
+        "true": "Yes: it states something about the venture that is true or false and could be checked",
+        "false": "No: it is a description, an opinion, an instruction, a question or a number with no claim in it, such as a version or a step"
+      }
+    }
+  }
+}

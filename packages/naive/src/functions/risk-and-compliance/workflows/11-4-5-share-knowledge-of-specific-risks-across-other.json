@@ -27,11 +27,13 @@
     {
       "id": "pick-what-is-worth-sharing",
       "do": "Choose the few risks and test results another function must know because it owns a record or a dependency the risk names, and leave the rest of the register where it is instead of sending all of it.",
+      "engine": "generate",
       "skill": "manage-business-resiliency"
     },
     {
       "id": "send-it-to-each-owner",
       "do": "Send each of those functions one handoff carrying the risk, why it touches that function's records, the treatment owner, the review date and the one thing you need back from it.",
+      "engine": "code",
       "skill": "manage-business-resiliency",
       "writes": [
         "operations/handoff/[id]"
@@ -40,6 +42,7 @@
     {
       "id": "record-what-came-back",
       "do": "Record each answer on the risk it changes with who said it and when, move the range only when the answer is evidence rather than an opinion, and close the handoff with what it produced.",
+      "engine": "generate",
       "skill": "manage-business-resiliency",
       "writes": [
         "legal/risks/[id]"
@@ -47,7 +50,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add each answer that changed a range to the decision the risk bears on, and raise to the finance lead any function that answered nothing on a risk it owns.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

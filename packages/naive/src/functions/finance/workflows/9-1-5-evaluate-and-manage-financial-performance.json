@@ -35,12 +35,14 @@
     {
       "id": "customer-product-profit",
       "do": "Set revenue booked against the cost to serve for each customer and each product and list them most profitable first, naming the records behind every figure.",
+      "engine": "generate",
       "skill": "perform-planning-and-management-accounting",
       "activity": "9.1.5.1"
     },
     {
       "id": "evaluate-new-products",
       "do": "Model what a proposed product would cost to build and to run and what it would have to sell at to pay that back, with the assumption behind each figure and what would show it wrong.",
+      "engine": "generate",
       "skill": "perform-planning-and-management-accounting",
       "activity": "9.1.5.2",
       "consider": {
@@ -51,6 +53,7 @@
     {
       "id": "life-cycle-costing",
       "do": "Add up what each product costs over its whole life, build, run, support and retirement, and say in which month its cumulative cost is paid back.",
+      "engine": "generate",
       "skill": "perform-planning-and-management-accounting",
       "activity": "9.1.5.3",
       "consider": {
@@ -61,6 +64,7 @@
     {
       "id": "optimize-mix",
       "do": "Recommend which customers, products and offers to push, keep or drop from the profitability figures and the goals they serve, and bring it to the finance lead, since what the venture sells is the founder's to choose.",
+      "engine": "generate",
       "skill": "perform-planning-and-management-accounting",
       "activity": "9.1.5.4",
       "raises": [
@@ -70,24 +74,40 @@
     {
       "id": "track-strategies",
       "do": "Track what each new-customer and new-product push actually earned against what it was expected to earn, naming the goal it served and the date the expectation was set.",
+      "engine": "code",
       "skill": "perform-planning-and-management-accounting",
       "activity": "9.1.5.5"
     },
     {
       "id": "activity-measures",
       "do": "Turn the cost drivers into a short list of money measures anyone can read, cost per customer, cost per delivery and revenue per product, and record this period's value for each one with its source.",
+      "engine": "generate",
       "skill": "perform-planning-and-management-accounting",
       "activity": "9.1.5.6"
     },
     {
       "id": "continuous-improvement",
       "do": "List every cut, downgrade and renegotiation made since the last run with the saving it actually produced, and name each proposed saving that did not happen and why.",
+      "engine": "generate",
       "skill": "perform-planning-and-management-accounting",
       "activity": "9.1.5.7"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach each profitability finding to the open decision it confirms or changes and raise to the finance lead what to look at next, naming the measure it would move.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

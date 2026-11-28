@@ -22,6 +22,7 @@
     {
       "id": "demand-patterns",
       "do": "Count the support requests of the last period by kind, by hour and by what caused them, and name the three causes behind the largest share, since those are the ones worth fixing rather than staffing.",
+      "engine": "code",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.5.1",
       "writes": ["operations/handoff/[id]"]
@@ -29,6 +30,7 @@
     {
       "id": "resource-levels",
       "do": "From that count, say how many hours of a person's time and which agent roles support needs each week, what each is responsible for, and which skill the venture does not have.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.5.2",
       "writes": ["operations/handoff/[id]"]
@@ -36,6 +38,7 @@
     {
       "id": "knowledge-repository",
       "do": "Write one short answer for each request the venture has now seen twice, with the symptom, the cause and the steps, keep it next to the support tool where whoever answers will find it, and delete the answers that no longer hold.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.5.3",
       "writes": ["operations/handoff/[id]"]
@@ -43,6 +46,7 @@
     {
       "id": "support-learning",
       "do": "After each closed case that took longer than its rating allows, write what the venture learned and which written answer, check or product fix it changes, and feed the change back into the repository.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.5.4",
       "writes": ["operations/handoff/[id]"],
@@ -54,6 +58,7 @@
     {
       "id": "communicate-needs",
       "do": "Tell the founder in one message what support will take next period, the hours, the gaps and the fixes that would remove the most requests, and say plainly what will not be answered if it stays as it is.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.5.5",
       "writes": ["operations/handoff/[id]"]
@@ -61,6 +66,7 @@
     {
       "id": "escalation-mechanisms",
       "do": "Write when a request leaves whoever is holding it and goes up: the ratings, the time limits, who it goes to, how they are reached outside hours, and what the asker is told as it moves.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.5.6",
       "writes": ["operations/handoff/[id]"]
@@ -68,6 +74,7 @@
     {
       "id": "manage-support-resources",
       "do": "Keep the support rota and the access it needs current: who is on, which agent role covers which channel, what each may do without asking, and revoke the access of anyone no longer on it.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.5.7",
       "writes": ["it/connections/[id]"],
@@ -76,6 +83,7 @@
     {
       "id": "external-providers",
       "do": "Prepare what the founder needs for each outside provider the venture depends on for support, the response time its terms promise, the way to raise a ticket, the account and the renewal date, and leave every conversation and every commitment with the provider to the founder.",
+      "engine": "person",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.5.8",
       "writes": ["it/connections/[id]"],
@@ -88,6 +96,7 @@
     {
       "id": "triage-incidents",
       "do": "Write and keep current the rule for sorting an incoming incident: how its rating is read from what it stops and how many it affects, which first step each rating takes, and when it becomes an outage the founder is woken for.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.5.9",
       "writes": ["operations/handoff/[id]"]
@@ -95,13 +104,22 @@
     {
       "id": "monitor-support-performance",
       "do": "Report, for the period, how long first answers took against the promise, how many cases were reopened, how many went up an escalation, and what the askers said, and name the one number to improve next.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.5.10",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the demand count and the performance figures as evidence to the decision they bear on, and raise to the product lead whether to fix the cause, write the answer down or buy the hours.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

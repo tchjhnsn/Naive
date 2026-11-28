@@ -32,6 +32,7 @@
     {
       "id": "determine-customer-lifetime-value",
       "do": "For each customer segment work out the revenue a customer brings over the time they stay and subtract the cost to serve them, show the arithmetic and the inputs, and write the figure on each customer record with the date counted.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "writes": [
         "customers/[id]"
@@ -41,24 +42,28 @@
     {
       "id": "analyze-customer-revenue-trend",
       "do": "Count customer revenue by period from the records, say which customers grew, which shrank and which stopped, and report the trend with the periods compared and the records counted.",
+      "engine": "code",
       "skill": "develop-and-manage-marketing-plans",
       "activity": "3.3.5.2"
     },
     {
       "id": "analyze-customer-attrition-and-retention-rates",
       "do": "Count how many customers the venture had at the start of each period, how many it kept and how many left, work out the retention and attrition rates, and name the reason each departure is recorded with.",
+      "engine": "code",
       "skill": "develop-and-manage-marketing-plans",
       "activity": "3.3.5.3"
     },
     {
       "id": "analyze-customer-metrics",
       "do": "Put the lifetime value, the trend and the retention rate beside the cost of winning a customer from the spend records, say which segment the venture actually makes money on, and name the number most likely to be wrong.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "activity": "3.3.5.4"
     },
     {
       "id": "revise-customer-strategies-objectives-and-plans-based-on-metrics",
       "do": "Propose what the numbers say to change, which segment to serve more, which to stop pursuing and which customer to speak to before they leave, each with the count behind it and the smallest next step.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "raises": [
         "set-priorities"
@@ -67,7 +72,21 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-and-manage-marketing-plans",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add each count to the goal or open decision it bears on, and bring the founder as a decision any change to which segment the venture serves.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "writes": [
         "decisions/*"

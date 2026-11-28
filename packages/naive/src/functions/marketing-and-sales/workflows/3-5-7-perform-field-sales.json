@@ -31,6 +31,7 @@
     {
       "id": "plan-the-visits",
       "do": "Propose which buyers are worth visiting in the period and in what order, from the open opportunities, the key accounts and where they are, with the reason each visit is worth the travel.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "raises": [
         "set-priorities"
@@ -39,11 +40,13 @@
     {
       "id": "prepare-each-visit",
       "do": "For each planned visit assemble the brief, the buyer's record, what is known and unknown of their buyer and pain, the questions to ask, what to leave behind from the approved material and the next step to propose.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans"
     },
     {
       "id": "record-what-happened",
       "do": "Ask the person what the buyer actually said and did, write it on the opportunity with the commitment made, the stage it now supports and a dated next step, and route to the owning function anything the buyer asked for.",
+      "engine": "person",
       "ask": true,
       "skill": "develop-and-manage-sales-plans",
       "writes": [
@@ -57,7 +60,21 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-and-manage-sales-plans",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add what the visits showed to the decision or goal it bears on, and tell the growth lead whether visiting buyers earns its time against the other channels.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "writes": [
         "decisions/*"

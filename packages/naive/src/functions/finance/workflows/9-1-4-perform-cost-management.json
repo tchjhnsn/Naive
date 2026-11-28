@@ -30,12 +30,14 @@
     {
       "id": "cost-drivers",
       "do": "Name what actually makes each cost rise, customers served, seats, requests, storage or hours, one driver per spend entry, and mark the entries that are fixed whatever the venture does.",
+      "engine": "generate",
       "skill": "perform-planning-and-management-accounting",
       "activity": "9.1.4.1"
     },
     {
       "id": "measure-drivers",
       "do": "Measure each driver for the period from the connection, statement or usage report behind it, record the rate per unit on the spend entry, and flag every entry whose driver nobody can measure today.",
+      "engine": "code",
       "skill": "perform-planning-and-management-accounting",
       "activity": "9.1.4.2",
       "writes": [
@@ -48,12 +50,24 @@
     {
       "id": "critical-activities",
       "do": "Read the finance activity briefing beside the spend register and list the activities the venture pays for, marking which ones a live goal depends on and which only continue out of habit.",
+      "engine": "generate",
       "skill": "perform-planning-and-management-accounting",
       "activity": "9.1.4.3"
     },
     {
       "id": "asset-utilization",
       "do": "Compare each owned and leased asset with how much it is actually used and list the ones idle, duplicated or renewing soon, with what releasing each one would save.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Compare each owned and leased asset with how much it is actually used and list the ones idle, duplicated or renewing soon, with what releasing each one would save."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "perform-planning-and-management-accounting",
       "activity": "9.1.4.4",
       "consider": {
@@ -63,7 +77,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Bring each habit-only cost to the founder as a cancel, downgrade or keep decision with its saving and the evidence, and raise the order to cut them in to the finance lead.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

@@ -24,6 +24,7 @@
     {
       "id": "determine-warranty-policies",
       "do": "Draft what the venture stands behind for this product: what is covered and for how long, what the customer gets when it fails (a fix, a replacement, a refund, credit), what voids it, and what is excluded, with the cost of each promise estimated from the bug and support records, and bring it to the founder to settle, since a promise to a customer is the founder's.",
+      "engine": "generate",
       "skill": "develop-products-and-services",
       "activity": "2.3.4.1",
       "writes": ["decisions/*"],
@@ -32,6 +33,7 @@
     {
       "id": "warranty-rules-and-claim-codes",
       "do": "Turn the settled policy into the kinds of claim the venture will see, one code each, with what counts as that kind, the evidence a customer must give, what it is answered with and who may answer it without asking the founder, and keep the list beside the product card.",
+      "engine": "generate",
       "skill": "develop-products-and-services",
       "activity": "2.3.4.2",
       "writes": ["product/[id]"],
@@ -43,6 +45,7 @@
     {
       "id": "supplier-warranty-responsibilities",
       "do": "Prepare the position for each supplier or service the product depends on: which failures are theirs, what their own terms already promise, what the venture would ask them to cover and what it will absorb, with the clause and the cost for each, for the founder to agree with them, since an agreement with a supplier is the founder's to make.",
+      "engine": "person",
       "skill": "develop-products-and-services",
       "activity": "2.3.4.3",
       "writes": ["operations/handoff/[id]"],
@@ -54,6 +57,7 @@
     {
       "id": "warranty-related-offerings",
       "do": "Say which warranty-related offerings are worth putting in front of customers (a longer cover, a faster response, a maintenance plan), what each would cost the venture to honour against the support records, and what it could be priced at, and hand the pricing question to marketing and sales with the cost.",
+      "engine": "generate",
       "skill": "develop-products-and-services",
       "activity": "2.3.4.4",
       "writes": ["operations/handoff/[id]"],
@@ -65,6 +69,7 @@
     {
       "id": "communicate-warranty-policies",
       "do": "Draft the words customers will read, in the venture's own voice and with no promise the policy does not make, say where they will appear (the site, the terms, the first email, the support reply) and bring the draft to the founder, since publishing what the venture promises is the founder's.",
+      "engine": "generate",
       "skill": "develop-products-and-services",
       "activity": "2.3.4.5",
       "writes": ["decisions/*"],
@@ -72,7 +77,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the policy and each claim kind to the decision that settled it, name every promise the venture cannot keep with what it would take to keep it, and raise to the product lead what to fix first so the promise costs less.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

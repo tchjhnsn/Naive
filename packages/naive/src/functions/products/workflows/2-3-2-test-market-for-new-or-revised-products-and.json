@@ -37,6 +37,7 @@
     {
       "id": "market-study",
       "do": "Write the study for this product: who the buyers and users are and how many of them the records can account for, what they do today instead, what they pay for it, and which of those numbers come from a source and which are the venture's own estimate, each estimate marked as one.",
+      "engine": "generate",
       "skill": "develop-products-and-services",
       "activity": "2.3.2.1",
       "writes": [
@@ -46,6 +47,7 @@
     {
       "id": "customer-tests-and-interviews",
       "do": "Prepare the session the founder will run: who to ask, the tasks to watch them attempt without help, the questions about what they do today and never a question that asks them to predict what they would buy, then sit in, write down what each person did and said in their own words, and hand the notes to the founder for the interview record, since the conversation with a customer is the founder's.",
+      "engine": "generate",
       "skill": "develop-products-and-services",
       "activity": "2.3.2.2",
       "writes": [
@@ -55,6 +57,7 @@
     {
       "id": "finalize-characteristics-and-business-case",
       "do": "Settle what the product is after the sessions: which capabilities stay, which are cut and which change, with the session that caused each change, and redo the business case with what the sessions said about what people would pay and how long they took to get value, bringing any change to the product's direction to the founder.",
+      "engine": "person",
       "skill": "develop-products-and-services",
       "activity": "2.3.2.3",
       "writes": [
@@ -67,12 +70,26 @@
     {
       "id": "finalize-technical-requirements",
       "do": "Turn what the sessions changed into final technical requirements for the build: the ones that are settled, the ones still assumed with what would settle each, and the ones dropped with why, and record them against the capabilities the build will touch.",
+      "engine": "generate",
       "skill": "develop-products-and-services",
       "activity": "2.3.2.4"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach each session's finding to the open decision it confirms or changes, say plainly if the evidence contradicts the direction the venture is on, and raise to the product lead what to build and what to test next.",
+      "engine": "person",
       "writes": [
         "decisions/*"
       ],

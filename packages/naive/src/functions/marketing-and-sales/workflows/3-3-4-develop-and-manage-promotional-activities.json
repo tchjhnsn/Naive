@@ -38,12 +38,14 @@
     {
       "id": "define-promotional-concepts-and-objectives",
       "do": "Write what the promotion is for in one sentence, the one number it must move, the target and the date it is judged on, and the goal record it serves, and refuse to start a promotion with no number.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "activity": "3.3.4.1"
     },
     {
       "id": "develop-marketing-messages",
       "do": "Draft each message element the promotion needs as its own record, the headline, the offer, the call to action and its destination, each citing the records its claims rest on and following the brand's voice rules.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "writes": [
         "marketing/message/[id]"
@@ -54,20 +56,35 @@
       "activity": "3.3.4.2"
     },
     {
+      "id": "develop-marketing-messages-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "define-target-audience",
       "do": "Name exactly who receives it, by ICP profile and by the records that identify them, say how many they are, and say where the list came from and what consent it carries.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "activity": "3.3.4.3"
     },
     {
       "id": "plan-and-test-promotional-activities",
       "do": "Write the plan as dated steps with the channel for each, test the words and the links with a person before anything goes out, and run the publish check on every piece so no uncited claim or private name is in it.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "activity": "3.3.4.4"
     },
     {
       "id": "execute-promotional-activities",
       "do": "Prepare each piece in its final form with its recipients and its date, hand it to the founder to send or publish, and write afterwards what actually went out, to whom and when; you send nothing and publish nothing.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "raises": [
         "public-commitment",
@@ -78,6 +95,7 @@
     {
       "id": "evaluate-promotional-performance-metrics",
       "do": "Count what the promotion produced, the replies, the opportunities created with its campaign as their source and the sales closed, set each against the objective, and count the spend against it.",
+      "engine": "code",
       "skill": "develop-and-manage-marketing-plans",
       "writes": [
         "sales/opportunities/[id]"
@@ -87,18 +105,34 @@
     {
       "id": "refine-promotional-performance-metrics",
       "do": "Say which of the measures told the venture something and which did not, drop the ones that moved whatever happened, and name the one measure the next promotion should be judged on.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "activity": "3.3.4.7"
     },
     {
       "id": "incorporate-learning-into-future-planned-consumer-promotions",
       "do": "Write what the result changes about the audience, the offer, the words or the channel, in one line each with the evidence, and attach it where the next promotion's plan will be read.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "activity": "3.3.4.8"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-and-manage-marketing-plans",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the promotion's result to the goal and the open decisions it bears on, and recommend to the growth lead whether to run it again, change it or stop.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "writes": [
         "decisions/*"

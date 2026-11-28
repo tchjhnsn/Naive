@@ -29,6 +29,7 @@
     {
       "id": "ar-policy",
       "do": "Draft the receivable rules, how long a customer has to pay, when a reminder goes out, when work stops and what happens to a deposit, and bring them to the founder to approve before any of them is applied.",
+      "engine": "person",
       "skill": "perform-revenue-accounting",
       "ask": true,
       "activity": "9.2.3.1",
@@ -39,6 +40,7 @@
     {
       "id": "receive-deposits",
       "do": "Read each account's statement or connection, list the customer receipts since the last run, and set the account balance to what the statement says; you never move money yourself.",
+      "engine": "generate",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.3.2",
       "writes": [
@@ -48,12 +50,24 @@
     {
       "id": "apply-remittances",
       "do": "Match each receipt to the invoice it pays, part payments and fees deducted included, and list every receipt that matches no invoice and every invoice no receipt covers.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Match each receipt to the invoice it pays, part payments and fees deducted included, and list every receipt that matches no invoice and every invoice no receipt covers."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "perform-revenue-accounting",
       "activity": "9.2.3.3"
     },
     {
       "id": "ar-reports",
-      "do": "Write what is owed, by whom and how many days past due into the money summary, citing the invoices and receipts behind each figure.",
+      "do": "Write what is owed, by whom and how many days past due into the money summary, citing the invoices and receipts behind each figure. Set source to records and as_of to the time you write it, and leave synced_at out, since it is only for a summary that came from a sync.",
+      "engine": "generate",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.3.4",
       "writes": [
@@ -61,14 +75,40 @@
       ]
     },
     {
+      "id": "ar-reports-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "post-ar-entries",
       "do": "Prepare the entries the venture's bookkeeping needs for each receipt and each amount still owed and put them on the handoff for the founder or the bookkeeper to post, because Naive keeps no ledger of its own.",
+      "engine": "generate",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.3.5"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise every unmatched receipt and every invoice no receipt covers as a decision for the founder to settle, and attach the receivable report to the open decision it bears on.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

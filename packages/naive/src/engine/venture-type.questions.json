@@ -1,0 +1,30 @@
+{
+  "site": "venture-type",
+  "description": "Which kind of venture a founder's few words describe (EE-082): one Noul per type in venture-types.json, ranked by code. The founder confirms every type it proposes, and with no judge or no consent picks from the list.",
+  "module": "packages/naive/src/engine/venture-type.ts",
+  "detector": "venture-type",
+  "line": {
+    "yes": 0.5,
+    "reason": "Kept from before the judge seam (EE-252): the classifier only proposes and the founder confirms every type, so a type above even odds is worth showing first. Below it the founder picks from the list."
+  },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The founder's own classify command or create-venture passes send, since no venture exists yet to hold judge.send.",
+    "redaction": "Nothing is removed: the state is only the few words the founder typed to be classified."
+  },
+  "fills": {
+    "label": "the type's label in lower case",
+    "about": "the type's description",
+    "examples": "what founders call it, joined with commas"
+  },
+  "questions": {
+    "type": {
+      "type": "noul",
+      "instructions": "Is the venture described in `venture.description` a {label} ({about} Founders call it things like: {examples})?",
+      "criteria": {
+        "true": "Yes: it is mainly a {label}",
+        "false": "No: it is mainly something else"
+      }
+    }
+  }
+}

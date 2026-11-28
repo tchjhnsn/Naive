@@ -17,25 +17,36 @@
     {
       "id": "write-the-answer-first",
       "do": "Write the answer in the first sentence, in the words of the question that was asked, and put the method and the working after it.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "show-the-limits-beside-it",
       "do": "Put the counts, the window, the dropped rows and what the analysis cannot say next to the answer rather than at the end, so nobody reads the answer without them.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "attach-it-to-the-decision",
       "do": "Record the report as evidence on the open decision it was run for, and when it settles the question say so in the decision rather than only in the report.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["decisions/*"],
       "raises": ["domain-fact"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise to the strategy lead what the answer implies for what to do next, leaving the decision itself to the person who holds it.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

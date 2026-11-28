@@ -27,8 +27,9 @@
   "steps": [
     {
       "id": "solicit-complaint-feedback",
-      "activity": "6.5.2.1",
       "do": "Draft one short question to each customer whose complaint closed this period, asking whether the outcome settled it, hand it to the founder to send, and record the answer on the case.",
+      "engine": "generate",
+      "activity": "6.5.2.1",
       "writes": [
         "support/cases/[id]"
       ],
@@ -39,8 +40,9 @@
     },
     {
       "id": "analyze-complaint-data",
-      "activity": "6.5.2.2",
       "do": "Count the complaints by cause, the days from complaint to redress, the redress given and how many customers said they were satisfied, and name where the handling, not the original fault, lost the customer.",
+      "engine": "code",
+      "activity": "6.5.2.2",
       "raises": [
         "set-priorities"
       ],
@@ -48,8 +50,9 @@
     },
     {
       "id": "identify-common-complaints",
-      "activity": "6.5.2.3",
       "do": "Group the period's complaints into the few that recur, say which of them share one cause, and record the grouping on the cases so the count still holds next period.",
+      "engine": "code",
+      "activity": "6.5.2.3",
       "writes": [
         "support/cases/[id]"
       ],
@@ -60,7 +63,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Name the decision each recurring complaint bears on, add its count and the customers' words there, and recommend to the growth lead whether to fix the cause or the handling first.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

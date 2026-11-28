@@ -34,14 +34,21 @@
     ]
   },
   "workflows": [
+    "marketing-and-sales/intake",
     "marketing-and-sales/weekly-pipeline-review",
     "marketing-and-sales/campaign-daily-review",
+    "products/intake",
     "products/weekly-product-review",
+    "customer-service/intake",
     "customer-service/case-triage",
+    "service-delivery/intake",
     "service-delivery/weekly-engagement-review",
+    "finance/intake",
     "finance/monthly-spend-review",
     "human-capital/intake",
+    "risk-and-compliance/intake",
     "risk-and-compliance/weekly-compliance-check",
+    "capabilities/intake",
     "capabilities/weekly-process-review"
   ],
   "weights": {

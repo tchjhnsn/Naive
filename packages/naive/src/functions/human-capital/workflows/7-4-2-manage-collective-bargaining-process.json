@@ -30,12 +30,14 @@
     {
       "id": "check-whether-it-applies",
       "do": "Ask the founder and read `people` and `legal/obligations` to settle whether anyone who works on the venture is represented or covered by a collective agreement, and record the answer with its date even when the answer is no.",
+      "engine": "person",
       "skill": "manage-employee-relations",
       "ask": true
     },
     {
       "id": "prepare-the-position",
       "do": "Collect what the venture can and cannot give on pay, hours, notice and terms, with the yearly cost of each concession from `finance/budget`, so the founder bargains with numbers rather than impressions.",
+      "engine": "generate",
       "skill": "manage-employee-relations",
       "consider": {
         "why": "A position is only worth building once a counterparty exists.",
@@ -45,6 +47,7 @@
     {
       "id": "record-the-agreement",
       "do": "Record what the founder and counsel agreed, clause by clause, with its term, its review date and the obligations each clause puts on the venture, and never speak for the venture at the table yourself.",
+      "engine": "person",
       "skill": "manage-employee-relations",
       "raises": [
         "legal-or-terms"
@@ -56,7 +59,21 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "manage-employee-relations",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for each obligation the agreement creates and each term the founder must settle with counsel, and tell the strategy lead when the next review date falls.",
+      "engine": "generate",
       "skill": "manage-employee-relations",
       "writes": [
         "decisions/*"

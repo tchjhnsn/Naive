@@ -19,6 +19,7 @@
     {
       "id": "establish-distribution-center-layout-constraints",
       "do": "Write what the storage space itself limits, the floor area, the stacking height, the door and lift size and the largest pallet or carton that can get in, and say which of these caps the monthly volume first.",
+      "engine": "generate",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.6.1",
       "consider": {
@@ -29,6 +30,7 @@
     {
       "id": "establish-inventory-management-constraints",
       "do": "Set the inventory limits the venture will plan inside, the most cash it will hold in stock at once, the maximum weeks of cover per item, the shelf life or expiry of anything perishable and the minimum the venture refuses to go below, and ask the founder for the cash limit.",
+      "engine": "person",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.6.2",
       "ask": true
@@ -36,18 +38,28 @@
     {
       "id": "establish-transportation-management-constraints",
       "do": "Write what shipping can and cannot do for this venture, the services available from each origin with their transit times, the carrier minimums, the dangerous goods or battery rules the product triggers and the customs documents each lane needs.",
+      "engine": "generate",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.6.3"
     },
     {
       "id": "establish-storage-management-constraints",
       "do": "Write the rules goods must be stored under, temperature, humidity, stacking, separation of returns and rejects from sellable stock, and how long anything may sit before it is checked again, and name each rule that comes from the product rather than from preference.",
+      "engine": "generate",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.6.4"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Where a constraint blocks the plan the venture wants, add a decision with the ways round it, rent more space, hold less stock, ship more often or use a fulfilment partner, each costed, and hand the order of that work to the product lead.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities", "spend-money"]
     }

@@ -19,6 +19,7 @@
     {
       "id": "assess-potential-impact",
       "do": "Write who and what the failure reached, how many customers or records it touched, whether money, data or a promise was lost, and whether it is still happening, and open the postmortem record with that impact and a timeline.",
+      "engine": "generate",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.3.1",
       "writes": ["capabilities/postmortems/[id]"]
@@ -26,6 +27,7 @@
     {
       "id": "determine-immediate-actions",
       "do": "Name what stops the bleeding now, pausing the process, reverting the change or telling the affected customer, record each as a mitigation action with an owner, and leave anything that reaches a customer or a regulator to the founder to say.",
+      "engine": "person",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.3.2",
       "writes": ["capabilities/postmortems/[id]"],
@@ -34,6 +36,7 @@
     {
       "id": "identify-root-causes",
       "do": "Work back from the timeline to the conditions of the process or system that let the failure happen, name each as a condition the venture controls and never as a person, and stop at the condition whose removal would have prevented it.",
+      "engine": "generate",
       "skill": "postmortem",
       "activity": "13.3.3.3",
       "writes": ["capabilities/postmortems/[id]"]
@@ -41,6 +44,7 @@
     {
       "id": "take-corrective-or-preventative-action",
       "do": "Write one corrective action per contributing cause and one preventive action that keeps the class of failure from returning, each with an owner and a due date, open a handoff for each, and add the matching control point to the process record.",
+      "engine": "person",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.3.4",
       "writes": ["capabilities/postmortems/[id]", "capabilities/processes/[id]", "operations/handoff/[id]"],
@@ -49,13 +53,22 @@
     {
       "id": "close-non-conformance",
       "do": "Close the postmortem only when every action is done or dropped with a reason, after a person has reviewed it, and record the lessons another process can reuse.",
+      "engine": "generate",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.3.5",
       "writes": ["capabilities/postmortems/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record the postmortem as evidence on the handoff that failed, and raise to the strategy lead which preventive action to do first when several are open.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

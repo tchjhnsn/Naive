@@ -30,6 +30,7 @@
     {
       "id": "review-contract-and-terms",
       "do": "Read the signed statement of work the founder provides, write onto the engagement its deliverables, dates, payment points, limits and the date it was signed, and name every deliverable with no acceptance test and every term the venture cannot meet as it stands; you never sign anything.",
+      "engine": "person",
       "skill": "deliver-service-to-customer",
       "activity": "5.4.1.1",
       "writes": [
@@ -42,6 +43,7 @@
     {
       "id": "understand-requirements",
       "do": "Write what each deliverable must do, from the statement of work and the sales records, draft the approach for each one, mark as a guess anything no record supports, and give the founder the questions only the client can answer.",
+      "engine": "person",
       "skill": "deliver-service-to-customer",
       "activity": "5.4.1.2",
       "ask": true,
@@ -52,6 +54,7 @@
     {
       "id": "approve-project-plan",
       "do": "Draft the plan deliverable by deliverable with its dates, its order and what the client must provide and when, give it to the founder to approve and send, and record the approved version and the date it was approved on the engagement.",
+      "engine": "generate",
       "skill": "deliver-service-to-customer",
       "activity": "5.4.1.3",
       "writes": [
@@ -64,6 +67,7 @@
     {
       "id": "review-customer-objectives",
       "do": "Write what the client is trying to achieve and how they will judge it, taken from the statement of work, the customer record and the opportunity's own words, and say for each deliverable which objective it serves.",
+      "engine": "generate",
       "skill": "deliver-service-to-customer",
       "activity": "5.4.1.4",
       "writes": [
@@ -73,6 +77,17 @@
     {
       "id": "confirm-environmental-readiness",
       "do": "Check that every prerequisite the offer names is in place (access, data, a named contact on the client's side, the environment, the tools), list what is missing with who must provide it, and say which deliverable cannot start until it arrives.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check that every prerequisite the offer names is in place (access, data, a named contact on the client's side, the environment, the tools), list what is missing with who must provide it, and say which deliverable cannot start until it arrives."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "deliver-service-to-customer",
       "activity": "5.4.1.5",
       "writes": [
@@ -82,6 +97,7 @@
     {
       "id": "assign-resources",
       "do": "Assign each deliverable to the founder, a named agent or a named supplier with its hours and what that performer is accountable for, and write the engagement rules on the record: who the client contacts, the response time, the meeting cadence and how a change is raised.",
+      "engine": "generate",
       "skill": "deliver-service-to-customer",
       "activity": "5.4.1.6",
       "writes": [
@@ -92,6 +108,7 @@
     {
       "id": "plan-for-service-delivery",
       "do": "Lay the assigned deliverables into weeks against the hours each performer has, name the first week's work, and open one handoff per deliverable with its acceptance test as the done criteria and its id listed on the engagement.",
+      "engine": "generate",
       "skill": "deliver-service-to-customer",
       "activity": "5.4.1.7",
       "writes": [
@@ -101,7 +118,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Put every deliverable without an acceptance test, every unmet prerequisite and every term the venture cannot meet in front of the founder as a decision, and recommend to the product lead the order of the first weeks.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

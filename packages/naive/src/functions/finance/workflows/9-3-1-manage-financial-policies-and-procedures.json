@@ -31,6 +31,7 @@
     {
       "id": "negotiate-service-levels",
       "do": "Prepare the comparison and the questions for a bookkeeper, accountant, payroll provider or bank, what each would do, by when, for how much and what happens when they are late, and hand it to the founder, who negotiates and signs.",
+      "engine": "person",
       "skill": "perform-general-accounting-and-reporting",
       "ask": true,
       "activity": "9.3.1.1",
@@ -45,6 +46,7 @@
     {
       "id": "accounting-policies",
       "do": "Draft the policies the figures rest on, cash or accrual, the fiscal year end, when revenue is recognized, the currency the books are kept in and the amount above which a purchase is capitalized, with the trade-off in each, and ask the founder to choose.",
+      "engine": "person",
       "skill": "perform-general-accounting-and-reporting",
       "ask": true,
       "activity": "9.3.1.2",
@@ -55,12 +57,14 @@
     {
       "id": "publish-policies",
       "do": "Write the chosen policies on one page naming the figure each governs and the date it took effect, put the page on the handoff, and say which records and which other functions' agents must follow it.",
+      "engine": "generate",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.1.3"
     },
     {
       "id": "approval-limits",
       "do": "Read the venture's decision rights and delegation, propose the amount above which a spend, a payment or a commitment needs the founder's own approval and who may approve below it, and leave the setting of it to them, because it is their authority being handed out.",
+      "engine": "person",
       "skill": "perform-general-accounting-and-reporting",
       "ask": true,
       "activity": "9.3.1.4",
@@ -71,6 +75,7 @@
     {
       "id": "financial-systems",
       "do": "Compare the bank, bookkeeping, invoicing and payment tools the venture uses or could use against what the policies and the records need, with the cost, the lock-in and the records each one would make visible, and bring the founder the choice.",
+      "engine": "generate",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.1.5",
       "raises": [
@@ -79,7 +84,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "File each unchosen policy and the approval limit as open decisions with the options and the recommendation, and raise to the finance lead which of them blocks other work first.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

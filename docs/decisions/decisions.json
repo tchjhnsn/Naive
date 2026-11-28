@@ -3653,6 +3653,1671 @@
           "expect": "absent"
         }
       ]
+    },
+    {
+      "id": "EE-230",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "Every artifact a Naive role makes is a type defined in code: a record type in packages/naive/src/records/data-model.json or a document kind in packages/naive/src/functions/documents.json, and nothing else. packages/naive/src/engine/artifact-kind.ts exports artifactKind(ref, { model, catalog }), pure, which says whether { record_type } names a data-model record type or { document_kind } names a catalog kind, and the two names never cross; the role check calls it once the role library lands. The catalog gains four kinds Naive's own roles make: adr, release-note, changelog-entry and requirements-spec. Each kind gains style, the brand fields it is styled with, as { record_type, field } into marketing-brand or marketing-design-system, and check-documents.ts fails on a field the record type's schema does not define. A section may be a hole in place of from: a fact no record type holds yet, said with the record that would hold it, always shown as a hole. naive render tells the harness the style fields for every format it leaves to the harness. A harness adapter gains artifacts, every kind of artifact the harness can produce with the formats it yields and the skill or tool that makes it (Claude Code: claude-doc, artifact-page, slides, dashboard, pdf, docx, pptx, xlsx; Codex and Cursor: none Naive names), and adapters verify fails when a format in its documents map has no artifacts entry that yields it with the same tool. The catalog stays vendor free; the adapter says how one harness makes each artifact.",
+      "why": "Step 2 of the roles plan decided on 2026-11-28: a role names the artifacts it makes, so each must resolve to a type Naive defines, a document must look like the venture that made it without the catalog naming a vendor, and the harness must say what it can produce before a role is deployed in it. Before this, the catalog had no kind for an architecture decision, a release note, a changelog entry or a requirements specification, a kind said nothing about the brand, and an adapter named the tool for a format only in its documents map, with no list of what the harness could make.",
+      "related": [
+        "EE-216",
+        "EE-218",
+        "EE-225"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/artifact-kind.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/functions/documents.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-231",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "An artifact is linted against the type it declares, with naive lint artifacts [<venture dir>] [--json] (packages/naive/src/checks/artifact-lint.ts). Two families of rules. Protocol rules are always errors and cannot be configured: kind-exists (the document kind or record type exists, through artifactKind of EE-230), format-allowed (the kind lists the format, and the harness the artifact record names has an artifacts entry that yields it), sections-present (the rendered Markdown copy exists with every section the kind requires), section-cited (every block of a section cites a record the section reads and its field, or is a hole, and a declared hole shows only the hole) and ladder (EE-218's rung order and approval, reusing check-documents through documentLadderErrors). Design rules default to warn and are set off, warn or error under artifact_lint.rules in naive.config.json, as premise_lint.rules and publish_lint.rules are: style-filled, voice-terms, heading-levels and length. The rules are pure over one artifact, its claimed type, its format, its text, its role and its harness, so a role's artifact is linted the same way once role records land. An artifact record may name its role and harness. Every finding of any severity is appended to .naive/lint-findings.jsonl, which becomes the lint-finding record type with packages/naive/src/records/lint-finding.schema.json and one writer, packages/naive/src/engine/lint-findings.ts, shared with the publish lint, whose lines now carry lint: publish and which logs no finding of a rule set off. naive lint report [--by rule|role|harness] [--since <iso>] [--json] aggregates the log. check-config.ts refuses a protocol rule, an unknown rule and a bad level under artifact_lint.rules.",
+      "why": "Step 3 of the roles plan decided on 2026-11-28: protocol rules are always errors, design rules default to warn, every finding is logged, and each design rule is off, warn or error under artifact_lint.rules. A role that makes an artifact must make one its type allows, and the log lets a person see which rules, roles and harnesses produce findings before tightening a rule. Before this, check-documents checked the ladder but nothing checked a rendered document's sections, citations, brand or length, and the findings log held only the publish lint's lines with no schema.",
+      "related": [
+        "EE-214",
+        "EE-218",
+        "EE-230"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/checks/artifact-lint.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/lint-findings.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/lint-finding.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-235",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "A running agent is a digital worker: one role deployed as an agent, recorded at operations/workers/<id>.json (record type worker, route operations/workers/[id], packages/naive/src/records/worker.schema.json) with its role, mode (temporary or durable), level, sponsor (a person of the venture), writes, started_at, expires, status (proposed, active, suspended or ended), deployed_by, who activated and ended it, and its run and session. A person role is never deployed. Its status follows a pure, total statechart (packages/naive/src/engine/agents/worker-state.ts) over propose, activate, suspend, resume, end and expire, in which only a person activates or resumes and ended is absorbing; packages/naive/lean/Naive/Workers.lean models it and proves those properties and that writes never widen, and packages/naive/lean/Naive/Generated/WorkerCases.lean holds every TypeScript transition as a case lake build checks. A worker writes only while active and unexpired, and only the globs its record names that its role's reach and its deployer's both cover; the router refuses anything else before the schema (rule worker-reach), and refuses a write to the record that moves its status off the statechart, changes a fixed field, widens its writes or moves its expiry without a person (rule worker-lifecycle). naive workers lists, counts and gives the history of a venture's workers and drives them. Temporary specialists (EE-213) become temporary workers: naive agent spawn deploys one, an agent's spawn now stays proposed until a person activates it, which narrows EE-213's rule that a spawn needs no person, and naive upgrade moves old specialist records and specialists.default_ttl (migration specialists-to-workers, operations package 0.4.0). A lead writes a temporary venture role (status temporary, proposed_by, created_at) and deploys workers as it, a lead or a person merges two or more (merged_from, the union of their pcf and artifacts, a reach never wider than the lead's portfolio), and a temporary role deployed promote_after times is proposed as an open decision that only a person accepts to make it durable. The ttl, level and promote_after defaults are unvalidated priors in packages/naive/src/engine/workers.json. This is step 7 of the roles as agents plan (docs/design/ROLES_AS_AGENTS_2026-11-28.md); the staffing gate of step 8 will activate a worker through a person decision.",
+      "why": "Torian on 2026-11-28 decided that roles link to deployments: a role module is what an agent is deployed as, and every running agent should be a record a person can see, count and stop, never an unrecorded process. Temporary specialists were one kind of running agent with their own record and rule, and a spawn activated itself, so an agent could start another without a person. One record and one statechart for every deployment, with activation a person act, gives the staffing gate one place to hook in and keeps every write inside a reach the role and the deployer already hold.",
+      "related": [
+        "EE-124",
+        "EE-213",
+        "EE-215",
+        "EE-227",
+        "EE-229"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/worker.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/agents/workers.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/agents/worker-state.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/lean/Naive/Workers.lean",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/migrations/specialists-to-workers.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/specialist.schema.json",
+          "root": "repo",
+          "expect": "absent"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/agents/specialist.ts",
+          "root": "repo",
+          "expect": "absent"
+        },
+        {
+          "kind": "record",
+          "target": "worker",
+          "expect": "exists"
+        },
+        {
+          "kind": "decision",
+          "target": "EE-213",
+          "expect": "narrowed"
+        }
+      ]
+    },
+    {
+      "id": "EE-232",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "Roles link to APQC's Process Classification Framework both ways, and O*NET is the reference for which roles are missing. A role's pcf field names the PCF elements it answers for, each with its RACI part, and is the source; scripts/pcf-roles.ts writes packages/naive/src/functions/pcf-roles.json, each linked element with its roles, from those fields through the pcf-roles generator, and its --check, run by node test.ts, fails when the element side is stale. packages/naive/src/checks/check-roles.ts checks that each pcf id is a hierarchy id in pcf.json, that at most one role is accountable for an element, that an accountable role is in the element's function or a lead whose portfolio covers it, and that each onet code is an occupation in packages/naive/src/functions/onet.json with the same title; --complete fails on each element of levels 1 to 2 under a function the business runs with no responsible or accountable role and suggests O*NET occupations for it by word overlap (packages/naive/src/engine/onet-match.ts), a lead for a person and never a match. scripts/import-onet.ts writes the O*NET reference from one O*NET text release: occupations by code and title, the detailed work activities and each occupation's activity links, with O*NET's CC BY 4.0 attribution; release 31.0 is committed. The four leads are accountable for their portfolio categories and each function role is responsible for its category; an onet entry names who matched it and on what basis. This is step 4 of the roles as agents plan (docs/design/ROLES_AS_AGENTS_2026-11-28.md).",
+      "why": "Torian on 2026-11-28 decided that roles link to PCF elements and that PCF elements a business runs with no responsible role are matched to O*NET occupations to suggest a role. A link typed on both sides drifts, so one side is generated from the other and checked for staleness. RACI allows one accountable party per element, and an accountable role outside the element's function or its lead's portfolio would answer for work it cannot reach.",
+      "related": [
+        "EE-165",
+        "EE-187",
+        "EE-226",
+        "EE-229"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/functions/pcf-roles.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/functions/onet.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "scripts/import-onet.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "scripts/pcf-roles.ts",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-237",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "Every role has a program of deterministic checks of what it makes, an Effect over VentureFs that fails only with Naive's tagged errors (EE-125). packages/naive/src/checks/role-program.ts defines RoleProgram ({ id, checks }), RoleCheck ({ id, description, run(ctx) }) and RoleFinding (rule, family protocol or design, severity, message, artifact, kind). The default program is derived from role.json: artifact-types (each artifact is a record type or a document kind through artifactKind of EE-230, and each artifact record of a kind the role names, made by it or by no named role, passes lintArtifact of EE-231 with that rule's family and level), reads (each record type is in the data model, a protocol error; in a venture, holding none of it is a design warning) and lint-suites (each suite is a command route, a protocol error; in a venture each suite's lint(dir) runs and its findings are design findings, an error when the rule is fail-closed). A library role may add checks in role.ts beside its role.json, a default export whose id is the role's; its checks run after the default ones and may not reuse a default check id, so role.ts extends and never replaces. Only the library's role.ts is loaded: a venture folder is data agents write and sync copies, so importing its code would run it with the CLI's rights outside the gate, and check-roles.ts fails on a role.ts in a venture. A check that fails or throws is a protocol error under its own id and the rest still run, and a protocol finding is always an error. naive role check <role> | --all [--venture <dir>] [--json] (packages/naive/src/checks/role-check.ts) runs the programs, appends every finding to .naive/lint-findings.jsonl with lint role, which the lint-finding schema gains, and exits 1 on any error; with no venture only the checks that need none run and nothing is logged. check-roles.ts holds each library role.ts to a valid RoleProgram for its role. The architect makes adr and reads decision-record, and its role.ts requires every adr artifact to be built from a decision record the venture has. The product and design lead makes product-capability and reads goal, and its role.ts warns on a live or building capability that names no goal and fails on a goal it names that the venture lacks.",
+      "why": "Step 9 of the roles plan decided on 2026-11-28: each role module may carry role.ts, an Effect RoleProgram with deterministic checks of the role's artifacts. A role names what it makes and reads, and step 3 linted an artifact against its type, but nothing checked a role's own output against the rules only that role knows, such as an ADR that cites no decision, and nothing ran a role's lint suites as that role.",
+      "related": [
+        "EE-125",
+        "EE-229",
+        "EE-230",
+        "EE-231"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/checks/role-program.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/checks/role-check.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/architect/role.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/product-design-lead/role.ts",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-238",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "Naive's own roles live at agents/<id>/ in this repository, beside agents/chief-of-staff/, each a role.json against role.schema.json and a SKILL.md: product-manager, architect, requirements-engineer, release-manager, technical-writer and instruction-steward. They are a scope of their own: naiveRoles() in packages/naive/src/engine/agents/roles.ts overlays the library with them for Naive, ventures never see them, and packages/naive/src/checks/check-roles.ts checks them when no venture is given. A role in an overlay may name a library role in extends and leave out every field it inherits but its aliases, so product-manager extends product-design-lead and architect extends the library's architect, and the other four stand alone. A folder under agents/ with an AGENTS.md and no role.json is a shipped agent of a library role. check-roles.ts checks that each role's artifacts are record types or document kinds and its standards reference ids. The document catalog gains docs-page, a page of the docs site read from capability and decision records with holes where none exist and styled from the brand, and a kind's made_by names the one role that may list it: docs-page, release-note and changelog-entry are technical-writer's, and the release manager holds the release record they read. The instruction steward is memoryless, reads only the codebase and may propose deleting a stale instruction but never deletes one without a person; whether stale instructions may be deleted is not decided. pcf-roles.json keeps the library's links only. This is step 10 of the roles as agents plan (docs/design/ROLES_AS_AGENTS_2026-11-28.md).",
+      "why": "Torian on 2026-11-28 decided that Naive's own roles live at agents/<role>/ in the shape of a role module and are built before business rows. Copying a library role's fields into a Naive role would give one role two sources, so a role extends the library role it specializes. A page kind made by two roles has no one answerable for it, so the catalog names its maker and the check holds every role to it.",
+      "related": [
+        "EE-229",
+        "EE-230",
+        "EE-232",
+        "EE-233"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "agents/technical-writer/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "agents/instruction-steward/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "agents/README.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-234",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "Roles are nodes of the element graph (EE-188). packages/naive/src/engine/element-graph.ts reads the role library and the document catalog: each role and each document kind a role produces is a node; a role's pcf links are raci edges to elements naming the RACI part, and an element only a role names joins the graph with its ancestors; a record_type artifact is a produces edge to a record type and a document_kind artifact a produces edge to the document kind, resolved through artifactKind so an unknown one is left out; a role's reads and a document kind's sources (the record types its sections read) are reads edges. depends-on between roles is derived and never typed: role A depends on role B when A reads a record type B produces, or produces a document kind rendered from one, and each edge names the record type, and the document kind when there is one, as its evidence. A role reading what it produces itself is not a dependency, and a cycle is reported, never refused. naive graph --role <id> [--json] [--mermaid] gives what the role depends on, what depends on it, its elements by RACI part, its artifacts and the library's cycles. Element effects (EE-190) build the graph without roles, so a role takes no state and carries no harm.",
+      "why": "Torian on 2026-11-28 (roles plan, step 6): a role's dependencies on other roles should come from what it reads and what others produce, so they can never drift from the role records, and the element graph is the one place Naive already joins work to the PCF.",
+      "related": [
+        "EE-188",
+        "EE-190",
+        "EE-229",
+        "EE-230",
+        "EE-232"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/element-graph.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/element-graph-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-236",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "SAD's gate questions for 0A, 0B, 0C, 1A and 1B become checks over a venture's own Naive records, never over SAD's documents, which keeps EE-036 and is its clause that SAD's surviving rules become checks. The gates are data in packages/naive/src/phases/spec-gates.json (record type spec-gates, packages/naive/src/records/spec-gates.schema.json, with a generator that refuses a record type the data model lacks): each gate is named by its question, each question by the record type and field that answer it and the values that count, and a question no record type answers is a hole, reported as not built and never blocking (today the research synthesis and the venture's own data model). packages/naive/src/engine/spec-gates.ts evaluates them purely over the venture's records read by logical path; a gate is reached when it and every gate before it pass. After 1B a staffing gate follows (packages/naive/src/engine/staffing.ts, naive staffing [status|draft|apply]): the lead whose portfolio holds human capital drafts one open decision, staffing-plan, asking \"Would you like to begin deploying agents?\", whose EE-211 candidates are distinct sets of proposed digital workers (EE-235) for the functions the specs name, each candidate one set of deployments with its role, mode, level, writes and sponsor. Every worker is written proposed, with plan naming the decision and candidate, a field that never changes, in the name of the lead whose portfolio holds its function, so its writes are never wider than that lead's portfolio or its role. The gate fails closed (EE-217): while a question of 0A to 1B is missing nothing is drafted and the refusal names each one, and apply refuses when the specs no longer reach 1B. Only a person decides the decision, and only a person runs naive staffing apply, which activates the chosen candidate's workers through the worker activate path with the decision and ends the other candidates' proposed workers; an acting agent is refused. The shipped plan proposes durable workers, because a temporary worker's expiry would run from the draft rather than the decision.",
+      "why": "Step 8 of the roles plan decided on 2026-11-28: SAD's phases asked the right questions before a team was formed, but SAD left Naive (EE-036) and nothing in Naive asked them, and step 7 left the activation of workers to a person with no point at which a lead proposes a team from the specs. Asking the questions of the records Naive already keeps makes each answer citable, and a single decision with candidates lets the person choose a team rather than approve workers one by one.",
+      "related": [
+        "EE-036",
+        "EE-211",
+        "EE-217",
+        "EE-229",
+        "EE-235"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/phases/spec-gates.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/spec-gates.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/spec-gates.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/staffing.ts",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-239",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "The strategy function's APQC level 2 process groups that no role was responsible or accountable for each gain one library role at packages/naive/src/roles/<id>/, a role.json and a SKILL.md, named after the closest O*NET occupation: 1.1 business-intelligence-analyst (O*NET 15-2051.01 Business Intelligence Analysts, agent); 1.2 management-analyst (O*NET 13-1111.00 Management Analysts, either); 1.3 project-management-specialist (O*NET 13-1082.00 Project Management Specialists, agent); 1.4 financial-and-investment-analyst (O*NET 13-2051.00 Financial and Investment Analysts, agent). Each role is durable, in the strategy function, accountable for its one process group and for nothing else, verified by strategy-lead, granted no decision class by default, and runs no lint suite. Its onet entry names the code, the exact title in packages/naive/src/functions/onet.json, the basis and who matched it, an agent not yet reviewed by a person. Its skill is the function's skill for that process group, and its reads, artifacts, standards and research methods come from the workflows of that group and from reference ids that exist. management-analyst is kind either, because the group's work is mostly decisions, commitments or relationships a person owns; the rest are agent roles. packages/naive/src/functions/pcf-roles.json is regenerated. This is step 11 of the roles as agents plan (docs/design/ROLES_AS_AGENTS_2026-11-28.md).",
+      "why": "Torian on 2026-11-28 (roles plan, step 11): the first cut of business roles is one role per APQC PCF level 2 process group that no role answers for, named after the best O*NET match, one function per pull request, so check-roles --complete reports no gap under the function.",
+      "related": [
+        "EE-229",
+        "EE-232",
+        "EE-233"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/business-intelligence-analyst/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/management-analyst/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/project-management-specialist/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/financial-and-investment-analyst/role.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-240",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "The products function's APQC level 2 process groups that no role was responsible or accountable for each gain one library role at packages/naive/src/roles/<id>/, a role.json and a SKILL.md, named after the closest O*NET occupation: 2.1 architectural-and-engineering-manager (O*NET 11-9041.00 Architectural and Engineering Managers, agent). Each role is durable, in the products function, accountable for its one process group and for nothing else, verified by product-lead, granted no decision class by default, and runs no lint suite. Its onet entry names the code, the exact title in packages/naive/src/functions/onet.json, the basis and who matched it, an agent not yet reviewed by a person. Its skill is the function's skill for that process group, and its reads, artifacts, standards and research methods come from the workflows of that group and from reference ids that exist. Every role is an agent role. Process groups 2.2 and 2.3 already have a responsible role (the product and design lead and the architect), so only 2.1 gains one. O*NET has no product manager occupation of its own, so the closest title is used and the role's basis says so. packages/naive/src/functions/pcf-roles.json is regenerated. This is step 11 of the roles as agents plan (docs/design/ROLES_AS_AGENTS_2026-11-28.md).",
+      "why": "Torian on 2026-11-28 (roles plan, step 11): the first cut of business roles is one role per APQC PCF level 2 process group that no role answers for, named after the best O*NET match, one function per pull request, so check-roles --complete reports no gap under the function.",
+      "related": [
+        "EE-229",
+        "EE-232",
+        "EE-233"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/architectural-and-engineering-manager/role.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-241",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "The marketing and sales function's APQC level 2 process groups that no role was responsible or accountable for each gain one library role at packages/naive/src/roles/<id>/, a role.json and a SKILL.md, named after the closest O*NET occupation: 3.1 market-research-analyst (O*NET 13-1161.00 Market Research Analysts and Marketing Specialists, agent); 3.3 advertising-and-promotions-manager (O*NET 11-2011.00 Advertising and Promotions Managers, agent); 3.4 sales-manager (O*NET 11-2022.00 Sales Managers, either); 3.5 sales-representative-of-services (O*NET 41-3091.00 Sales Representatives of Services, Except Advertising, Insurance, Financial Services, and Travel, either). Each role is durable, in the marketing-and-sales function, accountable for its one process group and for nothing else, verified by growth-lead, granted no decision class by default, and runs no lint suite. Its onet entry names the code, the exact title in packages/naive/src/functions/onet.json, the basis and who matched it, an agent not yet reviewed by a person. Its skill is the function's skill for that process group, and its reads, artifacts, standards and research methods come from the workflows of that group and from reference ids that exist. sales-manager and sales-representative-of-services are kind either, because the group's work is mostly decisions, commitments or relationships a person owns; the rest are agent roles. Process group 3.2 already has the marketing lead responsible for it, so only 3.1, 3.3, 3.4 and 3.5 gain a role. packages/naive/src/functions/pcf-roles.json is regenerated. This is step 11 of the roles as agents plan (docs/design/ROLES_AS_AGENTS_2026-11-28.md).",
+      "why": "Torian on 2026-11-28 (roles plan, step 11): the first cut of business roles is one role per APQC PCF level 2 process group that no role answers for, named after the best O*NET match, one function per pull request, so check-roles --complete reports no gap under the function.",
+      "related": [
+        "EE-229",
+        "EE-232",
+        "EE-233"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/market-research-analyst/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/advertising-and-promotions-manager/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/sales-manager/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/sales-representative-of-services/role.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-242",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "The supply chain function's APQC level 2 process groups that no role was responsible or accountable for each gain one library role at packages/naive/src/roles/<id>/, a role.json and a SKILL.md, named after the closest O*NET occupation: 4.1 supply-chain-manager (O*NET 11-3071.04 Supply Chain Managers, agent); 4.2 purchasing-agent (O*NET 13-1023.00 Purchasing Agents, Except Wholesale, Retail, and Farm Products, agent); 4.3 industrial-production-manager (O*NET 11-3051.00 Industrial Production Managers, agent); 4.4 logistician (O*NET 13-1081.00 Logisticians, agent). Each role is durable, in the supply-chain function, accountable for its one process group and for nothing else, verified by product-lead, granted no decision class by default, and runs no lint suite. Its onet entry names the code, the exact title in packages/naive/src/functions/onet.json, the basis and who matched it, an agent not yet reviewed by a person. Its skill is the function's skill for that process group, and its reads, artifacts, standards and research methods come from the workflows of that group and from reference ids that exist. Every role is an agent role. packages/naive/src/functions/pcf-roles.json is regenerated. This is step 11 of the roles as agents plan (docs/design/ROLES_AS_AGENTS_2026-11-28.md).",
+      "why": "Torian on 2026-11-28 (roles plan, step 11): the first cut of business roles is one role per APQC PCF level 2 process group that no role answers for, named after the best O*NET match, one function per pull request, so check-roles --complete reports no gap under the function.",
+      "related": [
+        "EE-229",
+        "EE-232",
+        "EE-233"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/supply-chain-manager/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/purchasing-agent/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/industrial-production-manager/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/logistician/role.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-243",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "The service delivery function's APQC level 2 process groups that no role was responsible or accountable for each gain one library role at packages/naive/src/roles/<id>/, a role.json and a SKILL.md, named after the closest O*NET occupation: 5.1 general-and-operations-manager (O*NET 11-1021.00 General and Operations Managers, either); 5.2 operations-research-analyst (O*NET 15-2031.00 Operations Research Analysts, agent); 5.3 administrative-services-manager (O*NET 11-3012.00 Administrative Services Managers, agent); 5.4 business-operations-specialist (O*NET 13-1199.00 Business Operations Specialists, All Other, agent). Each role is durable, in the service-delivery function, accountable for its one process group and for nothing else, verified by product-lead, granted no decision class by default, and runs no lint suite. Its onet entry names the code, the exact title in packages/naive/src/functions/onet.json, the basis and who matched it, an agent not yet reviewed by a person. Its skill is the function's skill for that process group, and its reads, artifacts, standards and research methods come from the workflows of that group and from reference ids that exist. general-and-operations-manager is kind either, because the group's work is mostly decisions, commitments or relationships a person owns; the rest are agent roles. O*NET files the delivery of a service under no single occupation, so 5.4 takes the catch-all Business Operations Specialists, All Other until a venture names its service, and 5.3 takes the closest title, not an exact one; each role's basis says so. packages/naive/src/functions/pcf-roles.json is regenerated. This is step 11 of the roles as agents plan (docs/design/ROLES_AS_AGENTS_2026-11-28.md).",
+      "why": "Torian on 2026-11-28 (roles plan, step 11): the first cut of business roles is one role per APQC PCF level 2 process group that no role answers for, named after the best O*NET match, one function per pull request, so check-roles --complete reports no gap under the function.",
+      "related": [
+        "EE-229",
+        "EE-232",
+        "EE-233"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/general-and-operations-manager/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/operations-research-analyst/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/administrative-services-manager/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/business-operations-specialist/role.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-244",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "The role library gains one role per APQC PCF level 2 process group of customer service that no role was responsible or accountable for (6.1 to 6.5): customer-service-management-analyst (6.1), customer-service-representative (6.2), claims-adjuster (6.3), regulatory-affairs-specialist (6.4) and survey-researcher (6.5). Each is a durable library role at packages/naive/src/roles/<id>/ with a role.json and a SKILL.md, in function customer-service, accountable for its process group, named after its best O*NET 31.0 occupation with the match recorded as an agent's and not yet reviewed by a person, verified by growth-lead, the lead whose portfolio covers customer-service, granted no decision class by default, and pointing at the function's skill for that process group. O*NET has no customer service manager occupation, so 6.1 is matched by its work to Management Analysts, and its id names the function because the strategy function's process group 1.2 role is management-analyst (EE-239). The representative makes support cases and the management analyst the support policy; the other three read them and make no record of their own yet. pcf-roles.json is regenerated. This is step 11 of the roles as agents plan for customer-service (docs/design/ROLES_AS_AGENTS_2026-11-28.md).",
+      "why": "Torian on 2026-11-28 decided that the first cut of business rows is one role per level 2 process group that no role answers for, named after the best O*NET match, one function per pull request, so check-roles --complete shows every process group of a function covered and each role a person can review.",
+      "related": [
+        "EE-229",
+        "EE-232",
+        "EE-233"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/customer-service-management-analyst/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/customer-service-representative/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/claims-adjuster/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/regulatory-affairs-specialist/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/survey-researcher/role.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-245",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "The role library gains one role per APQC PCF level 2 process group of human capital that no role was responsible or accountable for (7.3 to 7.8): training-and-development-specialist (7.3), labor-relations-specialist (7.4), compensation-and-benefits-manager (7.5), human-resources-specialist (7.6), human-resources-assistant (7.7) and internal-public-relations-specialist (7.8). Each is a durable library role at packages/naive/src/roles/<id>/ with a role.json and a SKILL.md, in function human-capital, accountable for its process group, named after its best O*NET 31.0 occupation with the match recorded as an agent's and not yet reviewed by a person, verified by strategy-lead, the lead whose portfolio covers human-capital, granted no decision class by default, and pointing at the function's skill for that process group. 7.1 and 7.2 stay with people-lead, which is responsible for them. The roles that decide about a person (relations, pay, redeployment) and the one that speaks to the team are either, since a person owns those decisions; the human resources assistant makes the people record. The 7.8 role's id is internal-public-relations-specialist so that public-relations-specialist stays free for public relations under external relationships. pcf-roles.json is regenerated. This is step 11 of the roles as agents plan for human-capital (docs/design/ROLES_AS_AGENTS_2026-11-28.md).",
+      "why": "Torian on 2026-11-28 decided that the first cut of business rows is one role per level 2 process group that no role answers for, named after the best O*NET match, one function per pull request, so check-roles --complete shows every process group of a function covered and each role a person can review.",
+      "related": [
+        "EE-229",
+        "EE-232",
+        "EE-233"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/training-and-development-specialist/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/labor-relations-specialist/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/compensation-and-benefits-manager/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/human-resources-specialist/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/human-resources-assistant/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/internal-public-relations-specialist/role.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-246",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "The role library gains one role per APQC PCF level 2 process group of IT that no role was responsible or accountable for (8.1 to 8.7): computer-systems-analyst (8.1), computer-and-information-systems-manager (8.2), information-security-analyst (8.3), database-architect (8.4), computer-systems-engineer (8.5), information-technology-project-manager (8.6) and network-and-computer-systems-administrator (8.7). Each is a durable library role at packages/naive/src/roles/<id>/ with a role.json and a SKILL.md, in function it, accountable for its process group, named after its best O*NET 31.0 occupation with the match recorded as an agent's and not yet reviewed by a person, verified by product-lead, the lead whose portfolio covers it, granted no decision class by default, and pointing at the function's skill for that process group. The IT strategy role is either, since adopting a strategy and spending on systems are a person's. The computer systems engineer names the same O*NET occupation as the architect, for IT solutions rather than product structure. Naive's own release manager stays accountable for 8.6.3 under agents/. The administrator makes connection records. pcf-roles.json is regenerated. This is step 11 of the roles as agents plan for it (docs/design/ROLES_AS_AGENTS_2026-11-28.md).",
+      "why": "Torian on 2026-11-28 decided that the first cut of business rows is one role per level 2 process group that no role answers for, named after the best O*NET match, one function per pull request, so check-roles --complete shows every process group of a function covered and each role a person can review.",
+      "related": [
+        "EE-229",
+        "EE-232",
+        "EE-233"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/computer-systems-analyst/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/computer-and-information-systems-manager/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/information-security-analyst/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/database-architect/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/computer-systems-engineer/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/information-technology-project-manager/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/network-and-computer-systems-administrator/role.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-248",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "The role library gains one role per APQC PCF level 2 process group of assets that no role was responsible or accountable for (10.1 to 10.4): facilities-manager (10.1), construction-manager (10.2), first-line-supervisor-of-mechanics-installers-and-repairers (10.3) and appraiser-of-personal-and-business-property (10.4). Each is a durable library role at packages/naive/src/roles/<id>/ with a role.json and a SKILL.md, in function assets, accountable for its process group, named after its best O*NET 31.0 occupation with the match recorded as an agent's and not yet reviewed by a person, verified by finance-lead, the lead whose portfolio covers assets, granted no decision class by default, and pointing at the function's skill for that process group. Acquiring space and selling an asset are commitments a person makes, so those two roles are either. The facilities manager makes lease records and the maintenance supervisor asset register entries. 10.3 is matched to the supervisor occupation, not the hands-on repairer (49-9071.00), because the role plans and records maintenance. pcf-roles.json is regenerated. This is step 11 of the roles as agents plan for assets (docs/design/ROLES_AS_AGENTS_2026-11-28.md).",
+      "why": "Torian on 2026-11-28 decided that the first cut of business rows is one role per level 2 process group that no role answers for, named after the best O*NET match, one function per pull request, so check-roles --complete shows every process group of a function covered and each role a person can review.",
+      "related": [
+        "EE-229",
+        "EE-232",
+        "EE-233"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/facilities-manager/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/construction-manager/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/first-line-supervisor-of-mechanics-installers-and-repairers/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/appraiser-of-personal-and-business-property/role.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-247",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "The role library gains one durable role per APQC PCF level 2 process group of the finance function that no role was responsible or accountable for (roles plan step 11, first cut): budget-analyst (9.1, O*NET 13-2031.00, agent); billing-and-posting-clerk (9.2, O*NET 43-3021.00, agent); accountant (9.3, O*NET 13-2011.00, agent); financial-analyst (9.4, O*NET 13-2051.00, agent); payroll-clerk (9.5, O*NET 43-3051.00, agent); bookkeeping-clerk (9.6, O*NET 43-3031.00, agent); treasurer (9.7, O*NET 11-3031.01, either); auditor (9.8, O*NET 13-2011.00, agent); tax-preparer (9.9, O*NET 13-2082.00, agent); controller (9.10, O*NET 11-3031.01, agent); customs-broker (9.11, O*NET 13-1041.08, agent). Each is accountable for its process group, named after the best O*NET 31.0 match judged from check-roles --complete's suggestions, verified by finance-lead, draws on the function's skill for its process group, reads and makes only data-model record types or document kinds, works to apqc-pcf-cross-industry and lists no grantable class. treasurer is kind either, because the work is mostly a relationship or a commitment a person owns, and an agent holding it prepares and recommends. Each O*NET match is marked by an agent and not yet reviewed by a person. check-roles --complete reports no gap under finance.",
+      "why": "Torian on 2026-11-28 (roles plan, step 11): a business needs a row for every process group it runs, and the first cut is one role per uncovered level 2 group named after its O*NET match, one function per pull request.",
+      "related": [
+        "EE-229",
+        "EE-232",
+        "EE-233",
+        "EE-238"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/budget-analyst/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/billing-and-posting-clerk/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/accountant/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/financial-analyst/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/payroll-clerk/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/bookkeeping-clerk/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/treasurer/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/auditor/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/tax-preparer/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/controller/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/customs-broker/role.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-249",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "The role library gains one durable role per APQC PCF level 2 process group of the risk and compliance function that no role was responsible or accountable for (roles plan step 11, first cut): financial-risk-specialist (11.1, O*NET 13-2054.00, agent); compliance-manager (11.2, O*NET 11-9199.02, agent); compliance-officer (11.3, O*NET 13-1041.00, agent); business-continuity-planner (11.4, O*NET 13-1199.04, agent). Each is accountable for its process group, named after the best O*NET 31.0 match judged from check-roles --complete's suggestions, verified by finance-lead, draws on the function's skill for its process group, reads and makes only data-model record types or document kinds, works to apqc-pcf-cross-industry and lists no grantable class. Each O*NET match is marked by an agent and not yet reviewed by a person. check-roles --complete reports no gap under risk and compliance.",
+      "why": "Torian on 2026-11-28 (roles plan, step 11): a business needs a row for every process group it runs, and the first cut is one role per uncovered level 2 group named after its O*NET match, one function per pull request.",
+      "related": [
+        "EE-229",
+        "EE-232",
+        "EE-233",
+        "EE-238"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/financial-risk-specialist/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/compliance-manager/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/compliance-officer/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/business-continuity-planner/role.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-250",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "The role library gains one durable role per APQC PCF level 2 process group of the external relationships function that no role was responsible or accountable for (roles plan step 11, first cut): fundraising-manager (12.1, O*NET 11-2033.00, either); public-relations-manager (12.2, O*NET 11-2032.00, either); executive-secretary (12.3, O*NET 43-6011.00, agent); public-relations-specialist (12.5, O*NET 27-3031.00, agent). Each is accountable for its process group, named after the best O*NET 31.0 match judged from check-roles --complete's suggestions, verified by strategy-lead, draws on the function's skill for its process group, reads and makes only data-model record types or document kinds, works to apqc-pcf-cross-industry and lists no grantable class. fundraising-manager and public-relations-manager are kind either, because the work is mostly a relationship or a commitment a person owns, and an agent holding it prepares and recommends. Each O*NET match is marked by an agent and not yet reviewed by a person. check-roles --complete reports no gap under external relationships.",
+      "why": "Torian on 2026-11-28 (roles plan, step 11): a business needs a row for every process group it runs, and the first cut is one role per uncovered level 2 group named after its O*NET match, one function per pull request.",
+      "related": [
+        "EE-229",
+        "EE-232",
+        "EE-233",
+        "EE-238"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/fundraising-manager/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/public-relations-manager/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/executive-secretary/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/public-relations-specialist/role.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-251",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "The role library gains one durable role per APQC PCF level 2 process group of the capabilities function that no role was responsible or accountable for (roles plan step 11, first cut): industrial-engineer (13.1, O*NET 17-2112.00, agent); portfolio-project-management-specialist (13.2, O*NET 13-1082.00, agent); quality-control-systems-manager (13.3, O*NET 11-3051.01, agent); industrial-organizational-psychologist (13.4, O*NET 19-3032.00, agent); document-management-specialist (13.6, O*NET 15-1299.03, agent); statistician (13.7, O*NET 15-2041.00, agent); data-scientist (13.8, O*NET 15-2051.00, agent); occupational-health-and-safety-specialist (13.9, O*NET 19-5011.00, agent); sustainability-specialist (13.10, O*NET 13-1199.05, agent). Each is accountable for its process group, named after the best O*NET 31.0 match judged from check-roles --complete's suggestions, verified by strategy-lead, draws on the function's skill for its process group, reads and makes only data-model record types or document kinds, works to apqc-pcf-cross-industry and lists no grantable class. Each O*NET match is marked by an agent and not yet reviewed by a person. check-roles --complete reports no gap under capabilities.",
+      "why": "Torian on 2026-11-28 (roles plan, step 11): a business needs a row for every process group it runs, and the first cut is one role per uncovered level 2 group named after its O*NET match, one function per pull request.",
+      "related": [
+        "EE-229",
+        "EE-232",
+        "EE-233",
+        "EE-238"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/industrial-engineer/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/portfolio-project-management-specialist/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/quality-control-systems-manager/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/industrial-organizational-psychologist/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/document-management-specialist/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/statistician/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/data-scientist/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/occupational-health-and-safety-specialist/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/sustainability-specialist/role.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-252",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "Every System 1 judgment Naive asks goes through one judge seam: judge() in packages/naive/src/engine/caching.ts, behind the judgment cache, which asks through askJudge in packages/naive/src/core/effect/host.ts. On a laptop the judge is the command in NAIVE_JUDGE_CMD; hosted it is the host's judge hook, and Naive spawns nothing. Naive never holds a TypeSafe key, never calls TypeSafe's API and pins no model: a Jev client lives outside Naive and is reached as that command or hook. The protocol is one pure module, packages/naive/src/core/judge-protocol.ts: Noul, Choice (1 to 255 options), Score (2 to 10 levels, zero-based) and Box questions over one state, and a response that carries the versioned model id the judge names and the input tokens it read. The seam checks every request against the protocol, answers what it can from the cache, and sends the rest only when the caller passes send after reading a person's consent itself, or when the venture's naive.config.json sets judge.send true with judge.set_by naming a person; otherwise it throws JudgeWithheld and each caller keeps its offline rule (venture type: pick from the list; feedback routing: the keyword fallback; Product Anatomy: exit 3 and fill the answers file; design coverage: use --quick; model steps: the judgment goes to the founder as an uncertain decision). Each answer is logged at .naive/judge-answers.jsonl (record type judge-answer), with the site, the model, the input tokens and the answers unless the request is private. Model steps, the venture type classifier, Product Anatomy, design coverage and feedback routing moved onto the seam, the classifier no longer refuses a hosted run, model steps honours the judge hook, and no request pins a model. The lines stay as they were and are documented where they are used: Noul's default lines 0.7 and 0.3, feedback routing's accept line 0.95 (feedback-accept), the venture type classifier's 0.5, design coverage's 0.5 and model steps' threshold 0.7 on max(p, 1 - p), which is the same pair of lines.",
+      "why": "Item 1 of the design Jev in Naive (docs/design/JEV_IN_NAIVE_2026-11-28.md). Five callers each reached Jev their own way: two read TYPESAFE_API_KEY and called TypeSafe's API with a pinned model id, one refused every hosted run, one ignored the judge hook and one took an injected client that was never built. Each had its own cache or none, and nothing logged what a judge was asked or what it cost. One seam gives one consent rule, one cache, one log and one place for a host to plug its judge in, and keeps the key and the vendor outside the framework, as hosted mode already required.",
+      "related": [
+        "EE-073",
+        "EE-125",
+        "EE-255"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/core/judge-protocol.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/judge-answers.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/judge-answer.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "record",
+          "target": "judge-answer",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "docs/design/JEV_IN_NAIVE_2026-11-28.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-255",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "NAIVE_AGENT_CMD is the one agent harness Naive runs: the command that reads a prompt on stdin and prints the answer, bare or as claude -p --output-format json wraps it. It replaces MENTURA_AGENT_CMD (the migrate agent) and MENTURA_MODEL_CMD (model steps' drafts), which Naive no longer reads, with no deprecated fallback: a shipped venture holds no environment variables, so removing them breaks no venture, only an operator's shell. naive migrate no longer falls back to claude -p: with no NAIVE_AGENT_CMD it prints the prompt and plans nothing, and --answer <file> reads the answer a person got by pasting that prompt into any agent. Hosted, NAIVE_AGENT_CMD is ignored like every environment command. The kit schema says NAIVE_AGENT_CMD replaces a kit's default agent; Mentura's agent-upgrade kit, in Mentura's repository, still reads MENTURA_AGENT_CMD until it moves.",
+      "why": "Three names meant one thing. naive agent run, the loop, the workflow runner and the copy drafts already ran through NAIVE_AGENT_CMD, while migrate read MENTURA_AGENT_CMD and model steps MENTURA_MODEL_CMD, and migrate silently started claude -p when neither was set, which named a vendor and spent a person's account without asking. One name, and printing the prompt when it is missing, matches what naive agent run already does.",
+      "related": [
+        "EE-073",
+        "EE-076",
+        "EE-252"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/router/orchestration/migrate-venture.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/router/orchestration/model-steps.ts",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-254",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "Every function workflow step names its engine, what decides its output: code (a deterministic rule), judge (a classifier within a line a detector calibrates), generate (a generative model through the agent harness) or person (a decision, a value, a commitment or a relationship, EE-179, and every one-way door). A judge step names its questions, each a Noul, Choice, Score or Box with its options and criteria, inline or as the path of a question file, and its detector. check-functions.ts requires the field and refuses a judge or generate step whose activity is a person's by default or that raises a one-way door, a generate step whose words cite records with no judge step checking the citations after it, and a judge question whose criteria need arithmetic or a date. scripts/fill-engines.ts filled the shipped steps as a first pass for a person to review by function: every feed-decisions step splits into a judge match that keeps the id and feed-decisions-write, which keeps the sentence, writes, raises and activity, and a generate step whose words cite records gains a citation check after it. The generate steps that hold a judgment only in passing are not split, because their options cannot be named from the words alone.",
+      "why": "Build item 3 of the design \"Jev in Naive\", approved on 2026-11-28. Without a rule for which engine decides a step, most judgments went to a generative model or to whichever agent called. A classifier is calibrated, consistent and cheap for one of a known set, a yes or no or a level, and weak at arithmetic and dates, which code does exactly, while decisions, values, commitments, relationships and one-way doors stay a person's (EE-058, EE-179). Naming the engine on the step makes the choice visible and checkable, and feed-decisions, the most repeated step in Naive, is where matching is classification and only the write-up is generation.",
+      "related": [
+        "EE-058",
+        "EE-179",
+        "EE-181",
+        "EE-226",
+        "EE-227",
+        "EE-253"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/step-engine.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "scripts/fill-engines.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "scripts/fill-engines-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/function-workflow.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-253",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "The questions a judge site asks are data, kept in <site>.questions.json beside the module that asks them and checked against packages/naive/src/records/question-file.schema.json (record type question-file). A file names its site, its module, its detector, the line in force, whether the state may leave the machine with a redaction note, the fills its {placeholders} take, and its questions. A question is a Noul, Choice, Score or Box in packages/naive/src/records/judge-question.schema.json, the one definition the judge protocol's types are generated from, or an open choice whose options are filled at the call. The line is Typesafe's default, 0.7 yes and 0.3 no, unless the file names another with a reason, and it must equal its detector's. Every judge site loads its file through packages/naive/src/core/judge-questions.ts (venture type, feedback routing, raw triage, frames, docket evaluation, Product Anatomy, design coverage, site presence, the idea map tags and the idea graph), and feed decisions, citation checks and customer-service case triage are shared files that workflow steps name by path. Every site has a detector in packages/naive/template/governance/detectors/, and the placeholder judge steps share one, step-criteria. packages/naive/src/checks/check-judges.ts checks every question file and judge step: the schema, a key repeated in one object, a site that is the file's name, a module that names it, a shipped detector with the same line, a reason for a line that is not the default, Choice options that differ only in case or spacing, criteria that need arithmetic or a date, and placeholders that fills lists. reverseOptions and optionOrderStable test a Choice for option-order bias with any judge, a stand-in included. The config schema requires judge.set_by when judge.send is true, and beta.jev.set_by when beta.jev.send is true.",
+      "why": "Build item 2 of the design \"Jev in Naive\", approved on 2026-11-28. The question text sat inline in eleven modules with their lines as constants, so the words could not be tuned without code, two sites' questions broke the protocol unseen, and nothing tied a site's line to the detector meant to calibrate it. One schema for questions, generated into the protocol's types, keeps a single definition, and a check over the files catches drift before a judge is asked.",
+      "related": [
+        "EE-095",
+        "EE-252",
+        "EE-254"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/question-file.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/judge-question.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/core/judge-questions.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/checks/check-judges.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/checks/check-judges-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/feed-decisions.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/case-triage.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/citation-check.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/template/governance/detectors/step-criteria.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-256",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "The engine field is real at run time. The observed runner, naive workflow run (packages/naive/src/engine/workflow-run.ts), sends each step to its engine. A judge step is asked through the one judge seam, judge() in packages/naive/src/engine/caching.ts, with every question of the step over one state in one request (packages/naive/src/engine/step-judge.ts). For feed-decisions the state is the records the run wrote in its earlier steps, with private fields kept out, and the venture's open decision records, ranked; the questions are a Choice over the decision ids with a none option, a Choice of effect (confirms, changes, unrelated) and a companion Noul for none, from packages/naive/src/engine/feed-decisions.questions.json; and the answers are read against the feed-decisions detector's line, Typesafe's default 0.7 and 0.3. A match runs the step named <id>-write as generate, told the decision to attach the findings to and to raise a change to its lead; none records nothing to record for both steps and starts no agent; unsure runs the write step as generate told the judge was unsure, or leaves it for a person when its engine is person. No open decision record or no finding is a rule in code, and no judge is asked. A judge step writes nothing and records nothing to record citing its line in .naive/judge-answers.jsonl by hash, which judge() now returns, and run proof checks that the line is in the log. Any other judge site, inline questions, no judge, no consent or a failed judge falls back to the agent, and the result says so. A person step is never run by an agent: it is skipped for a person and stays on the skipped ledger. A code step goes to the agent, because no step names a code criterion and a code runner is not built. Every result names its declared engine and what ran it. The loop starts an auto workflow through the observed runner in its own process, which records the run; the loop records a start that did not run (exit 3) as failed. The gate, the decision index, due, the loop and prerequisites ask no model.",
+      "why": "Build item 4 of the design \"Jev in Naive\", approved on 2026-11-28. Feed-decisions ends 364 workflows, and matching a finding to an open decision is a classification: a judgment costs about $0.00015 and 150 ms against 40 to 100 times more for a generative model. EE-254 split the step and named its engine, but nothing acted on the field, so every step still went to the agent. A judge step that leaves no provenance line needed its own evidence, and the answer log line is the record the judge made. The detector line stays the default because a line moves only through the detection ledger as a decision a person accepts.",
+      "related": [
+        "EE-183",
+        "EE-227",
+        "EE-252",
+        "EE-253",
+        "EE-254",
+        "EE-255"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/step-judge.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/step-judge-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/workflow-run.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/feed-decisions.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/template/governance/detectors/feed-decisions.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-261",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "naive runs verify adds the judge's review of proof of work beside the code verdict (reviewRun in packages/naive/src/engine/run-proof.ts). For each step with evidence, one request asks, over the step's sentence and the records it wrote read from the blob store with private fields kept out, whether the records do what the step says (a Noul whose criteria are built from the step's do) and how completely (a Score 0 to 4), from packages/naive/src/engine/proof-review.questions.json with the detector proof-review at Typesafe's default line. Each step gets review { answer, p, completeness, line } and the run a flags list naming each step the judge doubts: a no, an unsure, or a yes with completeness 1 or less. The CLI prints both. A flag never changes a verdict or the exit code; the code verdict stays the authority. With no consent (judge.send with judge.set_by) or no judge, each review is not asked, with why.",
+      "why": "Build item 9 of the design \"Jev in Naive\", approved on 2026-11-28. The code verdict proves that a step wrote records under its session, to routes it may write, with their bytes kept; it cannot say whether the records do what the step says. TypeSafe measured agent run review at 71.6% accuracy for $0.0003 and 0.5 s a case, enough for a flag a person reads and not for a verdict.",
+      "related": [
+        "EE-227",
+        "EE-252",
+        "EE-253",
+        "EE-256"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/run-proof.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/proof-review.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/template/governance/detectors/proof-review.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-257",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "Two judge sites before an agent's work lands. Task routing rule 1 asks the judge: classifyTask in packages/naive/src/engine/classify-task.ts sends one request per task written in plain words, with a Choice over the 13 function ids and none, a Choice over the decision classes the delegation names and none, and a Noul for a one-way door (packages/naive/src/engine/route-task.questions.json, detector route-task, Typesafe's default lines). Code reads the answers: every function and class at or above the no line is a label, a lone function below the yes line widens the route to the lead whose portfolio holds it, and a one-way door above the no line, or one the judge left unanswered, goes to a person. The pure routing rules 2 to 5 in route-task.ts stay code. mentura_route_task takes task in place of functions, and naive agent route says who takes a task; with functions given, or with no judge, they route as before and say so. The independent write check (packages/naive/src/router/write-check.ts, write-check.questions.json, detector gate-confidence) is one Effect step in the router's writeRecord before the gate: when a person set judge.send and judge.set_by, the writer is an agent and a gate rule with confidence_below covers the write, it asks two Nouls over the record, redacted (does it do what its record type is for at its route, and does it state something unbacked), and sets confidence to the lower of p(satisfies) and 1 - p(unsupported) with confidence_by judge. The agent's own number is kept as agent_confidence and never wins. The gate, the detection ledger and the provenance line read that number; provenance lines now carry confidence, confidence_by and agent_confidence. A person's write is never checked, and with no judge the agent's number stands, marked confidence_by agent, and the answer says why. The gate never calls a model.",
+      "why": "Build item 5 of the design \"Jev in Naive\", approved on 2026-11-28. Routing leaned on whichever agent called to label the task, and the gate read a confidence the writing agent gave itself, so the one number that holds a write for a person was self-graded. An independent judgment upstream of the gate replaces self-grading at the price of one cached request, while the gate stays code.",
+      "related": [
+        "EE-073",
+        "EE-123",
+        "EE-252",
+        "EE-253"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/classify-task.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/route-task.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/template/governance/detectors/route-task.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/router/write-check.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/router/write-check.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/interfaces/tests/classify-task-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/interfaces/tests/write-check-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-259",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "A guardrail screen runs before untrusted text enters a record or an agent's prompt: raw sources at their write, signals pulled from a source that is not a folder, the new or changed text a sync pull brings down, site pages a site reader passes in, and a migrated project's files. Code first: secret-shaped content (findSecrets in packages/naive/src/engine/redact.ts, less email addresses and long hex or base64 strings) quarantines the text and it is never sent. Then, when a person set judge.send and judge.set_by, each chunk of up to 8000 characters, redacted, is asked three Nouls in one request (packages/naive/src/core/guardrails.questions.json, detector guardrail-screen, Typesafe's screen pattern lines 0.7 and 0.3): prompt injection, instructions to the agent and off-topic. A yes at or above the yes line quarantines the text through each site's own path, never silently: an agent's raw source write is refused with the reason and a person's lands with the reason on its answer and provenance line; a remote signal is left out of the pull and named; a sync record keeps its local copy and an open conflict decision holds the store's; a site page is marked not read with the reason; a migrate file is left behind with the reason. Between the lines the text passes and is listed for a quick look. With no judge or no consent only the code check runs, and each site says what was not screened. packages/naive/src/engine/screen.ts holds the screen and packages/naive/src/core/guardrails.ts its questions and how answers are read.",
+      "why": "Build item 7 of the design \"Jev in Naive\", approved on 2026-11-28. Text from outside the venture reached records and agent prompts with only shape checks, so a page that told an agent to act could steer it. A cheap screen before the text is read, held by the paths each site already has for a person to decide, closes that gap without sending a secret anywhere.",
+      "related": [
+        "EE-178",
+        "EE-192",
+        "EE-252",
+        "EE-253"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/core/guardrails.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/core/guardrails.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/screen.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/template/governance/detectors/guardrail-screen.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/interfaces/tests/guardrails-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-258",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "Raw triage and customer case triage ask Jev through the judge seam. Raw triage (packages/naive/src/engine/triage.ts) adds a Choice of where each fragment belongs over the destinations the caller may file to, with a companion Noul that it fits none, and finds duplicates in two steps: code draws at most three existing records by shared terms, and a Choice per candidate says same, related or different. decide keeps its filing rules: a Noul is sure at or above the triage-accept line or at or below one minus it, a Choice when its confidence is at or above the line, sure labels file, unsure ones are held, and a possible one-way door goes to a person. triageEntry asks through the seam and, with no judge or no consent, holds every label for a person and says why. A triage run's labels may be of kind choice and carry the option picked. Customer case triage (packages/naive/src/engine/case-triage.ts) is the runtime of the customer-service case-triage steps classify and route: triageCase asks, in one request per case, a severity Score on the bug scale, a Choice over the support policy's contact reasons or an unvalidated default list, a Choice over the venture's live and building capabilities, its open bugs and none, a same issue, related or different Choice for each of at most three nearest other cases drawn by code, one Noul per escalate_when rule and the route. It writes nothing: it returns the answers and a proposed case with each field set only from an answer at or above the yes line, for the agent or a person to write through the router. An escalation rule that is not a clear no, or that the judge did not answer, goes to a person, who decides the escalation. support-case.schema.json gains severity and capability.",
+      "why": "Build item 6 of the design \"Jev in Naive\", approved on 2026-11-28. Every capture and every support case is triaged, so these are among the highest-volume judgments; a Choice gives one calibrated distribution over options instead of independent Nouls that can both be high, and drawing candidates in code keeps each request to a few options. Keeping escalation and filing decisions in code, with a person behind every unsure label, holds the rule that only a person decides.",
+      "related": [
+        "EE-095",
+        "EE-252",
+        "EE-253",
+        "EE-254"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/triage.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/triage-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/case-triage.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/case-triage-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/case-triage.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/support-case.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-260",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "An agent answer that says what a record says quotes it: the sentence, the record's exact words on lines starting \"> \", and Source: <route or path>#<field>; the rendered form Source: `<path>` (`<field>`) is read the same way. packages/naive/src/engine/citations.ts checks it code first: a quote not in the cited field, verbatim up to whitespace, is fabricated with no model call, a record or field the venture lacks is unresolved, and words that are the field's own are supported. Only the rest go to the support Choice of packages/naive/src/engine/citation-check.questions.json through the judge seam in one request, under the citation-check detector: supports at or above 0.7 is supported, contradicts at or above 0.7 is contradicted, and anything else is unsupported. With no judge or no consent the support check is not asked and every caller says so. It runs on marketing copy candidates before their decision is filed (the findings go into each candidate's why and the person still chooses), as the artifact lint's design rule section-supported (warn by default, set under artifact_lint.rules; section-cited stays a code protocol rule), and as a Stop hook for Claude Code (packages/naive/src/interfaces/harness/citation-hook.ts), which the adapter names in a new hooks list and a venture installs in its own .claude/settings.json.",
+      "why": "Build item 8 of the design \"Jev in Naive\", approved on 2026-11-28. A model restating a record from memory drifts from it, and nothing caught it. A string match is free and certain, so it runs first, and the judge, which is cheap but weak at exact matching, is asked only whether a real quote supports the sentence around it.",
+      "related": [
+        "EE-216",
+        "EE-218",
+        "EE-231",
+        "EE-252",
+        "EE-253",
+        "EE-254"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/citations.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/citations-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/citation-check.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/interfaces/harness/citation-hook.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/interfaces/harness/citation-hook-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/checks/artifact-lint.ts",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-262",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "The P1 sites where a lint read words instead of meaning, or code matched records by name, ask the judge through the seam (EE-252), each with a question file, a detector at Typesafe's default lines (0.7 yes, 0.3 no) and a test with a stand-in judge, and each keeps its old rule, says so, when there is no judge or no consent. Lints: the publish lint's claims rule asks a claim Noul per sentence and checks each claim with a record source through the citation check (EE-260), the band at most warn; the premise lint asks a vagueness Noul and a term Choice per statement beside the word list, and a same, related or contradicts Choice over the Jaccard short list (at 0.3 or more) for restated bets and exit criteria, where a sure related clears a pair Jaccard flagged and a sure contradicts names a contradiction; activity kinds ask a Choice over the catalog's kinds and other and a person-kind Noul, where a Noul at or above 0.3 makes a person the default performer and an agent is the default only on a clear no with a sure other, and the venture's own assignment still wins (naive activities defaults --judge). The artifact lint's section-cited stays a code protocol rule, because section-supported (EE-260) already asks the judge. Matching: code puts pairs that share words on a short list (packages/naive/src/engine/alignment.ts) and the judge settles them; open decisions that ask the same question are proposed for mentura withdraw --duplicate-of, which a person runs (EE-185); spend lines are matched to connected tools and to each other for the seams run, whose sensor then reports an unlinked spend line instead of an unpaid tool, and the monthly spend review and quarterly access review steps name the question file; each migrate plan item's fields are checked against its source files through the citation check, the judge's least support replacing the agent's confidence, which is kept; an interview is coded down the problem tree (EE-219) by a staged Choice and three Nouls on the form reached; and each self-proof and review criterion of a handoff is read against its evidence through the citation check, suggesting accept, rework or unsure to the requester while conformance stays code. Nothing here writes a record: a person decides every link, withdrawal, coding, merge and verification.",
+      "why": "Build item 10 of the design \"Jev in Naive\", approved on 2026-11-28, the lint and matching half (the weekly reviews, skill suggestion, memory and model cascade are EE-263). A word list, a regular expression and Jaccard overlap miss paraphrase and flag harmless words, and names on a charge or a decision rarely match. Code still decides what reaches the judge and every number and date; the judge reads meaning only, and fails toward a person.",
+      "related": [
+        "EE-076",
+        "EE-179",
+        "EE-185",
+        "EE-214",
+        "EE-219",
+        "EE-227",
+        "EE-252",
+        "EE-253",
+        "EE-256",
+        "EE-260"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/alignment.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/decision-duplicates.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/decision-duplicates.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/decision-duplicates-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/spend-match.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/spend-match.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/spend-match-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/checks/premise-lint.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/checks/premise-lint-judge-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/publish-claims.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/publish-lint-judge-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/activity-kinds.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/activity-kinds-judge-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/interfaces/tests/migrate-grounding-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/interview-coding.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/interview-coding.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/interview-coding-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/handoff-review.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/handoff-review-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/template/governance/detectors/decision-duplicates.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/template/governance/detectors/spend-match.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/template/governance/detectors/premise-lint.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/template/governance/detectors/publish-claims.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/template/governance/detectors/activity-kind.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/template/governance/detectors/interview-coding.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-263",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "The P1 judge sites of build item 10, less the lints and the matching (EE-262). The observed runner's judge step is a registry of sites (SITES in packages/naive/src/engine/step-judge.ts): a site prepares a rule or a request, may stage more requests from the answers (at most six) and reads one call; the call goes to the step named <id>-write, else the next step, and a screen's none settles the rest of the run, which run proof accepts by the judge's answer line or by the rule. Six weekly reviews are judge steps on it (packages/naive/src/engine/weekly-judges.ts): bug severity as a Score and the capability as a Choice staged down the product tree, pipeline stage criteria, real-lead screening before a campaign's answer-leads step, new compliance duties whose due dates stay code, postmortem triggers on every handoff, and bet evidence screening, where a person still resolves every bet (EE-221). Skill suggestion (packages/naive/src/engine/agents/skill-suggest.ts) asks a Choice over the role's skill groups, skipped when it has one, then a Choice over the group's skills; naive agent run and mentura_agent_brief with a task carry only the suggested skills with their text, and keep every skill with why when there is no judge, no consent or no confident pick. Meeting memory (packages/naive/src/engine/meeting-memory.ts, naive memory propose) asks lasting-fact, decision-made and commitment Nouls per minute and transcript line of a closed meeting, and files facts and commitments as a takeaways candidate on one open decision and each decision made as its own open decision; nothing is written until a person decides. The model cascade's plan and per-field check are built (packages/naive/src/engine/cascade.ts) with cascade in naive.config.json naming each model's environment variable and the person who set it; a field passes only at or below the no line. Running the cascade inside copy drafting is not built, and quiet-function sentinels are planned only. Every site has a question file and a detector at TypeSafe's default lines, 0.7 and 0.3.",
+      "why": "Build item 10 of the design \"Jev in Naive\", approved on 2026-11-28. Each of these was a model judgment inside a generate step or a person's reading; a classifier answers it for a fraction of the cost, and the parts a classifier is weak at (dates, ages, counts, which records are new) stay code. Lines stay at the defaults until each detector has outcomes a person confirmed, and only a person decides.",
+      "related": [
+        "EE-058",
+        "EE-200",
+        "EE-211",
+        "EE-221",
+        "EE-227",
+        "EE-252",
+        "EE-253",
+        "EE-254",
+        "EE-255",
+        "EE-256",
+        "EE-261",
+        "EE-262"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/step-judge.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/weekly-judges.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/interfaces/tests/weekly-judges-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/bug-triage.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/pipeline-stages.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/lead-screen.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/compliance-duties.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/postmortem-trigger.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/bet-screen.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/agents/skill-suggest.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/agents/skill-suggest-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/agents/skill-suggestion.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/meeting-memory.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/meeting-memory-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/meeting-memory.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/cascade.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/cascade-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/cascade-check.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/naive-config.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
     }
   ]
 }

@@ -23,8 +23,11 @@
 // what was memoized for that venture.
 //
 // The store is <venture>/.naive/cache/ (C-17), which git ignores and the router never routes.
-// No model and no network here: a judgment is asked by NAIVE_JUDGE_CMD (a command the app that hosts
-// Naive names, such as its Jev client), which reads a request on stdin and prints its answers.
+// No model and no network here: judge() is the one judge seam (EE-252). A judgment is asked through askJudge
+// (core/effect/host.ts): NAIVE_JUDGE_CMD on a laptop (a command the app that hosts Naive names, such as its Jev
+// client, which reads a request on stdin and prints its answers), the host's judge hook when hosted. Nothing is sent
+// until naive.config.json judge.send is true and judge.set_by names a person, and in a venture every answer is logged
+// to .naive/judge-answers.jsonl with its site, question ids, model, input tokens and whether it was cached.
 //
 //   node packages/naive/src/engine/caching.ts stats <venture dir> [--json]
 //   node packages/naive/src/engine/caching.ts list <venture dir> [--level record|judgment]
@@ -38,8 +41,12 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, s
 import { dirname, join } from "node:path";
 import { entries as provEntries, type Entry as ProvEntry } from "../core/provenance.ts";
 import { ventureFile } from "../core/venture-paths.ts";
-import type { CommandResult } from "../core/runtime.ts";
+import { type CommandResult, envCommand, hostHook, isHosted } from "../core/runtime.ts";
 import { askJudge, commandArgv } from "../core/effect/host.ts";
+import { inputTokens, type JudgeAnswer, type JudgeRequest as ProtocolRequest, type JudgeResponse, readAnswer, requestErrors } from "../core/judge-protocol.ts";
+import type { JudgeAnswer as JudgeAnswerLine } from "../records/types/records.d.ts";
+import { appendAnswer, LOG as ANSWER_LOG } from "./judge-answers.ts";
+import { namedPerson, rawConfig } from "./naive-config.ts";
 import { runPromise } from "../core/effect/run.ts";
 
 /** A life by profile name, or { revalidate, expire } in seconds (stale is how long a stale value may be served). */
@@ -319,56 +326,109 @@ export async function command({ dir, route, script, args = [], input, actor, act
 }
 
 // ---------------------------------------------------------------------------------------------
-// Judgment level (S-8, C-5)
+// Judgment level (S-8, C-5), the one judge seam (EE-252)
 
-/** A typed request, the shape a Jev client reads. judge checks that questions is there. */
-export type JudgeRequest = { state?: unknown; model?: string; questions: Record<string, unknown>; packages?: string[] };
-export type JudgeOptions = { cmd?: string | string[]; life?: LifeInput; actor?: string; actor_id?: string; private?: boolean; packages?: string[]; now?: number; allowStale?: boolean };
+/** A typed request in the judge protocol (packages/naive/src/core/judge-protocol.ts), with the packages whose versions key the cache. */
+export type JudgeRequest = ProtocolRequest & { packages?: string[] };
+/** A request as a caller or a route hands it in, before judge() checks it against the protocol. */
+export type JudgeInput = { state?: unknown; model?: string; questions?: Record<string, unknown>; packages?: string[] };
+export type JudgeOptions = {
+  cmd?: string | string[]; life?: LifeInput; actor?: string; actor_id?: string; private?: boolean; packages?: string[]; now?: number; allowStale?: boolean;
+  /** The judge site asking, written on each answer log line (model-steps, venture-type, feedback-route and so on). */
+  site?: string;
+  /**
+   * Whether a question the cache cannot answer may leave the machine. Left out, a venture's naive.config.json decides
+   * (judge.send with judge.set_by naming a person). A caller passes true only when it read a person's consent itself:
+   * beta.jev for feedback routing, or a person's own command (anatomy score --send, design-coverage --send).
+   */
+  send?: boolean;
+};
+/** What the cache answered: the versioned model and the input tokens when the judge gave them, each answer, and the cache's account. */
+export type Judged = {
+  model: string | null; input_tokens: number | null; answers: Record<string, JudgeAnswer>; cache: { status: string; reused: string[]; asked: string[]; unanswered: string[]; private?: boolean };
+  /** The sha256 of the answer log line this request wrote (answerLineHash), when a venture was in scope; null otherwise. */
+  line: string | null;
+};
+/** The hash that names one answer log line: the sha256 of its JSON text, without the newline. Run proof cites it (EE-256). */
+export const answerLineHash = (text: string): string => sha(text);
+
+/** Why the cache asked no judge: none answers here, or no person let the state leave the machine. Each site keeps its offline rule. */
+export class JudgeWithheld extends Error {
+  readonly reason: "no-judge" | "not-consented";
+  constructor(reason: "no-judge" | "not-consented", message: string) { super(message); this.name = "JudgeWithheld"; this.reason = reason; }
+}
 
 /** A command from an environment variable or an option: a string split on spaces, a JSON array, or an array. */
 export const judgeCommand = commandArgv;
 
+/** Whether a judge answers here: the host's judge hook when hosted, NAIVE_JUDGE_CMD on a laptop. */
+export const judgeAvailable = (): boolean => (isHosted() ? Boolean(hostHook("judge")) : Boolean(envCommand("NAIVE_JUDGE_CMD")));
+
+/** Whether a venture lets a judgment's state leave the machine: judge.send, turned on by a person named in judge.set_by. */
+export function judgeConsented(dir: string | null): boolean {
+  if (!dir) return false;
+  try { const j = rawConfig(dir).judge; return j?.send === true && namedPerson(j.set_by); } catch { return false; }
+}
+
+const isVenture = (dir: string | null): dir is string => !!dir && existsSync(join(dir, "venture.json"));
+
 /**
- * Answers a typed request ({ state, model, questions }, the shape a Jev client reads) with every
- * answer it can reuse, and asks the judge only the rest, in one request. Each question is its own entry, keyed by the request's state, the question, the model and the package
- * versions. Returns { model, answers, cache: { reused, asked, unanswered } }.
+ * The one judge seam (EE-252). Answers a typed request with every answer it can reuse and asks the judge only the rest,
+ * in one request, through askJudge (core/effect/host.ts): the host's judge hook when hosted, NAIVE_JUDGE_CMD on a laptop.
+ * Each question is its own cache entry, keyed by the request's state, the question, the model and the package versions.
+ * Nothing is sent unless send allows it (see JudgeOptions); a question left to ask then throws JudgeWithheld, as it does
+ * with no judge, so the caller falls back to its offline rule. dir is the venture (or a folder for the cache alone);
+ * null keeps nothing. In a venture every request is logged to .naive/judge-answers.jsonl, cached or not.
  */
-export async function judge(dir: string, request: Partial<JudgeRequest>, { cmd, life, actor, actor_id, private: priv = false, packages, now = Date.now(), allowStale = false }: JudgeOptions = {}) {
-  if (!request || typeof request !== "object" || !request.questions || typeof request.questions !== "object") throw new Error("a judgment request has questions: { state, model, questions }");
-  const questions = request.questions;
-  const cfg = configOf(dir);
+export async function judge(dir: string | null, request: JudgeInput, { cmd, life, actor, actor_id, private: priv = false, packages, now = Date.now(), allowStale = false, site = "system/judge", send }: JudgeOptions = {}): Promise<Judged> {
+  const bad = requestErrors(request);
+  if (bad.length) throw new Error(`not a judgment request: ${bad.join("; ")}`);
+  const req = request as JudgeRequest; // requestErrors checked every question
+  const questions = req.questions;
+  const cfg = dir ? configOf(dir) : { ...DEFAULTS, enabled: false };
   const identity = identityOf({ actor, actor_id });
-  const versions = versionsOf(request.packages ?? packages);
-  const specOf = (q: unknown): CacheSpec => ({ level: "judgment", name: request.model ?? "model", key: { state: request.state ?? null, question: q, model: request.model ?? null, versions }, life: life ?? cfg.judgment_life, private: priv, identity });
-  const answers: Record<string, unknown> = {}, reused: string[] = [], ask: string[] = [], looked: Record<string, Lookup> = {};
+  const versions = versionsOf(req.packages ?? packages);
+  const specOf = (q: unknown): CacheSpec => ({ level: "judgment", name: req.model ?? "model", key: { state: req.state ?? null, question: q, model: req.model ?? null, versions }, life: life ?? cfg.judgment_life, private: priv, identity });
+  const answers: Record<string, JudgeAnswer> = {}, reused: string[] = [], ask: string[] = [], looked: Record<string, Lookup> = {};
   for (const [k, q] of Object.entries(questions)) {
-    if (!cfg.enabled) { ask.push(k); continue; }
+    if (!cfg.enabled || !dir) { ask.push(k); continue; }
     const l = lookup(dir, specOf(q), { now, allowStale });
     looked[k] = l;
-    if (l.status === "hit" || l.status === "stale") { answers[k] = l.entry.value; reused.push(k); } else ask.push(k);
+    if (l.status === "hit" || l.status === "stale") { answers[k] = l.entry.value as JudgeAnswer; reused.push(k); } else ask.push(k);
   }
-  let model: string | null = request.model ?? null;
+  let model: string | null = null, tokens: number | null = null, by: string | undefined;
   const unanswered: string[] = [];
   if (ask.length) {
+    if (!(send ?? judgeConsented(dir))) throw new JudgeWithheld("not-consented", `${ask.length} question(s) are not cached, and nothing is sent to a judge until a person allows it: judge.send true with judge.set_by naming them in naive.config.json`);
     // The Judge service (core/effect/host.ts): hosted, the host's judge hook answers, or the judgment is refused;
     // on a laptop, the command runs. Naive spawns no command when hosted.
-    const sub = { ...request, questions: Object.fromEntries(ask.map((k) => [k, questions[k]])) };
+    const sub = { ...req, questions: Object.fromEntries(ask.map((k) => [k, questions[k]])) };
     const answered = await runPromise(askJudge({ feature: `judging ${ask.length} uncached question(s)`, input: JSON.stringify(sub), cmd }));
-    if (!answered) throw new Error(`${ask.length} question(s) are not cached and there is no judge: set NAIVE_JUDGE_CMD to a command that answers the Jev protocol`);
-    const { result: p, by } = answered;
+    if (!answered) throw new JudgeWithheld("no-judge", `${ask.length} question(s) are not cached and there is no judge: set NAIVE_JUDGE_CMD to a command that answers the judge protocol`);
+    const { result: p } = answered;
+    by = answered.by;
     if (p.error) throw new Error(`could not run the judge (${by}): ${p.error.message}`);
     if (p.status !== 0) throw new Error(`the judge stopped with status ${p.status}: ${(p.stderr || p.stdout).trim().slice(0, 500)}`);
-    let out: { model?: string; answers?: Record<string, unknown> };
+    let out: JudgeResponse;
     try { out = JSON.parse(p.stdout); } catch { throw new Error(`the judge did not answer with JSON: ${p.stdout.trim().slice(0, 300)}`); }
-    model = out.model ?? model;
+    model = typeof out.model === "string" ? out.model : null;
+    tokens = inputTokens(out);
     for (const k of ask) {
-      const a = out.answers?.[k];
-      if (a === undefined) { unanswered.push(k); continue; }
+      const a = readAnswer(questions[k], out.answers?.[k]);
+      if (!a) { unanswered.push(k); continue; }
       answers[k] = a;
-      if (cfg.enabled) store(dir, (looked[k] ?? lookup(dir, specOf(questions[k]))).spec, a, { now });
+      if (cfg.enabled && dir) store(dir, (looked[k] ?? lookup(dir, specOf(questions[k]))).spec, a, { now });
     }
   }
-  return { model, answers, cache: { status: cfg.enabled ? (ask.length ? (reused.length ? "partial" : "miss") : "hit") : "off", reused, asked: ask.filter((k) => !unanswered.includes(k)), unanswered, ...(priv ? { private: true } : {}) } };
+  const asked = ask.filter((k) => !unanswered.includes(k));
+  let logged: string | null = null;
+  if (isVenture(dir)) {
+    const line: JudgeAnswerLine = { at: new Date(now).toISOString(), site, model, questions: Object.keys(questions), cached: reused, asked,
+      ...(tokens !== null ? { input_tokens: tokens } : {}), ...(unanswered.length ? { unanswered } : {}), ...(by ? { by } : {}), ...(priv ? { private: true } : { answers }) };
+    await runPromise(appendAnswer(ventureFile(dir, ANSWER_LOG), line));
+    logged = answerLineHash(JSON.stringify(line));
+  }
+  return { line: logged, model, input_tokens: tokens, answers, cache: { status: cfg.enabled ? (ask.length ? (reused.length ? "partial" : "miss") : "hit") : "off", reused, asked, unanswered, ...(priv ? { private: true } : {}) } };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -425,9 +485,9 @@ export function clear(dir: string, { level }: { level?: string } = {}) {
 export { cacheRoutes } from "../records/routes/commands.ts";
 
 /** The input system/cache, system/judge and system/answer take. */
-export type InternalInput = Partial<JudgeRequest> & {
+export type InternalInput = JudgeInput & {
   value?: unknown; level?: string; routes?: string[]; life?: LifeInput; private?: boolean;
-  judge?: JudgeRequest & { private?: boolean };
+  judge?: JudgeInput & { private?: boolean };
 };
 export type InternalContext = { dir: string; venture: string; workspace?: string; input?: InternalInput; actor?: string; actor_id?: string; via?: string; provenance?: unknown };
 type CallResult = { ok: boolean; error?: string; result?: unknown; cache?: CacheInfo; not_found?: { note?: string | null }; pending_draft?: unknown; source?: unknown };
@@ -490,7 +550,7 @@ export async function internal(kind: string, { dir, venture, workspace, input, a
         return { route, ...c, ...(res.pending_draft ? { pending_draft: res.pending_draft } : {}), ...(res.source ? { source: res.source } : {}), data: res.result };
       }));
       if (input?.judge) {
-        const j = await judge(dir, input.judge, { actor, actor_id, private: !!input.judge.private });
+        const j = await judge(dir, input.judge, { actor, actor_id, private: !!input.judge.private, site: "system/answer" });
         parts.push({ route: "system/judge", kind: j.cache.status === "hit" ? "cached" : j.cache.status === "partial" ? "partly cached" : "fresh", level: "judgment", cache: j.cache, data: j.answers });
       }
       const mix = parts.reduce<Record<string, number>>((m, p) => ({ ...m, [p.kind]: (m[p.kind] ?? 0) + 1 }), {});
@@ -517,7 +577,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   else if (cmd === "judge") {
     const src = opt("request");
     if (!src) usage();
-    const req: Partial<JudgeRequest> = JSON.parse(src === "-" ? readFileSync(0, "utf8") : readFileSync(src, "utf8"));
+    const req: JudgeInput = JSON.parse(src === "-" ? readFileSync(0, "utf8") : readFileSync(src, "utf8"));
     try { out(await judge(dir, req, { life: opt("life"), private: argv.includes("--private"), actor: identity ? "agent" : undefined, actor_id: identity ?? undefined })); }
     catch (e) { console.error(String((e as Error).message ?? e)); process.exit(1); }
   } else usage();

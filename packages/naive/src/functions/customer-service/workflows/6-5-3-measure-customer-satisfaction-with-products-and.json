@@ -29,8 +29,9 @@
   "steps": [
     {
       "id": "gather-post-sale-feedback",
-      "activity": "6.5.3.1",
       "do": "Collect what customers have already said about the product and the service, from the cases, the feedback and interview records and public reviews, and draft one question for the founder to send to the customers who have said nothing.",
+      "engine": "generate",
+      "activity": "6.5.3.1",
       "raises": [
         "public-commitment"
       ],
@@ -38,8 +39,9 @@
     },
     {
       "id": "ask-ad-effectiveness",
-      "activity": "6.5.3.2",
       "do": "Draft one question asking where the customer first heard of the venture and what they expected, for the founder to add to a closing reply, and pass the answers to marketing and sales.",
+      "engine": "generate",
+      "activity": "6.5.3.2",
       "raises": [
         "public-commitment"
       ],
@@ -51,8 +53,9 @@
     },
     {
       "id": "ask-cross-channel",
-      "activity": "6.5.3.3",
       "do": "Draft one question to the customers whose case crossed channels, asking what they had to repeat, and record their answers against those cases.",
+      "engine": "generate",
+      "activity": "6.5.3.3",
       "writes": [
         "support/cases/[id]"
       ],
@@ -67,17 +70,31 @@
     },
     {
       "id": "analyze-satisfaction",
-      "activity": "6.5.3.4",
       "do": "Read the gathered answers alongside the cases and name what customers say is missing, broken or not worth the price, with a count and one quote behind each, keeping what one customer said apart from what many did.",
+      "engine": "generate",
+      "activity": "6.5.3.4",
       "raises": [
         "set-priorities"
       ],
       "skill": "evaluate-customer-service-operations-and-customer"
     },
     {
+      "id": "analyze-satisfaction-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "feed-the-teams",
-      "activity": "6.5.3.5",
       "do": "Open one handoff per receiving function, products, marketing and sales, and service delivery, each carrying only the findings that function can act on, with the counts and the quotes.",
+      "engine": "generate",
+      "activity": "6.5.3.5",
       "writes": [
         "operations/handoff/[id]"
       ],
@@ -87,8 +104,33 @@
       "skill": "evaluate-customer-service-operations-and-customer"
     },
     {
+      "id": "feed-the-teams-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Name the open decision each finding confirms or changes and add it there as evidence, and recommend to the growth lead which finding to act on first.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

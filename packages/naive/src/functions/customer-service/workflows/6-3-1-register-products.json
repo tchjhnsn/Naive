@@ -27,11 +27,13 @@
     {
       "id": "list-what-was-bought",
       "do": "Read the customer, deal and product records and write, per customer, what they bought, which version and when, naming every customer whose purchase the records cannot say.",
+      "engine": "generate",
       "skill": "service-products-after-sales"
     },
     {
       "id": "ask-the-gaps",
       "do": "Ask the founder what the unknown customers bought and when, taking the ones with an open case first, and record each answer on its case rather than guessing a version.",
+      "engine": "person",
       "ask": true,
       "writes": [
         "support/cases/[id]"
@@ -41,6 +43,7 @@
     {
       "id": "name-the-product-on-cases",
       "do": "On every open case record the product and the version the contact is about, so a contact reason can later be counted per version instead of per customer.",
+      "engine": "generate",
       "writes": [
         "support/cases/[id]"
       ],
@@ -51,7 +54,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Report how many customers have a known purchase and how many do not, name the decision this bears on, and recommend to the growth lead whether keeping a purchase record is worth the founder's time yet.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

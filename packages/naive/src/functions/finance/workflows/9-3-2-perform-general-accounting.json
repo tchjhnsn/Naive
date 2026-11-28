@@ -31,6 +31,7 @@
     {
       "id": "chart-of-accounts",
       "do": "Keep the category list the spend register and the budget share, one name per kind of cost and never two names for the same thing, and bring every new category to the founder before anything is filed under it.",
+      "engine": "generate",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.2.1",
       "writes": [
@@ -43,24 +44,38 @@
     {
       "id": "journal-entries",
       "do": "Turn each transaction of the period the records do not already carry into a prepared entry with its date, amount, category and the document behind it, and put them on the handoff for the founder or the bookkeeper to post.",
+      "engine": "generate",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.2.2"
     },
     {
       "id": "allocations",
       "do": "Split each shared cost across the products or customers that caused it on a basis you state in writing, and show the split adding back up to the amount actually paid.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Split each shared cost across the products or customers that caused it on a basis you state in writing, and show the split adding back up to the amount actually paid."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.2.3"
     },
     {
       "id": "period-end-adjustments",
       "do": "List the amounts that belong to this period but were not paid or received in it, an annual bill apportioned to its months and work delivered but not yet invoiced included, and prepare the adjusting entry for each.",
+      "engine": "generate",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.2.4"
     },
     {
       "id": "intercompany",
       "do": "Match every transfer between the venture's own entities so both sides carry the same amount and date, and list each one only a single side records.",
+      "engine": "code",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.2.5",
       "consider": {
@@ -71,6 +86,7 @@
     {
       "id": "reconcile-accounts",
       "do": "Reconcile each money account against its statement line by line, set the balance to what the statement says, and list every difference with its reason or as unexplained.",
+      "engine": "code",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.2.6",
       "writes": [
@@ -83,6 +99,7 @@
     {
       "id": "consolidate",
       "do": "Add the entities' figures together and remove the transactions between them, showing the eliminations as their own list beside the combined total.",
+      "engine": "generate",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.2.7",
       "consider": {
@@ -93,6 +110,17 @@
     {
       "id": "trial-balance",
       "do": "Pull the trial balance from the bookkeeping tool, check that it balances and that each account's figure matches the venture's own records, and list every difference you find.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Pull the trial balance from the bookkeeping tool, check that it balances and that each account's figure matches the venture's own records, and list every difference you find."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.2.8",
       "consider": {
@@ -103,6 +131,7 @@
     {
       "id": "management-adjustments",
       "do": "Prepare each management adjustment apart from the ledger figures, state why it is made, and keep the unadjusted figure visible beside the adjusted one.",
+      "engine": "generate",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.2.9",
       "consider": {
@@ -112,7 +141,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise every unexplained difference as a decision for the founder to settle, and attach the reconciled period figures to the open decision each one bears on.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

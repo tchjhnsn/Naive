@@ -13,7 +13,7 @@ The finance and accounting function (APQC 9.0, Manage Financial Resources). Its 
 | [function.json](./function.json) | The manifest: purpose, intake, measures, capability clusters |
 | [agent.md](./agent.md) | The finance agent's instructions |
 | [decisions.json](./decisions.json) | The decision matrix |
-| [workflows/intake.json](./workflows/intake.json) | Workflow: learn the venture's money. Its steps for records need-now suggests only after Discovery, or never, are steps to consider that name the phase they start in (check-functions.ts). |
+| [workflows/intake.json](./workflows/intake.json) | Workflow: learn the venture's money. Its steps for records need-now suggests only after Discovery, or never, are steps to consider that name the phase they start in (check-functions.ts). Every step that writes the money summary sets `source` to `records` and `as_of`, and leaves `synced_at` out, which only a sync sets. |
 | [workflows/monthly-spend-review.json](./workflows/monthly-spend-review.json) | Workflow: review spend against the budget and runway each month |
 | [skills/budget-and-runway](./skills/budget-and-runway) | Skill: draft and keep the budget (`finance/budget/[id]`), each line citing its source, and project runway from it |
 | [skills/equity-and-share-classes](./skills/equity-and-share-classes) | Skill: Help a founder decide how ownership is counted and which share types to have, and when: common, preferred, super-voting (dual-class), non-voting, LLC units, the employee  |
@@ -78,3 +78,9 @@ Every level 3 process of APQC category 9.0, Manage Financial Resources, has one 
 | 9.11.8 | Process trade preferences | [9-11-8-process-trade-preferences.json](./workflows/9-11-8-process-trade-preferences.json) | [perform-global-trade-services](./skills/perform-global-trade-services) |
 | 9.11.9 | Handle restitution | [9-11-9-handle-restitution.json](./workflows/9-11-9-handle-restitution.json) | [perform-global-trade-services](./skills/perform-global-trade-services) |
 | 9.11.10 | Prepare letter of credit | [9-11-10-prepare-letter-of-credit.json](./workflows/9-11-10-prepare-letter-of-credit.json) | [perform-global-trade-services](./skills/perform-global-trade-services) |
+
+## Engines (EE-254)
+
+Every step of these workflows names its `engine`, what decides its output: code, judge, generate or person. Each `feed-decisions` step is a judge match of findings to open decisions followed by `feed-decisions-write`, which writes them up; a step whose words cite records is followed by a judge step that checks the citations. The engines were filled by `node scripts/fill-engines.ts` as a first pass for a person to review; the rules, and what `node packages/naive/src/checks/check-functions.ts` refuses, are in [the functions README](../README.md). Since EE-253 a shared judge step names its questions by path: each `feed-decisions` step reads [`feed-decisions.questions.json`](../../engine/feed-decisions.questions.json) under the `feed-decisions` detector, and a citation check, where a workflow has one, reads [`citation-check.questions.json`](../../engine/citation-check.questions.json), so the questions live in one file and `node packages/naive/src/checks/check-judges.ts` checks them.
+
+The monthly spend review's `find-unused` step is a judge step on spend matching (EE-262): it names `packages/naive/src/engine/spend-match.questions.json` and the `spend-match` detector. The observed runner builds no state for it yet (not built), so its agent runs `node packages/naive/src/engine/spend-match.ts <venture dir>`, which writes nothing.

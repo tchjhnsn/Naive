@@ -4,7 +4,7 @@ description: Connect an agent harness to the MCP server and call a tool.
 type: how-to
 status: draft
 lastReviewed: 2026-10-28
-owner: builder
+owner: technical-writer
 ---
 
 The MCP server is `packages/naive/src/interfaces/mcp/server.ts`. It speaks MCP over stdio and has no dependencies. The tool and resource list is the [MCP reference](../reference/mcp).
@@ -18,7 +18,7 @@ Put this in `.cursor/mcp.json`, with your own paths:
   "mcpServers": {
     "mentura": {
       "command": "node",
-      "args": ["/path/to/mentura/interface/mcp/server.mjs"],
+      "args": ["/path/to/naive/packages/naive/src/interfaces/mcp/server.ts"],
       "env": { "MENTURA_WORKSPACE": "/path/to/ventures", "MENTURA_HARNESS": "Cursor" }
     }
   }

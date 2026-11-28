@@ -1110,7 +1110,7 @@
     "packages/naive/src/interfaces/tests/caching-test.ts"
    ],
    "page": "get-started/caching",
-   "note": "New route system/judge (and node packages/naive/src/engine/caching.ts judge) reuses stored answers and sends only uncached questions to NAIVE_JUDGE_CMD (for example node platform/integrations/jev.mjs) in one request. Tested with a stand-in judge that logs what it is asked. ideamap and anatomy do not call it yet; they still build Jev requests for the founder to pipe."
+   "note": "New route system/judge (and node packages/naive/src/engine/caching.ts judge) reuses stored answers and sends only uncached questions to NAIVE_JUDGE_CMD (for example node platform/integrations/jev.mjs) in one request. Tested with a stand-in judge that logs what it is asked. Product Anatomy's `score --send` asks through it. The idea map does not call it yet; it still builds a Jev request for the founder to pipe."
   },
   {
    "id": "S-9",
@@ -2480,7 +2480,7 @@
     "platform/kits/test.mjs"
    ],
    "page": "get-started/upgrading",
-   "note": "--agent works on a staged copy. Files the agent changed are found by hash and logged as agent writes. The framework's checks decide, and the upgrade lands only with --accept --confirm upgrade. Accept is refused when checks fail or the live venture has drifted. The default agent is claude -p; MENTURA_AGENT_CMD overrides it, and the tests and docs use the offline stand-in agent."
+   "note": "--agent works on a staged copy. Files the agent changed are found by hash and logged as agent writes. The framework's checks decide, and the upgrade lands only with --accept --confirm upgrade. Accept is refused when checks fail or the live venture has drifted. The default agent is claude -p; Mentura's kit reads MENTURA_AGENT_CMD to override it (Naive reads NAIVE_AGENT_CMD, EE-255), and the tests and docs use the offline stand-in agent."
   },
   {
    "id": "U-4",

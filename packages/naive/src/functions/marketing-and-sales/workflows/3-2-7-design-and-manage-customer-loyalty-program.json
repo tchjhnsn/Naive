@@ -34,6 +34,7 @@
     {
       "id": "define-customer-loyalty-program",
       "do": "Draft what the program would give a member, what the member does to earn it, what it costs the venture per member and how a member leaves, and state the retention number it is meant to move and the record that would show it moved.",
+      "engine": "generate",
       "skill": "develop-marketing-strategy",
       "writes": [
         "operations/handoff/[id]"
@@ -47,6 +48,7 @@
     {
       "id": "acquire-members-to-customer-loyalty-program",
       "do": "List the customers eligible for the program from the customer records, draft the invitation for each group with the words it uses and where they come from, and mark on each customer record who joined and when.",
+      "engine": "generate",
       "skill": "develop-marketing-strategy",
       "writes": [
         "customers/[id]"
@@ -63,6 +65,7 @@
     {
       "id": "build-engagement-and-relationship-with-members",
       "do": "Prepare for each member the thing worth talking about, what they have used, what they asked for and what is still open for them, and hand it to the founder for the conversation; you never contact a member.",
+      "engine": "person",
       "skill": "develop-marketing-strategy",
       "raises": [
         "public-commitment"
@@ -76,6 +79,7 @@
     {
       "id": "monitor-customer-loyalty-program-benefits-to-the-enterprise-and-the-customer",
       "do": "Count what the program cost from the spend records and what it returned in retained revenue and repeat purchases from the customer records, count separately what each member actually received, and report both sides with the records counted.",
+      "engine": "code",
       "skill": "develop-marketing-strategy",
       "writes": [
         "operations/handoff/[id]"
@@ -89,6 +93,7 @@
     {
       "id": "optimize-loyalty-program-value-to-both-the-enterprise-and-the-customer",
       "do": "Propose the smallest change that would improve the weaker side of the program, with what it costs, what members would notice and the number that would show it worked, and say plainly when the honest answer is to end the program.",
+      "engine": "generate",
       "skill": "develop-marketing-strategy",
       "raises": [
         "set-priorities"
@@ -101,7 +106,21 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-marketing-strategy",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Say whether the venture should run a loyalty program at all on the evidence in its records, put that to the founder as the decision with the reason, and add every count to the decision or goal it bears on.",
+      "engine": "generate",
       "skill": "develop-marketing-strategy",
       "writes": [
         "decisions/*"

@@ -19,6 +19,8 @@
     {
       "id": "set-up-systems-of-record",
       "do": "Check that each kind of content actually sits where the storage rule says, list every piece that does not, and open a handoff to move it, leaving any tool or account change to the IT function.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check that each kind of content actually sits where the storage rule says, list every piece that does not, and open a handoff to move it, leaving any tool or account change to the IT function." }], "detector": "step-criteria" },
       "skill": "manage-content",
       "activity": "13.6.4.1",
       "writes": ["operations/handoff/[id]"]
@@ -26,6 +28,7 @@
     {
       "id": "execute-content-administration",
       "do": "Write the recurring keeping work as a process record with one owner, filing new pieces, fixing broken links and retiring pieces past their date, with how often it runs.",
+      "engine": "generate",
       "skill": "manage-content",
       "activity": "13.6.4.2",
       "writes": ["capabilities/processes/[id]"]
@@ -33,6 +36,7 @@
     {
       "id": "audit-content-compliance",
       "do": "Check the live content against the rules that bind it, the approval it needed, the claims it makes with their sources, and the retention period it sits under, and list each breach with the rule it breaks.",
+      "engine": "person",
       "skill": "manage-content",
       "activity": "13.6.4.3",
       "writes": ["operations/handoff/[id]"],
@@ -41,6 +45,7 @@
     {
       "id": "plan-content-audits",
       "do": "Write when content is audited and what each audit covers, the public pages every quarter and the private records once a year, and put the schedule on the process record rather than leaving it to memory.",
+      "engine": "generate",
       "skill": "manage-content",
       "activity": "13.6.4.4",
       "writes": ["capabilities/processes/[id]"],
@@ -52,6 +57,7 @@
     {
       "id": "perform-content-audits",
       "do": "Run the audit the schedule names on the sample it names, record a pass or a fail per piece against each rule, and keep the sample and the date so the next audit can be compared with this one.",
+      "engine": "generate",
       "skill": "manage-content",
       "activity": "13.6.4.5",
       "writes": ["operations/handoff/[id]"],
@@ -60,13 +66,22 @@
     {
       "id": "track-non-compliance-resolution",
       "do": "Open one handoff per breach with its owner and due date, report the ones still open past their date, and close a breach only when the piece itself has changed.",
+      "engine": "generate",
       "skill": "manage-content",
       "activity": "13.6.4.6",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise to the founder any breach that touches a public claim or a contract term, and to the strategy lead which breaches to fix first.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["legal-or-terms", "set-priorities"]
     }

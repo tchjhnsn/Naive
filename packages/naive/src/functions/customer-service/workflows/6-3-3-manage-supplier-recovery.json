@@ -26,8 +26,19 @@
   "steps": [
     {
       "id": "create-claims",
-      "activity": "6.3.3.1",
       "do": "Group the cases and claims whose cause traces to one supplier, draft the recovery claim with the units affected, what each cost the venture and the term of the purchase order it relies on, and record it on the handoff.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Group the cases and claims whose cause traces to one supplier, draft the recovery claim with the units affected, what each cost the venture and the term of the purchase order it relies on, and record it on the handoff."
+          }
+        ],
+        "detector": "step-criteria"
+      },
+      "activity": "6.3.3.1",
       "writes": [
         "operations/handoff/[id]"
       ],
@@ -39,8 +50,9 @@
     },
     {
       "id": "negotiate-recoveries",
-      "activity": "6.3.3.2",
       "do": "Prepare the founder's position, the amount claimed, the evidence, the term relied on and what would be acceptable, and leave the conversation with the supplier and any settlement to the founder.",
+      "engine": "person",
+      "activity": "6.3.3.2",
       "raises": [
         "legal-or-terms"
       ],
@@ -52,7 +64,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record what each recovery claim is worth and what it rests on, name the decision it bears on, and recommend to the growth lead whether the supplier, the part or the term is the thing to change.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

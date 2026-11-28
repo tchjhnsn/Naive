@@ -1,0 +1,38 @@
+{
+  "site": "feed-decisions",
+  "description": "The judge match of every feed-decisions step (EE-254, W2 of the Jev inventory): which open decision a finding of the run bears on, whether it confirms, changes or bears on that decision not at all, and a companion Noul for none. The observed runner asks it (EE-256, packages/naive/src/engine/step-judge.ts) and hands the call to the feed-decisions-write step, which writes the evidence up; a decision is never decided here.",
+  "module": "packages/naive/src/engine/step-judge.ts",
+  "detector": "feed-decisions",
+  "line": {
+    "yes": 0.7,
+    "no": 0.3
+  },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person.",
+    "redaction": "Only the finding and the open decisions' questions and current answers are sent; a private or sensitive field of a record is kept out, as for every model step."
+  },
+  "fills": {
+    "decisions": "the open decisions, highest ranked first, each id with its question and current answer, beside a none option; above 254 only the highest ranked are offered, because staging by function is not built"
+  },
+  "questions": {
+    "decision": {
+      "type": "choice",
+      "instructions": "Which open decision in this function's scope does the finding bear on?",
+      "options_from": "decisions"
+    },
+    "effect": {
+      "type": "choice",
+      "instructions": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?",
+      "criteria": {
+        "confirms": "The finding confirms the decision's current answer",
+        "changes": "The finding changes the decision's current answer",
+        "unrelated": "The finding bears on the decision not at all"
+      }
+    },
+    "none": {
+      "type": "noul",
+      "instructions": "Does the finding bear on none of the open decisions?"
+    }
+  }
+}

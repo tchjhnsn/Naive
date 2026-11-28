@@ -210,6 +210,17 @@ export type Adapter = {
   verify?: string[];
   /** Where the harness documents what it reads */
   sources: string[];
+  /** Naive's scripts the harness can run on its own events, such as the citation hook after the agent stops (EE-260). A venture installs each in the harness's own settings; the adapter names it and adapt writes nothing for it */
+  hooks?: {
+    /** The harness's event name, such as Stop */
+    event: string;
+    /** The script in Naive's repository, run as node <script>; installed from the package, its compiled copy is dist/<script> with .mjs for .ts */
+    script: string;
+    /** Arguments the hook passes */
+    args?: string[];
+    /** What the hook checks, in one sentence */
+    why: string;
+  }[];
   /** Which of this harness's own tools renders each document format the catalog leaves to the harness (EE-218). The catalog (packages/naive/src/functions/documents.json) names no vendor, so the mapping lives here, one entry per format, and a format with no entry is left to whatever the agent has. Naive renders Markdown itself and never delegates it. */
   documents?: { [K in "pdf" | "docx" | "pptx" | "xlsx" | "html"]?: {
       /** The skill, tool or command the agent loads for this format in this harness. */
@@ -217,6 +228,17 @@ export type Adapter = {
       /** What to watch for, in one plain sentence. */
       how?: string;
     } };
+  /** Every kind of artifact this harness can produce (EE-230), each with the formats it yields and the skill or tool that makes it. The document catalog says which formats a document takes and names no vendor; this list says how this harness makes them. Every format in documents must be yielded by an entry here that uses the same tool, which node packages/naive/src/interfaces/adapters.ts verify checks. An empty list says the harness has no tool Naive names, so every format past Markdown is left to the agent. */
+  artifacts?: {
+    /** The artifact kind as this harness names it, unique in the list. */
+    id: string;
+    /** The formats it yields, as the document catalog names them (xlsx beside them for a spreadsheet). */
+    formats: ("md" | "pdf" | "docx" | "pptx" | "xlsx" | "html" | "site")[];
+    /** The skill, tool or command the agent loads to make it in this harness. */
+    use: string;
+    /** What to watch for, in one plain sentence. */
+    how?: string;
+  }[];
   note?: string;
 };
 
@@ -331,6 +353,10 @@ export type Artifact = {
   document_kind?: string;
   /** The format it was rendered in (EE-218). The catalog gives each format a rung, and the ladder is fail closed: a rung is built only once the rung below it is a live artifact a person approved. */
   format?: "md" | "pdf" | "docx" | "pptx" | "html" | "site";
+  /** The role that made it, as a role id (EE-231). The artifact lint names it on each finding, so naive lint report can count findings by role. */
+  role?: string;
+  /** The harness adapter that rendered it, as the adapter's name in packages/naive/src/interfaces/adapters/ (EE-231). The artifact lint checks the format is one that harness's artifacts list yields, and names it on each finding. */
+  harness?: string;
   /** The person who read this rung and approved building the one above it (EE-218). Never an agent. Publishing has its own approver, in governance/publications.json. */
   approved_by?: string;
   /** It has gone out to its audience; a person decides that */
@@ -1727,21 +1753,38 @@ export type DocumentCatalog = {
     why_format: string;
     /** The role that approves it, when it is not the founder. A person either way. */
     approves?: string;
+    /** Optional: the one role that may name this kind among its artifacts (EE-238), such as technical-writer for the pages of Naive's docs site. packages/naive/src/checks/check-roles.ts fails when another role names the kind, and when the role is in the scope it checks and does not name it. */
+    made_by?: string;
     /** An unvalidated prior: about how many words belong on one page or one slide of this kind. A venture overrides it in naive.config.json. */
     words_per_page?: number;
     /** An unvalidated prior: about how many pages or slides this kind runs to. */
     pages?: number;
-    /** The reading copy's sections, in order. Each names the record it reads, so every claim in the rendered document cites a record. */
-    sections: {
+    /** The brand fields this kind is styled with (EE-230), each a field of the venture's brand (marketing/brand.json) or design system (marketing/design-system.json). Every kind names the brand voice, because every document's words follow it; a kind that is laid out also names the fonts, colors and marks it uses. The values stay in the venture's records and the catalog names only which fields apply, so whoever renders the kind, Naive or the harness, styles it from the venture's own brand. packages/naive/src/checks/check-documents.ts fails on a field the record type's schema does not define. */
+    style: {
+      /** The brand record type, as packages/naive/src/records/data-model.json names it. */
+      record_type: "marketing-brand" | "marketing-design-system";
+      /** A dotted path to a field that record type's schema defines, such as voice.rules or components. */
+      field: string;
+    }[];
+    /** The reading copy's sections, in order. Each names the record it reads, so every claim in the rendered document cites a record, or is a hole that says which fact no record holds yet. */
+    sections: ({
       id: string;
       title: string;
       /** The logical path of the record it reads, such as foundation/problem.json. A path with * reads every record it matches, one block each. */
-      from: string;
+      from?: string;
       /** A dotted path to a string or a list of strings in that record. Without it the section names the record and leaves the words to the writer. */
       field?: string;
       /** True when a hole is left out instead of shown: a missing record, or a record with nothing in the field, leaves the section out rather than printing what is not recorded. */
       optional?: boolean;
-    }[];
+      /** In place of from: a fact the document needs that no record type holds yet, said in one plain sentence with the record that would hold it (EE-230). The reading copy always shows it as a hole, so the gap stays visible until a record type is added and the section reads it. */
+      hole?: string;
+    } & ({
+      /** The logical path of the record it reads, such as foundation/problem.json. A path with * reads every record it matches, one block each. */
+      from: string;
+    } | {
+      /** In place of from: a fact the document needs that no record type holds yet, said in one plain sentence with the record that would hold it (EE-230). The reading copy always shows it as a hole, so the gap stays visible until a record type is added and the section reads it. */
+      hole: string;
+    }))[];
   }[];
 };
 
@@ -2523,6 +2566,15 @@ export type FunctionWorkflow = {
     id: string;
     /** What the agent does, in one plain sentence. */
     do: string;
+    /** What decides the step's output (EE-254, packages/naive/src/engine/step-engine.ts). code: a deterministic rule (counts, sums, dates, set differences, schema checks). judge: a classifier within a line a detector calibrates (one of a known set, a yes or no, a level). generate: a generative model through the agent harness (new words). person: a person (a decision, a value, a commitment or a relationship, EE-179, and every one-way door). check-functions.ts refuses a judge or generate step whose activity is a person's by default or that raises a one-way door, a generate step whose words cite records with no judge step after it, and a judge question whose criteria need arithmetic or a date. */
+    engine: "code" | "judge" | "generate" | "person";
+    /** For a judge step, and only for one: the questions the judge answers and the detector whose line it is held to. */
+    judge?: {
+      /** The questions inline, or the path in the repository of a question file that holds them (<site>.questions.json, question-file.schema.json, EE-253), which check-functions.ts and check-judges.ts require to resolve. */
+      questions: string | FunctionWorkflowQuestion[];
+      /** The detector whose line the answers are held to (governance/detectors/<id>.json in a venture, else Naive's default in packages/naive/template/governance/detectors/, which check-judges.ts requires), so the line moves only through the detection ledger. Its pattern is detector.schema.json's id pattern. */
+      detector: string;
+    };
     requires?: FunctionWorkflowRequires;
     /** A skill in the function's skills/ folder to load for this step. */
     skill?: string;
@@ -2548,6 +2600,18 @@ export type FunctionWorkflow = {
     check: string;
     reviewer?: string;
   }[];
+};
+
+/** One question a judge answers about the step's state. Noul is a yes or no, Choice one of its options, Score a level, Box a region. */
+export type FunctionWorkflowQuestion = {
+  id: string;
+  type: "Noul" | "Choice" | "Score" | "Box";
+  /** The answers a Choice picks from. */
+  options?: string[];
+  /** For a Choice whose answers are a venture's records, such as its open decisions: the route they are read from. */
+  options_from?: string;
+  /** What the judge reads the state against, in one plain sentence. Criteria that need arithmetic or a date comparison are refused, because code does those. */
+  criteria: string;
 };
 
 /** What must exist before this runs (EE-217, packages/naive/src/engine/prerequisites.ts). It fails closed: an entry that cannot be resolved blocks, `naive due` and `naive loop` never start a blocked workflow, `naive agent run --workflow` refuses one, and the router refuses a write to a route only blocked workflows write, for an agent and for a person alike. A step inherits its workflow's entries and may add its own. A venture loosens or tightens an entry under `prerequisites` in naive.config.json, which names the person who set it. */
@@ -3153,6 +3217,80 @@ export type InternalTerms = {
   }[];
 };
 
+/** One judgment request as the judgment cache answered it, one line of <venture>/.naive/judge-answers.jsonl (EE-252, packages/naive/src/engine/judge-answers.ts). Every judge site writes a line through the cache whenever a venture is in scope, whether its answers came from the cache or from the judge, so the cost of each site and any drift after a model release can be seen. The state a question was asked about is never written here. */
+export type JudgeAnswer = {
+  /**
+   * When the request was answered
+   * @format date-time
+   */
+  at: string;
+  /** The judge site that asked, such as model-steps, venture-type, product-anatomy, design-coverage, feedback-route, frames or system/judge */
+  site: string;
+  /** The versioned model that answered, as the judge reported it; null when every answer came from the cache or the judge did not say */
+  model?: string | null;
+  /** The input tokens the judge reported for the questions it was asked; absent when it reported none */
+  input_tokens?: number;
+  /** Every question id in the request */
+  questions: string[];
+  /** The question ids answered from the judgment cache, which sent nothing */
+  cached: string[];
+  /** The question ids the judge answered */
+  asked: string[];
+  /** The question ids the judge left out or answered in a shape their question does not allow */
+  unanswered?: string[];
+  /** Each answer by question id, as the protocol shapes it (packages/naive/src/core/judge-protocol.ts); left out of a private request's line */
+  answers?: {
+    [key: string]: unknown;
+  };
+  /** Who answered the questions sent: the host's judge hook, or the judge command's program */
+  by?: string;
+  /** The request was private to the person acting (C-7), so its answers are not written */
+  private?: boolean;
+};
+
+/** One question a System 1 judge answers about a state, in the judge protocol (EE-252, packages/naive/src/core/judge-protocol.ts, which takes its question types from this schema so there is one definition). Four types: a noul is one yes or no condition, a choice picks one of 1 to 255 named options, a score places the state on 2 to 10 described levels, lowest first and zero-based, and a box finds a region of an image the state names. A question file holds these (question-file.schema.json, EE-253). */
+export type JudgeQuestion = JudgeQuestionNoul | JudgeQuestionChoice | JudgeQuestionScore | JudgeQuestionBox;
+
+/** What instructions and criteria may hold: words, a JSON object, a JSON array, or nothing. */
+export type JudgeQuestionEntry = string | {
+  [key: string]: unknown;
+} | unknown[] | null;
+
+/** One yes or no condition; the answer is the probability of yes. */
+export type JudgeQuestionNoul = {
+  type: "noul";
+  instructions: JudgeQuestionEntry;
+  /** What a yes and a no each mean. */
+  criteria?: {
+    true: JudgeQuestionEntry;
+    false: JudgeQuestionEntry;
+  };
+};
+
+/** One of 1 to 255 named options; the answer is the option, its probabilities and a confidence. */
+export type JudgeQuestionChoice = {
+  type: "choice";
+  instructions: JudgeQuestionEntry;
+  /** Each option's label and its description. */
+  criteria: {
+    [key: string]: JudgeQuestionEntry;
+  };
+};
+
+/** A position on 2 to 10 described levels, zero-based; the answer is the score and a confidence. */
+export type JudgeQuestionScore = {
+  type: "score";
+  instructions: JudgeQuestionEntry;
+  /** Each level described, lowest first. */
+  criteria: JudgeQuestionEntry[];
+};
+
+/** A region of an image named in the state; the answer is the box's edges as fractions and a confidence. */
+export type JudgeQuestionBox = {
+  type: "box";
+  instructions: JudgeQuestionEntry;
+};
+
 /** The output of one model step ("use model", EE-073), at <venture>/knowledge/judgments/<id>.json: the package and step that asked, the item it was asked about, the paths the model was given, its typed answer and confidence, the computed values it had to keep, and what code did with it. A judgment is the agent's until a person confirms it; the records it read stay their authors'. Written by packages/naive/src/router/orchestration/model-steps.ts through the router. */
 export type Judgment = {
   /** <package>-<step>-<item>, or <package>-<step> for a step asked once */
@@ -3215,7 +3353,7 @@ export type Kit = {
   /** The kit's program, relative to its folder, run as node <entry> <venture dir> */
   entry?: string;
   agent?: {
-    /** The agent it runs by default; MENTURA_AGENT_CMD replaces it */
+    /** The agent it runs by default; NAIVE_AGENT_CMD replaces it (EE-255) */
     command: string[];
     /** Environment variables it reads, by name */
     env?: string[];
@@ -3537,6 +3675,44 @@ export type LifecyclePlaybook = {
       match: string;
     }[];
   }[];
+};
+
+/** One finding of a lint run, one line of <venture>/.naive/lint-findings.jsonl, the log every lint appends to whatever the finding's severity (packages/naive/src/engine/lint-findings.ts). lint says which lint wrote it: publish (packages/naive/src/engine/publish-lint.ts, a page's copy), artifact (packages/naive/src/checks/artifact-lint.ts, an artifact against its declared type, EE-231) or role (packages/naive/src/checks/role-program.ts, a role's program of checks on what it makes, EE-237). A line with no lint was written by the publish lint before the field existed. naive lint report aggregates the log by rule, role or harness. */
+export type LintFinding = {
+  /**
+   * When the run that found it started; one run's lines share it
+   * @format date-time
+   */
+  at: string;
+  /** The lint that wrote the line */
+  lint?: "publish" | "artifact" | "role";
+  /** The rule's id within its lint */
+  rule: string;
+  /** An artifact or role lint rule's family: a protocol rule is always an error; an artifact lint design rule is off, warn or error under artifact_lint.rules in naive.config.json */
+  family?: "protocol" | "design";
+  /** The level the rule had when it ran; a rule set off writes nothing */
+  severity: "warn" | "error";
+  message: string;
+  /** The artifact linted, as a logical path in the venture (artifact lint) */
+  artifact?: string;
+  /** The type the artifact claims: a document kind in packages/naive/src/functions/documents.json or a record type in the data model (artifact lint) */
+  kind?: string;
+  /** The role that made the artifact, when it is known; for the role lint, the role whose program ran */
+  role?: string;
+  /** The harness adapter that rendered the artifact, when it is known */
+  harness?: string;
+  /** The file whose copy was linted (publish lint) */
+  file?: string;
+  /** The field of a JSON record the copy came from (publish lint) */
+  field?: string;
+  /** The line the copy sits on (publish lint) */
+  line?: number;
+  /** The words found (publish lint) */
+  text?: string;
+  /** The file was already published (publish lint) */
+  published?: boolean;
+  /** A person waived the finding under publish_lint.waived (publish lint) */
+  waived?: boolean;
 };
 
 /** The edge between a signal type and one consumer (everything-ecosystem docs/design/SIGNAL_LIBRARY_2026-11-06.md): the type range it hears, the consumer's criterion, and what happens to a signal that meets it. Noise is not a property of a signal: it is the outcome of one signal at one listener, so the same signal can be salient at one consumer and noise at another. A listener is not a file of its own. Listeners merge, like triggers, from naive.config.json listeners (a same-id listener replaces any other), each installed package's listeners, each frame's listens and each listed kit's listeners; naive.config.json listeners_off turns one off. The types a pull reads are derived from the listeners, so there is no subscription list. packages/naive/src/engine/signals/render.ts evaluates listeners and packages/naive/src/engine/signals.ts merges them from packages, frames and naive.config.json; kits' listeners are not built. */
@@ -3967,16 +4143,18 @@ export type Meeting = {
   note?: string;
 };
 
-/** The money package's summary (money/_summary.json, EE-070): cash, monthly flows and runway as of the last sync from the system of record (a bank such as Rho), the one money record that is versioned and the only one an agent or a trace sees. source says whether it came from a sandbox, a saved fixture, or the founder's live account. */
+/** The money package's summary (money/_summary.json, EE-070): cash, monthly flows and runway, as of the last sync from the system of record (a bank such as Rho) or as the finance agent wrote it from the money accounts and the budget. It is the one money record that is versioned. An agent reads it and the money accounts, and check-private keeps the transaction streams out of model inputs and releases. source says whether it came from a sandbox, a saved fixture, the founder's live account or the venture's own records. synced_at is required only for a summary that came from a sync; when source is records, as_of is when the finance agent wrote it and synced_at is left out. */
 export type MoneySummary = {
-  /** rho-sandbox, rho-live, or a fixture's name */
+  /** rho-sandbox, rho-live, a fixture's name, or records when the finance agent wrote it from the venture's money accounts and budget */
   source: string;
   business?: string;
   /**
+   * When the money source was last synced. Required unless source is records
    * @format date-time
    */
-  synced_at: string;
+  synced_at?: string;
   /**
+   * The time the figures hold as of. When source is records, this is when the finance agent wrote the summary from the records
    * @format date-time
    */
   as_of: string;
@@ -4068,10 +4246,14 @@ export type NaiveConfig = {
       [key: string]: number;
     };
   };
-  /** The venture's own lines for the temporary specialists a function agent spawns (EE-213, packages/naive/src/engine/agents/specialist.ts, naive agent spawn). Naive's defaults are unvalidated priors in packages/naive/src/engine/specialists.json. */
-  specialists?: {
-    /** How long a specialist's reach lasts when the spawn names no ttl, as a number and a unit such as "2 hours". A spawn's own --ttl still wins */
+  /** The venture's own lines for its digital workers (EE-235, packages/naive/src/engine/agents/workers.ts, naive workers and naive agent spawn). Naive's defaults are unvalidated priors in packages/naive/src/engine/workers.json. Replaces specialists (EE-213), which naive upgrade moves here. */
+  workers?: {
+    /** How long a temporary worker's reach lasts when the deployment names no ttl, as a number and a unit such as "2 hours". A deployment's own --ttl still wins */
     default_ttl?: string;
+    /** The SFIA level a worker works at when neither the deployment nor its role names one */
+    default_level?: number;
+    /** How many deployments of a temporary role propose it, as an open decision, to become durable. Only a person accepts */
+    promote_after?: number;
   };
   /** The venture's own lines for the activity catalog's proposal rules (EE-170, packages/naive/src/engine/activity-proposals.ts, naive activities). A rule left out keeps the catalog's lines. packages/naive/src/checks/check-config.ts holds each rule id to the catalog and each line to its scale's range. */
   activity_proposals?: {
@@ -4118,7 +4300,7 @@ export type NaiveConfig = {
   /** The plugin beta's gate (packages/naive/src/engine/beta-gate.ts): capabilities in beta/capabilities.json unlock in order, each after checkpoint feedback. Off by default. */
   beta?: {
     enabled?: boolean;
-    /** Opt-in for routing feedback through Jev: send lets feedback text leave the machine, and counts only with set_by naming the person who turned it on. A TYPESAFE_API_KEY alone sends nothing. */
+    /** Opt-in for routing feedback through the judge (packages/naive/src/engine/feedback-route.ts): send lets feedback text leave the machine, and requires set_by naming the person who turned it on. A judge alone sends nothing; judge.send also lets feedback through. */
     jev?: {
       send?: boolean;
       set_by?: {
@@ -4127,6 +4309,36 @@ export type NaiveConfig = {
          * @format date-time
          */
         at: string;
+      };
+    };
+  };
+  /** Opt-in for System 1 judgments (EE-252, packages/naive/src/engine/caching.ts): send lets a judgment's state leave the machine for the judge (NAIVE_JUDGE_CMD on a laptop, the host's judge hook when hosted), and requires set_by naming the person who turned it on. Without it every judge site keeps its offline rule and says so. A cached answer is reused either way, since reusing one sends nothing. beta.jev still lets feedback routing alone send. */
+  judge?: {
+    send?: boolean;
+    set_by?: {
+      person: string;
+      /**
+       * @format date-time
+       */
+      at: string;
+    };
+  };
+  /** The model cascade (EE-263, TypeSafe's sde_cascade pattern, packages/naive/src/engine/cascade.ts): per site, a cheap model drafts, the judge checks each field of the draft, and only a draft with a field that does not pass goes to the stronger model. Each model is named by the environment variable that holds its command, never by the command itself, so the config carries no command line, and hosted no environment command is read. set_by names the person who turned it on. With no cascade, or a draft variable that is not set, the site runs the one agent command as before. The check and this shape are built; running the cascade inside copy drafting is not built. */
+  cascade?: {
+    set_by: {
+      person: string;
+      /**
+       * @format date-time
+       */
+      at: string;
+    };
+    /** The sites that cascade. copy-draft, the drafting in naive copy draft (packages/naive/src/functions/marketing-and-sales/marketing/copy.ts), is the first. */
+    sites: {
+      "copy-draft"?: {
+        /** The environment variable holding the cheap model's command, such as NAIVE_DRAFT_CMD */
+        draft: string;
+        /** The environment variable holding the stronger model's command. Defaults to NAIVE_AGENT_CMD */
+        escalate?: string;
       };
     };
   };
@@ -4266,6 +4478,18 @@ export type NaiveConfig = {
     };
     /** The person who set these weights */
     set_by: string;
+  };
+  /** The artifact lint (packages/naive/src/checks/artifact-lint.ts, EE-231): each design rule off, warn (the default) or error. The protocol rules (kind-exists, format-allowed, sections-present, section-cited, ladder) are always errors and cannot be set here. */
+  artifact_lint?: {
+    rules?: {
+      "style-filled"?: "off" | "warn" | "error";
+      "voice-terms"?: "off" | "warn" | "error";
+      "heading-levels"?: "off" | "warn" | "error";
+      length?: "off" | "warn" | "error";
+      "section-supported"?: "off" | "warn" | "error";
+    };
+    /** The person who set these levels */
+    set_by?: string;
   };
   /** The premise-attack linter (packages/naive/src/checks/premise-lint.ts): each rule, one per aspect, is off, warn (the default) or error */
   premise_lint?: {
@@ -4440,6 +4664,35 @@ export type Obligation = {
   /** What proves it was met: a filing receipt, a proof of mailing or an evidence record */
   evidence?: string;
   note?: string;
+};
+
+/** A compact O*NET reference at packages/naive/src/functions/onet.json (EE-232): every occupation of one O*NET database release by its O*NET-SOC code and title, the detailed work activities (DWAs) of that release, and for each occupation the DWAs its task statements link to. It is what Naive needs to suggest occupations for a PCF element no role answers for, and nothing more: no descriptions, task statements, ratings or other O*NET content. O*NET is licensed under CC BY 4.0, so the file carries the attribution O*NET asks for. Written by scripts/import-onet.ts; an empty reference (no occupations and no DWAs) is valid and means no release was imported. */
+export type Onet = {
+  /** The O*NET database release, such as 31.0. */
+  release: string;
+  /** The year and month the release was published, from its Read Me.txt when the import found one. */
+  published?: string;
+  /** A reference id in packages/naive/src/records/layers/<layer>/references/references.json. */
+  source: string;
+  /** The attribution O*NET's CC BY 4.0 licence asks for in every copy and derivative work, naming the release. */
+  attribution: string;
+  note?: string;
+  /** Every detailed work activity of the release, sorted by element id. */
+  dwas: {
+    /** The DWA's O*NET element id, such as 4.A.2.a.4.i.3. */
+    id: string;
+    /** The DWA's name, verbatim from O*NET. */
+    title: string;
+  }[];
+  /** Every occupation of the release, sorted by code. */
+  occupations: {
+    /** The O*NET-SOC code, such as 11-3031.00. */
+    code: string;
+    /** The occupation's title, verbatim from O*NET. */
+    title: string;
+    /** The DWAs the occupation's task statements link to, by element id, sorted. Empty for an occupation O*NET gives no tasks. */
+    dwas: string[];
+  }[];
 };
 
 /** The catalog of ontologies (N-050): one file, packages/naive/src/terms/ontology-catalog.json, lists every name@function scope with its own version, owner, status and imports. Seeded with one scope per function (gate G5, Torian 2026-11-05). That each scope's suffix is a function id and its owner, that imports are acyclic and that every term a scope uses is defined in it or in a scope it imports is checked by node packages/naive/src/terms/catalog-test.ts, not here. mappings names the SKOS and OWL term for each class and field, or none. */
@@ -4954,6 +5207,26 @@ export type Ownership = {
     /** The class it converts into at the next priced round */
     converts_to?: string;
     rights?: ("board-seat" | "board-observer" | "information" | "pro-rata" | "protective-provisions" | "anti-dilution-broad-based" | "anti-dilution-full-ratchet" | "drag-along" | "tag-along" | "right-of-first-refusal" | "co-sale" | "registration" | "redemption")[];
+  }[];
+};
+
+/** The PCF side of the link between roles and APQC's Process Classification Framework (EE-232), at packages/naive/src/functions/pcf-roles.json: for each element some role in the role library names in its pcf field, every such role with its RACI part. The role side is the source: packages/naive/src/engine/generators/pcf-roles.ts writes this file from packages/naive/src/roles/<id>/role.json and its --check fails when the file is stale, so the link is held both ways and cannot drift. Never edited by hand. It names PCF hierarchy ids, so it carries APQC's attribution. */
+export type PcfRoles = {
+  /** The version of packages/naive/src/functions/pcf.json the hierarchy ids belong to. */
+  pcf_version: string;
+  /** APQC's attribution, copied from pcf.json. */
+  attribution: string;
+  note?: string;
+  /** Every element some library role links to, sorted by hierarchy id. */
+  elements: {
+    /** A hierarchy id in packages/naive/src/functions/pcf.json. */
+    id: string;
+    /** The roles linked to the element: accountable first, then responsible, consulted and informed, each by role id. */
+    roles: {
+      /** A role id in the role library. */
+      role: string;
+      raci: "responsible" | "accountable" | "consulted" | "informed";
+    }[];
   }[];
 };
 
@@ -5576,6 +5849,12 @@ export type ProvenanceEntry = {
     why: string;
     missing: string[];
   };
+  /** The confidence an agent's write carried when it went through the router, the number the gate's confidence rules read (EE-257). A person's write carries none. */
+  confidence?: number;
+  /** Who gave confidence: agent, the writing agent's own number; judge, the independent write check (packages/naive/src/router/write-check.ts), which asked the judge before the gate. */
+  confidence_by?: "agent" | "judge";
+  /** judge only: the writing agent's own number, kept beside the judge's and never read by the gate. */
+  agent_confidence?: number;
   /** For a record kept outside the venture folder (EE-037): the source it was written to, its version there, and the commit or pull request that holds it */
   source?: {
     /** The source id from the venture's knowledge/sources.json */
@@ -5875,6 +6154,52 @@ export type PurchaseOrder = {
   /** The id of the decision record in which a person approved the spend */
   decision?: string;
   note?: string;
+};
+
+/** The questions one judge site asks, kept as data beside the code that asks them so they can be tuned without code (EE-253): <site>.questions.json. It names the site, the module that asks (none for a file that workflow steps name), the detector whose line the answers are held to, the line in force, whether the state may leave the machine and what is kept out of it, the placeholders the code fills, and the questions in the judge protocol (judge-question.schema.json). A question's words may hold {name} placeholders, each listed in fills; the code fills them before it asks (packages/naive/src/core/judge-questions.ts). packages/naive/src/checks/check-judges.ts checks every file. */
+export type QuestionFile = {
+  /** The judge site, as the judge answer log names it; the file's name without .questions.json. */
+  site: string;
+  /** What the site asks and what code does with the answers. */
+  description?: string;
+  /** The module that loads this file and asks its questions, by its path in the repository. Left out for a file that workflow steps name in judge.questions. */
+  module?: string;
+  /** The detector whose line the answers are held to: governance/detectors/<id>.json in a venture, else Naive's shipped default in packages/naive/template/governance/detectors/. */
+  detector: string;
+  /** The line in force, the same numbers as the detector's criterion. Typesafe's default is yes at 0.7 and no at 0.3, kept until the detector has enough outcomes a person confirmed (EE-252); a site whose code uses another line names it with a reason. */
+  line: {
+    /** At or above it the answer is yes, or the option is taken. */
+    yes: number;
+    /** At or below it the answer is no; between the two lines is its own outcome. */
+    no?: number;
+    /** Why the site's line differs from Typesafe's default; required when it does. */
+    reason?: string;
+  };
+  /** Whether the state these questions are asked about may leave the machine for the judge, and what is kept out of it. */
+  state: {
+    /** True when the state may be sent to a judge outside the machine once a person consented (the caller's send, or judge.send with judge.set_by in naive.config.json). False when it may go only to a judge on the machine. */
+    leaves_machine: boolean;
+    /** Whose consent sends it, and how. */
+    consent?: string;
+    /** What is kept out of the state before it leaves, or that nothing is and why. */
+    redaction: string;
+  };
+  /** Each {name} placeholder the questions' words use, and what the code fills it with. */
+  fills?: {
+    [key: string]: string;
+  };
+  /** Each question by name. The code chooses each request key and fills the placeholders; a name may be asked once per item, such as once per venture type. */
+  questions: {
+    [key: string]: JudgeQuestion | QuestionFileOpenChoice;
+  };
+};
+
+/** A choice whose options are a venture's records, such as its open decisions, so they are named only when it is asked: the code fills the fill named in options_from with each option and its description. */
+export type QuestionFileOpenChoice = {
+  type: "choice";
+  instructions: JudgeQuestionEntry;
+  /** The fill that holds the options at ask time, which fills must list. */
+  options_from: string;
 };
 
 /** One fundraise run as a bounded project, at investor-relations/raises/<id>.json (route investor-relations/raises/[id]): the ask and the milestone it pays for, the opening and stop dates, the securities exemption it relies on, the materials investors see, the target investors with each one's pipeline status, and every meeting with its follow-up. It follows APQC PCF 12.1 (build investor relationships) and the practice that a venture is either raising or not, with a start, a target and a stop date (Graham, How to Raise Money, 2013). The external-relationships function owns it, and only its agent (external-relationships-agent) or a person writes it (writer function). Investors are named by investor record id (investors/<id>.json); the raise never copies their contact details. Accepting a term sheet is never recorded here as done by an agent: it is an ownership-or-control decision a person takes. */
@@ -6184,15 +6509,17 @@ export type Role = {
   name: string;
   /** Other names for this role (such as cto for architect); the id is canonical. No alias is another role's id or alias */
   aliases?: string[];
+  /** Optional, in Naive's own roles (agents/<id>/role.json) and a venture's overlay: the library role this one specializes, by id. Every field this file leaves out is read from that role, except aliases, which stay with the library role; packages/naive/src/engine/agents/roles.ts merges them and packages/naive/src/checks/check-roles.ts validates the merged role (EE-238) */
+  extends?: string;
   /** Who holds the role: a person, an agent or either. A person role is never deployed as an agent, and its default_tier, when it has one, is person */
   kind: "person" | "agent" | "either";
-  /** Optional: durable for a library role (the default); temporary for a role a lead wrote for one venture, which only a person makes durable (not built) */
+  /** Optional: durable for a library role (the default); temporary for a role a lead wrote for one venture, which only a person makes durable by accepting the promote-role-<id> decision (naive workers promote, EE-235) */
   status?: "durable" | "temporary";
-  /** Optional: the roles this one merges, by id (not built) */
+  /** Optional: the roles this one merges, by id; its pcf and artifacts are the union of theirs and its reach the union of their reaches, never wider than the lead that writes it (naive workers role --merge, EE-235) */
   merged_from?: string[];
-  /** Optional: who wrote a temporary role (not built) */
+  /** Optional: who wrote a temporary role (naive workers role, EE-235): a lead, or a person */
   proposed_by?: string;
-  /** Optional: when a temporary role was written, an ISO date-time (not built) */
+  /** Optional: when a temporary role was written, an ISO date-time (naive workers role, EE-235) */
   created_at?: string;
   /** True for the founder only: the root of every delegation chain */
   chief_delegator?: boolean;
@@ -6587,39 +6914,83 @@ export type SitePresence = {
   [key: string]: unknown;
 };
 
-/** One temporary specialist a function agent spawned for one task (EE-213), at operations/specialists/<role>.json (route operations/specialist/[id]): its parent function agent, the task, the skills it may load, the write reach it was given and when it expires. The record is the reach: the router gives the role the globs here that its parent's own reach still covers, and nothing else, so a specialist can never be wider than its parent whatever this file says (reachRefusal in packages/naive/src/engine/agents/reach.ts). Once status is not live, or expires has passed, the reach is gone and every write by the role is refused. Written by naive agent spawn as the parent agent, or by a person revoking it; reach is not a decision about the venture, only the agent dividing work it may already do. */
-export type Specialist = {
-  /** The role id and the file name without .json: <parent function>-specialist-<slug>. It is what MENTURA_ACTOR_ID is set to */
-  id: string;
-  /** The function agent that spawned it, <function>-agent. A lead, a researcher and another specialist cannot spawn one */
-  parent: string;
-  /** The parent's function, an id in packages/naive/src/functions/departments.json */
-  function: string;
-  /** The one task it was spawned for, in the parent's words. Its brief names this and the parent */
-  task: string;
-  /** Skills from the parent function's module to load, by name. A skill the parent does not have is refused at the spawn */
-  skills?: string[];
-  /** The write globs it was given, each inside one of the parent's (functionWrites). The router intersects them with the parent's reach again on every write */
-  writes: string[];
-  /**
-   * @format date-time
-   */
-  spawned_at: string;
-  /** The acting role or person that spawned it: the parent agent, or a person */
-  spawned_by: string;
-  /**
-   * When the reach is gone, spawned_at plus the ttl. The default ttl is an unvalidated prior in packages/naive/src/engine/specialists.json, overridden under specialists in naive.config.json
-   * @format date-time
-   */
-  expires: string;
-  /** live: the reach stands until expires. finished: its run ended, so the reach is gone. revoked: a person ended it early */
-  status: "live" | "finished" | "revoked";
-  /**
-   * When its run ended or a person revoked it
-   * @format date-time
-   */
-  finished_at?: string;
+/** The specification gates and the staffing gate (EE-236), packages/naive/src/phases/spec-gates.json. SAD's gate questions for its phases 0A, 0B, 0C, 1A and 1B, asked of Naive's own records and never of SAD's documents (EE-036 stands). Each gate is named by its question, and each question says which record type answers it, at which field, and what value counts; a question no record type can answer is a hole, named as not built, which is reported and never blocks. After the last gate passes, a lead drafts a staffing plan as one open decision whose candidates are sets of proposed digital workers (EE-211, EE-235), and only a person's decision and naive staffing apply make them active. packages/naive/src/engine/spec-gates.ts evaluates the gates; packages/naive/src/engine/staffing.ts drafts and applies the plan. */
+export type SpecGates = {
+  version: string;
   note?: string;
+  /** The gates in order. A gate is reached when it and every gate before it pass */
+  gates: {
+    id: SpecGatesId;
+    /** The SAD phase whose gate this asks */
+    sad: "0A" | "0B" | "0C" | "1A" | "1B";
+    name: string;
+    /** The gate's question, its name in reports */
+    question: string;
+    questions: SpecGatesQuestion[];
+  }[];
+  /** The staffing gate: once the gate named in after is reached, a lead drafts one open decision with these candidates */
+  staffing: {
+    /** The gate that must be reached before anything is drafted */
+    after: SpecGatesId;
+    /** The decision's id */
+    decision: SpecGatesId;
+    /** The folder its decisions/ sits in */
+    at: string;
+    /** The question the decision poses */
+    question: string;
+    /** The function whose lead drafts the plan: the lead whose portfolio holds it */
+    drafted_by_function: string;
+    /** The mode each proposed worker is deployed in */
+    mode: "durable" | "temporary";
+    candidates: SpecGatesCandidate[];
+  };
+};
+
+export type SpecGatesId = string;
+
+export type SpecGatesScalar = string | number | boolean;
+
+/** Where in the records one answer lives: the records of one type in the venture, the field read on each, and what counts. Without none, the answer holds when at least min records count (each with the field filled and, with in, a value in it), and with every, when every record counts too. With none, the answer holds when no record matches: its field is in in and, with touches, it names a path under one of them in decides.path or applies_to. */
+export type SpecGatesAnswer = {
+  /** A record type id in packages/naive/src/records/data-model.json with venture paths */
+  record: string;
+  /** A dotted field read on each record, such as core.promise. Left out, the record's presence is the answer */
+  field?: string;
+  /** The values that count. An array field counts when any of its items is one of them */
+  in?: SpecGatesScalar[];
+  /** Only the records whose field is one of these values are read */
+  where?: {
+    field: string;
+    in: SpecGatesScalar[];
+  };
+  /** How many records must count */
+  min?: number;
+  /** Every record read must count, not only min of them */
+  every?: boolean;
+  /** The answer holds when no record matches: a blocker check, such as no open decision on a spec record */
+  none?: boolean;
+  /** With none: a record matches only when its decides.path or one of its applies_to files starts with one of these venture paths */
+  touches?: string[];
+};
+
+/** One gate question: answered by records, or a hole that no record type answers yet */
+export type SpecGatesQuestion = {
+  id: SpecGatesId;
+  /** The question, in plain words */
+  question: string;
+  answers?: SpecGatesAnswer[];
+  /** One answer is enough. Left out, every answer must hold */
+  any?: boolean;
+  /** Why no record type answers this yet, named as not built. A hole is reported and never blocks the gate */
+  hole?: string;
+} & unknown;
+
+/** One idea for the staffing plan: which roles serve the functions the specs name */
+export type SpecGatesCandidate = {
+  id: SpecGatesId;
+  label: string;
+  /** function-agent: each function's own agent. library: the library's agent roles that serve the function (leads left out), and the function's agent where none does */
+  roles: "function-agent" | "library";
 };
 
 /** One line of the spend register (lead agents design, "The spend register and the access matrix"): one paid service or recurring charge per record, at finance/spend/<id>.json (route finance/spend/[id]). The finance function owns it, and only the finance agent (role finance-agent) or a person writes it (writer function in packages/naive/src/records/data-model.json). Where each field is mastered is the access matrix: the source map's rules for spend-register (packages/naive/template/knowledge/sources.json), where the bank statement sync is the system of record for amount, currency and dates, finance owns status, and IT's tool record is the system of record for approval. The paying account is named by reference to a money record, never by a card or account number. */
@@ -6804,6 +7175,10 @@ export type SupportCase = {
   repeat_of?: string;
   /** The bug record (product/bugs/<id>.json) it was filed as */
   bug?: string;
+  /** The product capability (product/capabilities/<id>.json) the case concerns, when it names no bug (EE-258) */
+  capability?: string;
+  /** How badly the case stops the customer, on the bug scale: P0 cannot use the product or loses data, P1 a capability is broken, P2 a workaround exists, P3 nothing is broken (EE-258) */
+  severity?: "P0" | "P1" | "P2" | "P3";
   /** A refund or credit granted on the case, with the decision that approved it */
   refund?: {
     amount: number;
@@ -7140,10 +7515,12 @@ export type Triage = {
     /** The question's key in the Jev request, such as kind:idea, venture:f1:acme-labs or function:f1:finance */
     key: string;
     /** The System 1 primitive asked */
-    kind: "noul" | "score";
-    /** The answer: a Noul's probability of yes, or a Score; null when not answered */
+    kind: "noul" | "score" | "choice";
+    /** The answer: a Noul's probability of yes, a Score, or a Choice's confidence; null when not answered */
     p: number | null;
-    /** Whether the answer cleared the line. A Score is never a filing decision, so it is always true */
+    /** The option a Choice picked, such as a destination route or same, related or different for a duplicate candidate (EE-258); null when not answered */
+    choice?: string | null;
+    /** Whether the answer cleared the line: a Noul at or above it or at or below one minus it, a Choice's confidence at or above it. A Score is never a filing decision, so it is always true */
     sure: boolean;
     /** A person's answer, when one was given for a held label */
     person?: number | boolean | null;
@@ -8018,6 +8395,66 @@ export type WhereUsed = {
     }[];
     note?: string;
   }[];
+  note?: string;
+};
+
+/** One digital worker (EE-235): a role from the role library, or a venture's own role, deployed as a running agent, at operations/workers/<id>.json (route operations/workers/[id]). The id is the role the agent acts as (MENTURA_ACTOR_ID). The record is the reach: the router gives the worker the globs in writes that its role's reach and its deployer's reach still cover, and only while its status is active and it has not expired (reachRefusal in packages/naive/src/engine/agents/reach.ts). Its status follows the statechart in packages/naive/src/engine/agents/worker-state.ts, modelled in packages/naive/lean/Naive/Workers.lean: proposed, then active only once a person activates it, suspended and resumed, and ended for good. A person role (kind person) is never deployed. A running agent is a digital worker, never an employee. */
+export type Worker = {
+  /** The role the agent acts as and the file name without .json: <role stem>-worker-<slug>, where the stem is the role id less a trailing -agent. A worker migrated from a temporary specialist (EE-213) keeps its old id, <function>-specialist-<slug>, so its provenance still names it */
+  id: string;
+  /** The role deployed: an id in the role library or the venture's governance/roles, or <function>-agent. Never a person role */
+  role: string;
+  /** temporary: deployed for one task, with an expiry. durable: deployed to hold the role until it is ended */
+  mode: "temporary" | "durable";
+  /** The responsibility level it works at, on SFIA's scale of 1 to 7: the role's level unless the deployment names one, else the prior in packages/naive/src/engine/workers.json */
+  level: number;
+  /** The person of the venture who answers for this worker */
+  sponsor: string;
+  /** The write globs it was given, each inside its role's reach and its deployer's when it was deployed. The router narrows them to both again on every write, and no event widens them */
+  writes: string[];
+  /** The one task a temporary worker was deployed for, in its deployer's words */
+  task?: string;
+  /** Skills from its role's function module to load, by name */
+  skills?: string[];
+  /**
+   * When it was deployed
+   * @format date-time
+   */
+  started_at: string;
+  /**
+   * When its reach is gone: started_at plus the ttl. Required for a temporary worker. The default ttl is an unvalidated prior in packages/naive/src/engine/workers.json, overridden under workers in naive.config.json
+   * @format date-time
+   */
+  expires?: string;
+  /** The staffing plan that proposed it (EE-236): the decision and the candidate this worker is part of. naive staffing apply activates the workers of the candidate a person chose, and nobody changes it once the worker is proposed */
+  plan?: {
+    decision: string;
+    candidate: string;
+  };
+  /** Its place in the statechart. Only active has reach */
+  status: "proposed" | "active" | "suspended" | "ended";
+  /** Who deployed it: a person, a lead (its reach bounded by the lead's portfolio) or a function agent (bounded by its own reach). A worker never deploys another */
+  deployed_by: string;
+  /** The person who activated it. Only a person activates a worker */
+  activated_by?: string;
+  /**
+   * @format date-time
+   */
+  activated_at?: string;
+  /** The decision a person decided that its activation follows, when there is one. The staffing gate (EE-236) activates workers this way */
+  decision?: string;
+  /**
+   * @format date-time
+   */
+  ended_at?: string;
+  /** Who ended it: a person, its deployer, the worker's own run finishing, or the expiry sweep */
+  ended_by?: string;
+  /** finished: its run ended. revoked: someone ended it early. expired: its expiry passed */
+  ended_how?: "finished" | "revoked" | "expired";
+  /** The run id it works under, when a workflow run deployed it */
+  run?: string;
+  /** The session id of the agent process acting as it, when known */
+  session?: string;
   note?: string;
 };
 

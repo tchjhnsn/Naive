@@ -20,6 +20,7 @@
     {
       "id": "provide-sustainability-training",
       "do": "Write what each person doing the affected work must do differently because of the commitments, as steps in the process they already run, and record who was walked through it and when.",
+      "engine": "generate",
       "skill": "manage-sustainability",
       "activity": "13.10.2.1",
       "writes": ["capabilities/processes/[id]"],
@@ -31,6 +32,7 @@
     {
       "id": "provide-sustainability-support",
       "do": "Answer each question that comes in from a customer, an investor or a supplier from the venture's own records, list the questions the records cannot answer, and hand every reply to the founder to send.",
+      "engine": "person",
       "skill": "manage-sustainability",
       "activity": "13.10.2.2",
       "writes": ["operations/handoff/[id]"],
@@ -39,6 +41,7 @@
     {
       "id": "perform-sustainability-reporting",
       "do": "Compute each measure for the window from the records its definition names, draft the statement with the figure, the window and the method beside it and every gap shown as a gap, and hand it to the founder, since publishing it commits the venture.",
+      "engine": "person",
       "skill": "manage-sustainability",
       "activity": "13.10.2.3",
       "ask": true,
@@ -47,7 +50,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise every statement to the founder for approval before it leaves the venture, and to the strategy lead which unanswerable question is worth starting to record.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["legal-or-terms", "set-priorities"]
     }

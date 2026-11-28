@@ -29,18 +29,21 @@
     {
       "id": "define-performance-objectives",
       "do": "For each person, write the two or three outcomes the coming quarter asks of them, each traced to a goal in `foundation/goals` and each readable from a record rather than an impression, and put them to the founder to agree with the person.",
+      "engine": "generate",
       "activity": "7.3.2.1",
       "skill": "manage-employee-onboarding-training-and"
     },
     {
       "id": "review-employee-performance",
       "do": "Prepare the review: what the objectives said, what the records show happened, the gap between them and the questions to ask, and hand it to the founder, who holds the conversation and reports back what was said.",
+      "engine": "generate",
       "activity": "7.3.2.2",
       "skill": "manage-employee-onboarding-training-and"
     },
     {
       "id": "document-employee-performance",
       "do": "Record what the founder reports against each objective, with the date, the evidence behind it and anything the person disputed, and keep your own opinion of the person out of the record.",
+      "engine": "generate",
       "activity": "7.3.2.3",
       "skill": "manage-employee-onboarding-training-and",
       "writes": [
@@ -50,6 +53,17 @@
     {
       "id": "monitor-and-update-performance-program",
       "do": "Check whether the objectives set last time were the right ones, report how many were met, missed or overtaken by a change of plan, and propose a change to how objectives are set.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check whether the objectives set last time were the right ones, report how many were met, missed or overtaken by a change of plan, and propose a change to how objectives are set."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "activity": "7.3.2.4",
       "skill": "manage-employee-onboarding-training-and",
       "consider": {
@@ -59,7 +73,21 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "manage-employee-onboarding-training-and",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for any pay, role or continuation question the review raised, add the review's evidence to the decision it bears on, and tell the strategy lead which objective is most at risk.",
+      "engine": "generate",
       "skill": "manage-employee-onboarding-training-and",
       "writes": [
         "decisions/*"

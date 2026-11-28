@@ -28,8 +28,9 @@
   "steps": [
     {
       "id": "authorize-return",
-      "activity": "6.2.4.1",
       "do": "Prepare the authorization for the founder: what was bought and when, whether it falls inside the policy's window, the amount at stake, what the refund rule says and a recommendation, and leave the authorizing to the founder.",
+      "engine": "person",
+      "activity": "6.2.4.1",
       "raises": [
         "spend-money",
         "legal-or-terms"
@@ -42,8 +43,9 @@
     },
     {
       "id": "process-return",
-      "activity": "6.2.4.2",
       "do": "Once the founder has authorized it, record on the case the amount, the decision it follows and the reason the customer gave in their own words, and count that reason with the others.",
+      "engine": "generate",
+      "activity": "6.2.4.2",
       "writes": [
         "support/cases/[id]"
       ],
@@ -55,7 +57,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Report which reasons returns are coming for, with counts and the cases behind them, name the decision they bear on, and recommend to the growth lead whether to change the product, the refund rule or the way the offer is described.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

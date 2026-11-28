@@ -20,6 +20,7 @@
     {
       "id": "evaluate-environmental-impact",
       "do": "Read what the venture actually does, its products, its services and its operations, and list every physical impact it has, a place people work in, goods shipped, hardware made, waste or energy bought at scale, and when there is none write that finding with its date and the condition that would create one.",
+      "engine": "generate",
       "skill": "manage-environmental-health-and-safety-ehs",
       "activity": "13.9.1.1",
       "writes": ["capabilities/processes/[id]"]
@@ -27,6 +28,7 @@
     {
       "id": "conduct-ehs-audits",
       "do": "Walk the place where work is done against the requirements that bind it, record each finding with the requirement it fails and a photograph or note as evidence, and hand anything that needs a qualified inspector to the founder to arrange.",
+      "engine": "generate",
       "skill": "manage-environmental-health-and-safety-ehs",
       "activity": "13.9.1.2",
       "writes": ["operations/handoff/[id]"],
@@ -37,7 +39,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record the finding as evidence on the handoff, and raise to the founder anything that looks like a legal duty, since whether a duty applies is for the founder and counsel.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["legal-or-terms"]
     }

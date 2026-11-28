@@ -17,6 +17,7 @@
     {
       "id": "monitor-improved-process-performance",
       "do": "Read the improved process's cycle time, rework rate and first-pass yield against the targets the change named, over enough runs to tell a change from noise, and write them with the as-of date.",
+      "engine": "generate",
       "skill": "manage-change",
       "activity": "13.4.4.1",
       "writes": ["capabilities/processes/[id]"],
@@ -25,6 +26,7 @@
     {
       "id": "capture-and-reuse-lessons-learned",
       "do": "Write what this change taught about changing this venture, what made it stick or slip, and name the other process records where the same lesson applies so the next change starts from it.",
+      "engine": "generate",
       "skill": "manage-change",
       "activity": "13.4.4.2",
       "writes": ["capabilities/postmortems/[id]", "capabilities/processes/[id]"]
@@ -32,13 +34,22 @@
     {
       "id": "take-corrective-action",
       "do": "For each measure that slipped back toward where it was, name the step where runs now fall back, propose the one correction, and open a handoff for it with the measure that will judge it.",
+      "engine": "generate",
       "skill": "manage-change",
       "activity": "13.4.4.3",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise to the strategy lead whether the improvement has held, needs one more correction or should be reverted to the old way on the record.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

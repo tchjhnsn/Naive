@@ -33,12 +33,14 @@
     {
       "id": "tax-planning",
       "do": "Before the year ends, list the choices still open that change what is owed, which costs fall in which year, what is capitalized and what is claimed, with what each would change in cash and when, and hand them to the founder for their accountant to decide.",
+      "engine": "generate",
       "skill": "manage-taxes",
       "activity": "9.9.2.1"
     },
     {
       "id": "prepare-returns",
       "do": "Assemble each return from the reconciled records figure by figure with the record behind each one, list what is still missing to complete it, and hand it to the founder or their licensed preparer, who files and signs.",
+      "engine": "person",
       "skill": "manage-taxes",
       "ask": true,
       "activity": "9.9.2.2"
@@ -46,6 +48,7 @@
     {
       "id": "foreign-taxes",
       "do": "Assemble what each foreign filing asks for, say where the same income could be taxed twice and which treaty or credit the founder's accountant should check, and hand it over with the records behind it.",
+      "engine": "generate",
       "skill": "manage-taxes",
       "activity": "9.9.2.3",
       "consider": {
@@ -56,6 +59,7 @@
     {
       "id": "deferred-taxes",
       "do": "List each difference between the books and the return that reverses later, with its amount and the year it reverses, and prepare the note the accountant needs.",
+      "engine": "generate",
       "skill": "manage-taxes",
       "activity": "9.9.2.4",
       "consider": {
@@ -66,6 +70,7 @@
     {
       "id": "account-for-taxes",
       "do": "Record the tax owed, paid and reclaimable for the period against the budget's tax lines, and reconcile what the returns say to what actually left the accounts.",
+      "engine": "generate",
       "skill": "manage-taxes",
       "activity": "9.9.2.5",
       "writes": [
@@ -78,12 +83,14 @@
     {
       "id": "monitor-tax-compliance",
       "do": "Check each deadline, registration and filing against the tax calendar and the obligations record, and flag every one late, missing or unregistered with what it exposes the venture to.",
+      "engine": "code",
       "skill": "manage-taxes",
       "activity": "9.9.2.6"
     },
     {
       "id": "tax-inquiries",
       "do": "Assemble the facts and records the notice asks about and a dated timeline of what happened, and hand it to the founder and their accountant; only they reply to a tax authority.",
+      "engine": "person",
       "skill": "manage-taxes",
       "ask": true,
       "activity": "9.9.2.7",
@@ -97,7 +104,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise each amount due and each late or missing filing as a decision for the founder with its deadline and its exposure, and tell the finance lead which one to clear first.",
+      "engine": "person",
       "writes": [
         "decisions/*"
       ],

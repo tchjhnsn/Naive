@@ -16,11 +16,13 @@
   "steps": [
     {
       "id": "check-open",
-      "do": "Stop here unless a raise is open."
+      "do": "Stop here unless a raise is open.",
+      "engine": "generate"
     },
     {
       "id": "chase-follow-ups",
       "do": "List overdue follow-ups and targets with no touch in two weeks, and change their status only on evidence.",
+      "engine": "code",
       "skill": "fundraise",
       "writes": [
         "investor-relations/raises/[id]"
@@ -29,6 +31,7 @@
     {
       "id": "propose-next",
       "do": "Propose the next investors to approach in order, raising it to the strategy lead.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],
@@ -39,6 +42,7 @@
     {
       "id": "stop-date",
       "do": "When the stop date has passed, propose closing or abandoning the raise as a decision for the founder.",
+      "engine": "generate",
       "raises": [
         "strategy-or-constitution"
       ]

@@ -33,6 +33,7 @@
     {
       "id": "credit-policy",
       "do": "Draft the terms on which the venture will let a customer pay after delivery, the days to pay, the deposit, the late fee and the most it is willing to be owed by one customer, and bring them to the founder, since offering credit is a promise only they can make.",
+      "engine": "person",
       "skill": "perform-revenue-accounting",
       "ask": true,
       "activity": "9.2.1.1",
@@ -43,6 +44,7 @@
     {
       "id": "assess-applications",
       "do": "For each customer asking to pay later, gather what is public about whether they pay, the size of the deal and what the venture would lose if they did not, and hand the founder a recommended limit to approve or refuse.",
+      "engine": "person",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.1.2",
       "raises": [
@@ -52,6 +54,7 @@
     {
       "id": "payment-history",
       "do": "Read the venture's own record of how each existing customer has paid, invoice by invoice, and summarize the days taken against the terms that were agreed.",
+      "engine": "generate",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.1.3",
       "consider": {
@@ -62,6 +65,7 @@
     {
       "id": "forecast-credit-need",
       "do": "Project how much the venture will be owed at any one time from the deals in the pipeline and the terms on offer, and say whether the runway can carry that gap.",
+      "engine": "generate",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.1.4",
       "consider": {
@@ -72,18 +76,33 @@
     {
       "id": "review-accounts",
       "do": "Review each account that may owe money against its limit and the way it has paid, and list the ones whose limit should rise, fall or end, with the reason for each.",
+      "engine": "generate",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.1.5"
     },
     {
       "id": "credit-reports",
       "do": "Write the credit and collection report, total owed, owed by customer, how much is past due and by how many days, each figure citing the invoices behind it, and put it on the handoff as evidence.",
+      "engine": "generate",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.1.6"
     },
     {
+      "id": "credit-reports-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "suspend-or-reinstate",
       "do": "Prepare the case for suspending or reinstating an account against the written terms, with what is owed and for how long, and leave both the choice and the conversation to the founder.",
+      "engine": "person",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.1.7",
       "raises": [
@@ -96,7 +115,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the credit report to the open decision it bears on and raise to the finance lead which accounts to chase first when what is owed is holding more cash than the runway can spare.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

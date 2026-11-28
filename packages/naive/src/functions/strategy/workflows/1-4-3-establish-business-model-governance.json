@@ -23,23 +23,34 @@
     {
       "id": "name-the-owner-of-each-box",
       "do": "Read the lean canvas and the element owners and write, for each box, the function that owns its record and the role accountable for it, naming every box whose owner is an agent where the work is a commitment a person must make.",
+      "engine": "generate",
       "skill": "develop-and-maintain-business-models"
     },
     {
       "id": "name-the-class-for-each-change",
       "do": "For each box write which decision class a change to it falls under, checked against the venture's decision rights and this function's matrix, and name every change that would be a one-way door and so is never an agent's.",
+      "engine": "generate",
       "skill": "develop-and-maintain-business-models"
     },
     {
       "id": "propose-the-review-cadence",
       "do": "Propose how often the model is reviewed and what event forces a review early, a price change, a lost channel or a competitor signal, and ask the founder to set it, because no record holds a cadence and only they can commit the time.",
+      "engine": "person",
       "skill": "develop-and-maintain-business-models",
       "ask": true,
       "raises": ["set-priorities"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open one decision for each box whose owner, class or cadence the founder must settle, attach the gap between the model and the decision rights as its evidence, and hand any change to the delegation itself to governance.",
+      "engine": "generate",
       "writes": ["decisions/*", "operations/handoff/[id]"],
       "raises": ["strategy-or-constitution", "defer-or-route"]
     }

@@ -30,12 +30,14 @@
     {
       "id": "investment-policy",
       "do": "Draft the rule for when a purchase is an investment rather than a cost of the month, the amount, the minimum useful life, the evidence a proposal must carry and the payback period the venture will accept, and put it on the handoff for the founder to confirm.",
+      "engine": "generate",
       "skill": "manage-fixed-asset-project-accounting",
       "activity": "9.4.1.1"
     },
     {
       "id": "capex-plan",
       "do": "Draft the investment lines for the next 12 months, one per proposed project with its amount and the month it falls, keep them as their own budget category, and bring the total to the founder, because it is cash leaving the venture.",
+      "engine": "generate",
       "skill": "manage-fixed-asset-project-accounting",
       "activity": "9.4.1.2",
       "writes": [
@@ -48,6 +50,7 @@
     {
       "id": "approve-projects",
       "do": "Hand the founder each proposed project and asset purchase with its cost, its payback, what it does to runway and what happens if it waits, and record their decision; the agent never commits the money.",
+      "engine": "person",
       "skill": "manage-fixed-asset-project-accounting",
       "ask": true,
       "activity": "9.4.1.3",
@@ -58,12 +61,26 @@
     {
       "id": "financial-justification",
       "do": "Work out for each project what it costs in full, what it saves or earns, how many months until the cash comes back and what would have to be true for that to hold, and name the single assumption that carries the case.",
+      "engine": "generate",
       "skill": "manage-fixed-asset-project-accounting",
       "activity": "9.4.1.4"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "File each proposed project as an open decision with its case and the alternative of waiting, and raise to the finance lead the order to fund them in when the budget cannot carry all.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

@@ -20,6 +20,7 @@
     {
       "id": "establish-performance-indicators",
       "do": "Take the indicators for this reading from the measurement model, no more than can be acted on, each with the goal it serves, and say for each what reading would make the venture do something different.",
+      "engine": "generate",
       "skill": "measure-and-benchmark",
       "activity": "13.7.3.1",
       "writes": ["capabilities/processes/[id]"]
@@ -27,6 +28,7 @@
     {
       "id": "establish-monitoring-frequency",
       "do": "Set how often each indicator is read from how fast it can actually move and how long the venture would take to act on it, and write that on the process record.",
+      "engine": "generate",
       "skill": "measure-and-benchmark",
       "activity": "13.7.3.2",
       "writes": ["capabilities/processes/[id]"]
@@ -34,6 +36,7 @@
     {
       "id": "collect-performance-data",
       "do": "Pull this window's data from the records the definitions name, handoffs, evidence and spend, and list every indicator whose data is missing or partial rather than filling the gap with an estimate.",
+      "engine": "generate",
       "skill": "measure-and-benchmark",
       "activity": "13.7.3.3",
       "writes": ["operations/handoff/[id]"]
@@ -41,6 +44,7 @@
     {
       "id": "calculate-performance-measures",
       "do": "Compute each indicator exactly as its definition says, show the count behind it, and mark any figure resting on too few runs to mean anything.",
+      "engine": "code",
       "skill": "measure-and-benchmark",
       "activity": "13.7.3.4",
       "writes": ["capabilities/processes/[id]"],
@@ -49,6 +53,7 @@
     {
       "id": "identify-performance-trends",
       "do": "Put each measure beside its previous readings and say whether it moved, stayed or cannot be told apart from noise, naming the number of windows the judgement rests on.",
+      "engine": "generate",
       "skill": "measure-and-benchmark",
       "activity": "13.7.3.5",
       "writes": ["operations/handoff/[id]"]
@@ -56,6 +61,7 @@
     {
       "id": "analyze-performance",
       "do": "For each measure that moved, name what in the venture's own records changed before it, a process change, a new customer, a different volume, and say what would show that explanation wrong.",
+      "engine": "generate",
       "skill": "measure-and-benchmark",
       "activity": "13.7.3.6",
       "writes": ["operations/handoff/[id]"]
@@ -63,6 +69,7 @@
     {
       "id": "prepare-performance-reports",
       "do": "Write the reading as one page for the founder: each indicator, its figure, the count behind it, whether it moved, and what is not measured, and keep it the same shape each window.",
+      "engine": "generate",
       "skill": "measure-and-benchmark",
       "activity": "13.7.3.7",
       "writes": ["operations/handoff/[id]"]
@@ -70,6 +77,7 @@
     {
       "id": "develop-performance-improvement-plan",
       "do": "Propose one change at the measure that is furthest from its goal, with the step it touches, what it would take and the reading that will judge it, and leave the choice to the founder or the strategy lead.",
+      "engine": "generate",
       "skill": "measure-and-benchmark",
       "activity": "13.7.3.8",
       "writes": ["operations/handoff/[id]"],
@@ -77,7 +85,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise to the strategy lead which improvement to take this cycle, and record the reading and its data as evidence on the handoff.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

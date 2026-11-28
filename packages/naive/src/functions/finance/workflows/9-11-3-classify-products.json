@@ -28,6 +28,7 @@
     {
       "id": "gather-the-facts",
       "do": "Gather for each product what it is made of, what it does and how it is packed, from the product records and the supplier's documents, and list every fact no document supports.",
+      "engine": "generate",
       "skill": "perform-global-trade-services",
       "consider": {
         "why": "Classification turns on what a thing is made of and what it does, not on what it is called.",
@@ -37,6 +38,7 @@
     {
       "id": "propose-the-classification",
       "do": "Propose the tariff classification and the country of origin for each product with the reasoning and the published source behind it, and mark it a proposal until a customs broker or the founder confirms it.",
+      "engine": "generate",
       "skill": "perform-global-trade-services",
       "consider": {
         "why": "The duty rate, the licences and the preferences all follow from the classification.",
@@ -46,6 +48,7 @@
     {
       "id": "record-and-review",
       "do": "Keep each confirmed classification with its date, its source and the name of whoever confirmed it, and review it when the product, its materials or the tariff schedule changes.",
+      "engine": "code",
       "skill": "perform-global-trade-services",
       "consider": {
         "why": "A classification that was right two years ago can be wrong after a change of materials or of the tariff schedule.",
@@ -54,7 +57,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise each unconfirmed classification as a decision for the founder with what a wrong one would cost in duty and penalty, since only they or their broker can confirm it.",
+      "engine": "person",
       "writes": [
         "decisions/*"
       ],

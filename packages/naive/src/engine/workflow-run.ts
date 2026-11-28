@@ -1,7 +1,12 @@
 #!/usr/bin/env node
 // Running a function workflow step by step, observed (EE-227, docs/design/PROVING_WORK_2026-11-27.md). Each step of the
-// workflow is one activity of an Effect workflow (effect/workflow), keyed by the venture, the workflow and the run:
-// the runner starts the agent harness (NAIVE_AGENT_CMD) on that one step under the session `run:<run>/<step>`,
+// workflow is one activity of an Effect workflow (effect/workflow), keyed by the venture, the workflow and the run, and
+// goes to its engine (EE-254, EE-256): a judge step through the judge seam (packages/naive/src/engine/step-judge.ts),
+// which hands its call to the step named <id>-write; a person's step to no agent, skipped for a person so it stays on
+// the skipped ledger; a code step to the agent, because a code step's runner is not built; and a generate step, or a
+// judge step the judge cannot answer (no judge, no consent, a site the runner builds no state for), to the agent,
+// each result saying what ran it and why. For a step the agent runs, the runner starts the agent harness
+// (NAIVE_AGENT_CMD) on that one step under the session `run:<run>/<step>`,
 // notes when the step started and ended, and when the harness returns it gathers the step's evidence from the
 // provenance log itself, every line written under that session. The agent says only what it did (done, not-needed,
 // nothing-to-record or skipped, with why) in the file NAIVE_STEP_RESULT names; it never lists its own evidence.
@@ -17,7 +22,8 @@
 //
 // A blocked workflow is refused (EE-217), and so is a run with no NAIVE_AGENT_CMD, which prints each step's prompt
 // with --print instead. A harness that exits non-zero without writing a result fails the run, which keeps the steps
-// before it. Exit 0 when the run verifies, 1 when it does not or failed, 2 on a bad call.
+// before it. Exit 0 when the run verifies, 1 when it does not or failed, 2 on a bad call, 3 when the run did not start
+// (a blocked workflow, no harness, an error before the run was recorded), which the loop records as a failed start.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
@@ -30,6 +36,7 @@ import { agentBrief } from "./agents/brief.ts";
 import { agentPrompt } from "./agents/run.ts";
 import { recordRun, workflowsOf, type DueWorkflow, type WorkflowRun } from "./due.ts";
 import { prerequisitesOf } from "./prerequisites.ts";
+import { judgeStep, type Handoff } from "./step-judge.ts";
 import { evidenceFor, runText, sessionOf, verifyRunById, type RunCheck, type Step, type StepResult } from "./run-proof.ts";
 
 export type WorkflowRunOptions = { role?: string; harness?: string | null; engine?: DurableEngine; log?: (_line: string) => void };
@@ -38,26 +45,27 @@ export type WorkflowRunResult = { run: WorkflowRun; check: RunCheck };
 const STATUSES = new Set(["done", "not-needed", "nothing-to-record", "skipped"]);
 
 /** The task one step hands the agent: the workflow, its goal, the step, and how to report it. Pure. */
-export function stepTask(flow: DueWorkflow & { goal?: string }, step: Step, session: string): string {
+export function stepTask(flow: DueWorkflow & { goal?: string }, step: Step, session: string, judged?: string): string {
   return [
     `Run one step of ${flow.function}/${flow.id}, "${flow.title}"${flow.goal ? `, whose goal is: ${flow.goal}` : ""}.`,
     `The step is ${step.id}${step.activity ? ` (APQC ${step.activity})` : ""}: ${step.do}`,
     step.skill ? `Its skill is ${step.skill}.` : "",
     step.consider ? `This step is one to consider: ${step.consider.why} Do it when ${step.consider.when}` : "",
+    judged ?? "",
     `Proof of work: this step is checked against the venture's provenance log, not against your word. Every record you write through naive in this step is written under the session ${session}, which this run sets for you, and only those writes count as its evidence. Write the step's output as records (the routes the step names, else a handoff or a decision), or it is not proven.`,
     `When you finish, write a JSON object to the file named by NAIVE_STEP_RESULT: {"status": "done"} when you did the step, {"status": "not-needed", "why": "..."} when it is a step to consider and its when does not hold for this business, {"status": "nothing-to-record", "why": "..."} when the step only feeds decisions and none was needed, or {"status": "skipped", "why": "..."} when you could not do it. Never claim done for work you did not write down.`,
   ].filter(Boolean).join("\n\n");
 }
 
 /** One step: the harness run under the step's session, timed by the runner, its evidence read from the log. */
-export function runStep(dir: string, flow: DueWorkflow, step: Step, run: string, role: string, harness: string): StepResult & { failed?: string } {
+export function runStep(dir: string, flow: DueWorkflow, step: Step, run: string, role: string, harness: string, judged?: string): StepResult & { failed?: string } {
   const session = sessionOf(run, step.id);
   const file = join(dir, ".naive", "runs", run, `${step.id}.json`);
   mkdirSync(join(dir, ".naive", "runs", run), { recursive: true });
   rmSync(file, { force: true });
   const b = agentBrief(role, dir);
   if (b instanceof Error) return { step: step.id, status: "skipped", why: `no brief for ${role}: ${b.message}`, session, failed: b.message };
-  const prompt = agentPrompt({ ...b, workflows: (b.workflows ?? []).filter((w) => w.id === flow.id) }, stepTask(flow, step, session), dir);
+  const prompt = agentPrompt({ ...b, workflows: (b.workflows ?? []).filter((w) => w.id === flow.id) }, stepTask(flow, step, session, judged), dir);
   const started = new Date().toISOString();
   const [bin, ...args] = harness.trim().split(/\s+/);
   const p = spawnSync(bin, args, { input: prompt, stdio: ["pipe", "inherit", "inherit"], cwd: dir, env: { ...process.env, MENTURA_ACTOR_ID: role, MENTURA_SESSION: session, NAIVE_RUN: run, NAIVE_STEP: step.id, NAIVE_STEP_RESULT: file } });
@@ -70,6 +78,32 @@ export function runStep(dir: string, flow: DueWorkflow, step: Step, run: string,
   const why = typeof said?.why === "string" ? said.why : said && !STATUSES.has(String(said.status)) ? `the result named no known status (${String(said.status)})` : undefined;
   const evidence = status === "done" ? evidenceFor(runSync(entriesEffect(dir)), session) : [];
   return { step: step.id, status, ...(why ? { why } : {}), session, started, ended, ...(status === "done" ? { evidence } : {}) };
+}
+
+/** One step's outcome in a run: its result, why the run must stop, and the call a judge step hands on. */
+export type StepOutcome = StepResult & { failed?: string; handoff?: Handoff };
+
+/**
+ * One step by its engine (EE-254, EE-256). judge: through the judge seam (step-judge.ts), else the agent, saying why.
+ * person: no agent runs it; it is skipped for a person, so it stays on the skipped ledger. code: the agent, because a
+ * code step's runner is not built. generate: the agent, told the judge's call when it takes a judge step's call. A
+ * call of none settles the step that takes it as nothing to record and starts no agent; a screen's none settles every
+ * later step (EE-263). `prior` is the latest handoff that may still apply.
+ */
+export async function runEngineStep(dir: string, flow: DueWorkflow, step: Step, run: string, role: string, harness: string, prior: Handoff | null): Promise<StepOutcome> {
+  const session = sessionOf(run, step.id);
+  const engine = step.engine ?? "generate";
+  const takes = prior && (prior.rest || step.id === prior.to) ? prior : null;
+  const cite = takes?.line ? `, answer line ${takes.line.slice(0, 12)}` : "";
+  if (takes?.call === "none") return { step: step.id, status: "nothing-to-record", why: `${takes.why} (judge step ${takes.from}${cite}), so there is nothing to ${takes.rest ? "do" : "attach"} and no agent was started`, session, engine: { declared: engine, by: "rule" }, ...(takes.line ? { judged: { site: takes.site, line: takes.line, call: "none" } } : {}) };
+  if (engine === "person") return { step: step.id, status: "skipped", why: `a person's step (engine person): no agent runs it, so it waits for a person on naive skipped${takes ? `. ${takes.task || takes.why} (judge step ${takes.from}${cite})` : ""}`, session, engine: { declared: "person", by: "person" } };
+  if (engine === "judge") {
+    const o = await judgeStep(dir, step, run, session, flow);
+    if (o.kind === "judged") return { ...o.result, handoff: o.handoff };
+    return { ...runStep(dir, flow, step, run, role, harness), engine: { declared: "judge", by: "agent", why: `the agent ran this judge step because ${o.why}` } };
+  }
+  if (engine === "code") return { ...runStep(dir, flow, step, run, role, harness), engine: { declared: "code", by: "agent", why: "a code step's runner is not built, so the agent ran it" } };
+  return { ...runStep(dir, flow, step, run, role, harness, takes?.task || undefined), engine: { declared: engine, by: "agent" } };
 }
 
 /** Runs one workflow of the venture step by step through the harness, records the run with its package, and checks it. */
@@ -97,10 +131,14 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
       const started = await step("started", async () => new Date().toISOString());
       const results: StepResult[] = [];
       let failed: string | null = null;
+      let prior: Handoff | null = null;
       for (const s of flow.steps ?? []) {
-        const r = await step(`step/${s.id}`, async () => runStep(dir, flow, s, run, actor, harness));
-        const { failed: why, ...result } = r;
-        log(`${s.id}: ${result.status}${result.evidence ? `, ${result.evidence.length} line${result.evidence.length === 1 ? "" : "s"} of evidence` : ""}${result.why ? ` (${result.why})` : ""}`);
+        const r = await step(`step/${s.id}`, async () => runEngineStep(dir, flow, s, run, actor, harness, prior));
+        const { failed: why, handoff, ...result } = r;
+        // A call holds until the step that takes it has run; a screen's none holds to the end of the run.
+        prior = handoff ?? (prior && (prior.rest || prior.to !== s.id) ? prior : null);
+        const by = result.engine && result.engine.by !== "agent" ? ` [${result.engine.by}]` : result.engine?.why ? ` [agent: ${result.engine.why}]` : "";
+        log(`${s.id}: ${result.status}${by}${result.evidence ? `, ${result.evidence.length} line${result.evidence.length === 1 ? "" : "s"} of evidence` : ""}${result.why ? ` (${result.why})` : ""}`);
         results.push(result);
         if (why) { failed = why; break; }
       }
@@ -131,6 +169,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(r.check.verdict === "verified" ? 0 : 1);
   } catch (e) {
     console.error(e instanceof Error ? e.message : String(e));
-    process.exit(1);
+    process.exit(3);
   }
 }

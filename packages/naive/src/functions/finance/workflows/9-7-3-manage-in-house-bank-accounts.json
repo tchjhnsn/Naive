@@ -29,6 +29,7 @@
     {
       "id": "subsidiary-accounts",
       "do": "Keep each entity's balance inside the shared account separately so the shared total is always the sum of the entity balances, and list any difference between the two.",
+      "engine": "code",
       "skill": "manage-treasury-operations",
       "activity": "9.7.3.1",
       "consider": {
@@ -39,6 +40,7 @@
     {
       "id": "intercompany-borrowing",
       "do": "Record each loan between the venture's own entities with its amount, date, rate and the agreement behind it, and flag every one with no written agreement.",
+      "engine": "generate",
       "skill": "manage-treasury-operations",
       "activity": "9.7.3.2",
       "consider": {
@@ -49,6 +51,7 @@
     {
       "id": "outgoing-payments",
       "do": "Record each payment the shared account makes for an entity against that entity's balance, with the approval and the document behind it.",
+      "engine": "generate",
       "skill": "manage-treasury-operations",
       "activity": "9.7.3.3",
       "consider": {
@@ -59,6 +62,7 @@
     {
       "id": "incoming-payments",
       "do": "Record each receipt the shared account takes for an entity against that entity's balance, and list every receipt no entity claims.",
+      "engine": "generate",
       "skill": "manage-treasury-operations",
       "activity": "9.7.3.4",
       "consider": {
@@ -69,6 +73,7 @@
     {
       "id": "netting",
       "do": "Net what the entities owe each other down to one settlement per pair per period and show the working that gets there.",
+      "engine": "generate",
       "skill": "manage-treasury-operations",
       "activity": "9.7.3.5",
       "consider": {
@@ -79,6 +84,7 @@
     {
       "id": "internal-interest-and-fees",
       "do": "Calculate the interest and fees each entity's internal balance has earned or owes from the agreed rate, and prepare the entry for each side.",
+      "engine": "code",
       "skill": "manage-treasury-operations",
       "activity": "9.7.3.6",
       "consider": {
@@ -89,6 +95,7 @@
     {
       "id": "internal-statements",
       "do": "Produce a statement for each entity, its opening balance, receipts, payments, interest and closing balance, and hand it to the founder for that entity's records.",
+      "engine": "generate",
       "skill": "manage-treasury-operations",
       "activity": "9.7.3.7",
       "consider": {
@@ -98,7 +105,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise every internal loan with no agreement and every unclaimed receipt as a decision for the founder, and record on the handoff that this process does not apply when the venture is a single entity.",
+      "engine": "person",
       "writes": [
         "decisions/*"
       ],

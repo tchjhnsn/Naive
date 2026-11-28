@@ -18,6 +18,7 @@
     {
       "id": "test-against-quality-plan",
       "do": "Run each check the process record names on the runs or items the plan says to sample, record every result as a pass or a fail against its line, and say for each failed item whether it is reworked, let through or stopped.",
+      "engine": "generate",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.2.1",
       "writes": ["operations/handoff/[id]"],
@@ -26,6 +27,7 @@
     {
       "id": "assess-results-of-tests",
       "do": "Say how much the sample can support, given how few runs it covers, summarize which characteristics held and which failed and how often, recommend the action for each, and leave the choice of which to act on to the founder.",
+      "engine": "generate",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.2.2",
       "writes": ["capabilities/processes/[id]"],
@@ -33,7 +35,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the results and the summary to the handoff as evidence, and raise each failed characteristic that needs a decision the agent may not take.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

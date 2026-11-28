@@ -34,6 +34,7 @@
     {
       "id": "conduct-brand-level-social-sentiment-analysis",
       "do": "Read the public mentions, reviews and posts that name the venture, count them by whether they are favourable, unfavourable or neither, quote the two that matter most, and record each with its link and the date you read it; never reply to any of them.",
+      "engine": "generate",
       "skill": "develop-marketing-strategy",
       "writes": [
         "operations/handoff/[id]"
@@ -45,14 +46,32 @@
       "activity": "3.2.2.1"
     },
     {
+      "id": "conduct-brand-level-social-sentiment-analysis-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "consider": {
+        "why": "What the public already says about the name is the only brand evidence the venture did not write itself.",
+        "when": "The venture's name appears in public and at least one mention or review exists."
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "develop-marketing-strategy-for-new-and-existing-brands",
       "do": "Write in the design system which audiences the brand must speak to now, what each one must understand first, and which choices of color, type, shape and voice follow from the strategic foundation, giving the record behind each choice.",
+      "engine": "generate",
       "skill": "develop-marketing-strategy",
       "activity": "3.2.2.2"
     },
     {
       "id": "define-brand-equity-position",
       "do": "Draft the brand record's name as customers see it, the one sentence saying what the brand should stand for, and the voice rules that keep every message in that sentence, and hand it to the founder to accept.",
+      "engine": "generate",
       "skill": "develop-marketing-strategy",
       "writes": [
         "marketing/brand"
@@ -65,6 +84,7 @@
     {
       "id": "assess-brand-performance-management",
       "do": "Run the brand lint and read the site presence score, list every published page or message that departs from the brand's voice rules, colors or marks with the page it sits on, and report to the growth lead which departure to fix first.",
+      "engine": "generate",
       "skill": "develop-marketing-strategy",
       "writes": [
         "operations/handoff/[id]"
@@ -76,7 +96,21 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-marketing-strategy",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Bring each brand change to the founder as one decision with what it changes, where it already appears and what it would cost to change everywhere, and add every mention and departure as evidence on the decision it bears on.",
+      "engine": "generate",
       "skill": "develop-marketing-strategy",
       "writes": [
         "decisions/*"

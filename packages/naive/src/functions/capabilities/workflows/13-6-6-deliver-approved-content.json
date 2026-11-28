@@ -19,6 +19,7 @@
     {
       "id": "assess-and-approve-content",
       "do": "Check the piece against every control the governance model names, citations, voice, licence and retention, present what remains to the person whose approval the publication policy requires, and record their approval or their changes without approving anything yourself.",
+      "engine": "person",
       "skill": "manage-content",
       "activity": "13.6.6.1",
       "ask": true,
@@ -28,6 +29,7 @@
     {
       "id": "publish-approved-content",
       "do": "Hand the approved piece to the function that owns the channel with the version, the date and the approver named, and never publish it from here.",
+      "engine": "generate",
       "skill": "manage-content",
       "activity": "13.6.6.2",
       "writes": ["operations/handoff/[id]"]
@@ -35,13 +37,22 @@
     {
       "id": "store-approved-content",
       "do": "Put the approved version where the storage rule says, with who approved it, when, and the version that went out, and record its next review date.",
+      "engine": "generate",
       "skill": "manage-content",
       "activity": "13.6.6.3",
       "writes": ["capabilities/processes/[id]", "operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record the approval and the handover as evidence on the handoff, and raise anything that was published without the approval the policy requires.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["contradicts-ledger"]
     }

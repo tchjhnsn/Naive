@@ -28,11 +28,13 @@
     {
       "id": "map-dependencies",
       "do": "List what support must hand to another function to finish a contact, a defect to products, buying interest to marketing and sales, a refund to finance, a complaint with legal exposure to risk and compliance, and name the handoff route and the role that answers each.",
+      "engine": "generate",
       "skill": "develop-customer-service-strategy"
     },
     {
       "id": "check-the-tools",
       "do": "Read the connected tools and say which of them carries cases, which record the venture treats as the source of truth, and what breaks when the tool and the case records disagree.",
+      "engine": "generate",
       "consider": {
         "why": "A second place that holds cases quietly becomes the real record, and the venture stops trusting its own.",
         "when": "The venture has a helpdesk, inbox or chat tool connected."
@@ -42,6 +44,7 @@
     {
       "id": "write-the-integration-rules",
       "do": "Draft into the support policy, for each dependency, what support sends, what it waits for and how long it waits before chasing, and open as a handoff anything another function must agree to first.",
+      "engine": "generate",
       "writes": [
         "support/policy",
         "operations/handoff/[id]"
@@ -53,7 +56,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record each dependency with its owner, name the decision an unowned dependency bears on, and recommend to the growth lead which one to settle first.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

@@ -26,6 +26,7 @@
     {
       "id": "identify-restructuring-opportunities",
       "do": "List the ways the venture's shape could change to serve the telos better, a line bought, a line sold, two ventures merged or one split out, with the owner outcome in the telos and the ownership record each option would touch, and write nothing as recommended yet.",
+      "engine": "generate",
       "skill": "define-the-business-concept-and-long-term-vision",
       "activity": "1.1.5.1",
       "consider": {
@@ -36,6 +37,7 @@
     {
       "id": "perform-due-diligence",
       "do": "For the option the founder is weighing, gather only what is public about the other party, its filings, its product, its prices and its public obligations, write what each source does and does not show, and never contact the party or ask anyone for confidential material.",
+      "engine": "generate",
       "skill": "define-the-business-concept-and-long-term-vision",
       "activity": "1.1.5.2",
       "consider": {
@@ -46,6 +48,7 @@
     {
       "id": "analyze-deal-options",
       "do": "Write each option, acquiring, merging, demerging or divesting, as one row with what it costs in money and attention, what the venture would give up, who would own what afterwards and what would have to be true for it to pay off, and bring the founder the rows with the gaps named, never a price or a term.",
+      "engine": "generate",
       "skill": "define-the-business-concept-and-long-term-vision",
       "activity": "1.1.5.3",
       "raises": ["strategy-or-constitution"],
@@ -56,7 +59,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open one decision carrying every surviving option with its evidence, say plainly what the records cannot answer and who would have to be asked, and hand any question of terms, tax or title to counsel through a handoff.",
+      "engine": "generate",
       "writes": ["decisions/*", "operations/handoff/[id]"],
       "raises": ["strategy-or-constitution", "defer-or-route"]
     }

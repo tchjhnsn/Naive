@@ -20,7 +20,7 @@ const copy = (): string => {
   return d;
 };
 type Row = { class: string, level: string, approver?: string, examples: string[] };
-type Step = { id?: string, reads?: string[], writes?: string[], raises?: string[], skill?: string, activity?: string, consider?: { why?: string, when?: string } };
+type Step = { id?: string, do?: string, engine?: string, judge?: { questions: unknown, detector?: string }, reads?: string[], writes?: string[], raises?: string[], skill?: string, activity?: string, consider?: { why?: string, when?: string } };
 type Trigger = { kind: string, cadence?: string, route?: string };
 type Doc = { rows: Row[], steps: Step[], reads?: string[], intake?: string, clusters?: string[], grants: { id: string }[], measures?: string[], trigger?: Trigger };
 const edit = (root: string, rel: string, f: (j: Doc) => void) => { const p = join(root, rel); const j = JSON.parse(readFileSync(p, "utf8")) as Doc; f(j); writeFileSync(p, JSON.stringify(j, null, 2) + "\n"); };
@@ -66,8 +66,18 @@ const cases: [string, (d: string) => void, RegExp][] = [
   ["an agent.md whose Writes line claims a route outside the reach fails", (d) => editText(d, `${FIN}/agent.md`, (t) => t.replace("Writes: ", "Writes: the team plan (`people/team-plan`), ")), /Writes line claims people\/team-plan, which is outside the function's write reach/],
   ["an agent.md whose Writes line leaves out a route fails", (d) => editText(d, `${FIN}/agent.md`, (t) => t.replace("exits (`governance/exit`) and", "exits and")), /Writes line leaves out governance\/exit/],
   ["an agent.md with no Writes line fails", (d) => editText(d, `${FIN}/agent.md`, (t) => t.replace("\nWrites: ", "\nIt writes ")), /has no "Writes: " line/],
-  ["an agent.md that never names a skill the module ships fails", (d) => editText(d, `${FIN}/agent.md`, (t) => t.replace(", `exit-planning`", "")), /never names skill exit-planning, which the module ships/],
+  ["an agent.md that never names a skill the module ships fails", (d) => editText(d, `${FIN}/agent.md`, (t) => t.replaceAll("`exit-planning`", "exit planning")), /never names skill exit-planning, which the module ships/],
   ["an agent.md naming a lead whose portfolio does not hold the function fails", (d) => editText(d, `${FIN}/agent.md`, (t) => t.replace("lead: finance-lead", "lead: growth-lead")), /names lead growth-lead, but finance-lead is the lead whose portfolio holds finance/],
+  // EE-254: the engine of every step.
+  ["a step with no engine fails the schema", (d) => edit(d, `${FIN}/workflows/intake.json`, (j) => { delete j.steps[0].engine; }), /engine/],
+  ["a judge step with no detector fails the schema", (d) => edit(d, `${FIN}/workflows/intake.json`, (j) => { j.steps[0].engine = "judge"; j.steps[0].judge = { questions: [{ id: "q", type: "Noul", criteria: "Is it a tool?" }] }; }), /detector|judge/],
+  ["a code step that names judge questions fails the schema", (d) => edit(d, `${FIN}/workflows/intake.json`, (j) => { j.steps[0].engine = "code"; j.steps[0].judge = { questions: "packages/naive/src/engine/feed-decisions.questions.json", detector: "feed-decisions" }; }), /judge/],
+  ["a judge step whose activity is a person's by default fails", (d) => edit(d, `${FIN}/workflows/intake.json`, (j) => { j.steps[0].engine = "judge"; j.steps[0].judge = { questions: "packages/naive/src/engine/feed-decisions.questions.json", detector: "feed-decisions" }; j.steps[0].activity = "9.6.1.4"; }), /is judge, but its activity 9\.6\.1\.4 is a decision a person performs by default/],
+  ["a generate step that raises a one-way door fails", (d) => edit(d, `${FIN}/workflows/intake.json`, (j) => { j.steps[0].engine = "generate"; j.steps[0].raises = ["ownership-or-control"]; }), /is generate, but it raises ownership-or-control, a one-way door/],
+  ["a generate step that cites records with no citation check after it fails", (d) => edit(d, `${FIN}/workflows/intake.json`, (j) => { j.steps[0].engine = "generate"; j.steps[0].do = "Write the summary, citing the record behind each figure."; }), /generates words that cite records, but the step after it is not a judge step that checks the citations/],
+  ["a judge step whose questions path names no question file fails", (d) => edit(d, `${FIN}/workflows/intake.json`, (j) => { j.steps[0].engine = "judge"; j.steps[0].judge = { questions: "packages/naive/src/engine/no-such.questions.json", detector: "feed-decisions" }; }), /names its questions as packages\/naive\/src\/engine\/no-such\.questions\.json, which is not a question file/],
+  ["a judge step whose detector has a dot fails the schema", (d) => edit(d, `${FIN}/workflows/intake.json`, (j) => { j.steps[0].engine = "judge"; j.steps[0].judge = { questions: "packages/naive/src/engine/feed-decisions.questions.json", detector: "finance.intake.x" }; }), /detector|pattern/],
+  ["a judge question whose criteria compare dates fails", (d) => edit(d, `${FIN}/workflows/intake.json`, (j) => { j.steps[0].engine = "judge"; j.steps[0].judge = { questions: [{ id: "due", type: "Noul", criteria: "Is the bill due within 30 days?" }], detector: "x" }; }), /asks question due, whose criteria need arithmetic or a date \("days"\)/],
 ];
 for (const [name, breakIt, want] of cases) {
   const d = copy();

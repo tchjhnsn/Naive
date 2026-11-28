@@ -7,7 +7,7 @@
 //
 // The drafting runs against a stand-in harness written here, as the loop tests do: no model and no network.
 
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { approve, merge, reopen } from "../../../engine/decisions.ts";
@@ -80,17 +80,31 @@ const harness = (prompt: string): string => {
       { id: "b", label: "From what you get", why: "It says what the reader gets", body: body(e, `${e.element}: your whole business in one place.`) }] })) })}\n\`\`\``;
 };
 
-const printed = draft(v, { element: "home-what", print: true });
+const printed = await draft(v, { element: "home-what", print: true });
 expect("the prompt names the element, what it is, and the records it may draw on, with their state",
   printed.prompt.includes("### home-what (headline)") && printed.prompt.includes("venture.json (live") && !printed.answer, printed.prompt.slice(-400));
 expect("the prompt asks for two or three candidates and for JSON alone", /two or three candidates/.test(printed.prompt) && /Answer with JSON and nothing else/.test(printed.prompt));
 
-const bad = draft(v, { element: "home-what", propose: true, ask: () => "I would rather write prose." });
+const bad = await draft(v, { element: "home-what", propose: true, ask: () => "I would rather write prose." });
 expect("a harness that answers no JSON files nothing and says so", bad.error === "the harness answered no JSON object" && bad.proposed[0].candidates?.length === 0, bad);
 
-const d = draft(v, { propose: true, ask: harness });
+const vj = mkdtempSync(join(tmpdir(), "site-copy-judged-"));
+cpSync(v, vj, { recursive: true });
+const d = await draft(v, { propose: true, ask: harness });
 expect("one decision is filed per element to draft, beside the record it decides", d.proposed.length === 4 && existsSync(join(v, "marketing/message/decisions/home-what.decision.json")), d.proposed);
-const dec = json<{ status: string; answer: string | null; question: string; note: string; class: string; decides: { path: string }; candidates: { id: string; proposed_by: { kind: string }; body: { text: string } }[] }>("marketing/message/decisions/home-what.decision.json");
+const dec = json<{ status: string; answer: string | null; question: string; note: string; class: string; decides: { path: string }; candidates: { id: string; why?: string; proposed_by: { kind: string }; body: { text: string } }[] }>("marketing/message/decisions/home-what.decision.json");
+expect("with no judge each candidate's why says the code check ran and the support check was not asked (EE-260)",
+  dec.candidates.every((c) => /Citation check: every cited record and field exists\. Only the code check ran: the support check was not asked/.test(c.why ?? "")) && d.support?.asked === false, dec.candidates.map((c) => c.why));
+const standIn = join(vj, "judge.mjs");
+writeFileSync(standIn, `let s = ""; for await (const c of process.stdin) s += c;
+const req = JSON.parse(s);
+console.log(JSON.stringify({ answers: Object.fromEntries(Object.keys(req.questions).map((k) => [k, { type: "choice", choice: /whole business/.test(req.state.claims[k.split(":")[1]].sentence) ? "contradicts" : "supports", confidence: 0.9 }])) }));
+`);
+const dj = await draft(vj, { propose: true, ask: harness, judge: { cmd: ["node", standIn], send: true } });
+const decj = JSON.parse(readFileSync(join(vj, "marketing/message/decisions/home-what.decision.json"), "utf8")) as typeof dec;
+expect("with a judge, a candidate its cited record contradicts is still filed, with the finding in its why, and the person still chooses",
+  dj.support?.asked === true && decj.candidates.length === 2 && /contradicted: .*cites foundation\/problem/.test(decj.candidates.find((c) => c.id === "b")?.why ?? "")
+  && /every cite supports these words\.$/.test(decj.candidates.find((c) => c.id === "a")?.why ?? "") && (dj.proposed.find((p) => p.element === "home-what")?.cites?.b ?? []).length === 1, decj.candidates.map((c) => c.why));
 expect("each decision is open, decides that element's record, and holds the options an agent drafted",
   dec.status === "open" && dec.answer === undefined && dec.decides.path === "marketing/message/home-what.json" && dec.candidates.length === 2 && dec.candidates.every((c) => c.proposed_by.kind === "agent"), dec);
 expect("the question asks which words, and the note names what the words rest on and how the founder answers",
@@ -102,7 +116,7 @@ expect("the founder's decision goes to them: the class is the public commitment 
 const r2 = report(v);
 expect("the report now reads each element as undecided, with how many options are on the table",
   r2.elements.every((e) => e.state === "undecided" && e.candidates === 2) && r2.missing.length === 0 && r2.unapproved.length === 4, r2.elements.map((e) => [e.element, e.state, e.candidates]));
-const again = draft(v, { propose: true, ask: harness });
+const again = await draft(v, { propose: true, ask: harness });
 expect("a rerun keeps the decisions already filed and adds no option an agent already proposed",
   again.proposed.every((p) => p.filed === "kept" && p.candidates?.length === 0) && json<{ candidates: unknown[] }>("marketing/message/decisions/home-what.decision.json").candidates.length === 2, again.proposed);
 expect("a draft that is not a message element is never filed", schemaError({ id: "x", kind: "headline" } as MarketingMessage) !== null && schemaError(dec.candidates[0].body as MarketingMessage) === null);

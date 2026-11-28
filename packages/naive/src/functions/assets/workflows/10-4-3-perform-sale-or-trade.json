@@ -12,23 +12,34 @@
     {
       "id": "value-the-item",
       "do": "Find what the item is actually selling for second-hand from public listings and trade-in programmes, each with its source and the date read, and say what condition, accessories and age those prices assume against what the venture holds.",
+      "engine": "code",
       "skill": "manage-asset-end-of-life"
     },
     {
       "id": "prepare-the-sale",
       "do": "Prepare the sale for the founder (the price to ask, where to list it, what to say about its condition and what is included, the wipe to do first, and the trade-in alternative with its figure) and leave the listing, the buyer and the agreed price to the founder.",
+      "engine": "person",
       "skill": "manage-asset-end-of-life",
       "raises": ["ownership-or-control", "irreversible-data-change"]
     },
     {
       "id": "close-the-record",
       "do": "Once the item has gone, close its record with the disposal date, the method sold or traded, the proceeds, whether it was wiped, and where the buyer's receipt and the wipe evidence are kept, and tell finance which spend or income line the proceeds belong to.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life",
       "writes": ["assets/register/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the valuation and the closed record to the decision that approved the sale, and raise to the founder any item worth more than the records assumed or any that cannot be sold because of what it holds.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["ownership-or-control"]
     }

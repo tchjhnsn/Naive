@@ -1,6 +1,6 @@
 ---
 name: design-coverage
-description: "Check which design documents (domain, product, experience, interface, systems) exist for any project and flag gaps, using the registry in packages/naive/src/functions/capabilities/design-documents.registry.json and each entity's design-profile. Run --quick at every SAD session opening (PART 4 step 4b) for the entity in scope; deep (TypeSafe) at phase gates. Use whenever the owner says \"domain design\", \"systems design\", \"capability map\", \"categories\", \"product architecture\", \"user experience\", \"UX\", \"UI\", \"interface\", \"front-end contract\", or asks what docs are missing. MANDATORY TRIGGERS: session start on any project, domain design, systems design, capability map, design docs, what are we missing, design coverage, gaps."
+description: "Check which design documents (domain, product, experience, interface, systems) exist for any project and flag gaps, using the registry in packages/naive/src/functions/capabilities/design-documents.registry.json and each entity's design-profile. Run --quick at every SAD session opening (PART 4 step 4b) for the entity in scope; deep (a System 1 judge, with --send) at phase gates. Use whenever the owner says \"domain design\", \"systems design\", \"capability map\", \"categories\", \"product architecture\", \"user experience\", \"UX\", \"UI\", \"interface\", \"front-end contract\", or asks what docs are missing. MANDATORY TRIGGERS: session start on any project, domain design, systems design, capability map, design docs, what are we missing, design coverage, gaps."
 type: skill
 source: hybrid
 created: 2026-10-09
@@ -30,11 +30,13 @@ node packages/naive/src/functions/capabilities/skills/design-coverage/check.ts -
 
 Read `<entity>/_meta/design-coverage/latest-quick.md`. Tell the owner, in one or two lines, which required documents bearing on today's task have no candidate (✗), and if the entity has no `design-profile`, say that first: it's the gap that hides the others. Don't start design work that depends on a missing document without writing it first or recording why not.
 
-**Deep (TypeSafe) at phase gates, before ratification, or when candidates need judging:**
+**Deep (a System 1 judge through the judge seam, EE-252) at phase gates, before ratification, or when candidates need judging:**
 
 ```bash
-node --env-file=<env file that sets TYPESAFE_API_KEY> packages/naive/src/functions/capabilities/skills/design-coverage/check.ts --entity <vault>/projects/<entity>
+node packages/naive/src/functions/capabilities/skills/design-coverage/check.ts --entity <vault>/projects/<entity> --send
 ```
+
+Deep mode sends document excerpts, so it runs only with `--send`, which is the owner's consent. It asks the judge in `NAIVE_JUDGE_CMD` (the host's judge hook when hosted), keeps the answers in the judgment cache beside the output, and reports the model the judge names and the input tokens it read. Without `--send` or without a judge it stops and says to use `--quick`. A question counts as answered above 0.5. The question and that line are in `design-coverage.questions.json` beside `check.ts` (EE-253, detector `design-coverage`).
 
 **Vault-wide** (campaign start): `node packages/naive/src/functions/capabilities/skills/design-coverage/scan.ts` writes `<vault>/_meta/design-coverage/STATUS.md`.
 

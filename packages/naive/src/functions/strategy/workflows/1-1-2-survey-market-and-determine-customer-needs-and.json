@@ -32,6 +32,7 @@
     {
       "id": "conduct-research-and-assessments",
       "do": "Write the question guide and the sampling plan from the registered pre-registration, ask the founder who they can actually reach and when, and after each conversation the founder holds write one interview record with the consent given, what the person said hurts, what they use now and the problem they chose, never speaking to anyone outside the venture yourself.",
+      "engine": "person",
       "skill": "define-the-business-concept-and-long-term-vision",
       "activity": "1.1.2.1",
       "ask": true
@@ -39,6 +40,7 @@
     {
       "id": "capture-customer-needs-and-wants",
       "do": "Code each interview for the problems raised unprompted, the one ranked first and any workaround the person pays for, and write each distinct need into the problem record's forms with its parent form or the problem it is caused by, so the tree holds what people said and not what the venture hopes.",
+      "engine": "generate",
       "skill": "define-the-business-concept-and-long-term-vision",
       "activity": "1.1.2.2",
       "writes": [
@@ -48,6 +50,7 @@
     {
       "id": "assess-customer-needs-and-wants",
       "do": "Read `purpose/validation/problems/rank` for the primary, secondary and tertiary forms the coded counts give, write the frequency, cost and workarounds the evidence supports on the problem record, say which forms still rest on no interview, and bring the founder the core problem and the target form to set.",
+      "engine": "generate",
       "skill": "define-the-business-concept-and-long-term-vision",
       "activity": "1.1.2.3",
       "writes": [
@@ -59,7 +62,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach each coded need to the open decision or assumption it settles or weakens, say which registered measure it moves and whether the threshold was met, and recommend to the strategy lead which need to interview for next.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

@@ -19,6 +19,7 @@
     {
       "id": "manage-ehs-costs-and-benefits",
       "do": "Total what the program costs from the spend register, against what it prevents as the events recorded before and after it, and say plainly where the benefit cannot be measured.",
+      "engine": "code",
       "skill": "manage-environmental-health-and-safety-ehs",
       "activity": "13.9.3.1",
       "writes": ["operations/handoff/[id]"],
@@ -30,6 +31,7 @@
     {
       "id": "measure-and-report-ehs-performance",
       "do": "Count the events, the near misses and the open actions past their due date since the last reading, write them with the as-of date, and report the figure as zero events out of how many weeks rather than as an absence.",
+      "engine": "code",
       "skill": "manage-environmental-health-and-safety-ehs",
       "activity": "13.9.3.2",
       "writes": ["capabilities/processes/[id]"],
@@ -38,6 +40,7 @@
     {
       "id": "implement-emergency-response-program",
       "do": "Write what is done in the first hour of a fire, an injury or a serious outage, who is called in what order, and where the list is kept so it can be read without the system that failed.",
+      "engine": "generate",
       "skill": "manage-environmental-health-and-safety-ehs",
       "activity": "13.9.3.3",
       "writes": ["capabilities/processes/[id]"],
@@ -49,6 +52,7 @@
     {
       "id": "implement-pollution-prevention-program",
       "do": "Name what the venture puts into the world that it could put less of, waste, packaging or energy bought, and write the one step that reduces it with how it is measured.",
+      "engine": "generate",
       "skill": "manage-environmental-health-and-safety-ehs",
       "activity": "13.9.3.4",
       "writes": ["capabilities/processes/[id]"],
@@ -60,6 +64,7 @@
     {
       "id": "train-and-educate-functional-employees",
       "do": "Write what each person must know before doing the work that carries the risk, walk them through it, and record who was walked through what and when.",
+      "engine": "generate",
       "skill": "manage-environmental-health-and-safety-ehs",
       "activity": "13.9.3.5",
       "writes": ["capabilities/processes/[id]"],
@@ -71,13 +76,22 @@
     {
       "id": "provide-ehs-support",
       "do": "Answer the questions the work raises from the program's own records, keep a list of the questions the program does not answer, and send anything that needs a professional to the founder rather than answering it here.",
+      "engine": "generate",
       "skill": "manage-environmental-health-and-safety-ehs",
       "activity": "13.9.3.6",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise to the founder anything the venture is not doing that a cited duty requires, and to the strategy lead what to put in place first.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["legal-or-terms", "set-priorities"]
     }

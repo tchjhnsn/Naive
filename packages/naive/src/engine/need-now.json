@@ -251,7 +251,7 @@
       "when": [],
       "why": "A meeting with a goal and a recorded outcome is how a founder works through a workflow with agents and how agents remember what was decided, from the first week"
     },
-    "specialist": {
+    "worker": {
       "base": {
         "discovery": 0.05,
         "validation": 0.05,
@@ -260,7 +260,7 @@
         "platform": 0.05
       },
       "when": [],
-      "why": "A function agent records a temporary specialist when it divides its own work; a person never needs to start one, so it is barely suggested"
+      "why": "A worker is recorded when a person, a lead or a function agent deploys a role as a running agent; nothing in a phase needs one started, so it is barely suggested"
     },
     "time-box": {
       "base": {
@@ -1359,6 +1359,26 @@
       },
       "when": [],
       "why": "Capabilities matter once a product does several things people can name, each with an owner who keeps its words and its pages current; before Validation a product is one job"
+    },
+    "lint-finding": {
+      "base": {
+        "discovery": 0.1,
+        "validation": 0.2,
+        "beachhead": 0.3,
+        "scale": 0.3,
+        "platform": 0.3
+      },
+      "why": "A lint's findings log; it fills itself when a lint runs, so a venture never needs to write one"
+    },
+    "judge-answer": {
+      "base": {
+        "discovery": 0.1,
+        "validation": 0.2,
+        "beachhead": 0.3,
+        "scale": 0.3,
+        "platform": 0.3
+      },
+      "why": "The judge answer log (EE-252); it fills itself when the judgment cache answers, so a venture never needs to write one. Its priors are lint-finding's, the other self-filling log"
     },
     "telemetry-event": {
       "base": {

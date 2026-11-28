@@ -27,11 +27,25 @@
     {
       "id": "name-what-failed",
       "do": "Say which rule was missing, which was unclear and which was simply not followed, citing the investigation and the records that show it, so the change answers a cause rather than a feeling.",
+      "engine": "generate",
       "skill": "manage-remediation-efforts"
+    },
+    {
+      "id": "name-what-failed-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "draft-the-change",
       "do": "Draft the new or changed rule in plain sentences naming who it binds, what it requires, how anyone can tell it was followed and what it costs in time each month, and write what would show the change did not work.",
+      "engine": "generate",
       "skill": "manage-remediation-efforts",
       "writes": [
         "operations/handoff/[id]"
@@ -40,6 +54,7 @@
     {
       "id": "bring-it-to-the-founder",
       "do": "Bring the draft to the founder as one decision with leaving the rule alone offered as a real option and the cost of each, and change nothing until the founder has decided.",
+      "engine": "person",
       "skill": "manage-remediation-efforts",
       "raises": [
         "legal-or-terms",
@@ -49,6 +64,7 @@
     {
       "id": "carry-it-into-the-records",
       "do": "Once the founder has decided, turn the rule into the records that enforce it, a dated duty on the obligations register and a review date and treatment on the risk it covers, and name the workflow step that will check it.",
+      "engine": "person",
       "skill": "manage-remediation-efforts",
       "ask": true,
       "writes": [
@@ -58,7 +74,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the decided rule to the decision the failure opened, and raise to the finance lead any rule the founder left alone that a live risk still needs.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

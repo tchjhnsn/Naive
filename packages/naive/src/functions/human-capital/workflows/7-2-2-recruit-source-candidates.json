@@ -29,12 +29,14 @@
     {
       "id": "determine-methods-and-channels",
       "do": "For each open requisition, list the places this kind of person is actually found, with what each costs in money and in the founder's hours and how long it takes to produce a candidate, and recommend at most three.",
+      "engine": "generate",
       "activity": "7.2.2.1",
       "skill": "recruit-source-and-select-employees"
     },
     {
       "id": "perform-recruiting-activities",
       "do": "Prepare what the founder needs to go where candidates are: the short description of the role, the three questions to ask, who to look for and the follow-up note, and leave every conversation and every message to the founder.",
+      "engine": "generate",
       "activity": "7.2.2.2",
       "skill": "recruit-source-and-select-employees",
       "consider": {
@@ -45,12 +47,14 @@
     {
       "id": "maintain-candidate-pool",
       "do": "Keep one list per requisition of the people who could do the work, each with where they were found, what they have done, the public source and date for every claim, and nothing the person did not themselves publish or send.",
+      "engine": "code",
       "activity": "7.2.2.3",
       "skill": "recruit-source-and-select-employees"
     },
     {
       "id": "manage-recruitment-vendors",
       "do": "Compare agencies or recruiters on fee, replacement terms, who owns the candidate relationship and what they would do that the venture cannot, and hand the founder the comparison, who signs and pays.",
+      "engine": "person",
       "activity": "7.2.2.4",
       "skill": "recruit-source-and-select-employees",
       "raises": [
@@ -65,6 +69,7 @@
     {
       "id": "manage-referral-programs",
       "do": "Draft the ask the founders can send their own networks, naming the role and what a good fit looks like, with the terms and cost of any referral reward, for the founder to decide and to send.",
+      "engine": "person",
       "activity": "7.2.2.5",
       "skill": "recruit-source-and-select-employees",
       "raises": [
@@ -78,12 +83,27 @@
     {
       "id": "manage-recruitment-channels",
       "do": "Record for each channel how many candidates it produced, how many reached an interview and what it cost, and recommend dropping every channel that produced none.",
+      "engine": "generate",
       "activity": "7.2.2.6",
       "skill": "recruit-source-and-select-employees"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "recruit-source-and-select-employees",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the pool and the channel counts to the requisition's decision, open a decision where a channel needs money or a vendor, and tell the strategy lead which channel to put the next hour into.",
+      "engine": "generate",
       "skill": "recruit-source-and-select-employees",
       "writes": [
         "decisions/*"

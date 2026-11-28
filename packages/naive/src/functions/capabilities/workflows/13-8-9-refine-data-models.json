@@ -16,12 +16,14 @@
     {
       "id": "take-the-objections-in-order",
       "do": "Work the objections in the order of how much they could change the answer, changing one thing at a time and keeping the previous version readable.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "measure-each-change",
       "do": "After each change, run the model again on the unseen data and record what the error did, and undo any change that made it worse.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"],
       "raises": ["domain-fact"]
@@ -29,12 +31,21 @@
     {
       "id": "say-whether-it-is-good-enough",
       "do": "Say whether the refined model now answers the question well enough for the decision it was built for, and when it does not, say what would be needed instead of refining further.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the refinement history and the final error to the handoff as evidence, and raise to the strategy lead whether to stop here.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

@@ -29,16 +29,31 @@
     {
       "id": "list-the-sources",
       "do": "List the authorities whose employment rules reach the venture, one set for each place it has someone working, naming the page or bulletin for each, and keep the list with the date each was last read on the handoff.",
+      "engine": "code",
       "skill": "manage-employee-relations"
     },
     {
       "id": "read-for-changes",
       "do": "Read each source for everything published since the date of the last run, and record only the changes that bear on the venture's own arrangements, quoting the source and its date and leaving the rest out.",
+      "engine": "generate",
       "skill": "manage-employee-relations"
+    },
+    {
+      "id": "read-for-changes-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "say-what-each-change-requires",
       "do": "For each recorded change, write in one sentence what the venture must now do, by when and at what cost, and mark the ones where only counsel can say whether it applies.",
+      "engine": "person",
       "skill": "manage-employee-relations",
       "raises": [
         "legal-or-terms"
@@ -46,7 +61,21 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "manage-employee-relations",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for each change that needs money, a policy edit or counsel, add the quotations as evidence, and tell the strategy lead which change has the nearest deadline.",
+      "engine": "generate",
       "skill": "manage-employee-relations",
       "writes": [
         "decisions/*"

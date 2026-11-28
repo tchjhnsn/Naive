@@ -6,7 +6,7 @@
 //   naive new [dir] [--yes] [--type <type>] [...]    start a venture: create-venture's questions and scaffold (EE-082)
 //   naive agent [list] | brief <role> | run <role> "<task>" | spawn <function>-agent --task "<text>"
 //                                                   Naive's agents from the terminal: run uses NAIVE_AGENT_CMD (such as claude -p), else prints
-//                                                   the prompt, and spawn records a temporary specialist of that agent and runs it (EE-213)
+//                                                   the prompt, and spawn deploys a temporary worker of that agent, run once a person activates it (EE-213, EE-235)
 //   naive <route> <action> | decide | decisions | accept | ...
 //                                                   every record command of mentura runs here too: see naive help
 //   naive dev [--port 4331]                         the setup page at /setup and the board, live: edit a record and it updates; each saved
@@ -35,7 +35,7 @@
 //   naive port <folder> --venture <dir> [--to <path>]  plan moving a folder into the venture as it is (codebase/<name>)
 //   naive port --venture <dir> --apply --confirm port
 //                                                   carry out that plan (EE-076)
-//   naive migrate --from <project> --venture <dir>  an agent rewrites the project as Naive records, as a plan and decisions
+//   naive migrate --from <project> --venture <dir> [--answer <file>]  an agent (NAIVE_AGENT_CMD) rewrites the project as Naive records, as a plan and decisions
 //   naive migrate --venture <dir> --apply           write what a person decided (EE-076)
 //   naive publish check <paths>... [--json]         the publish lint: copy distance, leaks, brand, claims, marks,
 //                                                   personal data, secrets; rules off|warn|error in naive.config.json
@@ -81,6 +81,10 @@
 //                                                   blocks downstream (EE-213)
 //   naive skipped handback <item> [--to <role>]     hand one item to the owning function agent as an open decision:
 //                                                   it recommends do-now, defer or drop, and a person decides
+//   naive memory propose <meeting> [--send] [--json]
+//                                                   what a closed meeting should be remembered for (EE-263): the judge
+//                                                   reads each minute for a lasting fact, a decision made and a
+//                                                   commitment, and each is filed as an open decision a person decides
 //   naive problems [tree|rank] [--json]             the customer problem tree: each problem a narrower case (parent)
 //                                                   or a cause (cause_of) of another, the one target and each
 //                                                   profile's core problem; rank orders them by what the interviews
@@ -113,18 +117,31 @@
 //   naive prereg result <id> --measure <m>=<value> [--evidence <ref>] [--by <person>]
 //                                                   what was observed for one measure, with its pass or fail against
 //                                                   the registered threshold; the verdict over the test is a person's
+//   naive staffing [status|draft|apply] [--json]   the specification gates, SAD's 0A to 1B asked of the venture's records,
+//                                                   then the staffing plan: draft files one decision a lead drafts with
+//                                                   proposed workers, refused while a gate is missing, and apply --by
+//                                                   <person> activates the chosen ones once a person decides (EE-236)
 //   naive owners [--function <id>] [--level <n>] [--json]
 //                                                   the accountable owner of each APQC element the venture runs, a
 //                                                   person or an agent, and where it came from (EE-187)
+//   naive workers [list|count|history [<id>]] [--json]
+//                                                   the venture's digital workers: the live ones, how many are active by
+//                                                   role, function and mode, and every change from provenance (EE-235)
+//   naive workers deploy <role> --sponsor <person> [--mode temporary|durable] [--task "<text>"] | activate <id> --by <person>
+//                                                   deploy a role as a worker, proposed until a person activates it;
+//                                                   suspend, resume, end and expire move it on; role and promotions
+//                                                   write a lead's temporary roles and propose them as durable
 //   naive tools recommend [--goal <id>] [--activity <id>] [--function <id>] [--json] [--propose]
 //                                                   which activities a goal needs to be visible, the tool kinds that
 //                                                   cover each, how they score on visibility and ownership, and the
 //                                                   blind spots; --propose files one open decision per function for a
 //                                                   person (EE-222)
-//   naive graph [--function <id>] [--element <id>] [--json] [--mermaid]
+//   naive graph [--function <id> | --element <id> | --role <id>] [--json] [--mermaid]
 //                                                   the element graph: which APQC elements feed which through the
 //                                                   routes the function workflows write and read, and the routes
-//                                                   read that no workflow writes or written that none reads (EE-188)
+//                                                   read that no workflow writes or written that none reads (EE-188);
+//                                                   --role gives a role's derived depends-on both ways, its elements
+//                                                   by RACI part and its artifacts (EE-234)
 //   naive effects [<element>] [--at <iso>] [--json]  each element's state, capability level (ISO/IEC 33020, capped at
 //                                                   3) and the harm and caps it takes from what feeds it; for one
 //                                                   element, what happens downstream if it were absent, weak or
@@ -191,6 +208,14 @@
 //   naive lint premises [<route>] [--drafts] [--json] [--propose]
 //                                                   attack the premises of the venture's goals, requirements, exit criteria,
 //                                                   constraints and decisions; --propose writes findings as open decisions
+//   naive lint artifacts [<venture dir>] [--json]   check each artifact against the type it declares: protocol rules
+//                                                   always error, design rules off|warn|error under artifact_lint.rules;
+//                                                   every finding goes to .naive/lint-findings.jsonl (EE-231)
+//   naive lint report [--by rule|role|harness] [--since <iso>] [--json]
+//                                                   count the findings in .naive/lint-findings.jsonl
+//   naive role check <role> | --all [--json]        run a role's program: the default checks from its role.json and
+//                                                   the library role.ts's; findings go to .naive/lint-findings.jsonl
+//                                                   with lint role, and any error exits 1 (EE-237)
 //
 // --venture <dir> names the venture when you are not inside it.
 
@@ -564,6 +589,11 @@ else if (cmd === "build" || cmd === "start") {
   const [what, ...more] = args;
   if (what !== "recommend") { console.error("usage: naive tools recommend [--goal <id>] [--activity <id>] [--function <id>] [--json] [--propose] [--venture <dir>]"); process.exit(2); }
   process.exit(run("packages/naive/src/engine/tool-recommendations.ts", [here(), ...more]));
+} else if (cmd === "memory") {
+  // Simple memory for meetings (packages/naive/src/engine/meeting-memory.ts, EE-263). --send and --json pass through.
+  const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
+  if (args[0] !== "propose" || !args[1] || args[1].startsWith("--")) { console.error("usage: naive memory propose <meeting> [--send] [--json] [--venture <dir>]"); process.exit(2); }
+  process.exit(run("packages/naive/src/engine/meeting-memory.ts", [here(), ...args.slice(1)]));
 } else if (cmd === "skipped") {
   // The work left behind, and handing one item to its function agent (packages/naive/src/engine/skipped.ts, EE-213).
   // --function, --at and --json pass through, and --to for handback.
@@ -599,6 +629,17 @@ else if (cmd === "build" || cmd === "start") {
   // packages/naive/src/router/orchestration/pre-registration.ts). register is a person's.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   process.exit(run("packages/naive/src/router/orchestration/pre-registration.ts", [here(), ...(args.length ? args : ["show"])]));
+} else if (cmd === "workers") {
+  // Digital workers (EE-235, packages/naive/src/engine/agents/workers.ts): the live workers, the count by role,
+  // function and mode, their history, and deploying, activating, suspending, resuming and ending one. Activate and
+  // resume are a person's, and so is promote.
+  const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
+  process.exit(run("packages/naive/src/engine/agents/workers.ts", [here(), ...(args.length ? args : ["list"])]));
+} else if (cmd === "staffing") {
+  // The specification gates and the staffing gate (EE-236, packages/naive/src/engine/staffing.ts). status reads only;
+  // draft is a lead's; apply is a person's.
+  const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
+  process.exit(run("packages/naive/src/engine/staffing.ts", [here(), ...(args.length ? args : ["status"])]));
 } else if (cmd === "owners") {
   // Who is accountable for each element of APQC's framework (packages/naive/src/engine/element-owners.ts, EE-187).
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
@@ -607,10 +648,11 @@ else if (cmd === "build" || cmd === "start") {
   // What the activity catalog's scores propose for this venture (packages/naive/src/engine/activity-proposals.ts, EE-169).
   const [what = "list", ...args] = rest.filter((a, i) => !(a === "--venture" || rest[i - 1] === "--venture"));
   // The activities a person performs by default for their kind (packages/naive/src/engine/activity-kinds.ts, EE-179).
-  if (what === "defaults") process.exit(run("packages/naive/src/engine/activity-kinds.ts", args));
+  // With --judge it asks the judge for the kinds of the activities this venture has not assigned (EE-262).
+  if (what === "defaults") process.exit(run("packages/naive/src/engine/activity-kinds.ts", args.includes("--judge") ? ["--venture", here(), ...args.filter((a) => a !== "--judge")] : args));
   // The briefing a person reads, APQC levels 1 and 2 (packages/naive/src/engine/activity-briefing.ts, EE-180).
   if (what === "briefing") process.exit(run("packages/naive/src/engine/activity-briefing.ts", [here(), ...args]));
-  if (!["list", "propose"].includes(what)) { console.error("usage: naive activities [list|propose] [--venture <dir>] [--json], naive activities defaults [--function <id>] [--json], or naive activities briefing [--venture <dir>] [--function <id>] [--json] (time spent is naive activity)"); process.exit(2); }
+  if (!["list", "propose"].includes(what)) { console.error("usage: naive activities [list|propose] [--venture <dir>] [--json], naive activities defaults [--function <id>] [--judge] [--json], or naive activities briefing [--venture <dir>] [--function <id>] [--json] (time spent is naive activity)"); process.exit(2); }
   process.exit(run("packages/naive/src/engine/activity-proposals.ts", [here(), what, ...args]));
 } else if (cmd === "signals") {
   // The signal library (signal library design, build item 5): packages/naive/src/router/orchestration/signals.ts.
@@ -632,8 +674,25 @@ else if (cmd === "build" || cmd === "start") {
   process.exit(run("packages/naive/src/engine/sync.ts", [here(), what, ...more]));
 } else if (cmd === "lint") {
   const [what, ...args] = rest.filter((a, i) => !(a === "--venture" || rest[i - 1] === "--venture"));
-  if (what !== "premises") { console.error("usage: naive lint premises [<route>] [--drafts] [--json] [--propose]"); process.exit(2); }
-  process.exit(run("packages/naive/src/checks/premise-lint.ts", [here(), ...args]));
+  if (what === "premises") process.exit(run("packages/naive/src/checks/premise-lint.ts", [here(), ...args]));
+  if (what === "artifacts") {
+    // The artifact lint (EE-231): a venture directory may be named in place of --venture.
+    const named = args[0] && !args[0].startsWith("--") && existsSync(join(resolve(args[0]), "venture.json")) ? resolve(args.shift() as string) : null;
+    process.exit(run("packages/naive/src/checks/artifact-lint.ts", [named ?? here(), ...args]));
+  }
+  if (what === "report") process.exit(run("packages/naive/src/engine/lint-findings.ts", [here(), ...args]));
+  console.error("usage: naive lint premises [<route>] [--drafts] [--json] [--propose] | artifacts [<venture dir>] [--json] | report [--by rule|role|harness] [--since <iso>] [--json]");
+  process.exit(2);
+} else if (cmd === "role") {
+  // Role programs (EE-237): packages/naive/src/checks/role-check.ts. Outside a venture only the checks that need none run.
+  const [what, ...args] = rest.filter((a, i) => !(a === "--venture" || rest[i - 1] === "--venture"));
+  const named = args.filter((a) => !a.startsWith("--"));
+  if (what !== "check" || named.length !== (args.includes("--all") ? 0 : 1)) {
+    console.error("usage: naive role check <role> | --all [--venture <dir>] [--json]");
+    process.exit(2);
+  }
+  const at = opt("venture") ? here() : findVenture();
+  process.exit(run("packages/naive/src/checks/role-check.ts", [...args, ...(at ? [at] : [])]));
 } else if (cmd === "copy") {
   // The site's words before the site (EE-216): packages/naive/src/functions/marketing-and-sales/marketing/copy.ts.
   const args = rest.filter((a, i) => !(a === "--venture" || rest[i - 1] === "--venture"));

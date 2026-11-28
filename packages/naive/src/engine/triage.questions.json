@@ -1,0 +1,94 @@
+{
+  "site": "triage",
+  "description": "Raw triage (docs/design/RAW_TRIAGE_2026-11-09.md): what kind of entry a raw capture is, which venture and functions each fragment bears on, where among the venture's records it belongs (one Choice with a companion Noul that it fits none), whether it is the same as, related to or different from each of the nearest records already held (a Choice per candidate, after code draws at most three by shared terms), whether acting on it is a one-way door, and how urgent it is (EE-258). Code files the sure labels, holds the rest for a person, and sends possible one-way doors to a person.",
+  "module": "packages/naive/src/engine/triage.ts",
+  "detector": "triage-accept",
+  "line": {
+    "yes": 0.95,
+    "reason": "A label is filed without a person only when the judge is nearly sure either way (p at or above the line, or at or below one minus it); anything less waits for the founder, who answers a held label in seconds. The triage-accept detector has held 0.95 since raw triage was designed."
+  },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The platform sends the request; the venture's judge.send with judge.set_by allows it.",
+    "redaction": "A reference's full text is sent only with triage.send in naive.config.json; otherwise only its title, origin and the founder's note go."
+  },
+  "fills": {
+    "fragment": "the fragment's id, f1, f2, ...",
+    "venture": "a venture's id",
+    "function": "a function id from departments.json",
+    "destinations": "the routes or record types the caller may file the entry to, each with what it holds",
+    "idea": "the id of an existing record that shares terms with the fragment"
+  },
+  "questions": {
+    "kind-idea": {
+      "type": "noul",
+      "instructions": "Does `entry` state an idea of the founder's own: something they want to make, test or change?",
+      "criteria": {
+        "true": "Yes: it is the founder's own idea",
+        "false": "No: it only reports or quotes someone else's work"
+      }
+    },
+    "kind-reference": {
+      "type": "noul",
+      "instructions": "Does `entry` refer to someone else's work: a book, article, podcast, video, talk or post?",
+      "criteria": {
+        "true": "Yes: it names or draws on someone else's work",
+        "false": "No: it names no outside work"
+      }
+    },
+    "door-one-way": {
+      "type": "noul",
+      "instructions": "Would acting on `entry` commit the venture in a way that cannot be undone: signing, paying, publishing, hiring, or a promise to someone outside?",
+      "criteria": {
+        "true": "Yes: acting on it cannot be undone",
+        "false": "No: acting on it can be undone"
+      }
+    },
+    "urgency": {
+      "type": "score",
+      "instructions": "How urgent is acting on `entry`?",
+      "criteria": [
+        "It can wait months without loss",
+        "Waiting even briefly loses something"
+      ]
+    },
+    "venture": {
+      "type": "noul",
+      "instructions": "Is `fragments.{fragment}` mainly about the venture `ventures.{venture}`?",
+      "criteria": {
+        "true": "Yes: it is mainly about this venture",
+        "false": "No: it is about another venture, or none"
+      }
+    },
+    "function": {
+      "type": "noul",
+      "instructions": "Does acting on `fragments.{fragment}` touch the {function} function?",
+      "criteria": {
+        "true": "Yes: it is work for {function}",
+        "false": "No: {function} has no part in it"
+      }
+    },
+    "destination": {
+      "type": "choice",
+      "instructions": "Where among the venture's records does `fragments.{fragment}` belong?",
+      "options_from": "destinations"
+    },
+    "destination-none": {
+      "type": "noul",
+      "instructions": "Does `fragments.{fragment}` fit none of the places in `destinations`?",
+      "criteria": {
+        "true": "Yes: it belongs in none of them",
+        "false": "No: one of them is the right place"
+      }
+    },
+    "duplicate": {
+      "type": "choice",
+      "instructions": "Does `fragments.{fragment}` say the same thing as `ideas.{fragment}.{idea}`, something related, or something different?",
+      "criteria": {
+        "same": "The same idea or fact, perhaps in other words",
+        "related": "Related: it builds on it or narrows it, but says something new",
+        "different": "A different idea, even if it shares words"
+      }
+    }
+  }
+}

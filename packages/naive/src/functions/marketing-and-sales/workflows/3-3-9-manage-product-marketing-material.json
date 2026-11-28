@@ -32,12 +32,24 @@
     {
       "id": "manage-product-images",
       "do": "List every image the planned pages use with where it came from, the licence it carries and whether it shows the product as it is today, record each image against the sitemap section that uses it, and name every image with no licence or no record of its origin so it can be removed.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "List every image the planned pages use with where it came from, the licence it carries and whether it shows the product as it is today, record each image against the sitemap section that uses it, and name every image with no licence or no record of its origin so it can be removed."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "develop-and-manage-marketing-plans",
       "activity": "3.3.9.1"
     },
     {
       "id": "manage-product-copy",
       "do": "Run the copy gap report, list element by element which record holds the words and which record upstream of it is missing, held or undecided, draft the missing elements as message records citing their sources, and bring each to the founder to choose.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "writes": [
         "marketing/message/[id]"
@@ -48,8 +60,34 @@
       "activity": "3.3.9.2"
     },
     {
+      "id": "manage-product-copy-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-and-manage-marketing-plans",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Put each unapproved element and each unlicensed image to the founder as a decision with what the page would say or show without it, and tell the growth lead how many elements are still waiting.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "writes": [
         "decisions/*"

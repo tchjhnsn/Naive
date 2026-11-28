@@ -29,6 +29,7 @@
     {
       "id": "check-the-plan-is-current",
       "do": "Read the plan against the records as they stand now and list every dependency, credential, contact, owner and backup location that has changed or disappeared since it was written.",
+      "engine": "generate",
       "skill": "manage-business-resiliency",
       "writes": [
         "operations/handoff/[id]"
@@ -37,6 +38,7 @@
     {
       "id": "refresh-the-duties",
       "do": "Roll each duty the plan created forward to its next date, mark the ones already met with their evidence, and add a duty for every new dependency the venture has taken on since the last run.",
+      "engine": "generate",
       "skill": "manage-business-resiliency",
       "writes": [
         "legal/obligations/[id]"
@@ -45,6 +47,7 @@
     {
       "id": "reprice-the-risks",
       "do": "Rewrite the ranges on the resiliency risks from what the last test and these changes showed, close the ones whose dependency the venture no longer has, and flag any whose review date has passed.",
+      "engine": "generate",
       "skill": "manage-business-resiliency",
       "writes": [
         "legal/risks/[id]"
@@ -52,7 +55,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add each stale part of the plan to the decision it bears on, and raise to the finance lead whether the plan is worth maintaining as written or worth rewriting.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

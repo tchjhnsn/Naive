@@ -28,12 +28,14 @@
     {
       "id": "assess-customer-experience",
       "do": "List every point where the customer meets the venture, from first hearing of it to asking for help, read the interviews, the beta feedback and the open bugs at each one, and for the worst two or three write what the cause actually was rather than the symptom, putting the list on the handoff as evidence.",
+      "engine": "generate",
       "skill": "develop-business-strategy",
       "activity": "1.2.8.1"
     },
     {
       "id": "design-customer-experience",
       "do": "Write each customer profile's jobs, traits, where they are found and how they are reached from what the interviews say, keep one profile primary, and draft the step-by-step path the venture means the customer to take, leaving any check with real customers to the founder to run.",
+      "engine": "generate",
       "skill": "develop-business-strategy",
       "activity": "1.2.8.2",
       "writes": ["foundation/icp/[id]"]
@@ -41,12 +43,14 @@
     {
       "id": "design-customer-experience-support-structure",
       "do": "Name the capabilities the intended path needs that the venture does not have today, read `product/capabilities` for what exists, and say for each which function would own it and which of its processes would change.",
+      "engine": "generate",
       "skill": "develop-business-strategy",
       "activity": "1.2.8.3"
     },
     {
       "id": "develop-customer-experience-roadmap",
       "do": "Put the missing capabilities in the order the evidence supports, each with the measure it would move and the point of contact it fixes, and open one handoff per capability to the function that owns it rather than scheduling the work here.",
+      "engine": "generate",
       "skill": "develop-business-strategy",
       "activity": "1.2.8.4",
       "writes": ["operations/handoff/[id]"],
@@ -57,7 +61,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach each assessed point of contact to the decision or goal it bears on, raise to the founder any change that would alter whom the venture serves, and recommend to the strategy lead which point of contact to fix first.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["strategy-or-constitution", "set-priorities"]
     }

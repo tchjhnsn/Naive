@@ -35,6 +35,7 @@
     {
       "id": "identify-business-value-drivers",
       "do": "Name the few quantities that actually move whether this venture reaches its end state, keep them to the ones a record can be read for, draft them into the telos measures with the route each is read from, and leave the set itself for the founder to accept.",
+      "engine": "generate",
       "skill": "develop-and-measure-strategic-initiatives",
       "activity": "1.3.4.1",
       "raises": [
@@ -44,6 +45,7 @@
     {
       "id": "establish-baselines-for-business-value-drivers",
       "do": "For each driver read its source route and write the value it stands at now, the date it was true and how it was counted, onto the goal that binds it, and where no record holds it say so and name what would have to be recorded first.",
+      "engine": "generate",
       "skill": "develop-and-measure-strategic-initiatives",
       "activity": "1.3.4.2",
       "writes": [
@@ -53,6 +55,7 @@
     {
       "id": "monitor-performance-against-baselines",
       "do": "Read each driver again, write the new value and the date beside the baseline, say which way it moved and whether the move is larger than the noise in how it is counted, and never explain a move you cannot cite a cause for.",
+      "engine": "generate",
       "skill": "develop-and-measure-strategic-initiatives",
       "activity": "1.3.4.3",
       "writes": [
@@ -60,8 +63,33 @@
       ]
     },
     {
+      "id": "monitor-performance-against-baselines-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach every reading to the goal, bet or decision it bears on, raise to the founder any driver that cannot be read from a record and any measure that no longer tells the venture anything, and recommend to the strategy lead which reading to put a source behind first.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

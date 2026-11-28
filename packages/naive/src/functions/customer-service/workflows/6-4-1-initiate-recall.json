@@ -29,16 +29,19 @@
     {
       "id": "find-affected",
       "do": "List every customer who holds the affected product, version, batch or release, from the customer, deal and case records, and name every holder the records cannot identify.",
+      "engine": "generate",
       "skill": "manage-product-recalls-and-regulatory-audits"
     },
     {
       "id": "state-the-hazard",
       "do": "Write what fails, under what use, how often the cases and bugs have shown it and what harm it could do, keeping what the records show apart from what is inferred.",
+      "engine": "generate",
       "skill": "manage-product-recalls-and-regulatory-audits"
     },
     {
       "id": "put-the-decision-up",
       "do": "Put the options in front of the founder, recall, repair in place, a notice or nothing, each with who it reaches, what it costs and what it admits, with a recommendation and a draft of the first message, and leave the choice to the founder and counsel.",
+      "engine": "person",
       "raises": [
         "legal-or-terms",
         "public-commitment"
@@ -47,7 +50,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record the founder's decision with the scope it covers and the date it was taken, which is the recall's starting point, name the decisions it changes, and open the work it needs as handoffs.",
+      "engine": "generate",
       "writes": [
         "decisions/*",
         "operations/handoff/[id]"

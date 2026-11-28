@@ -31,6 +31,7 @@
     {
       "id": "skills-taxonomy",
       "do": "Write one list of the skills delivery needs, taken from the words the live offers' procedures already use, with what each skill lets the venture deliver, and put it on the handoff for the human capital function, which owns the venture's skills record.",
+      "engine": "generate",
       "skill": "manage-service-delivery-resources",
       "activity": "5.2.2.1",
       "writes": [
@@ -40,6 +41,7 @@
     {
       "id": "resource-plan",
       "do": "Assign every deliverable due in the next eight weeks to the founder, a named agent or a named supplier with the hours it needs and the week it runs, open the handoff that carries it with the acceptance test as its done criteria, and list that handoff id on its engagement.",
+      "engine": "generate",
       "skill": "manage-service-delivery-resources",
       "activity": "5.2.2.2",
       "writes": [
@@ -50,6 +52,7 @@
     {
       "id": "match-demand-and-capacity",
       "do": "Compare the assigned hours per week with the hours each performer has, name every week over capacity with the deliverable that would slip and the client it belongs to, and propose to the product lead which deliverable moves and to when.",
+      "engine": "generate",
       "skill": "manage-service-delivery-resources",
       "activity": "5.2.2.3",
       "raises": [
@@ -59,6 +62,7 @@
     {
       "id": "suppliers-and-partners",
       "do": "Prepare the brief for work a supplier would take (the scope, the acceptance test, the dates, the budget and what they may see of the client's data) and hand it to the founder to approach and agree, then record the agreed supplier and amount against that deliverable in the plan.",
+      "engine": "person",
       "skill": "manage-service-delivery-resources",
       "activity": "5.2.2.4",
       "ask": true,
@@ -76,6 +80,7 @@
     {
       "id": "critical-resources",
       "do": "Name every person, agent, tool, account or supplier whose loss would stop a committed deliverable, say what covers each one and how long the cover takes to arrange, and list the ones with no cover at all.",
+      "engine": "generate",
       "skill": "manage-service-delivery-resources",
       "activity": "5.2.2.5",
       "writes": [
@@ -85,6 +90,7 @@
     {
       "id": "monitor-capacity",
       "do": "Update the hours committed against the hours available from the handoffs worked since the last run, flag any week where delivery took more than half the founder's working time, and say which deliverable took it.",
+      "engine": "generate",
       "skill": "manage-service-delivery-resources",
       "activity": "5.2.2.6",
       "writes": [
@@ -93,7 +99,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the capacity gaps and the uncovered critical resources to the decisions they bear on as evidence, and recommend to the product lead the order of work for the next eight weeks.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

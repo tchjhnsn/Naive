@@ -33,6 +33,7 @@
     {
       "id": "materials-master-lists",
       "do": "List the bought parts, materials or ingredients each physical product is made of, one entry per part with its supplier and the unit the venture buys it in, and record the list on the product card against the supplier records.",
+      "engine": "generate",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.4.1",
       "writes": [
@@ -46,6 +47,7 @@
     {
       "id": "bills-of-material",
       "do": "Write what goes into one unit of the product and in what quantity, including the parts of parts, so a cost and an order quantity can be computed from it, and keep it beside the product card.",
+      "engine": "generate",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.4.2",
       "writes": [
@@ -59,6 +61,7 @@
     {
       "id": "routings",
       "do": "Write the ordered steps the product passes through to be made or delivered, with what each step needs and how long it takes, so the venture can say where a unit is and what the next step is.",
+      "engine": "generate",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.4.3",
       "writes": [
@@ -72,12 +75,24 @@
     {
       "id": "specifications",
       "do": "Keep one current specification per capability: what it does, the inputs it accepts, what it must never do, and the limits it holds to, each traced to the requirement or the ICP job behind it, and mark a specification the code no longer matches as drifted rather than rewriting it from the code.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Keep one current specification per capability: what it does, the inputs it accepts, what it must never do, and the limits it holds to, each traced to the requirement or the ICP job behind it, and mark a specification the code no longer matches as drifted rather than rewriting it from the code."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.4.4"
     },
     {
       "id": "drawings",
       "do": "Name where the design files for the product live (the drawings, the design system file, the schematics), which one is current, and who may change it, and record the pointer on the product card.",
+      "engine": "generate",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.4.5",
       "writes": [
@@ -91,18 +106,21 @@
     {
       "id": "product-classification",
       "do": "Put every capability under the right category and give each one its owning agent role, so the tree from the products function down to one capability holds with no orphan and no capability under a capability, and correct a name that is not the name a customer would use.",
+      "engine": "generate",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.4.6"
     },
     {
       "id": "quality-and-inspection-documents",
       "do": "Write, for each capability, what must be checked before it is called done and how: the tests that must pass, the task a person must be able to finish unaided, and the bug severities that may not be open, and keep the document beside the capability so a build handoff can point at it.",
+      "engine": "generate",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.4.7"
     },
     {
       "id": "process-specification-data",
       "do": "Record the settings the making or running of the product depends on (the machine settings, the build and deploy configuration, the model and its parameters) with the value in use and the date it last changed.",
+      "engine": "generate",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.4.8",
       "writes": [
@@ -116,6 +134,7 @@
     {
       "id": "traceability-data",
       "do": "Say what the venture can trace about a unit or a session after the fact (which build a customer is on, which batch a unit came from, which model version answered), how long that trace is kept and where, and name the traces the venture cannot produce today.",
+      "engine": "generate",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.4.9",
       "writes": [
@@ -129,6 +148,7 @@
     {
       "id": "data-access-requests",
       "do": "For each request to read the venture's product data (a partner, a tool, an agent, a customer asking for their own), write what is asked for, what it is for and how long it is needed, recommend grant or refuse against the connection records, and leave the answer to the founder, recording what the founder decided.",
+      "engine": "generate",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.4.10",
       "writes": [
@@ -140,7 +160,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "List the master data that is missing or drifted, most costly first, attach each item to the decision or handoff it blocks, and give the product lead the order to fix them in.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

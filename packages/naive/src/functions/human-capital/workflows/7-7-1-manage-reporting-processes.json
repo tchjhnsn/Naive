@@ -32,16 +32,19 @@
     {
       "id": "list-what-is-owed",
       "do": "List every people report the venture owes a regulator, a lender, an investor or a board, from `legal/obligations`, `governance/board` and `investor-relations/updates`, and every one the founder actually reads, each with its due date.",
+      "engine": "code",
       "skill": "manage-employee-information-and-analytics"
     },
     {
       "id": "name-each-number-source",
       "do": "For each report, name the record and field every number comes from and the step that turns one into the other, and mark each number no record holds as a hole rather than filling it.",
+      "engine": "generate",
       "skill": "manage-employee-information-and-analytics"
     },
     {
       "id": "produce-this-period",
       "do": "Produce the reports due this period from those records, show the arithmetic beside each number, and hand each one to the founder, who sends anything that leaves the venture.",
+      "engine": "person",
       "skill": "manage-employee-information-and-analytics",
       "raises": [
         "legal-or-terms"
@@ -49,7 +52,21 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "manage-employee-information-and-analytics",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for each report the records cannot yet produce and each one whose due date has passed, attach the produced reports as evidence, and tell the strategy lead which due date comes next.",
+      "engine": "generate",
       "skill": "manage-employee-information-and-analytics",
       "writes": [
         "decisions/*"

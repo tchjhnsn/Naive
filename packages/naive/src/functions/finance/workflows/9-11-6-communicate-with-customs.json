@@ -30,6 +30,7 @@
     {
       "id": "assemble-the-declaration",
       "do": "Assemble everything the declaration needs, the classification, the value, the origin, the parties, the delivery term and any licence, and list every field no document supports.",
+      "engine": "generate",
       "skill": "perform-global-trade-services",
       "consider": {
         "why": "A declaration is a statement to a government, and every field in it has to come from a document.",
@@ -39,6 +40,7 @@
     {
       "id": "hand-to-the-broker",
       "do": "Hand the assembled declaration to the founder or the licensed customs broker, who files and signs it; the agent never files with a customs authority and never writes to one.",
+      "engine": "person",
       "skill": "perform-global-trade-services",
       "ask": true,
       "raises": [
@@ -52,6 +54,7 @@
     {
       "id": "answer-a-query",
       "do": "Assemble the facts, documents and dated timeline the query asks about, say plainly what cannot be produced, and hand it to the founder and the broker, who reply.",
+      "engine": "person",
       "skill": "perform-global-trade-services",
       "ask": true,
       "raises": [
@@ -64,7 +67,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise each field no document supports and each query deadline as a decision for the founder, with what a wrong or late answer would cost.",
+      "engine": "person",
       "writes": [
         "decisions/*"
       ],

@@ -18,6 +18,7 @@
     {
       "id": "establish-program-structure",
       "do": "Write, as a process record, which projects belong to this program, the outcome they share, the order they must run in and the stage at which each hands something to the next.",
+      "engine": "generate",
       "skill": "manage-portfolio-program-and-project",
       "activity": "13.2.2.1",
       "writes": ["capabilities/processes/[id]"],
@@ -29,6 +30,7 @@
     {
       "id": "manage-program-stakeholders-and-partners",
       "do": "List everyone outside the venture whose work the program depends on, with what each must deliver and by when, draft the message to each, and leave every send and every conversation to the founder.",
+      "engine": "person",
       "skill": "manage-portfolio-program-and-project",
       "activity": "13.2.2.2",
       "ask": true,
@@ -41,6 +43,7 @@
     {
       "id": "manage-program-execution",
       "do": "Keep the program's handoffs current: move each project to its next stage only when that stage's done criteria pass, and record where a project is waiting on another.",
+      "engine": "generate",
       "skill": "manage-portfolio-program-and-project",
       "activity": "13.2.2.3",
       "writes": ["operations/handoff/[id]"]
@@ -48,14 +51,30 @@
     {
       "id": "review-and-report-program-performance",
       "do": "Report the program against the outcome it was started for: what has been proved, what is still assumed, the dates that have moved and by how much, each cited to a handoff or an evidence record.",
+      "engine": "generate",
       "skill": "manage-portfolio-program-and-project",
       "activity": "13.2.2.4",
       "writes": ["operations/handoff/[id]"],
       "raises": ["domain-fact"]
     },
     {
+      "id": "review-and-report-program-performance-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
+      "writes": ["decisions/*"]
+    },
+    {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise to the strategy lead whether the program still serves its goal, and name the one project inside it to work next.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

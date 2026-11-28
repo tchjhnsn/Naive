@@ -15,6 +15,7 @@ import { ACCEPT, route } from "./feedback-route.ts";
 import { THRESHOLD as INDEX_THRESHOLD, rebuild } from "./decision-index.ts";
 import { call } from "./generators/detector-trial.ts";
 import { TIER_COSTS } from "./generators/detector.ts";
+import { SUFFIX, loadQuestions } from "../core/judge-questions.ts";
 
 const repo = new URL("../../../..", import.meta.url).pathname;
 let failed = 0;
@@ -35,6 +36,13 @@ const own = (dir: string, id: string, yes: number): void => {
 const rules = load(join(repo, "packages/naive/src/terms/operating-rules.json")) as { jev: { yes: number; no: number }; questions: { standing: { low: number; costly: number } } };
 const weights = load(join(repo, "packages/naive/src/functions/strategy/kits/validation/weights.json")) as { threshold: number };
 const conventions = load(join(repo, "packages/naive/src/functions/strategy/frameworks/idea-map/conventions.json")) as { threshold: number };
+/** Each detector a question file names, other than the ones listed above, with the file's line. */
+function judgeSites(): [string, number, number?][] {
+  const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (e.name === "node_modules" ? [] : files(join(dir, e.name))) : e.name.endsWith(SUFFIX) ? [join(dir, e.name)] : []);
+  const out = new Map<string, [string, number, number?]>();
+  for (const f of files(join(repo, "packages/naive/src"))) { const q = loadQuestions(f); if (!["feedback-accept", "idea-map-tag", "triage-accept", "gate-confidence"].includes(q.detector)) out.set(q.detector, [q.detector, q.line.yes, q.line.no]); }
+  return [...out.values()];
+}
 const today: [string, number, number?][] = [
   ["gate-confidence", DEFAULTS.thresholds.confidence],
   ["feedback-accept", ACCEPT],
@@ -49,6 +57,10 @@ const today: [string, number, number?][] = [
   ["seam-tools-spend", 1],
   // New with raw triage (docs/design/RAW_TRIAGE_2026-11-09.md): the line Jev's labels clear, as feedback-accept's.
   ["triage-accept", 0.95],
+  // A judge site's detector (EE-253): its line is the one its question file names, which check-judges holds equal.
+  ...judgeSites(),
+  // The placeholder judge steps' shared detector (EE-253): Typesafe's default pair, since their one question is the step's sentence.
+  ["step-criteria", rules.jev.yes, rules.jev.no],
 ];
 for (const [id, yes, no] of today) {
   const c = criterionFor(undefined, id);
@@ -87,11 +99,13 @@ rmSync(join(v, "naive.config.json"));
 own(v, "idea-map-tag", 0.6);
 expect("(a) a venture idea-map-tag moves thresholds.idea-map", configFor(v).thresholds["idea-map"] === 0.6);
 own(v, "feedback-accept", 0.9);
-const jev = async (): Promise<{ destination: string; confidence: number }> => ({ destination: "decisions", confidence: 0.92 });
-const opts = { jev, send: true, env: { TYPESAFE_API_KEY: "test" } };
+// A stand-in judge through the judge seam (EE-252): one Choice, decisions at 0.92.
+const fakeJudge = join(ws, "fake-judge.mjs");
+writeFileSync(fakeJudge, "let s='';for await (const c of process.stdin) s+=c;const r=JSON.parse(s);console.log(JSON.stringify({model:'jev-test',answers:Object.fromEntries(Object.keys(r.questions).map((k)=>[k,{type:'choice',choice:'decisions',probabilities:{},confidence:0.92}]))}));\n");
+const opts = { cmd: ["node", fakeJudge], send: true };
 const fb = { capability: "venture", text: "which option" };
 const moved = await route(fb, { ...opts, dir: v }), kept = await route(fb, { ...opts, dir: bare }), forced = await route(fb, { ...opts, dir: v, accept: 0.95 });
-expect("(a) a venture feedback-accept at 0.9 takes Jev's 0.92; the default does not", moved.model === "jev" && kept.model === "fallback", JSON.stringify([moved, kept]));
+expect("(a) a venture feedback-accept at 0.9 takes the judge's 0.92; the default does not", moved.model === "jev-test" && kept.model === "fallback", JSON.stringify([moved, kept]));
 expect("an accept option still overrides the venture's detector", forced.model === "fallback");
 own(v, "decision-index-note", 0.4);
 put(join(v, "venture.json"), { id: "moved", name: "Moved", phase: "discovery" });

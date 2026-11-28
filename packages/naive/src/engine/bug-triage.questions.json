@@ -1,0 +1,33 @@
+{
+  "site": "bug-triage",
+  "description": "The judge half of the products weekly review's triage-bugs step (EE-263, W3 of the Jev inventory), asked by the bug-triage site in packages/naive/src/engine/weekly-judges.ts: for every open bug that is new since the workflow last finished or names no capability, how severe it is on the bug scale and which capability it breaks, found by walking the product tree one level per request (a Choice over the top of the tree, then a Choice over the children of the node picked above the line, until a capability is picked). It writes nothing: the triage-bugs-write step sets the sure labels on each bug and raises a P0 or P1 the judge was unsure of to the product lead.",
+  "module": "packages/naive/src/engine/weekly-judges.ts",
+  "detector": "bug-triage",
+  "line": { "yes": 0.7, "no": 0.3 },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person.",
+    "redaction": "Only each bug's title, steps to reproduce, status and the severity and capability it records, and the product tree's names and summaries, are sent; a private or sensitive field of a record is kept out, as for every model step."
+  },
+  "fills": {
+    "bug": "the id of one open bug, a key of bugs in the state",
+    "nodes": "the categories and capabilities at one level of the product tree, each with its name and summary, and none"
+  },
+  "questions": {
+    "severity": {
+      "type": "score",
+      "instructions": "How badly does `bugs.{bug}` stop a customer?",
+      "criteria": [
+        "Cosmetic: nothing stops the customer",
+        "Something does not work and a workaround exists",
+        "A capability is broken for the customer",
+        "The customer cannot use the product at all, or data is lost"
+      ]
+    },
+    "area": {
+      "type": "choice",
+      "instructions": "Which part of the product in `nodes` does `bugs.{bug}` break, or none of them?",
+      "options_from": "nodes"
+    }
+  }
+}

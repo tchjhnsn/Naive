@@ -27,11 +27,13 @@
     {
       "id": "check-the-duties",
       "do": "Read the obligation and risk records and say plainly which of them would require reporting an incident, to which body and inside how many days, or that none of them does.",
+      "engine": "generate",
       "skill": "plan-and-manage-customer-service-contacts"
     },
     {
       "id": "find-reportable-contacts",
       "do": "Read the period's cases against those duties and list every contact that may be reportable, a breach of personal data, a safety risk or a regulated claim, with the case and the date the venture first knew.",
+      "engine": "generate",
       "consider": {
         "why": "A reporting clock usually starts when the venture first knew, not when it noticed.",
         "when": "An obligation or risk record names a reporting duty."
@@ -41,6 +43,7 @@
     {
       "id": "draft-the-report",
       "do": "Draft the report the duty asks for, with the timeline from the cases, the number of customers affected and no personal detail the duty does not require, and hand it to the founder and counsel to file; never file it.",
+      "engine": "person",
       "raises": [
         "legal-or-terms"
       ],
@@ -52,7 +55,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record the verdict, reportable or not, with the duty it was read against and the cases behind it, and name the decision it bears on.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

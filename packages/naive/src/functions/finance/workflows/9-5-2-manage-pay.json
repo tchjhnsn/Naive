@@ -30,6 +30,7 @@
     {
       "id": "enter-time",
       "do": "Put the period's approved hours into the payroll tool or the pay schedule the venture uses, check each person's total against the hours collected, and list every difference before anything is paid.",
+      "engine": "generate",
       "skill": "process-payroll",
       "activity": "9.5.2.1",
       "consider": {
@@ -40,6 +41,7 @@
     {
       "id": "earnings",
       "do": "Keep each person's agreed earnings current from their signed agreement, the rate, the hours basis, any bonus or commission and the date each took effect, and never change one without the founder.",
+      "engine": "code",
       "skill": "process-payroll",
       "activity": "9.5.2.2",
       "consider": {
@@ -50,6 +52,7 @@
     {
       "id": "deductions",
       "do": "Keep each person's deductions current from the forms and notices behind them, and show gross, each deduction and net separately on the pay schedule.",
+      "engine": "generate",
       "skill": "process-payroll",
       "activity": "9.5.2.3",
       "consider": {
@@ -60,6 +63,17 @@
     {
       "id": "tax-status",
       "do": "Watch for a change in anyone's tax status, a new address, a new filing status or a move across a border, and flag it to the founder before the next pay run with what it changes.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Watch for a change in anyone's tax status, a new address, a new filing status or a move across a border, and flag it to the founder before the next pay run with what it changes."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "process-payroll",
       "activity": "9.5.2.4",
       "consider": {
@@ -70,6 +84,7 @@
     {
       "id": "distribute-payments",
       "do": "Hand the founder the pay run to approve and pay, gross, deductions and net per person with the total leaving the account, and once they have paid record the payment in the spend register and the new balance from the statement; the agent never pays anyone.",
+      "engine": "person",
       "skill": "process-payroll",
       "ask": true,
       "activity": "9.5.2.5",
@@ -88,6 +103,7 @@
     {
       "id": "manual-checks",
       "do": "Prepare each off-cycle payment on its own with the reason, the calculation and the record it corrects, and hand it to the founder to pay.",
+      "engine": "generate",
       "skill": "process-payroll",
       "activity": "9.5.2.6",
       "consider": {
@@ -98,6 +114,7 @@
     {
       "id": "period-end-pay-entries",
       "do": "Prepare the period-end entries pay creates, wages earned and not yet paid, accrued leave and employer taxes owed, and put them on the handoff for the books.",
+      "engine": "generate",
       "skill": "process-payroll",
       "activity": "9.5.2.7",
       "consider": {
@@ -108,6 +125,7 @@
     {
       "id": "payroll-inquiries",
       "do": "Answer a pay question from the collected hours, the agreed earnings and the recorded deductions, show the calculation, and hand anything about someone's own terms to the founder.",
+      "engine": "generate",
       "skill": "process-payroll",
       "activity": "9.5.2.8",
       "consider": {
@@ -117,7 +135,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Put the pay run and its checks on the handoff as evidence, raise every difference between collected hours and paid hours as a decision for the founder, and when the venture pays nobody record that as the reason each step was considered and not run.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

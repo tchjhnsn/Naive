@@ -1,0 +1,83 @@
+---
+title: Business capabilities
+description: What the capabilities function owns, how its agent writes down recurring work and learns from failures, and the decisions it escalates.
+type: explanation
+status: draft
+lastReviewed: 2026-11-28
+owner: technical-writer
+---
+
+{/* DRAFT: agent-written, needs Torian */}
+
+This page explains the capabilities function, so you know how Naive writes down the venture's recurring work, how it learns from failures, and what its agent always brings to you.
+
+## What capabilities is for
+
+Capabilities is APQC category 13.0 Develop and Manage Business Capabilities. It writes down how the venture's recurring work is done and who owns each process, and it learns from every failure so the same work gets faster and breaks less. Its work moves two kinds of telos measure: flow and lead time, and cost or time saved.
+
+Naive's prior that a venture needs it is zero in Discovery and Validation and rises once processes are repeated by enough people to be worth improving.
+
+{/* Source: packages/naive/src/functions/capabilities/function.json, packages/naive/src/functions/departments.json (capabilities: base, why) */}
+
+## When it matters
+
+The intake and the weekly process review are active in Beachhead, Scale and Platform, and the postmortem workflow in Scale. When Naive ranks open decisions across functions, capabilities counts most in Scale, where processes and postmortems keep quality as the team grows, and least in Validation. These weights are unvalidated priors.
+
+{/* Source: packages/naive/src/phases/<id>/phase.json (workflows, weights) */}
+
+## The records it owns
+
+The agent writes processes and postmortems. A process is one recurring piece of work in the process catalog: its purpose, one owner, trigger, suppliers, inputs, outputs and customers, its working procedure with control points, and its cycle time, rework rate and first-pass yield. A postmortem is blameless: summary, impact, timeline, contributing causes as process or system conditions, actions with owners, and lessons. The agent also writes decisions and handoffs for postmortem actions, and it reads every record, including every handoff and every evidence record.
+
+{/* Source: packages/naive/src/functions/capabilities/agent.md (What you own), docs/reference/ROUTES.md (capabilities/processes/[id], capabilities/postmortems/[id]) */}
+
+## The capabilities agent
+
+The agent keeps the process catalog and postmortems true and never changes how another function works without its owner. Every write goes through the router, which refuses a route outside the agent's reach and holds a write the gate reserves for a person as a draft.
+
+It cites a handoff or evidence record for every measure it writes. It changes one thing in a process at a time, and it measures the system, never a person.
+
+{/* Source: packages/naive/src/functions/capabilities/agent.md (How you work) */}
+
+## Workflows
+
+- **Intake** runs when the venture has no process records. It waits on nothing. It lists each kind of work done three or more times with no process record, asks you which matters most and who owns each, drafts a process record for each, and drafts a postmortem for any failure you never want repeated. The process and postmortem steps are steps to consider. It ends with the process catalog and the bottleneck to work first.
+- **Weekly process review** runs weekly. It updates each process's runs, cycle time, rework rate and first-pass yield from the week's handoffs and evidence, drafts a process for new repeated work, names the step with the longest queue of waiting handoffs and proposes one change to it, and opens a handoff for each postmortem action past due.
+- **Postmortem** runs when a handoff changes. It checks whether the change meets a postmortem trigger: a handoff failed twice, a customer-visible failure, data loss, a reversed one-way door, a security event or a request. If it does, it drafts a blameless postmortem citing every source, updates the affected process and opens a handoff for each action.
+- **One workflow per APQC level 3 process**, 46 in all, named by hierarchy id. Each runs on request, after a meeting has walked the intake.
+
+{/* Source: packages/naive/src/functions/capabilities/workflows/intake.json, weekly-process-review.json, postmortem.json, workflows/13-*.json */}
+
+## Decisions it raises
+
+| Decision class | Who settles it |
+| --- | --- |
+| A domain fact, such as a process's runs or a postmortem's timeline | The agent decides |
+| An implementation detail, such as rewording a step in an agent-run procedure | The agent decides |
+| Setting priorities, such as which bottleneck to improve | The agent recommends, the strategy lead approves |
+| An irreversible data change, such as archiving or deleting records | The founder |
+| A change that contradicts a decision in force | The founder |
+| Legal or terms, such as removing a control point a contract or law requires | The founder |
+
+The agent brings each escalation with the options and its recommendation. The strategy lead's portfolio holds capabilities.
+
+{/* Source: packages/naive/src/functions/capabilities/decisions.json, packages/naive/src/roles/strategy-lead/role.json (portfolio) */}
+
+## Skills
+
+Steps name `working-procedure`, which turns recurring work into a process record, and `postmortem`, which drafts a blameless postmortem. The agent loads others when the work calls for them: `find-reference`, `findability`, `industry-awareness`, `design-coverage`, `fidelity-ladder-audit` and `foreshadowing-audit`. One skill covers each APQC process group, 13.1 to 13.10.
+
+{/* Source: packages/naive/src/functions/capabilities/agent.md (Skills), packages/naive/src/functions/capabilities/skills/ */}
+
+## See it in a venture
+
+Run these in a venture folder. `naive graph` needs no venture: it prints how the function's elements feed the others.
+
+```sh
+naive agent brief capabilities-agent
+naive due --function capabilities
+naive owners --function capabilities
+naive graph --function capabilities
+```
+
+{/* Source: packages/naive/src/interfaces/cli/naive.ts, AGENTS.md (naive graph, EE-188) */}

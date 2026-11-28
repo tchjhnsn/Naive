@@ -29,6 +29,7 @@
     {
       "id": "work-the-queue",
       "do": "Take the open delivery handoffs in due-date order, do or advance the part of each one an agent may do, and set each deliverable's status on its engagement from that handoff's evidence and never from memory.",
+      "engine": "generate",
       "skill": "manage-and-operate-service-delivery-system",
       "writes": [
         "operations/handoff/[id]",
@@ -38,6 +39,7 @@
     {
       "id": "record-exceptions",
       "do": "Write every interruption since the last run (a tool down, a missing client input, rework after a failed acceptance test, an unanswered scope question) with the deliverable it hit and the days it cost, on the handoff.",
+      "engine": "generate",
       "skill": "manage-and-operate-service-delivery-system",
       "writes": [
         "operations/handoff/[id]"
@@ -46,6 +48,7 @@
     {
       "id": "chase-client-inputs",
       "do": "List every deliverable waiting on something the client must provide, draft the short message that asks for it with the date it is needed by and what slips without it, and leave the sending to the founder.",
+      "engine": "person",
       "skill": "manage-and-operate-service-delivery-system",
       "ask": true,
       "raises": [
@@ -58,7 +61,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record each exception's cost against the decision it bears on, and recommend to the product lead what to reorder when a date can no longer be met.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

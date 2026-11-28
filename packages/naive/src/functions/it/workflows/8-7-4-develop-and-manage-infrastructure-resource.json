@@ -22,6 +22,7 @@
     {
       "id": "delivery-strategy",
       "do": "Write in a paragraph how the venture intends to run its systems over the next year, hosted and managed, self-run, or a mix, and the reason it is the right shape for a venture of this size and stage.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.4.1",
       "writes": ["operations/handoff/[id]"]
@@ -29,6 +30,7 @@
     {
       "id": "infrastructure-objectives",
       "do": "Read the venture's goals and write what the infrastructure has to be able to do for them: the load it must take, how much downtime is tolerable, how fast a recovery has to be, and where data must sit.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.4.2",
       "writes": ["operations/handoff/[id]"]
@@ -36,6 +38,7 @@
     {
       "id": "current-capabilities",
       "do": "List what the venture runs on today, the hosts, databases, queues, storage and the plan each is on, with its present use against its limit, and record the headroom and the limit on each connection.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.4.3",
       "writes": ["it/connections/[id]"]
@@ -43,6 +46,7 @@
     {
       "id": "plan-infrastructure-change",
       "do": "Say for each part what would have to change if use doubled or the venture signed its largest plausible customer, what it would cost and how long it would take, and bring each change that costs money or accepts new terms to the founder.",
+      "engine": "person",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.4.4",
       "writes": ["operations/handoff/[id]"],
@@ -51,6 +55,7 @@
     {
       "id": "licence-volumes",
       "do": "Count the seats and licences the venture holds against the people and agent roles that actually use them, project what the next year costs at the venture's expected size, and propose dropping the seats nobody opened.",
+      "engine": "code",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.4.5",
       "writes": ["operations/handoff/[id]"],
@@ -58,7 +63,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the headroom figures and the projected cost as evidence to the decision they bear on, and raise to the product lead which limit the venture will hit first and what to do about it.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

@@ -28,26 +28,54 @@
     {
       "id": "define-the-entry",
       "do": "Say what is kept for each suggestion and each piece of employee research: the date, the source, the text as it was given, the group it falls in and the answer given, and keep every entry to exactly those fields.",
+      "engine": "generate",
       "skill": "manage-employee-information-and-analytics"
     },
     {
       "id": "collect-and-group",
       "do": "Record each new suggestion and research answer in that shape, put the ones that say the same thing in one group, count each group, and never rewrite what someone said into your own words.",
+      "engine": "generate",
       "skill": "manage-employee-information-and-analytics"
     },
     {
       "id": "read-as-a-measure",
       "do": "Report what the groups say over time, how many entries were answered and how long an answer took, and say plainly where the counts are too few to mean anything.",
+      "engine": "generate",
       "skill": "manage-employee-information-and-analytics"
     },
     {
       "id": "keep-it-unidentifying",
       "do": "Check before reporting that no group is small enough to point at one person, and merge or withhold any that is.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check before reporting that no group is small enough to point at one person, and merge or withhold any that is."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "manage-employee-information-and-analytics"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "manage-employee-information-and-analytics",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for each group the venture should act on, add the counts as evidence to the decision they bear on, and tell the strategy lead which group has grown most since the last run.",
+      "engine": "generate",
       "skill": "manage-employee-information-and-analytics",
       "writes": [
         "decisions/*"

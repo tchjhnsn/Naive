@@ -28,6 +28,7 @@
     {
       "id": "pick-the-test",
       "do": "Choose the one dependency whose failure would hurt most and has never been tested, and write what the test is, what it must show against the limit, and what running the test could itself break.",
+      "engine": "generate",
       "skill": "manage-business-resiliency",
       "writes": [
         "operations/handoff/[id]"
@@ -36,6 +37,7 @@
     {
       "id": "run-the-safe-parts",
       "do": "Run only the parts that touch nothing live, restoring a backup to a scratch copy and reading it, checking a contact list resolves, confirming a second person can reach a credential, and record for each what it actually showed and how long it took.",
+      "engine": "generate",
       "skill": "manage-business-resiliency",
       "writes": [
         "operations/handoff/[id]"
@@ -44,6 +46,7 @@
     {
       "id": "ask-before-the-live-parts",
       "do": "Bring to the founder the parts of the test that would touch live data, a customer or a production account, with what each would prove and what it could cost, and run none of them yourself.",
+      "engine": "person",
       "skill": "manage-business-resiliency",
       "ask": true,
       "raises": [
@@ -53,6 +56,7 @@
     {
       "id": "report-the-result",
       "do": "Write what the test proved against the limit, how long recovery took, what was lost and which step failed, and move the ranges on the resiliency risks the result changed.",
+      "engine": "generate",
       "skill": "manage-business-resiliency",
       "writes": [
         "legal/risks/[id]",
@@ -61,7 +65,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the test result to the decision the limit belongs to, and raise to the finance lead which failed step to fix before the next test.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

@@ -34,18 +34,21 @@
     {
       "id": "quantify-market-opportunities",
       "do": "Work out for each candidate segment the yearly serviceable market in dollars, the expected deal size and the purchase frequency, write them on the market record's cells with the arithmetic and the source of every input, and mark a cell estimated rather than known whenever any input is a guess.",
+      "engine": "generate",
       "skill": "understand-markets-customers-and-capabilities",
       "activity": "3.1.2.1"
     },
     {
       "id": "determine-target-segments",
       "do": "Rank the segments by reachable buyers, deal size and sales cycle days, say which are under-served and which are already saturated with the evidence for each, and write the ranking and the ICP profile each segment belongs to on the market record.",
+      "engine": "code",
       "skill": "understand-markets-customers-and-capabilities",
       "activity": "3.1.2.2"
     },
     {
       "id": "prioritize-opportunities",
       "do": "Bring the founder two or three opportunities in ranked order, each with the capability it needs from the product and team records, the evidence behind its numbers and what the venture would give up by taking it, and record the choice they make as the decision.",
+      "engine": "person",
       "ask": true,
       "skill": "understand-markets-customers-and-capabilities",
       "raises": [
@@ -56,6 +59,7 @@
     {
       "id": "validate-opportunities",
       "do": "Write the questions that would show the chosen opportunity false and hand them to the founder to put to real buyers, check the capabilities it needs against the product capabilities and the team plan, and record on the handoff which assumption each answer confirmed and which it broke.",
+      "engine": "generate",
       "skill": "understand-markets-customers-and-capabilities",
       "raises": [
         "public-commitment"
@@ -64,7 +68,21 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "understand-markets-customers-and-capabilities",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Name the open decision or goal each number and answer bears on and add it there as evidence, and propose to the growth lead the next test for the opportunity the founder chose.",
+      "engine": "generate",
       "skill": "understand-markets-customers-and-capabilities",
       "writes": [
         "decisions/*"

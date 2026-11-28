@@ -20,18 +20,21 @@
     {
       "id": "analyze-category-positioning-and-performance",
       "do": "Group the bought items into a few categories such as electronics, enclosure, packaging and freight, and for each one give the spend to date, the number of suppliers in it, the price trend you can evidence and how much of the product's cost it carries.",
+      "engine": "code",
       "skill": "procure-materials-and-services",
       "activity": "4.2.2.1"
     },
     {
       "id": "forecast-demand-for-each-category",
       "do": "Convert the product forecast into the quantity needed per category per period, using the bill of materials, and say which category's quantity is most uncertain and why.",
+      "engine": "generate",
       "skill": "procure-materials-and-services",
       "activity": "4.2.2.2"
     },
     {
       "id": "assign-revenue-and-margin-targets",
       "do": "Work back from the selling price in `validation/pricing` to the cost each category must stay under for the margin the founder wants, put the gap between that figure and today's cost in front of the founder, and record the target the founder sets.",
+      "engine": "person",
       "skill": "procure-materials-and-services",
       "activity": "4.2.2.3",
       "ask": true,
@@ -42,7 +45,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "For each category whose cost is above its target, add a decision with the ways to close the gap, requote, change supplier, change the design or accept a thinner margin, each with the saving and what it risks, and hand the order of that work to the product lead.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

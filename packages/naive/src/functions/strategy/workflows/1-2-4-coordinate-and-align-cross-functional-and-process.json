@@ -26,21 +26,33 @@
     {
       "id": "read-function-plans",
       "do": "Read each lead plan, the open handoffs and the time boxes now open, and write one line per function saying what it is working toward this phase and which goal measure that moves.",
+      "engine": "generate",
       "skill": "develop-business-strategy"
     },
     {
       "id": "name-the-conflicts",
       "do": "Compare the lines and write down every place two functions want the same week, the same money or opposite things from the same record, naming both sides and what each would lose, without choosing.",
+      "engine": "generate",
       "skill": "develop-business-strategy"
     },
     {
       "id": "check-against-goals",
       "do": "Check each function's line against the live goals and the current phase gate, and name any work that serves no live goal and any goal no function is working on, quoting the goal id in both cases.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check each function's line against the live goals and the current phase gate, and name any work that serves no live goal and any goal no function is working on, quoting the goal id in both cases." }], "detector": "step-criteria" },
       "skill": "develop-business-strategy"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open one decision per conflict carrying both options with what each costs, attach the unserved goals and the unmoored work as evidence, and recommend to the strategy lead the order in which they are settled.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["set-priorities", "contradicts-ledger"]
     }

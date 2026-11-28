@@ -33,22 +33,39 @@
     {
       "id": "read-the-goals",
       "do": "Read the telos and the goal records, list which live goals bind revenue or adoption, and say for each which product, channel and segment it already covers and which pairs no goal covers at all.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans"
     },
     {
       "id": "propose-the-measures",
       "do": "For each product by channel by segment pair the venture actually sells through, propose one measure with how it is counted, the number it stands at now from the records, and say plainly where no record can count it yet.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans"
     },
     {
       "id": "ask-for-the-targets",
       "do": "Ask the founder for the target and the date on each measure no record can set, one at a time and most needed first, and record the answer beside the measure with the date they gave it.",
+      "engine": "person",
       "ask": true,
       "skill": "develop-and-manage-marketing-plans"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-and-manage-marketing-plans",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a handoff to the strategy function with each agreed measure, target and date so it lands on the goal record, and add to the decision it bears on any pair the founder chose to leave unmeasured and why.",
+      "engine": "generate",
       "skill": "develop-and-manage-marketing-plans",
       "writes": [
         "operations/handoff/[id]",

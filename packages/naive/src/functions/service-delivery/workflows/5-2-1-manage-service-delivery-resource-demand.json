@@ -31,6 +31,7 @@
     {
       "id": "monitor-pipeline",
       "do": "Read the open opportunities and list each one that would become delivery work, with the offer it would run, the start the sales record expects, the hours it would take at that offer's usual duration and the probability the record carries, on the handoff.",
+      "engine": "generate",
       "skill": "manage-service-delivery-resources",
       "activity": "5.2.1.1",
       "writes": [
@@ -40,6 +41,7 @@
     {
       "id": "baseline-forecast",
       "do": "Build the baseline week by week for the next quarter from the signed engagements' remaining hours plus each pipeline opportunity's hours weighted by its own probability, and show the arithmetic so the founder can change one number and see what it does.",
+      "engine": "generate",
       "skill": "manage-service-delivery-resources",
       "activity": "5.2.1.2",
       "writes": [
@@ -49,6 +51,7 @@
     {
       "id": "collaborate-with-customers",
       "do": "Draft the short question that asks each client with agreed but unscheduled work, or a retainer coming up for renewal, when they expect it to start and how big it is, for the founder to send, and record each answer against that client's line in the forecast.",
+      "engine": "person",
       "skill": "manage-service-delivery-resources",
       "activity": "5.2.1.3",
       "ask": true,
@@ -66,6 +69,7 @@
     {
       "id": "consensus-forecast",
       "do": "Put the baseline next to what the founder expects, ask about every week where the two differ by more than a quarter, and write the one agreed number per week with the reason for each departure from the baseline.",
+      "engine": "person",
       "skill": "manage-service-delivery-resources",
       "activity": "5.2.1.4",
       "ask": true,
@@ -76,6 +80,7 @@
     {
       "id": "skills-for-orders",
       "do": "For every signed and forecast order, list the skills its deliverables need from the offer's procedure, mark each one held by the founder, done by a named agent or missing, and name the orders the venture could not deliver today.",
+      "engine": "generate",
       "skill": "manage-service-delivery-resources",
       "activity": "5.2.1.5",
       "writes": [
@@ -85,6 +90,7 @@
     {
       "id": "monitor-against-forecast",
       "do": "Compare the hours actually delivered since the last run, taken from the closed handoffs and the activity log, with what the forecast said for those weeks, and revise the remaining weeks wherever the difference carries into them.",
+      "engine": "generate",
       "skill": "manage-service-delivery-resources",
       "activity": "5.2.1.6",
       "writes": [
@@ -94,6 +100,7 @@
     {
       "id": "evaluate-approach",
       "do": "Look across the forecasts made so far, say which part carried the error (the pipeline probabilities, the hours assumed per offer or the start dates), change that part of the method and write what changed and why.",
+      "engine": "generate",
       "skill": "manage-service-delivery-resources",
       "activity": "5.2.1.7",
       "writes": [
@@ -107,6 +114,7 @@
     {
       "id": "forecast-accuracy",
       "do": "Compute the last forecast's error as the absolute percentage difference between forecast and delivered hours for each week it covered, and keep the series on the handoff so the error can be read over time.",
+      "engine": "code",
       "skill": "manage-service-delivery-resources",
       "activity": "5.2.1.8",
       "writes": [
@@ -115,7 +123,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Name the open decision each gap bears on, add the forecast and the skills gap there as evidence, and recommend to the product lead which order to take and which to decline or delay.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

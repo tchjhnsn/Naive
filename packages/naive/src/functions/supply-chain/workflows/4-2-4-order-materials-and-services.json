@@ -20,12 +20,14 @@
     {
       "id": "process-review-requisitions",
       "do": "Collect what has been asked for, from the materials plan and from the founder, and for each line check the specification, the quantity, the date needed and whether the item is already on an open order before anything new is raised.",
+      "engine": "code",
       "skill": "procure-materials-and-services",
       "activity": "4.2.4.1"
     },
     {
       "id": "approve-requisitions",
       "do": "Put each requisition to the founder with its total, the budget line it comes from and what happens if it is not bought, and record the approval or refusal against the requisition; the agent never approves one.",
+      "engine": "person",
       "skill": "procure-materials-and-services",
       "activity": "4.2.4.2",
       "raises": ["spend-money"]
@@ -33,14 +35,23 @@
     {
       "id": "solicit-supplier-quotes",
       "do": "Draft one request for quotation per item, the same specification, quantity, packaging and date to every supplier so the replies can be compared, for the founder to send, and record each quote with its price, lead time, validity date and the terms it assumes.",
+      "engine": "generate",
       "skill": "procure-materials-and-services",
       "activity": "4.2.4.3",
       "writes": ["supply-chain/suppliers/[id]"],
       "raises": ["public-commitment"]
     },
     {
+      "id": "solicit-supplier-quotes-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
+      "writes": ["decisions/*"]
+    },
+    {
       "id": "create-distribute-purchase-orders",
       "do": "Write the purchase order with its lines, unit prices, total, currency, Incoterms rule and named place, payment terms and required date, leave it as a draft for the founder to approve and send, and record when it was sent and to whom.",
+      "engine": "person",
       "skill": "procure-materials-and-services",
       "activity": "4.2.4.4",
       "writes": ["supply-chain/purchase-orders/[id]"],
@@ -49,6 +60,7 @@
     {
       "id": "expedite-orders-and-satisfy-inquiries",
       "do": "Chase every order whose confirmed date has passed or is at risk, update its status and date from the supplier's reply, draft the chasing message for the founder to send, and say which customer promise each late order now threatens.",
+      "engine": "generate",
       "skill": "procure-materials-and-services",
       "activity": "4.2.4.5",
       "writes": ["supply-chain/purchase-orders/[id]"]
@@ -56,6 +68,8 @@
     {
       "id": "reconcile-purchase-orders",
       "do": "Match each order against what arrived and what was invoiced, line by line on quantity and price, record the received quantities and close the order when the three agree.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Match each order against what arrived and what was invoiced, line by line on quantity and price, record the received quantities and close the order when the three agree." }], "detector": "step-criteria" },
       "skill": "procure-materials-and-services",
       "activity": "4.2.4.6",
       "writes": ["supply-chain/purchase-orders/[id]"],
@@ -64,14 +78,30 @@
     {
       "id": "research-resolve-order-exceptions",
       "do": "For every order that does not match, short or over shipment, a price other than the quote, a substituted part or goods held at customs, find out what happened, record the cause and the amount on the order and draft the claim or credit note for the founder to send.",
+      "engine": "generate",
       "skill": "procure-materials-and-services",
       "activity": "4.2.4.7",
       "writes": ["supply-chain/purchase-orders/[id]"],
       "raises": ["domain-fact"]
     },
     {
+      "id": "research-resolve-order-exceptions-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
+      "writes": ["decisions/*"]
+    },
+    {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add a decision for every draft order waiting to be placed or sent and every exception that costs money, each with the amount, the lead time at stake and your recommendation, and hand the order of that work to the product lead.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["spend-money", "set-priorities"]
     }

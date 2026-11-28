@@ -29,6 +29,7 @@
     {
       "id": "list-the-documents",
       "do": "List the documents each shipment needs, the commercial invoice, the packing list, the transport document, the origin statement, any licence and the insurance certificate, and say who produces each one.",
+      "engine": "generate",
       "skill": "perform-global-trade-services",
       "consider": {
         "why": "A missing document holds goods at a border, where storage is charged by the day.",
@@ -38,6 +39,7 @@
     {
       "id": "collect-and-check",
       "do": "Collect each document and check that the description, quantity, value, origin and parties agree across all of them, and list every disagreement before the goods move.",
+      "engine": "generate",
       "skill": "perform-global-trade-services",
       "consider": {
         "why": "Documents that disagree with each other are the commonest reason a shipment is held or a payment refused.",
@@ -47,6 +49,7 @@
     {
       "id": "retain-the-set",
       "do": "Keep the full document set where the records point to it, with the date it must be kept until under the rules of each country involved, and list anything missing from a past shipment.",
+      "engine": "code",
       "skill": "perform-global-trade-services",
       "consider": {
         "why": "A customs audit arrives years later and asks for the set.",
@@ -55,7 +58,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise each disagreement between documents and each missing set as a decision for the founder, with what it exposes if a shipment is held or audited.",
+      "engine": "person",
       "writes": [
         "decisions/*"
       ],

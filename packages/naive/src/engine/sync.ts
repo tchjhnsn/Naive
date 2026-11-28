@@ -49,6 +49,7 @@ import { writeRecord } from "../store/record-write.ts";
 import { mergeRecord, type Json } from "./merge.ts";
 import { readConfig } from "./naive-config.ts";
 import { fileConflicts } from "./sync-conflicts.ts";
+import { quarantineWhy, screenText } from "./screen.ts";
 import { readToken, saveToken, type TokenStore } from "./sync-credentials.ts";
 
 /** The working copy's sync state, <venture>/.naive/sync.json. Local to one working copy and never synced. */
@@ -324,7 +325,23 @@ export type PullResult = {
   skipped: { path: string; why: string }[];
   conflicts: { path: string; field: string; decision: string }[];
   files: string[];
+  /** Records whose incoming text the guardrail screen held back: the local copy stands and a decision holds the store's (EE-259). */
+  quarantined?: { path: string; why: string; decision?: string }[];
+  /** Set when the screen ran by code alone, saying what it did not screen. */
+  screen_note?: string;
 };
+
+/** Every string in a record that is new or changed against its base, at its own path. Pure. */
+export function newText(base: Json | undefined, value: Json | undefined): string[] {
+  const out: string[] = [];
+  const at = (b: unknown, v: unknown): void => {
+    if (typeof v === "string") { if (v !== b) out.push(v); return; }
+    if (Array.isArray(v)) { v.forEach((x, i) => at(Array.isArray(b) ? b[i] : undefined, x)); return; }
+    if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) at(b && typeof b === "object" && !Array.isArray(b) ? (b as Record<string, unknown>)[k] : undefined, x);
+  };
+  at(base, value);
+  return out;
+}
 
 /** The last writer of a record in this working copy, for the note on a conflict decision. */
 function lastWriter(log: Entry[], path: string): string | undefined {
@@ -355,6 +372,21 @@ export async function pull(dir: string, o: Options = {}): Promise<PullResult> {
     const local = readRecord(dir, r.path);
     const store = r.content === null ? undefined : r.content;
     const { merged, conflicts } = mergeRecord(baseCopy, local, store);
+
+    // Guardrail hook (engine/screen.ts, EE-259): the text the store brings that this copy has not seen is untrusted. When
+    // the screen quarantines it, the local copy stands, nothing is written, and an open decision holds the store's copy
+    // for a person, as a conflict does.
+    const incoming = store === undefined ? [] : newText(baseCopy, store);
+    const screen = incoming.length ? await screenText(dir, incoming.join("\n\n"), { site: "sync", topic: `a ${r.path} record another working copy of this business wrote` }) : null;
+    if (screen?.note) out.screen_note = screen.note;
+    if (screen?.quarantined) {
+      const filed = fileConflicts(dir, r.path, [{ path: [], base: baseCopy, local, store }], { store_by: r.by, found_at: r.at, working_copy: s.working_copy, local_by: lastWriter(provenanceLog, r.path) });
+      for (const c of filed) out.conflicts.push({ path: r.path, field: c.path, decision: c.id });
+      (out.quarantined ??= []).push({ path: r.path, why: quarantineWhy(screen), ...(filed[0] ? { decision: filed[0].id } : {}) });
+      log(`  ${r.path}: ${quarantineWhy(screen)}, so the local copy stands and a decision holds the store's`);
+      if (store !== undefined) bases[r.path] = { version: r.version, sha256: writeBlob(dir, bytesOf(store)) };
+      continue;
+    }
 
     // A merge that brought local fields in must still pass the record's schema; one that did not is the store's
     // own value, which the store already accepted.
@@ -624,6 +656,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         for (const w of r.written) say(`  ${w.how === "merged" ? "merged " : w.how === "removed" ? "removed" : "updated"}  ${w.path}`);
         for (const c of r.conflicts) say(`  decide  ${c.path} ${c.field}: ${c.decision}`);
         for (const k of r.skipped) say(`  skipped ${k.path}: ${k.why}`);
+        for (const q of r.quarantined ?? []) say(`  held    ${q.path}: ${q.why}${q.decision ? `; decide ${q.decision}` : ""}`);
+        if (r.screen_note) say(`  note    ${r.screen_note}`);
         say(`${r.written.length} record(s) written, ${r.unchanged.length} already current, ${r.conflicts.length} conflict(s) for a person, ${r.files.length} file(s) copied down. Sync point ${r.point}.`);
       }
     } else if (sub === "push") {

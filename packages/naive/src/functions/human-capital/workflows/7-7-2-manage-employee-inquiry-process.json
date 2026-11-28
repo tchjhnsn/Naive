@@ -29,17 +29,20 @@
     {
       "id": "say-where-questions-go",
       "do": "Write the one line that says where a question about pay, terms, time or records goes, who answers it and within how long, and put it where the people who work on the venture already look.",
+      "engine": "generate",
       "skill": "manage-employee-information-and-analytics"
     },
     {
       "id": "answer-from-records",
       "do": "Answer each question from the record that holds the answer, quoting the record and the date it was written, and never from memory; where no record holds it, say so and ask the founder.",
+      "engine": "person",
       "skill": "manage-employee-information-and-analytics",
       "ask": true
     },
     {
       "id": "escalate-what-is-not-yours",
       "do": "Send to the founder every question that asks for a commitment, a payment, a reading of the law or another person's data, record that you did and when, and answer none of them yourself.",
+      "engine": "person",
       "skill": "manage-employee-information-and-analytics",
       "raises": [
         "legal-or-terms"
@@ -48,6 +51,17 @@
     {
       "id": "report-what-keeps-being-asked",
       "do": "Group the questions asked since the last run and name the record or the written policy whose absence causes each group, so the questions stop rather than being answered again.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Group the questions asked since the last run and name the record or the written policy whose absence causes each group, so the questions stop rather than being answered again."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "manage-employee-information-and-analytics",
       "consider": {
         "why": "A question asked repeatedly is a missing record, not a missing answer.",
@@ -56,7 +70,21 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "skill": "manage-employee-information-and-analytics",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for each missing record or policy the questions exposed, attach the question groups as evidence, and tell the strategy lead which gap would stop the most questions.",
+      "engine": "generate",
       "skill": "manage-employee-information-and-analytics",
       "writes": [
         "decisions/*"

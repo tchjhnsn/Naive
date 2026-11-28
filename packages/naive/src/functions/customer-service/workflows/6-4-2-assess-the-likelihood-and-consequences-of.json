@@ -26,16 +26,19 @@
     {
       "id": "list-hazards",
       "do": "List each way the product could harm a customer, their money or their data that the cases, the bugs and the risk records point at, one line each, with the records behind it.",
+      "engine": "generate",
       "skill": "manage-product-recalls-and-regulatory-audits"
     },
     {
       "id": "rate-each-hazard",
       "do": "For each hazard write how likely it is from the counts, how bad the consequence would be and how certain the evidence is, keeping likelihood and consequence apart instead of collapsing them into one number.",
+      "engine": "generate",
       "skill": "manage-product-recalls-and-regulatory-audits"
     },
     {
       "id": "rank-and-hand",
       "do": "Rank the hazards by consequence first and hand the ranking to risk and compliance as a handoff with its evidence, naming the hazards support cannot do anything about on its own.",
+      "engine": "generate",
       "writes": [
         "operations/handoff/[id]"
       ],
@@ -46,7 +49,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Name the decision each top hazard bears on, add its rating and evidence there, and recommend to the growth lead which hazard to answer before the next release.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

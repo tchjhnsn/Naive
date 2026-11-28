@@ -31,11 +31,23 @@
     {
       "id": "list-the-transactions",
       "do": "List every cross-border receipt and payment in the period with its amount in both currencies, the rate applied and the account it moved through, from the statements.",
+      "engine": "generate",
       "skill": "manage-international-funds-consolidation"
     },
     {
       "id": "separate-the-costs",
       "do": "Separate the conversion and transfer fees from the amount of each transaction, record them in the spend register as their own cost, and say what the effective rate was once they are counted.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Separate the conversion and transfer fees from the amount of each transaction, record them in the spend register as their own cost, and say what the effective rate was once they are counted."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "manage-international-funds-consolidation",
       "writes": [
         "finance/spend/[id]"
@@ -48,6 +60,7 @@
     {
       "id": "settle-and-record",
       "do": "Record the difference between the rate when each invoice or bill was raised and the rate when it settled as a gain or loss, set the account balance from the statement, and prepare the entry the books need.",
+      "engine": "generate",
       "skill": "manage-international-funds-consolidation",
       "writes": [
         "money/[id]"
@@ -59,7 +72,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Bring the founder the cheaper way to send or receive money where the fees and effective rates show one, since changing provider or route is theirs to decide, and attach the period's conversion cost to the open decision it bears on.",
+      "engine": "person",
       "writes": [
         "decisions/*"
       ],

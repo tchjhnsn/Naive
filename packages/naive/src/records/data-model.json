@@ -829,10 +829,9 @@
       "schema": null,
       "form": "json",
       "paths": [
-        "packages/naive/src/functions/products/frameworks/product-anatomy/phases.json",
-        "packages/naive/src/functions/products/frameworks/product-anatomy/questions.json"
+        "packages/naive/src/functions/products/frameworks/product-anatomy/phases.json"
       ],
-      "note": "Product Anatomy's Succession Matrix weights per phase and its questions; the phases and gates themselves are the phase modules. Self-describing, checked by its runner's tests"
+      "note": "Product Anatomy's Succession Matrix weights per phase; its questions are a question file (product-anatomy.questions.json, record type question-file, EE-253), and the phases and gates themselves are the phase modules. Self-describing, checked by its runner's tests"
     },
     {
       "id": "playbook",
@@ -1119,6 +1118,37 @@
         { "field": "source", "to": "reference", "checked_by": "packages/naive/src/checks/check-pcf.ts" }
       ],
       "note": "APQC's Process Classification Framework 8.0, cross-industry, levels 1 to 5 (EE-165): each element's hierarchy id, name verbatim from APQC and element id, with the attribution APQC's licence requires. Written by scripts/import-pcf.ts"
+    },
+    {
+      "id": "onet",
+      "layer": "operations",
+      "function": null,
+      "level": "method",
+      "schema": "packages/naive/src/records/onet.schema.json",
+      "generator": "packages/naive/src/engine/generators/onet.ts",
+      "paths": [
+        "packages/naive/src/functions/onet.json"
+      ],
+      "refs": [
+        { "field": "source", "to": "reference", "checked_by": "packages/naive/src/checks/check-roles.ts" }
+      ],
+      "note": "A compact O*NET reference (EE-232): one release's occupations by code and title, its detailed work activities and each occupation's activity links, with the attribution O*NET's CC BY 4.0 licence asks for. Written by scripts/import-onet.ts; check-roles.ts --complete reads it to suggest occupations for a PCF element no role answers for"
+    },
+    {
+      "id": "pcf-roles",
+      "layer": "operations",
+      "function": null,
+      "level": "method",
+      "schema": "packages/naive/src/records/pcf-roles.schema.json",
+      "generator": "packages/naive/src/engine/generators/pcf-roles.ts",
+      "paths": [
+        "packages/naive/src/functions/pcf-roles.json"
+      ],
+      "refs": [
+        { "field": "elements[].id", "to": "pcf", "checked_by": "packages/naive/src/engine/generators/pcf-roles.ts" },
+        { "field": "elements[].roles[].role", "to": "role", "checked_by": "packages/naive/src/engine/generators/pcf-roles.ts" }
+      ],
+      "note": "The PCF side of the link between roles and APQC's framework (EE-232): for each element some library role names in its pcf field, those roles with their RACI part. Generated from the role library by packages/naive/src/engine/generators/pcf-roles.ts, never written by hand, so the link is held both ways and cannot drift; --check fails when it is stale"
     },
     {
       "id": "activity-assignments",
@@ -1495,18 +1525,18 @@
       "note": "One meeting (EE-200): a goal and the outcome that shows it was reached, stated before it opens; people and agents attending; an agenda worked in order, which may walk a function workflow step by step; minutes; the outcome; and what each attendee takes away. Closed meetings are an app's shared memory for its agents. A meeting spans functions, so the type names none (function null); the gate and the team plan decide who writes it. Route operations/meeting/[id]"
     },
     {
-      "id": "specialist",
+      "id": "worker",
       "layer": "operations",
       "function": null,
       "level": "venture",
       "data": "transactional",
-      "schema": "packages/naive/src/records/specialist.schema.json",
-      "generator": "packages/naive/src/engine/generators/specialist.ts",
+      "schema": "packages/naive/src/records/worker.schema.json",
+      "generator": "packages/naive/src/engine/generators/worker.ts",
       "paths": [
-        "instance/**/operations/specialists/*.json",
-        "packages/naive/src/records/examples/**/operations/specialists/*.json"
+        "instance/**/operations/workers/*.json",
+        "packages/naive/src/records/examples/**/operations/workers/*.json"
       ],
-      "note": "One temporary specialist a function agent spawned for one task (EE-213): its parent, the task, the skills it may load, the write reach it was given and when it expires. The record is the reach, and the router intersects it with the parent's own on every write, so a specialist is never wider than its parent (reachRefusal in packages/naive/src/engine/agents/reach.ts). Any function can spawn one, so the type names none (function null). Written by naive agent spawn as the parent agent, or by a person revoking it. Route operations/specialist/[id]"
+      "note": "One digital worker (EE-235): a role deployed as a running agent, with its mode (temporary or durable), level, sponsor, write reach, status and who deployed and activated it. The record is the reach, and the router narrows it to the role's reach and the deployer's on every write, only while the worker is active (reachRefusal in packages/naive/src/engine/agents/reach.ts). Its status follows the statechart in packages/naive/src/engine/agents/worker-state.ts, and only a person activates one. Temporary specialists (EE-213) became temporary workers. Any function's role can be deployed, so the type names none (function null). Written by naive workers and naive agent spawn; through the router an agent only proposes, suspends or ends one (workerWriteRefusal in packages/naive/src/engine/agents/workers.ts). Route operations/workers/[id]"
     },
     {
       "id": "activity",
@@ -1724,7 +1754,8 @@
       "level": "method",
       "schema": "packages/naive/src/records/role.schema.json",
       "paths": [
-        "packages/naive/src/roles/*/role.json"
+        "packages/naive/src/roles/*/role.json",
+        "agents/*/role.json"
       ],
       "refs": [
         {
@@ -1741,9 +1772,19 @@
           "field": "grantable_classes",
           "to": "decision-rights",
           "checked_by": "packages/naive/src/checks/check-delegation.ts"
+        },
+        {
+          "field": "pcf[].id",
+          "to": "pcf",
+          "checked_by": "packages/naive/src/checks/check-roles.ts"
+        },
+        {
+          "field": "onet[].code",
+          "to": "onet",
+          "checked_by": "packages/naive/src/checks/check-roles.ts"
         }
       ],
-      "note": "One role module in the role library (EE-229), beside its SKILL.md: a person, agent or either role with its function, portfolio, grantable decision classes, default tier, lint suites, verifier (never itself) and skill. A venture's own roles at governance/roles/<id>/role.json overlay it by id"
+      "note": "One role module in the role library (EE-229), beside its SKILL.md: a person, agent or either role with its function, portfolio, grantable decision classes, default tier, lint suites, verifier (never itself) and skill, and the APQC PCF elements it answers for with their RACI part and the O*NET occupations it matches (EE-232). A venture's own roles at governance/roles/<id>/role.json overlay it by id, and so do Naive's own roles at agents/<id>/role.json for Naive itself (EE-238); a role in either may extend a library role and leave out what it inherits"
     },
     {
       "id": "pillar",
@@ -2574,7 +2615,7 @@
         "instance/**/money/_summary.json",
         "packages/naive/src/records/examples/**/money/_summary.json"
       ],
-      "note": "Cash, monthly flows and runway from the money source's last sync; versioned, and the only money record a model sees (EE-070)"
+      "note": "Cash, monthly flows and runway, from the money source's last sync or written by the finance agent from the money accounts and the budget; versioned. A model reads it and the money accounts, and check-private keeps the transaction streams out of model inputs and releases (EE-070)"
     },
     {
       "id": "spend-register",
@@ -3083,6 +3124,21 @@
       "note": "How strict each phase gate is (EE-156): per item, what proves it and its evidence ladder (very low to high), and the lenient, standard and strict presets giving each item's minimum level and whether it fails closed or open. Thresholds are unvalidated priors"
     },
     {
+      "id": "spec-gates",
+      "layer": "operations",
+      "function": "strategy",
+      "level": "method",
+      "schema": "packages/naive/src/records/spec-gates.schema.json",
+      "generator": "packages/naive/src/engine/generators/spec-gates.ts",
+      "paths": [
+        "packages/naive/src/phases/spec-gates.json"
+      ],
+      "refs": [
+        { "field": "gates.questions.answers.record", "to": "(record types)", "checked_by": "packages/naive/src/engine/generators/spec-gates.ts" }
+      ],
+      "note": "The specification gates and the staffing gate (EE-236): SAD's gate questions for 0A to 1B asked of Naive's own records, each answer naming the record type and field it is read from and each question no record type answers named as a hole, then the staffing plan a lead drafts as one decision once 1B is reached. Read by packages/naive/src/engine/spec-gates.ts and packages/naive/src/engine/staffing.ts"
+    },
+    {
       "id": "function-decisions",
       "layer": "governance",
       "function": "capabilities",
@@ -3324,6 +3380,55 @@
         "instance/**/.naive/telemetry.jsonl"
       ],
       "note": "Opt-in usage events shared by the plugin beta and Mentura: which capability ran, when, how long, how it ended; no record contents, no _private paths, the venture id hashed with a per-venture salt (packages/naive/src/engine/telemetry.ts). Not routed: the router never routes .naive/, so events stay off MCP and the API."
+    },
+    {
+      "id": "lint-finding",
+      "layer": "evidence",
+      "function": null,
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/lint-finding.schema.json",
+      "generator": "packages/naive/src/engine/generators/lint-finding.ts",
+      "form": "json-lines",
+      "kind": "log",
+      "paths": [
+        "instance/**/.naive/lint-findings.jsonl"
+      ],
+      "note": "Every finding of every lint run, any severity, one line each (packages/naive/src/engine/lint-findings.ts): the publish lint's (packages/naive/src/engine/publish-lint.ts) and the artifact lint's (packages/naive/src/checks/artifact-lint.ts, EE-231), each naming its rule and, for an artifact, its kind, role and harness when known. naive lint report aggregates it. Not routed: the router never routes .naive/."
+    },
+    {
+      "id": "judge-answer",
+      "layer": "evidence",
+      "function": null,
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/judge-answer.schema.json",
+      "generator": "packages/naive/src/engine/generators/judge-answer.ts",
+      "form": "json-lines",
+      "kind": "log",
+      "paths": [
+        "instance/**/.naive/judge-answers.jsonl"
+      ],
+      "note": "One line per judgment request the judgment cache answered (packages/naive/src/engine/caching.ts, EE-252), cached or not: the site that asked, the question ids, the versioned model and the input tokens the judge reported, and the answers unless the request was private. The cache is its one writer (packages/naive/src/engine/judge-answers.ts). Not routed: the router never routes .naive/."
+    },
+    {
+      "id": "question-file",
+      "layer": "evidence",
+      "function": null,
+      "level": "method",
+      "schema": "packages/naive/src/records/question-file.schema.json",
+      "generator": "packages/naive/src/engine/generators/question-file.ts",
+      "paths": [
+        "packages/naive/src/**/*.questions.json"
+      ],
+      "refs": [
+        {
+          "field": "detector",
+          "to": "detector",
+          "checked_by": "packages/naive/src/checks/check-judges.ts"
+        }
+      ],
+      "note": "The questions one judge site asks, beside the code that asks them or named by workflow steps (EE-253): the site, its detector, the line in force with a reason when it is not Typesafe's default, whether the state may leave the machine and what is kept out of it, the placeholders the code fills, and the questions in the judge protocol (judge-question.schema.json). Loaded by packages/naive/src/core/judge-questions.ts and checked by packages/naive/src/checks/check-judges.ts"
     },
     {
       "id": "beta-capabilities",
@@ -3794,8 +3899,8 @@
       "reason": "The framework's default patterns for internal text, read by packages/naive/src/engine/check-leaks.ts (the publishing gate); configuration, not a record"
     },
     {
-      "path": "packages/naive/src/engine/specialists.json",
-      "reason": "EE-213: how long a temporary specialist's reach lasts when its spawn names no ttl, an unvalidated prior read by packages/naive/src/engine/agents/specialist.ts and overridden under specialists in a venture's naive.config.json; configuration, not a record"
+      "path": "packages/naive/src/engine/workers.json",
+      "reason": "EE-235: the unvalidated priors for digital workers (how long a temporary worker's reach lasts, the level a role with none works at, how many deployments propose a temporary role as durable), read by packages/naive/src/engine/agents/workers.ts and overridden under workers in a venture's naive.config.json; configuration, not a record"
     },
     {
       "path": "packages/naive/src/engine/generators/gaps.json",
@@ -3864,7 +3969,6 @@
     {"path": "instance/**/.naive/sync.json", "kind": "derived", "reason": "One working copy's own sync state (packages/naive/src/engine/sync.ts): the host, the business, this copy's id, the sync point and the base version of each record. Local to this copy, never sent to a host, and rebuilt by a full pull if it is lost"},
     {"path": "instance/**/.naive/decision-index-history.jsonl", "kind": "log", "reason": "Rank history of the decision index, one line per re-score"},
     {"path": "instance/**/.naive/trigger-errors.jsonl", "kind": "log", "reason": "Failed trigger runs, one line each (packages/naive/src/router/orchestration/triggers.ts)"},
-    {"path": "instance/**/.naive/lint-findings.jsonl", "kind": "log", "reason": "Each publish lint run's findings (packages/naive/src/engine/publish-lint.ts)"},
     {"path": "instance/**/.naive/events.jsonl", "kind": "log", "reason": "Instrumentation events when instrumentation is on (packages/naive/src/core/instrumentation.ts)"},
     {"path": "instance/**/.naive/blobs/**/*", "kind": "record", "reason": "The blob store: the bytes each provenance line names, under their SHA-256 (packages/naive/src/core/blobs.ts). Content-addressed and never changed, so it is committed like a record; an as-of read (packages/naive/src/store/as-of.ts) needs it and cannot rebuild it"},
     {"path": "instance/**/_eval/**/*", "kind": "record", "reason": "A recipe's frozen eval set, <venture>/_eval/<sha>/eval-set.json, written by naive recipes plan (packages/naive/src/engine/recipes/eval-set.ts): the as-of points, the frozen signal index, each fact's versions and the settled outcomes. It cannot be rebuilt (a library that backfills later must not leak into it), so a host commits it whole; it never changes once frozen, so a base check can only pass. The router never serves it. Its files must not take a path a log record type names"},

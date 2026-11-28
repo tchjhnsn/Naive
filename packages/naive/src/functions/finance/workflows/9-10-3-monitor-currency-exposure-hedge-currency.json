@@ -31,6 +31,7 @@
     {
       "id": "measure-the-exposure",
       "do": "Total the exposure in each currency, cash held plus invoices owed to the venture plus bills it owes, and show what a ten percent move either way would do to the cash position.",
+      "engine": "code",
       "skill": "manage-international-funds-consolidation",
       "consider": {
         "why": "An invoice already issued in another currency is an exposure before anyone converts anything.",
@@ -40,6 +41,7 @@
     {
       "id": "compare-with-the-rules",
       "do": "Set each currency's exposure against the limit the treasury rules allow and name every one over it, with how far over it is and how long it has been.",
+      "engine": "generate",
       "skill": "manage-international-funds-consolidation",
       "consider": {
         "why": "An exposure only means something against the limit someone set for it.",
@@ -49,6 +51,7 @@
     {
       "id": "offer-the-options",
       "do": "Set out the ways to reduce the exposure, invoicing in the venture's own currency, holding a balance in the other one, matching receipts against payments or buying cover, with the cost of each, and hand it to the founder, who decides and transacts.",
+      "engine": "person",
       "skill": "manage-international-funds-consolidation",
       "ask": true,
       "raises": [
@@ -61,7 +64,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise each exposure over its limit as a decision for the founder with the options and their cost, tell the finance lead which would hurt the runway first, and record on the handoff when the venture deals in one currency only.",
+      "engine": "person",
       "writes": [
         "decisions/*"
       ],

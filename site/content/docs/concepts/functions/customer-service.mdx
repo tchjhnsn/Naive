@@ -1,0 +1,84 @@
+---
+title: Customer service
+description: What the customer service function owns, why its agent drafts every reply but sends none, its workflows, and the decisions it escalates.
+type: explanation
+status: draft
+lastReviewed: 2026-11-28
+owner: technical-writer
+---
+
+{/* DRAFT: agent-written, needs Torian */}
+
+This page explains the customer service function, so you know which support records it keeps, how its agent turns contacts into fixes, and why every reply comes to you before it goes out.
+
+## What customer service is for
+
+Customer service is APQC category 6.0 Manage Customer Service. It answers every customer well and on time, and turns what customers tell the venture into fixes the rest of the venture hears about. Its work moves two kinds of telos measure: usage or adoption, and revenue.
+
+Naive's prior that a venture needs it is zero in Discovery and rises once paying customers exist.
+
+{/* Source: packages/naive/src/functions/customer-service/function.json, packages/naive/src/functions/departments.json (customer-service: base, why) */}
+
+## When it matters
+
+The intake is active in Validation, Beachhead and Scale, the weekly contact review in Validation, and case triage in Beachhead and Scale. When Naive ranks open decisions across functions, customer service counts most in Validation and Beachhead, where early users' problems are the retention signal, and least in Platform. These weights are unvalidated priors.
+
+{/* Source: packages/naive/src/phases/<id>/phase.json (workflows, weights) */}
+
+## The records it owns
+
+The agent writes the support policy and support cases. The policy holds the channels and hours, response targets, the refund rule and its limit, what sends a case to a person, and the list of contact reasons. A case is one customer contact, tagged with a contact reason, from first reply to resolution. A case holds no transcript and no contact details: the customer is named by record id, and the conversation stays in the helpdesk. The agent also writes decisions and progress on handoffs addressed to it, and it reads every record, including customers, open bugs and the helpdesk connection.
+
+{/* Source: packages/naive/src/functions/customer-service/agent.md (What you own, How you work step 6), docs/reference/ROUTES.md (support/policy, support/cases) */}
+
+## The customer service agent
+
+The agent keeps the support records true and drafts every reply. It never sends a message, refunds money or deletes a customer's data itself. Every write goes through the router, which refuses a route outside the agent's reach and holds a write the gate reserves for a person as a draft.
+
+It cites the case, the policy or the published help behind every reply it drafts and every count it reports, and a claim with no source is labelled a guess. It takes handoffs from the growth lead, claims one before working it, and leaves verification to the lead who asked.
+
+{/* Source: packages/naive/src/functions/customer-service/agent.md (How you work) */}
+
+## Workflows
+
+- **Intake** runs when the venture has no support policy or cases. It waits on nothing. It drafts the policy's channels and response targets, then its refund rule, and writes one case for each open customer question, problem or complaint. Those three steps are steps to consider. It ends with a count of open cases, those past target, complaints and the most common contact reasons.
+- **Case triage** runs when a case is written. It sets the case's kind and contact reason, brings anything on the policy's escalation list to you at once, drafts the reply for you to send, proposes a refund or credit when the policy's rule applies, and sends a reproducible defect to products and buying interest to marketing and sales as handoffs.
+- **Weekly contact review** runs weekly. It closes cases resolved more than seven days ago with no reply, counts the week's cases by reason, the share answered within target and repeat contacts, sends products the top reasons, and proposes to the growth lead how to remove the top one: a product or policy fix, published help, or keep handling it.
+- **One workflow per APQC level 3 process**, 26 in all, named by hierarchy id. Each runs on request, after a meeting has walked the intake.
+
+{/* Source: packages/naive/src/functions/customer-service/workflows/intake.json, case-triage.json, weekly-contact-review.json, workflows/6-*.json */}
+
+## Decisions it raises
+
+| Decision class | Who settles it |
+| --- | --- |
+| A domain fact, such as a case's reason or status | The agent decides |
+| Deferring or routing, such as sending a defect to products | The agent decides |
+| Setting priorities, such as which contact reason to remove first | The agent recommends, the growth lead approves |
+| A public commitment: every reply to a customer, a status notice, a public reply to a review, or a change to response targets or channels | The founder |
+| Spending money: a refund or a credit | The founder |
+| Legal or terms, such as changing the refund rule, settling a dispute or answering a legal threat | The founder |
+| An irreversible data change, such as deleting a customer's data or account | The founder |
+
+The agent brings each escalation with the draft, the facts and its recommendation. The growth lead's portfolio holds customer service.
+
+{/* Source: packages/naive/src/functions/customer-service/decisions.json, packages/naive/src/roles/growth-lead/role.json (portfolio) */}
+
+## Skills
+
+Steps in the intake, case triage and the weekly review name `support-triage`, which sets a case's kind and reason, catches what must go to a person at once, drafts a reply from what the venture has published and counts contact reasons. One skill covers each APQC process group, 6.1 to 6.5.
+
+{/* Source: packages/naive/src/functions/customer-service/agent.md (Skills), packages/naive/src/functions/customer-service/skills/support-triage/SKILL.md */}
+
+## See it in a venture
+
+Run these in a venture folder.
+
+```sh
+naive agent brief customer-service-agent
+naive due --function customer-service
+naive bugs
+naive owners --function customer-service
+```
+
+{/* Source: packages/naive/src/interfaces/cli/naive.ts, AGENTS.md (Build and test) */}

@@ -12,6 +12,7 @@
     {
       "id": "list-the-parts-held",
       "do": "List the spares and salvaged parts the venture holds, each with what it fits, its condition, how many there are, where it is kept and what it cost or which dismantled item it came from, and put the list on the handoff as the parts list the next repair reads.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life",
       "consider": {
         "why": "A repair that buys a part the venture already has in a drawer costs money and days for nothing.",
@@ -21,6 +22,7 @@
     {
       "id": "keep-the-list-current",
       "do": "Each time a part is used or bought, update its count and its location on that list, and flag every part that no longer fits anything the venture owns so it can be sold, recycled or given away.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life",
       "consider": {
         "why": "A parts list nobody updates is worse than none, because a repair plans around a part that is not there.",
@@ -30,12 +32,21 @@
     {
       "id": "recommend-the-spares-to-hold",
       "do": "Recommend which spares are worth holding, weighing what the item costs the venture in lost days when it fails and how long the part takes to arrive against what holding it ties up, and leave the level to the founder.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life",
       "raises": ["set-priorities", "spend-money"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the parts list and the holding recommendation to the decisions they bear on (a spare to buy, a part to let go, a supplier whose lead time makes a spare necessary) and tell the finance lead what the recommendation costs.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

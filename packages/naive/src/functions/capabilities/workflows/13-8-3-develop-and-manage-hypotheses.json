@@ -18,24 +18,35 @@
     {
       "id": "read-the-registered-claims",
       "do": "Read the venture's registered bets and pre-registrations first, and say which of them this analysis would test, so the claim is not reworded here into something easier to pass.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "write-the-hypotheses",
       "do": "Write each remaining hypothesis as one claim with the measure, the population and the line that would settle it, and the observation that would show it wrong.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "fix-them-before-looking",
       "do": "Fix the hypotheses and their lines on the handoff before any data is read, and when a later run changes one, append the change with its reason rather than overwriting it.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Hand the claims that belong in the venture's bet register to the strategy function as a handoff, and raise anything the analysis would settle that a decision in force already assumes.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["contradicts-ledger"]
     }

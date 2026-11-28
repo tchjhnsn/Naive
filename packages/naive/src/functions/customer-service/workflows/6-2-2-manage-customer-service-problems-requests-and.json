@@ -28,8 +28,9 @@
   "steps": [
     {
       "id": "receive-contacts",
-      "activity": "6.2.2.1",
       "do": "Write one case per contact that arrived on any open channel, with the channel, the time it arrived, the helpdesk id and a one-sentence summary of what the customer needs, and no names, addresses or payment details.",
+      "engine": "generate",
+      "activity": "6.2.2.1",
       "writes": [
         "support/cases/[id]"
       ],
@@ -37,8 +38,9 @@
     },
     {
       "id": "analyze-contacts",
-      "activity": "6.2.2.2",
       "do": "Set each case's kind and reason from the policy's list, link the earlier case when the same customer wrote about the same issue inside seven days, and name the open bug or published article that already covers it.",
+      "engine": "generate",
+      "activity": "6.2.2.2",
       "writes": [
         "support/cases/[id]"
       ],
@@ -49,8 +51,19 @@
     },
     {
       "id": "resolve-contacts",
-      "activity": "6.2.2.3",
       "do": "Find the answer in the records and the published help, record on the case what resolves it, and when only a change resolves it open a handoff to the function that owns the change with the case as evidence.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Find the answer in the records and the published help, record on the case what resolves it, and when only a change resolves it open a handoff to the function that owns the change with the case as evidence."
+          }
+        ],
+        "detector": "step-criteria"
+      },
+      "activity": "6.2.2.3",
       "writes": [
         "support/cases/[id]",
         "operations/handoff/[id]"
@@ -59,8 +72,9 @@
     },
     {
       "id": "respond-to-contacts",
-      "activity": "6.2.2.4",
       "do": "Draft the reply so it answers both the question asked and the next one the customer would ask, raise it for the founder to send, and record the first response time on the case once it has gone.",
+      "engine": "generate",
+      "activity": "6.2.2.4",
       "writes": [
         "support/cases/[id]"
       ],
@@ -71,8 +85,9 @@
     },
     {
       "id": "capture-opportunity",
-      "activity": "6.2.2.5",
       "do": "Note on a resolved case when a satisfied customer asked for something a larger plan or another offer already covers, quoting their own words, and never inside a complaint or a failure.",
+      "engine": "generate",
+      "activity": "6.2.2.5",
       "writes": [
         "support/cases/[id]"
       ],
@@ -83,9 +98,26 @@
       "skill": "plan-and-manage-customer-service-contacts"
     },
     {
+      "id": "capture-opportunity-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "consider": {
+        "why": "A customer who asks for more while they are happy is the cheapest sale the venture will get.",
+        "when": "A case closed well and the customer named a need an existing offer covers."
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "deliver-opportunity",
-      "activity": "6.2.2.6",
       "do": "Open a handoff to marketing and sales carrying the customer record, the case and the customer's own words, and link it from the case so the same interest is not passed on twice.",
+      "engine": "generate",
+      "activity": "6.2.2.6",
       "writes": [
         "operations/handoff/[id]",
         "support/cases/[id]"
@@ -101,7 +133,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Report the period's contacts by reason with the cases behind each count, name the open decision the counts bear on, and recommend to the growth lead which reason to remove next.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

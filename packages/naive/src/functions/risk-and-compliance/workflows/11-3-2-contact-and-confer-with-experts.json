@@ -28,6 +28,7 @@
     {
       "id": "frame-the-question",
       "do": "Write the question for the expert: the facts in order with the record behind each, what the venture has already decided, what exactly it needs answered and the date it needs it by, short enough that a paid hour is spent answering rather than reading.",
+      "engine": "generate",
       "skill": "manage-remediation-efforts",
       "writes": [
         "operations/handoff/[id]"
@@ -36,6 +37,7 @@
     {
       "id": "shortlist-experts",
       "do": "From public sources list the few experts who could answer the question, with what each charges, what each would need from the venture and how fast each could answer, and bring the shortlist to the founder with your recommendation and nothing booked.",
+      "engine": "generate",
       "skill": "manage-remediation-efforts",
       "raises": [
         "spend-money"
@@ -44,6 +46,7 @@
     {
       "id": "record-the-answer",
       "do": "After the founder has spoken to the expert, record what the expert said, on what date and who said it, keep it marked as the expert's words rather than yours, and move the range or the treatment on the risks the answer bears on.",
+      "engine": "person",
       "skill": "manage-remediation-efforts",
       "ask": true,
       "writes": [
@@ -53,7 +56,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the expert's answer to the decision that waited on it, and raise to the finance lead what still needs an answer and what it would cost.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

@@ -17,12 +17,14 @@
     {
       "id": "state-the-method-first",
       "do": "Write how each hypothesis will be tested, the comparison, the window and the line, before computing anything, and record it on the handoff.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "compute-and-show-the-counts",
       "do": "Compute each figure and show the number of rows behind it, and mark every figure whose count is too small to separate from chance.",
+      "engine": "code",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"],
       "raises": ["domain-fact"]
@@ -30,18 +32,28 @@
     {
       "id": "check-the-other-explanation",
       "do": "For each result, name the other thing that could have produced it, a change in volume, a different customer mix, a process change in the same window, and say what in the data would tell them apart.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "say-what-is-unsettled",
       "do": "Write which hypotheses the data settles, which it leaves open and which it cannot reach at all, and never report an open one as settled.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the results to the decision they bear on with their counts and limits, and raise any result that contradicts a decision already in force.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["contradicts-ledger"]
     }

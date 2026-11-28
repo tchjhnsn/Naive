@@ -18,19 +18,30 @@
   "steps": [
     {
       "id": "check-trigger",
-      "do": "Check whether the change meets a postmortem trigger: a handoff failed twice, a customer-visible failure, data loss, a reversed one-way door or a request."
+      "do": "Check whether the change meets a postmortem trigger: a handoff failed twice, a customer-visible failure, data loss, a reversed one-way door, a security event or a request.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/postmortem-trigger.questions.json", "detector": "postmortem-trigger" }
     },
     {
       "id": "draft",
       "do": "Draft a blameless postmortem with timeline, contributing causes, actions and lessons, citing every source.",
+      "engine": "generate",
       "skill": "postmortem",
       "writes": [
         "capabilities/postmortems/[id]"
       ]
     },
     {
+      "id": "draft-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
+      "writes": ["decisions/*"]
+    },
+    {
       "id": "act",
       "do": "Update the affected process record and open a handoff for each action that needs work.",
+      "engine": "generate",
       "writes": [
         "capabilities/processes/[id]",
         "operations/handoff/[id]"

@@ -20,6 +20,7 @@
     {
       "id": "assess-maturity-of-km-initiatives",
       "do": "For each kind of record the venture keeps, say whether it does not exist, exists but is out of date, is current, or is current and checked, and give the evidence for the judgement from the freshness reading.",
+      "engine": "generate",
       "skill": "develop-and-manage-enterprise-wide-knowledge",
       "activity": "13.5.2.1",
       "writes": ["operations/handoff/[id]"]
@@ -27,6 +28,8 @@
     {
       "id": "evaluate-existing-km-approaches",
       "do": "Judge each way the venture captures knowledge by whether it actually ran, counting the records written in the last quarter against the runs that should have produced one, and name the capture steps that are skipped every time.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Judge each way the venture captures knowledge by whether it actually ran, counting the records written in the last quarter against the runs that should have produced one, and name the capture steps that are skipped every time." }], "detector": "step-criteria" },
       "skill": "develop-and-manage-enterprise-wide-knowledge",
       "activity": "13.5.2.2",
       "writes": ["operations/handoff/[id]"]
@@ -34,13 +37,22 @@
     {
       "id": "identify-km-gaps-and-needs",
       "do": "Write the gaps as questions the venture has had to answer twice and cannot answer from its records, with the hours each repeat cost, and use the findability check to say which answers exist but cannot be found.",
+      "engine": "generate",
       "skill": "findability",
       "activity": "13.5.2.3",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise to the strategy lead which gap to close first, with the repeated work it would save, and record the assessment as evidence on the handoff.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

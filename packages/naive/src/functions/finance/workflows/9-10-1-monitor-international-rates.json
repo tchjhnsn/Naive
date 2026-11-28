@@ -31,11 +31,13 @@
     {
       "id": "name-the-currencies",
       "do": "List every currency the venture holds, bills in, pays in or is owed in, and name the one its books are kept in.",
+      "engine": "generate",
       "skill": "manage-international-funds-consolidation"
     },
     {
       "id": "record-the-rates",
       "do": "Record for each currency the rate used, where it came from and the date and time it was read, and say which rate the policy requires for each purpose, a daily rate, a period-end rate or an average.",
+      "engine": "generate",
       "skill": "manage-international-funds-consolidation",
       "consider": {
         "why": "A figure converted at a rate nobody recorded cannot be checked or repeated.",
@@ -45,6 +47,7 @@
     {
       "id": "report-the-movement",
       "do": "Report how far each rate has moved since the last run and what that move did to the cash position, to what is owed to the venture and to what it owes, naming the records behind each figure.",
+      "engine": "generate",
       "skill": "manage-international-funds-consolidation",
       "consider": {
         "why": "A rate move can take more out of the position than a month of spend.",
@@ -53,7 +56,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise any rate the records cannot source as a decision for the founder to settle, and record on the handoff that this process does not apply when the venture deals in one currency only.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

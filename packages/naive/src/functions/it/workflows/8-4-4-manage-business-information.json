@@ -20,6 +20,7 @@
     {
       "id": "monitor-information",
       "do": "Check each record type and feed against its freshness rule, list the records that are stale, the feeds that have written nothing since the last run and the fields that disagree between two systems, and put the list on the handoff with the date each was checked.",
+      "engine": "code",
       "skill": "manage-information",
       "activity": "8.4.4.1",
       "writes": ["operations/handoff/[id]"]
@@ -27,6 +28,7 @@
     {
       "id": "maintain-feeds",
       "do": "Repair what can be repaired without new access (rerun the export, refresh the sync, fix the field mapping), and record on each connection when it last ran, what it wrote and what it still cannot reach.",
+      "engine": "generate",
       "skill": "manage-information",
       "activity": "8.4.4.2",
       "writes": ["it/connections/[id]"],
@@ -35,6 +37,7 @@
     {
       "id": "usage-audits",
       "do": "Read the access logs each connection exposes and compare who and which agent role actually read or wrote each kind of record this period with the rule for it, listing every read nobody expected and every permission nobody used, as the access-review skill sets out.",
+      "engine": "generate",
       "skill": "manage-information",
       "activity": "8.4.4.3",
       "writes": ["operations/handoff/[id]"],
@@ -46,6 +49,7 @@
     {
       "id": "administer-access",
       "do": "Remove from each connection the read and write permissions the audit found unused, record the narrowed scope, and bring every request for wider access to the founder with the reason and the narrowest scope that would do.",
+      "engine": "generate",
       "skill": "manage-information",
       "activity": "8.4.4.4",
       "writes": ["it/connections/[id]"],
@@ -53,7 +57,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add each unrepaired feed and each unexpected read as evidence to the decision it bears on, and raise to the product lead the order of the fixes, worst exposure and most-used record first.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

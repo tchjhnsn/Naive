@@ -31,6 +31,7 @@
     {
       "id": "analyze-environment-and-needs",
       "do": "Before building, read the client's materials and environment as the engagement and its handoffs record them, write what the deliverable has to fit (the systems, the data, the constraints, who will use it), and list what must still be seen or asked.",
+      "engine": "generate",
       "skill": "deliver-service-to-customer",
       "activity": "5.4.2.1",
       "writes": [
@@ -40,6 +41,7 @@
     {
       "id": "define-solution",
       "do": "Write what will be built for the deliverable and how, say which part of the acceptance test each piece satisfies, and where the choice changes price or date give the founder at most two options with the hours and the risk of each.",
+      "engine": "generate",
       "skill": "deliver-service-to-customer",
       "activity": "5.4.2.2",
       "writes": [
@@ -52,6 +54,7 @@
     {
       "id": "validate-solution",
       "do": "Run the deliverable against its acceptance test exactly as written, record the result and the evidence id on the deliverable, and leave its status at in progress until it passes.",
+      "engine": "generate",
       "skill": "deliver-service-to-customer",
       "activity": "5.4.2.3",
       "writes": [
@@ -61,6 +64,7 @@
     {
       "id": "identify-changes",
       "do": "Write every request that falls outside the offer's inclusions, or inside its exclusions, as a change request on the engagement with its effect on price and days and the status requested, and start no work on it.",
+      "engine": "generate",
       "skill": "deliver-service-to-customer",
       "activity": "5.4.2.4",
       "writes": [
@@ -70,6 +74,7 @@
     {
       "id": "obtain-approval-to-proceed",
       "do": "Put each requested change in front of the founder with its price and date effect, what it costs the deliverables already promised and what happens if it is refused, and record the founder's answer on the change before any work on it begins.",
+      "engine": "person",
       "skill": "deliver-service-to-customer",
       "activity": "5.4.2.5",
       "ask": true,
@@ -83,6 +88,7 @@
     {
       "id": "make-build-buy-solution",
       "do": "For each piece of the solution, compare building it with buying or reusing something, with the hours, the price, what the venture is then left maintaining and what the client is tied to, recommend one, and leave any purchase to the founder.",
+      "engine": "generate",
       "skill": "deliver-service-to-customer",
       "activity": "5.4.2.6",
       "writes": [
@@ -99,6 +105,7 @@
     {
       "id": "deploy-solution",
       "do": "Hand over or deploy each passed deliverable by the offer's procedure inside the window the client agreed, record what was deployed, when and against which acceptance test, and leave anything sent to the client to the founder.",
+      "engine": "generate",
       "skill": "deliver-service-to-customer",
       "activity": "5.4.2.7",
       "writes": [
@@ -110,7 +117,20 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add each failed acceptance test, each change request and each build-or-buy recommendation to the decision it bears on, and recommend to the product lead what is worked next.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

@@ -20,12 +20,14 @@
     {
       "id": "review-distribution-network",
       "do": "Lay out the network as it ran since the last review, every hop from maker to customer with its cost per unit and its days, and name the hop that costs most and the hop that takes longest.",
+      "engine": "generate",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.7.1"
     },
     {
       "id": "establish-sourcing-relationships",
       "do": "Prepare what the founder needs to open or renew a sourcing relationship, who to approach, what the venture wants from them, the terms worth asking for and the walk-away point, then record the relationship and its terms on the supplier record after the founder has spoken to them.",
+      "engine": "person",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.7.2",
       "writes": ["supply-chain/suppliers/[id]"],
@@ -34,6 +36,7 @@
     {
       "id": "establish-dynamic-deployment-policies",
       "do": "Write the rule for moving stock between places when demand turns up somewhere it was not expected, what triggers a move, who approves it and what the move costs per unit, and say what the rule would have done over the last period.",
+      "engine": "generate",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.7.3",
       "consider": {
@@ -43,7 +46,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Propose each change the review argues for, drop a hop, change a partner or ship direct from the maker, as a decision with the cost per unit and the days each option gives or takes, and hand the order of that work to the product lead.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }
