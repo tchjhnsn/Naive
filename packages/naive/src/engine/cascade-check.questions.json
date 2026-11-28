@@ -1,0 +1,25 @@
+{
+  "site": "cascade-check",
+  "description": "The per-field check between the two models of a cascade (EE-263, TypeSafe's sde_cascade pattern, docs/design/JEV_IN_NAIVE_2026-11-28.md \"Model cascade\"), whose pure half is packages/naive/src/engine/cascade.ts: for each field of a cheap model's draft, one Noul, whether the field is wrong, unsupported by the records it cites or off its instructions. A field passes only at or below the no line; anything else sends the whole draft to the stronger model. Wiring the check into copy drafting is not built.",
+  "module": "packages/naive/src/engine/cascade.ts",
+  "detector": "cascade-check",
+  "line": { "yes": 0.7, "no": 0.3 },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person.",
+    "redaction": "Only the task, the draft's fields and the text of the records it cites are sent."
+  },
+  "fills": {
+    "field": "the name of one field of the draft, a key of draft in the state"
+  },
+  "questions": {
+    "field-wrong": {
+      "type": "noul",
+      "instructions": "Is `draft.{field}` wrong for the task, unsupported by the records in `cited`, or off the instructions in `task`?",
+      "criteria": {
+        "true": "Yes: the field is wrong, unsupported or off its instructions",
+        "false": "No: the field is right and supported"
+      }
+    }
+  }
+}

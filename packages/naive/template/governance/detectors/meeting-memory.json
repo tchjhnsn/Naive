@@ -1,0 +1,58 @@
+{
+  "id": "meeting-memory",
+  "title": "Propose what a meeting should be remembered for",
+  "description": "Meeting memory asks, per line of a closed meeting's minutes and transcript, whether it states a lasting fact, records a decision made or holds a commitment (EE-263, packages/naive/src/engine/meeting-memory.ts); a yes at or above the yes line is proposed, as a takeaway in an open decision or as its own open decision, and a person accepts or drops it.",
+  "call_site": "packages/naive/src/engine/meeting-memory.questions.json, asked by naive memory propose",
+  "tier": "low",
+  "question": {
+    "verb": "propose",
+    "noun": "takeaway",
+    "asking_function": "capabilities",
+    "text": "Did the person keep the takeaway or decision Jev proposed from the meeting line?"
+  },
+  "evidence": {
+    "kind": "founder-agent",
+    "sensor": "Jev (TypeSafe System 1) through the judge seam, packages/naive/src/engine/caching.ts",
+    "sources": [
+      {
+        "source": "venture",
+        "records": "operations/meetings/[id]",
+        "note": "The closed meeting's minutes, and the takeaways a person kept"
+      }
+    ],
+    "scale": {
+      "min": 0,
+      "max": 1,
+      "meaning": "Jev's p(yes) for the line's Noul, 0 to 1",
+      "yes_when": "above"
+    }
+  },
+  "criterion": {
+    "yes": {
+      "value": 0.7,
+      "set_by": "default"
+    },
+    "no": {
+      "value": 0.3,
+      "set_by": "default"
+    }
+  },
+  "costs": {
+    "hit": 1,
+    "miss": 1,
+    "false_alarm": 1,
+    "correct_rejection": 1,
+    "set_by": "tier"
+  },
+  "base_rate": {
+    "source": "ledger"
+  },
+  "resolution": {
+    "resolver": {
+      "kind": "person",
+      "id": "founder"
+    },
+    "time_to_detect": "1w"
+  },
+  "note": "Typesafe's default lines (EE-252), kept until the detector has enough outcomes a person confirmed; a line moves only through the detection ledger as a decision a person accepts (EE-263)."
+}
