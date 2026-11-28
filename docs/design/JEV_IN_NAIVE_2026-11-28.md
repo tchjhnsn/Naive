@@ -403,6 +403,114 @@ flowchart TD
 - Raw triage (`engine/triage.ts`). Where each fragment belongs is one Choice over the destinations the caller may file to, with a companion Noul that it fits none. Duplicates are two steps: code draws at most three existing records by shared terms, and a Choice per candidate says same, related or different. `decide` keeps its rules: a Noul is sure at or above the line or at or below one minus it, a Choice when its confidence is at or above the line, sure labels file, unsure ones hold, and a possible one-way door goes to a person. `triageEntry` asks through the seam; with no judge or no consent every label is held. Naive does not yet derive the destinations from a venture's routes; the caller passes them.
 - Customer case triage (`engine/case-triage.ts`). `triageCase(dir, id)` is the runtime of the `classify` and `route` steps. The reasons are the support policy's, or a default list labelled unvalidated. The concerns Choice lists live and building capabilities, open bugs and none. It writes nothing and returns the proposed case; `support-case.schema.json` gained `severity` and `capability` for it. With no judge it proposes no change and sends every escalation rule to a person.
 
+## Weekly reviews as judge steps (built, EE-263)
+
+The judge step of the observed runner is now a registry: `SITES` in `packages/naive/src/engine/step-judge.ts` maps a question file's site to a `JudgeSite`, whose `prepare` either decides by rule (no judge asked) or returns the first request, an optional `next` that stages one more request from the answers so far (at most six), and `read`, which turns every answer into one call. feed-decisions is one entry, and the six weekly sites are in `packages/naive/src/engine/weekly-judges.ts`, each with a question file beside it and a detector in `packages/naive/template/governance/detectors/`. The call goes to the step named `<id>-write`, else to the next step. A screen's none (`screen: true`) settles the rest of the run, and run proof accepts those steps by the judge's answer line, or by the rule when no judge was asked.
+
+```mermaid
+flowchart TD
+  S[judge step] --> P{"site's prepare"}
+  P -- nothing to judge --> RU["rule: nothing to record, engine.by rule, no judge asked"]
+  P -- request --> J["judge(): one request"]
+  J --> N{"next stage?"}
+  N -- yes, at most six --> J
+  N -- no --> R["read: one call over every answer"]
+  J -. no judge, no consent .-> FB["the agent runs the step, saying why"]
+  R -- none --> NO["nothing to record; the write step records nothing; a screen settles the rest of the run"]
+  R -- a call --> W["the taker (id-write, else the next step) runs, told the task"]
+  W --> PS[a person decides or sends anything that commits]
+```
+
+| Site | Step | What the judge answers | What stays code |
+|---|---|---|---|
+| bug-triage | products/weekly-product-review `triage-bugs` | severity as a Score over P3 to P0, and the capability as a Choice per level down the product tree, staged | which bugs are new: open or in progress, with no capability or live since the last run |
+| pipeline-stages | marketing-and-sales/weekly-pipeline-review `check-stages` | one Noul per criterion of the opportunity's own stage and the next | the stage age; a move is proposed only when every next-stage criterion is yes |
+| lead-screen | marketing-and-sales/campaign-daily-review `screen-leads` | whether each lead is a buyer, and whether it is urgent | which leads wait for a first response; the founder sends every reply |
+| compliance-duties | risk-and-compliance/weekly-compliance-check `catch-new` | whether each new lease or grant creates each duty | every due date (83(b) at 30 days, a lease notice at end minus notice days, insurance at start) |
+| postmortem-trigger | capabilities/postmortem `check-trigger` | customer-visible, data loss, a reversed door, a postmortem asked for | failed twice: two attempts and not done |
+| bet-screen | strategy/bet-review `screen-evidence` | whether new evidence is relevant, its stance, and whether a registered exclusion applies | which evidence is new; a person still resolves every bet (EE-221) |
+
+- Lines stay at 0.7 and 0.3 at every site. The inventory suggested 0.8 for a stage move and 0.2 for a lead screen; a line moves only through the detection ledger as a decision a person accepts.
+- With no judge every step does what it did before, run by the agent, and says why.
+- The build-handoff check's four risks are not built.
+
+## Skill suggestion for agent briefs (built, EE-263)
+
+`packages/naive/src/engine/agents/skill-suggest.ts` asks which skills a task needs before an agent runs, in at most two requests from `skill-suggestion.questions.json` with the detector `skill-suggestion`. `naive agent run` and the MCP tool `mentura_agent_brief` with a task carry only the suggested skills, with their SKILL.md text, and `skill_suggestion` in the brief says which were picked or why every skill was kept.
+
+```mermaid
+flowchart TD
+  T[role and task] --> G{"skill groups the role may use"}
+  G -- one: a function agent or worker --> S2
+  G -- several: a lead's portfolio, or every function --> S1["request 1: Choice over the groups with none, and a group-none Noul"]
+  S1 -- a group at or above 0.7, none at or below 0.3 --> S2["request 2: Choice over the group's skills, each with its SKILL.md description, and a skill-none Noul"]
+  S2 -- a skill at or above 0.7, none at or below 0.3 --> B["the brief carries the top skill and up to two more at or above 0.3"]
+  S1 -- anything else --> A["every skill kept, with why"]
+  S2 -- anything else --> A
+  T -. no judge, no consent .-> A
+```
+
+## Simple memory for meetings (built, EE-263)
+
+A closed meeting is already the memory agents read: its takeaways and its outcome, and nothing copies a meeting into a second record. `packages/naive/src/engine/meeting-memory.ts` (`naive memory propose <meeting>`) adds no store. It asks three Nouls per line of the minutes, and of the transcript when `recording.transcript` names a file inside the venture, from `meeting-memory.questions.json` with the detector `meeting-memory`.
+
+```mermaid
+flowchart TD
+  M[closed meeting] --> L["lines: minutes, then the transcript it names"]
+  L --> J["one request: lasting-fact, decision-made and commitment Nouls per line"]
+  J -. no judge, no consent .-> X["nothing proposed; the takeaways stay a person's"]
+  J --> F["facts and commitments at or above 0.7"]
+  J --> D["decisions made at or above 0.7"]
+  J --> U["between the lines: listed, never proposed"]
+  F --> MD["open decision memory-meeting: one candidate patching takeaways (EE-211)"]
+  D --> DD["open decision meeting-meeting-n per line, unless its agenda item names a decision"]
+  MD --> P[a person chooses; mentura merge writes the takeaways]
+  DD --> P2[a person answers recorded or not-a-decision]
+```
+
+- A fact goes to every attendee, a commitment to the one who made it. A rerun files nothing it filed before, and proposes no takeaway the meeting already has.
+- An agent's own transcript outside a meeting is not built: the meeting schema keeps memory in meetings alone.
+
+## Model cascade (check and config built, runtime not built, EE-263)
+
+TypeSafe's sde_cascade: a cheap model drafts, the judge checks each field, and a stronger model runs only on a failed check. `packages/naive/src/engine/cascade.ts` holds the plan and the check, pure, with `cascade-check.questions.json` and the detector `cascade-check`. The config is `cascade` in `naive.config.json`: `set_by` a person, and per site the environment variables that hold each command, never a command line. `copy-draft` is the only site the schema takes.
+
+```mermaid
+flowchart TD
+  C["cascade.sites.copy-draft and set_by"] --> PL{"cascadePlan: the draft variable set?"}
+  PL -- no, or no cascade, or hosted --> ONE["NAIVE_AGENT_CMD alone, as before"]
+  PL -- yes --> CH["the cheap model drafts (NAIVE_DRAFT_CMD, say)"]
+  CH --> SC{"schema"}
+  SC -- fails --> ST
+  SC -- passes --> J["judge: one field-wrong Noul per field"]
+  J --> K{"cascadeCheck: every field at or below 0.3?"}
+  K -- yes --> KEEP[the cheap draft is kept]
+  K -- no, unsure, unanswered, no judge --> ST["the stronger model drafts (escalate, default NAIVE_AGENT_CMD)"]
+  KEEP --> P[a person still chooses every candidate]
+  ST --> P
+```
+
+- Not built: running the cascade inside `naive copy draft`, which still asks `NAIVE_AGENT_CMD` alone, and the design's other sites (migrate, documents, handoff evidence).
+
+## Quiet-function sentinels (plan, not built)
+
+A function whose agent is idle most weeks should not run on a schedule to find nothing. A sentinel is one Noul a function declares about writes it does not own ("does this write change what the finance function must do?"), asked on every judged write, so the judge that already reads the write wakes the function agent only when the Noul fires.
+
+```mermaid
+flowchart TD
+  W[a write the router accepts] --> WC{"the write check already asks the judge?"}
+  WC -- no --> Z[no sentinel is asked: nothing extra is sent]
+  WC -- yes --> SN["the same request adds one Noul per sentinel of each quiet function"]
+  SN --> L{"at or above the yes line?"}
+  L -- no --> Z2[the function sleeps]
+  L -- yes --> D["one open decision or a due occurrence for that function's agent, citing the write"]
+  D --> LP["the loop's mode for that function decides whether its agent starts"]
+```
+
+- Sentinels would live in each function module as `sentinels.questions.json`, with a detector per sentinel. A sentinel never writes a record and never starts an agent itself: it files a decision, or marks a workflow due, and the loop mode governs what starts.
+- They ride on the write check's request, so they add no request and no consent of their own.
+- Open questions for when it is built: which functions count as quiet (no finished run in a period, from `.naive/workflow-runs.jsonl`), and how a sentinel that keeps firing is turned off (through its detector, as a decision a person accepts).
+
 ## Where Jev must not decide
 
 | Site | Why |
@@ -429,6 +537,7 @@ One pull request per item in tchjhnsn/naive, plus one in Mentura's repository fo
 9. Proof of work review. Built (EE-261): `naive runs verify` adds a review and flags beside the code verdict.
 10. P1 sites: lints, matching, weekly reviews, skill suggestion, memory, model cascade. Not built.
     Lints and matching built (EE-262): the publish lint's claims, the premise lint's vagueness and pairs, activity kinds, duplicate decisions, spend matching, migrate grounding, interview coding and handoff review, as in the section above; the artifact lint's `section-cited` is left to `section-supported`.
+    - EE-263 built the weekly reviews as judge steps, skill suggestion for agent briefs, simple memory for meetings and the model cascade's plan, check and config; running the cascade inside copy drafting is not built, and quiet-function sentinels are planned only, in their sections above.
 11. Mentura's TypeSafe client behind the host's judge hook, with a pinned model and retries, in Mentura's repository. Not built.
 
 Cost check: a business with 50 agent writes, 20 tasks and 40 feed-decisions a day would make about 110 judge calls a day. At about 3,500 input tokens each, that is about $0.016 a day at TypeSafe's published price.
