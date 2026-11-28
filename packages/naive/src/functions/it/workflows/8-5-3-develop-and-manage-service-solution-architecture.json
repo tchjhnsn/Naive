@@ -46,7 +46,7 @@
       "id": "reuse-opportunities",
       "do": "Check the design against the component list and the systems the venture already connects, and name each part that an existing component or connection would already do, with what would have to be given up to reuse it.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check the design against the component list and the systems the venture already connects, and name each part that an existing component or connection would already do, with what would have to be given up to reuse it." }], "detector": "it.8-5-3-develop-and-manage-service-solution-architecture.reuse-opportunities" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check the design against the component list and the systems the venture already connects, and name each part that an existing component or connection would already do, with what would have to be given up to reuse it." }], "detector": "step-criteria" },
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.3.4",
       "writes": ["operations/handoff/[id]"]
@@ -96,7 +96,7 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
       "writes": ["decisions/*"]
     },
     {

@@ -23,7 +23,7 @@
       "id": "determine-development",
       "do": "List the capabilities the product needs, and for each one write whether the venture should build it, buy it or connect an existing system, with the evidence behind the answer (what the capability is worth to the customer, what it would cost to run, and whether it is the venture's own advantage), leaving the choice itself to the founder where money or a dependency is involved.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "List the capabilities the product needs, and for each one write whether the venture should build it, buy it or connect an existing system, with the evidence behind the answer (what the capability is worth to the customer, what it would cost to run, and whether it is the venture's own advantage), leaving the choice itself to the founder where money or a dependency is involved." }], "detector": "it.8-5-1-develop-service-solution-and-integration-strategy.determine-development" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "List the capabilities the product needs, and for each one write whether the venture should build it, buy it or connect an existing system, with the evidence behind the answer (what the capability is worth to the customer, what it would cost to run, and whether it is the venture's own advantage), leaving the choice itself to the founder where money or a dependency is involved." }], "detector": "step-criteria" },
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.1.1",
       "writes": ["operations/handoff/[id]"],
@@ -41,7 +41,7 @@
       "id": "methodologies-and-tools",
       "do": "Score the candidate development tools and services against the venture's own criteria with the tool-selection skill, favouring the one that gives the venture a record of its own work, and record each tool the venture adopts as a connection with its scopes and what it is authoritative for.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Score the candidate development tools and services against the venture's own criteria with the tool-selection skill, favouring the one that gives the venture a record of its own work, and record each tool the venture adopts as a connection with its scopes and what it is authoritative for." }], "detector": "it.8-5-1-develop-service-solution-and-integration-strategy.methodologies-and-tools" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Score the candidate development tools and services against the venture's own criteria with the tool-selection skill, favouring the one that gives the venture a record of its own work, and record each tool the venture adopts as a connection with its scopes and what it is authoritative for." }], "detector": "step-criteria" },
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.1.3",
       "writes": ["it/connections/[id]"],
@@ -92,7 +92,7 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
       "writes": ["decisions/*"]
     },
     {

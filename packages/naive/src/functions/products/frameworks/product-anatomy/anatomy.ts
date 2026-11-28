@@ -9,7 +9,7 @@
 //
 // Order matters: the venture's core product (promise, who it is made to, what it must
 // not deliver, the competence behind it) is fixed first, and every product is
-// judged against it. Jev answers the typed questions in questions.json, one per
+// judged against it. Jev answers the typed questions in product-anatomy.questions.json (EE-253), one per
 // product. Spillover comes from each product's `flows_to` (or the input's `flows`). A wedge flows into the
 // flagship or is a standalone part of it (`part_of`); a revenue engine needs a revenue score of at least
 // must_hold.revenue_engine. Must-holds are checked in
@@ -25,13 +25,12 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ventureFile } from "../../../../core/venture-paths.ts";
 import { runSync } from "../../../../core/effect/run.ts";
-import type { JudgeQuestion, NoulQuestion, ScoreQuestion } from "../../../../core/judge-protocol.ts";
+import type { JudgeQuestion } from "../../../../core/judge-protocol.ts";
+import { question, questionsBeside } from "../../../../core/judge-questions.ts";
 import { judge, type Judged, JudgeWithheld } from "../../../../engine/caching.ts";
 import { loadPhases } from "../../../../phases/phases.ts";
 import type { Product, Venture } from "../../../../records/types/records.d.ts";
 
-/** One typed question Jev answers per product (questions.json). */
-type Question = (NoulQuestion | ScoreQuestion) & { instructions: string };
 /** The runner's input: a venture folder read as one, or a single input file. */
 type Input = { venture: Venture; core?: Venture["core"]; products: Record<string, Product>; flows?: { from: string; to: string }[] };
 /** Each product's answers by question id, and `<question>_confidence`. */
@@ -41,7 +40,8 @@ type MustHold = { flagship: { promise_delivery_at_least: number; promise_breach_
 
 const here = dirname(fileURLToPath(import.meta.url));
 const load = (p: string) => JSON.parse(readFileSync(p, "utf8"));
-const { questions } = load(join(here, "questions.json")) as { questions: Record<string, Question> };
+/** One typed question Jev answers per product, from product-anatomy.questions.json (EE-253). */
+const QUESTIONS = questionsBeside(import.meta.url, "product-anatomy");
 const { weights, must_hold, tie } = load(join(here, "phases.json")) as { weights: Weights; must_hold: MustHold; tie: number };
 // The phases, their questions and gates come from the phase modules (EE-126); phases.json holds only the weights.
 // Discovery has no weights: no product is ranked before the core product exists.
@@ -66,9 +66,7 @@ function readVenture(path: string): Input {
 function request(input: Input) {
   const qs: Record<string, JudgeQuestion> = {};
   for (const pid of Object.keys(input.products)) {
-    for (const [qid, q] of Object.entries(questions)) {
-      qs[`${qid}:${pid}`] = { ...q, instructions: `About the product in \`products.${pid}\`: ${q.instructions}` };
-    }
+    for (const qid of Object.keys(QUESTIONS.questions)) qs[`${qid}:${pid}`] = question(QUESTIONS, qid, { product: pid });
   }
   return { state: { venture: { ...input.venture, core: input.core }, products: input.products }, questions: qs };
 }
@@ -94,8 +92,8 @@ async function score(input: Input, outPath: string, dir: string | null) {
 }
 
 function norm(qid: string, v: number) {
-  const q = questions[qid];
-  return q.type === "score" ? v / (q.criteria.length - 1) : v;
+  const q = QUESTIONS.questions[qid];
+  return q.type === "score" && "criteria" in q ? v / (q.criteria.length - 1) : v;
 }
 
 function deduce(input: Input, answersFile: AnswersFile) {

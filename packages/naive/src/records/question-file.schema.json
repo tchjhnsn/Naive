@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "question-file.schema.json",
+  "title": "Question file",
+  "description": "The questions one judge site asks, kept as data beside the code that asks them so they can be tuned without code (EE-253): <site>.questions.json. It names the site, the module that asks (none for a file that workflow steps name), the detector whose line the answers are held to, the line in force, whether the state may leave the machine and what is kept out of it, the placeholders the code fills, and the questions in the judge protocol (judge-question.schema.json). A question's words may hold {name} placeholders, each listed in fills; the code fills them before it asks (packages/naive/src/core/judge-questions.ts). packages/naive/src/checks/check-judges.ts checks every file.",
+  "type": "object",
+  "required": ["site", "detector", "line", "state", "questions"],
+  "additionalProperties": false,
+  "properties": {
+    "site": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The judge site, as the judge answer log names it; the file's name without .questions.json." },
+    "description": { "type": "string", "description": "What the site asks and what code does with the answers." },
+    "module": { "type": "string", "minLength": 1, "description": "The module that loads this file and asks its questions, by its path in the repository. Left out for a file that workflow steps name in judge.questions." },
+    "detector": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The detector whose line the answers are held to: governance/detectors/<id>.json in a venture, else Naive's shipped default in packages/naive/template/governance/detectors/." },
+    "line": {
+      "type": "object",
+      "required": ["yes"],
+      "additionalProperties": false,
+      "description": "The line in force, the same numbers as the detector's criterion. Typesafe's default is yes at 0.7 and no at 0.3, kept until the detector has enough outcomes a person confirmed (EE-252); a site whose code uses another line names it with a reason.",
+      "properties": {
+        "yes": { "type": "number", "minimum": 0, "maximum": 1, "description": "At or above it the answer is yes, or the option is taken." },
+        "no": { "type": "number", "minimum": 0, "maximum": 1, "description": "At or below it the answer is no; between the two lines is its own outcome." },
+        "reason": { "type": "string", "minLength": 1, "description": "Why the site's line differs from Typesafe's default; required when it does." }
+      }
+    },
+    "state": {
+      "type": "object",
+      "required": ["leaves_machine", "redaction"],
+      "additionalProperties": false,
+      "description": "Whether the state these questions are asked about may leave the machine for the judge, and what is kept out of it.",
+      "properties": {
+        "leaves_machine": { "type": "boolean", "description": "True when the state may be sent to a judge outside the machine once a person consented (the caller's send, or judge.send with judge.set_by in naive.config.json). False when it may go only to a judge on the machine." },
+        "consent": { "type": "string", "description": "Whose consent sends it, and how." },
+        "redaction": { "type": "string", "minLength": 1, "description": "What is kept out of the state before it leaves, or that nothing is and why." }
+      }
+    },
+    "fills": {
+      "type": "object",
+      "description": "Each {name} placeholder the questions' words use, and what the code fills it with.",
+      "additionalProperties": { "type": "string" }
+    },
+    "questions": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "Each question by name. The code chooses each request key and fills the placeholders; a name may be asked once per item, such as once per venture type.",
+      "additionalProperties": {
+        "oneOf": [
+          { "$ref": "judge-question.schema.json" },
+          { "$ref": "#/$defs/open-choice" }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "open-choice": {
+      "type": "object",
+      "required": ["type", "instructions", "options_from"],
+      "additionalProperties": false,
+      "description": "A choice whose options are a venture's records, such as its open decisions, so they are named only when it is asked: the code fills the fill named in options_from with each option and its description.",
+      "properties": {
+        "type": { "const": "choice" },
+        "instructions": { "$ref": "judge-question.schema.json#/$defs/entry" },
+        "options_from": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "The fill that holds the options at ask time, which fills must list." }
+      }
+    }
+  }
+}

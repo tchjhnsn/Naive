@@ -20,7 +20,7 @@
       "id": "set-up-systems-of-record",
       "do": "Check that each kind of content actually sits where the storage rule says, list every piece that does not, and open a handoff to move it, leaving any tool or account change to the IT function.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check that each kind of content actually sits where the storage rule says, list every piece that does not, and open a handoff to move it, leaving any tool or account change to the IT function." }], "detector": "capabilities.13-6-4-manage-content-infrastructure.set-up-systems-of-record" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check that each kind of content actually sits where the storage rule says, list every piece that does not, and open a handoff to move it, leaving any tool or account change to the IT function." }], "detector": "step-criteria" },
       "skill": "manage-content",
       "activity": "13.6.4.1",
       "writes": ["operations/handoff/[id]"]
@@ -75,7 +75,7 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
       "writes": ["decisions/*"]
     },
     {

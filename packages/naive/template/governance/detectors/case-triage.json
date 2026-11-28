@@ -1,0 +1,58 @@
+{
+  "id": "case-triage",
+  "title": "Triage a support case",
+  "description": "Customer case triage asks one request per case: the contact reason, whether it repeats an earlier case, each escalation rule and the route. A reason or route below the yes line is left for the agent or the founder; any escalation rule at or above the no line goes to the founder at once.",
+  "call_site": "packages/naive/src/engine/case-triage.questions.json, named by customer-service/case-triage",
+  "tier": "low",
+  "question": {
+    "verb": "triage",
+    "noun": "case",
+    "asking_function": "customer-service",
+    "text": "Is Jev's label on this support case right?"
+  },
+  "evidence": {
+    "kind": "founder-agent",
+    "sensor": "Jev (TypeSafe System 1) through the judge seam, packages/naive/src/engine/caching.ts",
+    "sources": [
+      {
+        "source": "venture",
+        "records": "support/cases/[id]",
+        "note": "The case's kind, reason, link and route"
+      }
+    ],
+    "scale": {
+      "min": 0,
+      "max": 1,
+      "meaning": "Jev's probability or confidence for the label, 0 to 1",
+      "yes_when": "above"
+    }
+  },
+  "criterion": {
+    "yes": {
+      "value": 0.7,
+      "set_by": "default"
+    },
+    "no": {
+      "value": 0.3,
+      "set_by": "default"
+    }
+  },
+  "costs": {
+    "hit": 1,
+    "miss": 1,
+    "false_alarm": 1,
+    "correct_rejection": 1,
+    "set_by": "tier"
+  },
+  "base_rate": {
+    "source": "ledger"
+  },
+  "resolution": {
+    "resolver": {
+      "kind": "person",
+      "id": "founder"
+    },
+    "time_to_detect": "1w"
+  },
+  "note": "Typesafe's default lines (EE-252): the no line is the escalation bar, so anything not a clear no goes to the founder."
+}

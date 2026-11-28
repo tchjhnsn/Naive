@@ -28,7 +28,7 @@
       "id": "undertake-quality-control",
       "do": "Check each finished job against its work plan, record what was done, what was found and what was not done, and send the job back to whoever did it when the check fails rather than closing it.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check each finished job against its work plan, record what was done, what was found and what was not done, and send the job back to whoever did it when the check fails rather than closing it." }], "detector": "assets.10-3-2-manage-asset-maintenance.undertake-quality-control" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check each finished job against its work plan, record what was done, what was found and what was not done, and send the job back to whoever did it when the check fails rather than closing it." }], "detector": "step-criteria" },
       "skill": "maintain-assets",
       "activity": "10.3.2.3"
     },
@@ -70,7 +70,7 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
       "writes": ["decisions/*"]
     },
     {

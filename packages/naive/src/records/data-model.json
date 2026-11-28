@@ -829,10 +829,9 @@
       "schema": null,
       "form": "json",
       "paths": [
-        "packages/naive/src/functions/products/frameworks/product-anatomy/phases.json",
-        "packages/naive/src/functions/products/frameworks/product-anatomy/questions.json"
+        "packages/naive/src/functions/products/frameworks/product-anatomy/phases.json"
       ],
-      "note": "Product Anatomy's Succession Matrix weights per phase and its questions; the phases and gates themselves are the phase modules. Self-describing, checked by its runner's tests"
+      "note": "Product Anatomy's Succession Matrix weights per phase; its questions are a question file (product-anatomy.questions.json, record type question-file, EE-253), and the phases and gates themselves are the phase modules. Self-describing, checked by its runner's tests"
     },
     {
       "id": "playbook",
@@ -3411,6 +3410,25 @@
         "instance/**/.naive/judge-answers.jsonl"
       ],
       "note": "One line per judgment request the judgment cache answered (packages/naive/src/engine/caching.ts, EE-252), cached or not: the site that asked, the question ids, the versioned model and the input tokens the judge reported, and the answers unless the request was private. The cache is its one writer (packages/naive/src/engine/judge-answers.ts). Not routed: the router never routes .naive/."
+    },
+    {
+      "id": "question-file",
+      "layer": "evidence",
+      "function": null,
+      "level": "method",
+      "schema": "packages/naive/src/records/question-file.schema.json",
+      "generator": "packages/naive/src/engine/generators/question-file.ts",
+      "paths": [
+        "packages/naive/src/**/*.questions.json"
+      ],
+      "refs": [
+        {
+          "field": "detector",
+          "to": "detector",
+          "checked_by": "packages/naive/src/checks/check-judges.ts"
+        }
+      ],
+      "note": "The questions one judge site asks, beside the code that asks them or named by workflow steps (EE-253): the site, its detector, the line in force with a reason when it is not Typesafe's default, whether the state may leave the machine and what is kept out of it, the placeholders the code fills, and the questions in the judge protocol (judge-question.schema.json). Loaded by packages/naive/src/core/judge-questions.ts and checked by packages/naive/src/checks/check-judges.ts"
     },
     {
       "id": "beta-capabilities",
