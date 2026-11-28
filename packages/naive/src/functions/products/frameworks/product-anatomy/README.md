@@ -36,11 +36,11 @@ Version 0.2.0 (unevaluated). Nouns follow `packages/naive/src/terms/ontology.md`
 ```bash
 node anatomy.ts request ../../../schema/examples/workspace/ventures/studio   # a venture folder
 node anatomy.ts request examples/polity.json                    # or a single input file
-node anatomy.ts score examples/polity.json out.json --send      # Jev; needs TYPESAFE_API_KEY
+node anatomy.ts score examples/polity.json out.json --send      # the judge seam: NAIVE_JUDGE_CMD, or the host's judge hook
 node anatomy.ts matrix examples/polity.json examples/polity.answers.reasoned.json
 ```
 
-Without a key, a reasoning model fills the answers file by hand and names itself in `scorer`. `examples/polity.answers.reasoned.json` is that kind of draft. `examples/ai-labs/` holds four more: Anthropic, OpenAI, SpaceX with xAI and Thinking Machines, run as studies of other ventures.
+Without a judge, a reasoning model fills the answers file by hand and names itself in `scorer`. `examples/polity.answers.reasoned.json` is that kind of draft. `examples/ai-labs/` holds four more: Anthropic, OpenAI, SpaceX with xAI and Thinking Machines, run as studies of other ventures.
 
 ## JSON output
 

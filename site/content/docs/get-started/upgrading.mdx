@@ -153,7 +153,7 @@ Nothing has landed. To land it: node packages/naive/src/interfaces/cli/naive.ts 
 The agent's word is not trusted. Every file it changed is found by its hash and logged as an agent's write. If a check fails, the upgrade cannot be accepted. Fix the copy and run `--status` to check again, or `--reject` to discard it. If the venture changes while the copy waits, accepting is refused.
 
 <Callout type="info">
-The agent-run upgrade is a Mentura kit, `platform/kits/agent-upgrade` in Mentura's repository (`MENTURA_DIR` above is a checkout of it). Naive finds kits only in the folder `NAIVE_KITS` names. By default its agent is `claude -p` with file tools only, so Claude Code must be installed and signed in. `MENTURA_AGENT_CMD` replaces it; the stand-in above runs offline. Without the kit, `--stage` upgrades a copy and runs the checks with no agent.
+The agent-run upgrade is a Mentura kit, `platform/kits/agent-upgrade` in Mentura's repository (`MENTURA_DIR` above is a checkout of it). Naive finds kits only in the folder `NAIVE_KITS` names. By default its agent is `claude -p` with file tools only, so Claude Code must be installed and signed in. The kit reads `MENTURA_AGENT_CMD` to replace it; the stand-in above runs offline. That name is the kit's own, in Mentura's repository: Naive itself reads only `NAIVE_AGENT_CMD` since EE-255, and the kit's schema now says `NAIVE_AGENT_CMD` replaces a kit's default agent, so the kit is due to move to that name. Without the kit, `--stage` upgrades a copy and runs the checks with no agent.
 </Callout>
 
 ## Verify adapters

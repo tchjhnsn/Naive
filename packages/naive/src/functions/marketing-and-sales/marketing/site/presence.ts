@@ -178,7 +178,7 @@ export function request(site: Site, icp: Icp = icpOf(null, site)) {
       criteria: { true: "Yes: the page states it", false: "No: the page does not state it" } }; });
   for (const [id, t] of Object.entries(TYPES.types))
     questions[`type:${id}`] = { type: "noul", instructions: `Are the customers described in \`icp\` mainly ${t.label.toLowerCase()} (${t.about})?`, criteria: { true: `Yes: they are ${t.label.toLowerCase()}`, false: "No" } };
-  return { state: { site: site.site, icp: icp.text, guidelines: "Each page is a venture's public marketing page. Answer from the page's own words only.", pages: Object.fromEntries(pages.map((p, i) => [`p${i}`, pageText(p)])) }, model: "jev-latest", questions };
+  return { state: { site: site.site, icp: icp.text, guidelines: "Each page is a venture's public marketing page. Answer from the page's own words only.", pages: Object.fromEntries(pages.map((p, i) => [`p${i}`, pageText(p)])) }, questions };
 }
 
 // Without a judge: the matrix's keywords, matched in the page's text.

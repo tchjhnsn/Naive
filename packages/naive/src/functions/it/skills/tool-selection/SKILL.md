@@ -56,7 +56,7 @@ Recommended: **Jev plus a reasoning model**, each doing what it is good at.
 
 - The **reasoning model** reads the situation, picks which questions to ask (using the principles and the layer's dimensions), turns the person's answers into the typed judgments, checks must-haves, judges risk, and writes the explanation.
 - **Jev** (TypeSafe) scores the typed judgments for each candidate against the layer's presets and returns probabilities. It is fast, cheap and consistent, but gives no reasons and jitters by a few hundredths, so near-equal scores are reported as a tie band, not an order.
-- Without `TYPESAFE_API_KEY`, the reasoning model scores alone and says so. Sending project details to TypeSafe is something the person turns on.
+- Jev is asked through Naive's one judge seam (EE-252): `NAIVE_JUDGE_CMD` on a laptop, the host's judge hook when hosted. Naive holds no TypeSafe key. Without a judge, the reasoning model scores alone and says so. Sending project details to a judge is something a person turns on, with `judge.send` and `judge.set_by` in `naive.config.json`.
 
 This follows MAD's scoring contract (MAD requirements 13 and 14: typed judgments, weights kept separate, must-holds checked apart from weighted sums).
 
