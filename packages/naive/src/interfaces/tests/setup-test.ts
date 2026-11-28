@@ -12,7 +12,7 @@ const base = mkdtempSync(join(tmpdir(), "setup-skill-test-"));
 const dir = join(base, "acme");
 // finance=rho syncs through the app's command (packages/naive/src/core/sync.ts); the test names a stand-in.
 const env: NodeJS.ProcessEnv = { ...process.env, HOME: base, NAIVE_SYNC_RHO: `node ${join(repo, "packages/naive/src/records/examples/money-sync/sync.ts")}` };
-for (const k of ["MENTURA_WORKSPACE", "TYPESAFE_API_KEY", "TYPESAFEAI_API_KEY", "MENTURA_TYPE_CMD"]) delete env[k];
+for (const k of ["MENTURA_WORKSPACE", "TYPESAFE_API_KEY", "TYPESAFEAI_API_KEY", "NAIVE_JUDGE_CMD"]) delete env[k];
 const made = spawnSync("node", [join(repo, "packages/create-venture/index.mjs"), dir, "--type", "software-startup", "--name", "Pat Doe", "--source", "finance=rho", "--yes", "--skip-install", "--no-git"], { env, encoding: "utf8" });
 if (made.status !== 0) { console.log(`FAIL create-venture: ${made.stderr}`); process.exit(1); }
 process.env.MENTURA_WORKSPACE = base;

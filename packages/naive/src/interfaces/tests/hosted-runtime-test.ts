@@ -107,8 +107,8 @@ spawnSync("git", ["init", "-q"], { cwd: folder });
 const ported = await refusal(() => planOne(folder, dir));
 ok("hosted: porting a git repository refuses without a git working copy", HOSTED.test(ported) && ported.startsWith("porting a git repository"), ported);
 
-const typed = await refusal(() => classify("a coffee shop"));
-ok("hosted: classifying a venture's type refuses", HOSTED.test(typed) && typed.startsWith("classifying a venture's type"), typed);
+const typed = await refusal(() => classify("a coffee shop", { send: true }));
+ok("hosted: classifying a venture's type goes to the judge seam, which refuses without a judge hook", HOSTED.test(typed) && typed.startsWith("judging ") && typed.includes('registerHook("judge", fn)'), typed);
 
 const agent = await refusal(() => runAgent("hello"));
 ok("hosted: the migration agent refuses", HOSTED.test(agent) && agent.startsWith("running the migration agent") && agent.includes("MENTURA_AGENT_CMD is ignored"), agent);
@@ -130,6 +130,9 @@ ok("hosted: a broken venture.json's recovery says git is refused", health !== nu
 registerHook("judge", async (args, input) => ({ status: 0, stdout: JSON.stringify({ model: "hook", answers: Object.fromEntries(Object.keys(JSON.parse(input ?? "{}").questions).map((k) => [k, { noul: 0.75 }])) }), stderr: "" }));
 const hooked = await ask("hosted with a hook");
 ok("hosted: the judge hook answers in place of NAIVE_JUDGE_CMD", hooked.model === "hook" && JSON.stringify(hooked.answers.q) === '{"type":"noul","noul":0.75}', JSON.stringify(hooked));
+ok("hosted: with a judge hook a type can be classified, and the hook classifies it", canClassify());
+const hostedType = await classify("a coffee shop", { send: true });
+ok("hosted: the venture type classifier asks the judge hook instead of refusing", hostedType.model === "hook" && hostedType.best !== null && hostedType.ranked.every((r) => r.p === 0.75), JSON.stringify(hostedType));
 
 const checks: string[] = [];
 registerHook("sandbox", (command) => { checks.push(command); return { status: 0, stdout: "sandboxed\n", stderr: "" }; });
