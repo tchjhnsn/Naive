@@ -22,8 +22,12 @@ type Json = Record<string, unknown> & { ambition?: string, phase?: string, value
 const expect = (name: string, ok: unknown, detail: string = ""): void => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${detail}`}`); if (!ok) failed++; };
 const load = (f: string): Json => JSON.parse(readFileSync(f, "utf8")) as Json;
 const person = { kind: "person", via: "cli", id: "maya" };
-// Proof of work (EE-227): the phase's intake for finance, a function Tandem lists, was walked in a meeting a person closed.
-const closeIntake = (d: string): void => { mkdirSync(join(d, "operations/meetings"), { recursive: true }); writeFileSync(join(d, "operations/meetings/finance-intake.json"), JSON.stringify({ id: "finance-intake", title: "Finance intake", goal: "Settle how money is tracked.", outcome_expected: ["a budget"], workflow: "finance/intake", called_by: "maya", attendees: [{ id: "maya", kind: "person" }], status: "closed", agenda: [{ id: "money", title: "Money", status: "done" }], outcome: { reached: "yes", summary: "Settled." } })); };
+// Proof of work (EE-227): each intake the phase lists, of a function Tandem lists (finance, marketing and sales), was
+// walked in a meeting a person closed.
+const closeIntake = (d: string): void => {
+  mkdirSync(join(d, "operations/meetings"), { recursive: true });
+  for (const fn of ["finance", "marketing-and-sales"]) writeFileSync(join(d, `operations/meetings/${fn}-intake.json`), JSON.stringify({ id: `${fn}-intake`, title: `${fn} intake`, goal: "Settle how the function works.", outcome_expected: ["a record"], workflow: `${fn}/intake`, called_by: "maya", attendees: [{ id: "maya", kind: "person" }], status: "closed", agenda: [{ id: "work", title: "Work", status: "done" }], outcome: { reached: "yes", summary: "Settled." } }));
+};
 const copy = (ws: string): string => { const d = join(tmp, ws, "ventures", "tandem"); cpSync(join(repo, "packages/naive/src/records/examples/workspace/ventures/tandem"), d, { recursive: true }); return d; };
 const migrate = (dir: string) => { const ctx = context(dir, { dry: false, git: false, cfg: {}, at: new Date().toISOString(), onConfig() {} }); mig.apply(dir, ctx); return ctx; };
 
