@@ -29,7 +29,7 @@
       "id": "provide-facility-access-and-security",
       "do": "List who holds a key, badge, fob, door code or alarm code for each space, register each issued key or fob against its holder, check the list against the people record, and flag every access still held by someone who has left for the founder to revoke.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "List who holds a key, badge, fob, door code or alarm code for each space, register each issued key or fob against its holder, check the list against the people record, and flag every access still held by someone who has left for the founder to revoke." }], "detector": "assets.10-1-4-manage-facilities-operations.provide-facility-access-and-security" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "List who holds a key, badge, fob, door code or alarm code for each space, register each issued key or fob against its holder, check the list against the people record, and flag every access still held by someone who has left for the founder to revoke." }], "detector": "step-criteria" },
       "skill": "plan-and-acquire-assets",
       "activity": "10.1.4.3",
       "writes": ["assets/register/[id]"]
@@ -38,7 +38,7 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
       "writes": ["decisions/*"]
     },
     {

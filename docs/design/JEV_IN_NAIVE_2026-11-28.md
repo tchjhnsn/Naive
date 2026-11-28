@@ -1,6 +1,6 @@
 # Jev in Naive: where a classifier replaces generation
 
-Date: 2026-11-28. Decisions: EE-252 (item 1, one judge seam) and EE-255 (one agent command) are built. Items 2 to 11 of the build plan are design only; nothing in them is built.
+Date: 2026-11-28. Decisions: EE-252 (item 1, one judge seam), EE-255 (one agent command) and EE-253 (item 2, question files and `check-judges.ts`) are built. Items 3 to 11 of the build plan are design only, except where a line below says built.
 
 ## Summary
 
@@ -101,7 +101,7 @@ Of the generate steps, 185 should split into a judge step followed by a generate
 | frames, the packages question matrix, the idea map and graph, site presence, the discovery harness, validation scores, docket eval | Built on the judge | Keep them. Item 1 removed their pinned `jev-latest`. The idea graph asks a Noul for every pair of ideas; screening each idea with a Noul first is not built. |
 | `engine/feedback-route.ts` | Keyword fallbacks, designed for an injected client never built, and a `TYPESAFE_API_KEY` read | Built: one Choice over the five destinations through the seam, accepted at 0.95, the keyword fallback otherwise. The companion Noul is not built. |
 | `product-anatomy/anatomy.ts`, `design-coverage/check.ts` | Called TypeSafe's API directly and pinned `jev-latest` and `jev-1.13.0` | Built: both ask through the seam, with `--send` as the person's consent. |
-| `terms/operating-rules.json` Jev lines and the five detector files | Lines at 0.7 and 0.3 that nothing reads | Every judge site reading its line from its detector is not built. |
+| `terms/operating-rules.json` Jev lines and the five detector files | Lines at 0.7 and 0.3 that nothing reads | Built (EE-253): every judge site has a detector and reads its line from its question file, which `check-judges.ts` holds equal to the detector's. |
 | `engine/need-now.ts` | Claimed Jev re-scores its priors | Item 1 marked the sentence not built. |
 
 ## Architecture of the seam (built, EE-252)
@@ -144,10 +144,29 @@ flowchart LR
 - Lines in force. The defaults are 0.7 and 0.3. The existing lines are kept and documented where they are used: feedback routing accepts at 0.95 (`feedback-accept`), the venture type classifier at 0.5, design coverage counts a question answered above 0.5, and model steps keep their threshold 0.7 on max(p, 1 - p), which is the same pair as 0.7 and 0.3 for a Noul.
 - Not yet behind the seam: the harness adapters `interfaces/harness/site.ts` and `interfaces/harness/run.ts` still run the judge command themselves, and frames checks for a judge itself before asking.
 
+## Question files (built, EE-253)
+
+Each judge site keeps its questions, criteria and line in `<site>.questions.json` beside its module, held to `packages/naive/src/records/question-file.schema.json`. A question is the Noul, Choice, Score or Box of `packages/naive/src/records/judge-question.schema.json`, and the judge protocol's question types are generated from that schema, so there is one definition. A file names its detector, its line (TypeSafe's default, 0.7 and 0.3, or another with a reason), whether its state may leave the machine with a redaction note, and the fills its `{placeholders}` take. A site loads it with `questionsBeside` and `question` in `packages/naive/src/core/judge-questions.ts`. Feed decisions, citation checks and customer case triage are shared files that workflow judge steps name by path, and `check-functions.ts` accepts a path only when it resolves to one. `check-judges.ts` checks every file and every judge step.
+
+```mermaid
+flowchart LR
+  file["site.questions.json"] -->|schema| qs["question-file.schema.json"]
+  qs -->|questions| jq["judge-question.schema.json"]
+  jq -->|generated types| proto["core/judge-protocol.ts"]
+  file -->|questionsBeside, question| site["the site's module"]
+  step["workflow judge step"] -->|questions path| file
+  file -->|detector, same line| det["template/governance/detectors/id.json"]
+  site -->|request| seam["judge() in engine/caching.ts"]
+  check["checks/check-judges.ts"] -.-> file
+  check -.-> step
+  check -.-> det
+```
+
+Every judge site has a detector file with TypeSafe's default line or the site's own, and the placeholder judge steps share one, `step-criteria`. A site reads its line from its question file, and `check-judges.ts` holds the file's line equal to its detector's; the sites that already read a detector at run time (raw triage, feedback routing) still do.
+
 Still design only:
 
-- Questions as data. Each judge site keeps its questions, criteria and line in one JSON file beside its module, held to a schema by `check-functions.ts` and a new `check-judges.ts`. Not built.
-- Lines earn authority. Every judge site has a detector file. Its line starts at TypeSafe's default and moves only through the detection ledger (Wilson intervals and d' on outcomes a person confirmed), proposed as a decision a person accepts. Not built.
+- Lines earn authority. A line moves only through the detection ledger (Wilson intervals and d' on outcomes a person confirmed), proposed as a decision a person accepts. Not built.
 - Pre-write checks. The independent write check, citation checks and guardrails run in the router's write path as one Effect step before the gate, writing only `confidence` and `confidence_by`. Not built.
 - Fan-out. Each site asks every question it might need over one state in one request. The five moved callers already do.
 
@@ -231,7 +250,7 @@ No harness can stop a model from paraphrasing. What Naive can do is catch a para
 One pull request per item in tchjhnsn/naive, plus one in Mentura's repository for the client. Each names its decision, and each judge site ships with a test that uses a stand-in judge.
 
 1. One judge seam (EE-252). Built: Choice and Box in the protocol, the model id and tokens in the response, model steps, the venture type classifier, Product Anatomy, design coverage and feedback routing on the seam, the answer log and the send gate. EE-255, one agent command, went with it.
-2. Question files and `check-judges.ts`. Not built.
+2. Question files and `check-judges.ts` (EE-253). Built: a question file beside every judge site, shared files for feed decisions, citation checks and customer case triage, a detector per site, and `check-judges.ts` with its failing-copy test.
 3. The engine field on workflow steps, filled by script across all steps and enforced by `check-functions.ts`, with the 185 mixed steps split and each function's assignments reviewed by a person. Not built.
 4. feed-decisions on Jev. Not built.
 5. Task routing and the independent write check. Not built.
@@ -256,7 +275,7 @@ The three questions the review asked were settled on 2026-11-28: the design is a
 | `feedback-route.ts` read `TYPESAFE_API_KEY`, though its header said the client is injected. | Fixed: no key read; it asks through the seam. |
 | `venture-type.ts` refused every hosted run though the judge hook exists, and `model-steps.ts` never read the hook. | Fixed: both ask through the seam, which uses the hook when hosted. |
 | `need-now.ts` said Jev re-scores its priors, with no scorer and no "not built". | Fixed: the sentence says not built. |
-| The Jev lines in `operating-rules.json` (0.7 and 0.3) are read by nothing; the lines in force differ by site (0.95, 0.5 and 0.7). | Open: the lines in force are now documented at each site and in EE-252. Reading them from detectors is item 2. |
+| The Jev lines in `operating-rules.json` (0.7 and 0.3) are read by nothing; the lines in force differ by site (0.95, 0.5 and 0.7). | Fixed by EE-253: each site reads its line from its question file, and `check-judges.ts` holds that line equal to its detector's. The operating-rules lines are still read by nothing. |
 | The agent command had three names, and migrate fell back to `claude -p`. | Fixed by EE-255: `NAIVE_AGENT_CMD` only, and migrate prints the prompt when it is missing. Mentura's agent-upgrade kit still reads `MENTURA_AGENT_CMD` in Mentura's repository. |
 | The research note `TYPESAFE_JEV_VS_LLM_2026-11-02.md` recommends sentinels for quiet functions; they are not built, and nothing adopted the note as a decision. | Open: sentinels are P1 above, not built. |
 

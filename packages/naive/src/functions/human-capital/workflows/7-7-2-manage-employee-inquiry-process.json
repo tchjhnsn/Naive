@@ -60,7 +60,7 @@
             "criteria": "Group the questions asked since the last run and name the record or the written policy whose absence causes each group, so the questions stop rather than being answered again."
           }
         ],
-        "detector": "human-capital.7-7-2-manage-employee-inquiry-process.report-what-keeps-being-asked"
+        "detector": "step-criteria"
       },
       "skill": "manage-employee-information-and-analytics",
       "consider": {
@@ -73,29 +73,7 @@
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
       "judge": {
-        "questions": [
-          {
-            "id": "decision",
-            "type": "Choice",
-            "options_from": "decisions",
-            "criteria": "Which open decision in this function's scope does the finding bear on?"
-          },
-          {
-            "id": "effect",
-            "type": "Choice",
-            "options": [
-              "confirms",
-              "changes",
-              "unrelated"
-            ],
-            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
-          },
-          {
-            "id": "none",
-            "type": "Noul",
-            "criteria": "Does the finding bear on none of the open decisions?"
-          }
-        ],
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
         "detector": "feed-decisions"
       },
       "skill": "manage-employee-information-and-analytics",

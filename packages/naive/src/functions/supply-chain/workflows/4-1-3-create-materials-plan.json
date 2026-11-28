@@ -35,7 +35,7 @@
       "id": "identify-critical-materials-and-supplier-capacity",
       "do": "Mark every part the product cannot be built without, put each one in a Kraljic quadrant by profit impact and supply risk, and record for each critical part the supplier's stated capacity and whether it has a second source.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Mark every part the product cannot be built without, put each one in a Kraljic quadrant by profit impact and supply risk, and record for each critical part the supplier's stated capacity and whether it has a second source." }], "detector": "supply-chain.4-1-3-create-materials-plan.identify-critical-materials-and-supplier-capacity" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Mark every part the product cannot be built without, put each one in a Kraljic quadrant by profit impact and supply risk, and record for each critical part the supplier's stated capacity and whether it has a second source." }], "detector": "step-criteria" },
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.3.3",
       "writes": ["supply-chain/suppliers/[id]"],
@@ -45,7 +45,7 @@
       "id": "monitor-material-specifications",
       "do": "Check each part still in the plan against the specification the product card names, and flag every part whose supplier has changed a datasheet, a revision or a material since the last order, since that is what silently breaks a build.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check each part still in the plan against the specification the product card names, and flag every part whose supplier has changed a datasheet, a revision or a material since the last order, since that is what silently breaks a build." }], "detector": "supply-chain.4-1-3-create-materials-plan.monitor-material-specifications" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check each part still in the plan against the specification the product card names, and flag every part whose supplier has changed a datasheet, a revision or a material since the last order, since that is what silently breaks a build." }], "detector": "step-criteria" },
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.3.4"
     },
@@ -71,7 +71,7 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
       "writes": ["decisions/*"]
     },
     {

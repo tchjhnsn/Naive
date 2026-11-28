@@ -21,6 +21,7 @@ import * as pcf from "./pcf.ts";
 import * as onet from "./onet.ts";
 import * as toolCatalog from "./tool-catalog.ts";
 import * as languageRubric from "./language-rubric.ts";
+import * as questionFile from "./question-file.ts";
 import * as leadPlan from "./lead-plan.ts";
 import * as timeBox from "./time-box.ts";
 import * as meeting from "./meeting.ts";
@@ -50,7 +51,7 @@ writeFileSync(join(v, "venture.json"), JSON.stringify({ id: "kettle" }));
 mkdirSync(join(v, "product/bugs"), { recursive: true });
 writeFileSync(join(v, "product/bugs/save-loses-draft.json"), "{}");
 
-for (const g of [bug, glossary, publishTerms, reference, traceSpan, detector, detectorTrial, connection, capabilityCluster, languageRubric, leadPlan, timeBox, meeting, productCapability, rawDump, triage, opportunity, supportPolicy, supportCase, validationPlan, gatePolicies, marketAnatomy, industryAnatomy, ventureAnatomy, marketingMessage, problemPriority]) t(`${g.record}: describe asks at least one required field`, g.describe().ask.some((q) => q.required));
+for (const g of [bug, glossary, publishTerms, reference, traceSpan, detector, detectorTrial, connection, capabilityCluster, languageRubric, questionFile, leadPlan, timeBox, meeting, productCapability, rawDump, triage, opportunity, supportPolicy, supportCase, validationPlan, gatePolicies, marketAnatomy, industryAnatomy, ventureAnatomy, marketingMessage, problemPriority]) t(`${g.record}: describe asks at least one required field`, g.describe().ask.some((q) => q.required));
 
 const b = bug.draft({ title: "Save loses draft", severity: "P1", found_in: "0.6.0", repro: "open, type, save" }, { venture: v });
 t("bug: draft passes the schema", b.ok);
@@ -179,6 +180,10 @@ t("language-rubric: a new worked example is added and passes the schema", lr.ok 
 t("language-rubric: an example already in the rubric is refused", !languageRubric.draft({ id: "naive-framework", system: "x", target: "server", candidates: [lrCandidate], chosen: "go", decided_by: ["EE-189"], rated: lrRated }).ok);
 t("language-rubric: a score on a criterion the rubric lacks is refused", !languageRubric.draft({ system: "y", target: "server", candidates: [{ ...lrCandidate, scores: { speed: 4 } }], chosen: "go", decided_by: ["EE-189"], rated: lrRated }).ok);
 t("language-rubric: a score outside 0 to 4 fails the schema", !languageRubric.draft({ system: "z", target: "server", candidates: [{ ...lrCandidate, scores: { licence: 7 } }], chosen: "go", decided_by: ["EE-189"], rated: lrRated }).ok);
+const qf = questionFile.draft({ site: "bug-severity", detector: "bug-severity", state: { leaves_machine: true, redaction: "only the bug's title and steps" }, questions: { severity: { type: "choice", instructions: "How bad is the bug in `bug` for {who}?", criteria: { p0: "nothing works", p1: "a main path fails" } } }, folder: "packages/naive/src/engine" });
+t("question-file: a draft gets Typesafe's default line, its fills from the placeholders and its file beside the folder", qf.ok && qf.draft?.line.yes === 0.7 && qf.draft?.line.no === 0.3 && qf.draft?.fills?.who !== undefined && qf.file === "packages/naive/src/engine/bug-severity.questions.json");
+t("question-file: a choice with no options fails the schema", !questionFile.draft({ site: "x", detector: "x", state: { leaves_machine: false, redaction: "none" }, questions: { q: { type: "choice", instructions: "Which?", criteria: {} } } }).ok);
+t("question-file: a draft with no questions is refused", !questionFile.draft({ site: "x", detector: "x", state: { leaves_machine: false, redaction: "none" }, questions: {} }).ok);
 const tc = toolCatalog.draft({ title: "Grants", function: "finance", kind: "workflow", phase: "validation", about: "Grants applied for and won", process_groups: ["9.7"], proposes: ["grant"] });
 t("tool-catalog: a new tool is added to the catalog and passes the schema", tc.ok && tc.added === "grants" && tc.draft?.tools.at(-1)?.function === "finance");
 t("tool-catalog: a tool already in the catalog is refused", !toolCatalog.draft({ title: "Books", kind: "view", phase: "validation", about: "x" }).ok);

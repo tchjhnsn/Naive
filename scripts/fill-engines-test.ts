@@ -5,7 +5,7 @@ import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { engineOf, fillWorkflow, rewrite, type Context, type Step } from "./fill-engines.ts";
+import { engineOf, fillStep, fillWorkflow, rewrite, type Context, type Step } from "./fill-engines.ts";
 
 const repo = new URL("..", import.meta.url).pathname;
 let failed = 0;
@@ -27,6 +27,10 @@ expect("a check against a date is code", engineOf(step({ do: "Check each lease w
 expect("a check is judge", engineOf(step({ do: "Check each case against the policy's reason list." }), c) === "judge");
 expect("a listing that flags is judge", engineOf(step({ do: "Compare the tools in use with the spend and flag anything unused." }), c) === "judge");
 expect("a listing with no judgment is generate", engineOf(step({ do: "List the bodies that set standards in the industry." }), c) === "generate");
+{
+  const [j] = fillStep("finance", "w", step({ id: "flag", do: "Check each case against the policy's reason list." }), c);
+  expect("a placeholder judge asks its own sentence under the step-criteria detector", j.judge?.detector === "step-criteria" && Array.isArray(j.judge?.questions) && j.judge.questions[0]?.criteria === j.do, JSON.stringify(j));
+}
 expect("new words are generate", engineOf(step({ do: "Draft the reply from the help pages." }), c) === "generate");
 
 {
@@ -37,7 +41,7 @@ expect("new words are generate", engineOf(step({ do: "Draft the reply from the h
   const ids = out.flat().map((s) => `${s.id}:${s.engine}`).join(" ");
   expect("a generate step that cites gains a citation check, and feed-decisions splits", ids === "draft:generate draft-check-citations:judge feed-decisions:judge feed-decisions-write:generate", ids);
   const [match, write] = out[1];
-  expect("the match keeps the id, writes only decisions and names the feed-decisions detector", match.id === "feed-decisions" && JSON.stringify(match.writes) === '["decisions/*"]' && !match.raises && match.judge?.detector === "feed-decisions" && !!match.consider);
+  expect("the match keeps the id, writes only decisions and names the feed-decisions detector", match.id === "feed-decisions" && JSON.stringify(match.writes) === '["decisions/*"]' && !match.raises && match.judge?.detector === "feed-decisions" && match.judge?.questions === "packages/naive/src/engine/feed-decisions.questions.json" && !!match.consider);
   expect("the write-up keeps the sentence, the raises and the activity", write.do.startsWith("Attach each finding") && write.raises?.[0] === "set-priorities" && write.activity === "9.1.1.1" && !!write.consider);
   expect("a filled workflow fills to itself", JSON.stringify(fillWorkflow("finance", "w", out.flat(), c).flat()) === JSON.stringify(out.flat()));
   const owd = fillWorkflow("finance", "w", [step({ id: "feed-decisions", do: "Raise the terms.", writes: ["decisions/*"], raises: ["legal-or-terms"] })], c).flat();

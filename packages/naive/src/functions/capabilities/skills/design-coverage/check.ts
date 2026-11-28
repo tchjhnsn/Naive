@@ -13,11 +13,14 @@
 //          It asks through the one judge seam (EE-252, judge in packages/naive/src/engine/caching.ts): NAIVE_JUDGE_CMD on a
 //          laptop, the host's judge hook when hosted, behind the judgment cache kept beside the output. It sends document
 //          excerpts, so it runs only with --send, the person's consent; without --send or without a judge it stops and
-//          says to use --quick. A question counts as answered above 0.5, the line in force since before the seam.
+//          says to use --quick. A question counts as answered above 0.5, the line in force since before the seam, which
+//          design-coverage.questions.json holds with the question (EE-253).
 //          Status: exists (>=80% answered) · partial (>=20%) · null · not_applicable (required_when not met) · not_started.
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdirSync } from "node:fs";
 import { join, basename, dirname, resolve } from "node:path";
 import { homedir } from "node:os";
+import type { JudgeQuestion } from "../../../../core/judge-protocol.ts";
+import { question, questionsBeside } from "../../../../core/judge-questions.ts";
 import { judge, judgeAvailable, type Judged, JudgeWithheld } from "../../../../engine/caching.ts";
 
 /** One design document the registry requires: where its evidence is found and the questions it must answer. */
@@ -136,10 +139,13 @@ function required(doc: RegDoc): { ok: true, status?: undefined, why: string } | 
 }
 
 // ---------- the judge ----------
+// The question and the line are data in design-coverage.questions.json beside this module (EE-253).
+const QUESTIONS = questionsBeside(import.meta.url, "design-coverage");
+const LINE = QUESTIONS.line.yes;
 mkdirSync(dirname(out), { recursive: true });
 let tokens = 0, model: string | null = null;
 /** Asks the judge seam one Noul per question; the judgment cache beside the output keeps the answers. */
-async function ask(state: Record<string, string>, questions: Record<string, { type: "noul"; instructions: string; criteria: { true: string; false: string } }>): Promise<Record<string, number>> {
+async function ask(state: Record<string, string>, questions: Record<string, JudgeQuestion>): Promise<Record<string, number>> {
   let r: Judged;
   try { r = await judge(dirname(out), { state, questions }, { site: "design-coverage", send: true }); }
   catch (e) { if (e instanceof JudgeWithheld) { console.error(`${e.message}; use --quick`); process.exit(2); } throw e; }
@@ -168,16 +174,14 @@ for (const doc of docs) {
   const answered: number[] = new Array(doc.questions.length).fill(0); const per: { path: string, match_score: number, answers: number[] }[] = [];
   for (const { f, s } of cands) {
     const r = await ask({ document_path: tilde(f.path), document_excerpt: excerpt(f, doc) },
-      Object.fromEntries(doc.questions.map((q, i) => [`q${i}`, { type: "noul",
-        instructions: `Does \`document_excerpt\` give a specific, written answer to this design question: "${q.text}"? A heading or a passing mention is not an answer.`,
-        criteria: { true: "Yes, it answers it specifically", false: "No, or only vaguely" } }])));
+      Object.fromEntries(doc.questions.map((q, i) => [`q${i}`, question(QUESTIONS, "answers", { question: q.text })])));
     const vals = doc.questions.map((_, i) => r[`q${i}`] ?? 0);
     vals.forEach((v, i) => { answered[i] = Math.max(answered[i], v); });
     per.push({ path: tilde(f.path), match_score: +s.toFixed(1), answers: vals.map((v) => +v.toFixed(2)) });
   }
-  const n = answered.filter((v) => v > 0.5).length, frac = n / doc.questions.length;
+  const n = answered.filter((v) => v > LINE).length, frac = n / doc.questions.length;
   results.push({ ...base, status: frac >= 0.8 ? "exists" : frac >= 0.2 ? "partial" : "null", answered: n, total: doc.questions.length,
-    unanswered: doc.questions.filter((_, i) => answered[i] <= 0.5).map((q) => q.text), candidates: per });
+    unanswered: doc.questions.filter((_, i) => answered[i] <= LINE).map((q) => q.text), candidates: per });
 }
 
 const required_ = results.filter((r) => !["not_applicable", "not_started"].includes(r.status));

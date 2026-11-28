@@ -24,6 +24,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { ventureFile } from "../core/venture-paths.ts";
+import type { JudgeQuestion } from "../core/judge-protocol.ts";
+import { question, questionsBeside } from "../core/judge-questions.ts";
 import { envCommand, hostHook, isHosted, missingHook } from "../core/runtime.ts";
 
 import type { Frame } from "../records/types/records.d.ts";
@@ -41,7 +43,9 @@ type Judged = { answers: Answers; model?: string | null; cache: { status: string
 
 const repo = new URL("../../../..", import.meta.url).pathname;
 const load = (p: string) => JSON.parse(readFileSync(p, "utf8"));
-export const YES = 0.7, NO = 0.3, MATCH = 0.34;
+const QUESTIONS = questionsBeside(import.meta.url, "frames");
+/** The judge's lines (the question file's, Typesafe's defaults) and the word-overlap share a frame needs to match. */
+export const YES = QUESTIONS.line.yes, NO = QUESTIONS.line.no ?? 1 - QUESTIONS.line.yes, MATCH = 0.34;
 
 /** The premise attacks: the reusable reasoning moves frames call, as hooks are called by components. */
 export const ATTACKS: Record<string, string | undefined> = {
@@ -126,12 +130,13 @@ const fill = (s: unknown, facts: Facts) => String(s).replace(/\{([a-z_]+)\}/g, (
 
 // ---- request and verdicts ----
 
-const DICHOTOMY = { false: "a false choice: the founder can have both", "trade-off": "a real trade-off: gaining one costs the other", sequence: "a sequence: both, one after the other" };
-/** The typed request: one noul question per premise, and one per reading of the trade. */
+/** The readings of a trade, in the order they are asked; each is a question dichotomy-<reading> in frames.questions.json. */
+const READINGS = ["false", "trade-off", "sequence"] as const;
+/** The typed request: one noul question per premise, and one per reading of the trade. The words are data in frames.questions.json (EE-253). */
 export function request(f: Frame, facts: Facts) {
-  const questions: Record<string, { type: string; instructions: string; criteria: { true: string; false: string } }> = {};
-  for (const p of f.premises) questions[`premise:${p.id}`] = { type: "noul", instructions: `Given only the facts in \`venture\` (a fact that says "${NONE}" is unknown), is this true: ${p.claim}`, criteria: { true: "Yes: the facts show it is true for this venture", false: "No: the facts show it is false for this venture" } };
-  if (f.dichotomy) for (const [k, d] of Object.entries(DICHOTOMY)) questions[`dichotomy:${k}`] = { type: "noul", instructions: `The founder's sentence forces this trade: "${f.dichotomy}" Given only the facts in \`venture\`, is that trade ${d}?`, criteria: { true: "Yes", false: "No" } };
+  const questions: Record<string, JudgeQuestion> = {};
+  for (const p of f.premises) questions[`premise:${p.id}`] = question(QUESTIONS, "premise", { none: NONE, claim: p.claim });
+  if (f.dichotomy) for (const k of READINGS) questions[`dichotomy:${k}`] = question(QUESTIONS, `dichotomy-${k}`, { dichotomy: f.dichotomy });
   return { state: { guidelines: "Judge each question against the venture's facts alone, as an experienced founder and investor would. Do not assume facts that are not given.", venture: facts, frame: { problem: f.title, goal: fill(f.goal, facts) } }, questions };
 }
 const p = (a: { noul?: unknown } | undefined): number | null => (typeof a?.noul === "number" ? a.noul : a?.noul === true ? 1 : a?.noul === false ? 0 : null);
@@ -148,7 +153,7 @@ export function verdicts(f: Frame, answers: Answers, facts: Facts | null = null)
   }
   let dichotomy: { trade: string; reading: string; p: number } | null = null;
   if (f.dichotomy) {
-    const ranked = Object.keys(DICHOTOMY).map((k) => ({ k, p: p(answers[`dichotomy:${k}`]) ?? 0 })).sort((a, b) => b.p - a.p);
+    const ranked = READINGS.map((k) => ({ k, p: p(answers[`dichotomy:${k}`]) ?? 0 })).sort((a, b) => b.p - a.p);
     dichotomy = { trade: f.dichotomy, reading: ranked[0].p >= YES ? ranked[0].k : "unknown", p: ranked[0].p };
   }
   return { premises: out, dichotomy };
