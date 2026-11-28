@@ -261,7 +261,7 @@
         "jev": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Opt-in for routing feedback through Jev: send lets feedback text leave the machine, and counts only with set_by naming the person who turned it on. A TYPESAFE_API_KEY alone sends nothing.",
+          "description": "Opt-in for routing feedback through the judge (packages/naive/src/engine/feedback-route.ts): send lets feedback text leave the machine, and counts only with set_by naming the person who turned it on. A judge alone sends nothing; judge.send also lets feedback through.",
           "properties": {
             "send": {
               "type": "boolean"
@@ -283,6 +283,34 @@
                   "format": "date-time"
                 }
               }
+            }
+          }
+        }
+      }
+    },
+    "judge": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Opt-in for System 1 judgments (EE-252, packages/naive/src/engine/caching.ts): send lets a judgment's state leave the machine for the judge (NAIVE_JUDGE_CMD on a laptop, the host's judge hook when hosted), and counts only with set_by naming the person who turned it on. Without it every judge site keeps its offline rule and says so. A cached answer is reused either way, since reusing one sends nothing. beta.jev still lets feedback routing alone send.",
+      "properties": {
+        "send": {
+          "type": "boolean"
+        },
+        "set_by": {
+          "type": "object",
+          "required": [
+            "person",
+            "at"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "person": {
+              "type": "string",
+              "minLength": 1
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
             }
           }
         }

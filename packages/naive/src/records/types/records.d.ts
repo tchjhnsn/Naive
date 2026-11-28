@@ -3204,6 +3204,37 @@ export type InternalTerms = {
   }[];
 };
 
+/** One judgment request as the judgment cache answered it, one line of <venture>/.naive/judge-answers.jsonl (EE-252, packages/naive/src/engine/judge-answers.ts). Every judge site writes a line through the cache whenever a venture is in scope, whether its answers came from the cache or from the judge, so the cost of each site and any drift after a model release can be seen. The state a question was asked about is never written here. */
+export type JudgeAnswer = {
+  /**
+   * When the request was answered
+   * @format date-time
+   */
+  at: string;
+  /** The judge site that asked, such as model-steps, venture-type, product-anatomy, design-coverage, feedback-route, frames or system/judge */
+  site: string;
+  /** The versioned model that answered, as the judge reported it; null when every answer came from the cache or the judge did not say */
+  model?: string | null;
+  /** The input tokens the judge reported for the questions it was asked; absent when it reported none */
+  input_tokens?: number;
+  /** Every question id in the request */
+  questions: string[];
+  /** The question ids answered from the judgment cache, which sent nothing */
+  cached: string[];
+  /** The question ids the judge answered */
+  asked: string[];
+  /** The question ids the judge left out or answered in a shape their question does not allow */
+  unanswered?: string[];
+  /** Each answer by question id, as the protocol shapes it (packages/naive/src/core/judge-protocol.ts); left out of a private request's line */
+  answers?: {
+    [key: string]: unknown;
+  };
+  /** Who answered the questions sent: the host's judge hook, or the judge command's program */
+  by?: string;
+  /** The request was private to the person acting (C-7), so its answers are not written */
+  private?: boolean;
+};
+
 /** The output of one model step ("use model", EE-073), at <venture>/knowledge/judgments/<id>.json: the package and step that asked, the item it was asked about, the paths the model was given, its typed answer and confidence, the computed values it had to keep, and what code did with it. A judgment is the agent's until a person confirms it; the records it read stay their authors'. Written by packages/naive/src/router/orchestration/model-steps.ts through the router. */
 export type Judgment = {
   /** <package>-<step>-<item>, or <package>-<step> for a step asked once */
@@ -3266,7 +3297,7 @@ export type Kit = {
   /** The kit's program, relative to its folder, run as node <entry> <venture dir> */
   entry?: string;
   agent?: {
-    /** The agent it runs by default; MENTURA_AGENT_CMD replaces it */
+    /** The agent it runs by default; NAIVE_AGENT_CMD replaces it (EE-255) */
     command: string[];
     /** Environment variables it reads, by name */
     env?: string[];
@@ -4213,7 +4244,7 @@ export type NaiveConfig = {
   /** The plugin beta's gate (packages/naive/src/engine/beta-gate.ts): capabilities in beta/capabilities.json unlock in order, each after checkpoint feedback. Off by default. */
   beta?: {
     enabled?: boolean;
-    /** Opt-in for routing feedback through Jev: send lets feedback text leave the machine, and counts only with set_by naming the person who turned it on. A TYPESAFE_API_KEY alone sends nothing. */
+    /** Opt-in for routing feedback through the judge (packages/naive/src/engine/feedback-route.ts): send lets feedback text leave the machine, and counts only with set_by naming the person who turned it on. A judge alone sends nothing; judge.send also lets feedback through. */
     jev?: {
       send?: boolean;
       set_by?: {
@@ -4223,6 +4254,17 @@ export type NaiveConfig = {
          */
         at: string;
       };
+    };
+  };
+  /** Opt-in for System 1 judgments (EE-252, packages/naive/src/engine/caching.ts): send lets a judgment's state leave the machine for the judge (NAIVE_JUDGE_CMD on a laptop, the host's judge hook when hosted), and counts only with set_by naming the person who turned it on. Without it every judge site keeps its offline rule and says so. A cached answer is reused either way, since reusing one sends nothing. beta.jev still lets feedback routing alone send. */
+  judge?: {
+    send?: boolean;
+    set_by?: {
+      person: string;
+      /**
+       * @format date-time
+       */
+      at: string;
     };
   };
   /** Usage telemetry (packages/naive/src/engine/telemetry.ts, packages/naive/src/records/telemetry.schema.json), opt-in: enabled writes events to .naive/telemetry.jsonl; send lets them leave the machine, and counts only with set_by naming the person who turned it on. */

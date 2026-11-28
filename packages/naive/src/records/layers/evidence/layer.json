@@ -37,7 +37,8 @@
     "agent-capability",
     "bug",
     "telemetry-event",
-    "lint-finding"
+    "lint-finding",
+    "judge-answer"
   ],
   "reads": [
     "handoff",

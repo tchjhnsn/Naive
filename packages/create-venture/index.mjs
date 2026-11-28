@@ -22,7 +22,7 @@
 //
 // --yes takes the recommended defaults: a software startup, you as its solo founder wearing every hat,
 // the discovery phase, the type's packages, checks on, and AGENTS.md. --describe classifies only when
-// TYPESAFE_API_KEY is set; otherwise pick with --type. Answers are kept in
+// a judge answers (NAIVE_JUDGE_CMD, through the judge seam, EE-252); otherwise pick with --type. Answers are kept in
 // ~/.config/naive/create-venture.json, so the next venture can reuse them.
 
 import { spawnSync } from "node:child_process";
@@ -122,9 +122,10 @@ const pickFromList = async () => {
   return t;
 };
 const classified = async (words) => {
-  if (!canClassify()) { console.log("  (no TYPESAFE_API_KEY, so pick from the list)"); return null; }
+  if (!canClassify()) { console.log("  (no judge, NAIVE_JUDGE_CMD, so pick from the list)"); return null; }
   try {
-    const c = classify(words);
+    // The founder typed the words to be classified, which is their consent to send them (EE-252).
+    const c = await classify(words, { send: true });
     if (c.uncertain) { console.log(`  not sure what kind of venture that is (best guess ${c.ranked[0].label}, ${Math.round(c.ranked[0].p * 100)}%), so pick from the list`); return null; }
     return TYPES.find((t) => t.id === c.best.id);
   } catch (e) { console.log(`  ${e.message}; pick from the list`); return null; }

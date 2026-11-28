@@ -18,7 +18,7 @@ const expect = (name: string, ok: unknown, detail: unknown = "") => { console.lo
 
 const ws = mkdtempSync(join(tmpdir(), "releases-test-"));
 const ventures = join(ws, "ventures");
-const env = ({ ...process.env, MENTURA_WORKSPACE: ventures, MENTURA_AGENT_CMD: `node ${join(ws, "agent-called.mjs")}` }) as NodeJS.ProcessEnv;
+const env = ({ ...process.env, MENTURA_WORKSPACE: ventures, NAIVE_AGENT_CMD: `node ${join(ws, "agent-called.mjs")}` }) as NodeJS.ProcessEnv;
 delete env.MENTURA_MODEL; delete env.MENTURA_ACTOR; delete env.MENTURA_ACTOR_ID;
 // A stand-in agent that leaves a mark if anything calls a model (C-10: building calls none).
 writeFileSync(join(ws, "agent-called.mjs"), `import { writeFileSync } from "node:fs"; writeFileSync(${JSON.stringify(join(ws, "AGENT_CALLED"))}, "1"); console.log("{}");\n`);
