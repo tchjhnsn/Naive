@@ -17,7 +17,7 @@ import { entries } from "../../core/provenance.ts";
 import { checkKit, wrap } from "../../router/kit-boundary.ts";
 import { approve } from "../../engine/decisions.ts";
 import {
-  KINDS, Uncaught, answersModel, fromJudge, judgeModel, judgeQuestion, assertJson, checkRequest, checkStep, checkSteps, commandModel, confirm, expectDeterministic,
+  KINDS, Uncaught, answersModel, fromJudge, judgeModel, judgeQuestion, readAgentReply, assertJson, checkRequest, checkStep, checkSteps, commandModel, confirm, expectDeterministic,
   keepComputed, outcomeOf, payload, provenanceOf, run as runSteps, settle, stepsOf, typed, waterfall, waves, type Ask,
 } from "../../router/orchestration/model-steps.ts";
 
@@ -222,7 +222,7 @@ const v4 = await venture("outcome-venture");
   const answers = join(ws, "none.json"); writeFileSync(answers, "{}");
   const r = mentura(["steps", "run", "--venture", "outcome-venture", "--kit", kit, "--answers", answers], { MENTURA_WORKSPACE: ws });
   expect("E-1 the CLI exits 1 on an uncaught bug and says so", r.status === 1 && /uncaught: .*cycle/s.test(r.stderr), r.stderr);
-  const n = mentura(["steps", "run", "--venture", "outcome-venture"], { MENTURA_WORKSPACE: ws, MENTURA_MODEL_CMD: "", NAIVE_JUDGE_CMD: "", NAIVE_RUNTIME: "" });
+  const n = mentura(["steps", "run", "--venture", "outcome-venture"], { MENTURA_WORKSPACE: ws, NAIVE_AGENT_CMD: "", NAIVE_JUDGE_CMD: "", NAIVE_RUNTIME: "" });
   expect("E-1 running with no model is an expected error, not a fake answer", n.status === 1 && /no model/.test(n.stderr), n.stderr);
 }
 
@@ -300,7 +300,7 @@ const v7 = await venture("kit-venture", { bo: { private_fields: ["notes"] } });
 {
   const v = await venture("cli-venture");
   const model = join(ws, "model.mjs");
-  writeFileSync(model, `let s = ""; for await (const c of process.stdin) s += c; const req = JSON.parse(s);
+  writeFileSync(model, `let s = ""; for await (const c of process.stdin) s += c; const req = JSON.parse(s.slice(s.indexOf("Request: ") + 9));
 const answers = {}; for (const [k, q] of Object.entries(req.questions)) answers[k] = q.type === "draft" ? { value: "They hold {{seats}} seats." } : { value: q.options[0], confidence: 0.9 };
 console.log(JSON.stringify({ model: "command-stand-in", answers }));\n`);
   const judgeLog = join(ws, "judge-asked.log");
@@ -310,7 +310,7 @@ let s = ""; for await (const c of process.stdin) s += c; const req = JSON.parse(
 appendFileSync(${JSON.stringify(judgeLog)}, JSON.stringify({ types: Object.values(req.questions).map((q) => q.type), pinned: req.model !== undefined }) + "\\n");
 const answers = {}; for (const [k, q] of Object.entries(req.questions)) answers[k] = q.type === "choice" ? { type: "choice", choice: Object.keys(q.criteria)[0], confidence: 0.9 } : { type: "noul", noul: 0.9 };
 console.log(JSON.stringify({ model: "jev-1.14.0", answers, usage: { input_tokens: 120 } }));\n`);
-  const env = { MENTURA_WORKSPACE: ws, MENTURA_MODEL_CMD: `node ${model}`, NAIVE_JUDGE_CMD: `node ${judgeCmd}`, NAIVE_RUNTIME: "" };
+  const env = { MENTURA_WORKSPACE: ws, NAIVE_AGENT_CMD: `node ${model}`, NAIVE_JUDGE_CMD: `node ${judgeCmd}`, NAIVE_RUNTIME: "" };
   const held = mentura(["steps", "run", "--venture", "cli-venture", "--json"], env);
   const heldOut = held.status === 0 ? JSON.parse(held.stdout) : null;
   expect("EE-252 with no person's judge.send, the judge seam sends nothing and says why", !existsSync(judgeLog) && heldOut?.errors.some((e: Judged) => /judge\.send/.test(e.error ?? "")), held.stdout + held.stderr);
@@ -320,7 +320,7 @@ console.log(JSON.stringify({ model: "jev-1.14.0", answers, usage: { input_tokens
   const out = r.status === 0 ? JSON.parse(r.stdout) : null;
   const asked = existsSync(judgeLog) ? readFileSync(judgeLog, "utf8").trim().split("\n").map((l) => JSON.parse(l)) : [];
   const stage = existsSync(join(v, "knowledge/judgments/customers-stage-ada.json")) ? load(join(v, "knowledge/judgments/customers-stage-ada.json")) : null;
-  expect("EE-252 judgments go through the judge seam as Choice with no pinned model, and drafts to MENTURA_MODEL_CMD", out?.judgments.length === 4
+  expect("EE-252 judgments go through the judge seam as Choice with no pinned model, and drafts to NAIVE_AGENT_CMD (EE-255)", out?.judgments.length === 4
     && asked.length === 1 && asked[0].types.every((t: string) => t === "choice") && !asked[0].pinned
     && stage?.by?.model === "jev-1.14.0" && load(join(v, "knowledge/judgments/customers-summary-bo.json")).answer === "They hold 3 seats.", r.stdout + r.stderr + JSON.stringify(asked));
   const logLine = existsSync(join(v, ".naive/judge-answers.jsonl")) ? JSON.parse(readFileSync(join(v, ".naive/judge-answers.jsonl"), "utf8").trim().split("\n").at(-1) ?? "{}") : {};
@@ -332,6 +332,8 @@ console.log(JSON.stringify({ model: "jev-1.14.0", answers, usage: { input_tokens
   expect("S-7 --stream prints computed values first and each judgment as a line as it arrives", s.status === 0 && lines[0].event === "computed" && lines.at(-1).event === "done" && lines.filter((l) => l.event === "judgment").length === 4, s.stderr);
   const am = await answersModel({ answers: { a: 1 } })({ questions: { a: {}, b: {} } });
   const cm = await commandModel(`node ${model}`)({ state: {}, questions: { k: { type: "choice", options: ["x"] } } });
+  const wrapped = readAgentReply(JSON.stringify({ type: "result", is_error: false, result: 'Here you go: {"answers": {"k": {"value": "x"}}}' }));
+  expect("EE-255 an agent's answer is read bare or as claude -p --output-format json wraps it", (wrapped.answers?.k as { value?: string } | undefined)?.value === "x");
   expect("answersModel and commandModel answer only what was asked", JSON.stringify(am?.answers) === '{"a":1}' && (cm?.answers?.k as { value?: string } | undefined)?.value === "x");
   expect("EE-252 a noul, a choice and a score on 2 to 10 levels are judge questions; a draft and a wide score are not",
     judgeQuestion({ type: "noul", instructions: "q" })?.type === "noul" && judgeQuestion({ type: "classify", instructions: "q", options: ["a", "b"] })?.type === "choice"
