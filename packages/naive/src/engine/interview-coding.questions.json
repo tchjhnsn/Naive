@@ -1,0 +1,49 @@
+{
+  "site": "interview-coding",
+  "description": "Interview coding down the problem tree (C19 of the Jev inventory, EE-219, EE-262): one level of foundation/problem.json at a time, a Choice over the forms under the current one and none or this one, then three Nouls on the form reached: raised unprompted, ranked first and pays for a workaround. packages/naive/src/engine/interview-coding.ts asks it and proposes the interview's problems entry for a person to confirm; it writes nothing, and an answer in the band is left uncoded.",
+  "module": "packages/naive/src/engine/interview-coding.ts",
+  "detector": "interview-coding",
+  "line": {
+    "yes": 0.7,
+    "no": 0.3
+  },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person, and the interview's own consent.given; with no consent given nothing is asked.",
+    "redaction": "The transcript passes packages/naive/src/engine/redact.ts first, which removes what looks like a secret; the interviewee's name, the interviewer and the ICP are never sent."
+  },
+  "fills": {
+    "options": "the forms under the current problem, each with its statement, and none or this one"
+  },
+  "questions": {
+    "pick": {
+      "type": "choice",
+      "instructions": "Which of these problems does the `transcript` bear on most, where `problems` holds each one's statement?",
+      "options_from": "options"
+    },
+    "unprompted": {
+      "type": "noul",
+      "instructions": "Did the person in the `transcript` name the problem `problems.chosen` before the interviewer did, answering an open question?",
+      "criteria": {
+        "true": "Yes: they named it themselves before it was put to them",
+        "false": "No: they agreed with it once the interviewer raised it, or never spoke of it"
+      }
+    },
+    "ranked-first": {
+      "type": "noul",
+      "instructions": "Did the person in the `transcript` put the problem `problems.chosen` first when asked which problem to fix?",
+      "criteria": {
+        "true": "Yes: they named it as the one to fix first",
+        "false": "No: they put another problem first, or were not asked"
+      }
+    },
+    "workaround": {
+      "type": "noul",
+      "instructions": "Does the person in the `transcript` already spend money or someone's time working around the problem `problems.chosen`?",
+      "criteria": {
+        "true": "Yes: they pay for a tool, a service or a person's time to get around it",
+        "false": "No: they put up with it and spend nothing on it"
+      }
+    }
+  }
+}
