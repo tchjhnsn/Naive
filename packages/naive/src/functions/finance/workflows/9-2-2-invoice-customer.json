@@ -42,7 +42,7 @@
             "criteria": "Check the facts an invoice needs against the customer and product records, the legal name, the address, the tax identifier, the billing contact and the agreed price, and list each one missing or stale for the function that owns that record to fix."
           }
         ],
-        "detector": "finance.9-2-2-invoice-customer.billing-master-data"
+        "detector": "step-criteria"
       },
       "skill": "perform-revenue-accounting",
       "activity": "9.2.2.1"
@@ -84,29 +84,7 @@
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
       "judge": {
-        "questions": [
-          {
-            "id": "decision",
-            "type": "Choice",
-            "options_from": "decisions",
-            "criteria": "Which open decision in this function's scope does the finding bear on?"
-          },
-          {
-            "id": "effect",
-            "type": "Choice",
-            "options": [
-              "confirms",
-              "changes",
-              "unrelated"
-            ],
-            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
-          },
-          {
-            "id": "none",
-            "type": "Noul",
-            "criteria": "Does the finding bear on none of the open decisions?"
-          }
-        ],
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
         "detector": "feed-decisions"
       },
       "writes": [

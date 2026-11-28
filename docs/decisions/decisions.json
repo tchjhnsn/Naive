@@ -4658,6 +4658,74 @@
       ]
     },
     {
+      "id": "EE-253",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "The questions a judge site asks are data, kept in <site>.questions.json beside the module that asks them and checked against packages/naive/src/records/question-file.schema.json (record type question-file). A file names its site, its module, its detector, the line in force, whether the state may leave the machine with a redaction note, the fills its {placeholders} take, and its questions. A question is a Noul, Choice, Score or Box in packages/naive/src/records/judge-question.schema.json, the one definition the judge protocol's types are generated from, or an open choice whose options are filled at the call. The line is Typesafe's default, 0.7 yes and 0.3 no, unless the file names another with a reason, and it must equal its detector's. Every judge site loads its file through packages/naive/src/core/judge-questions.ts (venture type, feedback routing, raw triage, frames, docket evaluation, Product Anatomy, design coverage, site presence, the idea map tags and the idea graph), and feed decisions, citation checks and customer-service case triage are shared files that workflow steps name by path. Every site has a detector in packages/naive/template/governance/detectors/, and the placeholder judge steps share one, step-criteria. packages/naive/src/checks/check-judges.ts checks every question file and judge step: the schema, a key repeated in one object, a site that is the file's name, a module that names it, a shipped detector with the same line, a reason for a line that is not the default, Choice options that differ only in case or spacing, criteria that need arithmetic or a date, and placeholders that fills lists. reverseOptions and optionOrderStable test a Choice for option-order bias with any judge, a stand-in included. The config schema requires judge.set_by when judge.send is true, and beta.jev.set_by when beta.jev.send is true.",
+      "why": "Build item 2 of the design \"Jev in Naive\", approved on 2026-11-28. The question text sat inline in eleven modules with their lines as constants, so the words could not be tuned without code, two sites' questions broke the protocol unseen, and nothing tied a site's line to the detector meant to calibrate it. One schema for questions, generated into the protocol's types, keeps a single definition, and a check over the files catches drift before a judge is asked.",
+      "related": [
+        "EE-095",
+        "EE-252",
+        "EE-254"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/question-file.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/judge-question.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/core/judge-questions.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/checks/check-judges.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/checks/check-judges-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/feed-decisions.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/case-triage.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/citation-check.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/template/governance/detectors/step-criteria.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
       "id": "EE-151",
       "date": "2026-11-19",
       "status": "in-force",

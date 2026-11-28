@@ -1,0 +1,39 @@
+{
+  "site": "frames",
+  "description": "A decision frame's premises and its trade (EE-063): one Noul per premise, yes, no or unknown against the venture's facts, and one Noul per reading of the trade the founder's sentence forces. Code settles the verdicts at the lines, and an unknown opens the frame's decisions for the founder.",
+  "module": "packages/naive/src/engine/frames.ts",
+  "detector": "frames",
+  "line": { "yes": 0.7, "no": 0.3 },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person.",
+    "redaction": "Only the venture's facts the frame reads, the frame's problem and goal are sent; a fact missing from the records is sent as not on record."
+  },
+  "fills": {
+    "none": "the words a missing fact is sent as",
+    "claim": "the premise's claim",
+    "dichotomy": "the founder's sentence that forces the trade"
+  },
+  "questions": {
+    "premise": {
+      "type": "noul",
+      "instructions": "Given only the facts in `venture` (a fact that says \"{none}\" is unknown), is this true: {claim}",
+      "criteria": { "true": "Yes: the facts show it is true for this venture", "false": "No: the facts show it is false for this venture" }
+    },
+    "dichotomy-false": {
+      "type": "noul",
+      "instructions": "The founder's sentence forces this trade: \"{dichotomy}\" Given only the facts in `venture`, is that trade a false choice: the founder can have both?",
+      "criteria": { "true": "Yes", "false": "No" }
+    },
+    "dichotomy-trade-off": {
+      "type": "noul",
+      "instructions": "The founder's sentence forces this trade: \"{dichotomy}\" Given only the facts in `venture`, is that trade a real trade-off: gaining one costs the other?",
+      "criteria": { "true": "Yes", "false": "No" }
+    },
+    "dichotomy-sequence": {
+      "type": "noul",
+      "instructions": "The founder's sentence forces this trade: \"{dichotomy}\" Given only the facts in `venture`, is that trade a sequence: both, one after the other?",
+      "criteria": { "true": "Yes", "false": "No" }
+    }
+  }
+}

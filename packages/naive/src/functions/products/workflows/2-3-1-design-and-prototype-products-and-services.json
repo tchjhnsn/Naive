@@ -165,7 +165,7 @@
             "criteria": "Test the design inside the venture against the quality document for each capability: run the tests, do the job yourself from a clean start, and say whether it is feasible to build and run the rest at this quality within the time and money named, with the evidence for the verdict."
           }
         ],
-        "detector": "products.2-3-1-design-and-prototype-products-and-services.in-house-testing"
+        "detector": "step-criteria"
       },
       "skill": "develop-products-and-services",
       "activity": "2.3.1.12",
@@ -202,29 +202,7 @@
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
       "judge": {
-        "questions": [
-          {
-            "id": "decision",
-            "type": "Choice",
-            "options_from": "decisions",
-            "criteria": "Which open decision in this function's scope does the finding bear on?"
-          },
-          {
-            "id": "effect",
-            "type": "Choice",
-            "options": [
-              "confirms",
-              "changes",
-              "unrelated"
-            ],
-            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
-          },
-          {
-            "id": "none",
-            "type": "Noul",
-            "criteria": "Does the finding bear on none of the open decisions?"
-          }
-        ],
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
         "detector": "feed-decisions"
       },
       "writes": [

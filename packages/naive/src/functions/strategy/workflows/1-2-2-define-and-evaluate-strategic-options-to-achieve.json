@@ -58,7 +58,7 @@
       "id": "evaluate-b2b-options-check-citations",
       "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "support", "type": "Choice", "options": ["supports", "contradicts", "silent"], "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?" }, { "id": "unquoted", "type": "Noul", "criteria": "Does the sentence paraphrase a record that should have been quoted?" }], "detector": "citation-check" },
+      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
       "consider": { "why": "Selling to an organisation and selling to a person need different products, prices and channels, and choosing late wastes both.", "when": "The customer profiles name both an organisation and an individual buyer, or the founder is weighing the two." },
       "writes": ["decisions/*"]
     },
@@ -77,7 +77,7 @@
       "id": "evaluate-b2c-options-check-citations",
       "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "support", "type": "Choice", "options": ["supports", "contradicts", "silent"], "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?" }, { "id": "unquoted", "type": "Noul", "criteria": "Does the sentence paraphrase a record that should have been quoted?" }], "detector": "citation-check" },
+      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
       "consider": { "why": "A consumer offering lives or dies on reach and repeat, which an organisation sale does not need.", "when": "The customer profiles name an individual buyer, or the founder is weighing the two." },
       "writes": ["decisions/*"]
     },
@@ -129,7 +129,7 @@
       "id": "evaluate-sustainability-options-check-citations",
       "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "support", "type": "Choice", "options": ["supports", "contradicts", "silent"], "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?" }, { "id": "unquoted", "type": "Noul", "criteria": "Does the sentence paraphrase a record that should have been quoted?" }], "detector": "citation-check" },
+      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
       "consider": { "why": "In some industries an answer here is a condition of sale or of lending.", "when": "The industry record's regulation cell is licensed or heavy, or a customer has asked." },
       "writes": ["decisions/*"]
     },
@@ -170,7 +170,7 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
       "writes": ["decisions/*"]
     },
     {

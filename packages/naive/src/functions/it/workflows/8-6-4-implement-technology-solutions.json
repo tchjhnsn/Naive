@@ -27,7 +27,7 @@
       "id": "confirm-availability",
       "do": "Check that every service the release depends on is reachable, inside its quota and its rate limit, that its credential is valid and not about to expire, and that a current backup of the records it touches exists.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check that every service the release depends on is reachable, inside its quota and its rate limit, that its credential is valid and not about to expire, and that a current backup of the records it touches exists." }], "detector": "it.8-6-4-implement-technology-solutions.confirm-availability" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check that every service the release depends on is reachable, inside its quota and its rate limit, that its credential is valid and not about to expire, and that a current backup of the records it touches exists." }], "detector": "step-criteria" },
       "skill": "deploy-services-solutions",
       "activity": "8.6.4.2",
       "writes": ["it/connections/[id]"]
@@ -44,7 +44,7 @@
       "id": "confirm-prerequisites-complete",
       "do": "Check off every prerequisite the plan listed as present, and stop before the release itself if any one is still missing, naming it and who can supply it.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check off every prerequisite the plan listed as present, and stop before the release itself if any one is still missing, naming it and who can supply it." }], "detector": "it.8-6-4-implement-technology-solutions.confirm-prerequisites-complete" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check off every prerequisite the plan listed as present, and stop before the release itself if any one is still missing, naming it and who can supply it." }], "detector": "step-criteria" },
       "skill": "deploy-services-solutions",
       "activity": "8.6.4.4",
       "writes": ["operations/handoff/[id]"]
@@ -81,7 +81,7 @@
       "id": "verify-success",
       "do": "Compare what the live system now does with what the release was meant to change, in the records, the logs and whatever the customer sees, and say plainly whether the release succeeded, succeeded in part or failed.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Compare what the live system now does with what the release was meant to change, in the records, the logs and whatever the customer sees, and say plainly whether the release succeeded, succeeded in part or failed." }], "detector": "it.8-6-4-implement-technology-solutions.verify-success" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Compare what the live system now does with what the release was meant to change, in the records, the logs and whatever the customer sees, and say plainly whether the release succeeded, succeeded in part or failed." }], "detector": "step-criteria" },
       "skill": "deploy-services-solutions",
       "activity": "8.6.4.8",
       "writes": ["operations/handoff/[id]"]
@@ -104,7 +104,7 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
       "writes": ["decisions/*"]
     },
     {

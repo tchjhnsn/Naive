@@ -1,0 +1,25 @@
+{
+  "site": "design-coverage",
+  "description": "Design coverage, deep mode: for each design document the registry expects and each of its best candidate files, one Noul per registry question on whether the file's excerpt answers it. A question counts as answered above the line; the share answered says whether the document exists, is partial or is missing.",
+  "module": "packages/naive/src/functions/capabilities/skills/design-coverage/check.ts",
+  "detector": "design-coverage",
+  "line": {
+    "yes": 0.5,
+    "reason": "Kept from before the judge seam (EE-252): the check reports coverage for a person to read and never blocks anything, and an answer is counted above even odds, the strictest of the candidates kept, so a missed answer only marks a document partial."
+  },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The person runs the check with --send.",
+    "redaction": "Only the candidate file's path and an excerpt of at most 9,000 characters, its title, headings and the sections that name the document, are sent."
+  },
+  "fills": {
+    "question": "the registry's design question"
+  },
+  "questions": {
+    "answers": {
+      "type": "noul",
+      "instructions": "Does `document_excerpt` give a specific, written answer to this design question: \"{question}\"? A heading or a passing mention is not an answer.",
+      "criteria": { "true": "Yes, it answers it specifically", "false": "No, or only vaguely" }
+    }
+  }
+}

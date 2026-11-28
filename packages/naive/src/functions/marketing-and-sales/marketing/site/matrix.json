@@ -69,7 +69,6 @@
       "rank": 1
     }
   },
-  "threshold": 0.6,
   "pages": {
     "home": "^/$",
     "about": "about|team|company|story|mission|who-we-are",

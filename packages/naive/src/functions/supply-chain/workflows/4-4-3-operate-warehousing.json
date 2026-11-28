@@ -43,7 +43,7 @@
       "id": "pick-pack-and-ship-product-for-delivery",
       "do": "Pick each order against its lines, pack it to the written packing standard with its lot recorded, hand it to the carrier and record the shipment, the tracking reference and the shipping cost actually paid.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Pick each order against its lines, pack it to the written packing standard with its lot recorded, hand it to the carrier and record the shipment, the tracking reference and the shipping cost actually paid." }], "detector": "supply-chain.4-4-3-operate-warehousing.pick-pack-and-ship-product-for-delivery" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Pick each order against its lines, pack it to the written packing standard with its lot recorded, hand it to the carrier and record the shipment, the tracking reference and the shipping cost actually paid." }], "detector": "step-criteria" },
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.3.4"
     },
@@ -59,7 +59,7 @@
       "id": "track-third-party-logistics-storage-and-shipping-performance",
       "do": "Check the fulfilment partner's own numbers against the venture's records, units received and held, orders shipped on time, damage and the fees charged per order, and record the difference on that supplier's record.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check the fulfilment partner's own numbers against the venture's records, units received and held, orders shipped on time, damage and the fees charged per order, and record the difference on that supplier's record." }], "detector": "supply-chain.4-4-3-operate-warehousing.track-third-party-logistics-storage-and-shipping-performance" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check the fulfilment partner's own numbers against the venture's records, units received and held, orders shipped on time, damage and the fees charged per order, and record the difference on that supplier's record." }], "detector": "step-criteria" },
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.3.6",
       "writes": ["supply-chain/suppliers/[id]"],
@@ -90,7 +90,7 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
       "writes": ["decisions/*"]
     },
     {

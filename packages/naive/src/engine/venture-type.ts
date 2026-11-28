@@ -9,13 +9,15 @@
 // The judge is the one judge seam (EE-252, judge in packages/naive/src/engine/caching.ts): NAIVE_JUDGE_CMD on a
 // laptop, the host's judge hook when hosted. The founder's words are sent only on the founder's own command (send),
 // since no venture exists yet to hold a judge.send consent; create-venture and the classify command pass it.
-// The line in force is THRESHOLD, 0.5, kept from before the seam: below Typesafe's default 0.7 yes line (EE-252),
-// and the founder confirms every type it proposes. Tests use a stand-in judge.
+// The question is data in venture-type.questions.json beside this module (EE-253), and so is the line in force,
+// THRESHOLD, 0.5, kept from before the seam: below Typesafe's default 0.7 yes line (EE-252), and the founder confirms
+// every type it proposes. Tests use a stand-in judge.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { NoulQuestion } from "../core/judge-protocol.ts";
+import type { JudgeQuestion } from "../core/judge-protocol.ts";
+import { question, questionsBeside } from "../core/judge-questions.ts";
 import { judge, judgeAvailable, type Judged, JudgeWithheld } from "./caching.ts";
 import { loadRoles, type Role } from "./agents/roles.ts";
 import type { VentureTypes } from "../records/types/records.d.ts";
@@ -23,7 +25,8 @@ import type { VentureTypes } from "../records/types/records.d.ts";
 type VentureType = VentureTypes["types"][number];
 
 const repo = new URL("../../../..", import.meta.url).pathname;
-export const THRESHOLD = 0.5;
+const QUESTIONS = questionsBeside(import.meta.url, "venture-type");
+export const THRESHOLD = QUESTIONS.line.yes;
 
 export function types(): VentureType[] {
   return JSON.parse(readFileSync(join(repo, "packages/naive/src/engine/venture-types.json"), "utf8")).types;
@@ -41,11 +44,8 @@ export const canClassify = judgeAvailable;
 /** The typed request: for each type, is the venture described this kind of venture? */
 export function request(description: string) {
   const ts = types();
-  const questions: Record<string, NoulQuestion> = Object.fromEntries(ts.map((t) => [`type:${t.id}`, {
-    type: "noul",
-    instructions: `Is the venture described in \`venture.description\` a ${t.label.toLowerCase()} (${t.description} Founders call it things like: ${t.examples.join(", ")})?`,
-    criteria: { true: `Yes: it is mainly a ${t.label.toLowerCase()}`, false: "No: it is mainly something else" },
-  }]));
+  const questions: Record<string, JudgeQuestion> = Object.fromEntries(ts.map((t) => [`type:${t.id}`,
+    question(QUESTIONS, "type", { label: t.label.toLowerCase(), about: t.description, examples: t.examples.join(", ") })]));
   return { state: { venture: { description } }, questions };
 }
 

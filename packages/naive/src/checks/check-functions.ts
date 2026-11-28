@@ -29,8 +29,9 @@
 //   - every step names its engine (EE-254, packages/naive/src/engine/step-engine.ts), and a judge step its questions
 //     and detector (the schema); a judge or generate step neither performs an activity whose default kind is a
 //     person's (EE-179) nor raises a one-way door, since its deciding part is a person's; a generate step whose words
-//     cite records is followed by a judge step whose words are about the citations; and no inline judge question has
-//     criteria that need arithmetic or a date, which code does;
+//     cite records is followed by a judge step whose words are about the citations; no inline judge question has
+//     criteria that need arithmetic or a date, which code does; and questions given as a path name a question file
+//     (<site>.questions.json) in the repository, whose contents packages/naive/src/checks/check-judges.ts checks (EE-253);
 //   - every skill of the module is named by a step or by agent.md, so the agent is never handed a skill with no cue
 //     for when to load it (EE-215);
 //   - agent.md has frontmatter naming role <id>-agent, its function and the lead whose portfolio holds it; the six
@@ -50,6 +51,7 @@
 // It reads files through VentureFs (EE-125). Findings exit 1; a shared file it needs (departments, decision rights,
 // delegation, the cluster catalog, pcf.json, the activity catalog, need-now.json) that cannot be read exits 2.
 
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { PLANS } from "../engine/access.ts";
 import { loadRoles } from "../engine/agents/roles.ts";
@@ -73,6 +75,8 @@ const flag = (f: string) => args.includes(f);
 const at = args.indexOf("--root");
 const root = at >= 0 ? args[at + 1] : new URL("../../../..", import.meta.url).pathname;
 const complete = flag("--complete");
+/** Whether a judge step's questions path names a question file in the repository (EE-253); check-judges.ts checks what it holds. */
+const questionFile = (path: string): boolean => path.endsWith(".questions.json") && !path.startsWith("/") && !path.split("/").includes("..") && existsSync(join(root, path));
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -184,6 +188,9 @@ export const checkFunctions = Effect.gen(function* () {
     const next = steps[i + 1];
     if (engine === "generate" && typeof s.do === "string" && citesRecords(s.do) && !(next?.engine === "judge" && typeof next.do === "string" && citesRecords(next.do))) {
       out.push(`step ${id} generates words that cite records, but the step after it is not a judge step that checks the citations`);
+    }
+    if (engine === "judge" && isObject(s.judge) && typeof s.judge.questions === "string" && !questionFile(s.judge.questions)) {
+      out.push(`step ${id} names its questions as ${s.judge.questions}, which is not a question file (<site>.questions.json) in the repository (EE-253)`);
     }
     if (engine === "judge" && isObject(s.judge) && Array.isArray(s.judge.questions)) {
       for (const q of s.judge.questions.filter(isObject)) {

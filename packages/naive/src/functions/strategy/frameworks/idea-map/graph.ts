@@ -30,6 +30,8 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { JudgeQuestion, ScoreQuestion } from "../../../../core/judge-protocol.ts";
+import { question, questionsBeside } from "../../../../core/judge-questions.ts";
 import { CONVENTIONS, MAP, parse } from "./ideamap.ts";
 import type { JevAnswers, MapIdea } from "./ideamap.ts";
 import type { IdeaGraph, OntologyCatalog, Venture } from "../../../../records/types/records.d.ts";
@@ -67,18 +69,17 @@ function termEngine(): (typeof Engine & typeof Terms & typeof Relations) | null 
 export const ORDER = ["telos", "validation-problem", "icp", "venture-core", "validation-solution", "product", "validation-pricing", "validation-go-to-market", "brand", "validation-team", "alignment"];
 const EXTRA_NEED: Record<string, Record<string, number> | undefined> = { "venture-core": { discovery: 0.8, validation: 0.9, beachhead: 0.9, scale: 0.9, platform: 0.9 }, brand: { discovery: 0.2, validation: 0.4, beachhead: 0.7, scale: 0.8, platform: 0.8 } };
 export const WEIGHTS = { need: 0.35, unblocks: 0.25, concrete: 0.25, emphasis: 0.15 };
-// Jev answers dependency questions conservatively (in our first runs few pairs passed 0.75), so the bar is 0.5.
-const THRESHOLD = 0.5;
-
-const CONCRETE = ["A wish or a theme: nothing anyone could act on yet", "A direction: it names what, but not how or for whom", "A plan: someone could start on it with a few questions answered", "Actionable now: someone could act on it this week as written"];
+// The questions and the line are data in idea-graph.questions.json beside this module (EE-253). Jev answers dependency
+// questions conservatively (in our first runs few pairs passed 0.75), so the bar is 0.5.
+const QUESTIONS = questionsBeside(import.meta.url, "idea-graph");
+const THRESHOLD = QUESTIONS.line.yes;
+const CONCRETE_LEVELS = (question(QUESTIONS, "concrete", { idea: "" }) as ScoreQuestion).criteria.length;
 
 /** The Jev request: for each ordered pair, whether one idea must be worked out first; and how concrete each is. */
 export function request(ideas: MapIdea[], venture: Partial<Venture> = {}) {
-  const questions: Record<string, { type: string, instructions: string, criteria: unknown }> = {};
-  for (const a of ideas) for (const b of ideas) if (a.id !== b.id)
-    questions[`dep:${a.id}>${b.id}`] = { type: "noul", instructions: `Does developing the idea in \`ideas.${b.id}\` depend on the idea in \`ideas.${a.id}\` being worked out first (it builds on it, needs its answer, or makes no sense without it)?`,
-      criteria: { true: "Yes: it builds directly on that idea", false: "No: it could be developed without it" } };
-  for (const i of ideas) questions[`concrete:${i.id}`] = { type: "score", instructions: `How concrete is the idea in \`ideas.${i.id}\`?`, criteria: CONCRETE };
+  const questions: Record<string, JudgeQuestion> = {};
+  for (const a of ideas) for (const b of ideas) if (a.id !== b.id) questions[`dep:${a.id}>${b.id}`] = question(QUESTIONS, "dep", { from: a.id, to: b.id });
+  for (const i of ideas) questions[`concrete:${i.id}`] = question(QUESTIONS, "concrete", { idea: i.id });
   return { state: { venture: { id: venture.id, phase: venture.phase }, guidelines: CONVENTIONS.guidelines.graph, ideas: Object.fromEntries(ideas.map((i) => [i.id, i.section ? `[${i.section}] ${i.text}` : i.text])) }, questions };
 }
 
@@ -158,7 +159,7 @@ export function build(ideas: MapIdea[], { answers = null, phase = "discovery", v
   if (answers) {
     for (const [k, a] of Object.entries(answers)) {
       if (k.startsWith("dep:")) { const [from, to] = k.slice(4).split(">"); const p = typeof a.noul === "number" ? a.noul : a.noul === true ? 1 : 0; if (p >= THRESHOLD) raw.push({ from, to, p: Math.round(p * 100) / 100, by: "jev" }); }
-      else if (k.startsWith("concrete:")) concrete[k.slice(9)] = typeof a.score === "number" ? a.score / (CONCRETE.length - 1) : null;
+      else if (k.startsWith("concrete:")) concrete[k.slice(9)] = typeof a.score === "number" ? a.score / (CONCRETE_LEVELS - 1) : null;
     }
   } else raw = conventionEdges(ideas);
   // A stated relation reads "to relates to from", the way a dependency does: the arrow points at the idea that states it.

@@ -1,0 +1,32 @@
+{
+  "site": "idea-map",
+  "description": "The idea map (EE-059): for each idea in a founder's dump, one Noul per department and per record it may bear on, and one on whether it describes something that exists now. Code tags an idea at the line, keeps at most the conventions' maximum, and puts an idea with no tag at its likeliest department.",
+  "module": "packages/naive/src/functions/strategy/frameworks/idea-map/ideamap.ts",
+  "detector": "idea-map-tag",
+  "line": {
+    "yes": 0.8,
+    "reason": "An idea is tagged only with the one or two things it is mainly about, so a tag needs more than Typesafe's default; the idea-map-tag detector and conventions.json threshold have held 0.8 since EE-059, and naive.config.json thresholds.idea-map still overrides it."
+  },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person, or the discovery harness run by the founder.",
+    "redaction": "Only the ideas' text, with the section each sits under, and the venture's id and phase are sent."
+  },
+  "fills": {
+    "idea": "the idea's id",
+    "about": "what a department or record covers, from conventions.json",
+    "exists": "the conventions' sentence for something that exists now"
+  },
+  "questions": {
+    "about": {
+      "type": "noul",
+      "instructions": "Is the idea in `ideas.{idea}` mainly about {about}?",
+      "criteria": { "true": "Yes: this is one of the one or two things the idea is mainly about", "false": "No: it is about this only in passing, or not at all" }
+    },
+    "exists": {
+      "type": "noul",
+      "instructions": "Does the idea in `ideas.{idea}` say that {exists}?",
+      "criteria": { "true": "Yes: it says this exists now", "false": "No: it is planned, wished for or unclear" }
+    }
+  }
+}

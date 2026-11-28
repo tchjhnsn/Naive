@@ -1,0 +1,37 @@
+{
+  "site": "idea-graph",
+  "description": "The idea graph: for each ordered pair of ideas, one Noul on whether developing one depends on the other being worked out first, and for each idea a Score of how concrete it is. Code keeps a dependency at the line, strongest first, and drops one that would close a cycle.",
+  "module": "packages/naive/src/functions/strategy/frameworks/idea-map/graph.ts",
+  "detector": "idea-graph",
+  "line": {
+    "yes": 0.5,
+    "reason": "The judge answers dependency questions conservatively (in the first runs few pairs passed 0.75), and a kept edge only orders the founder's ideas, which the founder can reorder, so the bar is 0.5."
+  },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person, or the discovery harness run by the founder.",
+    "redaction": "Only the ideas' text, with the section each sits under, and the venture's id and phase are sent."
+  },
+  "fills": {
+    "from": "the id of the idea that may need to come first",
+    "to": "the id of the idea that may depend on it",
+    "idea": "the idea's id"
+  },
+  "questions": {
+    "dep": {
+      "type": "noul",
+      "instructions": "Does developing the idea in `ideas.{to}` depend on the idea in `ideas.{from}` being worked out first (it builds on it, needs its answer, or makes no sense without it)?",
+      "criteria": { "true": "Yes: it builds directly on that idea", "false": "No: it could be developed without it" }
+    },
+    "concrete": {
+      "type": "score",
+      "instructions": "How concrete is the idea in `ideas.{idea}`?",
+      "criteria": [
+        "A wish or a theme: nothing anyone could act on yet",
+        "A direction: it names what, but not how or for whom",
+        "A plan: someone could start on it with a few questions answered",
+        "Actionable now: someone could act on it this week as written"
+      ]
+    }
+  }
+}
