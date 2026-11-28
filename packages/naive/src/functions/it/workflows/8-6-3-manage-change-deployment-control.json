@@ -21,6 +21,7 @@
     {
       "id": "change-impact",
       "do": "For each change waiting to go out, write what it touches: the customers who would see it, the records it changes shape of, the integrations that read those records, and whether anything about it cannot be undone.",
+      "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.3.1",
       "writes": ["operations/handoff/[id]"]
@@ -28,6 +29,7 @@
     {
       "id": "confirm-compliance",
       "do": "Check each change against the venture's own rules and obligations, the release standards, the publication policy for anything a customer will read, and the terms of the systems it touches, and name every change that does not pass with the rule it misses.",
+      "engine": "person",
       "skill": "deploy-services-solutions",
       "activity": "8.6.3.2",
       "writes": ["operations/handoff/[id]"],
@@ -36,6 +38,7 @@
     {
       "id": "change-risk",
       "do": "Rate each change low, medium or high by what it would cost if it went wrong and how easily it could be undone, and say for each high one what would have to be true for it to go out at all.",
+      "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.3.3",
       "writes": ["operations/handoff/[id]"]
@@ -43,6 +46,7 @@
     {
       "id": "consolidate-change",
       "do": "Gather the changes that pass into one release with a version and a list of what changed, holding back the ones that failed a check, and say which changes must go out together because one depends on the other.",
+      "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.3.4",
       "writes": ["operations/handoff/[id]"]
@@ -50,6 +54,7 @@
     {
       "id": "deployment-schedule",
       "do": "Set the window for the release from the deployment rule and the hours an outage would cost least, write the schedule with who is at hand, and tell everyone the release affects.",
+      "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.3.5",
       "writes": ["operations/handoff/[id]"]
@@ -57,6 +62,7 @@
     {
       "id": "approve-deployment",
       "do": "Put the release in front of the founder as one decision with what is in it, its risk rating, its window, its way back and what fails a check, and deploy nothing until the founder has said yes, because putting a change in front of customers is the founder's commitment.",
+      "engine": "person",
       "skill": "deploy-services-solutions",
       "activity": "8.6.3.6",
       "ask": true,
@@ -66,6 +72,7 @@
     {
       "id": "document-outcome",
       "do": "After the window, record what went out, when, who approved it, what the checks said, whether it was rolled back and what the customers saw, and put the release notes and the log on the handoff as evidence.",
+      "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.3.7",
       "writes": ["operations/handoff/[id]"],
@@ -73,7 +80,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the outcome as evidence to the decision that approved the release, and raise to the product lead the changes held back and the order in which they should be made ready.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

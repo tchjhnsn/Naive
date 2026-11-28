@@ -33,12 +33,14 @@
     {
       "id": "scope-and-governance",
       "do": "Write what treasury covers in this venture, every account, card and payment service it holds, who may see each one, who may move money from it and whose instructions the bank will take, and list anything nobody owns.",
+      "engine": "generate",
       "skill": "manage-treasury-operations",
       "activity": "9.7.1.1"
     },
     {
       "id": "treasury-policies",
       "do": "Draft the treasury rules, the most that may sit in one institution, the minimum cash to hold, which currencies are held, who approves a payment at each size and what happens when the founder is unreachable, and bring them to the founder.",
+      "engine": "person",
       "skill": "manage-treasury-operations",
       "ask": true,
       "activity": "9.7.1.2",
@@ -49,18 +51,31 @@
     {
       "id": "treasury-procedures",
       "do": "Write the step-by-step procedure for each money action the venture actually takes, making a payment, opening or closing an account, adding a payee and changing a bank detail, naming who does each step and what evidence it leaves behind.",
+      "engine": "generate",
       "skill": "manage-treasury-operations",
       "activity": "9.7.1.3"
     },
     {
       "id": "monitor-procedures",
       "do": "Check what actually happened against the written procedure for the period, every payment made, payee added and bank detail changed, and list each one that skipped a step.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check what actually happened against the written procedure for the period, every payment made, payee added and bank detail changed, and list each one that skipped a step."
+          }
+        ],
+        "detector": "finance.9-7-1-manage-treasury-policies-and-procedures.monitor-procedures"
+      },
       "skill": "manage-treasury-operations",
       "activity": "9.7.1.4"
     },
     {
       "id": "audit-procedures",
       "do": "Take a sample of the period's money movements and trace each one from its approval to its statement line, and report every movement that could not be traced.",
+      "engine": "generate",
       "skill": "manage-treasury-operations",
       "activity": "9.7.1.5",
       "consider": {
@@ -71,24 +86,62 @@
     {
       "id": "revise-procedures",
       "do": "Revise the procedures for what the monitoring found, keeping the date each version took effect, and name for each exception the change that would have prevented it.",
+      "engine": "generate",
       "skill": "manage-treasury-operations",
       "activity": "9.7.1.6"
     },
     {
       "id": "internal-controls",
       "do": "Name the control standing behind each way money could leave the venture by mistake or without approval, say who or what performs it and what evidence it leaves, and mark every control no person or record performs today.",
+      "engine": "generate",
       "skill": "manage-treasury-operations",
       "activity": "9.7.1.7"
     },
     {
       "id": "security-requirements",
       "do": "State what protects access to the money, who holds which credential by its variable name only and never its value, where multi-factor authentication is required, and which connections can start a payment rather than only read one.",
+      "engine": "generate",
       "skill": "manage-treasury-operations",
       "activity": "9.7.1.8"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise each missing control and each unapproved rule as a decision for the founder, and tell the finance lead which gap exposes the most cash.",
+      "engine": "person",
       "writes": [
         "decisions/*"
       ],

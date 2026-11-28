@@ -29,6 +29,7 @@
     {
       "id": "name-what-cannot-stop",
       "do": "List the few things the venture cannot stop doing for long, serving its customers, taking money and keeping its records, and read the connections record, the product records and the support policy for what each one depends on.",
+      "engine": "generate",
       "skill": "manage-business-resiliency",
       "writes": [
         "operations/handoff/[id]"
@@ -37,6 +38,7 @@
     {
       "id": "set-the-tolerances",
       "do": "Propose for each one how long it may be down and how much work or data it may lose, as plain figures with what the outage would cost behind them, and ask the founder to set the figures because only the founder can.",
+      "engine": "person",
       "skill": "manage-business-resiliency",
       "ask": true,
       "raises": [
@@ -46,6 +48,7 @@
     {
       "id": "write-the-strategy",
       "do": "Write on the handoff how each dependency would be brought back inside its limit, who would do it and what it would cost, and write a risk record for every dependency whose honest answer is that nobody knows.",
+      "engine": "generate",
       "skill": "manage-business-resiliency",
       "writes": [
         "legal/risks/[id]",
@@ -54,7 +57,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the limits the founder set and the dependencies with no answer to the decision they bear on, and raise to the finance lead which dependency to make recoverable first.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

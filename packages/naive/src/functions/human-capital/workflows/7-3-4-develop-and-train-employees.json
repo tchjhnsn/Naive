@@ -33,30 +33,45 @@
     {
       "id": "align-development-needs",
       "do": "Read `foundation/goals` and the workforce plan and say which capability the venture must gain in the next two quarters, then which person or agent would carry it and why that one.",
+      "engine": "generate",
       "activity": "7.3.4.1",
       "skill": "manage-employee-onboarding-training-and"
     },
     {
       "id": "define-competencies-and-skills",
       "do": "For each role, write the competencies it needs and the level of each, reusing the venture's competency list and `glossary` rather than inventing new names for the same thing.",
+      "engine": "generate",
       "activity": "7.3.4.2",
       "skill": "manage-employee-onboarding-training-and"
     },
     {
       "id": "align-learning-to-competencies",
       "do": "Match each missing competency to one specific way to gain it, naming the source, its cost, its hours and who delivers it, and drop anything that has no named competency behind it.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Match each missing competency to one specific way to gain it, naming the source, its cost, its hours and who delivers it, and drop anything that has no named competency behind it."
+          }
+        ],
+        "detector": "human-capital.7-3-4-develop-and-train-employees.align-learning-to-competencies"
+      },
       "activity": "7.3.4.3",
       "skill": "manage-employee-onboarding-training-and"
     },
     {
       "id": "establish-training-needs",
       "do": "Set the needed level against the held level, competency by competency, and rank the gaps by the goal each one blocks and by what the venture loses each month it stays open.",
+      "engine": "generate",
       "activity": "7.3.4.4",
       "skill": "manage-employee-onboarding-training-and"
     },
     {
       "id": "deliver-training-programs",
       "do": "Build the small training the top gaps call for, the material, who delivers it, when, and the real task it is practised on, and put any paid course, trainer or licence to the founder before booking it.",
+      "engine": "generate",
       "activity": "7.3.4.5",
       "skill": "manage-employee-onboarding-training-and",
       "raises": [
@@ -70,6 +85,7 @@
     {
       "id": "manage-examinations-and-certifications",
       "do": "Keep the certifications the venture's work requires: who holds which, its number, its expiry, what renewal takes and the date each was last checked, and leave every approach to a certifying body and every appraisal of experience to the founder.",
+      "engine": "person",
       "activity": "7.3.4.6",
       "skill": "manage-employee-onboarding-training-and",
       "raises": [
@@ -84,6 +100,7 @@
     {
       "id": "evaluate-learning-programs",
       "do": "Say whether each training changed the work: the measure before and after, the task it was practised on and what else changed at the same time, and recommend stopping anything that showed nothing.",
+      "engine": "generate",
       "activity": "7.3.4.7",
       "skill": "manage-employee-onboarding-training-and",
       "consider": {
@@ -93,7 +110,43 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "manage-employee-onboarding-training-and",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for each paid training and each certification the venture must hold, attach the ranked gap list as evidence, and tell the strategy lead which capability gap blocks the most goals.",
+      "engine": "generate",
       "skill": "manage-employee-onboarding-training-and",
       "writes": [
         "decisions/*"

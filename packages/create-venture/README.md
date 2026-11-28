@@ -18,6 +18,8 @@ Installed under `node_modules`, where Node does not strip types, it runs the fra
 | [`test.mjs`](./test.ts) | Its tests. |
 | [`package.json`](./package.json) | The package, with its `create-venture` bin. |
 
+`--describe "<words>"` asks Naive's one judge seam (EE-252) to pick the type: `NAIVE_JUDGE_CMD`, or the host's judge hook when hosted. Typing the words is the founder's consent to send them. With no judge it says so and the founder picks from the list.
+
 ## Run and test
 
 - `node packages/create-venture/test.ts` tests the generator; `node test.ts` runs it. The registry test packs the framework, create-venture and the framework's runtime and peer dependencies (`effect`) from this checkout and installs them offline, then runs the installed create-venture and `naive check` with type stripping off (`--no-experimental-strip-types`), so both run compiled JavaScript.

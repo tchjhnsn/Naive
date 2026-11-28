@@ -6,6 +6,8 @@ Up: [functions](../README.md)
 
 The business capabilities function (APQC 13.0, Develop and Manage Business Capabilities). Its governance side is process ownership; its operations side is process improvement, knowledge management, quality. This module holds the skills, templates and frameworks Naive ships for it (EE-118 step 7). A function exists even when it ships nothing yet (EE-115), so the folder is here either way.
 
+The design coverage skill's deep mode (`skills/design-coverage/check.ts`) asks through Naive's one judge seam (EE-252): `NAIVE_JUDGE_CMD`, or the host's judge hook when hosted, behind the judgment cache. It runs only with `--send`, the person's consent, and `node packages/naive/src/functions/capabilities/skills/design-coverage/check-test.ts` tests it with a stand-in judge.
+
 ## Where things are
 
 | Path | Holds |
@@ -85,3 +87,7 @@ Each level 3 process of APQC category 13.0 has one workflow, named by its hierar
 | 13.9.3 | Monitor and manage EHS program | [workflows/13-9-3-monitor-and-manage-ehs-program.json](./workflows/13-9-3-monitor-and-manage-ehs-program.json) | [skills/manage-environmental-health-and-safety-ehs](./skills/manage-environmental-health-and-safety-ehs) |
 | 13.10.1 | Develop sustainability capability | [workflows/13-10-1-develop-sustainability-capability.json](./workflows/13-10-1-develop-sustainability-capability.json) | [skills/manage-sustainability](./skills/manage-sustainability) |
 | 13.10.2 | Manage sustainability capability | [workflows/13-10-2-manage-sustainability-capability.json](./workflows/13-10-2-manage-sustainability-capability.json) | [skills/manage-sustainability](./skills/manage-sustainability) |
+
+## Engines (EE-254)
+
+Every step of these workflows names its `engine`, what decides its output: code, judge, generate or person. Each `feed-decisions` step is a judge match of findings to open decisions followed by `feed-decisions-write`, which writes them up; a step whose words cite records is followed by a judge step that checks the citations. The engines were filled by `node scripts/fill-engines.ts` as a first pass for a person to review; the rules, and what `node packages/naive/src/checks/check-functions.ts` refuses, are in [the functions README](../README.md).

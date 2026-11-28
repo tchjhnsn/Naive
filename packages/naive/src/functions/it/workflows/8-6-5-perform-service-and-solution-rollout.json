@@ -21,6 +21,7 @@
     {
       "id": "conduct-training",
       "do": "Walk whoever will use the change through the real tasks it supports, with the one-page guide in hand, and write down each question they asked, because a question asked twice belongs in the guide.",
+      "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.5.1",
       "writes": ["operations/handoff/[id]"],
@@ -32,6 +33,7 @@
     {
       "id": "distribute-communications",
       "do": "Draft the rollout messages for each group the change affects, what it does, what they have to do, when, and where to go when it breaks, and hand them to the founder to send, since what the venture says to customers is the founder's to say.",
+      "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.5.2",
       "writes": ["operations/handoff/[id]"]
@@ -39,6 +41,7 @@
     {
       "id": "support-organizational-changes",
       "do": "List what has to change in how the venture works now that the change is out, the steps that are no longer done by hand, the records that are written somewhere else, the role whose work moves, and hand the list to the founder.",
+      "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.5.3",
       "writes": ["operations/handoff/[id]"],
@@ -50,6 +53,7 @@
     {
       "id": "execute-rollout",
       "do": "Turn the change on for each group in the order the plan gives, smallest and most forgiving group first, and record the date each group was switched and how many were in it.",
+      "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.5.4",
       "writes": ["operations/handoff/[id]"]
@@ -57,6 +61,7 @@
     {
       "id": "provide-rollout-support",
       "do": "Watch for the questions and failures the rollout brings in during its first days, answer the ones the guide already covers, and send anything that needs a judgment, a refund or a promise to the founder.",
+      "engine": "code",
       "skill": "deploy-services-solutions",
       "activity": "8.6.5.5",
       "writes": ["operations/handoff/[id]"]
@@ -64,6 +69,7 @@
     {
       "id": "manage-support-capabilities",
       "do": "Make sure the rollout can be supported at the volume it brings: say who answers, in what hours, through which channel, and what the fallback is when nobody is there, and name the gap when there is one.",
+      "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.5.6",
       "writes": ["operations/handoff/[id]"],
@@ -75,6 +81,7 @@
     {
       "id": "record-rollout-issues",
       "do": "Write each issue the rollout raised with the group that hit it, how often, what was done about it and whether it is closed, and mark the ones that should hold the next group back.",
+      "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.5.7",
       "writes": ["operations/handoff/[id]"],
@@ -82,7 +89,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the rollout record and its open issues as evidence to the decision the rollout serves, and raise to the product lead whether to carry on to the next group, hold, or roll the change back.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

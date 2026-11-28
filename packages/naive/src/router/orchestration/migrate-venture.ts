@@ -5,14 +5,16 @@
 // record is written through the router, so its schema, gates and provenance all apply. Port (files
 // kept as they are) is the other way in: packages/naive/src/engine/port-venture.ts.
 //
-//   node packages/naive/src/router/orchestration/migrate-venture.ts --from <project> --venture <new venture dir>
-//        the agent writes the plan to <venture>/.release/migrate-plan.json and proposes the decisions
+//   node packages/naive/src/router/orchestration/migrate-venture.ts --from <project> --venture <new venture dir> [--answer <file>]
+//        the agent writes the plan to <venture>/.release/migrate-plan.json and proposes the decisions; with --answer,
+//        the agent's answer is read from the file instead of running an agent
 //   node packages/naive/src/router/orchestration/migrate-venture.ts --venture <dir> --apply
 //        writes what a person decided ("bring in", "point to them" or "leave them"); open decisions wait
 //
 // The project is only ever read, and the agent gets its text and no tools. Files that look like
-// secrets are never opened. The agent is `claude -p` with no tools, or MENTURA_AGENT_CMD (a command
-// that reads the prompt on stdin and prints the answer).
+// secrets are never opened. The agent is the harness in NAIVE_AGENT_CMD (EE-255), such as
+// `claude -p --output-format json --tools ""`: a command that reads the prompt on stdin and prints the answer. With no
+// NAIVE_AGENT_CMD, migrate prints the prompt and plans nothing; paste it into any agent and pass its answer with --answer.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -22,7 +24,7 @@ import { agentFromEnv, record as prov } from "../../core/provenance.ts";
 import { propose } from "../../engine/decisions.ts";
 import { ventureFile } from "../../core/venture-paths.ts";
 import { recordPath } from "../../records/index.ts";
-import { HostedRefusal, isHosted } from "../../core/runtime.ts";
+import { envCommand, HostedRefusal, isHosted } from "../../core/runtime.ts";
 import type { RouteEntry } from "../router.ts";
 import type { DecisionRecord, KnowledgeSources, Venture } from "../../records/types/records.d.ts";
 
@@ -65,10 +67,18 @@ export function scan(src: string) {
   return { files, skipped };
 }
 
-/** Runs the agent on a prompt and returns its text. A login problem or refusal is an error that says so. */
+/** No agent harness is set: the prompt a person can paste into any agent, whose answer migrate then reads with --answer. */
+export class NoAgent extends Error {
+  readonly prompt: string;
+  constructor(prompt: string) { super("No NAIVE_AGENT_CMD is set, so nothing was planned and this is the prompt. Paste it into any agent, save its answer to a file and run again with --answer <file>, or set NAIVE_AGENT_CMD (for example \"claude -p --output-format json\") and run again."); this.name = "NoAgent"; this.prompt = prompt; }
+}
+
+/** Runs the agent harness (NAIVE_AGENT_CMD) on a prompt and returns its text. No harness throws NoAgent; a login problem or refusal is an error that says so. */
 export function runAgent(prompt: string): string {
-  if (isHosted()) throw new HostedRefusal("running the migration agent", "MENTURA_AGENT_CMD is ignored and Naive starts no claude process; pass the host's agent to plan(from, dir, { agent })");
-  const cmd = process.env.MENTURA_AGENT_CMD ? process.env.MENTURA_AGENT_CMD.split(" ") : ["claude", "-p", "--output-format", "json", "--tools", "", "--strict-mcp-config"];
+  if (isHosted()) throw new HostedRefusal("running the migration agent", "NAIVE_AGENT_CMD is ignored and Naive starts no agent process; pass the host's agent to plan(from, dir, { agent })");
+  const harness = envCommand("NAIVE_AGENT_CMD");
+  if (!harness) throw new NoAgent(prompt);
+  const cmd = harness.trim().split(/\s+/);
   const p = spawnSync(cmd[0], cmd.slice(1), { input: prompt, encoding: "utf8", maxBuffer: 1 << 26 });
   if (p.error) throw new Error(`could not run the agent (${cmd[0]}): ${p.error.message}`);
   let text = p.stdout;
@@ -189,7 +199,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const opt = (k: string) => { const i = args.indexOf(`--${k}`); return i < 0 ? undefined : args[i + 1]; };
   const dir = opt("venture");
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/router/orchestration/migrate-venture.ts --from <project> --venture <dir> | --venture <dir> --apply"); process.exit(2); }
+  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/router/orchestration/migrate-venture.ts --from <project> --venture <dir> [--answer <file>] | --venture <dir> --apply"); process.exit(2); }
   try {
     if (args.includes("--apply")) {
       if (!existsSync(ventureFile(dir, PLAN))) { console.error(`no plan at ${ventureFile(dir, PLAN)}: run with --from first`); process.exit(1); }
@@ -198,12 +208,18 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     } else {
       const from = opt("from");
       if (!from) { console.error("--from <project> is needed to write a plan"); process.exit(2); }
-      const p = plan(from, dir);
-      const decisions = proposeDecisions(dir, p);
-      for (const i of p.items) console.log(`${i.id}  ${i.from.join(", ")}  ->  ${i.route}   (${i.reshaping})`);
-      for (const l of p.left_behind) console.log(`left  ${l.from}   (${l.why})`);
-      console.log(`\n${p.items.length} records planned, ${p.left_behind.length} left behind. Nothing is written yet.`);
-      if (decisions.length) console.log(`Read ${relative(process.cwd(), ventureFile(dir, PLAN))}, then decide ${decisions.join(", ")} with mentura decide (answer "bring in", "point to them" or "leave them"), then run with --apply.`);
+      const answer = opt("answer");
+      let p: MigratePlan | null = null;
+      // No process.exit after the prompt: exiting at once cuts a long prompt written to a pipe.
+      try { p = plan(from, dir, answer ? { agent: () => readFileSync(answer, "utf8") } : {}); }
+      catch (e) { if (!(e instanceof NoAgent)) throw e; process.stdout.write(e.prompt); console.error(`\n${e.message}`); }
+      if (p) {
+        const decisions = proposeDecisions(dir, p);
+        for (const i of p.items) console.log(`${i.id}  ${i.from.join(", ")}  ->  ${i.route}   (${i.reshaping})`);
+        for (const l of p.left_behind) console.log(`left  ${l.from}   (${l.why})`);
+        console.log(`\n${p.items.length} records planned, ${p.left_behind.length} left behind. Nothing is written yet.`);
+        if (decisions.length) console.log(`Read ${relative(process.cwd(), ventureFile(dir, PLAN))}, then decide ${decisions.join(", ")} with mentura decide (answer "bring in", "point to them" or "leave them"), then run with --apply.`);
+      }
     }
   } catch (e) { console.error((e as Error).message); process.exit(1); }
 }

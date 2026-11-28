@@ -18,24 +18,35 @@
     {
       "id": "name-the-asker-and-the-decision",
       "do": "Name who wants the answer and the open decision or goal it would serve, and when no decision is behind the question say so and stop rather than analyzing for interest.",
+      "engine": "person",
       "skill": "develop-manage-and-deliver-analytics",
       "ask": true
     },
     {
       "id": "write-the-question-and-the-date",
       "do": "Write the question in one sentence that an answer could be wrong about, with the date the answer is needed by, and record it on the handoff.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "state-what-each-answer-would-change",
       "do": "For each answer the question could have, write what the venture would do differently, and when the answers all lead to the same action say that the analysis is not worth running.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the question, its date and what each answer would change to the decision it serves, and raise to the strategy lead whether it is worth the hours.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

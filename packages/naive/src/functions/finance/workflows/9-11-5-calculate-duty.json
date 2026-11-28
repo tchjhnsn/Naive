@@ -30,6 +30,7 @@
     {
       "id": "assemble-the-basis",
       "do": "Assemble what the calculation needs, the classification, the customs value, the country of origin, the delivery term and the freight and insurance cost, naming the document each came from.",
+      "engine": "generate",
       "skill": "perform-global-trade-services",
       "consider": {
         "why": "Duty is calculated on a value basis that includes more than the purchase price.",
@@ -39,6 +40,7 @@
     {
       "id": "calculate-the-duty",
       "do": "Calculate the duty, import tax and fees owed from the published tariff for that classification, origin and destination, record the rate and where it was published, and show the working.",
+      "engine": "code",
       "skill": "perform-global-trade-services",
       "consider": {
         "why": "A duty found out at the border is a cost nobody priced.",
@@ -48,6 +50,7 @@
     {
       "id": "check-the-landed-cost",
       "do": "Add the duty, import tax, freight and fees into the product's cost so the landed cost is what margin is calculated from, and flag every product whose margin goes negative once they are counted.",
+      "engine": "generate",
       "skill": "perform-global-trade-services",
       "writes": [
         "finance/spend/[id]"
@@ -59,7 +62,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise each shipment whose duty changes the decision to send it as a decision for the founder, and tell the finance lead which product's margin the landed cost breaks.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

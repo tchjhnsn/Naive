@@ -26,6 +26,11 @@
 //     packages/naive/src/functions/activities.json, under the function's APQC category (EE-168);
 //   - every entry of a workflow's or a step's `requires` resolves: a record route, a workflow some module has, and
 //     no decision, since a venture's decision ids are its own (EE-217); and no cycle between the workflows' requires;
+//   - every step names its engine (EE-254, packages/naive/src/engine/step-engine.ts), and a judge step its questions
+//     and detector (the schema); a judge or generate step neither performs an activity whose default kind is a
+//     person's (EE-179) nor raises a one-way door, since its deciding part is a person's; a generate step whose words
+//     cite records is followed by a judge step whose words are about the citations; and no inline judge question has
+//     criteria that need arithmetic or a date, which code does;
 //   - every skill of the module is named by a step or by agent.md, so the agent is never handed a skill with no cue
 //     for when to load it (EE-215);
 //   - agent.md has frontmatter naming role <id>-agent, its function and the lead whose portfolio holds it; the six
@@ -60,6 +65,8 @@ import { startOf, type Prior } from "../engine/need-now.ts";
 import { requireProblems } from "../engine/prerequisites.ts";
 import type { Flow } from "../engine/prerequisites.ts";
 import { validateValue } from "../records/validate.ts";
+import { kindOf, type Kind } from "../engine/activity-kinds.ts";
+import { arithmeticIn, citesRecords } from "../engine/step-engine.ts";
 
 const args = process.argv.slice(2);
 const flag = (f: string) => args.includes(f);
@@ -157,6 +164,35 @@ export const checkFunctions = Effect.gen(function* () {
   const catalog = yield* required(join(FUNCTIONS, "activities.json"));
   const catalogActivities = new Map((isObject(catalog) && Array.isArray(catalog.activities) ? catalog.activities.filter(isObject) : [])
     .map((a) => [String(a.id), String(a.process_group).split(".")[0] ?? ""]));
+  // The engine rules (EE-254): a step whose activity is a person's by default (EE-179) or that raises a one-way door
+  // gives its deciding part to a person, never to a judgment or to generation.
+  const kinds = (isObject(catalog) && Array.isArray(catalog.kinds) ? catalog.kinds : []) as Kind[];
+  const statements = new Map<string, string>([
+    ...(isObject(pcf) && Array.isArray(pcf.elements) ? pcf.elements.filter(isObject) : []).filter((e) => e.level === 4).map((e) => [String(e.id), String(e.name)] as [string, string]),
+    ...(isObject(catalog) && Array.isArray(catalog.activities) ? catalog.activities.filter(isObject) : []).map((a) => [String(a.id), String(a.statement)] as [string, string]),
+  ]);
+  const oneWayDoors = new Set(isObject(delegation) ? strings(delegation.one_way_doors) : []);
+  /** Why a step's engine is wrong by the engine rules, for each step of a workflow in order. */
+  const engineErrors = (steps: Record<string, unknown>[]): string[] => steps.flatMap((s, i) => {
+    const id = String(s.id), engine = s.engine, out: string[] = [];
+    if (engine === "judge" || engine === "generate") {
+      const statement = typeof s.activity === "string" ? statements.get(s.activity) : undefined;
+      const kind = statement ? kindOf(kinds, statement) : null;
+      if (kind) out.push(`step ${id} is ${engine}, but its activity ${String(s.activity)} is a ${kind.id} a person performs by default (EE-179); make the step person, or split it so a person step holds the activity`);
+      for (const c of strings(s.raises).filter((r) => oneWayDoors.has(r))) out.push(`step ${id} is ${engine}, but it raises ${c}, a one-way door, whose deciding part is a person's; make the step person, or split it so a person step holds the raise`);
+    }
+    const next = steps[i + 1];
+    if (engine === "generate" && typeof s.do === "string" && citesRecords(s.do) && !(next?.engine === "judge" && typeof next.do === "string" && citesRecords(next.do))) {
+      out.push(`step ${id} generates words that cite records, but the step after it is not a judge step that checks the citations`);
+    }
+    if (engine === "judge" && isObject(s.judge) && Array.isArray(s.judge.questions)) {
+      for (const q of s.judge.questions.filter(isObject)) {
+        const word = typeof q.criteria === "string" ? arithmeticIn(q.criteria) : null;
+        if (word) out.push(`step ${id} asks question ${String(q.id)}, whose criteria need arithmetic or a date ("${word}"), which a judgment is weak at; code does it, so make the step code or take the arithmetic out of the criteria`);
+      }
+    }
+    return out;
+  });
   /** Why a step's activity is wrong for a function, or null. */
   const activityError = (fn: string, id: string): string | null => {
     const apqc = /^\d/.test(id);
@@ -250,6 +286,7 @@ export const checkFunctions = Effect.gen(function* () {
         fail(fn, file, `its event trigger watches ${w.trigger.route}, which no route serves, so it never fires`);
       }
       if (steps.length && steps.every((s) => isObject(s.consider))) fail(fn, file, "every step is one to consider; a workflow has at least one required step");
+      for (const e of engineErrors(steps)) fail(fn, file, e);
       for (const s of Array.isArray(w.steps) ? w.steps.filter(isObject) : []) {
         if (s.skill && !skills.includes(String(s.skill))) fail(fn, file, `step ${String(s.id)} loads skill ${String(s.skill)}, which skills/ does not have`);
         if (typeof s.skill === "string") named.add(s.skill);

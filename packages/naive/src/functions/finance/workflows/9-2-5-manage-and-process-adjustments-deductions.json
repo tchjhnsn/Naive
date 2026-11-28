@@ -31,6 +31,7 @@
     {
       "id": "adjustment-policy",
       "do": "Draft the rule for refunds, credits, discounts and goodwill, what qualifies, how much, how long after delivery and who may approve it, and bring it to the founder.",
+      "engine": "person",
       "skill": "perform-revenue-accounting",
       "ask": true,
       "activity": "9.2.5.1",
@@ -41,18 +42,21 @@
     {
       "id": "analyze-adjustments",
       "do": "For each adjustment asked for, set what was promised against what was delivered from the offer, the deal and the support records, and say what the rule allows and what the amount would be.",
+      "engine": "generate",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.5.2"
     },
     {
       "id": "correspond-with-customer",
       "do": "Draft the answer to the customer, the amount and the reason it is that amount, for the founder to send; you never agree a refund or a discount with a customer.",
+      "engine": "generate",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.5.3"
     },
     {
       "id": "internal-resolution",
       "do": "Brief the person who did the work on what the customer claims and what the records show, so the venture gives one answer.",
+      "engine": "generate",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.5.4",
       "consider": {
@@ -63,6 +67,7 @@
     {
       "id": "chargeback-invoices",
       "do": "Draft the invoice that passes the cost back to the supplier or partner responsible, with the evidence for the fault, for the founder to send.",
+      "engine": "generate",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.5.5",
       "consider": {
@@ -73,6 +78,7 @@
     {
       "id": "related-entries",
       "do": "Record each approved adjustment against the invoice it changes, reduce the expected receipt in the budget's revenue line by that amount, and note the reason and the approval on the entry.",
+      "engine": "generate",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.5.6",
       "writes": [
@@ -81,7 +87,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise every adjustment the rule does not cover as a decision for the founder, and attach the pattern of adjustments to the open decision about price, promise or delivery that it bears on.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

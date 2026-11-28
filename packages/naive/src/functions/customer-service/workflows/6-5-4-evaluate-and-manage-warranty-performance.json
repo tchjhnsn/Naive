@@ -28,8 +28,9 @@
   "steps": [
     {
       "id": "measure-claim-satisfaction",
-      "activity": "6.5.4.1",
       "do": "Draft one short question to each customer whose warranty claim closed, asking whether the outcome and the wait were acceptable, hand it to the founder to send, and record the answers on the cases.",
+      "engine": "generate",
+      "activity": "6.5.4.1",
       "writes": [
         "support/cases/[id]"
       ],
@@ -40,14 +41,16 @@
     },
     {
       "id": "report-warranty-metrics",
-      "activity": "6.5.4.2",
       "do": "Count the period's claims, the share approved, the days from claim to close and the money given per claim and per unit sold, citing the cases and the spend records behind each number.",
+      "engine": "code",
+      "activity": "6.5.4.2",
       "skill": "evaluate-customer-service-operations-and-customer"
     },
     {
       "id": "identify-improvements",
-      "activity": "6.5.4.3",
       "do": "Name the product, terms or instruction change that would cut the top claim cause, with the claims behind it and the cost it would avoid.",
+      "engine": "generate",
+      "activity": "6.5.4.3",
       "raises": [
         "set-priorities"
       ],
@@ -55,8 +58,9 @@
     },
     {
       "id": "identify-warranty-waste",
-      "activity": "6.5.4.4",
       "do": "List the claims paid that the terms did not cover, the units repaired more than once and the parts replaced where the investigation found no fault, with what each cost.",
+      "engine": "generate",
+      "activity": "6.5.4.4",
       "consider": {
         "why": "Money given outside the terms, repeat repairs and parts replaced with no fault found are costs the venture never decided to carry.",
         "when": "The venture has closed more than a handful of claims."
@@ -65,8 +69,9 @@
     },
     {
       "id": "investigate-doubtful-claims",
-      "activity": "6.5.4.5",
       "do": "List the claims whose purchase record, dates or history disagree with what was claimed, with the records that disagree, and hand them to the founder without writing any accusation to the customer.",
+      "engine": "person",
+      "activity": "6.5.4.5",
       "raises": [
         "legal-or-terms"
       ],
@@ -78,7 +83,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Name the decision the top claim cause and the warranty cost bear on, add the counts there as evidence, and recommend to the growth lead whether to change the product, the terms or the price.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

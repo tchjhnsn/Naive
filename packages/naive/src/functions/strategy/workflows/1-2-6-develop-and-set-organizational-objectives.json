@@ -24,6 +24,7 @@
     {
       "id": "identify-organizational-objectives",
       "do": "Derive from the telos measures and the current phase's exit criteria the few objectives the venture must reach next, and write each as a goal record with its statement, the goal it serves, why it matters and the founder as owner unless they name someone else, leaving the status for them to set.",
+      "engine": "generate",
       "skill": "develop-business-strategy",
       "activity": "1.2.6.1",
       "writes": ["foundation/goals/[id]"]
@@ -31,6 +32,7 @@
     {
       "id": "establish-baseline-metrics",
       "do": "For each objective write its measure with the value it stands at today taken from a record, the source route, the date it was true and the target, and where there is no current value say so rather than putting a zero.",
+      "engine": "generate",
       "skill": "develop-business-strategy",
       "activity": "1.2.6.2",
       "writes": ["foundation/goals/[id]"]
@@ -38,6 +40,7 @@
     {
       "id": "monitor-performance-against-objective",
       "do": "Read each measure's source again, write the observed value and the date on the goal, say whether it is on the way to its target by its due date, and bring the founder every goal whose date has passed so they settle it as met or missed, never setting that status yourself.",
+      "engine": "generate",
       "skill": "develop-business-strategy",
       "activity": "1.2.6.3",
       "writes": ["foundation/goals/[id]"],
@@ -45,7 +48,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach each measured gap to the decision or bet it bears on, raise as a decision any objective that contradicts a decision in force or that no function is working on, and recommend to the strategy lead which gap to work first.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["contradicts-ledger", "set-priorities"]
     }

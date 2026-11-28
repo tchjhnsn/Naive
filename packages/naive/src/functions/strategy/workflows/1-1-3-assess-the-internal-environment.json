@@ -32,24 +32,29 @@
     {
       "id": "analyze-organizational-characteristics",
       "do": "Write who the venture is made of today from `venture`, `people/team-plan` and `operations/department`: which functions it runs, which work is a person's and which an agent's, and who holds which decision class under the delegation, and put the account on the handoff as evidence.",
+      "engine": "generate",
       "skill": "define-the-business-concept-and-long-term-vision",
       "activity": "1.1.3.1"
     },
     {
       "id": "analyze-internal-operations",
       "do": "Read the function briefing and the workflow runs to list which workflows actually ran, which are overdue and which steps were skipped, and name the two or three places where the venture's own work stalls, with the run that shows it.",
+      "engine": "generate",
       "skill": "define-the-business-concept-and-long-term-vision",
       "activity": "1.1.3.2"
     },
     {
       "id": "create-baselines-for-current-processes",
       "do": "For each function the venture runs, write the baseline it stands at now, the finished runs behind it and the records it keeps, so a later run can say whether anything improved, and put the baseline table on the handoff as evidence because no record type holds it.",
+      "engine": "generate",
       "skill": "define-the-business-concept-and-long-term-vision",
       "activity": "1.1.3.3"
     },
     {
       "id": "analyze-systems-and-technology",
       "do": "List the tools and services the venture depends on from `it/connections`, say for each one what it would cost to lose it and whether the venture owns the record it holds, and open a handoff to the IT function for every dependency with no owner.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "List the tools and services the venture depends on from `it/connections`, say for each one what it would cost to lose it and whether the venture owns the record it holds, and open a handoff to the IT function for every dependency with no owner." }], "detector": "strategy.1-1-3-assess-the-internal-environment.analyze-systems-and-technology" },
       "skill": "define-the-business-concept-and-long-term-vision",
       "activity": "1.1.3.4",
       "writes": ["operations/handoff/[id]"]
@@ -57,6 +62,7 @@
     {
       "id": "analyze-financial-health",
       "do": "Read the money summary, the spend and the budget and write what the venture takes in, what it spends each month and how long it can run at that rate, quoting the figures rather than estimating them, and ask the founder for any commitment the records do not hold.",
+      "engine": "person",
       "skill": "define-the-business-concept-and-long-term-vision",
       "activity": "1.1.3.5",
       "ask": true
@@ -64,6 +70,7 @@
     {
       "id": "identify-core-competencies",
       "do": "Name the few things this venture can do that its competitors cannot, each with the evidence that it is true and not merely hoped, and draft into the constraints record what the venture must not take on because it has neither the competency nor the money to buy it, leaving the founder to accept the limit.",
+      "engine": "generate",
       "skill": "define-the-business-concept-and-long-term-vision",
       "activity": "1.1.3.6",
       "writes": ["foundation/constraints"],
@@ -71,7 +78,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach each internal finding to the open decision or goal it bears on, raise as a decision any goal the venture plainly cannot staff or fund, and recommend to the strategy lead which weakness to work first.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["set-priorities", "contradicts-ledger"]
     }

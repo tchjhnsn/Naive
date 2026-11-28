@@ -38,6 +38,7 @@
     {
       "id": "perform-strategic-workforce-planning",
       "do": "Project quarter by quarter against `foundation/goals` how much work each function will carry and what will do it, agent or person, write it as a proposed change to `people/team-plan` for the founder, since only a person writes that plan, and after each quarter record where the last projection was wrong and by how much.",
+      "engine": "person",
       "activity": "7.1.2.1",
       "skill": "develop-and-manage-human-resources-hr-planning",
       "raises": [
@@ -47,6 +48,7 @@
     {
       "id": "develop-total-compensation-strategy",
       "do": "Draft what the venture would pay a person in each planned role as cash, as equity and as benefits, with public comparable ranges cited and dated, plus what it would pay on an early end of the engagement, and hand the founder the choice, because pay commits money and equity commits ownership.",
+      "engine": "person",
       "activity": "7.1.2.2",
       "skill": "develop-and-manage-human-resources-hr-planning",
       "raises": [
@@ -61,6 +63,7 @@
     {
       "id": "develop-succession-plan",
       "do": "For each thing only one person can do, name what happens to it if that person stops, and record the one written step, a procedure, an access grant or a handover note, that would let someone else pick it up.",
+      "engine": "generate",
       "activity": "7.1.2.3",
       "skill": "develop-and-manage-human-resources-hr-planning",
       "consider": {
@@ -71,6 +74,7 @@
     {
       "id": "develop-leadership-programs",
       "do": "Write what growing into a lead role would mean in this venture, which competencies and which decision rights from `governance/delegation` it adds, for the roles the plan says the venture will need.",
+      "engine": "generate",
       "activity": "7.1.2.4",
       "skill": "develop-and-manage-human-resources-hr-planning",
       "consider": {
@@ -81,6 +85,7 @@
     {
       "id": "develop-dei-plan",
       "do": "Draft how the venture will widen where it looks for people and keep selection to evidence of the work, with the specific channels it would add, and hand it to the founder, whose statement it is.",
+      "engine": "generate",
       "activity": "7.1.2.5",
       "skill": "develop-and-manage-human-resources-hr-planning",
       "raises": [
@@ -94,6 +99,7 @@
     {
       "id": "implement-dei-plan",
       "do": "Apply the plan the founder adopted to each open search and record, in counts only, where the role was posted, how many applied from each channel and how many advanced at each step, with nothing inferred about any individual.",
+      "engine": "generate",
       "activity": "7.1.2.6",
       "skill": "develop-and-manage-human-resources-hr-planning",
       "consider": {
@@ -104,12 +110,14 @@
     {
       "id": "design-talent-acquisition-program",
       "do": "Write the venture's way of filling a role once, the brief, where to look, how candidates are screened, who talks to them, what the work sample is and how long each step takes, so the next search reuses it instead of inventing it.",
+      "engine": "generate",
       "activity": "7.1.2.7",
       "skill": "develop-and-manage-human-resources-hr-planning"
     },
     {
       "id": "design-talent-development-program",
       "do": "Write how someone already here gains what the next piece of work needs: which competencies the plan will demand, how each is practised on real work, and what the venture will pay for.",
+      "engine": "generate",
       "activity": "7.1.2.8",
       "skill": "develop-and-manage-human-resources-hr-planning",
       "consider": {
@@ -120,6 +128,7 @@
     {
       "id": "develop-other-hr-programs",
       "do": "Draft any further people programme the founder names that the other steps do not cover, with its purpose, its cost and the obligation it creates, and say if an existing programme already covers it.",
+      "engine": "generate",
       "activity": "7.1.2.9",
       "skill": "develop-and-manage-human-resources-hr-planning",
       "consider": {
@@ -130,6 +139,7 @@
     {
       "id": "develop-hr-policies",
       "do": "Draft the few policies the venture actually needs now, each in one page: hours and availability, expenses, confidentiality and assignment of what people make, and acceptable use of the venture's accounts and models, and hand them to the founder, because a policy binds the venture.",
+      "engine": "person",
       "activity": "7.1.2.10",
       "skill": "develop-and-manage-human-resources-hr-planning",
       "raises": [
@@ -139,12 +149,14 @@
     {
       "id": "administer-hr-policies",
       "do": "Keep the adopted policies in one place with the date each was adopted and who it applies to, and flag every policy the venture's actual practice no longer matches, quoting both.",
+      "engine": "code",
       "activity": "7.1.2.11",
       "skill": "develop-and-manage-human-resources-hr-planning"
     },
     {
       "id": "plan-employee-benefits",
       "do": "Separate the benefits the law requires where the venture employs someone from the ones it would choose, cost each one per person per year against `finance/budget`, and put the list to the founder.",
+      "engine": "person",
       "activity": "7.1.2.12",
       "skill": "develop-and-manage-human-resources-hr-planning",
       "raises": [
@@ -159,12 +171,14 @@
     {
       "id": "develop-workforce-strategy-models",
       "do": "Write the two or three shapes the venture's workforce could take, agents only, agents with contractors, or agents with employees, each with its monthly cost, how fast it can change size, and the obligations it carries.",
+      "engine": "generate",
       "activity": "7.1.2.13",
       "skill": "develop-and-manage-human-resources-hr-planning"
     },
     {
       "id": "implement-workforce-strategy-models",
       "do": "Once the founder has chosen a shape, record which roles it creates, in which order, on what terms, and hand the first one to the requisition workflow with its cost and its agent alternative attached.",
+      "engine": "generate",
       "activity": "7.1.2.14",
       "skill": "develop-and-manage-human-resources-hr-planning",
       "raises": [
@@ -174,6 +188,17 @@
     {
       "id": "manage-job-families",
       "do": "Group the roles the plan names into families with a level in each, so that pay ranges and expectations are comparable across roles instead of negotiated one at a time.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Group the roles the plan names into families with a level in each, so that pay ranges and expectations are comparable across roles instead of negotiated one at a time."
+          }
+        ],
+        "detector": "human-capital.7-1-2-develop-and-implement-workforce-planning-policies.manage-job-families"
+      },
       "activity": "7.1.2.15",
       "skill": "develop-and-manage-human-resources-hr-planning",
       "consider": {
@@ -184,12 +209,49 @@
     {
       "id": "maintain-job-descriptions",
       "do": "For each role the plan keeps, write what the role is for, what it decides, what it must be able to do, what it is measured by and why an agent cannot do it, and update the description whenever the work changes.",
+      "engine": "generate",
       "activity": "7.1.2.16",
       "skill": "develop-and-manage-human-resources-hr-planning"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-and-manage-human-resources-hr-planning",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach each drafted plan, policy, range and description to the open decision it belongs to, open a decision for every one the founder must adopt, and recommend to the strategy lead which of them to settle first.",
+      "engine": "generate",
       "skill": "develop-and-manage-human-resources-hr-planning",
       "writes": [
         "decisions/*"

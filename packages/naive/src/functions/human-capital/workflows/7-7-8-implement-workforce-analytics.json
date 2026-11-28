@@ -29,18 +29,21 @@
     {
       "id": "transform-workforce-analysis-data",
       "do": "Put the gathered data into the one shape the questions can be read from, recording every rule you applied and every row you dropped with why, so the same numbers can be produced again from the same sources.",
+      "engine": "generate",
       "activity": "7.7.8.1",
       "skill": "manage-employee-information-and-analytics"
     },
     {
       "id": "develop-insights",
       "do": "Answer each question with the number, how uncertain it is at this few people, what the data cannot tell, and the alternative explanation you could not rule out, and never report a difference the numbers cannot carry.",
+      "engine": "generate",
       "activity": "7.7.8.2",
       "skill": "manage-employee-information-and-analytics"
     },
     {
       "id": "communicate-outcomes",
       "do": "Write the one page the decision needs, the question, the answer, the confidence and the recommended action, and hand it to the founder, who says anything that goes outside the venture.",
+      "engine": "generate",
       "activity": "7.7.8.3",
       "skill": "manage-employee-information-and-analytics",
       "raises": [
@@ -49,7 +52,43 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "manage-employee-information-and-analytics",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add each answer as evidence to the decision the analysis was run for, open a decision where the answer changes what the venture should do, and tell the strategy lead what the analysis could not settle.",
+      "engine": "generate",
       "skill": "manage-employee-information-and-analytics",
       "writes": [
         "decisions/*"

@@ -107,7 +107,7 @@ export function request(dir: string) {
   return { state: { venture: say({ name: v.name, phase: v.phase, ambition: scale(dir, v), form: v.form, core: v.core }), problem: say(problem), icp: say(icpRec.length ? { profiles: icpRec } : null),
     products: say(filesOf(dir, "product").map((p) => json(dir, p)).filter(Boolean).map((p: { name?: string; offering?: string; description?: string }) => ({ name: p.name, offering: p.offering, description: p.description }))), ideas: dump,
     guidelines: "These are one venture's own records and its founder's idea dump. Answer only from what they say; when they do not say, answer low." },
-    model: "jev-latest", questions: Object.fromEntries(questions.filter((q) => q.by === "open").map((q) => [`q:${q.id}`, { type: "noul", instructions: q.ask, criteria: { true: "Yes, the records say or clearly imply it", false: "No, or the records do not say" } }])) };
+    questions: Object.fromEntries(questions.filter((q) => q.by === "open").map((q) => [`q:${q.id}`, { type: "noul", instructions: q.ask, criteria: { true: "Yes, the records say or clearly imply it", false: "No, or the records do not say" } }])) };
 }
 
 /** A record's state in this venture: confirmed by a person, written by an agent, waiting as a draft, or missing. */
