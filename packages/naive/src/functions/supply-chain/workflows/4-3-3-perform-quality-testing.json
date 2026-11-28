@@ -31,7 +31,7 @@
       "id": "perform-testing-using-the-standard-testing-procedure",
       "do": "Test the lot exactly as the standard testing procedure says, taking the sample size it names rather than the units that look suspect, and note any step you could not follow and why.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Test the lot exactly as the standard testing procedure says, taking the sample size it names rather than the units that look suspect, and note any step you could not follow and why." }], "detector": "supply-chain.4-3-3-perform-quality-testing.perform-testing-using-the-standard-testing-procedure" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Test the lot exactly as the standard testing procedure says, taking the sample size it names rather than the units that look suspect, and note any step you could not follow and why." }], "detector": "step-criteria" },
       "skill": "produce-assemble-test-product",
       "activity": "4.3.3.2"
     },
@@ -69,7 +69,7 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
       "writes": ["decisions/*"]
     },
     {

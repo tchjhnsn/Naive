@@ -21,7 +21,7 @@
       "id": "monitor-online-systems",
       "do": "Check each live service the venture runs against what a user would do with it, not only its health endpoint, and record on its connection when it was last seen working and what its error rate and response time were.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check each live service the venture runs against what a user would do with it, not only its health endpoint, and record on its connection when it was last seen working and what its error rate and response time were." }], "detector": "it.8-7-6-develop-and-manage-service-delivery-operations.monitor-online-systems" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check each live service the venture runs against what a user would do with it, not only its health endpoint, and record on its connection when it was last seen working and what its error rate and response time were." }], "detector": "step-criteria" },
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.6.1",
       "writes": ["it/connections/[id]"]
@@ -97,7 +97,7 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
       "writes": ["decisions/*"]
     },
     {

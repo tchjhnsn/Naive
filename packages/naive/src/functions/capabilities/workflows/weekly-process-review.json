@@ -27,7 +27,7 @@
       "id": "find-new-repeats",
       "do": "Find work done three or more times with no process record and draft one.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Find work done three or more times with no process record and draft one." }], "detector": "capabilities.weekly-process-review.find-new-repeats" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Find work done three or more times with no process record and draft one." }], "detector": "step-criteria" },
       "skill": "working-procedure",
       "writes": [
         "capabilities/processes/[id]"

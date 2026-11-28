@@ -13,14 +13,18 @@
 // Everything here is pure: the judgment cache (packages/naive/src/engine/caching.ts) checks a request before it is
 // sent and each answer as it comes back, at the boundary.
 
-/** What instructions and criteria may hold: words, a JSON object, a JSON array, or nothing. */
-export type Entry = string | Record<string, unknown> | unknown[] | null;
+import type { JudgeQuestion, JudgeQuestionBox, JudgeQuestionChoice, JudgeQuestionEntry, JudgeQuestionNoul, JudgeQuestionScore } from "../records/types/records.d.ts";
 
-export type NoulQuestion = { type: "noul"; instructions: Entry; criteria?: { true: Entry; false: Entry } };
-export type ChoiceQuestion = { type: "choice"; instructions: Entry; criteria: Record<string, Entry> };
-export type ScoreQuestion = { type: "score"; instructions: Entry; criteria: Entry[] };
-export type BoxQuestion = { type: "box"; instructions: Entry };
-export type JudgeQuestion = NoulQuestion | ChoiceQuestion | ScoreQuestion | BoxQuestion;
+// The question types come from packages/naive/src/records/judge-question.schema.json (EE-253), so a question file
+// and a request share one definition.
+
+/** What instructions and criteria may hold: words, a JSON object, a JSON array, or nothing. */
+export type Entry = JudgeQuestionEntry;
+export type NoulQuestion = JudgeQuestionNoul;
+export type ChoiceQuestion = JudgeQuestionChoice;
+export type ScoreQuestion = JudgeQuestionScore;
+export type BoxQuestion = JudgeQuestionBox;
+export type { JudgeQuestion };
 
 /** An image the state names by a placeholder: base64, standard alphabet, no data: prefix. */
 export type ImageAsset = { type?: "image"; format: "png" | "jpg" | "jpeg"; data_base64: string };

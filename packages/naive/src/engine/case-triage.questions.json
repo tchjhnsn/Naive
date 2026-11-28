@@ -1,0 +1,45 @@
+{
+  "site": "case-triage",
+  "description": "Customer case triage (customer-service/case-triage, W1 of the Jev inventory), one request per new support case: the contact reason from the policy's reason list, whether the case repeats an earlier case for the same customer, one Noul per entry of the policy's escalate_when list, and the route. The escalation itself stays a person's step: a rule at or above the no line brings the case to the founder at once.",
+  "detector": "case-triage",
+  "line": { "yes": 0.7, "no": 0.3 },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person.",
+    "redaction": "The customer's contact details are kept out: only the case's text, the customer's recent cases' summaries and the policy's reasons and escalation rules are sent."
+  },
+  "fills": {
+    "reasons": "the contact reasons in the policy's reason list, each with what it covers",
+    "rule": "one entry of the policy's escalate_when list"
+  },
+  "questions": {
+    "reason": {
+      "type": "choice",
+      "instructions": "Which contact reason in the policy's reason list is this case?",
+      "options_from": "reasons"
+    },
+    "earlier-case": {
+      "type": "choice",
+      "instructions": "Is this case the same issue as an earlier case for the same customer, related to it, or different?",
+      "criteria": {
+        "same issue": "The case is the same issue as the earlier case",
+        "related": "The case is related to the earlier case but not the same issue",
+        "different": "The case is a different issue"
+      }
+    },
+    "escalate": {
+      "type": "noul",
+      "instructions": "Does the case match this entry of the policy's escalate_when list: {rule}?",
+      "criteria": { "true": "Yes: the case matches it", "false": "No: the case does not match it" }
+    },
+    "route": {
+      "type": "choice",
+      "instructions": "Does the case report a reproducible defect, show interest in buying, or neither?",
+      "criteria": {
+        "defect": "The case reports a reproducible defect",
+        "buying interest": "The case shows interest in buying",
+        "neither": "Neither a reproducible defect nor interest in buying"
+      }
+    }
+  }
+}

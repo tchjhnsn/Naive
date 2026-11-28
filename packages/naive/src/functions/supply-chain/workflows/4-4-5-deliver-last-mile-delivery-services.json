@@ -53,7 +53,7 @@
       "id": "ensure-quality-of-last-mile-delivery",
       "do": "Split the day's deliveries into completed and failed, draft the message asking the customer how the delivery went for the founder to send, and record each answer against the delivery order and the case it opens in `support/cases`.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Split the day's deliveries into completed and failed, draft the message asking the customer how the delivery went for the founder to send, and record each answer against the delivery order and the case it opens in `support/cases`." }], "detector": "supply-chain.4-4-5-deliver-last-mile-delivery-services.ensure-quality-of-last-mile-delivery" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Split the day's deliveries into completed and failed, draft the message asking the customer how the delivery went for the founder to send, and record each answer against the delivery order and the case it opens in `support/cases`." }], "detector": "step-criteria" },
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.5.4",
       "raises": ["public-commitment"],
@@ -66,7 +66,7 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
       "writes": ["decisions/*"]
     },
     {
