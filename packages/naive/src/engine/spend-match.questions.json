@@ -1,0 +1,40 @@
+{
+  "site": "spend-match",
+  "description": "Spend matching (C28, W7 and W8 of the Jev inventory, EE-262). Code puts on a short list the pairs that share words: each active spend line that names no connection against each connected connection no active line pays for, and each pair of active spend lines. One request per venture asks, for a spend line and a connection, whether they are the same tool, and for two spend lines, whether they pay for the same tool, overlapping ones or different ones. packages/naive/src/engine/spend-match.ts asks it for the tools-against-spend seam (packages/naive/src/router/orchestration/seams.ts) and as the runtime of the monthly spend review's find-unused step and the quarterly access review's match-spend step, which name this file. A match changes what a person is shown; only a person links, cancels or keeps anything.",
+  "module": "packages/naive/src/engine/spend-match.ts",
+  "detector": "spend-match",
+  "line": {
+    "yes": 0.7,
+    "no": 0.3
+  },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person.",
+    "redaction": "Only each listed spend line's vendor and purpose and each listed connection's id, title and system are sent; amounts, accounts, dates and approvals are kept out."
+  },
+  "fills": {
+    "spend": "the id of a spend line, a key of the state's spend",
+    "connection": "the id of a connection, a key of the state's connections",
+    "other": "the id of a second spend line, a key of the state's spend"
+  },
+  "questions": {
+    "pays-for": {
+      "type": "choice",
+      "instructions": "Is `spend.{spend}` a charge for the tool `connections.{connection}` connects, a related tool, or a different one?",
+      "criteria": {
+        "same tool": "The spend line pays for this very tool",
+        "related": "The spend line pays for a related product or plan of the same vendor, not this tool",
+        "different": "The spend line pays for something else"
+      }
+    },
+    "same-tool": {
+      "type": "choice",
+      "instructions": "Do `spend.{spend}` and `spend.{other}` pay for the same tool, tools that overlap in what they do, or different tools?",
+      "criteria": {
+        "same tool": "Both lines pay for one tool: a duplicate charge or two seats of one plan",
+        "overlapping": "Two tools that do much the same job",
+        "different": "Different tools for different jobs"
+      }
+    }
+  }
+}

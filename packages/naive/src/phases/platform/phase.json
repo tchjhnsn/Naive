@@ -34,13 +34,21 @@
     ]
   },
   "workflows": [
+    "strategy/intake",
     "strategy/strategy-review",
+    "products/intake",
     "products/weekly-product-review",
+    "external-relationships/intake",
     "external-relationships/monthly-investor-update",
+    "it/intake",
     "it/quarterly-access-review",
+    "risk-and-compliance/intake",
     "risk-and-compliance/quarterly-risk-review",
+    "assets/intake",
     "assets/monthly-asset-review",
+    "finance/intake",
     "finance/monthly-spend-review",
+    "capabilities/intake",
     "capabilities/weekly-process-review"
   ],
   "weights": {

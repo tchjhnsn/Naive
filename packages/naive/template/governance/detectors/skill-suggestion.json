@@ -1,0 +1,58 @@
+{
+  "id": "skill-suggestion",
+  "title": "Suggest the skills a task needs",
+  "description": "Skill suggestion asks which skill group and which skills a task needs before an agent runs (EE-263, packages/naive/src/engine/agents/skill-suggest.ts); the brief carries only the skills picked at or above the yes line with the companion Noul at or below the no line, else every skill.",
+  "call_site": "packages/naive/src/engine/agents/skill-suggestion.questions.json, asked by naive agent run",
+  "tier": "low",
+  "question": {
+    "verb": "suggest",
+    "noun": "skill",
+    "asking_function": "capabilities",
+    "text": "Did the agent need the skill Jev suggested, and no other?"
+  },
+  "evidence": {
+    "kind": "founder-agent",
+    "sensor": "Jev (TypeSafe System 1) through the judge seam, packages/naive/src/engine/caching.ts",
+    "sources": [
+      {
+        "source": "venture",
+        "records": "traces/[session]",
+        "note": "Which skills the agent read in its run, when traces are on"
+      }
+    ],
+    "scale": {
+      "min": 0,
+      "max": 1,
+      "meaning": "Jev's confidence for the picked group or skill, 0 to 1",
+      "yes_when": "above"
+    }
+  },
+  "criterion": {
+    "yes": {
+      "value": 0.7,
+      "set_by": "default"
+    },
+    "no": {
+      "value": 0.3,
+      "set_by": "default"
+    }
+  },
+  "costs": {
+    "hit": 1,
+    "miss": 1,
+    "false_alarm": 1,
+    "correct_rejection": 1,
+    "set_by": "tier"
+  },
+  "base_rate": {
+    "source": "ledger"
+  },
+  "resolution": {
+    "resolver": {
+      "kind": "person",
+      "id": "founder"
+    },
+    "time_to_detect": "1w"
+  },
+  "note": "Typesafe's default lines (EE-252), kept until the detector has enough outcomes a person confirmed; a line moves only through the detection ledger as a decision a person accepts (EE-263)."
+}

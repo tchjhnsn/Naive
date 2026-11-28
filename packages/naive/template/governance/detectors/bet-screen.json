@@ -1,0 +1,58 @@
+{
+  "id": "bet-screen",
+  "title": "Screen a bet's new evidence",
+  "description": "The bet review's screen-evidence judge step asks, for each evidence item the search appended in the run, whether it bears on the claim, its stance and each registered exclusion (EE-263, packages/naive/src/engine/weekly-judges.ts); a flagged item is corrected by appending or raised, and only the founder resolves the bet.",
+  "call_site": "packages/naive/src/engine/bet-screen.questions.json, named by strategy/bet-review",
+  "tier": "low",
+  "question": {
+    "verb": "screen",
+    "noun": "evidence",
+    "asking_function": "strategy",
+    "text": "Is the stance recorded for this evidence item right?"
+  },
+  "evidence": {
+    "kind": "founder-agent",
+    "sensor": "Jev (TypeSafe System 1) through the judge seam, packages/naive/src/engine/caching.ts",
+    "sources": [
+      {
+        "source": "venture",
+        "records": "foundation/bets/[id]",
+        "note": "Evidence entries and the corrections appended to them"
+      }
+    ],
+    "scale": {
+      "min": 0,
+      "max": 1,
+      "meaning": "Jev's probability or confidence for the screen's label, 0 to 1",
+      "yes_when": "above"
+    }
+  },
+  "criterion": {
+    "yes": {
+      "value": 0.7,
+      "set_by": "default"
+    },
+    "no": {
+      "value": 0.3,
+      "set_by": "default"
+    }
+  },
+  "costs": {
+    "hit": 1,
+    "miss": 1,
+    "false_alarm": 1,
+    "correct_rejection": 1,
+    "set_by": "tier"
+  },
+  "base_rate": {
+    "source": "ledger"
+  },
+  "resolution": {
+    "resolver": {
+      "kind": "person",
+      "id": "founder"
+    },
+    "time_to_detect": "4w"
+  },
+  "note": "Typesafe's default lines (EE-252), kept until the detector has enough outcomes a person confirmed; a line moves only through the detection ledger as a decision a person accepts (EE-263)."
+}

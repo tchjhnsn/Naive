@@ -13,6 +13,12 @@
 //   the system of record for approval. A cancelled or cancel-requested line and a planned or disconnected connection
 //   score nothing for being unpaid.
 //
+//   The judge may match words the connection field cannot (EE-262): packages/naive/src/engine/spend-match.ts asks
+//   whether an active line that names no connection pays for a connected tool no line names, and the seams run passes
+//   each sure match here as a link. A linked connection is not unpaid; its line scores one instead, as unlinked-spend,
+//   which asks a person to set the line's connection. The sensor stays pure and asks nothing itself: with no links
+//   (no judge, no consent, or this command) it is the code rule above.
+//
 // Not built, each because a record it compares has no record type or no field yet: NOT_BUILT below.
 //
 // The command prints each subject that disagrees and exits 0: drift is a call for a lead, not a failure. It exits 1
@@ -28,8 +34,9 @@ import { CannotRun } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { runMain, runSync } from "../core/effect/run.ts";
 import type { Connection, SpendRegister } from "../records/types/records.d.ts";
+import type { SpendLink } from "../engine/spend-match.ts";
 
-export type FindingCode = "unpaid-connection" | "missing-connection" | "disconnected-connection" | "unapproved-spend";
+export type FindingCode = "unpaid-connection" | "missing-connection" | "disconnected-connection" | "unapproved-spend" | "unlinked-spend";
 export type Finding = { code: FindingCode; text: string };
 /** One record on either side of a seam, scored: the number of findings is its score. */
 export type Subject = { kind: string; id: string; record: string; path: string; score: number; findings: Finding[] };
@@ -42,8 +49,8 @@ export type Seam = {
   functions: [string, string];
   /** The venture folders the sensor reads, one per side. */
   reads: string[];
-  /** Reads the records from a venture folder and scores every subject. */
-  sense: (dir: string) => { subjects: Subject[]; problems: string[] };
+  /** Reads the records from a venture folder and scores every subject, with the judge's links when it was asked (EE-262). */
+  sense: (dir: string, links?: readonly SpendLink[]) => { subjects: Subject[]; problems: string[] };
 };
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
@@ -52,15 +59,17 @@ const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object
  * Tools against spend: every connection and every spend line, each with its findings. Pure.
  * @param connections IT's connection records (id and status are read)
  * @param spend the spend register's lines (id, status, connection and approval are read)
+ * @param links the judge's sure matches of an unlinked active line to a connection (spend-match.ts), none by default
  */
-export function toolsAgainstSpend(connections: readonly ConnectionFacts[], spend: readonly SpendFacts[]): Subject[] {
+export function toolsAgainstSpend(connections: readonly ConnectionFacts[], spend: readonly SpendFacts[], links: readonly SpendLink[] = []): Subject[] {
   const byId = new Map(connections.map((c) => [c.id, c]));
   const active = spend.filter((s) => s.status === "active");
+  const linked = new Map(links.filter((l) => active.some((s) => s.id === l.spend && !s.connection) && byId.has(l.connection)).map((l) => [l.spend, l]));
   const out: Subject[] = [];
   for (const c of connections) {
     const findings: Finding[] = [];
     const status = c.status ?? "planned";
-    if (status === "connected" && !active.some((s) => s.connection === c.id)) {
+    if (status === "connected" && !active.some((s) => s.connection === c.id) && ![...linked.values()].some((l) => l.connection === c.id)) {
       findings.push({ code: "unpaid-connection", text: `connection ${c.id} is connected, but no active spend line names it in connection` });
     }
     out.push({ kind: "connection", id: c.id, record: "connection", path: `it/connections/${c.id}.json`, score: findings.length, findings });
@@ -71,6 +80,8 @@ export function toolsAgainstSpend(connections: readonly ConnectionFacts[], spend
       const c = s.connection ? byId.get(s.connection) : undefined;
       if (s.connection && !c) findings.push({ code: "missing-connection", text: `spend line ${s.id} pays for connection ${s.connection}, which has no record in it/connections` });
       else if (c && (c.status ?? "planned") === "disconnected") findings.push({ code: "disconnected-connection", text: `spend line ${s.id} is active, but connection ${c.id} is disconnected` });
+      const l = linked.get(s.id);
+      if (l) findings.push({ code: "unlinked-spend", text: `spend line ${s.id} names no connection, and the judge matched it to connection ${l.connection} (${l.p.toFixed(2)}): set its connection if that is right` });
       if (!s.approval) findings.push({ code: "unapproved-spend", text: `spend line ${s.id} is active and cites no approval from an IT record` });
       else if (!byId.has(s.approval)) findings.push({ code: "unapproved-spend", text: `spend line ${s.id} cites approval ${s.approval}, which is not a connection record in it/connections` });
     }
@@ -114,11 +125,11 @@ export const SEAMS: readonly Seam[] = [
     title: "Tools against spend",
     functions: ["it", "finance"],
     reads: ["it/connections", "finance/spend"],
-    sense(dir) {
+    sense(dir, links = []) {
       const c = recordsIn(dir, "it/connections"), s = recordsIn(dir, "finance/spend");
       const connections = c.records.map((r) => ({ id: String(r.id), status: str(r.status) as ConnectionFacts["status"] }));
       const spend = s.records.map((r) => ({ id: String(r.id), status: str(r.status) as SpendFacts["status"], connection: str(r.connection), approval: str(r.approval) }));
-      return { subjects: toolsAgainstSpend(connections, spend), problems: [...c.problems, ...s.problems] };
+      return { subjects: toolsAgainstSpend(connections, spend, links), problems: [...c.problems, ...s.problems] };
     },
   },
 ];

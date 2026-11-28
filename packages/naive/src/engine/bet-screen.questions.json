@@ -1,0 +1,37 @@
+{
+  "site": "bet-screen",
+  "description": "The screen after the bet review's search-for-and-against step (EE-263, W10 of the Jev inventory), asked by the bet-screen site in packages/naive/src/engine/weekly-judges.ts over each evidence item the search appended to a bet in this run: whether it bears on the bet's claim, whether it supports it, contradicts it or says nothing about it, and one Noul per exclusion of a registered pre-registration that tests the bet. It writes nothing and resolves nothing: the screen-evidence-write step appends a correcting entry or raises a decision for each item it flags, and only the founder resolves a bet or puts odds on one (EE-221).",
+  "module": "packages/naive/src/engine/weekly-judges.ts",
+  "detector": "bet-screen",
+  "line": { "yes": 0.7, "no": 0.3 },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person.",
+    "redaction": "Only each bet's statement and claim, each new evidence entry with the record it names when the venture holds it, and the exclusions are sent; a private or sensitive field of a record is kept out."
+  },
+  "fills": {
+    "item": "the id of one new evidence entry, a key of items in the state, which names its bet",
+    "exclusion": "one statement of what does not count as evidence, from a registered pre-registration that tests the bet"
+  },
+  "questions": {
+    "relevant": {
+      "type": "noul",
+      "instructions": "Does `items.{item}` bear on the claim of the bet it was recorded on?",
+      "criteria": { "true": "Yes: it bears on the claim", "false": "No: it is about something else" }
+    },
+    "stance": {
+      "type": "choice",
+      "instructions": "Does `items.{item}` support the claim of the bet it was recorded on, contradict it, or say nothing about it?",
+      "criteria": {
+        "supports": "The item supports the claim",
+        "contradicts": "The item tells against the claim",
+        "silent": "The item says nothing about the claim either way"
+      }
+    },
+    "excluded": {
+      "type": "noul",
+      "instructions": "Is `items.{item}` the kind of thing the bet's registered plan says does not count as evidence: {exclusion}?",
+      "criteria": { "true": "Yes: it is excluded", "false": "No" }
+    }
+  }
+}

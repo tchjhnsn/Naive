@@ -1,0 +1,26 @@
+{
+  "site": "pipeline-stages",
+  "description": "The judge half of the weekly pipeline review's check-stages step (EE-263, W4 of the Jev inventory), asked by the pipeline-stages site in packages/naive/src/engine/weekly-judges.ts: for each open opportunity, one Noul per criterion of the stage it is in and of the stage after it, read from its record. The criteria come from the opportunity record's pipeline_stage description and live in code (STAGE_CRITERIA). Stage age and every count stay code. It writes nothing: the check-stages-write step moves an opportunity only where every criterion of the next stage is met, and brings the founder the ones that fall short of their own stage.",
+  "module": "packages/naive/src/engine/weekly-judges.ts",
+  "detector": "pipeline-stages",
+  "line": { "yes": 0.7, "no": 0.3 },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person.",
+    "redaction": "Only each open opportunity's title, stage, qualification, next step and note are sent; the account, the customer and the value are kept out."
+  },
+  "fills": {
+    "opportunity": "the id of one open opportunity, a key of opportunities in the state",
+    "criterion": "one criterion of a pipeline stage, in words"
+  },
+  "questions": {
+    "meets": {
+      "type": "noul",
+      "instructions": "Does `opportunities.{opportunity}` meet this criterion, on what its record says: {criterion}?",
+      "criteria": {
+        "true": "Yes: the record shows it",
+        "false": "No: the record does not show it"
+      }
+    }
+  }
+}
