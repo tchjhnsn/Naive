@@ -1,15 +1,19 @@
 {
   "site": "feed-decisions",
-  "description": "The judge match of every feed-decisions step (EE-254, W2 of the Jev inventory): which open decision in the function's scope a finding of the run bears on, whether it confirms, changes or bears on that decision not at all, and a companion Noul for none. The write-up stays the feed-decisions-write step's. Code that acts on the answers is Jev in Naive build item 4, not built.",
+  "description": "The judge match of every feed-decisions step (EE-254, W2 of the Jev inventory): which open decision a finding of the run bears on, whether it confirms, changes or bears on that decision not at all, and a companion Noul for none. The observed runner asks it (EE-256, packages/naive/src/engine/step-judge.ts) and hands the call to the feed-decisions-write step, which writes the evidence up; a decision is never decided here.",
+  "module": "packages/naive/src/engine/step-judge.ts",
   "detector": "feed-decisions",
-  "line": { "yes": 0.7, "no": 0.3 },
+  "line": {
+    "yes": 0.7,
+    "no": 0.3
+  },
   "state": {
     "leaves_machine": true,
     "consent": "The venture's judge.send with judge.set_by naming a person.",
     "redaction": "Only the finding and the open decisions' questions and current answers are sent; a private or sensitive field of a record is kept out, as for every model step."
   },
   "fills": {
-    "decisions": "the open decisions in the function's scope, each id with its question, staged by function when there are more than 255"
+    "decisions": "the open decisions, highest ranked first, each id with its question and current answer, beside a none option; above 254 only the highest ranked are offered, because staging by function is not built"
   },
   "questions": {
     "decision": {

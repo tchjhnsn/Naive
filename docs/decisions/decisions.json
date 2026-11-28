@@ -4726,6 +4726,86 @@
       ]
     },
     {
+      "id": "EE-256",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "The engine field is real at run time. The observed runner, naive workflow run (packages/naive/src/engine/workflow-run.ts), sends each step to its engine. A judge step is asked through the one judge seam, judge() in packages/naive/src/engine/caching.ts, with every question of the step over one state in one request (packages/naive/src/engine/step-judge.ts). For feed-decisions the state is the records the run wrote in its earlier steps, with private fields kept out, and the venture's open decision records, ranked; the questions are a Choice over the decision ids with a none option, a Choice of effect (confirms, changes, unrelated) and a companion Noul for none, from packages/naive/src/engine/feed-decisions.questions.json; and the answers are read against the feed-decisions detector's line, Typesafe's default 0.7 and 0.3. A match runs the step named <id>-write as generate, told the decision to attach the findings to and to raise a change to its lead; none records nothing to record for both steps and starts no agent; unsure runs the write step as generate told the judge was unsure, or leaves it for a person when its engine is person. No open decision record or no finding is a rule in code, and no judge is asked. A judge step writes nothing and records nothing to record citing its line in .naive/judge-answers.jsonl by hash, which judge() now returns, and run proof checks that the line is in the log. Any other judge site, inline questions, no judge, no consent or a failed judge falls back to the agent, and the result says so. A person step is never run by an agent: it is skipped for a person and stays on the skipped ledger. A code step goes to the agent, because no step names a code criterion and a code runner is not built. Every result names its declared engine and what ran it. The loop starts an auto workflow through the observed runner in its own process, which records the run; the loop records a start that did not run (exit 3) as failed. The gate, the decision index, due, the loop and prerequisites ask no model.",
+      "why": "Build item 4 of the design \"Jev in Naive\", approved on 2026-11-28. Feed-decisions ends 364 workflows, and matching a finding to an open decision is a classification: a judgment costs about $0.00015 and 150 ms against 40 to 100 times more for a generative model. EE-254 split the step and named its engine, but nothing acted on the field, so every step still went to the agent. A judge step that leaves no provenance line needed its own evidence, and the answer log line is the record the judge made. The detector line stays the default because a line moves only through the detection ledger as a decision a person accepts.",
+      "related": [
+        "EE-183",
+        "EE-227",
+        "EE-252",
+        "EE-253",
+        "EE-254",
+        "EE-255"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/step-judge.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/step-judge-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/workflow-run.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/feed-decisions.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/template/governance/detectors/feed-decisions.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-261",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "naive runs verify adds the judge's review of proof of work beside the code verdict (reviewRun in packages/naive/src/engine/run-proof.ts). For each step with evidence, one request asks, over the step's sentence and the records it wrote read from the blob store with private fields kept out, whether the records do what the step says (a Noul whose criteria are built from the step's do) and how completely (a Score 0 to 4), from packages/naive/src/engine/proof-review.questions.json with the detector proof-review at Typesafe's default line. Each step gets review { answer, p, completeness, line } and the run a flags list naming each step the judge doubts: a no, an unsure, or a yes with completeness 1 or less. The CLI prints both. A flag never changes a verdict or the exit code; the code verdict stays the authority. With no consent (judge.send with judge.set_by) or no judge, each review is not asked, with why.",
+      "why": "Build item 9 of the design \"Jev in Naive\", approved on 2026-11-28. The code verdict proves that a step wrote records under its session, to routes it may write, with their bytes kept; it cannot say whether the records do what the step says. TypeSafe measured agent run review at 71.6% accuracy for $0.0003 and 0.5 s a case, enough for a flag a person reads and not for a verdict.",
+      "related": [
+        "EE-227",
+        "EE-252",
+        "EE-253",
+        "EE-256"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/run-proof.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/proof-review.questions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/template/governance/detectors/proof-review.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
       "id": "EE-151",
       "date": "2026-11-19",
       "status": "in-force",

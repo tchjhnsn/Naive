@@ -344,7 +344,13 @@ export type JudgeOptions = {
   send?: boolean;
 };
 /** What the cache answered: the versioned model and the input tokens when the judge gave them, each answer, and the cache's account. */
-export type Judged = { model: string | null; input_tokens: number | null; answers: Record<string, JudgeAnswer>; cache: { status: string; reused: string[]; asked: string[]; unanswered: string[]; private?: boolean } };
+export type Judged = {
+  model: string | null; input_tokens: number | null; answers: Record<string, JudgeAnswer>; cache: { status: string; reused: string[]; asked: string[]; unanswered: string[]; private?: boolean };
+  /** The sha256 of the answer log line this request wrote (answerLineHash), when a venture was in scope; null otherwise. */
+  line: string | null;
+};
+/** The hash that names one answer log line: the sha256 of its JSON text, without the newline. Run proof cites it (EE-256). */
+export const answerLineHash = (text: string): string => sha(text);
 
 /** Why the cache asked no judge: none answers here, or no person let the state leave the machine. Each site keeps its offline rule. */
 export class JudgeWithheld extends Error {
@@ -415,12 +421,14 @@ export async function judge(dir: string | null, request: JudgeInput, { cmd, life
     }
   }
   const asked = ask.filter((k) => !unanswered.includes(k));
+  let logged: string | null = null;
   if (isVenture(dir)) {
     const line: JudgeAnswerLine = { at: new Date(now).toISOString(), site, model, questions: Object.keys(questions), cached: reused, asked,
       ...(tokens !== null ? { input_tokens: tokens } : {}), ...(unanswered.length ? { unanswered } : {}), ...(by ? { by } : {}), ...(priv ? { private: true } : { answers }) };
     await runPromise(appendAnswer(ventureFile(dir, ANSWER_LOG), line));
+    logged = answerLineHash(JSON.stringify(line));
   }
-  return { model, input_tokens: tokens, answers, cache: { status: cfg.enabled ? (ask.length ? (reused.length ? "partial" : "miss") : "hit") : "off", reused, asked, unanswered, ...(priv ? { private: true } : {}) } };
+  return { line: logged, model, input_tokens: tokens, answers, cache: { status: cfg.enabled ? (ask.length ? (reused.length ? "partial" : "miss") : "hit") : "off", reused, asked, unanswered, ...(priv ? { private: true } : {}) } };
 }
 
 // ---------------------------------------------------------------------------------------------
