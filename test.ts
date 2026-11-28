@@ -277,6 +277,7 @@ const steps: Step[] = [
   ["decision behaviors (Gherkin scenarios)", "node", ["packages/naive/src/engine/bdd.ts", "packages/naive/src/functions/strategy/features/decisions.feature"]],
   ["decision harness demo (an agent over MCP, paused until the founder decides)", "node", ["packages/naive/src/interfaces/demo/decision-harness.ts", "--auto"]],
   ["Product Anatomy runner", "node", ["packages/naive/src/functions/products/frameworks/product-anatomy/test.ts"]],
+  ["Design coverage deep mode on the judge seam", "node", ["packages/naive/src/functions/capabilities/skills/design-coverage/check-test.ts"]],
   ["idea map (ideas verbatim, tags within the conventions)", "node", ["packages/naive/src/functions/strategy/frameworks/idea-map/test.ts"]],
   ["site presence (weights, prominence, score)", "node", ["packages/naive/src/functions/marketing-and-sales/marketing/site/test.ts"]],
   ["venture packages (fit by phase, question matrix, completeness)", "node", ["packages/naive/src/engine/packages-test.ts"]],

@@ -16,7 +16,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { NoulQuestion } from "../core/judge-protocol.ts";
-import { judge, judgeAvailable, JudgeWithheld } from "./caching.ts";
+import { judge, judgeAvailable, type Judged, JudgeWithheld } from "./caching.ts";
 import { loadRoles, type Role } from "./agents/roles.ts";
 import type { VentureTypes } from "../records/types/records.d.ts";
 
@@ -54,7 +54,7 @@ export function request(description: string) {
  * founder's own command to send their words; without it, or without a judge, it throws and the founder picks from the list.
  */
 export async function classify(description: string, { send, dir = null, cmd }: { send?: boolean; dir?: string | null; cmd?: string | string[] } = {}) {
-  let judged;
+  let judged: Judged;
   try { judged = await judge(dir, request(description), { site: "venture-type", send, ...(cmd ? { cmd } : {}) }); }
   catch (e) { if (e instanceof JudgeWithheld) throw new Error(`${e.message}; pick a type from the list`); throw e; }
   const ranked = types().map((t) => {

@@ -2,31 +2,32 @@
 // Registry: packages/naive/src/functions/capabilities/design-documents.registry.json
 //
 // Entity mode (normal use; reads the entity profile's `design-profile:` block):
-//   node check.ts --entity <vault entity folder> [--quick]
+//   node check.ts --entity <vault entity folder> [--quick | --send]
 // Explicit mode:
-//   node --env-file=<repo>/.env.local check.ts --root <dir> [--root <dir> ...] [--include <regex>]
-//        [--characteristics C-01,...] [--obligations O-01,...] [--entity-class business] [--layer domain|product|experience|interface|system|all] [--out <prefix>] [--quick]
+//   node check.ts --root <dir> [--root <dir> ...] [--include <regex>]
+//        [--characteristics C-01,...] [--obligations O-01,...] [--entity-class business] [--layer domain|product|experience|interface|system|all] [--out <prefix>] [--quick | --send]
 //
-// --quick: no model calls, no key, no cost. Finds candidate documents by filename, title, headings and frontmatter
+// --quick: no model calls, no cost. Finds candidate documents by filename, title, headings and frontmatter
 //          type; reports `candidate` (something to check) or `null` (nothing found). For session start.
-// deep (default): TypeSafe (Jev) judges, per registry question, whether the best candidates answer it.
+// deep (default): a System 1 judge answers, per registry question, whether the best candidates answer it (one Noul each).
+//          It asks through the one judge seam (EE-252, judge in packages/naive/src/engine/caching.ts): NAIVE_JUDGE_CMD on a
+//          laptop, the host's judge hook when hosted, behind the judgment cache kept beside the output. It sends document
+//          excerpts, so it runs only with --send, the person's consent; without --send or without a judge it stops and
+//          says to use --quick. A question counts as answered above 0.5, the line in force since before the seam.
 //          Status: exists (>=80% answered) · partial (>=20%) · null · not_applicable (required_when not met) · not_started.
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdirSync } from "node:fs";
 import { join, basename, dirname, resolve } from "node:path";
-import { createHash } from "node:crypto";
 import { homedir } from "node:os";
+import { judge, judgeAvailable, type Judged, JudgeWithheld } from "../../../../engine/caching.ts";
 
 /** One design document the registry requires: where its evidence is found and the questions it must answer. */
 type RegDoc = { id: string; name: string; layer: string; stage: string; required_when: string; questions: { text: string }[];
   evidence: { title_patterns: string[]; frontmatter_types: string[]; path_globs: string[] } };
 /** A document found under the roots. */
 type DocFile = { path: string; type: string; title: string; heads: string; text: string };
-/** Jev's answer, as the cache keeps it. */
-type JevResponse = { usage?: { input_tokens?: number }; answers: Record<string, { noul: number }> };
 
 const HERE = dirname(new URL(import.meta.url).pathname);
 const REG = JSON.parse(readFileSync(join(HERE, "../../design-documents.registry.json"), "utf8")) as { version: string; documents: RegDoc[] };
-const MODEL = "jev-1.13.0";
 const args = process.argv.slice(2);
 function opt(k: string): string | undefined;
 function opt(k: string, d: string): string;
@@ -81,7 +82,8 @@ const layer = opt("--layer", "all");
 const outDefault = entityDir ? join(entityDir, "_meta", "design-coverage", quick ? "latest-quick" : "latest") : "design-coverage";
 const out = opt("--out", outDefault);
 if (!roots.length) { console.error("need --entity <dir> or --root <dir>"); process.exit(1); }
-if (!quick && !process.env.TYPESAFE_API_KEY) { console.error("deep check needs TYPESAFE_API_KEY (run with --env-file), or use --quick"); process.exit(2); }
+if (!quick && !flag("--send")) { console.error("deep check sends document excerpts to a judge: add --send, or use --quick"); process.exit(2); }
+if (!quick && !judgeAvailable()) { console.error("deep check needs a judge (NAIVE_JUDGE_CMD, or the host's judge hook when hosted), or use --quick"); process.exit(2); }
 
 // ---------- collect documents ----------
 function walk(d: string, top: string, acc: string[] = []) {
@@ -133,23 +135,17 @@ function required(doc: RegDoc): { ok: true, status?: undefined, why: string } | 
   return want.some((w) => have.has(w)) ? { ok: true, why: r } : { ok: false, status: "not_applicable", why: r };
 }
 
-// ---------- TypeSafe ----------
-const cachePath = `${out.replace(/latest(-quick)?$/, "")}typesafe-cache.json`;
+// ---------- the judge ----------
 mkdirSync(dirname(out), { recursive: true });
-const cache: Record<string, JevResponse> = !quick && existsSync(cachePath) ? JSON.parse(readFileSync(cachePath, "utf8")) : {};
-let tokens = 0;
-async function ask(state: Record<string, string>, questions: Record<string, unknown>): Promise<JevResponse> {
-  const k = createHash("sha256").update(JSON.stringify({ state, questions })).digest("hex");
-  if (cache[k]) return cache[k];
-  for (let a = 0; a < 5; a++) {
-    const res = await fetch("https://api.typesafe.ai/v1/systemone", { method: "POST",
-      headers: { authorization: `Bearer ${process.env.TYPESAFE_API_KEY}`, "content-type": "application/json" },
-      body: JSON.stringify({ model: MODEL, state, questions }), signal: AbortSignal.timeout(90000) });
-    if (res.status === 429 || res.status >= 500) { await new Promise((r) => setTimeout(r, 2500 * (a + 1))); continue; }
-    if (!res.ok) throw new Error(`TypeSafe ${res.status}`);
-    const o = (await res.json()) as JevResponse; tokens += o.usage?.input_tokens ?? 0; cache[k] = o; return o;
-  }
-  throw new Error("retries exhausted");
+let tokens = 0, model: string | null = null;
+/** Asks the judge seam one Noul per question; the judgment cache beside the output keeps the answers. */
+async function ask(state: Record<string, string>, questions: Record<string, { type: "noul"; instructions: string; criteria: { true: string; false: string } }>): Promise<Record<string, number>> {
+  let r: Judged;
+  try { r = await judge(dirname(out), { state, questions }, { site: "design-coverage", send: true }); }
+  catch (e) { if (e instanceof JudgeWithheld) { console.error(`${e.message}; use --quick`); process.exit(2); } throw e; }
+  tokens += r.input_tokens ?? 0;
+  model = r.model ?? model;
+  return Object.fromEntries(Object.entries(r.answers).map(([k, a]) => [k, a.type === "noul" ? a.noul : 0]));
 }
 function excerpt(f: DocFile, doc: RegDoc) {
   const t = f.text; const keep = [f.title, f.heads];
@@ -175,7 +171,7 @@ for (const doc of docs) {
       Object.fromEntries(doc.questions.map((q, i) => [`q${i}`, { type: "noul",
         instructions: `Does \`document_excerpt\` give a specific, written answer to this design question: "${q.text}"? A heading or a passing mention is not an answer.`,
         criteria: { true: "Yes, it answers it specifically", false: "No, or only vaguely" } }])));
-    const vals = doc.questions.map((_, i) => r.answers[`q${i}`].noul);
+    const vals = doc.questions.map((_, i) => r[`q${i}`] ?? 0);
     vals.forEach((v, i) => { answered[i] = Math.max(answered[i], v); });
     per.push({ path: tilde(f.path), match_score: +s.toFixed(1), answers: vals.map((v) => +v.toFixed(2)) });
   }
@@ -183,14 +179,13 @@ for (const doc of docs) {
   results.push({ ...base, status: frac >= 0.8 ? "exists" : frac >= 0.2 ? "partial" : "null", answered: n, total: doc.questions.length,
     unanswered: doc.questions.filter((_, i) => answered[i] <= 0.5).map((q) => q.text), candidates: per });
 }
-if (!quick) writeFileSync(cachePath, JSON.stringify(cache));
 
 const required_ = results.filter((r) => !["not_applicable", "not_started"].includes(r.status));
 const gaps = required_.filter((r) => r.status !== "exists" && r.status !== "candidate");
-const report = { generated: new Date().toISOString(), mode: quick ? "quick" : "deep", model: quick ? null : MODEL, registry: REG.version,
+const report = { generated: new Date().toISOString(), mode: quick ? "quick" : "deep", model: quick ? null : model, registry: REG.version,
   entity: entityDir ? { path: tilde(entityDir), name: profile?.name, entityClass, designProfile: profile?.found ? "declared" : profile?.why, systemsDesign, experienceDesign: layerState.experience, interfaceDesign: layerState.interface } : null,
   roots: roots.map(tilde), include: include?.source ?? null, characteristics: [...chars], obligations: [...obls],
-  tokens, usd: +((tokens / 1e6) * 0.042).toFixed(4),
+  tokens,
   summary: Object.fromEntries(["exists", "partial", "candidate", "null", "not_started", "not_applicable"].map((s) => [s, results.filter((r) => r.status === s).length])),
   gaps: gaps.map((g) => `${g.id} ${g.name}: ${g.status}`), results };
 writeFileSync(`${out}.json`, JSON.stringify(report, null, 1));
@@ -198,9 +193,9 @@ const sym: Record<string, string> = { exists: "✓", partial: "↺", null: "✗"
 const md = [
   `# Design coverage${profile?.name ? `: ${profile.name}` : ""} (${report.generated.slice(0, 10)}, ${report.mode})`, "",
   ...(profile && !profile.found ? [`> **Gap: ${profile.why}.** Declare it (SAD v3.0.13) so the right documents are required; until then only documents required for every scope are checked.`, ""] : []),
-  `Registry ${REG.version} · roots: ${report.roots.join(", ")}${report.include ? ` · include /${report.include}/` : ""} · entity-class: ${entityClass || "—"} · characteristics: ${[...chars].join(", ") || "none"} · obligations: ${[...obls].join(", ") || "none"} · systems: ${systemsDesign} · experience: ${layerState.experience} · interface: ${layerState.interface}${quick ? " · quick (no model calls; `?` = a candidate exists, run deep to judge it)" : ` · TypeSafe ${MODEL}, ≈$${report.usd}`}`, "",
+  `Registry ${REG.version} · roots: ${report.roots.join(", ")}${report.include ? ` · include /${report.include}/` : ""} · entity-class: ${entityClass || "—"} · characteristics: ${[...chars].join(", ") || "none"} · obligations: ${[...obls].join(", ") || "none"} · systems: ${systemsDesign} · experience: ${layerState.experience} · interface: ${layerState.interface}${quick ? " · quick (no model calls; `?` = a candidate exists, run deep to judge it)" : ` · judge ${report.model ?? "(model not reported)"}, ${tokens} input tokens`}`, "",
   `**Summary:** ${Object.entries(report.summary).filter(([, v]) => v).map(([k, v]) => `${sym[k]} ${k} ${v}`).join(" · ")}`, "",
   "| ID | Document | Stage | Status | Answered | Best candidate |", "|---|---|---|---|---|---|",
   ...results.map((r) => `| ${r.id} | ${r.name} | ${r.stage} | ${sym[r.status]} ${r.status} | ${r.answered !== undefined && r.total ? `${r.answered}/${r.total}` : "—"} | ${r.candidates?.[0]?.path.split("/").pop() ?? (r.reason ?? "")} |`)];
 writeFileSync(`${out}.md`, md.join("\n") + "\n");
-console.log(JSON.stringify({ out: tilde(out), mode: report.mode, summary: report.summary, gaps: report.gaps.length, usd: report.usd }));
+console.log(JSON.stringify({ out: tilde(out), mode: report.mode, summary: report.summary, gaps: report.gaps.length, tokens }));
