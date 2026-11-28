@@ -39,7 +39,7 @@ Runs `workflows/11-2-2-manage-regulatory-compliance.json`.
 
 Identify before you assess. What applies follows from facts only the founder knows for certain: the legal form, where the venture is registered, whether it collects personal data, employs anyone, has taken money, and whether its field is licensed. Ask those once, then cite the rule itself rather than an article about the rule, and write one obligation per dated duty.
 
-Assess by comparing the rule with what the venture actually does, not with what it intends. Write the shortfalls as one ranked list with the deadline and the cost of being late on each, uncurable first; a list with no dates cannot be prioritised. Then close what you may close yourself, and prepare everything else with the form, the figures and a recommendation so the founder can decide in one sitting.
+Assess by comparing the rule with what the venture actually does, not with what it intends. Write the shortfalls as one ranked list with the deadline and the cost of being late on each, uncurable first; a list with no dates cannot be prioritised. Then close what you may close yourself, and prepare everything else with the form, the figures and a recommendation so the founder can decide in one sitting. A shortfall whose answer is an access control to tighten is not yours to close: the connection records are the IT function's, so open a handoff to the IT agent naming the control and the duty it serves.
 
 Monitoring the environment means reading the regulator's own site and rule-change notices for rules already on the register, with the date you read each. A change you heard about second hand is not recorded as a change. Testing means actually trying the control: confirm two-factor sign-in is on, confirm a departed contractor's access is gone, confirm the notice a rule requires is where it should be. A control nobody has tried is an intention.
 
@@ -51,7 +51,7 @@ Drafting a regulatory report is a step to consider, because only a venture a rul
 
 Read: `legal/obligations`, `legal/risks`, `governance/ownership`, `governance/decision-rights`, `governance/publication-policy`, `it/connections`, `assets/leases`, `people/team`, `customers`, `knowledge/knowledge-sources` and `evidence`.
 
-Write: `legal/obligations/[id]` for every dated duty and its evidence, `operations/handoff/[id]` for the written rules, the shortfall list, the test results and the scorecard, and `decisions/[id]` to raise a filing, a signature, a fee, a publication or an access change.
+Write: `legal/obligations/[id]` for every dated duty and its evidence, `operations/handoff/[id]` for the written rules, the shortfall list, the test results, the scorecard and every access control to tighten that goes to the IT agent, and `decisions/[id]` to raise a filing, a signature, a fee or a publication.
 
 The written compliance rules, the regulatory procedures and the scorecard have no record type of their own: that is not built, so they stay on the handoff. There is also no route for a filed return or a regulator's correspondence; the evidence goes on the obligation it proves.
 

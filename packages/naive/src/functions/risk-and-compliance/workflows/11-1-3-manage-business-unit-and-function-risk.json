@@ -62,16 +62,13 @@
     },
     {
       "id": "implement-mitigation-plans",
-      "do": "Carry out the parts of each treatment you may do yourself, such as tightening an access control or adding the dated duty it creates to the obligations register, and open one handoff for every part that needs a person to sign, pay or speak.",
+      "do": "Carry out the parts of each treatment you may do yourself, such as adding the dated duty it creates to the obligations register, open a handoff to the IT agent for every treatment that is an access control to tighten, naming the control and the risk it treats, and open one handoff for every part that needs a person to sign, pay or speak.",
       "engine": "generate",
       "skill": "manage-enterprise-risk",
       "activity": "11.1.3.4",
       "writes": [
         "legal/obligations/[id]",
         "operations/handoff/[id]"
-      ],
-      "raises": [
-        "security-tightening"
       ]
     },
     {
