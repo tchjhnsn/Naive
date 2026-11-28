@@ -27,6 +27,7 @@
     {
       "id": "identify-strategic-priorities",
       "do": "Read the current phase gate, what the venture needs now and the open decisions by rank, and write the three or four priorities for this phase, each naming the exit criterion or goal measure it serves and the evidence that it is the binding one.",
+      "engine": "generate",
       "skill": "develop-and-measure-strategic-initiatives",
       "activity": "1.3.1.1",
       "writes": ["foundation/goals/[id]"]
@@ -34,6 +35,7 @@
     {
       "id": "develop-strategic-initiatives-based-on-value",
       "do": "For each priority write one initiative as a child goal: what would be done, the measure it moves and by how much, who would own it, how long it would take and what it would cost from the spend and budget records, with the status left proposed for the founder.",
+      "engine": "generate",
       "skill": "develop-and-measure-strategic-initiatives",
       "activity": "1.3.1.2",
       "writes": ["foundation/goals/[id]"]
@@ -41,13 +43,22 @@
     {
       "id": "review-with-stakeholders",
       "do": "Prepare for each initiative the one page its owner, a cofounder or a funder would need, send it through a handoff to the lead who would carry it, and record what each said, including any refusal, as evidence rather than adjusting the initiative to suit it.",
+      "engine": "generate",
       "skill": "develop-and-measure-strategic-initiatives",
       "activity": "1.3.1.3",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open one decision carrying the initiative set with each one's measure, cost and reviewer's answer, name any priority no initiative covers, and recommend to the strategy lead the order to work them in.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities", "strategy-or-constitution"]
     }

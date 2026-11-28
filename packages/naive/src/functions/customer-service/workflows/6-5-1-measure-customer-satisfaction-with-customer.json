@@ -27,8 +27,9 @@
   "steps": [
     {
       "id": "solicit-feedback",
-      "activity": "6.5.1.1",
       "do": "Draft one short question to ask a customer just after their case closes, name the customers to ask this period, hand both to the founder to send, and record each answer against its case.",
+      "engine": "generate",
+      "activity": "6.5.1.1",
       "writes": [
         "support/cases/[id]"
       ],
@@ -39,8 +40,9 @@
     },
     {
       "id": "analyze-service-data",
-      "activity": "6.5.1.2",
       "do": "Count first response and resolution times, repeat contacts inside seven days and contacts per active customer by reason, and name the two changes that would remove the most contacts, each with its count.",
+      "engine": "code",
+      "activity": "6.5.1.2",
       "raises": [
         "set-priorities"
       ],
@@ -48,8 +50,9 @@
     },
     {
       "id": "feed-product",
-      "activity": "6.5.1.3",
       "do": "Hand products the top contact reasons with their counts, the cases behind them and what customers said in their own words, as a handoff products can answer.",
+      "engine": "generate",
+      "activity": "6.5.1.3",
       "writes": [
         "operations/handoff/[id]"
       ],
@@ -60,7 +63,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Name the open decision the period's counts bear on and add them there as evidence, and recommend to the growth lead which reason to remove first.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

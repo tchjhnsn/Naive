@@ -28,6 +28,7 @@
     {
       "id": "payroll-tax-plan",
       "do": "List every payroll tax the venture owes by jurisdiction with its rate, who it is paid to, its deadline and its form, and say which of them the venture is not yet registered for.",
+      "engine": "code",
       "skill": "process-payroll",
       "activity": "9.5.3.1",
       "consider": {
@@ -38,6 +39,7 @@
     {
       "id": "manage-payroll-tax-plan",
       "do": "Keep the payroll tax calendar current and put the amount for each deadline into its budget month, so the cash is there before the date arrives.",
+      "engine": "code",
       "skill": "process-payroll",
       "activity": "9.5.3.2",
       "writes": [
@@ -51,6 +53,7 @@
     {
       "id": "calculate-and-pay",
       "do": "Calculate each payroll tax due from the period's pay run, show the working, and hand the founder the amount, the payee and the deadline; the agent never pays a tax authority.",
+      "engine": "person",
       "skill": "process-payroll",
       "ask": true,
       "activity": "9.5.3.3",
@@ -65,6 +68,7 @@
     {
       "id": "annual-statements",
       "do": "Assemble each person's annual tax statement from the year's pay runs, check the totals against the pay records, and hand them to the founder to issue.",
+      "engine": "generate",
       "skill": "process-payroll",
       "activity": "9.5.3.4",
       "consider": {
@@ -75,6 +79,7 @@
     {
       "id": "file-payroll-tax-forms",
       "do": "Assemble each payroll tax return the venture owes with its figures and the records behind them, list anything still missing, and hand it to the founder or their preparer to file and sign.",
+      "engine": "generate",
       "skill": "process-payroll",
       "activity": "9.5.3.5",
       "consider": {
@@ -84,7 +89,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise every payroll tax the venture is not registered for as a decision for the founder, tell the finance lead which deadline is nearest and least covered by cash, and when the venture pays nobody through payroll record that as the reason each step was considered and not run.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

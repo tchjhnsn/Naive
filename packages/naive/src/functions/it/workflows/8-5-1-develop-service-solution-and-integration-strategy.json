@@ -22,6 +22,8 @@
     {
       "id": "determine-development",
       "do": "List the capabilities the product needs, and for each one write whether the venture should build it, buy it or connect an existing system, with the evidence behind the answer (what the capability is worth to the customer, what it would cost to run, and whether it is the venture's own advantage), leaving the choice itself to the founder where money or a dependency is involved.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "List the capabilities the product needs, and for each one write whether the venture should build it, buy it or connect an existing system, with the evidence behind the answer (what the capability is worth to the customer, what it would cost to run, and whether it is the venture's own advantage), leaving the choice itself to the founder where money or a dependency is involved." }], "detector": "it.8-5-1-develop-service-solution-and-integration-strategy.determine-development" },
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.1.1",
       "writes": ["operations/handoff/[id]"],
@@ -30,6 +32,7 @@
     {
       "id": "development-standards",
       "do": "Write the standards the venture's own code follows: the languages and versions, where code lives, how a change is reviewed and tested, how secrets are kept out of the repository, and what has to be true before anything reaches a customer, and keep it to rules the venture can actually hold to at its size.",
+      "engine": "generate",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.1.2",
       "writes": ["operations/handoff/[id]"]
@@ -37,6 +40,8 @@
     {
       "id": "methodologies-and-tools",
       "do": "Score the candidate development tools and services against the venture's own criteria with the tool-selection skill, favouring the one that gives the venture a record of its own work, and record each tool the venture adopts as a connection with its scopes and what it is authoritative for.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Score the candidate development tools and services against the venture's own criteria with the tool-selection skill, favouring the one that gives the venture a record of its own work, and record each tool the venture adopts as a connection with its scopes and what it is authoritative for." }], "detector": "it.8-5-1-develop-service-solution-and-integration-strategy.methodologies-and-tools" },
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.1.3",
       "writes": ["it/connections/[id]"],
@@ -45,6 +50,7 @@
     {
       "id": "component-criteria",
       "do": "Write the test a component has to pass before the venture depends on it: a licence the venture can live with, a maintainer still shipping, a way out, no secret sent to a third party, and a size the venture can read, and say which of these are absolute.",
+      "engine": "generate",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.1.4",
       "writes": ["operations/handoff/[id]"]
@@ -52,6 +58,7 @@
     {
       "id": "select-components",
       "do": "For each capability marked buy or connect, name the candidate components, run each one against the criteria, record the licence and the terms it comes under, and bring any component whose terms the venture must accept, or that costs money, to the founder.",
+      "engine": "person",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.1.5",
       "writes": ["operations/handoff/[id]"],
@@ -60,6 +67,7 @@
     {
       "id": "component-portfolio",
       "do": "Keep one list of every component the venture depends on, with its version, its licence, who maintains it, when it was last updated and which part of the product would stop without it, and mark the ones that are no longer maintained.",
+      "engine": "generate",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.1.6",
       "writes": ["operations/handoff/[id]"],
@@ -71,6 +79,7 @@
     {
       "id": "standards-exceptions",
       "do": "Write how an exception to these standards is asked for and recorded: who may grant it, for how long, what evidence it needs, and what has to happen before it expires, and record each exception already in force.",
+      "engine": "generate",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.1.7",
       "writes": ["operations/handoff/[id]"],
@@ -81,7 +90,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add each build, buy or connect answer as evidence to the decision it bears on, and raise to the product lead the order in which the capabilities should be built or connected.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

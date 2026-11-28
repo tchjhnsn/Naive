@@ -19,12 +19,14 @@
     {
       "id": "determine-lot-numbering-system",
       "do": "Write the lot numbering rule, what each part of the number means and where it is marked on the unit and the carton, choose a form that stays unique as volume grows, and record the rule and the first number issued under it.",
+      "engine": "generate",
       "skill": "produce-assemble-test-product",
       "activity": "4.3.4.1"
     },
     {
       "id": "determine-lot-use",
       "do": "Record for each lot what went into it, which purchase orders and supplier lots supplied its materials, its test results, how many units it yielded and where those units went, so a field failure can be traced back and a recall could name the units affected.",
+      "engine": "generate",
       "skill": "produce-assemble-test-product",
       "activity": "4.3.4.2",
       "writes": ["supply-chain/purchase-orders/[id]"],
@@ -32,7 +34,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Name every break in the chain, a lot whose materials cannot be traced or units shipped without a lot recorded, add it as a decision with what it would cost to close the gap and what it would cost in a recall, and hand the order of that work to the product lead.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

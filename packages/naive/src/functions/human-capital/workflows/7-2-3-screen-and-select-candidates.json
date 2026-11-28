@@ -28,18 +28,21 @@
     {
       "id": "identify-selection-tools",
       "do": "Before looking at any candidate, record how this role will be judged: a work sample close to the real work, the criteria it is scored against with what a weak and a strong answer looks like, and the same ordered questions every candidate is asked.",
+      "engine": "generate",
       "activity": "7.2.3.1",
       "skill": "recruit-source-and-select-employees"
     },
     {
       "id": "interview-candidates",
       "do": "Prepare each interview, the same ordered questions for every candidate, the score sheet and what to listen for, hand it to the founder who holds the conversation, and record only the scores and notes the founder gives back.",
+      "engine": "generate",
       "activity": "7.2.3.2",
       "skill": "recruit-source-and-select-employees"
     },
     {
       "id": "test-candidates",
       "do": "Set the work sample that mirrors one real task, time-boxed and paid when it takes real work, score it against the recorded criteria without knowing whose it is where that is possible, and keep the sample with the candidate's record.",
+      "engine": "generate",
       "activity": "7.2.3.3",
       "skill": "recruit-source-and-select-employees",
       "raises": [
@@ -49,6 +52,7 @@
     {
       "id": "select-and-reject-candidates",
       "do": "Put the scored candidates to the founder side by side against the criteria, with what each would do in their first month and the risk of each, record the founder's selection and rejections, and draft the rejection notes for the founder to send.",
+      "engine": "person",
       "activity": "7.2.3.4",
       "skill": "recruit-source-and-select-employees",
       "writes": [
@@ -60,7 +64,43 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "recruit-source-and-select-employees",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record the selection against the requisition's decision with the scores behind it, note every criterion that turned out not to predict anything, and tell the strategy lead whether to proceed to an offer or reopen the search.",
+      "engine": "generate",
       "skill": "recruit-source-and-select-employees",
       "writes": [
         "decisions/*"

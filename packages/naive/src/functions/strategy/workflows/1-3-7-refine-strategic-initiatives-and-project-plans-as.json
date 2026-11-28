@@ -33,11 +33,41 @@
     {
       "id": "read-the-last-review",
       "do": "Read the last execution review and every decision it raised, and list for each gap whether the founder decided it, left it open or let it lapse, quoting the decision id.",
+      "engine": "generate",
       "skill": "develop-and-measure-strategic-initiatives"
+    },
+    {
+      "id": "read-the-last-review-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "support",
+            "type": "Choice",
+            "options": [
+              "supports",
+              "contradicts",
+              "silent"
+            ],
+            "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?"
+          },
+          {
+            "id": "unquoted",
+            "type": "Noul",
+            "criteria": "Does the sentence paraphrase a record that should have been quoted?"
+          }
+        ],
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "propose-the-smallest-change",
       "do": "For each gap write the smallest change that would close it, scope, measure, date, owner or stopping altogether, as candidates on one decision with what each gives up, and never widen an initiative to cover a measure it has already missed.",
+      "engine": "person",
       "skill": "develop-and-measure-strategic-initiatives",
       "writes": [
         "decisions/*"
@@ -50,6 +80,7 @@
     {
       "id": "write-the-decided-changes",
       "do": "Once the founder has decided, write the changed scope, measure or date onto the goal and the changed assumption with its test and date into the validation plan, leaving the goal's status for them, and supersede rather than overwrite anything they had adopted.",
+      "engine": "generate",
       "skill": "develop-and-measure-strategic-initiatives",
       "writes": [
         "foundation/goals/[id]"
@@ -57,7 +88,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record for each gap left unchanged the reason and the date it is looked at again, raise any change that alters the strategy rather than the plan, and recommend to the strategy lead the order of the remaining changes.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

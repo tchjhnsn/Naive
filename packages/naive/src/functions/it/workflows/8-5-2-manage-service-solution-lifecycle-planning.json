@@ -20,6 +20,7 @@
     {
       "id": "track-emerging-capabilities",
       "do": "Read what the venture's own tools, hosts and model providers have shipped since the last run, and write only the changes that would let the venture drop a component, cut a cost or do something it cannot do today, each with its source and the date it was read.",
+      "engine": "generate",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.2.1",
       "writes": ["operations/handoff/[id]"]
@@ -27,6 +28,7 @@
     {
       "id": "identify-services",
       "do": "List every service and solution the venture actually runs, its own code, the hosted systems it depends on and the scripts a founder runs by hand, and mark the ones that no record names yet.",
+      "engine": "generate",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.2.2",
       "writes": ["it/connections/[id]"]
@@ -34,6 +36,7 @@
     {
       "id": "determine-approach",
       "do": "For each one, write whether it should be kept as it is, invested in, consolidated into another, or retired, with the use it gets, what it costs to run and what would break as the reason.",
+      "engine": "generate",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.2.3",
       "writes": ["operations/handoff/[id]"]
@@ -41,6 +44,7 @@
     {
       "id": "define-lifecycle",
       "do": "Write the stages a solution of the venture passes through, from trial to in use to replaced to retired, with the evidence that moves it from one stage to the next, and put every solution on the list at its current stage.",
+      "engine": "generate",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.2.4",
       "writes": ["operations/handoff/[id]"]
@@ -48,6 +52,7 @@
     {
       "id": "sunset-plans",
       "do": "For each solution marked consolidate or retire, draft the plan to end it: what takes over, the order of the steps, where its data goes, who is told, and what is kept as a copy, and bring the plan to the founder, because turning a system off and dropping its data cannot be undone.",
+      "engine": "person",
       "skill": "develop-and-manage-services-solutions",
       "activity": "8.5.2.5",
       "writes": ["operations/handoff/[id]"],
@@ -55,7 +60,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add each keep, consolidate or retire answer as evidence to the decision it bears on, and raise to the product lead which solution to deal with first, counting cost and the risk of being left on something unmaintained.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

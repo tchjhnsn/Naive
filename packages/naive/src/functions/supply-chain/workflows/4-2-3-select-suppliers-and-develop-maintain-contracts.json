@@ -20,6 +20,7 @@
     {
       "id": "select-suppliers",
       "do": "Put the candidates for an item side by side on unit price at the quantity the venture will buy, minimum order, lead time, certifications, country and what the venture would lose if that supplier stopped, then bring the comparison to the founder with your recommendation and record the choice the founder makes.",
+      "engine": "person",
       "skill": "procure-materials-and-services",
       "activity": "4.2.3.1",
       "writes": ["supply-chain/suppliers/[id]"],
@@ -28,6 +29,7 @@
     {
       "id": "certify-and-validate-suppliers",
       "do": "Collect the evidence that the chosen supplier can do what it claims, its certifications with their expiry, a sample or first article checked against the acceptance standard, its business registration and its references, and write each one on the supplier record with the date, leaving approval to the founder.",
+      "engine": "code",
       "skill": "procure-materials-and-services",
       "activity": "4.2.3.2",
       "writes": ["supply-chain/suppliers/[id]"]
@@ -35,6 +37,7 @@
     {
       "id": "negotiate-and-establish-contracts",
       "do": "Draft what the founder negotiates from, the price at each quantity, the deposit and balance split, the Incoterms rule and named place, the lead time and the remedy for a late or failing lot, with the walk-away point marked, and record the agreed terms on the supplier record once the founder has agreed and signed them.",
+      "engine": "person",
       "skill": "procure-materials-and-services",
       "activity": "4.2.3.3",
       "writes": ["supply-chain/suppliers/[id]"],
@@ -43,13 +46,22 @@
     {
       "id": "manage-contracts",
       "do": "Keep each agreement live on the supplier record, the price validity, the renewal and expiry dates, any minimum the venture has committed to and how much of it is used, and tell the founder a month before anything expires or a commitment will be missed.",
+      "engine": "code",
       "skill": "procure-materials-and-services",
       "activity": "4.2.3.4",
       "writes": ["supply-chain/suppliers/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add a decision for every supplier awaiting approval and every term the founder must accept, each with the comparison, the evidence collected and what the venture gives up by choosing it, and hand the order of that work to the product lead.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["legal-or-terms", "set-priorities"]
     }

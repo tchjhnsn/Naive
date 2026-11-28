@@ -29,6 +29,7 @@
     {
       "id": "reimbursement-policy",
       "do": "Draft the expense rule, what the venture pays for, the limits, the receipt required, the days to claim and the amount above which the founder must approve, and bring it to them to set.",
+      "engine": "person",
       "skill": "process-accounts-payable-and-expense",
       "ask": true,
       "activity": "9.6.2.1",
@@ -39,6 +40,7 @@
     {
       "id": "expense-tax-data",
       "do": "Capture the tax on each claim, which tax it is, whether it can be reclaimed and whether the expense is reportable as a benefit, and keep the receipt that proves it.",
+      "engine": "generate",
       "skill": "process-accounts-payable-and-expense",
       "activity": "9.6.2.2",
       "consider": {
@@ -49,6 +51,7 @@
     {
       "id": "approve-claims",
       "do": "Hand the founder each claim with its receipt, the rule it falls under and the amount, and record which ones they approve; a claim with no receipt is flagged and never approved by the agent.",
+      "engine": "person",
       "skill": "process-accounts-payable-and-expense",
       "ask": true,
       "activity": "9.6.2.3",
@@ -59,6 +62,7 @@
     {
       "id": "process-reimbursements",
       "do": "Prepare the approved reimbursements and advances for the founder to pay, and once paid record each one against the right spend category and set the account balance from the statement.",
+      "engine": "generate",
       "skill": "process-accounts-payable-and-expense",
       "activity": "9.6.2.4",
       "writes": [
@@ -69,6 +73,17 @@
     {
       "id": "personnel-accounts",
       "do": "Keep each person's running position, what they have claimed, what has been paid and what advance is still outstanding, and flag every advance not yet cleared by a claim.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Keep each person's running position, what they have claimed, what has been paid and what advance is still outstanding, and flag every advance not yet cleared by a claim."
+          }
+        ],
+        "detector": "finance.9-6-2-process-expense-reimbursements.personnel-accounts"
+      },
       "skill": "process-accounts-payable-and-expense",
       "activity": "9.6.2.5",
       "consider": {
@@ -78,7 +93,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise each claim outside the rule and each uncleared advance as a decision for the founder, and attach the period's claims to the budget line they belong to as evidence.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

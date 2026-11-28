@@ -27,11 +27,13 @@
     {
       "id": "name-the-duty",
       "do": "Read the obligation records and say which report this incident or recall owes, to which body, in what form and inside how many days from which date, or that none is owed.",
+      "engine": "generate",
       "skill": "manage-product-recalls-and-regulatory-audits"
     },
     {
       "id": "assemble-the-facts",
       "do": "Assemble what the report asks for from the cases, the bugs and the recall decision, the timeline, the units and customers affected, the hazard and what the venture did, with no personal detail the duty does not require.",
+      "engine": "generate",
       "consider": {
         "why": "A report assembled from the records is defensible, and one assembled from memory is not.",
         "when": "An obligation names a report this incident owes."
@@ -41,6 +43,7 @@
     {
       "id": "draft-and-hold",
       "do": "Draft the report in the form the duty asks for and hand it to the founder and counsel to file, naming the deadline and what is still missing; never file it.",
+      "engine": "person",
       "raises": [
         "legal-or-terms"
       ],
@@ -52,7 +55,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record which duty was read, the verdict on each and the deadline it carries, and name the decision the filing bears on.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

@@ -31,6 +31,7 @@
     {
       "id": "list-the-parts",
       "do": "List every part delivery runs on for each live offer (the tools and licences, the accounts and access, the environments, the templates, the data the client supplies) with who owns it, taking what is already recorded from the venture's connection and asset records and marking the rest as unrecorded.",
+      "engine": "generate",
       "skill": "manage-and-operate-service-delivery-system",
       "writes": [
         "operations/handoff/[id]"
@@ -39,6 +40,7 @@
     {
       "id": "size-the-load",
       "do": "From the agreed forecast and the active engagements, say how many engagements run at once in each of the next thirteen weeks and what that asks of each part: seats, storage, supplier lead time and the founder's attention.",
+      "engine": "generate",
       "skill": "manage-and-operate-service-delivery-system",
       "writes": [
         "operations/handoff/[id]"
@@ -47,6 +49,7 @@
     {
       "id": "name-the-gap",
       "do": "Name each part that is missing, at its limit or held by a single supplier, with what it would cost, how long it takes to put in place and the week it is first needed, and bring any purchase or commitment to the founder as a decision.",
+      "engine": "generate",
       "skill": "manage-and-operate-service-delivery-system",
       "writes": [
         "operations/handoff/[id]"
@@ -57,7 +60,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the gaps to the decisions they bear on as evidence, and recommend to the product lead which part to put in place first and which load to refuse instead.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

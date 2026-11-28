@@ -35,6 +35,7 @@
     {
       "id": "manage-retirement",
       "do": "Record a planned end of working life: the date, what the person's work and records transfer to, what the venture still owes them afterwards, and the question for the founder and counsel about any pension or continuing benefit.",
+      "engine": "person",
       "activity": "7.6.2.1",
       "skill": "redeploy-and-retire-employees",
       "raises": [
@@ -48,6 +49,7 @@
     {
       "id": "manage-leave-of-absence",
       "do": "Record each leave taken or asked for: its kind, its dates, whether it is paid, what the law where the person works requires, who covers the work while they are away, and put the agreement itself to the founder.",
+      "engine": "person",
       "activity": "7.6.2.2",
       "skill": "redeploy-and-retire-employees",
       "raises": [
@@ -61,6 +63,7 @@
     {
       "id": "manage-offboarding",
       "do": "Run the leaving list: the accounts and access to close with who closes each from `it/connections` and `governance/delegation`, the work and records to hand over, the final pay and notice owed, the venture's property to return and the agreements that survive, recording each item done with its date; the founder speaks to the person.",
+      "engine": "person",
       "activity": "7.6.2.3",
       "skill": "redeploy-and-retire-employees",
       "writes": [
@@ -73,6 +76,7 @@
     {
       "id": "implement-outplacement",
       "do": "List what the venture can honestly do to help someone leaving find other work, with its cost and its limit, and leave every reference, introduction and public word to the founder.",
+      "engine": "generate",
       "activity": "7.6.2.4",
       "skill": "redeploy-and-retire-employees",
       "raises": [
@@ -85,7 +89,43 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "redeploy-and-retire-employees",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for the final pay, the notice and any obligation that survives, record each closed access against the separation, and tell the strategy lead what work the departure leaves unowned.",
+      "engine": "generate",
       "skill": "redeploy-and-retire-employees",
       "writes": [
         "decisions/*"

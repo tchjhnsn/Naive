@@ -17,24 +17,35 @@
     {
       "id": "write-the-simplest-rule-first",
       "do": "Build the simplest thing that answers the question, a count, a rate or a ratio, and record it as the baseline every later model must beat.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "write-the-model-down",
       "do": "Record the model's inputs, the rule it applies and every assumption it rests on, in enough detail that another person could compute the same answer by hand.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "test-it-on-data-it-has-not-seen",
       "do": "Hold back part of the data or a later window, run the model against it, and write how far off it was and where it was worst, against the baseline.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the model, its baseline and its error to the handoff as evidence, and raise to the strategy lead whether it is good enough to act on.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

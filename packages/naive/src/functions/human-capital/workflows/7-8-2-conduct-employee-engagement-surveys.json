@@ -28,11 +28,13 @@
     {
       "id": "decide-whether-to-ask",
       "do": "Say whether the venture has enough people for a survey to be answered honestly and anonymously, and where it has not, recommend that the founder simply ask each person the same two questions instead, and record that judgement with the count behind it.",
+      "engine": "generate",
       "skill": "manage-employee-communication"
     },
     {
       "id": "write-the-items",
       "do": "Write the few items, the same ones every time, each one about something the venture could actually change, with its scale and how it is read, and leave out every item whose answer would change nothing.",
+      "engine": "generate",
       "skill": "manage-employee-communication",
       "consider": {
         "why": "Items are worth writing only once a survey will be run.",
@@ -42,6 +44,7 @@
     {
       "id": "run-and-protect",
       "do": "Run the survey so an answer cannot be traced to a person, report only groups large enough that no individual stands out, and never guess who said what even when it is obvious.",
+      "engine": "generate",
       "skill": "manage-employee-communication",
       "consider": {
         "why": "A survey that can be de-anonymised produces careful answers and lasting mistrust.",
@@ -51,6 +54,7 @@
     {
       "id": "report-and-answer",
       "do": "Report what the answers say theme by theme, what the venture will do about each and what it will not and why, and hand it to the founder, who tells the people who answered.",
+      "engine": "generate",
       "skill": "manage-employee-communication",
       "consider": {
         "why": "A survey with no answer back is worse than no survey.",
@@ -59,7 +63,43 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "manage-employee-communication",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for each theme the venture would act on that costs money or changes a commitment, attach the themes as evidence, and tell the strategy lead which theme most people raised.",
+      "engine": "generate",
       "skill": "manage-employee-communication",
       "writes": [
         "decisions/*"

@@ -19,6 +19,7 @@
     {
       "id": "calibrate-test-equipment",
       "do": "Check each instrument the test depends on against a known reference before the lot is tested, record the date, the reference and the result, and refuse to report a measurement from an instrument whose calibration is out of date.",
+      "engine": "code",
       "skill": "produce-assemble-test-product",
       "activity": "4.3.3.1",
       "consider": {
@@ -29,18 +30,22 @@
     {
       "id": "perform-testing-using-the-standard-testing-procedure",
       "do": "Test the lot exactly as the standard testing procedure says, taking the sample size it names rather than the units that look suspect, and note any step you could not follow and why.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Test the lot exactly as the standard testing procedure says, taking the sample size it names rather than the units that look suspect, and note any step you could not follow and why." }], "detector": "supply-chain.4-3-3-perform-quality-testing.perform-testing-using-the-standard-testing-procedure" },
       "skill": "produce-assemble-test-product",
       "activity": "4.3.3.2"
     },
     {
       "id": "manage-quality-samples",
       "do": "Keep the retained sample from each lot, labelled with its lot number and date and stored as the storage rules require, so a later field failure can be compared with what left the bench.",
+      "engine": "code",
       "skill": "produce-assemble-test-product",
       "activity": "4.3.3.3"
     },
     {
       "id": "record-test-results",
       "do": "Write the result per lot, the sample tested, each measurement, the pass or fail against the standard, who tested it and the date, and attach it to the lot and to the purchase order the materials came on.",
+      "engine": "generate",
       "skill": "produce-assemble-test-product",
       "activity": "4.3.3.4",
       "writes": ["supply-chain/purchase-orders/[id]"],
@@ -49,18 +54,28 @@
     {
       "id": "track-and-analyze-non-conformance-trends",
       "do": "Count failures by type, by lot and by supplier across every lot tested so far, show whether the rate is rising or steady and say which single failure type carries most of the loss.",
+      "engine": "code",
       "skill": "produce-assemble-test-product",
       "activity": "4.3.3.5"
     },
     {
       "id": "perform-root-cause-analysis",
       "do": "For the failure type that carries most of the loss, work back from the evidence to the cause in the design, the part, the process or the handling, state what the cause predicts and what would show the cause wrong, and propose the fix with its cost.",
+      "engine": "generate",
       "skill": "produce-assemble-test-product",
       "activity": "4.3.3.6"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add a decision for each failing lot and each proposed fix, with the options, accept with a concession, rework, return to the supplier or scrap, each costed, and record the accept or reject verdict as a fact once the founder has decided.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["domain-fact", "legal-or-terms"]
     }

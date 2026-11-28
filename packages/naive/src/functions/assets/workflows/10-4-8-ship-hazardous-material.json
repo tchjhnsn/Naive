@@ -12,6 +12,7 @@
     {
       "id": "identify-what-is-hazardous",
       "do": "Identify which items the venture is sending that a carrier treats as hazardous (lithium batteries and devices containing them, aerosols, solvents, paints, refrigerants, compressed gas), and collect for each the safety data sheet and the carrier's current published rules, naming the source and the date read.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life",
       "consider": {
         "why": "A battery or solvent shipped as an ordinary parcel can be refused, destroyed or treated as an offence, and the rules change.",
@@ -21,6 +22,7 @@
     {
       "id": "prepare-the-shipment",
       "do": "Prepare what the shipment needs as a draft for the person who will sign it: the packaging and inner protection, the labels and marks, the quantity limits, the declaration, and which carriers and services accept the item at all.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life",
       "consider": {
         "why": "The paperwork and the packaging are what the carrier checks, and a refused shipment usually comes back at the venture's cost.",
@@ -30,13 +32,22 @@
     {
       "id": "hand-it-to-a-person",
       "do": "Tell the founder that a hazardous shipment needs a named person to sign its declaration, say plainly whether this one looks like a job for a qualified shipper or a licensed disposal contractor instead, and stop until they decide.",
+      "engine": "person",
       "skill": "manage-asset-end-of-life",
       "ask": true,
       "raises": ["legal-or-terms"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the rules read, the prepared paperwork and the options to the decision in front of the founder, and record on the item's handoff what was shipped, by which carrier and on whose signature.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["spend-money"]
     }

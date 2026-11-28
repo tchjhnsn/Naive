@@ -18,6 +18,7 @@
     {
       "id": "confirm-system-status",
       "do": "Before touching anything, check that each machine, host and service the release lands on is up and at the version the plan expects, and stop and report if any one of them is not.",
+      "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.4.1",
       "writes": ["operations/handoff/[id]"]
@@ -25,6 +26,8 @@
     {
       "id": "confirm-availability",
       "do": "Check that every service the release depends on is reachable, inside its quota and its rate limit, that its credential is valid and not about to expire, and that a current backup of the records it touches exists.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check that every service the release depends on is reachable, inside its quota and its rate limit, that its credential is valid and not about to expire, and that a current backup of the records it touches exists." }], "detector": "it.8-6-4-implement-technology-solutions.confirm-availability" },
       "skill": "deploy-services-solutions",
       "activity": "8.6.4.2",
       "writes": ["it/connections/[id]"]
@@ -32,6 +35,7 @@
     {
       "id": "execute-plan",
       "do": "Work through the implementation plan step by step in the order it is written, doing nothing it does not name, and log the time, the command or screen and the result of each step as it goes.",
+      "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.4.3",
       "writes": ["operations/handoff/[id]"]
@@ -39,6 +43,8 @@
     {
       "id": "confirm-prerequisites-complete",
       "do": "Check off every prerequisite the plan listed as present, and stop before the release itself if any one is still missing, naming it and who can supply it.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check off every prerequisite the plan listed as present, and stop before the release itself if any one is still missing, naming it and who can supply it." }], "detector": "it.8-6-4-implement-technology-solutions.confirm-prerequisites-complete" },
       "skill": "deploy-services-solutions",
       "activity": "8.6.4.4",
       "writes": ["operations/handoff/[id]"]
@@ -46,6 +52,7 @@
     {
       "id": "implement-release",
       "do": "Put the approved release in place: deploy the package, apply the configuration and run the migrations in the order the plan gives, keeping the previous version reachable until the checks pass.",
+      "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.4.5",
       "writes": ["operations/handoff/[id]"]
@@ -53,6 +60,7 @@
     {
       "id": "post-installation-testing",
       "do": "Run the checks the plan names against the live system, the real tasks a person would do, not only the health endpoint, and record each result with the time it was taken.",
+      "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.4.6",
       "writes": ["operations/handoff/[id]"]
@@ -60,6 +68,7 @@
     {
       "id": "distribute-components",
       "do": "Push the new version to every machine, device and edge location that needs its own copy, and list each one with the version it now reports.",
+      "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.4.7",
       "writes": ["operations/handoff/[id]"],
@@ -71,6 +80,8 @@
     {
       "id": "verify-success",
       "do": "Compare what the live system now does with what the release was meant to change, in the records, the logs and whatever the customer sees, and say plainly whether the release succeeded, succeeded in part or failed.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Compare what the live system now does with what the release was meant to change, in the records, the logs and whatever the customer sees, and say plainly whether the release succeeded, succeeded in part or failed." }], "detector": "it.8-6-4-implement-technology-solutions.verify-success" },
       "skill": "deploy-services-solutions",
       "activity": "8.6.4.8",
       "writes": ["operations/handoff/[id]"]
@@ -78,6 +89,7 @@
     {
       "id": "execute-roll-back",
       "do": "Run the roll-back procedure as written, stop at the point of no return and ask the founder before passing it, and record what was restored, what data written after the release was kept and what was lost.",
+      "engine": "person",
       "skill": "deploy-services-solutions",
       "activity": "8.6.4.9",
       "ask": true,
@@ -90,7 +102,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the log, the check results and the verdict as evidence to the decision that approved the release, and raise to the product lead what must be fixed before the next attempt.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

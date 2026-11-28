@@ -12,6 +12,7 @@
     {
       "id": "plan-the-dismantling",
       "do": "Say why the item is being broken down rather than sold or recycled whole, what must come out first and in what order (battery, drive, refrigerant, fuel, capacitors), who is qualified to remove each, and what tools and protection the work needs.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life",
       "consider": {
         "why": "Taking the wrong part out first is how a dismantling job becomes a fire, a spill or a data loss.",
@@ -21,6 +22,7 @@
     {
       "id": "separate-and-record-the-parts",
       "do": "Record which parts are kept for reuse, which go to recycling and which are waste, with where each kept part is stored, and register any kept part that is itself worth tracking (a drive, a battery pack, a tool head) as its own item.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life",
       "writes": ["assets/register/[id]"],
       "consider": {
@@ -31,13 +33,22 @@
     {
       "id": "close-the-parent-record",
       "do": "Close the dismantled item's record with the disposal date, the method, whether its data-holding parts were wiped or destroyed, and a note naming the parts kept from it, so the register shows parts rather than a machine.",
+      "engine": "person",
       "skill": "manage-asset-end-of-life",
       "writes": ["assets/register/[id]"],
       "raises": ["irreversible-data-change"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach what the dismantling recovered and what it cost to the decision that approved it, and raise to the founder any part that needs a licensed handler before it can leave.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["legal-or-terms"]
     }

@@ -18,6 +18,7 @@
     {
       "id": "establish-quality-targets",
       "do": "Write the acceptance standard per product as numbers, the dimensions and tolerances that matter, the functions that must pass, the cosmetic faults that are allowed and the share of a lot that may fail before the lot is rejected, drawn from the product card and from the faults in `product/bugs` and `support/cases`, and ask the founder to settle the line between accept and reject.",
+      "engine": "person",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.8.1",
       "ask": true
@@ -25,12 +26,14 @@
     {
       "id": "develop-standard-testing-procedures",
       "do": "Write the test procedure for each standard, the sample to take, the equipment and settings, the steps in order, what is recorded and what counts as a pass, so that two people testing the same lot reach the same verdict.",
+      "engine": "generate",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.8.2"
     },
     {
       "id": "communicate-quality-specifications",
       "do": "Draft the specification pack to go to each supplier, the drawings, the tolerances, the test procedure and what the venture will do with a failed lot, for the founder to send, and record on the supplier's record which version it was sent and when it was acknowledged.",
+      "engine": "person",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.8.3",
       "writes": ["supply-chain/suppliers/[id]"],
@@ -38,7 +41,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record the agreed acceptance standard as a fact, and where meeting it costs more per unit or more time, add the decision with the cost of the tighter standard against the cost of the failures it prevents, for the founder.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["domain-fact"]
     }

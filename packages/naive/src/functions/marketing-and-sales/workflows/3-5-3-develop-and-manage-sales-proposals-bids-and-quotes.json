@@ -38,6 +38,7 @@
     {
       "id": "receive-request-for-proposal-request-for-quote",
       "do": "Record the request the buyer sent, whether it is a formal document or an email asking a price, against its opportunity with the date it arrived, the date it is due and what it asks for.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "writes": [
         "sales/opportunities/[id]"
@@ -47,6 +48,7 @@
     {
       "id": "refine-customer-requirements",
       "do": "Write each requirement the buyer stated in their own words, mark the ones that are ambiguous or missing, and give the founder the short list of questions to put back before anything is priced.",
+      "engine": "person",
       "ask": true,
       "skill": "develop-and-manage-sales-plans",
       "activity": "3.5.3.2"
@@ -54,6 +56,7 @@
     {
       "id": "review-request-for-proposal-request-for-quote-request",
       "do": "Judge whether to answer at all: what it would take to prepare, whether the venture can actually deliver it, whether the buyer has budget and a date, and recommend to bid or to decline with the reason.",
+      "engine": "code",
       "skill": "develop-and-manage-sales-plans",
       "raises": [
         "set-priorities"
@@ -63,24 +66,66 @@
     {
       "id": "perform-competitive-analysis",
       "do": "From the competitor records and public sources say who else is likely bidding, what each would offer and at roughly what price, and where the venture is weaker, from public sources only.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "activity": "3.5.3.4"
     },
     {
       "id": "validate-with-strategy-business-plans",
       "do": "Check the work against the live goals and the ICP profiles, say whether winning it takes the venture where it decided to go, and name what it would commit the venture to that no record covers.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check the work against the live goals and the ICP profiles, say whether winning it takes the venture where it decided to go, and name what it would commit the venture to that no record covers."
+          }
+        ],
+        "detector": "marketing-and-sales.3-5-3-develop-and-manage-sales-proposals-bids-and-quotes.validate-with-strategy-business-plans"
+      },
       "skill": "develop-and-manage-sales-plans",
       "activity": "3.5.3.5"
     },
     {
       "id": "understand-customer-business-and-requirements",
       "do": "Write what the buyer is actually trying to achieve, why now, who inside it carries the problem and what success would look like to them, citing their own words from the opportunity and interview records.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "activity": "3.5.3.6"
     },
     {
+      "id": "understand-customer-business-and-requirements-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "support",
+            "type": "Choice",
+            "options": [
+              "supports",
+              "contradicts",
+              "silent"
+            ],
+            "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?"
+          },
+          {
+            "id": "unquoted",
+            "type": "Noul",
+            "criteria": "Does the sentence paraphrase a record that should have been quoted?"
+          }
+        ],
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "develop-solution-and-delivery-approach",
       "do": "Map each requirement to a product capability or an offer that already exists, mark the ones nothing covers, and open a handoff to products or service delivery for anything the proposal would promise that is not built.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "writes": [
         "operations/handoff/[id]"
@@ -93,6 +138,7 @@
     {
       "id": "identify-staffing-requirements",
       "do": "List who would have to do the work if the venture won, the hours each part takes and where that time is not available, and name the hire or the partner the proposal depends on.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "consider": {
         "why": "A proposal the venture cannot staff is a loss that arrives after the win.",
@@ -103,18 +149,21 @@
     {
       "id": "develop-pricing-and-scheduling-estimates",
       "do": "Price the work from the per unit costs and the approved price points, give the dates each part would be delivered, and show which numbers are firm and which are estimates with their range.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "activity": "3.5.3.9"
     },
     {
       "id": "conduct-profitability-analysis",
       "do": "Subtract the delivery cost from the proposed price, show the margin and what it falls to if the work takes half again as long, and say plainly when the work loses money at the price the buyer will pay.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "activity": "3.5.3.10"
     },
     {
       "id": "manage-internal-reviews",
       "do": "Have the functions whose work the proposal commits read the parts that bind them, collect each comment with who gave it, and resolve or record every one before approval is asked for.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "writes": [
         "operations/handoff/[id]"
@@ -128,6 +177,7 @@
     {
       "id": "manage-internal-approvals",
       "do": "Bring the founder the proposal with the price, the margin, the terms that differ from standard and the commitments it makes, and record their approval or the change they ask for before it goes anywhere.",
+      "engine": "person",
       "ask": true,
       "skill": "develop-and-manage-sales-plans",
       "raises": [
@@ -138,6 +188,7 @@
     {
       "id": "submit-present-bid-proposal-quote-to-customer",
       "do": "Put the approved proposal in its final form with the date it expires, hand it to the founder to send or present, and record on the opportunity what was sent, to whom and when; you send nothing.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "writes": [
         "sales/opportunities/[id]"
@@ -150,6 +201,7 @@
     {
       "id": "revise-bid-proposal-quote",
       "do": "Write what the buyer asked to change, prepare the revision with its effect on price, margin and dates beside the previous version, and take any discount or non-standard term back to the founder.",
+      "engine": "person",
       "skill": "develop-and-manage-sales-plans",
       "raises": [
         "legal-or-terms"
@@ -163,6 +215,7 @@
     {
       "id": "manage-notification-outcome",
       "do": "Write the outcome on the opportunity, won or lost with the reason in the buyer's words, the category and who gave it, name the competitor where one won, and write the customer record on a win.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "writes": [
         "sales/opportunities/[id]",
@@ -175,7 +228,43 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-and-manage-sales-plans",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the outcome and its reason to the decision or goal it bears on, route to the owning function what the buyer asked for that the venture does not have, and tell the growth lead what the loss or win says about the price.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "writes": [
         "decisions/*",

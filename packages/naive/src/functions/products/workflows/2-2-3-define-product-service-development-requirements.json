@@ -28,6 +28,7 @@
     {
       "id": "define-requirements",
       "do": "Write the concept's requirements as statements a test could pass or fail: what it must do for each job of the profiles it is offered to, what it must work with, what must never go wrong with a person's data or safety, the rules from the legal and industry records it must obey, what its industry's buyers expect as standard, how it must feel to use at the two or three moments that matter, and what is sold as service rather than software, each one traced to the job, interview or rule behind it, and hand the set to the founder for the limits only the founder can set, since the requirement records belong to the strategy function.",
+      "engine": "person",
       "skill": "generate-and-define-new-product-service-ideas",
       "activity": "2.2.3.1",
       "ask": true,
@@ -36,6 +37,7 @@
     {
       "id": "post-launch-support-model",
       "do": "Say who answers a customer who is stuck, through which channel, within what time and what happens outside those hours, read against the support policy and the people the venture actually has, and put the model on the handoff with each gap named as a gap rather than a promise.",
+      "engine": "generate",
       "skill": "generate-and-define-new-product-service-ideas",
       "activity": "2.2.3.2",
       "writes": ["operations/handoff/[id]"],
@@ -47,6 +49,7 @@
     {
       "id": "bundling-opportunities",
       "do": "From usage, the deal records and what customers asked for, say which products or capabilities are taken together often enough to be worth offering as one, what the bundle would include and leave out, and record the parts on the product cards with the evidence for the bundle.",
+      "engine": "generate",
       "skill": "generate-and-define-new-product-service-ideas",
       "activity": "2.2.3.3",
       "writes": ["product/[id]"],
@@ -57,7 +60,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the requirement set to the decision it serves as evidence, list the requirements that are still assumptions with what would settle each, and raise to the product lead which requirements go into the next build and which wait.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }
