@@ -4,19 +4,19 @@
 // stage moves only when every criterion is met, leads screened out before a reply is drafted, due dates computed in
 // code, a screen's none settling every later step, and bet evidence flagged without a bet ever being resolved.
 //
-//   node packages/naive/src/engine/weekly-judges-test.ts
+//   node packages/naive/src/interfaces/tests/weekly-judges-test.ts
 
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runSync } from "../core/effect/run.ts";
-import { register as registerPlan } from "../router/orchestration/pre-registration.ts";
-import { call } from "../router/router.ts";
-import { workflowsOf, type DueWorkflow } from "./due.ts";
-import { sessionOf, type Step } from "./run-proof.ts";
-import { judgeStep, type JudgeStepOutcome } from "./step-judge.ts";
-import { failedTwice, walk } from "./weekly-judges.ts";
-import { runWorkflow } from "./workflow-run.ts";
+import { runSync } from "../../core/effect/run.ts";
+import { register as registerPlan } from "../../router/orchestration/pre-registration.ts";
+import { call } from "../../router/router.ts";
+import { workflowsOf, type DueWorkflow } from "../../engine/due.ts";
+import { sessionOf, type Step } from "../../engine/run-proof.ts";
+import { judgeStep, type JudgeStepOutcome } from "../../engine/step-judge.ts";
+import { failedTwice, walk } from "../../engine/weekly-judges.ts";
+import { runWorkflow } from "../../engine/workflow-run.ts";
 
 let failed = 0;
 const expect = (name: string, ok: boolean, detail: unknown = ""): void => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${JSON.stringify(detail).slice(0, 900)}`}`); if (!ok) failed++; };

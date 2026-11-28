@@ -78,13 +78,13 @@ try {
   expect("an unsure pick keeps every skill, saying the judge picked none with confidence", unsure.kind === "all" && /picked no skill with confidence/.test(unsure.why), unsure);
 
   say({ skill: ch("competitor-research", 0.9), "skill-none": nl(0.05) });
-  process.env.MENTURA_WORKSPACE = ws;
-  const { handle } = await import("../../interfaces/mcp/server.ts");
-  const mcp = await handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "mentura_agent_brief", arguments: { role: "strategy-agent", venture: "v", task: TASK } } });
-  const viaMcp = JSON.parse((mcp?.result as { content: { text: string }[] }).content[0].text) as AgentBrief;
+  // The MCP server runs as its own process, as a client starts it, so this test imports nothing from the interfaces.
+  const call = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "mentura_agent_brief", arguments: { role: "strategy-agent", venture: "v", task: TASK } } });
+  const mcp = spawnSync(process.execPath, [join(repo, "packages/naive/src/interfaces/mcp/server.ts")], { input: `${call}\n`, encoding: "utf8", env: { ...process.env, MENTURA_WORKSPACE: ws } });
+  const reply = mcp.stdout.split("\n").filter(Boolean).map((l) => JSON.parse(l) as { id?: number; result?: { content: { text: string }[] } }).find((m) => m.id === 1);
+  const viaMcp = JSON.parse(reply?.result?.content[0].text ?? "{}") as AgentBrief;
   expect("the MCP brief with a task carries only the suggested skill and says so",
-    (viaMcp.spec.skills as { name: string }[]).map((k) => k.name).join() === "competitor-research" && (viaMcp.spec.skill_suggestion as { kept?: string }).kept === "suggested", viaMcp.spec.skill_suggestion);
-  Reflect.deleteProperty(process.env, "MENTURA_WORKSPACE");
+    (viaMcp.spec?.skills as { name: string }[] | undefined)?.map((k) => k.name).join() === "competitor-research" && (viaMcp.spec.skill_suggestion as { kept?: string }).kept === "suggested", mcp.stdout.slice(0, 300) + mcp.stderr.slice(0, 300));
 
   const cli = spawnSync(process.execPath, [join(repo, "packages/naive/src/engine/agents/run.ts"), "run", "strategy-agent", TASK, "--venture", dir, "--print"], { encoding: "utf8", env: process.env });
   expect("naive agent run says which skills the judge suggested, and the prompt carries that skill's text",

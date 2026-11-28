@@ -5217,7 +5217,7 @@
         },
         {
           "kind": "path",
-          "target": "packages/naive/src/engine/weekly-judges-test.ts",
+          "target": "packages/naive/src/interfaces/tests/weekly-judges-test.ts",
           "root": "repo",
           "expect": "exists"
         },
