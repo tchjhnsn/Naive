@@ -4323,6 +4323,25 @@ export type NaiveConfig = {
       at: string;
     };
   };
+  /** The model cascade (EE-263, TypeSafe's sde_cascade pattern, packages/naive/src/engine/cascade.ts): per site, a cheap model drafts, the judge checks each field of the draft, and only a draft with a field that does not pass goes to the stronger model. Each model is named by the environment variable that holds its command, never by the command itself, so the config carries no command line, and hosted no environment command is read. set_by names the person who turned it on. With no cascade, or a draft variable that is not set, the site runs the one agent command as before. The check and this shape are built; running the cascade inside copy drafting is not built. */
+  cascade?: {
+    set_by: {
+      person: string;
+      /**
+       * @format date-time
+       */
+      at: string;
+    };
+    /** The sites that cascade. copy-draft, the drafting in naive copy draft (packages/naive/src/functions/marketing-and-sales/marketing/copy.ts), is the first. */
+    sites: {
+      "copy-draft"?: {
+        /** The environment variable holding the cheap model's command, such as NAIVE_DRAFT_CMD */
+        draft: string;
+        /** The environment variable holding the stronger model's command. Defaults to NAIVE_AGENT_CMD */
+        escalate?: string;
+      };
+    };
+  };
   /** Usage telemetry (packages/naive/src/engine/telemetry.ts, packages/naive/src/records/telemetry.schema.json), opt-in: enabled writes events to .naive/telemetry.jsonl; send lets them leave the machine, and counts only with set_by naming the person who turned it on. */
   telemetry?: {
     enabled?: boolean;

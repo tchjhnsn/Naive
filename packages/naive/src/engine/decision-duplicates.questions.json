@@ -1,0 +1,30 @@
+{
+  "site": "decision-duplicates",
+  "description": "Duplicate decisions in the queue (C15 of the Jev inventory, EE-262): for each pair of open or deferred decisions that code put on a short list because their questions share words, whether they ask the same question, a related one or a different one. packages/naive/src/engine/decision-duplicates.ts asks it in one request per venture and writes nothing. A same answer at or above the yes line proposes that a person withdraw one as a duplicate of the other (mentura withdraw, EE-185); only a person withdraws. A related answer is listed beside the queue's themes. The decision index never calls the judge.",
+  "module": "packages/naive/src/engine/decision-duplicates.ts",
+  "detector": "decision-duplicates",
+  "line": {
+    "yes": 0.7,
+    "no": 0.3
+  },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person.",
+    "redaction": "Only each listed decision's id and question are sent; its note, options, answer and provenance are kept out."
+  },
+  "fills": {
+    "a": "the id of the first decision of a pair, a key of the state's decisions",
+    "b": "the id of the second decision of a pair, a key of the state's decisions"
+  },
+  "questions": {
+    "pair": {
+      "type": "choice",
+      "instructions": "Do `decisions.{a}` and `decisions.{b}` ask the same question, a related question, or different questions?",
+      "criteria": {
+        "same question": "Answering one would answer the other: the two ask one question in different words",
+        "related": "They are about the same thing, and each still needs its own answer",
+        "different": "They ask different questions"
+      }
+    }
+  }
+}

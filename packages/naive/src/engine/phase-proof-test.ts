@@ -40,11 +40,18 @@ try {
   meet(dir, "retention", { evidence: "cohort", by: { kind: "person", via: "cli", id: "maya" } });
   p = phaseProofSync(dir);
   expect("Tandem's adopted validation records and its telos, confirmed by a person, count", p.records.every((r) => r.state === "adopted" || r.state === "proven"), p.records);
-  expect("the finance intake, which Tandem lists, holds the phase until it is walked", !p.proven && p.blocking.some((b) => /^finance\/intake: the intake has no verified run and no meeting/.test(b)), p.blocking);
+  // Validation lists the intake of every function whose work it lists, so each intake of a function Tandem runs
+  // (marketing and sales, finance) holds the phase until it is walked.
+  const held = (fn: string) => p.blocking.some((b) => new RegExp(`^${fn}/intake: the intake has no verified run and no meeting`).test(b));
+  expect("each intake of a function Tandem lists holds the phase until it is walked", !p.proven && held("finance") && held("marketing-and-sales"), p.blocking);
   mkdirSync(join(dir, "operations/meetings"), { recursive: true });
-  writeFileSync(join(dir, "operations/meetings/finance-intake.json"), JSON.stringify({ id: "finance-intake", title: "Finance intake", goal: "g", outcome_expected: ["x"], workflow: "finance/intake", called_by: "maya", attendees: [{ id: "maya", kind: "person" }], status: "closed", agenda: [{ id: "a", title: "a", status: "done" }], outcome: { reached: "yes", summary: "done" } }));
+  const walk = (fn: string) => writeFileSync(join(dir, `operations/meetings/${fn}-intake.json`), JSON.stringify({ id: `${fn}-intake`, title: `${fn} intake`, goal: "g", outcome_expected: ["x"], workflow: `${fn}/intake`, called_by: "maya", attendees: [{ id: "maya", kind: "person" }], status: "closed", agenda: [{ id: "a", title: "a", status: "done" }], outcome: { reached: "yes", summary: "done" } }));
+  walk("finance");
   p = phaseProofSync(dir);
-  expect("a meeting closed with its goal reached settles the intake, and the phase is proven", p.proven, p.blocking);
+  expect("one intake walked leaves the other holding the phase", !p.proven && !held("finance") && held("marketing-and-sales"), p.blocking);
+  walk("marketing-and-sales");
+  p = phaseProofSync(dir);
+  expect("a meeting closed with its goal reached settles each intake, and the phase is proven", p.proven, p.blocking);
 
   const pricing = join(dir, "purpose/validation/pricing.json");
   writeFileSync(pricing, readFileSync(pricing, "utf8").replace(/\}\s*$/, ', "note": "edited by hand"}\n'));

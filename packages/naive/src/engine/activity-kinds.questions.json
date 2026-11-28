@@ -1,0 +1,34 @@
+{
+  "site": "activity-kinds",
+  "description": "The kind of an activity (C11 of the Jev inventory, EE-179, EE-262): a Choice over the activity catalog's kinds (decision, value, commitment, relationship) and other, which is agent work, and a companion Noul for whether any part of the activity is a person's. packages/naive/src/engine/activity-kinds.ts asks it for `naive activities defaults --judge`, in batches, beside the verb rule, which reads words and nothing else. A person-kind answer at or above the no line makes a person the default performer, failing toward the person; the venture's own assignment still replaces any default.",
+  "module": "packages/naive/src/engine/activity-kinds.ts",
+  "detector": "activity-kind",
+  "line": {
+    "yes": 0.7,
+    "no": 0.3
+  },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person.",
+    "redaction": "Only the activities' statements are sent, which are APQC's names and the catalog's public task statements; nothing of the venture is."
+  },
+  "fills": {
+    "a": "the key of one activity in the state's activities",
+    "kinds": "the catalog's kinds a person performs, each with what it covers, and other"
+  },
+  "questions": {
+    "kind": {
+      "type": "choice",
+      "instructions": "Which kind of activity is `activities.{a}`?",
+      "options_from": "kinds"
+    },
+    "person-kind": {
+      "type": "noul",
+      "instructions": "Is any part of `activities.{a}` a decision, a value, a commitment or a relationship, which a person must perform rather than an agent?",
+      "criteria": {
+        "true": "Yes: some part of it decides, sets a value, commits the business or keeps a relationship",
+        "false": "No: it is work an agent can do and a person can check"
+      }
+    }
+  }
+}
