@@ -12,11 +12,12 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { call } from "../../router/router.ts";
+import { ventureFile } from "../../core/venture-paths.ts";
 import { entries } from "../../core/provenance.ts";
 import { checkKit, wrap } from "../../router/kit-boundary.ts";
 import { approve } from "../../engine/decisions.ts";
 import {
-  KINDS, Uncaught, answersModel, assertJson, checkRequest, checkStep, checkSteps, commandModel, confirm, expectDeterministic,
+  KINDS, Uncaught, answersModel, fromJudge, judgeModel, judgeQuestion, assertJson, checkRequest, checkStep, checkSteps, commandModel, confirm, expectDeterministic,
   keepComputed, outcomeOf, payload, provenanceOf, run as runSteps, settle, stepsOf, typed, waterfall, waves, type Ask,
 } from "../../router/orchestration/model-steps.ts";
 
@@ -221,7 +222,7 @@ const v4 = await venture("outcome-venture");
   const answers = join(ws, "none.json"); writeFileSync(answers, "{}");
   const r = mentura(["steps", "run", "--venture", "outcome-venture", "--kit", kit, "--answers", answers], { MENTURA_WORKSPACE: ws });
   expect("E-1 the CLI exits 1 on an uncaught bug and says so", r.status === 1 && /uncaught: .*cycle/s.test(r.stderr), r.stderr);
-  const n = mentura(["steps", "run", "--venture", "outcome-venture"], { MENTURA_WORKSPACE: ws, MENTURA_MODEL_CMD: "" });
+  const n = mentura(["steps", "run", "--venture", "outcome-venture"], { MENTURA_WORKSPACE: ws, MENTURA_MODEL_CMD: "", NAIVE_JUDGE_CMD: "", NAIVE_RUNTIME: "" });
   expect("E-1 running with no model is an expected error, not a fake answer", n.status === 1 && /no model/.test(n.stderr), n.stderr);
 }
 
@@ -295,16 +296,35 @@ const v7 = await venture("kit-venture", { bo: { private_fields: ["notes"] } });
   expect("S-15 node packages/naive/src/router/kit-boundary.ts checks a kit.json", k.status === 0 && /inside its boundary/.test(k.stdout), k.stderr);
 }
 
-// The model behind a command (the Jev protocol) and an answers file, through mentura steps.
+// Judgments through the judge seam (EE-252) and drafts through a command, then an answers file, through mentura steps.
 {
   const v = await venture("cli-venture");
   const model = join(ws, "model.mjs");
   writeFileSync(model, `let s = ""; for await (const c of process.stdin) s += c; const req = JSON.parse(s);
 const answers = {}; for (const [k, q] of Object.entries(req.questions)) answers[k] = q.type === "draft" ? { value: "They hold {{seats}} seats." } : { value: q.options[0], confidence: 0.9 };
 console.log(JSON.stringify({ model: "command-stand-in", answers }));\n`);
-  const r = mentura(["steps", "run", "--venture", "cli-venture", "--json"], { MENTURA_WORKSPACE: ws, MENTURA_MODEL_CMD: `node ${model}` });
+  const judgeLog = join(ws, "judge-asked.log");
+  const judgeCmd = join(ws, "judge.mjs");
+  writeFileSync(judgeCmd, `import { appendFileSync } from "node:fs";
+let s = ""; for await (const c of process.stdin) s += c; const req = JSON.parse(s);
+appendFileSync(${JSON.stringify(judgeLog)}, JSON.stringify({ types: Object.values(req.questions).map((q) => q.type), pinned: req.model !== undefined }) + "\\n");
+const answers = {}; for (const [k, q] of Object.entries(req.questions)) answers[k] = q.type === "choice" ? { type: "choice", choice: Object.keys(q.criteria)[0], confidence: 0.9 } : { type: "noul", noul: 0.9 };
+console.log(JSON.stringify({ model: "jev-1.14.0", answers, usage: { input_tokens: 120 } }));\n`);
+  const env = { MENTURA_WORKSPACE: ws, MENTURA_MODEL_CMD: `node ${model}`, NAIVE_JUDGE_CMD: `node ${judgeCmd}`, NAIVE_RUNTIME: "" };
+  const held = mentura(["steps", "run", "--venture", "cli-venture", "--json"], env);
+  const heldOut = held.status === 0 ? JSON.parse(held.stdout) : null;
+  expect("EE-252 with no person's judge.send, the judge seam sends nothing and says why", !existsSync(judgeLog) && heldOut?.errors.some((e: Judged) => /judge\.send/.test(e.error ?? "")), held.stdout + held.stderr);
+  const cfg = ventureFile(v, "naive.config.json");
+  writeFileSync(cfg, JSON.stringify({ ...(existsSync(cfg) ? load(cfg) : {}), judge: { send: true, set_by: { person: "Pat Doe", at: "2026-11-28T00:00:00Z" } } }, null, 2) + "\n");
+  const r = mentura(["steps", "run", "--venture", "cli-venture", "--json"], env);
   const out = r.status === 0 ? JSON.parse(r.stdout) : null;
-  expect("MENTURA_MODEL_CMD: a command that reads the request on stdin answers it", out?.judgments.length === 4 && load(join(v, "knowledge/judgments/customers-summary-bo.json")).answer === "They hold 3 seats.", r.stderr);
+  const asked = existsSync(judgeLog) ? readFileSync(judgeLog, "utf8").trim().split("\n").map((l) => JSON.parse(l)) : [];
+  const stage = existsSync(join(v, "knowledge/judgments/customers-stage-ada.json")) ? load(join(v, "knowledge/judgments/customers-stage-ada.json")) : null;
+  expect("EE-252 judgments go through the judge seam as Choice with no pinned model, and drafts to MENTURA_MODEL_CMD", out?.judgments.length === 4
+    && asked.length === 1 && asked[0].types.every((t: string) => t === "choice") && !asked[0].pinned
+    && stage?.by?.model === "jev-1.14.0" && load(join(v, "knowledge/judgments/customers-summary-bo.json")).answer === "They hold 3 seats.", r.stdout + r.stderr + JSON.stringify(asked));
+  const logLine = existsSync(join(v, ".naive/judge-answers.jsonl")) ? JSON.parse(readFileSync(join(v, ".naive/judge-answers.jsonl"), "utf8").trim().split("\n").at(-1) ?? "{}") : {};
+  expect("EE-252 the judge's answers are logged under the site model-steps", logLine.site === "model-steps" && logLine.model === "jev-1.14.0" && logLine.input_tokens === 120, JSON.stringify(logLine));
   const f = join(ws, "answers.json");
   writeFileSync(f, JSON.stringify({ model: "file", answers: goodAnswers }));
   const s = mentura(["steps", "run", "--venture", "cli-venture", "--answers", f, "--fresh", "--stream"], { MENTURA_WORKSPACE: ws });
@@ -313,6 +333,19 @@ console.log(JSON.stringify({ model: "command-stand-in", answers }));\n`);
   const am = await answersModel({ answers: { a: 1 } })({ questions: { a: {}, b: {} } });
   const cm = await commandModel(`node ${model}`)({ state: {}, questions: { k: { type: "choice", options: ["x"] } } });
   expect("answersModel and commandModel answer only what was asked", JSON.stringify(am?.answers) === '{"a":1}' && (cm?.answers?.k as { value?: string } | undefined)?.value === "x");
+  expect("EE-252 a noul, a choice and a score on 2 to 10 levels are judge questions; a draft and a wide score are not",
+    judgeQuestion({ type: "noul", instructions: "q" })?.type === "noul" && judgeQuestion({ type: "classify", instructions: "q", options: ["a", "b"] })?.type === "choice"
+    && JSON.stringify((judgeQuestion({ type: "score", instructions: "q", scale: [1, 5] }) as { criteria?: unknown } | null)?.criteria) === '["1","2","3","4","5"]'
+    && judgeQuestion({ type: "score", instructions: "q", scale: [0, 100] }) === null && judgeQuestion({ type: "draft", instructions: "q" }) === null);
+  expect("EE-252 a judge answer reads back as the step's value: a noul's number, a score from the scale's low end",
+    fromJudge({}, { type: "noul", noul: 0.8 }) === 0.8 && JSON.stringify(fromJudge({ scale: [1, 5] }, { type: "score", score: 2, confidence: 0.9 })) === '{"value":3,"confidence":0.9}'
+    && settle({ kind: "noul" }, fromJudge({}, { type: "noul", noul: 0.2 })).answer === false && settle({ kind: "noul" }, fromJudge({}, { type: "noul", noul: 0.5 })).outcome === "uncertain");
+  const nojudge = judgeModel(v);
+  const saved = process.env.NAIVE_JUDGE_CMD; process.env.NAIVE_JUDGE_CMD = "";
+  let refusal = "";
+  try { await nojudge({ state: { k: {} }, questions: { k: { type: "noul", instructions: "Is it?" } } }); } catch (e) { refusal = (e as Error).message; }
+  if (saved === undefined) delete process.env.NAIVE_JUDGE_CMD; else process.env.NAIVE_JUDGE_CMD = saved;
+  expect("EE-252 judgeModel with no judge refuses and names the fix", /NAIVE_JUDGE_CMD/.test(refusal) && /--answers/.test(refusal), refusal);
   const chk = mentura(["steps", "check", "--venture", "cli-venture"], { MENTURA_WORKSPACE: ws });
   expect("mentura steps check passes on the repository's packages", chk.status === 0, chk.stderr);
 }
