@@ -10,12 +10,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { requestErrors, type JudgeAnswer } from "../core/judge-protocol.ts";
 import { assignedIn, judgedKind, judgeKinds, kindOf, kindsRequest, OTHER, type Activity, type Kind } from "./activity-kinds.ts";
-import catalog from "../functions/activities.json" with { type: "json" };
+import { readCatalog } from "./activity-proposals.ts";
+import { runPromise } from "../core/effect/run.ts";
 
 let fails = 0;
 const ok = (name: string, cond: boolean, detail?: unknown) => { console.log(`${cond ? "pass" : "FAIL"}  ${name}`); if (!cond) { fails++; if (detail !== undefined) console.log(JSON.stringify(detail, null, 2)); } };
 
-const kinds = catalog.kinds as Kind[];
+const kinds = ((await runPromise(readCatalog())).kinds ?? []) as Kind[];
 const act = (id: string, statement: string): Activity => ({ id, from: "catalog", function: "strategy", process_group: "1.1", statement });
 // The verb rule reads "Approve" as a decision and misses "Reassure" and "Tidy".
 const items = [act("approve", "Approve the annual budget"), act("reassure", "Reassure a key account after an outage"), act("tidy", "Tidy the shared drive folders")];
