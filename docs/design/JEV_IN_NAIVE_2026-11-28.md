@@ -1,0 +1,267 @@
+# Jev in Naive: where a classifier replaces generation
+
+Date: 2026-11-28. Decisions: EE-252 (item 1, one judge seam) and EE-255 (one agent command) are built. Items 2 to 11 of the build plan are design only; nothing in them is built.
+
+## Summary
+
+Naive uses Jev, TypeSafe's System 1 model, in about 20 places, and the plumbing exists: a judge service, a judgment cache and detector lines. What was missing is a rule for when a step uses Jev, a generative model, code or a person. Without that rule, most judgments still go to a generative model or to whichever agent called.
+
+The review read TypeSafe's docs (use-case map, API, pricing, patterns, primitives, known weaknesses, 14 cookbooks, two evaluations) and checked every Naive module and all 2,263 workflow steps against them.
+
+Findings:
+
+- 73 places where Jev fits: 13 P0, 35 P1 and 25 P2. Eleven of them are TypeSafe use cases Naive had never considered.
+- The biggest single one is the feed-decisions step. It appears 364 times, ending nearly every function workflow. A generative model does it today, but matching a finding to an open decision is a classification.
+- A first pass over the 2,263 steps found 297 that belong to a person, 295 judgments, 68 code, 258 code followed by a judgment and 1,345 that generate text. Of the generating steps, 185 hide a judgment that should become its own step.
+- The docs and the code disagreed in nine places. Two modules called TypeSafe directly, and model steps never used the judge hook. Item 1 fixed most of them (see the last section).
+
+What to build:
+
+- One judge seam that every call goes through. Built (EE-252).
+- An `engine` field on every workflow step, set to code, judge, generate or person, and checked by `check-functions.ts`. Not built.
+- The P0 sites, in about nine pull requests. Not built.
+
+Cost and speed, from TypeSafe's docs: a judgment costs about $0.00015 and takes about 150 ms. A frontier model doing the same judgment costs 40 to 100 times more and takes 10 to 50 times longer. TypeSafe's own cascade measurement: a cheap model with Jev checks, escalating only on a failed check, was 96.5% correct at $0.49 per 1,000 tasks; a reasoning model on everything was 98.1% correct at $1.89 per 1,000 tasks. Naive keeps no price: the answer log records the model and the input tokens, and pricing them is the host's.
+
+## How Jev works and where it is weak
+
+Jev reads one state (text, JSON or an image) and answers many named questions about it in one request, all in parallel. It does not write prose and is not an agent: code owns the control flow.
+
+| Question type | Answers with | Use for |
+|---|---|---|
+| Noul | the probability of yes | a single yes or no condition |
+| Choice | one of up to 255 options, with probabilities and a confidence | classification and routing |
+| Score | a position on 2 to 10 described levels, with a confidence | severity, quality, fit |
+| Box | a region of an image | scans and screenshots |
+
+All four are in Naive's protocol, `packages/naive/src/core/judge-protocol.ts` (EE-252). A Score is zero-based, as TypeSafe's provider in `repos/effect/packages/ai/typesafe` types it.
+
+- Cost and speed: $0.042 per million input tokens, output free, about 100 to 150 ms a call, 64k tokens of context per request (262k with a long-context header).
+- Calibration: outcomes given 0.2 happen about 20% of the time across many answers. TypeSafe measured how often an answer changes when the same question is asked again: 3.8% to 4.0% for Jev, against 6.2% to 34.8% for generative models.
+- Customization: none by training. All tuning lives in the instructions, the option descriptions and examples placed inside the criteria. One good example moved a split answer from confidence 0.28 to 0.94.
+- Starting lines, TypeSafe's defaults: a Noul is yes above 0.7 and no below 0.3, with the band between its own outcome; a Choice is trusted above a top probability of 0.7 to 0.9, depending on risk; a Score below confidence 0.5 goes to triage. The protocol module keeps the Noul pair as `LINES`.
+- Model pinning: TypeSafe advises the versioned model id, because `jev-latest` changes with each release. Naive pins no model (EE-252). The judge behind the seam pins it, and its answer names the versioned id, which the log keeps.
+- Known weaknesses (TypeSafe's model-jaggedness page): literal reading, math and numbers, date and time comparison, indirection, a large state full of irrelevant detail, adversarial content, contradictory instructions, Choice option order, and generation. So counting, sums and date arithmetic stay in code, the state is trimmed to what the question needs, and untrusted text is screened before it reaches an agent.
+
+## The rule: an engine for every step
+
+Not built. Each workflow step gets an `engine` field with one of four values.
+
+| engine | What decides | Examples |
+|---|---|---|
+| code | a deterministic rule | counts, sums, dates, set differences, schema checks, the gate |
+| judge | Jev, within a line a detector calibrates | classify, route, match, check against criteria, find a duplicate, screen |
+| generate | a generative model through the agent harness (`NAIVE_AGENT_CMD`, EE-255) | write, draft, summarize, propose a new record |
+| person | a person | decisions, values, commitments, relationships (EE-179), signatures, filings, approvals |
+
+```mermaid
+flowchart TD
+  S[A workflow step] --> R{Can a rule decide it?}
+  R -- yes --> C[engine: code]
+  R -- no --> P{Is it a decision, a value, a commitment or a relationship?}
+  P -- yes --> PE[engine: person]
+  PE -.-> PR[Jev may rank or flag the options, never decide]
+  P -- no --> K{Is the answer one of a known set, a yes or no, or a level on a scale?}
+  K -- yes --> A{Does it need arithmetic or date comparison?}
+  A -- yes --> C
+  A -- no --> J[engine: judge]
+  K -- no --> G[engine: generate]
+  G --> CI{Does the text cite records?}
+  CI -- yes --> J2[a judge step checks the citations]
+  CI -- no --> D[done]
+```
+
+What `check-functions.ts` would enforce:
+
+- A judge step names its questions, with their type, options and criteria, and its detector.
+- A step whose activity is a person kind, or that raises a one-way door, cannot give its deciding part to a judgment or to generation.
+- A generate step that writes cited content is followed by a judge step that checks the citations.
+- A judge step whose criteria need arithmetic or date comparison is refused, because those go to code.
+
+The first pass sorted the shipped steps by verb, so a person needs to review it.
+
+| engine | steps |
+|---|---|
+| person | 297 |
+| judge | 295 |
+| code | 68 |
+| code then judge | 258 |
+| generate | 1,345 |
+
+Of the generate steps, 185 should split into a judge step followed by a generate step. The feed-decisions step is one of these: the match goes to Jev, and only the write-up is generated.
+
+## Where Jev was already in Naive
+
+| Site | What it did | Change, and whether item 1 made it |
+|---|---|---|
+| `engine/triage.ts` (raw triage) | One Noul per venture and per duplicate candidate; duplicates by shared words | One Choice over the ventures with a companion Noul, a same, related or different Choice for duplicates, and a Noul for one-way doors. Not built. Item 1 removed its pinned model and its stale path. |
+| `core/effect/host.ts` and `engine/caching.ts` | The Judge service and the judgment cache | Every call goes through them. Built for the five callers below, frames and the internal answer route. |
+| `router/orchestration/model-steps.ts` | Generic classify, Noul, Choice and Score steps; read `MENTURA_MODEL_CMD` and never the judge hook | Built: judgments go through the seam and its hook, drafts through `NAIVE_AGENT_CMD`. |
+| `engine/venture-type.ts` | One Noul per type at a line of 0.5; refused every hosted run | Built: it asks through the seam, hosted included. One Choice with a companion Noul is not built; the 0.5 line stays. |
+| frames, the packages question matrix, the idea map and graph, site presence, the discovery harness, validation scores, docket eval | Built on the judge | Keep them. Item 1 removed their pinned `jev-latest`. The idea graph asks a Noul for every pair of ideas; screening each idea with a Noul first is not built. |
+| `engine/feedback-route.ts` | Keyword fallbacks, designed for an injected client never built, and a `TYPESAFE_API_KEY` read | Built: one Choice over the five destinations through the seam, accepted at 0.95, the keyword fallback otherwise. The companion Noul is not built. |
+| `product-anatomy/anatomy.ts`, `design-coverage/check.ts` | Called TypeSafe's API directly and pinned `jev-latest` and `jev-1.13.0` | Built: both ask through the seam, with `--send` as the person's consent. |
+| `terms/operating-rules.json` Jev lines and the five detector files | Lines at 0.7 and 0.3 that nothing reads | Every judge site reading its line from its detector is not built. |
+| `engine/need-now.ts` | Claimed Jev re-scores its priors | Item 1 marked the sentence not built. |
+
+## Architecture of the seam (built, EE-252)
+
+```mermaid
+flowchart LR
+  subgraph Callers
+    MS[model-steps.ts]
+    VT[venture-type.ts]
+    AN[product-anatomy/anatomy.ts]
+    DC[design-coverage/check.ts]
+    FR[feedback-route.ts]
+    FM[frames.ts and system/judge]
+  end
+  Callers --> J["judge() in engine/caching.ts"]
+  J --> V{request valid under core/judge-protocol.ts?}
+  V -- no --> E[refused: not a judgment request]
+  V -- yes --> CA{answer in the judgment cache?}
+  CA -- every question --> OUT[answers, cache hit]
+  CA -- some missing --> CS{"send passed by the caller, or judge.send with judge.set_by a person?"}
+  CS -- no --> W1["JudgeWithheld not-consented: the caller's offline rule"]
+  CS -- yes --> AJ["askJudge in core/effect/host.ts"]
+  AJ --> H{NAIVE_RUNTIME hosted?}
+  H -- yes --> HK[the host's judge hook]
+  H -- no --> CMD[NAIVE_JUDGE_CMD]
+  AJ -- no judge --> W2["JudgeWithheld no-judge: the caller's offline rule"]
+  HK --> P[parse: versioned model id, input tokens, typed answers]
+  CMD --> P
+  P --> ST[store each answer in the cache]
+  ST --> LOG[".naive/judge-answers.jsonl (record type judge-answer)"]
+  LOG --> OUT2[answers, model, input tokens]
+  HK -.-> M[Mentura's TypeSafe client: the key, the pinned model, retries]
+```
+
+- One seam. Every judge call in the five callers goes through `judge()` behind the judgment cache, which asks through `askJudge`. On a laptop it runs `NAIVE_JUDGE_CMD`; hosted, it uses the host's judge hook and spawns nothing. Naive holds no TypeSafe key and calls no TypeSafe endpoint. Mentura owns the client, the key, model pinning and retries on 429 and 529 (EE-041); that client is item 11 and is not built.
+- Protocol. Naive's protocol has Noul, Choice, Score and Box, and the response carries the versioned model id and the input tokens. A malformed answer is dropped as unanswered, never passed on.
+- Answer log. Every call from a venture appends one line to `.naive/judge-answers.jsonl` with the site, the model, the questions, which were cached and which asked, the input tokens and the answers, which a private request leaves out. A report of cost per site, or of drift after a model release, is not built.
+- Privacy. Nothing leaves the machine until the caller passes `send` after reading a person's consent itself, or the venture's `naive.config.json` sets `judge.send` true with `judge.set_by` naming a person. `check-config.ts` accepts the keys. Feedback routing passes `send` only when `beta.jev.send` and `beta.jev.set_by` allow it, so `beta.jev` keeps working. Redaction before a state leaves the machine is not built; private and sensitive fields are kept out of a model step's state, as they were.
+- Offline. With no judge, or no consent, `judge()` throws `JudgeWithheld` and each site falls back to its own rule and says so: the venture type is picked from the list, feedback routing uses its keyword rule, Product Anatomy exits 3 and asks for the answers file, design coverage says to use `--quick`, and a model step's judgment becomes uncertain and goes to the founder.
+- Lines in force. The defaults are 0.7 and 0.3. The existing lines are kept and documented where they are used: feedback routing accepts at 0.95 (`feedback-accept`), the venture type classifier at 0.5, design coverage counts a question answered above 0.5, and model steps keep their threshold 0.7 on max(p, 1 - p), which is the same pair as 0.7 and 0.3 for a Noul.
+- Not yet behind the seam: the harness adapters `interfaces/harness/site.ts` and `interfaces/harness/run.ts` still run the judge command themselves, and frames checks for a judge itself before asking.
+
+Still design only:
+
+- Questions as data. Each judge site keeps its questions, criteria and line in one JSON file beside its module, held to a schema by `check-functions.ts` and a new `check-judges.ts`. Not built.
+- Lines earn authority. Every judge site has a detector file. Its line starts at TypeSafe's default and moves only through the detection ledger (Wilson intervals and d' on outcomes a person confirmed), proposed as a decision a person accepts. Not built.
+- Pre-write checks. The independent write check, citation checks and guardrails run in the router's write path as one Effect step before the gate, writing only `confidence` and `confidence_by`. Not built.
+- Fan-out. Each site asks every question it might need over one state in one request. The five moved callers already do.
+
+## P0 sites to build
+
+Not built. These run on every write, every task, every case or every workflow, so they carry most of the cost and speed gain.
+
+| Site | Questions | Routing | Pattern |
+|---|---|---|---|
+| feed-decisions, 364 steps | A Choice over the open decisions in scope, staged by function above 255. A Choice of effect: confirms, changes or unrelated. A companion Noul: is it none of them. | Attach as evidence at 0.8. A "changes" answer at 0.7 raises it to the lead. Otherwise the agent writes it up. | retrieval with a companion Noul |
+| Task routing (`route-task.ts` rule 1, `mentura_route_task`) | One Noul for each of the 13 functions. A Choice over the venture's measures, with a companion Noul. One Noul per decision class. | Any one-way door or never-redelegated class at 0.3 or above goes to a person. A function in the 0.3 to 0.7 band widens the route to the lead. | fan-out, function calling |
+| Independent write check (gate-confidence) | Is this write within the step. Did it raise a class the step did not declare. Does it contradict a record a person adopted. Is every new claim cited. | The lowest probability becomes the provenance confidence, marked `confidence_by: judge`. The gate stays code and holds the write below its line. | guardrail, verification |
+| Customer case triage | A Choice of contact reason. A same, related or different Choice against the customer's earlier cases. One Noul per escalation rule. A Choice of route. | Any escalation at 0.3 or above goes to the founder at once. | support next action |
+| Raw triage | As in the table above. | Unsure labels hold the entry. | companion Noul, entity alignment |
+| Copy and cited drafts | Per cited record, a Choice: supports, contradicts or silent. A Noul for fabricated detail. A voice Score. | Contradicts, or a fabricated detail at 0.3, drops the candidate and regenerates it once; then it is filed with the failure shown, and the person still chooses. | citation check, model cascade |
+| Proof of work review (`run-proof.ts`) | Per step: done, wrote outside scope, irreversible action permitted. | A "content unproven" flag beside the code verdict, which stays authoritative. | agent run review |
+| Guardrails on untrusted input (raw sources, sync pulls, site pages, migrate text, web reads) | A Noul for injected instructions and a Noul for harm, on each chunk. | At 0.5, quarantine the chunk and tell the person before any agent reads it. | LLM guardrails, RAG passage classes |
+
+The customer case and feed-decisions sites depend on the engine field. The other six depend only on the judge seam, which is built.
+
+## P1 and P2 sites
+
+Not built. The full rows are in the inventory that came with the review.
+
+- Lints that read words instead of meaning (P1): artifact-lint `section-cited` (a Choice per block: supports, contradicts or silent), publish-lint claims (a claim Noul first), premise-lint vagueness (a vagueness Noul instead of a 29-word list), premise-lint conflict and restates (a same, related or contradicts Choice over a Jaccard shortlist), and `activity-kinds.ts` (EE-179, a Choice over kinds plus a person-kind Noul).
+- Matching across records (P1): duplicate decisions in the queue (EE-185), tools against spend, spend lines in the monthly review, migrate plans against their source text, interview coding down the problem tree (EE-219) and done criteria against handoff evidence. A person still decides every merge, withdrawal or acceptance.
+- Weekly reviews (P1): bug severity and capability, pipeline stage criteria, real-lead screening during campaigns, new compliance duties (their dates stay code), postmortem triggers and bet evidence screening.
+- Agent cost (P1): skill suggestion over Naive's skills, in two staged requests. TypeSafe measured wrong skill loads falling from 15.7% to 7.9% and needless loads from 14.0% to 5.2% on its own skill set.
+- P2: channel of an activity for tool recommendations, re-ranking O*NET suggestions, semantic grep for agent files, sync conflicts that say the same thing, personal data flags before redaction, skipped-work recommendations, bet kind checks, competitor screening, intake coverage, session attribution and re-ranking in the decision index.
+
+## TypeSafe use cases Naive had not considered
+
+Not built.
+
+| Use case (TypeSafe source) | Where it goes in Naive | Plan |
+|---|---|---|
+| Verify answers against their sources | every agent write that cites records | P0, the fetch-first section below |
+| Guardrails and RAG passage classes | raw sources, sync pulls, site pages, web reads | P0 |
+| Agent run review (71.6% accuracy, $0.0003 and 0.5 s a case) | proof of work (EE-227), and loop auto mode before a run is recorded done | P0 |
+| Model cascade | copy, migrate, documents, handoff evidence | P1: a cheap model drafts, Jev checks each field, a stronger model runs only on a failed check |
+| Simple memory | meetings and agent transcripts | P1: Nouls for lasting fact, decision made and commitment, proposed as held drafts |
+| Skill suggestion | agent briefs | P1 |
+| Quiet-function sentinels | every judged write | P1: one Noul per sentinel wakes a function agent only when it fires |
+| Self-consistency | every detector | P2: ask the same state several times and log the spread beside the ledger |
+| Closed-set function calling | plain language to a naive command or route | P2 |
+| Re-ranking and semantic find | the decision index, need-now, agent grep | P2 |
+| Feature discovery | telemetry and detection ledgers | P2 |
+| Images (scanned documents, Box) | receipts, contracts and screenshots | later: Naive holds no image records yet |
+
+## Fetch-first answers
+
+Not built. A record is fetched, not regenerated: in conversation, an agent quotes what a record says and does not restate it from memory.
+
+What exists: `mentura_read` and `mentura_view` return records through MCP, the agent brief carries the record text, and the judgment cache makes a repeat answer free. What is missing is a rule that an agent answers from a record by quoting it, and a check that it did.
+
+1. Answer format. When a reply states what a record says, it carries the route, the field and the exact words, in the agent brief and in Naive's generic skills.
+2. Code check first. A string match compares the quoted words with the record's current bytes. A quote that is not in the record is marked fabricated with no model call.
+3. Jev check second. For the words around a quote, a Choice asks whether the record supports the sentence, contradicts it or is silent, and a Noul asks whether the sentence paraphrases a record that should have been quoted. Below confidence 0.8 the reply is marked for the person.
+
+| Harness | What it can do |
+|---|---|
+| Claude Code | Fetches through MCP. A Stop or PostToolUse hook can run the check on the reply and block or mark it. |
+| Cursor, Codex and others | Fetch through MCP but have no hook on the reply. The check runs when the reply is written as a record through the router. |
+| Mentura | Runs the check on every reply it renders, through the host's judge hook. |
+
+No harness can stop a model from paraphrasing. What Naive can do is catch a paraphrase and say so.
+
+## Where Jev must not decide
+
+| Site | Why |
+|---|---|
+| The gate (`gate.ts`) | The gate never calls a model. Jev may only supply the confidence number upstream. |
+| The term engine (EE-095) and `check-citations.ts` | Deterministic, and proven in Lean. Jev may suggest candidates, but an unconfirmed candidate never passes. |
+| The signal render, recipes and scoring | They run in a sandbox with no network. Jev may act only as a signal producer upstream. |
+| Element state, detection arithmetic, the decision index, due, loop, prerequisites, phase gate | Rules and arithmetic, where Jev is weak. |
+| Secret and leak gates | They must fail closed and never send a secret out. |
+| Every person's decision (EE-058, EE-179, EE-210, EE-220, EE-221, EE-235, merges, withdrawals, publishing, one-way doors) | Jev's probabilities may appear on the decision as a recommendation, but only a person decides. |
+
+## Build plan
+
+One pull request per item in tchjhnsn/naive, plus one in Mentura's repository for the client. Each names its decision, and each judge site ships with a test that uses a stand-in judge.
+
+1. One judge seam (EE-252). Built: Choice and Box in the protocol, the model id and tokens in the response, model steps, the venture type classifier, Product Anatomy, design coverage and feedback routing on the seam, the answer log and the send gate. EE-255, one agent command, went with it.
+2. Question files and `check-judges.ts`. Not built.
+3. The engine field on workflow steps, filled by script across all steps and enforced by `check-functions.ts`, with the 185 mixed steps split and each function's assignments reviewed by a person. Not built.
+4. feed-decisions on Jev. Not built.
+5. Task routing and the independent write check. Not built.
+6. Raw triage and customer case triage. Not built.
+7. Guardrails on untrusted input. Not built.
+8. Fetch-first answers and citation checks. Not built.
+9. Proof of work review. Not built.
+10. P1 sites: lints, matching, weekly reviews, skill suggestion, memory, model cascade. Not built.
+11. Mentura's TypeSafe client behind the host's judge hook, with a pinned model and retries, in Mentura's repository. Not built.
+
+Cost check: a business with 50 agent writes, 20 tasks and 40 feed-decisions a day would make about 110 judge calls a day. At about 3,500 input tokens each, that is about $0.016 a day at TypeSafe's published price.
+
+The three questions the review asked were settled on 2026-11-28: the design is approved; the agent command has one name, `NAIVE_AGENT_CMD` (EE-255); and TypeSafe's default lines, 0.7 and 0.3, stay the default until each detector has enough confirmed outcomes, with the lines already in force kept.
+
+## Where the docs and the code disagreed
+
+| Disagreement found by the review | Now |
+|---|---|
+| `triage.ts` said Jev answers only Noul and Score, and that a choice is one Noul per option. Jev has Choice and Box. | Fixed: its header says the protocol has Choice and Box and that triage still asks one Noul per option. |
+| `triage.ts` pointed to `platform/integrations/jev.mjs`, which moved to Mentura's repository. | Fixed: it names the judge protocol and the seam. |
+| AGENTS.md says hosted Naive reaches nothing outside the tenant and names no vendor, yet `anatomy.ts` and `design-coverage/check.ts` called TypeSafe's API directly, pinning `jev-latest` and `jev-1.13.0`. | Fixed: both ask through the seam and pin nothing. |
+| `feedback-route.ts` read `TYPESAFE_API_KEY`, though its header said the client is injected. | Fixed: no key read; it asks through the seam. |
+| `venture-type.ts` refused every hosted run though the judge hook exists, and `model-steps.ts` never read the hook. | Fixed: both ask through the seam, which uses the hook when hosted. |
+| `need-now.ts` said Jev re-scores its priors, with no scorer and no "not built". | Fixed: the sentence says not built. |
+| The Jev lines in `operating-rules.json` (0.7 and 0.3) are read by nothing; the lines in force differ by site (0.95, 0.5 and 0.7). | Open: the lines in force are now documented at each site and in EE-252. Reading them from detectors is item 2. |
+| The agent command had three names, and migrate fell back to `claude -p`. | Fixed by EE-255: `NAIVE_AGENT_CMD` only, and migrate prints the prompt when it is missing. Mentura's agent-upgrade kit still reads `MENTURA_AGENT_CMD` in Mentura's repository. |
+| The research note `TYPESAFE_JEV_VS_LLM_2026-11-02.md` recommends sentinels for quiet functions; they are not built, and nothing adopted the note as a decision. | Open: sentinels are P1 above, not built. |
+
+Found while building item 1:
+
+- The layer integration lists (`packages/naive/src/records/layers/knowledge/tooling/integrations.json` and the evidence layer's) still name `TYPESAFE_API_KEY` as the credential for Jev. That is the outside service's credential, held by the judge command or Mentura's client, never read by Naive.
+- The harness adapters `interfaces/harness/site.ts` and `interfaces/harness/run.ts` run the judge command themselves instead of going through the seam.
+- The research note's prices and the test benchmarks name `jev-latest`, which describes the runs they recorded.
