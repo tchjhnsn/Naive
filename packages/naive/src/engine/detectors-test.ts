@@ -40,7 +40,7 @@ const conventions = load(join(repo, "packages/naive/src/functions/strategy/frame
 function judgeSites(): [string, number, number?][] {
   const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (e.name === "node_modules" ? [] : files(join(dir, e.name))) : e.name.endsWith(SUFFIX) ? [join(dir, e.name)] : []);
   const out = new Map<string, [string, number, number?]>();
-  for (const f of files(join(repo, "packages/naive/src"))) { const q = loadQuestions(f); if (!["feedback-accept", "idea-map-tag", "triage-accept"].includes(q.detector)) out.set(q.detector, [q.detector, q.line.yes, q.line.no]); }
+  for (const f of files(join(repo, "packages/naive/src"))) { const q = loadQuestions(f); if (!["feedback-accept", "idea-map-tag", "triage-accept", "gate-confidence"].includes(q.detector)) out.set(q.detector, [q.detector, q.line.yes, q.line.no]); }
   return [...out.values()];
 }
 const today: [string, number, number?][] = [

@@ -1,0 +1,81 @@
+---
+title: Assets and facilities
+description: What the assets function owns for a venture with equipment or space, what its agent may do, and which decisions go to the founder.
+type: explanation
+status: draft
+lastReviewed: 2026-11-28
+owner: technical-writer
+---
+
+{/* DRAFT: agent-written, needs Torian */}
+
+This page explains the assets function, so you know whether your venture needs it, which equipment and lease records it keeps and what its agent always brings to you.
+
+## What assets is for
+
+Assets is APQC category 10.0 Acquire, Construct, and Manage Assets. It knows what equipment and space the venture has, who holds each item, and every lease date that needs a decision before it passes. Its work moves two kinds of telos measure: cost or time saved, and compliance met.
+
+It is for ventures with physical assets or premises. Naive's prior that a venture needs it is zero in Discovery and Validation and stays at 0.4 or below in every later phase.
+
+{/* Source: packages/naive/src/functions/assets/function.json, packages/naive/src/functions/departments.json (assets: base, why) */}
+
+## When it matters
+
+The intake is active in Scale and the monthly asset review in Platform. When Naive ranks open decisions across functions, assets counts least of any function, or tied for least, in every phase but Platform, where only supply chain counts less. These weights are unvalidated priors.
+
+{/* Source: packages/naive/src/phases/<id>/phase.json (workflows, weights) */}
+
+## The records it owns
+
+The agent writes the asset register and leases. A register entry is one piece of equipment with its custodian, cost and disposal. A lease records a lease or space commitment with its term, rent, notice days, auto-renewal and any personal guarantee. The agent also writes decisions and progress on handoffs addressed to it, and it reads every record, including the spend register, the budget and the people record.
+
+{/* Source: packages/naive/src/functions/assets/agent.md (What you own), docs/reference/ROUTES.md (assets/register/[id], assets/leases/[id]) */}
+
+## The assets agent
+
+The agent keeps equipment and space records true and never buys, signs or wipes anything. Every write goes through the router, which refuses a route outside the agent's reach and holds a write the gate reserves for a person as a draft. It asks first about leases and personal guarantees, then devices that hold data. It cites a record or a document clause for every figure and date it writes.
+
+{/* Source: packages/naive/src/functions/assets/agent.md (How you work) */}
+
+## Workflows
+
+- **Intake** runs when the venture has no asset or lease records. It waits on nothing. It abstracts each lease or membership into a lease record, registers every item above the capitalization threshold and every device that holds data, and records any founder's equipment given to the venture as contributed. Those three steps are steps to consider. It ends with the item count and total cost, who holds which data device and every lease date in the next 12 months.
+- **Monthly asset review** runs monthly. It flags any item held by someone who has left and any data device with no custodian, brings every lease whose last notice date falls in the next 90 days to you as a decision to renew, renegotiate or give notice, flags warranties ending within 60 days and items past their useful life, prepares each disposal with its wipe evidence, and compares equipment and rent spend with the budget.
+- **One workflow per APQC level 3 process**, 22 in all, named by hierarchy id. Each runs on request, after a meeting has walked the intake.
+
+{/* Source: packages/naive/src/functions/assets/workflows/intake.json, monthly-asset-review.json, workflows/10-*.json */}
+
+## Decisions it raises
+
+| Decision class | Who settles it |
+| --- | --- |
+| A domain fact, such as who holds an item or a lease's notice days | The agent decides |
+| Spending money, such as buying a laptop or repairing equipment | The founder |
+| Cancelling or downgrading, such as ending an equipment rental | The founder |
+| Legal or terms, such as signing, renewing or giving notice on a lease | The founder |
+| Ownership or control, such as a founder contributing their own workstation | The founder |
+| An irreversible data change, such as wiping a device that holds customer data | The founder |
+| Setting priorities, such as which purchases to defer while runway is short | The agent recommends, the finance lead approves |
+
+The agent brings each escalation with the options, the cost of each and its recommendation. The finance lead's portfolio holds assets.
+
+{/* Source: packages/naive/src/functions/assets/decisions.json, packages/naive/src/roles/finance-lead/role.json (portfolio) */}
+
+## Skills
+
+Steps name `asset-register`, which keeps the register true from purchase to disposal, and `lease-review`, which abstracts a lease, flags terms that are hard to exit and brings every signing, renewal and notice date to you in time. One skill covers each APQC process group, 10.1 to 10.4.
+
+{/* Source: packages/naive/src/functions/assets/agent.md (Skills), packages/naive/src/functions/assets/skills/asset-register/SKILL.md, packages/naive/src/functions/assets/skills/lease-review/SKILL.md */}
+
+## See it in a venture
+
+Run these in a venture folder.
+
+```sh
+naive agent brief assets-agent
+naive due --function assets
+naive activities briefing --function assets
+naive owners --function assets
+```
+
+{/* Source: packages/naive/src/interfaces/cli/naive.ts, AGENTS.md (Build and test) */}

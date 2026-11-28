@@ -1,6 +1,6 @@
 # Jev in Naive: where a classifier replaces generation
 
-Date: 2026-11-28. Decisions: EE-252 (item 1, one judge seam), EE-255 (one agent command), EE-253 (item 2, question files and `check-judges.ts`), EE-254 (item 3, the engine field), EE-256 (item 4, feed-decisions on Jev) and EE-261 (item 9, proof of work review) are built. Items 5 to 8, 10 and 11 of the build plan are design only, except where a line below says built.
+Date: 2026-11-28. Decisions: EE-252 (item 1, one judge seam), EE-255 (one agent command), EE-253 (item 2, question files and `check-judges.ts`), EE-254 (item 3, the engine field), EE-256 (item 4, feed-decisions on Jev), EE-257 (item 5, task routing and the independent write check), EE-259 (item 7, guardrails on untrusted input) and EE-261 (item 9, proof of work review) are built. Items 6, 8, 10 and 11 of the build plan are design only, except where a line below says built.
 
 ## Summary
 
@@ -19,7 +19,7 @@ What to build:
 
 - One judge seam that every call goes through. Built (EE-252).
 - An `engine` field on every workflow step, set to code, judge, generate or person, and checked by `check-functions.ts`. Built (EE-254).
-- The P0 sites, in about nine pull requests. Feed-decisions (EE-256) and proof of work review (EE-261) are built; the rest are not.
+- The P0 sites, in about nine pull requests. Feed-decisions (EE-256), task routing and the independent write check (EE-257), guardrails (EE-259) and proof of work review (EE-261) are built; the rest are not built.
 
 Cost and speed, from TypeSafe's docs: a judgment costs about $0.00015 and takes about 150 ms. A frontier model doing the same judgment costs 40 to 100 times more and takes 10 to 50 times longer. TypeSafe's own cascade measurement: a cheap model with Jev checks, escalating only on a failed check, was 96.5% correct at $0.49 per 1,000 tasks; a reasoning model on everything was 98.1% correct at $1.89 per 1,000 tasks. Naive keeps no price: the answer log records the model and the input tokens, and pricing them is the host's.
 
@@ -167,12 +167,12 @@ Every judge site has a detector file with TypeSafe's default line or the site's 
 Still design only:
 
 - Lines earn authority. A line moves only through the detection ledger (Wilson intervals and d' on outcomes a person confirmed), proposed as a decision a person accepts. Not built.
-- Pre-write checks. The independent write check, citation checks and guardrails run in the router's write path as one Effect step before the gate, writing only `confidence` and `confidence_by`. Not built.
+- Pre-write checks. The independent write check runs in the router's write path as one Effect step before the gate, writing only `confidence` and `confidence_by` (built, EE-257, below). Citation checks are not built. Guardrails run where untrusted text comes in, not in the write path (built, EE-259, below).
 - Fan-out. Each site asks every question it might need over one state in one request. The five moved callers already do.
 
 ## P0 sites to build
 
-Not built, except feed-decisions and proof of work review (sections below). These run on every write, every task, every case or every workflow, so they carry most of the cost and speed gain.
+Task routing, the independent write check and guardrails are built (EE-257, EE-259, and the section after this table says how they differ from the rows here); the other rows are not built, except feed-decisions and proof of work review (sections below). These run on every write, every task, every case or every workflow, so they carry most of the cost and speed gain.
 
 | Site | Questions | Routing | Pattern |
 |---|---|---|---|
@@ -227,6 +227,50 @@ flowchart TD
 - A flag never changes a verdict or the exit code. The code verdict stays the authority, and a person reads the flags.
 - With no consent, or no judge, each review is `not asked` with why.
 - Reviewing a run when it is recorded, and in loop auto mode before a run counts as done, is not built.
+
+## Task routing, the write check and guardrails (built, EE-257, EE-259)
+
+```mermaid
+flowchart TD
+  subgraph Routing["Task routing (EE-257)"]
+    T["task text: naive agent route, mentura_route_task"] --> R1[redact]
+    R1 --> CT["judge(): route-task questions"]
+    CT -- JudgeWithheld --> F1["not labelled: functions come from whoever asks, and the answer says so"]
+    CT --> RC["readClassification: labels at or above the no line, none never a label"]
+    RC --> D1{"one-way door above 0.3, or unanswered?"}
+    D1 -- yes --> PER[a person, rule 2]
+    D1 -- no --> D2{"one function, below 0.7?"}
+    D2 -- yes --> LEAD[the lead whose portfolio holds it]
+    D2 -- no --> RT["routeTask: pure rules 2 to 5"]
+  end
+  subgraph Write["Independent write check (EE-257)"]
+    W[writeRecord] --> A{"agent write, consent, a confidence_below rule covers it, not private?"}
+    A -- no --> G
+    A -- yes --> WC["judge(): satisfies, unsupported, on the redacted record"]
+    WC -- answered --> C1["confidence = min(p satisfies, 1 - p unsupported), confidence_by judge, agent_confidence kept"]
+    WC -- withheld or failed --> C2["the agent's number, confidence_by agent, and why"]
+    C1 --> G["gate.ts: reads confidence, calls no model"]
+    C2 --> G
+    G --> PV[provenance line with confidence and confidence_by]
+  end
+  subgraph Screen["Guardrail screen (EE-259)"]
+    U["untrusted text: raw source, remote signal, sync pull, site page, migrate file"] --> S1{"secret-shaped, by code?"}
+    S1 -- yes --> Q[quarantine, nothing sent]
+    S1 -- no --> S2{"judge consent?"}
+    S2 -- no --> OKC["passes, screened by code only, and the note says so"]
+    S2 -- yes --> S3["judge(): each redacted 8000-character chunk, three Nouls"]
+    S3 -- "a yes at or above 0.7" --> Q
+    S3 -- "between 0.3 and 0.7" --> LOOK["passes, listed for a quick look"]
+    S3 -- below --> OK[passes]
+    Q --> SITE["the site's own path: refuse an agent's raw source, leave a signal out, file a sync conflict, mark a page not read, leave a file behind; a person decides"]
+  end
+```
+
+Where the build differs from the P0 rows above:
+
+- Task routing asks a Choice over the 13 functions and none, a Choice over the delegation's classes and none, and one Noul for a one-way door, in one request, not one Noul per function and per class. A Choice with probabilities gives every function its own number, and a none option does the companion Noul's work. The measure is not asked: it is passed in, because the lead plans bind measures and a task names them seldom. A one-way door the judge left unanswered goes to a person.
+- The write check asks two questions, whether the record satisfies its route and whether it claims what it does not support, built from the route and its schema's description, because a write has no step to compare with until a run names one. The provenance confidence is the lower of p(satisfies) and 1 - p(unsupported). It runs only when a gate rule with `confidence_below` covers the write, since nothing else reads the number, and only on `writeRecord`, not on prose, raw sources or appends. Contradicting a record a person adopted and citations are not built.
+- The guardrail screen asks three Nouls, prompt injection, instructions to the agent and off-topic, at 0.7, not two at 0.5: the default line holds until the `guardrail-screen` detector has confirmed outcomes. Harm is not asked. Secret-shaped content is code's and always runs, judge or not. A judge that fails leaves the code half and says so, so the screen fails open with a note rather than blocking every pull. Web reads the harness passes in are screened only as site pages; no other web read exists in Naive.
 
 ## P1 and P2 sites
 
@@ -294,9 +338,9 @@ One pull request per item in tchjhnsn/naive, plus one in Mentura's repository fo
 2. Question files and `check-judges.ts` (EE-253). Built: a question file beside every judge site, shared files for feed decisions, citation checks and customer case triage, a detector per site, and `check-judges.ts` with its failing-copy test.
 3. The engine field on workflow steps, filled by script across all steps and enforced by `check-functions.ts`, with the 185 mixed steps split and each function's assignments reviewed by a person. Built (EE-254); the review by a person is not done.
 4. feed-decisions on Jev. Built (EE-256): the observed runner asks judge steps through the seam, feed-decisions with a state, and a judge step's evidence is its answer log line.
-5. Task routing and the independent write check. Not built.
+5. Task routing and the independent write check (EE-257). Built: `engine/classify-task.ts` with `route-task.questions.json` and the `route-task` detector, `naive agent route` and `mentura_route_task` with task text, and `router/write-check.ts` with `write-check.questions.json` under the `gate-confidence` detector.
 6. Raw triage and customer case triage. Not built.
-7. Guardrails on untrusted input. Not built.
+7. Guardrails on untrusted input (EE-259). Built: `engine/screen.ts` and `core/guardrails.ts` with `guardrails.questions.json` and the `guardrail-screen` detector, at raw sources, remote signals, sync pulls, site pages and migrate.
 8. Fetch-first answers and citation checks. Not built.
 9. Proof of work review. Built (EE-261): `naive runs verify` adds a review and flags beside the code verdict.
 10. P1 sites: lints, matching, weekly reviews, skill suggestion, memory, model cascade. Not built.
@@ -325,3 +369,11 @@ Found while building item 1:
 - The layer integration lists (`packages/naive/src/records/layers/knowledge/tooling/integrations.json` and the evidence layer's) still name `TYPESAFE_API_KEY` as the credential for Jev. That is the outside service's credential, held by the judge command or Mentura's client, never read by Naive.
 - The harness adapters `interfaces/harness/site.ts` and `interfaces/harness/run.ts` run the judge command themselves instead of going through the seam.
 - The research note's prices and the test benchmarks name `jev-latest`, which describes the runs they recorded.
+
+Found while building items 5 and 7:
+
+- This design said item 3 was not built, though EE-254 built the engine field. Fixed above.
+- The `gate-confidence` detector named `provenance.confidence` as its sensor, but the provenance line's schema had no confidence field and the router never wrote one; the gate read only what a caller passed. Fixed: the schema has `confidence`, `confidence_by` and `agent_confidence`, and the router writes them for an agent's write.
+- `route-task.ts` said a model labels the task, but nothing in Naive did, and `mentura_route_task` required the caller's functions. Fixed: `classify-task.ts` labels it through the seam.
+- The P0 row for guardrails named a line of 0.5 and a harm question with no detector or reason for leaving Typesafe's default. The build uses 0.7 and the questions above.
+- A sync conflict decision holds the store's text, so an agent that reads decisions can still read quarantined text. Open.

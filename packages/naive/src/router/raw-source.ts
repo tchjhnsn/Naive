@@ -1,5 +1,8 @@
 // A raw source write (EE-192): { source, text } becomes source.json and text.md.
 // Create-only and a duplicate text are path and sha256 checks. The host policy is judgeSource.
+// The guardrail screen (engine/screen.ts, EE-259) reads the text before anything is written: an agent's write of text
+// it quarantines is refused with the reason, and a person's write of it lands with the reason on its answer and its
+// provenance line, since a person writing it is the person deciding.
 
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, unlinkSync } from "node:fs";
@@ -8,6 +11,7 @@ import { ventureFile } from "../core/venture-paths.ts";
 import { schemaFailure, logWrite as prov } from "./write-effects.ts";
 import type { SourceJudgment } from "../terms/sources.ts";
 import type { EntryAgent } from "../core/provenance.ts";
+import { quarantineWhy, screenText, type Screen } from "../engine/screen.ts";
 
 type Obj = Record<string, unknown>;
 const isRecord = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -85,10 +89,10 @@ export function planRawSource(id: string, input: unknown, existing: { id: string
 type Store = { writes: string; write: (path: string, content: string) => Promise<unknown> };
 
 /** Writes source.json and text.md, then one provenance line. A refusal writes nothing. */
-export async function commitRawSource({ dir, id, route, input, store, sourceFile, agent, note, schemaName }: {
+export async function commitRawSource({ dir, id, route, input, store, sourceFile, agent, note, schemaName, person = false }: {
   dir: string; id: string; route: string; input: unknown; store: Store; sourceFile: string;
-  agent: EntryAgent; note?: string; schemaName: string;
-}): Promise<{ ok: true; result: { written: string; provenance: string; sha256: string; note: string } } | { ok: false; error: string }> {
+  agent: EntryAgent; note?: string; schemaName: string; person?: boolean;
+}): Promise<{ ok: true; result: { written: string; provenance: string; sha256: string; note: string; screen: Screen } } | { ok: false; error: string; screen?: Screen }> {
   const textFile = sourceFile.replace(/source\.json$/, "text.md");
   if (sourceOccupied(dir, sourceFile, textFile)) return { ok: false, error: `${route} is raw and immutable: add a new capture, do not edit this one` };
   const { judgeSource } = await import("../terms/sources.ts");
@@ -98,6 +102,10 @@ export async function commitRawSource({ dir, id, route, input, store, sourceFile
   const failed = schemaFailure(schemaName, JSON.parse(recordText) as unknown);
   if (failed !== null) return { ok: false, error: `does not match ${schemaName}:\n${failed}` };
   if (store.writes === "none") return { ok: false, error: `${route} is read-only` };
+  const title = typeof planned.record.title === "string" ? `${planned.record.title}\n\n` : "";
+  const screen = await screenText(dir, title + planned.text, { site: "raw-source", topic: "a source the venture keeps about its market, its customers, its competitors or its own work" });
+  if (screen.quarantined && !person) return { ok: false, error: `${route} was not written: ${quarantineWhy(screen)}, so it is kept from agents. A person who has read it may write it themselves (mentura ${route} write --as person), which records that they decided`, screen };
+  const screened = screen.quarantined ? `; ${quarantineWhy(screen)}, and a person wrote it anyway` : "";
   try { await store.write(textFile, planned.text); }
   catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) }; }
   try { await store.write(sourceFile, recordText); }
@@ -105,6 +113,6 @@ export async function commitRawSource({ dir, id, route, input, store, sourceFile
     try { unlinkSync(ventureFile(dir, textFile)); } catch { /* the text file is the leftover of a failed write */ }
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
-  const entry = prov(dir, { entity: sourceFile, route, activity: "write", agent, note: note ?? "raw source and its text", derived_from: [textFile] });
-  return { ok: true, result: { written: sourceFile, provenance: entry.hash, sha256: planned.sha256, note: "written" } };
+  const entry = prov(dir, { entity: sourceFile, route, activity: "write", agent, note: (note ?? "raw source and its text") + screened, derived_from: [textFile] });
+  return { ok: true, result: { written: sourceFile, provenance: entry.hash, sha256: planned.sha256, note: screen.quarantined ? `written by a person; ${quarantineWhy(screen)}` : screen.note ? `written; ${screen.note}` : "written", screen } };
 }

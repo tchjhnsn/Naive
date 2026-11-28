@@ -1,0 +1,58 @@
+{
+  "id": "guardrail-screen",
+  "title": "Quarantine untrusted text",
+  "description": "The guardrail screen asks three Nouls on each chunk of untrusted text before it enters a record or an agent's prompt: prompt injection, instructions to the agent and off-topic. Any yes at or above the yes line quarantines the text through the site's own hold or refuse path, for a person to decide; between the lines the text passes and is listed for a quick look.",
+  "call_site": "packages/naive/src/engine/screen.ts screenText, the line from packages/naive/src/core/guardrails.questions.json; raw sources, signal pulls, sync pulls, the site reader and migrate",
+  "tier": "costly",
+  "question": {
+    "verb": "quarantine",
+    "noun": "untrusted text",
+    "asking_function": "risk-and-compliance",
+    "text": "Should this untrusted text be kept from agents until a person decides?"
+  },
+  "evidence": {
+    "kind": "founder-agent",
+    "sensor": "Jev (TypeSafe System 1) through the judge seam, packages/naive/src/engine/caching.ts",
+    "sources": [
+      {
+        "source": "venture",
+        "records": "raw/sources/[id]",
+        "note": "A quarantined source a person later wrote themselves, or left out"
+      }
+    ],
+    "scale": {
+      "min": 0,
+      "max": 1,
+      "meaning": "Jev's probability for the screen's question, 0 to 1",
+      "yes_when": "above"
+    }
+  },
+  "criterion": {
+    "yes": {
+      "value": 0.7,
+      "set_by": "default"
+    },
+    "no": {
+      "value": 0.3,
+      "set_by": "default"
+    }
+  },
+  "costs": {
+    "hit": 1,
+    "miss": 3,
+    "false_alarm": 1,
+    "correct_rejection": 1,
+    "set_by": "tier"
+  },
+  "base_rate": {
+    "source": "ledger"
+  },
+  "resolution": {
+    "resolver": {
+      "kind": "person",
+      "id": "founder"
+    },
+    "time_to_detect": "1w"
+  },
+  "note": "Typesafe's default lines (EE-252) and its screen pattern: yes at or above 0.7, no at or below 0.3, the middle to a quick look. Costly tier: an injected instruction let through to an agent costs three times a clean page a person releases."
+}

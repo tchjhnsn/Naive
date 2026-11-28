@@ -38,6 +38,7 @@ import { events, verify } from "../../engine/freshness.ts";
 import { mark } from "../../engine/stale.ts";
 import { LOCAL, connect, sourcesOf } from "../../store/connectors/index.ts";
 import * as S from "../../engine/signals.ts";
+import { quarantineWhy, screenText } from "../../engine/screen.ts";
 import type { Change, Facts, Library, Merged, ProvLine, Pulled, Rendered, Typed } from "../../engine/signals.ts";
 import { receptionPath } from "../../engine/generators/reception.ts";
 import { loadSignals } from "../../engine/recipes/eval-set.ts";
@@ -98,6 +99,26 @@ async function gather(libs: readonly Library[], heard: readonly string[], subjec
     return { signals: [...some.signals, ...all.signals], problems: [...some.problems, ...all.problems] };
   }));
   return { signals: S.dedupeSignals(sets.map((s) => s.signals)), problems: sets.flatMap((s) => s.problems) };
+}
+
+/**
+ * The guardrail screen over pulled signals (engine/screen.ts, EE-259): a signal from a source that is not a folder is
+ * untrusted text, screened before the render reads it. A quarantined one is left out and named with why, never dropped
+ * silently; it is screened again on every pull that reads it, and a person who stands behind its claim emits it in the
+ * local library. Signals from the local library and from folders pass as they are.
+ */
+export async function screenRemoteSignals(dir: string, libs: readonly Library[], signals: readonly Pulled[]): Promise<{ kept: Pulled[]; quarantined: { signal: string; library: string; why: string }[]; problems: string[] }> {
+  const remote = new Set(libs.filter((l) => l.remote).map((l) => l.id));
+  const kept: Pulled[] = [], quarantined: { signal: string; library: string; why: string }[] = [], problems: string[] = [];
+  for (const sig of signals) {
+    if (!remote.has(sig.library)) { kept.push(sig); continue; }
+    const s = await screenText(dir, JSON.stringify({ subject: sig.signal.subject, props: sig.signal.props ?? null }), { site: "signals", topic: `a ${sig.signal.type} signal about ${sig.signal.subject}` });
+    if (s.note && !problems.includes(`${sig.library}: ${s.note}`)) problems.push(`${sig.library}: ${s.note}`);
+    if (!s.quarantined) { kept.push(sig); continue; }
+    quarantined.push({ signal: sig.address, library: sig.library, why: quarantineWhy(s) });
+    problems.push(`${sig.address} was left out of this pull: ${quarantineWhy(s)}. A person who stands behind its claim emits it in the local library (naive signals emit <type> --subject <id>)`);
+  }
+  return { kept, quarantined, problems };
 }
 
 /** Rendered records against what the venture holds now, read through the router as the projector. */
@@ -296,6 +317,8 @@ export type PullResult = {
   hindsight: string[];
   noise: number;
   problems: string[];
+  /** Signals from a source that is not a folder that the guardrail screen kept out of this pull, each with why (EE-259). */
+  quarantined?: { signal: string; library: string; why: string }[];
   error?: string;
   why?: string;
 };
@@ -346,6 +369,11 @@ async function planPull(dir: string, store: Store, now: string, keep: (_l: Loade
   const subjects = new Set(touched.keys());
   const g = await gather(c.libs, heard, subjects, c.types, c.listeners);
   out.problems.push(...g.problems);
+  // Guardrail hook (screenRemoteSignals, EE-259): signals from a source that is not a folder are screened before the render.
+  const screened = await screenRemoteSignals(dir, c.libs, g.signals);
+  out.problems.push(...screened.problems);
+  if (screened.quarantined.length) out.quarantined = screened.quarantined;
+  g.signals = screened.kept;
   const f = await factsOf(dir, c.v, c.listeners);
   out.problems.push(...f.problems);
   const r = S.render({ signals: g.signals, types: c.types, listeners: c.listeners, facts: f.facts, now });
