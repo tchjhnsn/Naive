@@ -26,7 +26,7 @@ Before creating a decision, ADR, term, source, dependency, skill, contract, risk
 
 ## 3. Deep pass (paid, phase boundaries and campaigns)
 
-Reference implementation: a private synthesis project (`synth.mjs` classifies notes by domain, product, layer and kind; `decisions.ts` compares ledger decisions pairwise within a domain). TypeSafe Jev, cached; key from the repo's `.env.local`, never printed. Lessons from the first run:
+Reference implementation: a private synthesis project (`synth.mjs` classifies notes by domain, product, layer and kind; `decisions.ts` compares ledger decisions pairwise within a domain). It judged through a Jev client of its own. In Naive the deep pass goes through the one judge seam (EE-252), the command in `NAIVE_JUDGE_CMD` or the host's judge hook, cached: Naive holds no TypeSafe key and reads no `.env` file. Lessons from the first run:
 - Ask *wholly* versus *partly* superseded; 11 of 12 "superseded" flags were partial.
 - A domain list that misses areas leaves decisions uncompared (27 of 120 in the first run); include company-structure and peer-company domains.
 - Treat results as leads to confirm, not findings.
