@@ -3413,6 +3413,18 @@
       "note": "One line per judgment request the judgment cache answered (packages/naive/src/engine/caching.ts, EE-252), cached or not: the site that asked, the question ids, the versioned model and the input tokens the judge reported, and the answers unless the request was private. The cache is its one writer (packages/naive/src/engine/judge-answers.ts). Not routed: the router never routes .naive/."
     },
     {
+      "id": "question-file",
+      "layer": "evidence",
+      "function": null,
+      "level": "method",
+      "schema": "packages/naive/src/records/question-file.schema.json",
+      "generator": "packages/naive/src/engine/generators/question-file.ts",
+      "paths": [
+        "packages/naive/src/**/*.questions.json"
+      ],
+      "note": "The questions one judge site asks, beside the code that asks them or named by workflow steps (EE-253): the site, its detector, the line in force with a reason when it is not Typesafe's default, whether the state may leave the machine and what is kept out of it, the placeholders the code fills, and the questions in the judge protocol (judge-question.schema.json). Loaded by packages/naive/src/core/judge-questions.ts and checked by packages/naive/src/checks/check-judges.ts"
+    },
+    {
       "id": "beta-capabilities",
       "layer": "interface",
       "function": null,
