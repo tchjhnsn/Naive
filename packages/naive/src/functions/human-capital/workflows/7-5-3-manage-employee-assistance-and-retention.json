@@ -31,6 +31,7 @@
     {
       "id": "deliver-work-life-balance-programs",
       "do": "Write how the venture actually works, the hours it expects, where people work from, how time off is taken, how flexible working is asked for and agreed, and any travel or commuting support it gives, and hand it to the founder to adopt.",
+      "engine": "person",
       "activity": "7.5.3.1",
       "skill": "reward-and-retain-employees",
       "raises": [
@@ -40,6 +41,7 @@
     {
       "id": "develop-employee-and-family-support",
       "do": "List the support the venture can honestly offer when something goes wrong in a person's life, unpaid or paid leave, an advance, a pointer to an outside service, each with its cost and its limit, and leave every offer to the founder to make.",
+      "engine": "generate",
       "activity": "7.5.3.2",
       "skill": "reward-and-retain-employees",
       "raises": [
@@ -52,7 +54,43 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "reward-and-retain-employees",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for anything the working pattern or the support list commits the venture to, attach what the law where each person works requires as evidence, and tell the strategy lead which commitment is the most expensive.",
+      "engine": "generate",
       "skill": "reward-and-retain-employees",
       "writes": [
         "decisions/*"

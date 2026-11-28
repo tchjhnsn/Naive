@@ -7,10 +7,10 @@
   "trigger": { "kind": "schedule", "cadence": "weekly" },
   "reads": ["support/policy", "support/cases", "customers", "product/bugs"],
   "steps": [
-    { "id": "close-stale", "do": "Close cases resolved more than seven days ago with no reply from the customer, and reopen any the customer wrote about again.", "writes": ["support/cases/[id]"] },
-    { "id": "measure", "do": "Count this week's cases per active customer by reason, the share answered within target, and repeat contacts within seven days.", "skill": "support-triage" },
-    { "id": "send-to-product", "do": "Send products the top contact reasons with counts and the cases behind them, as a handoff.", "writes": ["operations/handoff/[id]"], "raises": ["defer-or-route"] },
-    { "id": "propose-removal", "do": "For the top contact reason by volume, propose to the growth lead whether to remove it with a product or policy fix, answer it with published help, or keep handling it.", "raises": ["set-priorities"] }
+    { "id": "close-stale", "do": "Close cases resolved more than seven days ago with no reply from the customer, and reopen any the customer wrote about again.", "engine": "generate", "writes": ["support/cases/[id]"] },
+    { "id": "measure", "do": "Count this week's cases per active customer by reason, the share answered within target, and repeat contacts within seven days.", "engine": "code", "skill": "support-triage" },
+    { "id": "send-to-product", "do": "Send products the top contact reasons with counts and the cases behind them, as a handoff.", "engine": "code", "writes": ["operations/handoff/[id]"], "raises": ["defer-or-route"] },
+    { "id": "propose-removal", "do": "For the top contact reason by volume, propose to the growth lead whether to remove it with a product or policy fix, answer it with published help, or keep handling it.", "engine": "generate", "raises": ["set-priorities"] }
   ],
   "done_criteria": [
     { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },

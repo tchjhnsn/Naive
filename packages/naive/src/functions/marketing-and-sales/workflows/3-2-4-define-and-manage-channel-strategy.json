@@ -35,6 +35,7 @@
     {
       "id": "determine-channels-to-be-supported",
       "do": "List the channels that could reach each target segment, drop the ones the records show the venture cannot staff or pay for and say why, and record the shortlist with the segment each channel reaches and where the venture's existing opportunities came from.",
+      "engine": "generate",
       "skill": "develop-marketing-strategy",
       "writes": [
         "operations/handoff/[id]"
@@ -44,6 +45,7 @@
     {
       "id": "establish-channel-objectives",
       "do": "Write for each shortlisted channel the one number it must deliver, such as replies, qualified opportunities or signups per month, the cost per unit that would make it worth keeping, and the date the result is judged.",
+      "engine": "generate",
       "skill": "develop-marketing-strategy",
       "writes": [
         "operations/handoff/[id]"
@@ -53,6 +55,7 @@
     {
       "id": "determine-channel-role-and-fit-with-target-segments",
       "do": "Say for each channel which step of the buyer's path it serves, becoming aware, evaluating, buying or staying, and which segment it fits, citing the source field of the opportunities that actually arrived through it.",
+      "engine": "generate",
       "skill": "develop-marketing-strategy",
       "writes": [
         "operations/handoff/[id]"
@@ -60,8 +63,37 @@
       "activity": "3.2.4.3"
     },
     {
+      "id": "determine-channel-role-and-fit-with-target-segments-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "support",
+            "type": "Choice",
+            "options": [
+              "supports",
+              "contradicts",
+              "silent"
+            ],
+            "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?"
+          },
+          {
+            "id": "unquoted",
+            "type": "Noul",
+            "criteria": "Does the sentence paraphrase a record that should have been quoted?"
+          }
+        ],
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "select-channels-for-target-segments",
       "do": "Bring the founder and the growth lead the shortlist with each channel's objective, cost and fit, ask which three to test now and which to leave, and record their choice; you never pick a channel.",
+      "engine": "person",
       "ask": true,
       "skill": "develop-marketing-strategy",
       "raises": [
@@ -72,6 +104,7 @@
     {
       "id": "identify-required-channel-capabilities",
       "do": "List what each chosen channel needs before it can run, such as a page, a list, a tool, a credential or a budget line, and open a handoff to the function that owns each missing piece.",
+      "engine": "generate",
       "skill": "develop-marketing-strategy",
       "writes": [
         "operations/handoff/[id]"
@@ -84,6 +117,7 @@
     {
       "id": "evaluate-channel-attributes-and-potential-partners",
       "do": "For a channel that runs through another company, compare the candidates on reach into the segment, cost, terms and who ends up owning the customer relationship, from public sources only, and never contact one yourself.",
+      "engine": "generate",
       "skill": "develop-marketing-strategy",
       "writes": [
         "operations/handoff/[id]"
@@ -97,6 +131,7 @@
     {
       "id": "orchestrate-seamless-customer-experience-across-supported-channels",
       "do": "Write how the same buyer is recognised across the chosen channels: which record holds them, which channel answers first and how fast, what each channel may promise, where a handover happens and what must never be asked twice, and plan the site's part of it in the sitemap.",
+      "engine": "generate",
       "skill": "develop-marketing-strategy",
       "consider": {
         "why": "A buyer who tells the venture the same thing twice, or hears two different promises, stops trusting it.",
@@ -107,6 +142,7 @@
     {
       "id": "develop-and-manage-execution-roadmap",
       "do": "Put the chosen channels in the order they will be built, with what each needs first, who does it, the date it starts and the test that decides whether it continues, and recommend the order to the growth lead.",
+      "engine": "generate",
       "skill": "develop-marketing-strategy",
       "writes": [
         "operations/handoff/[id]"
@@ -119,6 +155,7 @@
     {
       "id": "define-and-manage-channel-store-format-strategy",
       "do": "Describe each place the venture appears as a storefront, such as an app store listing, a marketplace page or a physical outlet, say what it shows and what it may not, and record the listing or page in the sitemap.",
+      "engine": "generate",
       "skill": "develop-marketing-strategy",
       "consider": {
         "why": "A storefront is a page the venture does not control, and what it shows there is a public commitment.",
@@ -128,7 +165,43 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-marketing-strategy",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add each channel's objective, cost and result to the decision it bears on as evidence, and tell the growth lead which channel to stop and which to keep, cheapest qualified opportunity first.",
+      "engine": "generate",
       "skill": "develop-marketing-strategy",
       "writes": [
         "decisions/*"

@@ -30,6 +30,7 @@
     {
       "id": "delinquency-policy",
       "do": "Draft the rule for an account that has not paid, when the first reminder goes out, when work pauses, when the matter is handed on and the point at which the amount is written off, and bring it to the founder.",
+      "engine": "person",
       "skill": "perform-revenue-accounting",
       "ask": true,
       "activity": "9.2.4.1",
@@ -40,18 +41,21 @@
     {
       "id": "analyze-balances",
       "do": "Age every unpaid invoice by days past due, group them by customer, and say for each customer how much of the venture's cash the gap is holding.",
+      "engine": "generate",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.4.2"
     },
     {
       "id": "correspond",
       "do": "Draft the reminder or the payment plan for each overdue account from the terms agreed and the facts of the invoice, and hand it to the founder to send, since only they speak to a customer.",
+      "engine": "generate",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.4.3"
     },
     {
       "id": "internal-resolution",
       "do": "Prepare the one-page brief the person who owns the relationship needs, what is owed, what was delivered and what was promised, so the venture says one thing.",
+      "engine": "generate",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.4.4",
       "consider": {
@@ -62,6 +66,7 @@
     {
       "id": "write-off",
       "do": "Prepare the write-off case for each amount you judge uncollectible, what is owed, what was tried and what it would cost to keep chasing, and leave forgiving the debt to the founder.",
+      "engine": "person",
       "skill": "perform-revenue-accounting",
       "ask": true,
       "activity": "9.2.4.5",
@@ -72,6 +77,17 @@
     {
       "id": "recovery-workout",
       "do": "Track each agreed payment plan instalment by instalment against what was promised and flag the first one missed on the day it is missed.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Track each agreed payment plan instalment by instalment against what was promised and flag the first one missed on the day it is missed."
+          }
+        ],
+        "detector": "finance.9-2-4-manage-and-process-collections.recovery-workout"
+      },
       "skill": "perform-revenue-accounting",
       "activity": "9.2.4.6",
       "consider": {
@@ -82,6 +98,7 @@
     {
       "id": "default-accounts",
       "do": "Keep the record of each defaulted account, what was owed, what was agreed and what the founder decided, and mark the customer so no further credit is offered without them.",
+      "engine": "generate",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.4.7",
       "consider": {
@@ -91,7 +108,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the ageing report to the open decision it bears on and raise to the finance lead which overdue accounts to pursue first, by cash at stake and not by the age of the invoice alone.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

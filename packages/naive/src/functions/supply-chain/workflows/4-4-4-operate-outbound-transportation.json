@@ -20,12 +20,14 @@
     {
       "id": "plan-transport-and-deliver-outbound-product",
       "do": "For each order due out, choose the service that meets the delivery promise at the lowest cost, book it, produce the labels and the customs paperwork the destination needs, and record the carrier, the service, the cost and the promised delivery date.",
+      "engine": "generate",
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.4.1"
     },
     {
       "id": "track-carrier-delivery-performance",
       "do": "Follow each shipment to delivery, record the date it actually arrived and any loss or damage, compute each carrier's on-time share and damage rate, and write those figures on the carrier's supplier record.",
+      "engine": "generate",
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.4.2",
       "writes": ["supply-chain/suppliers/[id]"],
@@ -34,6 +36,7 @@
     {
       "id": "manage-transportation-fleet",
       "do": "Keep the record of each vehicle the venture runs, its insurance, its service and inspection dates, its fuel and running cost per mile and who is licensed to drive it, and compare that cost with the price of a carrier doing the same work.",
+      "engine": "code",
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.4.3",
       "consider": {
@@ -44,13 +47,23 @@
     {
       "id": "process-and-audit-carrier-invoices-and-documents",
       "do": "Check each carrier and forwarder invoice line against the shipments recorded, the weight and volume billed, the surcharges, the duty and the brokerage fee, draft the dispute for the founder where it does not match, and pass only the agreed amount for payment.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check each carrier and forwarder invoice line against the shipments recorded, the weight and volume billed, the surcharges, the duty and the brokerage fee, draft the dispute for the founder where it does not match, and pass only the agreed amount for payment." }], "detector": "supply-chain.4-4-4-operate-outbound-transportation.process-and-audit-carrier-invoices-and-documents" },
       "skill": "manage-logistics-and-warehousing",
       "activity": "4.4.4.4",
       "raises": ["spend-money"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add a decision for each outbound choice worth money, change carrier, change the packed size, pass a surcharge on in the shipping charge or dispute an invoice, each with the cost per order it changes, and hand the order of that work to the product lead.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

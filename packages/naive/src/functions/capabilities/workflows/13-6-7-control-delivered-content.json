@@ -19,13 +19,22 @@
     {
       "id": "evaluate-content",
       "do": "Read each live piece against the records it cites and say whether it is still true, out of date or wrong, and open a handoff to correct every piece that a customer could act on wrongly today.",
+      "engine": "generate",
       "skill": "manage-content",
       "activity": "13.6.7.1",
       "writes": ["operations/handoff/[id]"]
     },
     {
+      "id": "evaluate-content-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "support", "type": "Choice", "options": ["supports", "contradicts", "silent"], "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?" }, { "id": "unquoted", "type": "Noul", "criteria": "Does the sentence paraphrase a record that should have been quoted?" }], "detector": "citation-check" },
+      "writes": ["decisions/*"]
+    },
+    {
       "id": "archive-content",
       "do": "For a piece that is no longer current but must be kept, move it out of the live place and leave a note of where it went and why, keeping it readable for as long as its retention period says.",
+      "engine": "person",
       "skill": "manage-content",
       "activity": "13.6.7.2",
       "writes": ["operations/handoff/[id]"],
@@ -34,6 +43,7 @@
     {
       "id": "delete-content",
       "do": "Prepare the list of pieces whose retention period has passed and that nothing cites, with what each deletion would remove and what cites it, and put it to the founder, since deleting cannot be undone.",
+      "engine": "person",
       "skill": "manage-content",
       "activity": "13.6.7.3",
       "ask": true,
@@ -45,7 +55,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise to the founder each archive or deletion with what it removes and what cites it, and to the strategy lead which out-of-date piece to correct first.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["irreversible-data-change", "set-priorities"]
     }

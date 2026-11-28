@@ -34,12 +34,42 @@
     {
       "id": "unit-statements",
       "do": "Draft the period's income statement, balance sheet and cash flow from the reconciled accounts, the spend register and the budget, each line citing the records behind it and each estimate marked as an estimate.",
+      "engine": "generate",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.4.1"
     },
     {
+      "id": "unit-statements-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "support",
+            "type": "Choice",
+            "options": [
+              "supports",
+              "contradicts",
+              "silent"
+            ],
+            "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?"
+          },
+          {
+            "id": "unquoted",
+            "type": "Noul",
+            "criteria": "Does the sentence paraphrase a record that should have been quoted?"
+          }
+        ],
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "consolidated-statements",
       "do": "Draft the combined statements across the entities with the transactions between them removed, and show each entity's own figures beside the combined ones.",
+      "engine": "generate",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.4.2",
       "consider": {
@@ -50,6 +80,7 @@
     {
       "id": "management-reporting",
       "do": "Write the one-page money report for the founder and the finance lead, cash, burn, runway, revenue and margin with what changed since last period, the reason for each move and the goal it bears on, and put its figures into the money summary. Set source to records and as_of to the time you write it, and leave synced_at out, since it is only for a summary that came from a sync.",
+      "engine": "generate",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.4.3",
       "writes": [
@@ -59,6 +90,7 @@
     {
       "id": "cost-management-reporting",
       "do": "Report cost by category and by product across the whole venture, each figure set against its budget line with the variance named and explained.",
+      "engine": "generate",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.4.4",
       "consider": {
@@ -69,6 +101,7 @@
     {
       "id": "board-statements",
       "do": "Prepare the statements and notes a board meeting needs from the period's reports, say plainly which figures are unaudited, and hand them to the founder to circulate.",
+      "engine": "generate",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.4.5",
       "consider": {
@@ -79,6 +112,7 @@
     {
       "id": "filings-and-shareholder-reports",
       "do": "Assemble the figures a quarterly or annual filing or a shareholder report needs with the records behind each, and hand them to the founder and their accountant, who file and sign.",
+      "engine": "generate",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.4.6",
       "consider": {
@@ -89,6 +123,7 @@
     {
       "id": "regulatory-reports",
       "do": "Assemble each regulatory return the venture owes from the reconciled records, list what is still missing to complete it, and hand it to the founder to submit.",
+      "engine": "generate",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.4.7",
       "consider": {
@@ -99,6 +134,7 @@
     {
       "id": "legal-and-management-consolidation",
       "do": "Show the same period on both bases, by legal entity and by the way the venture is actually run, and reconcile the two so the difference is a stated list.",
+      "engine": "generate",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.4.8",
       "consider": {
@@ -108,7 +144,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the period's report to the open decision each finding bears on, and raise to the finance lead the one thing in the figures that most needs a decision this period.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

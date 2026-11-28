@@ -40,12 +40,14 @@
     {
       "id": "assemble-business-model-information",
       "do": "Read the lean canvas and fill the boxes this function owns, the solution and what makes it different, who pays and on what model, and the channels that reach the segment, each from the interviews or public sources behind it, and report every remaining box as a hole with the function that owns it rather than filling it in.",
+      "engine": "generate",
       "skill": "develop-and-maintain-business-models",
       "activity": "1.4.1.1"
     },
     {
       "id": "secure-appropriate-approvals",
       "do": "List who has to agree before this model binds the venture, the founder for the price and the name of the model, finance for the cost structure and a cofounder where an agreement requires it, and open one handoff per approver with the box they must answer for.",
+      "engine": "generate",
       "skill": "develop-and-maintain-business-models",
       "activity": "1.4.1.2",
       "writes": [
@@ -55,12 +57,14 @@
     {
       "id": "identify-integration-points-with-existing-models",
       "do": "Compare the model with the models the venture's other products already run and name every place they share a customer, a channel, a price point or a cost, and every place they would undercut each other.",
+      "engine": "generate",
       "skill": "develop-and-maintain-business-models",
       "activity": "1.4.1.3"
     },
     {
       "id": "adopt-the-business-model",
       "do": "Bring the founder the assembled model with its holes, the named pattern from the controlled vocabulary and the one assumption it rests on most, ask them to adopt it or send it back, and hand the product's business_model field to the products function to write.",
+      "engine": "person",
       "skill": "develop-and-maintain-business-models",
       "activity": "1.4.1.4",
       "ask": true,
@@ -74,7 +78,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record the adoption as a decision with the model's holes listed, open a decision for each box no record can fill yet, and recommend to the strategy lead which hole to close first.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

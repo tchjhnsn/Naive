@@ -31,11 +31,13 @@
     {
       "id": "list-the-outlets",
       "do": "Name each physical place the venture sells from, what is sold there, who is behind the counter and the hours it is open, and when there is none say so and run no further steps.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans"
     },
     {
       "id": "record-the-sales",
       "do": "From the receipts and takings the person hands over, write each sale as an opportunity closed won with the outlet as its source, the amount and the buyer where they are known, and reconcile the total with the money records.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "writes": [
         "sales/opportunities/[id]",
@@ -48,6 +50,7 @@
     {
       "id": "prepare-what-the-outlet-needs",
       "do": "Draft what the outlet needs to sell correctly, the price list, the words to use about the offering, the answers to the questions buyers keep asking and the receipt or form wording, and hand it to the founder to approve.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "raises": [
         "public-commitment"
@@ -55,7 +58,43 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-and-manage-sales-plans",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the outlet's takings and what buyers asked for to the decision or goal it bears on, and tell the growth lead whether the outlet earns the time it costs.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "writes": [
         "decisions/*"

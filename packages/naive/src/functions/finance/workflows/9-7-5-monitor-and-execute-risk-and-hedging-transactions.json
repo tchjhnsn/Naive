@@ -31,6 +31,7 @@
     {
       "id": "hedging-strategy",
       "do": "Say which exposures the venture will carry and which it will cover, how much of each and with what, and bring it to the founder, since buying cover is itself a commitment.",
+      "engine": "person",
       "skill": "manage-treasury-operations",
       "ask": true,
       "activity": "9.7.5.1",
@@ -42,6 +43,7 @@
     {
       "id": "interest-rate-risk",
       "do": "Record the rates the venture's loans and deposits actually move with and where each figure came from, total what a rate move would cost across all of them, measure that against what the rule allows, and hand the founder any cover worth buying; the agent never trades.",
+      "engine": "generate",
       "skill": "manage-treasury-operations",
       "activity": "9.7.5.2",
       "consider": {
@@ -52,6 +54,7 @@
     {
       "id": "foreign-exchange-risk",
       "do": "Record the rate used for each currency with its source and date, total the exposure per currency including invoices and bills already issued, say what cover the rule asks for, and hand the founder the options; the agent never trades or converts.",
+      "engine": "generate",
       "skill": "manage-treasury-operations",
       "activity": "9.7.5.3",
       "consider": {
@@ -62,6 +65,7 @@
     {
       "id": "exposure-risk",
       "do": "Work out how much of revenue and of what is owed sits with each customer, name every one over the limit the credit terms set, say what deposit or security is held against it, and review each large account's standing once a year.",
+      "engine": "generate",
       "skill": "manage-treasury-operations",
       "activity": "9.7.5.4",
       "consider": {
@@ -72,6 +76,7 @@
     {
       "id": "execute-hedges",
       "do": "Set out the position being covered, what the cover costs, when it would be unwound and what it gives up if the market moves the other way, hand it to the founder to transact, and record what they did; the agent never opens, closes or adjusts a position.",
+      "engine": "person",
       "skill": "manage-treasury-operations",
       "ask": true,
       "activity": "9.7.5.5",
@@ -86,6 +91,7 @@
     {
       "id": "hedge-accounting",
       "do": "Record each hedge with the exposure it covers, what it cost and what it is worth now, and prepare the entries and the note the books need.",
+      "engine": "generate",
       "skill": "manage-treasury-operations",
       "activity": "9.7.5.6",
       "consider": {
@@ -95,7 +101,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise each exposure past what the rules allow as a decision for the founder with the cover available and its cost, and tell the finance lead which exposure would hurt the runway first.",
+      "engine": "person",
       "writes": [
         "decisions/*"
       ],

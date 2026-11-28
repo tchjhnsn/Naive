@@ -30,6 +30,7 @@
     {
       "id": "define-development-guidelines",
       "do": "Write what the venture will and will not pay for in learning, how much working time a person may spend on it, who approves each, and put the money and time limits to the founder.",
+      "engine": "generate",
       "activity": "7.3.3.1",
       "skill": "manage-employee-onboarding-training-and",
       "raises": [
@@ -39,6 +40,7 @@
     {
       "id": "develop-career-plans-and-paths",
       "do": "For each person, write where the work could lead in this venture, the competencies and decision rights each step adds, and say plainly where the venture is too small to offer a next step rather than inventing one.",
+      "engine": "generate",
       "activity": "7.3.3.2",
       "skill": "manage-employee-onboarding-training-and",
       "consider": {
@@ -49,12 +51,14 @@
     {
       "id": "manage-skill-and-competency-development",
       "do": "Compare each person's competencies with what their role and the workforce plan need, and propose the single thing to learn next, with the real task it will be practised on and how it will be seen to have worked.",
+      "engine": "generate",
       "activity": "7.3.3.3",
       "skill": "manage-employee-onboarding-training-and"
     },
     {
       "id": "establish-succession-plans",
       "do": "Name the roles the venture cannot run without, the person or agent who would take each one over, what handing it over would take in access, records and time, and review the list each time the team plan changes.",
+      "engine": "generate",
       "activity": "7.3.3.4",
       "skill": "manage-employee-onboarding-training-and",
       "consider": {
@@ -64,7 +68,43 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "manage-employee-onboarding-training-and",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for each learning cost and each unfilled successor, attach the competency comparison as evidence, and recommend to the strategy lead which gap to close before the next quarter.",
+      "engine": "generate",
       "skill": "manage-employee-onboarding-training-and",
       "writes": [
         "decisions/*"

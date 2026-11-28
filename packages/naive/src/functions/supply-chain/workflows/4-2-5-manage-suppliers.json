@@ -20,13 +20,22 @@
     {
       "id": "monitor-manage-supplier-information",
       "do": "Bring each supplier record up to date, the contact who answers, the bank and invoicing details the founder confirmed, the certifications and their expiry, the current quoted lead time and minimum order, and the date each field was last confirmed.",
+      "engine": "generate",
       "skill": "procure-materials-and-services",
       "activity": "4.2.5.1",
       "writes": ["supply-chain/suppliers/[id]"]
     },
     {
+      "id": "monitor-manage-supplier-information-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "support", "type": "Choice", "options": ["supports", "contradicts", "silent"], "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?" }, { "id": "unquoted", "type": "Noul", "criteria": "Does the sentence paraphrase a record that should have been quoted?" }], "detector": "citation-check" },
+      "writes": ["decisions/*"]
+    },
+    {
       "id": "prepare-analyze-procurement-and-supplier-performance",
       "do": "Score each supplier from the closed orders, the share delivered on time and in full, the days late on average, the defect rate of what arrived and the difference between the price quoted and the price invoiced, and write the score and the orders it was computed from on the record.",
+      "engine": "code",
       "skill": "procure-materials-and-services",
       "activity": "4.2.5.2",
       "writes": ["supply-chain/suppliers/[id]"],
@@ -35,12 +44,14 @@
     {
       "id": "support-inventory-and-production-processes",
       "do": "Tell production and inventory what the supplier side now means for them, which parts will arrive late, which quantities changed and which planned build must move, and put that list on the handoff for the schedule to be reworked against.",
+      "engine": "generate",
       "skill": "procure-materials-and-services",
       "activity": "4.2.5.3"
     },
     {
       "id": "monitor-quality-of-product-delivered",
       "do": "Count the defects found at receipt, in the build and in the field from `product/bugs` and `support/cases`, attribute each one to the supplier and lot it came from where that can be traced, and record the rate on the supplier's record.",
+      "engine": "code",
       "skill": "procure-materials-and-services",
       "activity": "4.2.5.4",
       "writes": ["supply-chain/suppliers/[id]"],
@@ -48,7 +59,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "For each supplier that is due for re-evaluation or has slipped, add a keep, condition or suspend decision with its score, the orders behind it and what switching would cost in weeks and money, and hand the order of that work to the product lead.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["legal-or-terms", "set-priorities"]
     }

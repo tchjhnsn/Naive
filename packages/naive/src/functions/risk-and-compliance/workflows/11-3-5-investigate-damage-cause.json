@@ -29,6 +29,7 @@
     {
       "id": "build-the-timeline",
       "do": "Build the timeline from the provenance log, the records and the founder's account, saying for each entry what it rests on, and mark every gap as a gap instead of filling it with a guess.",
+      "engine": "generate",
       "skill": "manage-remediation-efforts",
       "writes": [
         "operations/handoff/[id]"
@@ -37,11 +38,13 @@
     {
       "id": "find-the-conditions",
       "do": "Work back from the harm to the conditions that let it happen, a missing control, one person holding the only key, an alert nobody read, naming conditions rather than people, and say which of them still hold today.",
+      "engine": "generate",
       "skill": "manage-remediation-efforts"
     },
     {
       "id": "update-the-register",
       "do": "Rewrite the risk record the event proves with what the investigation found, including the range the event itself now gives, and write a risk for each condition that still holds and the register did not have.",
+      "engine": "generate",
       "skill": "manage-remediation-efforts",
       "writes": [
         "legal/risks/[id]"
@@ -49,7 +52,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the cause and the conditions to the decision the event opened, and raise to the finance lead which condition to remove first.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

@@ -12,23 +12,41 @@
     {
       "id": "list-the-obligations",
       "do": "List the reports a government body requires about the venture's assets, waste or disposals where it operates (a return on business equipment where the state or locality taxes it, electronics or waste reporting where it applies, the return any permit the venture holds asks for), each with the body, the form, the due date and the source read, and say plainly where the answer is uncertain.",
+      "engine": "code",
       "skill": "manage-asset-end-of-life"
     },
     {
       "id": "draft-the-return",
       "do": "Draft each return from the asset register, the lease records and the disposal records, cite the record behind every figure, and list separately what the form asks for that no record holds so the founder is not asked to guess at the last minute.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life"
+    },
+    {
+      "id": "draft-the-return-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "support", "type": "Choice", "options": ["supports", "contradicts", "silent"], "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?" }, { "id": "unquoted", "type": "Noul", "criteria": "Does the sentence paraphrase a record that should have been quoted?" }], "detector": "citation-check" },
+      "writes": ["decisions/*"]
     },
     {
       "id": "file-it-with-a-person",
       "do": "Bring the drafted return to the founder to check, sign and file, because only a person files with a government body, then record the filing date and where the copy and the acknowledgement are kept.",
+      "engine": "person",
       "skill": "manage-asset-end-of-life",
       "ask": true,
       "raises": ["legal-or-terms"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach each obligation, its due date and its draft to the decision in front of the founder, and hand to risk and compliance as a handoff any obligation that reaches beyond assets so one function is not holding it alone.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

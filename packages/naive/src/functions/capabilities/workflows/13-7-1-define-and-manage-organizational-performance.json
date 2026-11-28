@@ -19,6 +19,7 @@
     {
       "id": "define-enterprise-measurement-models",
       "do": "Write, as a process record, each measure the venture reads: its one definition, the records it is computed from, the window it covers, who reads it and the goal it serves, and drop any measure nobody acts on.",
+      "engine": "generate",
       "skill": "measure-and-benchmark",
       "activity": "13.7.1.1",
       "writes": ["capabilities/processes/[id]"]
@@ -26,6 +27,7 @@
     {
       "id": "maintain-enterprise-measurement-models",
       "do": "Check each definition against how the measure was last computed, and when a definition has to change, record the change with its date and keep the old series separate so a break is never read as a trend.",
+      "engine": "code",
       "skill": "measure-and-benchmark",
       "activity": "13.7.1.2",
       "writes": ["capabilities/processes/[id]"],
@@ -33,7 +35,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise to the strategy lead any measure the venture reads that serves no live goal, and record the measurement model as evidence on the handoff.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

@@ -19,6 +19,7 @@
     {
       "id": "define-critical-to-quality-characteristics",
       "do": "Turn what customers and obligations ask for into a short list of characteristics of the output that can be checked, each with the line that separates acceptable from not, taken from interviews, support cases and bugs rather than from preference.",
+      "engine": "generate",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.1.1",
       "writes": ["capabilities/processes/[id]"]
@@ -26,6 +27,7 @@
     {
       "id": "define-preventive-quality-activities",
       "do": "For each characteristic, write the step that keeps the defect from being made in the first place, a template, a fixed order of work or an input check, and put it in the process record ahead of the step where the defect used to appear.",
+      "engine": "generate",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.1.2",
       "writes": ["capabilities/processes/[id]"]
@@ -33,6 +35,7 @@
     {
       "id": "develop-quality-controls",
       "do": "For each characteristic that still needs checking, mark the step of the process where it is checked, say how many runs or items are checked and how often, how the check is made and what counts as a pass, and what skill or access the checker needs.",
+      "engine": "generate",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.1.3",
       "writes": ["capabilities/processes/[id]"]
@@ -40,6 +43,7 @@
     {
       "id": "prove-capability-to-assess-compliance",
       "do": "Run each check once on work already done, with a known good and a known bad case, and record whether the check caught the bad one, so a check that cannot tell them apart is fixed before it is relied on.",
+      "engine": "generate",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.1.4",
       "writes": ["operations/handoff/[id]"]
@@ -47,6 +51,7 @@
     {
       "id": "finalize-quality-plan",
       "do": "Bring the founder the finished list of characteristics, lines and checks for the one yes or no it needs, and on approval set the process record active with the checks in place as control points.",
+      "engine": "person",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.1.5",
       "ask": true,
@@ -54,7 +59,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record the plan and its proving runs as evidence on the handoff, and raise any line that a contract or a regulation fixes rather than the venture.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["legal-or-terms"]
     }

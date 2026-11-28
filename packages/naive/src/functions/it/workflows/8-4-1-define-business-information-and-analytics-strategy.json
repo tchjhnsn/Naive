@@ -21,6 +21,7 @@
     {
       "id": "establish-objectives",
       "do": "Read the telos measures, the open goals and the requirements, and write one line per question the venture must be able to look up (a number, a date or a fact), naming for each the record type or outside system that would hold the answer and who asks the question, and put the list on the handoff as evidence.",
+      "engine": "generate",
       "skill": "manage-information",
       "activity": "8.4.1.1",
       "writes": ["operations/handoff/[id]"]
@@ -28,6 +29,7 @@
     {
       "id": "establish-governance",
       "do": "For each kind of record on that list, draft who may read it, who may write it and how long it is kept, check the draft against the delegation and the source map, and bring any rule that would let a person or an agent role read more than it reads today to the founder as a decision.",
+      "engine": "generate",
       "skill": "manage-information",
       "activity": "8.4.1.2",
       "raises": ["security-loosening", "security-tightening"]
@@ -35,13 +37,22 @@
     {
       "id": "assess-capabilities",
       "do": "Try each connection and knowledge source against the questions on the list, by exporting or querying what it holds rather than by reading its marketing, and record on each connection what it is authoritative for and whether every question is answerable now, answerable with work, or not answerable at all.",
+      "engine": "generate",
       "skill": "manage-information",
       "activity": "8.4.1.3",
       "writes": ["it/connections/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "For each question with no answer today, name the open decision it bears on and add the gap there as evidence, propose a free tool or an export where one would close it, and raise the order of the work to the product lead.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities", "new-dependency-free"]
     }

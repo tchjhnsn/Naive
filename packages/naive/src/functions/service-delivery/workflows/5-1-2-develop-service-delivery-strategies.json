@@ -34,6 +34,7 @@
     {
       "id": "delivery-goals",
       "do": "Read the venture's telos and goals and propose the delivery targets for the next period (the on-time share, the days from signature to the first deliverable, the forecast margin and the cap on the founder's weekly delivery hours), each tied to one named goal, and ask the founder to set the numbers.",
+      "engine": "person",
       "skill": "establish-service-delivery-governance-and",
       "activity": "5.1.2.1",
       "ask": true,
@@ -44,6 +45,7 @@
     {
       "id": "labor-policies",
       "do": "Draft the rules for who may do delivery work and on what terms (which work agents do, which the founder keeps, the weekly hours cap, the response time promised to clients, what a supplier may see of a client's data) and bring any payment for delivery work to the founder as a decision.",
+      "engine": "generate",
       "skill": "establish-service-delivery-governance-and",
       "activity": "5.1.2.2",
       "raises": [
@@ -57,6 +59,7 @@
     {
       "id": "resource-availability",
       "do": "Add up the hours every committed deliverable still needs from the engagements, compare them week by week with the hours the founder and the agents actually have for the next eight weeks, and put the week-by-week figure and its sources on the handoff.",
+      "engine": "generate",
       "skill": "establish-service-delivery-governance-and",
       "activity": "5.1.2.3",
       "writes": [
@@ -66,6 +69,7 @@
     {
       "id": "network-and-supply-constraints",
       "do": "List, for each live offer, the tools, licences, accounts, client inputs and suppliers its delivery depends on with the notice each one needs, write them as that offer's prerequisites, and name on the handoff every part only one supplier provides.",
+      "engine": "generate",
       "skill": "establish-service-delivery-governance-and",
       "activity": "5.1.2.4",
       "writes": [
@@ -76,6 +80,7 @@
     {
       "id": "delivery-process",
       "do": "Write each live offer's delivery procedure as ordered steps from signature to acceptance, with the check that ends each step and the days it usually takes, and set the offer's runbook and duration_days from it.",
+      "engine": "generate",
       "skill": "establish-service-delivery-governance-and",
       "activity": "5.1.2.5",
       "writes": [
@@ -85,6 +90,7 @@
     {
       "id": "review-procedures",
       "do": "Replay each live offer's procedure against the last two closed engagements, mark every step that was skipped, added or ran long, and either correct the procedure or record on the handoff why the exception stands.",
+      "engine": "generate",
       "skill": "establish-service-delivery-governance-and",
       "activity": "5.1.2.6",
       "writes": [
@@ -99,6 +105,7 @@
     {
       "id": "workplace-and-infrastructure",
       "do": "Say where each offer is delivered and what it needs there (the client site, the room, the equipment, the network, the licences on the machine that does the work), name what is missing, and bring any purchase or lease to the founder as a decision.",
+      "engine": "generate",
       "skill": "establish-service-delivery-governance-and",
       "activity": "5.1.2.7",
       "raises": [
@@ -111,7 +118,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Write each proposed offer, price model, duration or procedure change as a decision for the founder with the evidence behind it, and say which one to settle first.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],
