@@ -4,7 +4,7 @@ type: reference
 source: hybrid
 created: 2026-10-14T03:30:00Z
 ai-model: claude-opus-5.5
-description: "Check whether an entity's documents and decisions can be found (SAD v3.0.16 §NEW.26). Free structural inventory at every phase boundary; paid TypeSafe deep pass for domain classification and decision contradictions. Use when the owner says findability, orphans, rediscovery, scattered, discombobulated, vault audit, or at phase boundaries."
+description: "Check whether an entity's documents and decisions can be found (SAD v3.0.16 §NEW.26). Free structural inventory at every phase boundary; paid deep pass through the judge seam for domain classification and decision contradictions. Use when the owner says findability, orphans, rediscovery, scattered, discombobulated, vault audit, or at phase boundaries."
 tags: [skill, methodology, findability, registries, rediscovery]
 ---
 
