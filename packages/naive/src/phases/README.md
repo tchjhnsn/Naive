@@ -15,8 +15,8 @@ flowchart LR
   DEP["functions/departments.json"] -->|derived| LOAD
   LOAD --> LC["engine/lifecycle.ts"]
   LOAD --> NOW["engine/need-now.ts"]
-  LOAD --> AN["product-anatomy/anatomy.mjs"]
-  PJ -->|read as data| RT["records/routes/routes.mjs"]
+  LOAD --> AN["product-anatomy/anatomy.ts"]
+  PJ -->|read as data| RT["records/routes/routes.ts"]
   PJ --> CHK["checks/check-phases.ts"]
   WF["functions/&lt;fn&gt;/workflows/"] --> CHK
 ```

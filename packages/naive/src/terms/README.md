@@ -82,7 +82,7 @@ The operating-rules loader and the ontology gate check a module or a handoff aga
 
 ## The bypass guard
 
-A symbolic check decides membership (does this thing fall under a term), relation (how two terms relate) or label (which term names this thing). Every symbolic check must reach EE-095: import [`engine.ts`](./engine.ts) at run time, run [`admit.ts`](./admit.ts), or name a Lean theorem that a file in [`../../lean/Naive/`](../../lean/README.md) declares. `bypass-guard-test.ts` scans for every `check-*` file and every file whose name holds `gate`, and fails when one is not in its `REGISTRY`, so a new check cannot slip past by being left out.
+A symbolic check decides membership (does this thing fall under a term), relation (how two terms relate) or label (which term names this thing). Every symbolic check must reach EE-095: import [`engine.ts`](./engine.ts) at run time, run [`admit.ts`](./admit.ts), or name a Lean theorem that a file in [`../../lean/Naive/`](../../lean/README.md) declares. `bypass-guard-test.ts` scans the four units `packages/naive/src/engine/`, `checks/`, `terms/` and `records/` for every `check-*` file and every file whose name holds `gate`, and fails when one is not in its `REGISTRY`, so a new check cannot slip past by being left out. A file in another unit may be registered too, and is then held to the same wiring.
 
 Each registry entry is one of three kinds, and the entry carries the reason, so the file is the list:
 
