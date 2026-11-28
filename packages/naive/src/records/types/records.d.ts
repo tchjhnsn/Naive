@@ -210,6 +210,17 @@ export type Adapter = {
   verify?: string[];
   /** Where the harness documents what it reads */
   sources: string[];
+  /** Naive's scripts the harness can run on its own events, such as the citation hook after the agent stops (EE-260). A venture installs each in the harness's own settings; the adapter names it and adapt writes nothing for it */
+  hooks?: {
+    /** The harness's event name, such as Stop */
+    event: string;
+    /** The script in Naive's repository, run as node <script>; installed from the package, its compiled copy is dist/<script> with .mjs for .ts */
+    script: string;
+    /** Arguments the hook passes */
+    args?: string[];
+    /** What the hook checks, in one sentence */
+    why: string;
+  }[];
   /** Which of this harness's own tools renders each document format the catalog leaves to the harness (EE-218). The catalog (packages/naive/src/functions/documents.json) names no vendor, so the mapping lives here, one entry per format, and a format with no entry is left to whatever the agent has. Naive renders Markdown itself and never delegates it. */
   documents?: { [K in "pdf" | "docx" | "pptx" | "xlsx" | "html"]?: {
       /** The skill, tool or command the agent loads for this format in this harness. */
@@ -4456,6 +4467,7 @@ export type NaiveConfig = {
       "voice-terms"?: "off" | "warn" | "error";
       "heading-levels"?: "off" | "warn" | "error";
       length?: "off" | "warn" | "error";
+      "section-supported"?: "off" | "warn" | "error";
     };
     /** The person who set these levels */
     set_by?: string;
@@ -7175,6 +7187,10 @@ export type SupportCase = {
   repeat_of?: string;
   /** The bug record (product/bugs/<id>.json) it was filed as */
   bug?: string;
+  /** The product capability (product/capabilities/<id>.json) the case concerns, when it names no bug (EE-258) */
+  capability?: string;
+  /** How badly the case stops the customer, on the bug scale: P0 cannot use the product or loses data, P1 a capability is broken, P2 a workaround exists, P3 nothing is broken (EE-258) */
+  severity?: "P0" | "P1" | "P2" | "P3";
   /** A refund or credit granted on the case, with the decision that approved it */
   refund?: {
     amount: number;
@@ -7511,10 +7527,12 @@ export type Triage = {
     /** The question's key in the Jev request, such as kind:idea, venture:f1:acme-labs or function:f1:finance */
     key: string;
     /** The System 1 primitive asked */
-    kind: "noul" | "score";
-    /** The answer: a Noul's probability of yes, or a Score; null when not answered */
+    kind: "noul" | "score" | "choice";
+    /** The answer: a Noul's probability of yes, a Score, or a Choice's confidence; null when not answered */
     p: number | null;
-    /** Whether the answer cleared the line. A Score is never a filing decision, so it is always true */
+    /** The option a Choice picked, such as a destination route or same, related or different for a duplicate candidate (EE-258); null when not answered */
+    choice?: string | null;
+    /** Whether the answer cleared the line: a Noul at or above it or at or below one minus it, a Choice's confidence at or above it. A Score is never a filing decision, so it is always true */
     sure: boolean;
     /** A person's answer, when one was given for a held label */
     person?: number | boolean | null;

@@ -17,7 +17,7 @@ export function draft(a: Partial<SupportCase>) {
   const id = slug(a.id ?? `${a.opened.slice(0, 10)} ${a.summary}`);
   const rec = drop({ id, opened: a.opened, channel: a.channel, kind: a.kind, customer: a.customer, external_id: a.external_id, summary: a.summary,
     reason: a.reason, status: a.status ?? "new", first_response: a.first_response ?? null, resolved: a.resolved ?? null, resolution: a.resolution,
-    root_cause: a.root_cause, repeat_of: a.repeat_of, bug: a.bug, refund: a.refund, note: a.note }) as SupportCase;
+    root_cause: a.root_cause, repeat_of: a.repeat_of, bug: a.bug, capability: a.capability, severity: a.severity, refund: a.refund, note: a.note }) as SupportCase;
   const v = validate(record, rec);
   return { ok: v.ok, record, route: `support/cases/${id}`, draft: rec, errors: v.errors };
 }
