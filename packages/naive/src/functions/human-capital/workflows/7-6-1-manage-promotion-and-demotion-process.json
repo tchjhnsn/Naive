@@ -31,11 +31,13 @@
     {
       "id": "write-the-test",
       "do": "Write what a move up or down turns on for each role: the competencies and their level, the decision rights it adds or removes from `governance/delegation`, and the pay range it moves into, so the same test is applied to everyone.",
+      "engine": "generate",
       "skill": "redeploy-and-retire-employees"
     },
     {
       "id": "prepare-the-case",
       "do": "For a proposed move, set the person's recorded work against that test, name what changes in their decision rights and what it costs over a year, and give the founder the case alongside the alternative of leaving the role as it is.",
+      "engine": "person",
       "skill": "redeploy-and-retire-employees",
       "raises": [
         "spend-money",
@@ -45,6 +47,7 @@
     {
       "id": "record-the-change",
       "do": "Once the founder has decided and told the person, update `people` with the new role, terms and effective date, and name the change the delegation needs so the person's reach matches the role.",
+      "engine": "person",
       "skill": "redeploy-and-retire-employees",
       "writes": [
         "people",
@@ -56,7 +59,43 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "redeploy-and-retire-employees",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open a decision for every proposed move the founder has not settled and for each delegation change a settled move requires, and tell the strategy lead which move the plan needs next.",
+      "engine": "generate",
       "skill": "redeploy-and-retire-employees",
       "writes": [
         "decisions/*"

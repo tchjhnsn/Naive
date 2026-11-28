@@ -33,18 +33,31 @@
     {
       "id": "billing-master-data",
       "do": "Check the facts an invoice needs against the customer and product records, the legal name, the address, the tax identifier, the billing contact and the agreed price, and list each one missing or stale for the function that owns that record to fix.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check the facts an invoice needs against the customer and product records, the legal name, the address, the tax identifier, the billing contact and the agreed price, and list each one missing or stale for the function that owns that record to fix."
+          }
+        ],
+        "detector": "finance.9-2-2-invoice-customer.billing-master-data"
+      },
       "skill": "perform-revenue-accounting",
       "activity": "9.2.2.1"
     },
     {
       "id": "generate-billing-data",
       "do": "Draft one invoice per delivery owed for from the deal, the offer and the price records, what was delivered, the amount, the tax, the terms and the due date, and mark every amount the records cannot support.",
+      "engine": "generate",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.2.2"
     },
     {
       "id": "send-invoices",
       "do": "Hand the founder each drafted invoice to send to the customer and ask them to confirm the date it went out, since the agent never contacts a customer.",
+      "engine": "person",
       "skill": "perform-revenue-accounting",
       "ask": true,
       "activity": "9.2.2.3"
@@ -52,6 +65,7 @@
     {
       "id": "post-receivables",
       "do": "Record each sent invoice as an amount owed with its due date and put the expected receipt into the budget's revenue line for the month it falls due.",
+      "engine": "generate",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.2.4",
       "writes": [
@@ -61,12 +75,48 @@
     {
       "id": "billing-inquiries",
       "do": "For each billing question a customer raises, work out the correct amount from the deal, the price and the delivery records and draft the answer for the founder to send, naming where the figure came from.",
+      "engine": "generate",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.2.5"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the invoice list and the amounts owed to the open decision each one bears on, and raise as a decision any amount the records cannot support so the founder settles what the customer owes.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

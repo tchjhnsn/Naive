@@ -24,6 +24,7 @@
     {
       "id": "mandatory-and-elective-reviews",
       "do": "List the reviews this product has to pass before anyone outside the venture uses it (security, privacy and data handling, accessibility, a platform or app store review, any rule the industry record names) and the ones the founder chooses to run anyway, with who runs each and what it would cost in time, and put the list on the handoff.",
+      "engine": "person",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.3.1",
       "writes": ["operations/handoff/[id]"]
@@ -31,6 +32,7 @@
     {
       "id": "review-infringement",
       "do": "List the third-party code, fonts, images, data sets and model outputs the product carries, with each one's licence and the use it permits, name every use the licence does not permit and every place the product could be read as using someone else's mark or text, and put each question that needs counsel on the handoff for the founder, since only the founder instructs counsel.",
+      "engine": "person",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.3.2",
       "writes": ["operations/handoff/[id]"]
@@ -38,6 +40,7 @@
     {
       "id": "patent-and-copyright-needs",
       "do": "Say which parts of the product are worth protecting and how the venture would do it (keeping the method unpublished, a notice on the work, a trademark on the name, a filing), what each would cost and what the venture loses by doing nothing, and bring the choice to the founder as a decision.",
+      "engine": "generate",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.3.3",
       "writes": ["decisions/*"],
@@ -50,6 +53,7 @@
     {
       "id": "technical-documentation-requirements",
       "do": "Say what documentation this product must keep and for how long (what it does, how it is run and recovered, the decisions and evidence behind it, what a regulator, an auditor or a buyer would ask to see), name for each where it lives in the venture's records today, and list the ones with nowhere to live on the handoff.",
+      "engine": "generate",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.3.4",
       "writes": ["operations/handoff/[id]"]
@@ -57,6 +61,7 @@
     {
       "id": "manage-regulatory-requirements",
       "do": "Keep the list of rules this product must meet current against the legal obligation records: for each one the record that shows it is met, the date it must be met by, who or what produces the evidence, and whoever works on that part of the product told which rule bears on it, and tell the founder plainly which rules the venture cannot meet today.",
+      "engine": "code",
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.3.5",
       "writes": ["operations/handoff/[id]"],
@@ -67,7 +72,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach each finding to the open decision it bears on, and give the founder one list of what must be settled before release and what can wait, with the rule or licence behind each item.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

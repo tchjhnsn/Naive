@@ -31,6 +31,7 @@
     {
       "id": "regulatory-procedures",
       "do": "For each rule already on the register, write the few steps the venture follows to meet it, who does each, with what form and what evidence, and attach the steps to the obligation they serve rather than to a document of their own.",
+      "engine": "generate",
       "skill": "manage-compliance",
       "activity": "11.2.2.1",
       "writes": [
@@ -40,6 +41,7 @@
     {
       "id": "identify-applicable-requirements",
       "do": "From the venture's legal form, where it is registered, whether it collects personal data, employs anyone, has taken money and whether it works in a licensed field, list every rule that applies with a citation to the rule itself, ask the founder only what no record answers, and write one obligation per dated duty.",
+      "engine": "person",
       "skill": "manage-compliance",
       "activity": "11.2.2.2",
       "ask": true,
@@ -50,6 +52,7 @@
     {
       "id": "monitor-the-regulatory-environment",
       "do": "Read the regulator's own site and its rule-change notices for every rule on the register, record each change with the date you read it, and raise the changes that move a due date, raise a fee or add a duty.",
+      "engine": "generate",
       "skill": "manage-compliance",
       "activity": "11.2.2.3",
       "writes": [
@@ -62,6 +65,7 @@
     {
       "id": "assess-compliance-position",
       "do": "Compare each applicable rule with what the venture actually does today and write the shortfalls as one ranked list, each with the duty, what is missing, the deadline and what being late would cost, the ones that cannot be cured first.",
+      "engine": "code",
       "skill": "manage-compliance",
       "activity": "11.2.2.4",
       "writes": [
@@ -71,6 +75,7 @@
     {
       "id": "implement-stronger-controls",
       "do": "Close the shortfalls you may close yourself, such as adding the duty with its dates or tightening an access control, and prepare every one that needs a signature, a fee or a published notice as a decision carrying the form, the figures and your recommendation.",
+      "engine": "person",
       "skill": "manage-compliance",
       "activity": "11.2.2.5",
       "writes": [
@@ -85,6 +90,7 @@
     {
       "id": "monitor-and-test-controls",
       "do": "Test the controls that carry a duty by actually trying them, confirming two-factor sign-in is on, that a departed contractor's access is gone and that the notice a rule requires is where it should be, and record the result and date of each test as evidence on the handoff.",
+      "engine": "code",
       "skill": "manage-compliance",
       "activity": "11.2.2.6",
       "writes": [
@@ -94,6 +100,7 @@
     {
       "id": "compliance-scorecard",
       "do": "Count for the period the duties met on time, the duties met late and the duties open past their alert date, and give the founder and the finance lead those three figures with the obligation records behind each.",
+      "engine": "code",
       "skill": "manage-compliance",
       "activity": "11.2.2.7",
       "writes": [
@@ -103,6 +110,7 @@
     {
       "id": "compliance-reports",
       "do": "Draft the report a rule requires on the form that rule names, with every figure cited to the record it came from, and hand it to the founder to file, because you file nothing.",
+      "engine": "person",
       "skill": "manage-compliance",
       "activity": "11.2.2.8",
       "raises": [
@@ -116,6 +124,7 @@
     {
       "id": "regulator-relationships",
       "do": "Prepare the founder for contact with a regulator: who they are, what they asked, the record that answers it and a draft answer in the founder's own words, and leave every call, letter and filing to the founder.",
+      "engine": "person",
       "skill": "manage-compliance",
       "activity": "11.2.2.9",
       "ask": true,
@@ -129,7 +138,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add each shortfall to the decision it bears on with the deadline and the cost of being late, and raise to the finance lead which shortfalls to close first.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

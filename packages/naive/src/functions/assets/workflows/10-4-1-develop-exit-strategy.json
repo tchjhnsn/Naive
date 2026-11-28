@@ -12,19 +12,30 @@
     {
       "id": "monitor-useful-life-of-assets",
       "do": "List every item past, or within six months of, its useful life, warranty end or lease end, each with its age, what it has cost in repairs in the last twelve months, who holds it and whether the work still needs it at all.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "List every item past, or within six months of, its useful life, warranty end or lease end, each with its age, what it has cost in repairs in the last twelve months, who holds it and whether the work still needs it at all." }], "detector": "assets.10-4-1-develop-exit-strategy.monitor-useful-life-of-assets" },
       "skill": "manage-asset-end-of-life",
       "activity": "10.4.1.1"
     },
     {
       "id": "cost-vs-benefit-for-replacement",
       "do": "For each of those items put keep, repair, replace and do without side by side over the next two years with the cost of each, the time lost when it fails, and the resale or trade-in value the item still has, recommend one and raise it to the founder, who decides.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life",
       "activity": "10.4.1.2",
       "raises": ["spend-money"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach each costed proposal to the decision it settles, note which items hold data and so cannot simply be sold, and recommend to the finance lead the order of replacement across the next two quarters.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

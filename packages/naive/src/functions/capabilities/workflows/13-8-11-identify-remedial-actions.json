@@ -18,24 +18,35 @@
     {
       "id": "turn-findings-into-actions",
       "do": "For each finding, write the one action it calls for with the process it changes, an owner and the measure that will show it worked, and open a handoff for each.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "drop-the-rest-on-purpose",
       "do": "For each finding nobody will act on, record that it was dropped and why, so it is not rediscovered and analyzed again next quarter.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["operations/handoff/[id]"]
     },
     {
       "id": "set-the-date-to-look-again",
       "do": "Write when each action's measure will be read and by whom, and put that date on the process record the action changes.",
+      "engine": "generate",
       "skill": "develop-manage-and-deliver-analytics",
       "writes": ["capabilities/processes/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise to the strategy lead which action to take first, and to the founder anything that would undo a decision in force.",
+      "engine": "person",
       "writes": ["decisions/*"],
       "raises": ["set-priorities", "contradicts-ledger"]
     }

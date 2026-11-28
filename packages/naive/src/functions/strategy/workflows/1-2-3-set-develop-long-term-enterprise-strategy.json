@@ -39,6 +39,7 @@
     {
       "id": "develop-partner-alliance-strategy",
       "do": "Write the standing rule for partners: what the venture will let a partner do, what it will never hand over, who owns the customer relationship in each case, and what ends a partnership, then put it on the handoff and open the rule itself as a decision for the founder.",
+      "engine": "generate",
       "skill": "develop-business-strategy",
       "activity": "1.2.3.1",
       "raises": [
@@ -52,6 +53,7 @@
     {
       "id": "develop-sustainability-strategy",
       "do": "Write what the venture will and will not claim about its effect on energy, materials and waste, which claim it can evidence today, and which it would have to measure first, and keep it on the handoff because a public claim is marketing's to publish.",
+      "engine": "generate",
       "skill": "develop-business-strategy",
       "activity": "1.2.3.2",
       "consider": {
@@ -62,6 +64,7 @@
     {
       "id": "develop-merger-demerger-acquisition-exit-strategy",
       "do": "Write into the telos owner_outcome what the owners mean to happen when the end state is reached, hold, sell, hand on or wind down, with what each would require of the venture and what it rules out, and leave the choice itself to the founder.",
+      "engine": "person",
       "skill": "develop-business-strategy",
       "activity": "1.2.3.3",
       "ask": true,
@@ -72,6 +75,7 @@
     {
       "id": "develop-innovation-strategy",
       "do": "Write how new ideas enter and leave the venture: where an idea is captured, who judges it, what must be true before it is built and what happens to the rest, reading the idea graph for how that has actually worked so far.",
+      "engine": "generate",
       "skill": "develop-business-strategy",
       "activity": "1.2.3.4",
       "consider": {
@@ -82,6 +86,7 @@
     {
       "id": "develop-global-support-strategy",
       "do": "Write which places the venture will serve and in what order, what each adds in language, currency, support hours and local obligation, and what it will refuse for now, citing the industry and customer records.",
+      "engine": "generate",
       "skill": "develop-business-strategy",
       "activity": "1.2.3.5",
       "consider": {
@@ -90,8 +95,41 @@
       }
     },
     {
+      "id": "develop-global-support-strategy-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "support",
+            "type": "Choice",
+            "options": [
+              "supports",
+              "contradicts",
+              "silent"
+            ],
+            "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?"
+          },
+          {
+            "id": "unquoted",
+            "type": "Noul",
+            "criteria": "Does the sentence paraphrase a record that should have been quoted?"
+          }
+        ],
+        "detector": "citation-check"
+      },
+      "consider": {
+        "why": "Serving a place the venture cannot support costs more than the revenue it brings.",
+        "when": "A customer profile, a channel or a live customer sits outside the venture's own country."
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "develop-shared-services-strategy",
       "do": "Write which work is done once for every line the venture runs, the records and tools it shares and who owns each, so a second line reuses the first instead of rebuilding it.",
+      "engine": "generate",
       "skill": "develop-business-strategy",
       "activity": "1.2.3.6",
       "consider": {
@@ -102,6 +140,7 @@
     {
       "id": "develop-lean-continuous-improvement-strategy",
       "do": "Write the standing habit for improving the venture's own work: which measure is watched, how often a stall is reviewed, who may change a workflow and what evidence a change must show, citing the baselines from the internal assessment.",
+      "engine": "generate",
       "skill": "develop-business-strategy",
       "activity": "1.2.3.7",
       "consider": {
@@ -110,8 +149,75 @@
       }
     },
     {
+      "id": "develop-lean-continuous-improvement-strategy-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "support",
+            "type": "Choice",
+            "options": [
+              "supports",
+              "contradicts",
+              "silent"
+            ],
+            "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?"
+          },
+          {
+            "id": "unquoted",
+            "type": "Noul",
+            "criteria": "Does the sentence paraphrase a record that should have been quoted?"
+          }
+        ],
+        "detector": "citation-check"
+      },
+      "consider": {
+        "why": "Improvement that is nobody's habit happens only after something breaks.",
+        "when": "The internal assessment has written baselines the venture can be measured against."
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open one decision per standing answer the founder must set, say for each which records would have to change if the answer changed, name the answers you judged not needed yet and why, and recommend to the strategy lead which to settle first.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

@@ -32,6 +32,7 @@
     {
       "id": "project-review-and-success",
       "do": "Write the close review on the engagement: what went well, which deliverable overran and why, what the client said, and what the venture would do differently, each line pointing at the handoff or evidence it comes from.",
+      "engine": "generate",
       "skill": "deliver-service-to-customer",
       "activity": "5.4.3.1",
       "writes": [
@@ -41,6 +42,7 @@
     {
       "id": "finalize-financials",
       "do": "List the work done and not yet billed, the final amount against the budget, any write-off and any expense to pass on, and hand it to the finance function as a handoff, because the money records are not this function's to write.",
+      "engine": "generate",
       "skill": "deliver-service-to-customer",
       "activity": "5.4.3.2",
       "writes": [
@@ -50,6 +52,7 @@
     {
       "id": "confirm-delivery-per-contract",
       "do": "Check each deliverable against the contract (acceptance evidence present, due date met or missed, every inclusion delivered) and record the delivered and late facts on the engagement with the dates they happened.",
+      "engine": "code",
       "skill": "deliver-service-to-customer",
       "activity": "5.4.3.3",
       "writes": [
@@ -62,6 +65,7 @@
     {
       "id": "release-resources",
       "do": "Close every handoff this engagement owns with its result, free the hours it held in the resource plan, end any supplier's work and access, and list what was released.",
+      "engine": "generate",
       "skill": "deliver-service-to-customer",
       "activity": "5.4.3.4",
       "writes": [
@@ -71,6 +75,7 @@
     {
       "id": "manage-completion",
       "do": "Set the engagement's status to closed once every deliverable is accepted, the final amount is with finance and the resources are released, and prepare the closing message and the next step for the founder to send.",
+      "engine": "generate",
       "skill": "deliver-service-to-customer",
       "activity": "5.4.3.5",
       "writes": [
@@ -83,6 +88,7 @@
     {
       "id": "harvest-knowledge",
       "do": "Move what repeats into the offer: correct the procedure where the work differed, set duration_days from the hours actually spent, add to inclusions and exclusions whatever this engagement showed was unclear, and on the third delivery of the same request propose a fixed-scope offer to the founder.",
+      "engine": "generate",
       "skill": "deliver-service-to-customer",
       "activity": "5.4.3.6",
       "writes": [
@@ -95,6 +101,17 @@
     {
       "id": "archive-records",
       "do": "Check that every deliverable's evidence id is on the engagement, every handoff is closed with its result and nothing of the client's that the venture agreed not to keep remains in its records, and list what was removed.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check that every deliverable's evidence id is on the engagement, every handoff is closed with its result and nothing of the client's that the venture agreed not to keep remains in its records, and list what was removed."
+          }
+        ],
+        "detector": "service-delivery.5-4-3-complete-service-delivery.archive-records"
+      },
       "skill": "deliver-service-to-customer",
       "activity": "5.4.3.7",
       "writes": [
@@ -103,7 +120,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the close review's findings to the decisions they bear on, and recommend to the product lead what the venture should sell or stop selling on the strength of this engagement.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

@@ -4617,6 +4617,47 @@
       ]
     },
     {
+      "id": "EE-254",
+      "date": "2026-11-28",
+      "status": "in-force",
+      "decision": "Every function workflow step names its engine, what decides its output: code (a deterministic rule), judge (a classifier within a line a detector calibrates), generate (a generative model through the agent harness) or person (a decision, a value, a commitment or a relationship, EE-179, and every one-way door). A judge step names its questions, each a Noul, Choice, Score or Box with its options and criteria, inline or as the path of a question file, and its detector. check-functions.ts requires the field and refuses a judge or generate step whose activity is a person's by default or that raises a one-way door, a generate step whose words cite records with no judge step checking the citations after it, and a judge question whose criteria need arithmetic or a date. scripts/fill-engines.ts filled the shipped steps as a first pass for a person to review by function: every feed-decisions step splits into a judge match that keeps the id and feed-decisions-write, which keeps the sentence, writes, raises and activity, and a generate step whose words cite records gains a citation check after it. The generate steps that hold a judgment only in passing are not split, because their options cannot be named from the words alone.",
+      "why": "Build item 3 of the design \"Jev in Naive\", approved on 2026-11-28. Without a rule for which engine decides a step, most judgments went to a generative model or to whichever agent called. A classifier is calibrated, consistent and cheap for one of a known set, a yes or no or a level, and weak at arithmetic and dates, which code does exactly, while decisions, values, commitments, relationships and one-way doors stay a person's (EE-058, EE-179). Naming the engine on the step makes the choice visible and checkable, and feed-decisions, the most repeated step in Naive, is where matching is classification and only the write-up is generation.",
+      "related": [
+        "EE-058",
+        "EE-179",
+        "EE-181",
+        "EE-226",
+        "EE-227",
+        "EE-253"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/step-engine.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "scripts/fill-engines.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "scripts/fill-engines-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/function-workflow.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
       "id": "EE-151",
       "date": "2026-11-19",
       "status": "in-force",

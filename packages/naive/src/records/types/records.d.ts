@@ -2555,6 +2555,15 @@ export type FunctionWorkflow = {
     id: string;
     /** What the agent does, in one plain sentence. */
     do: string;
+    /** What decides the step's output (EE-254, packages/naive/src/engine/step-engine.ts). code: a deterministic rule (counts, sums, dates, set differences, schema checks). judge: a classifier within a line a detector calibrates (one of a known set, a yes or no, a level). generate: a generative model through the agent harness (new words). person: a person (a decision, a value, a commitment or a relationship, EE-179, and every one-way door). check-functions.ts refuses a judge or generate step whose activity is a person's by default or that raises a one-way door, a generate step whose words cite records with no judge step after it, and a judge question whose criteria need arithmetic or a date. */
+    engine: "code" | "judge" | "generate" | "person";
+    /** For a judge step, and only for one: the questions the judge answers and the detector whose line it is held to. */
+    judge?: {
+      /** The questions inline, or the path of a question file that holds them (the question files and their check are EE-253; only the inline form is checked here). */
+      questions: string | FunctionWorkflowQuestion[];
+      /** The detector whose line the answers are held to (governance/detectors/<id>.json in a venture), so the line moves only through the detection ledger. */
+      detector: string;
+    };
     requires?: FunctionWorkflowRequires;
     /** A skill in the function's skills/ folder to load for this step. */
     skill?: string;
@@ -2580,6 +2589,18 @@ export type FunctionWorkflow = {
     check: string;
     reviewer?: string;
   }[];
+};
+
+/** One question a judge answers about the step's state. Noul is a yes or no, Choice one of its options, Score a level, Box a region. */
+export type FunctionWorkflowQuestion = {
+  id: string;
+  type: "Noul" | "Choice" | "Score" | "Box";
+  /** The answers a Choice picks from. */
+  options?: string[];
+  /** For a Choice whose answers are a venture's records, such as its open decisions: the route they are read from. */
+  options_from?: string;
+  /** What the judge reads the state against, in one plain sentence. Criteria that need arithmetic or a date comparison are refused, because code does those. */
+  criteria: string;
 };
 
 /** What must exist before this runs (EE-217, packages/naive/src/engine/prerequisites.ts). It fails closed: an entry that cannot be resolved blocks, `naive due` and `naive loop` never start a blocked workflow, `naive agent run --workflow` refuses one, and the router refuses a write to a route only blocked workflows write, for an agent and for a person alike. A step inherits its workflow's entries and may add its own. A venture loosens or tightens an entry under `prerequisites` in naive.config.json, which names the person who set it. */

@@ -34,6 +34,7 @@
     {
       "id": "accept-and-validate-sales-orders",
       "do": "For each order check that what was ordered, the price and the terms match the approved quote and the price records, write the order on its opportunity and close it won, and send any mismatch back to the founder before accepting it.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "writes": [
         "sales/opportunities/[id]"
@@ -44,8 +45,37 @@
       "activity": "3.5.4.1"
     },
     {
+      "id": "accept-and-validate-sales-orders-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "support",
+            "type": "Choice",
+            "options": [
+              "supports",
+              "contradicts",
+              "silent"
+            ],
+            "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?"
+          },
+          {
+            "id": "unquoted",
+            "type": "Noul",
+            "criteria": "Does the sentence paraphrase a record that should have been quoted?"
+          }
+        ],
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "collect-and-maintain-account-information",
       "do": "Bring the customer record up to date for the order, the name the venture invoices, who is the contact for it and what communication they agreed to, keep contact details in the system of record the source map names rather than on an opportunity, and mark a party the venture no longer deals with as ended.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "writes": [
         "customers/[id]"
@@ -55,12 +85,14 @@
     {
       "id": "determine-availability",
       "do": "Check from the product, offer and supply records whether what was ordered can be delivered and by when, and say plainly where the records cannot tell rather than promising a date.",
+      "engine": "code",
       "skill": "develop-and-manage-sales-plans",
       "activity": "3.5.4.3"
     },
     {
       "id": "determine-fulfillment-process",
       "do": "Write how this order will be delivered, the steps, who does each and the date each is due, and open a handoff to service delivery or supply chain for the parts the function owns.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "writes": [
         "operations/handoff/[id]"
@@ -73,6 +105,7 @@
     {
       "id": "process-back-orders-and-updates",
       "do": "For every order that cannot be filled on time, record what is outstanding and the new date, draft the message telling the buyer for the founder to send, and keep the order open until it is actually filled.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "raises": [
         "public-commitment"
@@ -86,6 +119,7 @@
     {
       "id": "handle-sales-order-inquiries-including-post-order-fulfillment-transactions",
       "do": "For each question about an order, assemble the answer from the records, draft the reply for the founder, and route a complaint or a request for a refund or return to customer service as a handoff.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "writes": [
         "operations/handoff/[id]"
@@ -99,6 +133,7 @@
     {
       "id": "provide-product-tracking",
       "do": "Record for each open order where it stands and the reference a buyer can use to check it, and say plainly which orders the records cannot track.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "consider": {
         "why": "A buyer asking where their order is should not need a person to find out.",
@@ -108,7 +143,43 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-and-manage-sales-plans",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add each order and each mismatch to the decision or goal it bears on, and tell the growth lead which part of taking an order keeps going wrong.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "writes": [
         "decisions/*"

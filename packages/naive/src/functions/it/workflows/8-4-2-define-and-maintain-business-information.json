@@ -20,6 +20,7 @@
     {
       "id": "information-requirements",
       "do": "List the kinds of information the venture has to hold to run (customers, money, interviews, the product's own data, credentials), and for each one name the route or the outside system it sits in today and the questions from the information strategy that it answers.",
+      "engine": "generate",
       "skill": "manage-information",
       "activity": "8.4.2.1",
       "writes": ["operations/handoff/[id]"]
@@ -27,6 +28,7 @@
     {
       "id": "data-models",
       "do": "Read the route table and, for each record type the venture writes, list the fields it fills, the fields it leaves empty and any fact it keeps outside a record in a note or a spreadsheet, so a field nobody fills is dropped from the venture's templates and a fact with no field is named as a gap.",
+      "engine": "generate",
       "skill": "manage-information",
       "activity": "8.4.2.2",
       "writes": ["operations/handoff/[id]"]
@@ -34,6 +36,7 @@
     {
       "id": "external-sources",
       "do": "For each outside system or feed the venture reads, record on its connection what it is authoritative for, which fields it supplies, how it is reached, how often it changes and what breaks when it is unreachable, reading the source map first so two systems are not left authoritative for the same field.",
+      "engine": "generate",
       "skill": "manage-information",
       "activity": "8.4.2.3",
       "writes": ["it/connections/[id]"]
@@ -41,6 +44,7 @@
     {
       "id": "data-ownership",
       "do": "Record on each connection which person and which agent role holds it today, and propose to the founder one owner per kind of record, since the owner list is written outside this function's reach and only the founder assigns it.",
+      "engine": "person",
       "skill": "manage-information",
       "activity": "8.4.2.4",
       "writes": ["it/connections/[id]"],
@@ -49,6 +53,7 @@
     {
       "id": "maintain-architecture",
       "do": "Compare the list of records, fields and authoritative sources with the last run, and write what changed, what a new system displaced and which connection is now stale.",
+      "engine": "generate",
       "skill": "manage-information",
       "activity": "8.4.2.5",
       "writes": ["operations/handoff/[id]"],
@@ -59,7 +64,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Name the open decision each gap bears on and add it there as evidence, and raise to the product lead the order in which the missing records and duplicated sources should be fixed.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

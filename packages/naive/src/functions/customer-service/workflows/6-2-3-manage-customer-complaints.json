@@ -28,8 +28,9 @@
   "steps": [
     {
       "id": "receive-complaints",
-      "activity": "6.2.3.1",
       "do": "Write each complaint as a case of kind complaint with what happened, what the customer says it cost them and what they are asking for, and draft a short acknowledgement naming when they will hear back.",
+      "engine": "generate",
+      "activity": "6.2.3.1",
       "writes": [
         "support/cases/[id]"
       ],
@@ -40,8 +41,9 @@
     },
     {
       "id": "route-complaints",
-      "activity": "6.2.3.2",
       "do": "Check the complaint against the policy's escalation list, take anything carrying a legal threat, a chargeback or a risk to a person straight to the founder with the facts, and open a handoff to the function that owns the cause.",
+      "engine": "person",
+      "activity": "6.2.3.2",
       "writes": [
         "operations/handoff/[id]"
       ],
@@ -53,8 +55,9 @@
     },
     {
       "id": "resolve-complaints",
-      "activity": "6.2.3.3",
       "do": "Assemble what the records say happened, with dates, and put the redress options in front of the founder: what each costs, what the refund rule allows, and what was given in the nearest earlier complaint.",
+      "engine": "generate",
+      "activity": "6.2.3.3",
       "raises": [
         "spend-money"
       ],
@@ -62,8 +65,9 @@
     },
     {
       "id": "respond-to-complaints",
-      "activity": "6.2.3.4",
       "do": "Draft the reply from the facts and the redress the founder chose, with no admission of fault the records do not support and no selling, and record the outcome on the case once the founder has sent it.",
+      "engine": "generate",
+      "activity": "6.2.3.4",
       "writes": [
         "support/cases/[id]"
       ],
@@ -74,13 +78,49 @@
     },
     {
       "id": "analyze-complaints",
-      "activity": "6.2.3.5",
       "do": "Count the complaints by cause, the days from complaint to redress and how many customers accepted the redress, and name every cause that produced more than one complaint.",
+      "engine": "code",
+      "activity": "6.2.3.5",
       "skill": "plan-and-manage-customer-service-contacts"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Name the decision each recurring cause bears on, add the complaint counts there as evidence, and recommend to the growth lead which cause to remove first.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],
