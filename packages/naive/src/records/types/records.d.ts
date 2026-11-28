@@ -4456,6 +4456,7 @@ export type NaiveConfig = {
       "voice-terms"?: "off" | "warn" | "error";
       "heading-levels"?: "off" | "warn" | "error";
       length?: "off" | "warn" | "error";
+      "section-supported"?: "off" | "warn" | "error";
     };
     /** The person who set these levels */
     set_by?: string;
