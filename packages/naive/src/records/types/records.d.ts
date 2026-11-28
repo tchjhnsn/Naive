@@ -7480,10 +7480,12 @@ export type Triage = {
     /** The question's key in the Jev request, such as kind:idea, venture:f1:acme-labs or function:f1:finance */
     key: string;
     /** The System 1 primitive asked */
-    kind: "noul" | "score";
-    /** The answer: a Noul's probability of yes, or a Score; null when not answered */
+    kind: "noul" | "score" | "choice";
+    /** The answer: a Noul's probability of yes, a Score, or a Choice's confidence; null when not answered */
     p: number | null;
-    /** Whether the answer cleared the line. A Score is never a filing decision, so it is always true */
+    /** The option a Choice picked, such as a destination route or same, related or different for a duplicate candidate (EE-258); null when not answered */
+    choice?: string | null;
+    /** Whether the answer cleared the line: a Noul at or above it or at or below one minus it, a Choice's confidence at or above it. A Score is never a filing decision, so it is always true */
     sure: boolean;
     /** A person's answer, when one was given for a held label */
     person?: number | boolean | null;
