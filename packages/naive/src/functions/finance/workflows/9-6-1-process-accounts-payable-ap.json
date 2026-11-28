@@ -41,7 +41,7 @@
             "criteria": "Match each bill to its supplier and its order in the supplier and purchase order records, check the bank details on it against what the supplier record already holds, and hold back any bill whose supplier or order you cannot find."
           }
         ],
-        "detector": "finance.9-6-1-process-accounts-payable-ap.verify-supplier-and-order"
+        "detector": "step-criteria"
       },
       "skill": "process-accounts-payable-and-expense",
       "activity": "9.6.1.1"
@@ -58,7 +58,7 @@
             "criteria": "Check the payment, banking and invoicing connections the bills arrive and leave through, list which are live and what each is allowed to do, and flag any that could move money without the founder."
           }
         ],
-        "detector": "finance.9-6-1-process-accounts-payable-ap.payment-connections"
+        "detector": "step-criteria"
       },
       "skill": "process-accounts-payable-and-expense",
       "activity": "9.6.1.2",
@@ -114,7 +114,7 @@
             "criteria": "Separate the tax on each bill from the cost itself, record which tax it is and whether the venture can reclaim it, and flag any bill whose tax treatment is unclear."
           }
         ],
-        "detector": "finance.9-6-1-process-accounts-payable-ap.payables-taxes"
+        "detector": "step-criteria"
       },
       "skill": "process-accounts-payable-and-expense",
       "activity": "9.6.1.6",
@@ -174,29 +174,7 @@
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
       "judge": {
-        "questions": [
-          {
-            "id": "decision",
-            "type": "Choice",
-            "options_from": "decisions",
-            "criteria": "Which open decision in this function's scope does the finding bear on?"
-          },
-          {
-            "id": "effect",
-            "type": "Choice",
-            "options": [
-              "confirms",
-              "changes",
-              "unrelated"
-            ],
-            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
-          },
-          {
-            "id": "none",
-            "type": "Noul",
-            "criteria": "Does the finding bear on none of the open decisions?"
-          }
-        ],
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
         "detector": "feed-decisions"
       },
       "writes": [

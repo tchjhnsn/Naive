@@ -6,7 +6,7 @@
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { readDataModel, recordsIn } from "../records/index.ts";
 import { naiveScript } from "../core/scripts.ts";
 import type { Board, DataModel, DecisionRights, Department, DepartmentCatalog, Evidence, Exit, FounderAgreement, Handoff, Integration, KnowledgeSources, Layer, LeadPlan, Ownership, Product, ProductCapability, PublicationPolicy, TeamPlan, Telos, ValidationProblem, ValidationProductMarketFit, Venture, WhereUsed } from "../records/types/records.d.ts";
@@ -359,7 +359,10 @@ edit(join(repo, "packages/naive/src/records/layers/knowledge/tooling/integration
 // check-data-model reads a whole repository too: each case breaks a fresh copy.
 // Files git ignores (such as a synced bank stream's events) are left out, as a clone would leave them out.
 const ignored = new Set((spawnSync("git", ["ls-files", "--others", "--ignored", "--exclude-standard", "--directory"], { cwd: root, encoding: "utf8" }).stdout ?? "").split("\n").filter(Boolean).map((p) => join(root, p).replace(/\/$/, "")));
-const copy = (name: string) => { const d = join(tmp, name); cpSync(root, d, { recursive: true, filter: (s) => !ignored.has(s) && !/\/(\.git|\.claude|node_modules|\.naive|\.next|_pagefind)(\/|$)|\/site\/(generated|out)(\/|$)/.test(s) }); return d; };
+// Patterns match the path inside the repository, so a checkout under a folder named .claude still copies; only the
+// repository's own .claude folder is left out.
+const skipped = (s: string): boolean => { const rel = `/${relative(root, s)}`; return /^\/\.claude(\/|$)/.test(rel) || /\/(\.git|node_modules|\.naive|\.next|_pagefind)(\/|$)|\/site\/(generated|out)(\/|$)/.test(rel); };
+const copy = (name: string) => { const d = join(tmp, name); cpSync(root, d, { recursive: true, filter: (s) => !ignored.has(s) && !skipped(s) }); return d; };
 expect("check-data-model passes on the repository", run("check-data-model.ts", [], { EE_ROOT: copy("dm0") }).status === 0);
 for (const [name, change, pattern] of ([
   ["a JSON file with no record type fails", (d) => writeFileSync(join(d, "packages/naive/src/functions/strategy/stray.json"), "{}"), /functions\/strategy\/stray.json: no record type/],

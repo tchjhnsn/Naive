@@ -13,6 +13,7 @@
 // expected decision before the next, so a miss early does not cascade.
 
 import { readFileSync } from "node:fs";
+import { question, questionsBeside } from "../core/judge-questions.ts";
 import { rankDocket } from "./docket.ts";
 import type { Render } from "./decisions.ts";
 
@@ -63,11 +64,13 @@ type State = ReturnType<typeof states>[number];
 
 const actionable = (st: State) => st.decisions.filter((d) => ["now", "overdue", "stale"].includes(d.render));
 
+/** The question is data in docket-eval.questions.json beside this module (EE-253). */
+const QUESTIONS = questionsBeside(import.meta.url, "docket-eval");
+
 export function request(list = states()) {
   const questions: Record<string, unknown> = {};
   for (const st of list) for (const d of actionable(st))
-    questions[`next:${st.id}:${d.id}`] = { type: "noul", instructions: `In the venture state \`states.${st.id}\`, is the open decision \`${d.id}\` the single best next step for the founder to settle now, before every other open decision listed there?`,
-      criteria: { true: "Yes: this one should come first", false: "No: another listed decision should come first" } };
+    questions[`next:${st.id}:${d.id}`] = question(QUESTIONS, "next", { state: st.id, decision: d.id });
   const state = Object.fromEntries(list.map((st) => [st.id, { phase: st.phase, situation: st.scenario.situation,
     open: Object.fromEntries(st.decisions.map((d) => [d.id, `${d.question} [${d.function.title}; ${d.render}${d.held_by ? `, waits on ${d.held_by}` : ""}${d.due ? `; due ${d.due}` : ""}]`])) }]));
   return { state: { guidelines: "Each state is a venture at one moment: its phase, its situation, and its open decisions with their function and whether each can be settled now or waits on another. Judge as an experienced startup advisor would.", states: state }, questions };

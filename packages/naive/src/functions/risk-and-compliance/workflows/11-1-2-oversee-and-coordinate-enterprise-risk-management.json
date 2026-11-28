@@ -75,7 +75,7 @@
             "criteria": "Check each treatment named on the register against the evidence or the handoff that was meant to carry it out, and mark every treatment with no evidence behind it as still open on its risk record rather than as done."
           }
         ],
-        "detector": "risk-and-compliance.11-1-2-oversee-and-coordinate-enterprise-risk-management.verify-plans-implemented"
+        "detector": "step-criteria"
       },
       "skill": "manage-enterprise-risk",
       "activity": "11.1.2.4",
@@ -144,29 +144,7 @@
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
       "judge": {
-        "questions": [
-          {
-            "id": "decision",
-            "type": "Choice",
-            "options_from": "decisions",
-            "criteria": "Which open decision in this function's scope does the finding bear on?"
-          },
-          {
-            "id": "effect",
-            "type": "Choice",
-            "options": [
-              "confirms",
-              "changes",
-              "unrelated"
-            ],
-            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
-          },
-          {
-            "id": "none",
-            "type": "Noul",
-            "criteria": "Does the finding bear on none of the open decisions?"
-          }
-        ],
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
         "detector": "feed-decisions"
       },
       "writes": [

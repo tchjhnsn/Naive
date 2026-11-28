@@ -1,0 +1,33 @@
+{
+  "site": "presence",
+  "description": "Site presence (EE-062): for each page of a venture's public site, one Noul per item of the marketing matrix, whether the page tells a visitor that item, and one Noul per customer type for the ICP. An item counts as on a page at the line; without a judge the keyword rules decide and the report says it is rougher.",
+  "module": "packages/naive/src/functions/marketing-and-sales/marketing/site/presence.ts",
+  "detector": "presence",
+  "line": {
+    "yes": 0.6,
+    "reason": "Kept from the marketing matrix's threshold since EE-062: a page that states an item partly still tells a visitor something, and a missed item only lowers a score a person reads, so the bar sits below Typesafe's default."
+  },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The person runs site presence with a judge; the venture's judge.send with judge.set_by allows it.",
+    "redaction": "Only the public pages' text, at most 3,000 characters each, and the ICP's description are sent; both are already public or the venture's own words."
+  },
+  "fills": {
+    "page": "the page's key in the state, p0, p1, ...",
+    "item": "what the matrix item asks, as its question",
+    "label": "the customer type's label in lower case",
+    "about": "what the customer type covers"
+  },
+  "questions": {
+    "has": {
+      "type": "noul",
+      "instructions": "Does the web page in `pages.{page}` tell a visitor {item}? Judge what the page itself states, not what the venture might do.",
+      "criteria": { "true": "Yes: the page states it", "false": "No: the page does not state it" }
+    },
+    "type": {
+      "type": "noul",
+      "instructions": "Are the customers described in `icp` mainly {label} ({about})?",
+      "criteria": { "true": "Yes: they are {label}", "false": "No" }
+    }
+  }
+}

@@ -104,7 +104,7 @@
       "id": "identify-impacted-groups",
       "do": "Group the people and systems the change touches by what changes for each, the work they do, the tool they use or the promise they rely on, and name the customer-facing ones separately.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Group the people and systems the change touches by what changes for each, the work they do, the tool they use or the promise they rely on, and name the customer-facing ones separately." }], "detector": "capabilities.13-4-1-plan-for-change.identify-impacted-groups" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Group the people and systems the change touches by what changes for each, the work they do, the tool they use or the promise they rely on, and name the customer-facing ones separately." }], "detector": "step-criteria" },
       "skill": "manage-change",
       "activity": "13.4.1.10",
       "writes": ["operations/handoff/[id]"]
@@ -130,7 +130,7 @@
       "id": "identify-barriers-to-change",
       "do": "List what will stop the change, a tool that cannot do the new step, a contract that fixes the old one, a habit that is faster than the new way, and say for each whether it can be removed or must be worked around.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "List what will stop the change, a tool that cannot do the new step, a contract that fixes the old one, a habit that is faster than the new way, and say for each whether it can be removed or must be worked around." }], "detector": "capabilities.13-4-1-plan-for-change.identify-barriers-to-change" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "List what will stop the change, a tool that cannot do the new step, a contract that fixes the old one, a habit that is faster than the new way, and say for each whether it can be removed or must be worked around." }], "detector": "step-criteria" },
       "skill": "manage-change",
       "activity": "13.4.1.13",
       "writes": ["operations/handoff/[id]"]
@@ -156,7 +156,7 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
       "writes": ["decisions/*"]
     },
     {

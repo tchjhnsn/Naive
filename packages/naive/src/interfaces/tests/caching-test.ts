@@ -15,6 +15,7 @@ import { call as routerCall } from "../../router/router.ts";
 import { read, typed } from "./answer.ts";
 import { decisions, holding } from "../../engine/decisions.ts";
 import { route } from "../api/server.ts";
+import { validateValue } from "../../records/validate.ts";
 
 const repo = new URL("../../../../..", import.meta.url).pathname;
 let failed = 0;
@@ -167,6 +168,10 @@ expect("EE-252: a question outside the protocol is refused before anything is se
 writeFileSync(join(dir, "naive.config.json"), JSON.stringify({ judge: { send: true } }));
 const withheld = await judge(dir, { ...typedReq, state: { other: 1 } }, { cmd: tcmd }).then(() => null, (e) => e);
 expect("EE-252: send without a named person sends nothing and says how to allow it", withheld?.name === "JudgeWithheld" && withheld.reason === "not-consented" && /judge.set_by/.test(withheld.message), String(withheld));
+const by = { person: "Ana", at: "2026-11-28T00:00:00Z" };
+const valid = (config: unknown) => validateValue("naive-config.schema.json", config).status === 0;
+expect("EE-253: the config schema requires set_by when judge.send or beta.jev.send is true", !valid({ judge: { send: true } }) && valid({ judge: { send: true, set_by: by } }) && valid({ judge: { send: false } })
+  && !valid({ beta: { jev: { send: true } } }) && valid({ beta: { jev: { send: true, set_by: by } } }));
 writeFileSync(join(dir, "naive.config.json"), "{}\n");
 expect("EE-252: with no consent a cached answer is still reused, since reusing one sends nothing", (await judge(dir, { ...typedReq, questions: { route: typedReq.questions.route } }, { cmd: tcmd })).cache.status === "hit");
 expect("EE-252: a caller that read a person's consent itself may send (send: true), and send: false withholds", (await judge(dir, { ...typedReq, state: { third: 1 } }, { cmd: tcmd, send: true })).cache.asked.length === 3

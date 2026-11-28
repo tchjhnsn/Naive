@@ -82,7 +82,7 @@
             "criteria": "Check the work against the live goals and the ICP profiles, say whether winning it takes the venture where it decided to go, and name what it would commit the venture to that no record covers."
           }
         ],
-        "detector": "marketing-and-sales.3-5-3-develop-and-manage-sales-proposals-bids-and-quotes.validate-with-strategy-business-plans"
+        "detector": "step-criteria"
       },
       "skill": "develop-and-manage-sales-plans",
       "activity": "3.5.3.5"
@@ -99,23 +99,7 @@
       "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
       "engine": "judge",
       "judge": {
-        "questions": [
-          {
-            "id": "support",
-            "type": "Choice",
-            "options": [
-              "supports",
-              "contradicts",
-              "silent"
-            ],
-            "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?"
-          },
-          {
-            "id": "unquoted",
-            "type": "Noul",
-            "criteria": "Does the sentence paraphrase a record that should have been quoted?"
-          }
-        ],
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
         "detector": "citation-check"
       },
       "writes": [
@@ -231,29 +215,7 @@
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
       "judge": {
-        "questions": [
-          {
-            "id": "decision",
-            "type": "Choice",
-            "options_from": "decisions",
-            "criteria": "Which open decision in this function's scope does the finding bear on?"
-          },
-          {
-            "id": "effect",
-            "type": "Choice",
-            "options": [
-              "confirms",
-              "changes",
-              "unrelated"
-            ],
-            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
-          },
-          {
-            "id": "none",
-            "type": "Noul",
-            "criteria": "Does the finding bear on none of the open decisions?"
-          }
-        ],
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
         "detector": "feed-decisions"
       },
       "skill": "develop-and-manage-sales-plans",

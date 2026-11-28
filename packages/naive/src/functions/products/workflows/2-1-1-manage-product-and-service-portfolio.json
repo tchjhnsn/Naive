@@ -36,7 +36,7 @@
       "id": "confirm-strategy-alignment",
       "do": "Check each product and each candidate concept against the telos, the live goals and the ICP profiles it is offered to, and list on the handoff the ones that serve no live goal, no profile or no form of the primary problem, with the record that shows the gap.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check each product and each candidate concept against the telos, the live goals and the ICP profiles it is offered to, and list on the handoff the ones that serve no live goal, no profile or no form of the primary problem, with the record that shows the gap." }], "detector": "products.2-1-1-manage-product-and-service-portfolio.confirm-strategy-alignment" },
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check each product and each candidate concept against the telos, the live goals and the ICP profiles it is offered to, and list on the handoff the ones that serve no live goal, no profile or no form of the primary problem, with the record that shows the gap." }], "detector": "step-criteria" },
       "skill": "govern-and-manage-product-service-development",
       "activity": "2.1.1.2",
       "writes": ["operations/handoff/[id]"]
@@ -80,7 +80,7 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
       "writes": ["decisions/*"]
     },
     {

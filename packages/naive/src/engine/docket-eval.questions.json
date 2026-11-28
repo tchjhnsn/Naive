@@ -1,0 +1,23 @@
+{
+  "site": "docket-eval",
+  "description": "Evidence for the docket (EE-075): for each venture state in the scenario set, whether each open decision is the single best next step. The judge's pick is the decision it is most sure of, compared with the source-argued answer; no line decides anything, so the line is Typesafe's default and only names how sure a pick is.",
+  "module": "packages/naive/src/engine/docket-eval.ts",
+  "detector": "docket-eval",
+  "line": { "yes": 0.7, "no": 0.3 },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The person who runs the evaluation passes it; the state is test data, not a venture's records.",
+    "redaction": "Nothing: the states are the scenario set in packages/naive/src/records/examples/docket-scenarios.json, written for the evaluation."
+  },
+  "fills": {
+    "state": "the scenario state's id",
+    "decision": "an open decision's id in that state"
+  },
+  "questions": {
+    "next": {
+      "type": "noul",
+      "instructions": "In the venture state `states.{state}`, is the open decision `{decision}` the single best next step for the founder to settle now, before every other open decision listed there?",
+      "criteria": { "true": "Yes: this one should come first", "false": "No: another listed decision should come first" }
+    }
+  }
+}
