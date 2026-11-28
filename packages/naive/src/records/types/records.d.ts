@@ -4225,7 +4225,7 @@ export type NaiveConfig = {
   /** The plugin beta's gate (packages/naive/src/engine/beta-gate.ts): capabilities in beta/capabilities.json unlock in order, each after checkpoint feedback. Off by default. */
   beta?: {
     enabled?: boolean;
-    /** Opt-in for routing feedback through Jev: send lets feedback text leave the machine, and counts only with set_by naming the person who turned it on. A TYPESAFE_API_KEY alone sends nothing. */
+    /** Opt-in for routing feedback through the judge (packages/naive/src/engine/feedback-route.ts): send lets feedback text leave the machine, and counts only with set_by naming the person who turned it on. A judge alone sends nothing; judge.send also lets feedback through. */
     jev?: {
       send?: boolean;
       set_by?: {

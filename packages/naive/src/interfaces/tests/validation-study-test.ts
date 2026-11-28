@@ -30,6 +30,18 @@ const json = (o: unknown) => JSON.stringify(o, null, 2) + "\n";
 const put = (f: string, o: unknown) => { mkdirSync(join(f, ".."), { recursive: true }); writeFileSync(f, json(o)); };
 const valid = (schema: string, o: unknown) => { const f = join(ws, `v-${Math.random().toString(36).slice(2)}.json`); writeFileSync(f, JSON.stringify(o)); const r = spawnSync(process.execPath, [join(repo, "packages/naive/src/records/validate.ts"), "--schema", schema, "--file", f], { encoding: "utf8" }); rmSync(f); return r.status === 0; };
 
+// A stand-in judge (EE-252): answers every question with one Choice, the option and confidence its arguments name,
+// counts each call in a log when given one, and fails like a network error when the option is "fail".
+const fakeJudge = join(ws, "fake-judge.ts");
+writeFileSync(fakeJudge, `import { appendFileSync } from "node:fs";
+let s = ""; for await (const c of process.stdin) s += c;
+const [choice, conf, log] = process.argv.slice(2);
+if (log) appendFileSync(log, "asked\\n");
+if (choice === "fail") { console.error("network"); process.exit(1); }
+const req = JSON.parse(s);
+console.log(JSON.stringify({ model: "jev-test", answers: Object.fromEntries(Object.keys(req.questions).map((k) => [k, { type: "choice", choice, probabilities: {}, confidence: Number(conf) }])) }));
+`);
+const judgeSays = (choice: string, conf: number, log?: string) => ["node", fakeJudge, choice, String(conf), ...(log ? [log] : [])];
 const init = cli("init", join(ws, "ventures/vs"), "--id", "vs", "--layers", "purpose");
 expect("a venture to test in", init.status === 0, init.stderr);
 const dir = join(ws, "ventures/vs");
@@ -87,17 +99,20 @@ const cfg = (c: unknown) => writeFileSync(join(dir, "naive.config.json"), json(c
   rmSync(join(dir, "naive.config.json"));
 }
 
-// Feedback routing (stubs only).
+// Feedback routing, through the judge seam with a stand-in judge.
 {
   const fb = { capability: "venture", answers: { confusing: "setup crashed when I named the venture" } };
-  const noKey = await route(fb, { jev: async () => { throw new Error("must not be called"); }, env: {} });
-  expect("without TYPESAFE_API_KEY the fallback routes, no model", noKey.fallback && noKey.destination === "product/bugs" && noKey.model === "fallback", JSON.stringify(noKey));
-  const sure = await route(fb, { jev: async () => ({ destination: "decisions", confidence: 0.97 }), env: { TYPESAFE_API_KEY: "test" }, send: true });
-  expect("with the key, Jev's answer at 0.95 or more is accepted", sure.model === "jev" && sure.destination === "decisions" && !sure.fallback, JSON.stringify(sure));
-  const unsure = await route(fb, { jev: async () => ({ destination: "decisions", confidence: 0.9 }), fallback: () => ({ destination: "inbox", confidence: 0.6, model: "stub" }), env: { TYPESAFE_API_KEY: "test" }, send: true });
+  const calls = join(ws, "no-consent.log");
+  const noConsent = await route(fb, { cmd: judgeSays("decisions", 0.99, calls) });
+  expect("with no consent the fallback routes and the judge is never asked", noConsent.fallback && noConsent.destination === "product/bugs" && noConsent.model === "fallback" && !existsSync(calls), JSON.stringify(noConsent));
+  const sure = await route(fb, { cmd: judgeSays("decisions", 0.97), send: true });
+  expect("with beta.jev's consent, the judge's Choice at 0.95 or more is accepted, named by its model", sure.model === "jev-test" && sure.destination === "decisions" && !sure.fallback, JSON.stringify(sure));
+  const unsure = await route(fb, { cmd: judgeSays("decisions", 0.9), fallback: () => ({ destination: "inbox", confidence: 0.6, model: "stub" }), send: true });
   expect("below 0.95 the injected fallback decides", unsure.fallback && unsure.destination === "inbox" && unsure.model === "stub", JSON.stringify(unsure));
-  const broken = await route(fb, { jev: async () => { throw new Error("network"); }, env: { TYPESAFE_API_KEY: "test" }, send: true });
-  expect("a Jev failure falls back", broken.fallback && broken.destination === "product/bugs");
+  const broken = await route(fb, { cmd: judgeSays("fail", 0), send: true });
+  expect("a judge failure falls back", broken.fallback && broken.destination === "product/bugs");
+  const offList = await route(fb, { cmd: judgeSays("the moon", 0.99), send: true });
+  expect("an answer that is not one of the destinations is not used", offList.fallback && offList.destination === "product/bugs", JSON.stringify(offList));
 }
 
 // The beta gate.
@@ -116,10 +131,10 @@ const cfg = (c: unknown) => writeFileSync(join(dir, "naive.config.json"), json(c
   const refused = await call({ venture: "vs", route: "ideas/map", action: "read", workspace: ws, actor_id: "builder" });
   expect("the router refuses a locked capability's route, naming the feedback to give", !refused.ok && refused.beta_locked === "ideas" && /feedback on foundation/.test(String(refused.error)), JSON.stringify(refused).slice(0, 300));
   expect("unlock before the feedback is refused", !unlock(dir, "t1").ok);
-  const missing = await giveFeedback(dir, "foundation", { wrong: "the ICP" }, { tester: "t1", routing: { env: {} } });
+  const missing = await giveFeedback(dir, "foundation", { wrong: "the ICP" }, { tester: "t1", routing: {} });
   expect("feedback missing a required answer is refused, naming the question", !missing.ok && /sounds_like_you/.test(missing.error ?? ""));
-  expect("feedback on a locked capability is refused", !(await giveFeedback(dir, "validation", { next_test: "yes", trust: 3 }, { tester: "t1", routing: { env: {} } })).ok);
-  const given = await giveFeedback(dir, "foundation", { sounds_like_you: "4", wrong: "the ICP is too broad" }, { tester: "t1", routing: { env: {} } });
+  expect("feedback on a locked capability is refused", !(await giveFeedback(dir, "validation", { next_test: "yes", trust: 3 }, { tester: "t1", routing: {} })).ok);
+  const given = await giveFeedback(dir, "foundation", { sounds_like_you: "4", wrong: "the ICP is too broad" }, { tester: "t1", routing: {} });
   expect("checkpoint feedback is recorded as validation/feedback/<id>.json with its routing", given.ok && given.written !== undefined && existsSync(given.written) && given.record?.routing?.fallback === true && given.next?.ready, JSON.stringify(given));
   expect("the feedback record is valid", valid("validation-feedback.schema.json", given.record));
   expect("another tester's feedback does not unlock for t2", !unlock(dir, "t2").ok);
@@ -151,34 +166,41 @@ const cfg = (c: unknown) => writeFileSync(join(dir, "naive.config.json"), json(c
   const answers = Object.fromEntries(q.checkpoint.questions.filter((x: { required?: boolean }) => x.required).map((x: { id: string, kind: string }) => [x.id, x.kind === "scale-1-5" ? "4" : x.kind === "yes-no" ? "yes" : "fine"]));
   for (const bad of ["jane@example.com", "Jane Doe", "../../etc/x", "a/b", "__proto__", "Jane", "-x", "a".repeat(65)]) {
     const before = readdirSync(join(dir, "validation/feedback")).length;
-    const r = await giveFeedback(dir, q.id, answers, { tester: bad, routing: { env: {} } });
+    const r = await giveFeedback(dir, q.id, answers, { tester: bad, routing: {} });
     expect(`feedback refuses the tester ${bad.slice(0, 20)}`, !r.ok && /tester/.test(r.error ?? "") && readdirSync(join(dir, "validation/feedback")).length === before, JSON.stringify(r));
     expect(`unlock refuses the tester ${bad.slice(0, 20)}`, !unlock(dir, bad).ok);
   }
   const rec = (tester: string) => ({ id: "f-2", at: "2026-10-30T10:00:00Z", tester, capability: "venture", checkpoint: "c", answers: {} });
   expect("the schema takes an id and refuses an email as a tester", valid("validation-feedback.schema.json", rec("t-1")) && !valid("validation-feedback.schema.json", rec("jane@example.com")));
 
-  // A key is not consent: feedback goes to Jev only with beta.jev.send and a named person.
-  let sent = 0;
-  const jev = async () => { sent++; return { destination: "decisions", confidence: 0.99 }; };
-  const key = { TYPESAFE_API_KEY: "test" };
-  await route({ capability: "venture", answers: { confusing: "x" } }, { jev, env: key });
-  await giveFeedback(dir, q.id, answers, { tester: "t3", routing: { jev, env: key } });
-  await giveFeedback(dir, q.id, answers, { tester: "t3", routing: { jev, env: key, send: true } });
-  expect("a key alone sends nothing to Jev, and a caller cannot opt in for the venture", sent === 0, String(sent));
+  // A judge alone is not consent: feedback goes to the judge only with beta.jev.send and a named person, or judge.send.
+  const sentLog = join(ws, "sent.log");
+  const sentCount = () => existsSync(sentLog) ? readFileSync(sentLog, "utf8").split("\n").filter(Boolean).length : 0;
+  const cmd = judgeSays("decisions", 0.99, sentLog);
+  await route({ capability: "venture", answers: { confusing: "x" } }, { cmd });
+  await giveFeedback(dir, q.id, answers, { tester: "t3", routing: { cmd } });
+  await giveFeedback(dir, q.id, answers, { tester: "t3", routing: { cmd, send: true } });
+  expect("a judge alone sends nothing, and a caller cannot opt in for the venture", sentCount() === 0, String(sentCount()));
   const conf = JSON.parse(readFileSync(join(dir, "naive.config.json"), "utf8"));
   put(join(dir, "naive.config.json"), { ...conf, beta: { ...conf.beta, jev: { send: true } } });
-  await giveFeedback(dir, q.id, answers, { tester: "t3", routing: { jev, env: key } });
-  expect("send without a named person sends nothing", sent === 0, String(sent));
+  await giveFeedback(dir, q.id, answers, { tester: "t3", routing: { cmd } });
+  expect("send without a named person sends nothing", sentCount() === 0, String(sentCount()));
   put(join(dir, "naive.config.json"), { ...conf, beta: { ...conf.beta, jev: { send: true, set_by: { person: "torian", at: "2026-10-30T10:00:00Z" } } } });
-  const consented = await giveFeedback(dir, q.id, answers, { tester: "t3", routing: { jev, env: key } });
-  expect("send with a named person routes through Jev", sent === 1 && consented.record?.routing?.model === "jev", JSON.stringify(consented));
+  const consented = await giveFeedback(dir, q.id, answers, { tester: "t3", routing: { cmd } });
+  expect("beta.jev with a named person routes through the judge seam", sentCount() === 1 && consented.record?.routing?.model === "jev-test" && consented.record?.routed_to === "decisions", JSON.stringify(consented));
+  const logged = readFileSync(join(dir, ".naive/judge-answers.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l)).at(-1);
+  expect("the routed answer is in the judge answer log with its site and model", logged?.site === "feedback-route" && logged?.model === "jev-test" && logged?.asked.join() === "destination", JSON.stringify(logged));
   for (const person of [{ x: 1 }, 1, true, "", "  "]) {
     put(join(dir, "naive.config.json"), { ...conf, beta: { ...conf.beta, jev: { send: true, set_by: { person, at: "2026-10-30T10:00:00Z" } } } });
-    sent = 0;
-    await giveFeedback(dir, q.id, answers, { tester: "t3", routing: { jev, env: key } });
-    expect(`Jev refuses set_by.person ${JSON.stringify(person)}`, sent === 0, String(sent));
+    rmSync(sentLog, { force: true });
+    await giveFeedback(dir, q.id, answers, { tester: "t3", routing: { cmd: judgeSays("decisions", 0.99, sentLog) } });
+    expect(`beta.jev refuses set_by.person ${JSON.stringify(person)}`, sentCount() === 0, String(sentCount()));
   }
+  put(join(dir, "naive.config.json"), { ...conf, judge: { send: true, set_by: { person: "torian", at: "2026-11-28T10:00:00Z" } } });
+  rmSync(sentLog, { force: true });
+  // New words, so the judgment cache cannot answer them and the judge is asked.
+  await giveFeedback(dir, q.id, Object.fromEntries(Object.entries(answers).map(([k, v]) => [k, v === "fine" ? "fine, said under judge.send" : v])), { tester: "t3", routing: { cmd } });
+  expect("the venture's judge.send also lets feedback reach the judge", sentCount() === 1, String(sentCount()));
   put(join(dir, "naive.config.json"), conf);
 
   // Telemetry slugs are bounded, and flush re-checks each line.

@@ -261,7 +261,7 @@
         "jev": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Opt-in for routing feedback through Jev: send lets feedback text leave the machine, and counts only with set_by naming the person who turned it on. A TYPESAFE_API_KEY alone sends nothing.",
+          "description": "Opt-in for routing feedback through the judge (packages/naive/src/engine/feedback-route.ts): send lets feedback text leave the machine, and counts only with set_by naming the person who turned it on. A judge alone sends nothing; judge.send also lets feedback through.",
           "properties": {
             "send": {
               "type": "boolean"
