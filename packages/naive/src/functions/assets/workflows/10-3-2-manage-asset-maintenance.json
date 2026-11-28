@@ -12,12 +12,14 @@
     {
       "id": "schedule-maintenance-work",
       "do": "Put the due jobs on dates, grouping what one visit or one trip can cover, and tell each custodian when their item will be away, for how long and what they will use while it is gone.",
+      "engine": "generate",
       "skill": "maintain-assets",
       "activity": "10.3.2.1"
     },
     {
       "id": "obtain-required-resources",
       "do": "Book the person or supplier for each job, check first whether a warranty, lease or service plan already covers it so the venture does not pay twice, order the parts as a handoff to supply chain, and bring the cost to the founder before it is committed.",
+      "engine": "generate",
       "skill": "maintain-assets",
       "activity": "10.3.2.2",
       "raises": ["spend-money"]
@@ -25,12 +27,15 @@
     {
       "id": "undertake-quality-control",
       "do": "Check each finished job against its work plan, record what was done, what was found and what was not done, and send the job back to whoever did it when the check fails rather than closing it.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check each finished job against its work plan, record what was done, what was found and what was not done, and send the job back to whoever did it when the check fails rather than closing it." }], "detector": "assets.10-3-2-manage-asset-maintenance.undertake-quality-control" },
       "skill": "maintain-assets",
       "activity": "10.3.2.3"
     },
     {
       "id": "update-work-and-asset-records",
       "do": "Update each serviced item's record: status back to in-use when it returns, the date, the cost, what was done, the parts fitted and the next due date in its note, with the invoice or service report named as evidence on the handoff.",
+      "engine": "generate",
       "skill": "maintain-assets",
       "activity": "10.3.2.4",
       "writes": ["assets/register/[id]"]
@@ -38,12 +43,14 @@
     {
       "id": "manage-maintenance-work-safety",
       "do": "Name the jobs that are not safe for an untrained person (mains electrical work, lithium batteries, pressure or gas, work above head height, anything needing a licence), say which must go to a qualified supplier, and record who actually did each job.",
+      "engine": "generate",
       "skill": "maintain-assets",
       "activity": "10.3.2.5"
     },
     {
       "id": "define-maintenance-performance-targets",
       "do": "Propose the few targets worth measuring (days an item is out of use, repeat failures on one item, maintenance cost per item per year), each with its current figure taken from the records, and ask the founder which ones to set and at what level.",
+      "engine": "person",
       "skill": "maintain-assets",
       "activity": "10.3.2.6",
       "ask": true
@@ -51,6 +58,7 @@
     {
       "id": "monitor-maintenance-performance",
       "do": "Report each set target against its figure since the last run, and where a supplier holds a service contract, report what the contract promised (response time, included parts, uptime) against what it delivered, with the evidence for each.",
+      "engine": "generate",
       "skill": "maintain-assets",
       "activity": "10.3.2.7",
       "consider": {
@@ -60,7 +68,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the job history and the target figures to the decisions they bear on (a supplier worth replacing, an item worth replacing instead of repairing, a service plan worth cancelling) and raise the order of the remaining jobs to the finance lead.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities", "cancel-or-downgrade"]
     }

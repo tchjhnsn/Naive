@@ -17,6 +17,7 @@
     {
       "id": "scope-processes",
       "do": "Name where the process starts and stops, what starts a run, which work is inside it and which belongs to a neighbouring process, and write that as the record's purpose, trigger and boundaries so two runs can be counted the same way.",
+      "engine": "generate",
       "skill": "manage-business-processes",
       "activity": "13.1.3.1",
       "writes": ["capabilities/processes/[id]"]
@@ -24,6 +25,7 @@
     {
       "id": "analyze-processes",
       "do": "Walk the last runs from their handoffs and evidence, write what each run actually did rather than what anyone meant it to do, time each step, and name the published practice for this kind of work with its source before inventing a procedure.",
+      "engine": "generate",
       "skill": "manage-business-processes",
       "activity": "13.1.3.2",
       "writes": ["capabilities/processes/[id]"]
@@ -31,6 +33,7 @@
     {
       "id": "identify-control-points",
       "do": "Mark as a control point each step where a run is checked or approved before the work goes on, say what the check looks at and what happens when it fails, and name any control point a contract or a regulation requires.",
+      "engine": "person",
       "skill": "manage-business-processes",
       "activity": "13.1.3.3",
       "writes": ["capabilities/processes/[id]"],
@@ -39,6 +42,7 @@
     {
       "id": "model-and-document-processes",
       "do": "Write the working procedure as ordered steps, each with the role that does it and one sentence that a person who has never run it could follow, fill suppliers, inputs, outputs and customers, and set the three measures to null with the date, so the first real run fills them.",
+      "engine": "generate",
       "skill": "manage-business-processes",
       "activity": "13.1.3.4",
       "writes": ["capabilities/processes/[id]"]
@@ -46,13 +50,22 @@
     {
       "id": "publish-processes",
       "do": "Move the record from draft to active once its owner has read it, and open a handoff to the owner naming the first run that will be measured against it.",
+      "engine": "generate",
       "skill": "manage-business-processes",
       "activity": "13.1.3.5",
       "writes": ["capabilities/processes/[id]", "operations/handoff/[id]"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record the new procedure on the handoff as evidence with the runs it was written from, and raise any step whose rewording would change what another function must deliver.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["implementation-detail"]
     }

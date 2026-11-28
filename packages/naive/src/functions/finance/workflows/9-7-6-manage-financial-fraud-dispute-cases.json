@@ -31,16 +31,19 @@
     {
       "id": "open-the-case",
       "do": "Open a case for each unrecognized charge, suspected fraud or disputed transaction with the amount, the date, the account, how it was noticed and the statement line that proves it, and put it on the handoff.",
+      "engine": "generate",
       "skill": "manage-treasury-operations"
     },
     {
       "id": "gather-evidence",
       "do": "Gather what the dispute turns on, the order, the bill, the agreed price, the delivery record and the payee details already on file, and say plainly which side the records support.",
+      "engine": "generate",
       "skill": "manage-treasury-operations"
     },
     {
       "id": "hand-to-the-founder",
       "do": "Hand the founder the case with the amount, the deadline the bank or provider sets, what they need to say and what the venture gives up either way; only they contact a bank, a provider, a supplier or a customer about it.",
+      "engine": "person",
       "skill": "manage-treasury-operations",
       "ask": true,
       "raises": [
@@ -50,6 +53,7 @@
     {
       "id": "close-and-fix",
       "do": "Record what was recovered or lost, correct the account balance and the spend entry from the statement, and then name the control that would have caught it and what is missing today.",
+      "engine": "generate",
       "skill": "manage-treasury-operations",
       "writes": [
         "money/[id]",
@@ -61,7 +65,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise the missing control as a decision for the founder with what it would cost to put in place, and tell the finance lead how much the period's cases cost in total.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

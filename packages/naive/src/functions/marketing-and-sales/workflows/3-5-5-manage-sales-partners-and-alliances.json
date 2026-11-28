@@ -32,6 +32,7 @@
     {
       "id": "provide-sales-and-product-service-training-to-sales-partners-alliances",
       "do": "Draft what a partner's people must know to sell correctly, the offering, the price, who it is for and what it does not do, the questions to pass back rather than answer, and record who has been through it and when.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "raises": [
         "public-commitment"
@@ -45,6 +46,7 @@
     {
       "id": "provide-marketing-materials-to-sales-partners-alliances",
       "do": "Prepare from the approved message records the material a partner may use, say plainly what it may not change and what it may never claim, and hand it to the founder to release.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "raises": [
         "public-commitment"
@@ -58,6 +60,7 @@
     {
       "id": "evaluate-partner-alliance-results",
       "do": "Count from the venture's own opportunity and money records what each partner actually brought, set it against the number the relationship is judged on, and recommend keeping, changing or ending it.",
+      "engine": "code",
       "skill": "develop-and-manage-sales-plans",
       "raises": [
         "set-priorities"
@@ -71,6 +74,7 @@
     {
       "id": "manage-sales-partner-alliance-master-data",
       "do": "Keep one record per partner with who it is, what it is allowed to sell and say, the agreement it signed and the accounts it holds, writing it on the customer record where the partner also buys, and record plainly when the venture has no partners.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "writes": [
         "customers/[id]"
@@ -79,7 +83,43 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-and-manage-sales-plans",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add each partner's counted result to the decision or goal it bears on, and bring the founder as a decision anything a partner may now say in public.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "writes": [
         "decisions/*"

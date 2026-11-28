@@ -27,16 +27,19 @@
     {
       "id": "inventory-channels",
       "do": "List every way a customer can reach the venture today, from the site, the product, the published messages and the connected tools, and mark which ones are answered and which are not.",
+      "engine": "generate",
       "skill": "develop-customer-service-strategy"
     },
     {
       "id": "cost-each-channel",
       "do": "Count the cases each channel brought last period, the share answered inside the policy's target, and the reasons that arrive almost only through one channel.",
+      "engine": "code",
       "skill": "develop-customer-service-strategy"
     },
     {
       "id": "ask-which-stay-open",
       "do": "Ask the founder which channels stay open, which close and what a closed one should say, and draft the answer into the support policy with hours and a first response target for each open channel.",
+      "engine": "person",
       "ask": true,
       "writes": [
         "support/policy"
@@ -48,7 +51,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record the channel decision with the counts that support it, name the decisions it changes, and recommend to the growth lead which channel to close or automate first.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

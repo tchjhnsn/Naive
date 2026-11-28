@@ -28,6 +28,7 @@
     {
       "id": "provision-and-check",
       "do": "For the engagement about to start, check that each part its offer's prerequisites name exists and the venture can reach it, set up what the venture owns itself, and list what is missing with who must provide it; ask nobody outside the venture for anything.",
+      "engine": "generate",
       "skill": "manage-and-operate-service-delivery-system",
       "writes": [
         "operations/handoff/[id]"
@@ -36,6 +37,7 @@
     {
       "id": "dry-run",
       "do": "Run the first steps of the offer's procedure once on test data or an internal case, record what broke, what was missing and how long it took, and correct the procedure before any of the client's work is touched.",
+      "engine": "generate",
       "skill": "manage-and-operate-service-delivery-system",
       "writes": [
         "service-delivery/offers/[id]",
@@ -45,6 +47,7 @@
     {
       "id": "confirm-start",
       "do": "Put the readiness list and the dry run's result in front of the founder, and once the founder confirms, write the start date on the engagement and open the handoff for its first deliverable.",
+      "engine": "person",
       "skill": "manage-and-operate-service-delivery-system",
       "ask": true,
       "writes": [
@@ -54,7 +57,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record what is still missing on the decision that bears on the start, and recommend to the product lead whether this engagement starts now or waits for the missing part.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

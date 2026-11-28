@@ -32,6 +32,7 @@
     {
       "id": "read-the-terms",
       "do": "Read the proposed letter of credit against the contract and list every document, date, quantity and form of words it requires, with who in the venture can produce each.",
+      "engine": "generate",
       "skill": "perform-global-trade-services",
       "consider": {
         "why": "A letter of credit pays against documents, so its wording is the contract that matters.",
@@ -41,6 +42,7 @@
     {
       "id": "test-what-can-be-produced",
       "do": "Say for each requirement whether the venture can produce it exactly as worded and by the date required, and name every term it could not meet.",
+      "engine": "generate",
       "skill": "perform-global-trade-services",
       "consider": {
         "why": "A document that does not match the wording exactly is not paid, however correct the shipment was.",
@@ -50,6 +52,7 @@
     {
       "id": "instruct-the-bank",
       "do": "Prepare what the bank needs and the amendments the venture must ask for, and hand it to the founder, who agrees the terms and instructs the bank; the agent never opens or amends a letter of credit.",
+      "engine": "person",
       "skill": "perform-global-trade-services",
       "ask": true,
       "raises": [
@@ -62,7 +65,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise each term the venture could not meet as a decision for the founder before anything is agreed, with the amendment to ask for and what the fees would cost.",
+      "engine": "person",
       "writes": [
         "decisions/*"
       ],

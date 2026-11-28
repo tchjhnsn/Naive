@@ -20,6 +20,7 @@
     {
       "id": "deployment-risk",
       "do": "List what could go wrong in this implementation, each with how likely it is, what it would cost and the sign that it is happening, and mark the ones that cannot be undone.",
+      "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.2.1",
       "writes": ["operations/handoff/[id]"]
@@ -27,6 +28,7 @@
     {
       "id": "schedule-and-sequence",
       "do": "Write the order the parts go out in and the date and hour of each, putting the part that is easiest to undo first and the part that touches money or customer data last, and say what has to be true before each part starts.",
+      "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.2.2",
       "writes": ["operations/handoff/[id]"]
@@ -34,6 +36,7 @@
     {
       "id": "implementation-requirements",
       "do": "List what has to be in place before the first part goes out: the accounts, the access, the configuration values, the data migrated, the domains and the spend approved, and mark each one present or missing with who can supply it.",
+      "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.2.3",
       "writes": ["operations/handoff/[id]"],
@@ -42,6 +45,7 @@
     {
       "id": "plan-user-testing",
       "do": "Write what a person has to try before the change counts as working, as a short list of real tasks with the expected result of each, and name who tries them and when, which for a solo venture is the founder.",
+      "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.2.4",
       "writes": ["operations/handoff/[id]"]
@@ -49,6 +53,7 @@
     {
       "id": "develop-training",
       "do": "Write the short piece someone has to read to use the change, the task it supports, the steps, and what to do when it misbehaves, and keep it to the one page a founder or a first employee will actually read.",
+      "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.2.5",
       "writes": ["operations/handoff/[id]"],
@@ -60,6 +65,7 @@
     {
       "id": "implementation-communications",
       "do": "Draft the messages the implementation needs, what customers are told and when, what a status page would say during the window, and what is said if it is rolled back, and hand each draft to the founder to send, since the venture speaks to its customers in the founder's voice.",
+      "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.2.6",
       "writes": ["operations/handoff/[id]"]
@@ -67,6 +73,7 @@
     {
       "id": "roll-back-procedure",
       "do": "Write the roll-back as its own ordered procedure, with the point of no return named, what happens to data written after the change went out, and the result of actually running it in a scratch copy, not merely the intention to.",
+      "engine": "person",
       "skill": "deploy-services-solutions",
       "activity": "8.6.2.7",
       "writes": ["operations/handoff/[id]"],
@@ -74,7 +81,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Put the plan, the risks and the tried roll-back on the decision that authorises this implementation, and raise to the product lead anything missing that would delay the date.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

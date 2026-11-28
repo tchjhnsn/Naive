@@ -36,11 +36,13 @@
     {
       "id": "map-the-path",
       "do": "Write the steps a buyer takes from arriving to paying, naming the page or screen at each step, the message record holding its words and the record that would show someone reached it.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans"
     },
     {
       "id": "check-each-step",
       "do": "Walk the path as a buyer would, record where it breaks, where a price or a term is not shown, where the next step is unclear and where the records cannot tell how many got that far, and propose the one fix that would lose the fewest buyers.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "raises": [
         "experience-design"
@@ -49,6 +51,7 @@
     {
       "id": "record-each-digital-sale",
       "do": "For every sale taken through the digital path write the opportunity closed won with its page and source, write or update the customer record, and reconcile the count and the amounts with the money records.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "writes": [
         "sales/opportunities/[id]",
@@ -60,7 +63,43 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-and-manage-sales-plans",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the counts and the breaks to the decision or goal they bear on, bring the founder any change to a page's layout or navigation as a decision, and tell the growth lead which step loses the most buyers.",
+      "engine": "generate",
       "skill": "develop-and-manage-sales-plans",
       "writes": [
         "decisions/*"

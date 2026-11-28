@@ -31,22 +31,61 @@
     {
       "id": "list-what-the-records-can-count",
       "do": "List what the venture can honestly count about a customer today from its records, such as revenue, time as a customer, open cases and last contact, and list what it cannot count and what would be needed.",
+      "engine": "code",
       "skill": "develop-sales-strategy"
     },
     {
       "id": "define-the-measures",
       "do": "Write the few measures the venture will keep per customer, how each is counted from which records and how often it is refreshed, and leave out any measure nothing would be done about.",
+      "engine": "generate",
       "skill": "develop-sales-strategy"
     },
     {
       "id": "set-the-thresholds",
       "do": "Ask the founder the number at which each measure should bring a customer to their attention and what they would do then, and record the threshold with the action beside it.",
+      "engine": "person",
       "ask": true,
       "skill": "develop-sales-strategy"
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "develop-sales-strategy",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Put the measures and thresholds to the founder as one decision, and tell the growth lead which customers already sit past a threshold.",
+      "engine": "generate",
       "skill": "develop-sales-strategy",
       "writes": [
         "decisions/*"

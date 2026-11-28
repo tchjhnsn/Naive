@@ -33,6 +33,7 @@
     {
       "id": "draw-up-and-make-offer",
       "do": "Draft the offer from the approved requisition: role, start date, cash, any equity with its vesting, assignment of what the person makes, the classification and the notice period, mark every number the founder must confirm, and hand it to the founder to send, because you never send an offer.",
+      "engine": "person",
       "activity": "7.2.4.1",
       "skill": "recruit-source-and-select-employees",
       "writes": [
@@ -47,6 +48,7 @@
     {
       "id": "negotiate-offer",
       "do": "Give the founder the room the venture has on each term, what each concession costs over a year, and the point past which the offer is worse than leaving the role empty, then ask the founder what was agreed; the founder does all the talking.",
+      "engine": "person",
       "activity": "7.2.4.2",
       "skill": "recruit-source-and-select-employees",
       "ask": true,
@@ -58,6 +60,7 @@
     {
       "id": "hire-candidate",
       "do": "Once the founder confirms the agreement is signed, record the person in `people` with their role, terms, classification, start date and the date of the agreement, and hand onboarding to the onboarding workflow.",
+      "engine": "person",
       "activity": "7.2.4.3",
       "skill": "recruit-source-and-select-employees",
       "ask": true,
@@ -71,7 +74,43 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "skill": "recruit-source-and-select-employees",
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Close the requisition's decision with what was agreed, open a decision for anything the founder left open such as an equity grant or a classification, and tell the strategy lead what the hire changes about the team plan.",
+      "engine": "generate",
       "skill": "recruit-source-and-select-employees",
       "writes": [
         "decisions/*"

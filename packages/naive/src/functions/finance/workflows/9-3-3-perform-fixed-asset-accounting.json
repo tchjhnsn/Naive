@@ -29,6 +29,7 @@
     {
       "id": "fixed-asset-policy",
       "do": "Draft the rule for what counts as an asset rather than a cost of the month, the amount above which a purchase is capitalized, the useful life for each kind of thing the venture buys and the depreciation method, and ask the founder to confirm it with their accountant.",
+      "engine": "person",
       "skill": "perform-general-accounting-and-reporting",
       "ask": true,
       "activity": "9.3.3.1"
@@ -36,6 +37,7 @@
     {
       "id": "asset-master-data",
       "do": "Fill each asset's record from its invoice and order, what it is, when it was bought, what was paid, where it is, who uses it and its useful life, and list every asset with no document behind it.",
+      "engine": "generate",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.3.2",
       "consider": {
@@ -46,6 +48,7 @@
     {
       "id": "additions-and-retires",
       "do": "Record each asset bought and each one disposed of in the period with its amount, date and document, and prepare the entry that takes it onto or off the books.",
+      "engine": "generate",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.3.3",
       "consider": {
@@ -56,6 +59,7 @@
     {
       "id": "adjustments-and-transfers",
       "do": "Record each improvement, revaluation, move and reassignment with what changed, what it cost and the evidence for any new value, keeping the original cost visible beside it.",
+      "engine": "generate",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.3.4",
       "consider": {
@@ -66,6 +70,17 @@
     {
       "id": "maintenance-and-repair",
       "do": "Separate what was spent keeping an asset working, which is a cost of the period, from what was spent making it better or longer-lived, which is added to the asset, and say which test you applied to each.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Separate what was spent keeping an asset working, which is a cost of the period, from what was spent making it better or longer-lived, which is added to the asset, and say which test you applied to each."
+          }
+        ],
+        "detector": "finance.9-3-3-perform-fixed-asset-accounting.maintenance-and-repair"
+      },
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.3.5",
       "consider": {
@@ -76,6 +91,7 @@
     {
       "id": "depreciation",
       "do": "Calculate the period's depreciation for each asset from its cost, its useful life and the method the policy sets, and prepare the entry with the working shown.",
+      "engine": "code",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.3.6",
       "consider": {
@@ -86,6 +102,7 @@
     {
       "id": "reconcile-asset-ledger",
       "do": "Reconcile the asset register against the asset figures in the books and list every asset that appears in one and not the other.",
+      "engine": "code",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.3.7",
       "consider": {
@@ -96,6 +113,17 @@
     {
       "id": "track-assets",
       "do": "Check the assets in the register against what is physically there and who holds each one, and list every asset missing, idle or held by someone no longer with the venture.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check the assets in the register against what is physically there and who holds each one, and list every asset missing, idle or held by someone no longer with the venture."
+          }
+        ],
+        "detector": "finance.9-3-3-perform-fixed-asset-accounting.track-assets"
+      },
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.3.8",
       "consider": {
@@ -106,6 +134,7 @@
     {
       "id": "asset-data-for-reporting",
       "do": "Assemble the asset figures a tax or regulatory return needs, cost, accumulated depreciation, additions and disposals, and hand them to the founder or their preparer with the records behind each.",
+      "engine": "generate",
       "skill": "perform-general-accounting-and-reporting",
       "activity": "9.3.3.9",
       "consider": {
@@ -115,7 +144,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise each asset with no document and each idle or missing asset as a decision for the founder, and tell the finance lead which of them changes the venture's reported position most.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

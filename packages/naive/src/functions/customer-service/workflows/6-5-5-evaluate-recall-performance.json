@@ -27,16 +27,19 @@
     {
       "id": "gather-the-numbers",
       "do": "Gather the recall's final numbers from the cases, the customer records and the spend records: customers affected, reached and acting, units returned, days from decision to first message and to close, and what it cost.",
+      "engine": "code",
       "skill": "evaluate-customer-service-operations-and-customer"
     },
     {
       "id": "compare-with-the-aim",
       "do": "Compare each number with the recall's exit test and with anything the obligations required, and say plainly where it fell short and what the records cannot say at all.",
+      "engine": "generate",
       "skill": "evaluate-customer-service-operations-and-customer"
     },
     {
       "id": "name-the-change",
       "do": "Name the one change in how the venture records, reaches or supports its customers that would most shorten the next recall, with the number from this one that justifies it.",
+      "engine": "generate",
       "raises": [
         "set-priorities"
       ],
@@ -44,7 +47,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Record the recall's result against its aim, name the decision the proposed change bears on, and leave the numbers and their sources as evidence on the handoff.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

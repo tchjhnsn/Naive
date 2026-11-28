@@ -30,6 +30,17 @@
     {
       "id": "find-the-agreements",
       "do": "Find which trade agreements cover the venture's routes and products and write down for each the preferential rate, the origin rule it requires and the evidence that rule needs.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Find which trade agreements cover the venture's routes and products and write down for each the preferential rate, the origin rule it requires and the evidence that rule needs."
+          }
+        ],
+        "detector": "finance.9-11-8-process-trade-preferences.find-the-agreements"
+      },
       "skill": "perform-global-trade-services",
       "consider": {
         "why": "A preference already available is duty the venture is paying for no reason.",
@@ -39,6 +50,17 @@
     {
       "id": "test-the-origin",
       "do": "Test each product against the origin rule using the bill of materials and the suppliers' own statements, and say plainly whether the evidence proves it, only suggests it, or cannot support it.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Test each product against the origin rule using the bill of materials and the suppliers' own statements, and say plainly whether the evidence proves it, only suggests it, or cannot support it."
+          }
+        ],
+        "detector": "finance.9-11-8-process-trade-preferences.test-the-origin"
+      },
       "skill": "perform-global-trade-services",
       "consider": {
         "why": "Origin is a rule about where value was added, not where the goods were shipped from.",
@@ -48,6 +70,7 @@
     {
       "id": "claim-or-decline",
       "do": "Hand the founder each claim worth making with the duty it saves and the evidence behind it, and recommend declining where the evidence is weak; only they or their broker claim a preference.",
+      "engine": "person",
       "skill": "perform-global-trade-services",
       "ask": true,
       "raises": [
@@ -60,7 +83,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Raise each weak claim and each missing supplier origin statement as a decision for the founder, and tell the finance lead which preference is worth the most duty.",
+      "engine": "person",
       "writes": [
         "decisions/*"
       ],

@@ -12,11 +12,13 @@
     {
       "id": "plan-the-decommission",
       "do": "For each item leaving service, list what must happen first: who or what still depends on it, what replaces it, what must be returned under a lease or loan, what is connected to it, and what data it holds.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life"
     },
     {
       "id": "destroy-the-data-first",
       "do": "For any item that holds venture or customer data, prepare the wipe or physical destruction with the method and where the proof will be kept, and bring it to the founder before it happens, because the data cannot be brought back.",
+      "engine": "person",
       "skill": "manage-asset-end-of-life",
       "writes": ["assets/register/[id]"],
       "raises": ["irreversible-data-change"]
@@ -24,13 +26,22 @@
     {
       "id": "take-it-out-of-service",
       "do": "Set the item to in-storage once it is out of use, or to disposed with its disposal date, method and wipe evidence when it has already left, and list every recurring cost that ran with it (a licence, a plan, insurance, a connection) for the founder to stop.",
+      "engine": "generate",
       "skill": "manage-asset-end-of-life",
       "writes": ["assets/register/[id]"],
       "raises": ["cancel-or-downgrade"]
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the decommissioning evidence to the decision that approved it, and raise to the founder anything left undone (a lease return date, a subscription still billing, a device nobody can find).",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["cancel-or-downgrade"]
     }

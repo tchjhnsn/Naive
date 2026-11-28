@@ -25,6 +25,7 @@
     {
       "id": "analyze-business-unit-strategies",
       "do": "For each product line or nested venture write whom it serves, what it sells, how it is paid and which venture goal it moves, taking each from its own records, and name every line whose answer is missing rather than inferring one.",
+      "engine": "generate",
       "skill": "develop-business-strategy",
       "activity": "1.2.7.1",
       "consider": {
@@ -35,6 +36,7 @@
     {
       "id": "identify-core-competency-for-each-business-unit",
       "do": "For each line name the one thing it does that the alternatives in the competitor records do not, with the evidence that customers chose it for that, and mark as a claim anything only the founder asserts.",
+      "engine": "person",
       "skill": "develop-business-strategy",
       "activity": "1.2.7.2",
       "consider": {
@@ -45,6 +47,7 @@
     {
       "id": "refine-business-unit-strategies-in-support-of-organizational-strategy",
       "do": "Write for each line the change that would bring it under the venture's telos and goals, including stopping it, with what that change would cost and release, and bring the set to the founder as one choice about the portfolio.",
+      "engine": "person",
       "skill": "develop-business-strategy",
       "activity": "1.2.7.3",
       "raises": ["strategy-or-constitution", "continue-or-stop"],
@@ -55,7 +58,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Open one decision over the portfolio carrying each line with its strength, its goal and its cost, say plainly which lines the records cannot describe, and recommend to the strategy lead which line to examine next.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }

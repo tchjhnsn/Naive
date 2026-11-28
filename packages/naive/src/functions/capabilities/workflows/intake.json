@@ -17,16 +17,19 @@
   "steps": [
     {
       "id": "read-what-exists",
-      "do": "Read the handoffs, evidence and process records, and list each kind of work done three or more times with no process record, most runs first."
+      "do": "Read the handoffs, evidence and process records, and list each kind of work done three or more times with no process record, most runs first.",
+      "engine": "generate"
     },
     {
       "id": "ask-owners",
       "do": "Ask the founder which of that recurring work matters most and who owns each, one owner per process.",
+      "engine": "person",
       "ask": true
     },
     {
       "id": "write-processes",
       "do": "Draft a process record for each, with its trigger, inputs, outputs, steps, control points and measures from the handoffs.",
+      "engine": "generate",
       "skill": "working-procedure",
       "writes": [
         "capabilities/processes/[id]"
@@ -39,6 +42,7 @@
     {
       "id": "ask-postmortem-triggers",
       "do": "Ask whether anything has failed in a way the founder wants never to repeat, and draft a postmortem for each.",
+      "engine": "person",
       "skill": "postmortem",
       "ask": true,
       "writes": [
@@ -52,6 +56,7 @@
     {
       "id": "summarize",
       "do": "Summarize the process catalog for the strategy lead: each process, its owner and health, and the bottleneck to work first.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

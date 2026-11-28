@@ -20,6 +20,7 @@
     {
       "id": "maintain-master-data",
       "do": "Keep the data every distribution figure is computed from current on the supplier and order records, the unit weight and packed dimensions, the units per carton and per pallet, the origin and destination addresses and the customs code, and list what is still missing.",
+      "engine": "generate",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.5.1",
       "writes": ["supply-chain/suppliers/[id]"]
@@ -27,24 +28,28 @@
     {
       "id": "determine-finished-goods-inventory-requirements-at-destination",
       "do": "For each place finished goods sit, the founder's home, a fulfilment warehouse or a retailer, work out how many units must be there to cover demand over the time it takes to replenish, and state the safety stock and the assumption behind it.",
+      "engine": "generate",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.5.2"
     },
     {
       "id": "determine-product-storage-facility-requirements",
       "do": "Turn that quantity into the space and conditions it needs, cartons or pallets, floor area, temperature, humidity and any handling rule the product carries, and say whether the space the venture has today can hold it.",
+      "engine": "generate",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.5.3"
     },
     {
       "id": "calculate-requirements-at-destination",
       "do": "Compute, per destination and per week, how many units must arrive to hold the required stock given what is on hand and what is already in transit, and give the founder the dates by which each shipment must leave.",
+      "engine": "code",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.5.4"
     },
     {
       "id": "calculate-consolidation-at-source",
       "do": "Group the shipments due to leave a source within the same window into one consignment where that is cheaper, and show the saving per unit against the extra days each order waits for the group.",
+      "engine": "code",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.5.5",
       "consider": {
@@ -55,6 +60,7 @@
     {
       "id": "manage-collaborative-replenishment-planning",
       "do": "Draft the replenishment plan to share with the fulfilment partner or retailer, how much it should hold, when it should pull more and who raises the order, for the founder to agree with them, and record what was agreed.",
+      "engine": "person",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.5.6",
       "raises": ["legal-or-terms"],
@@ -66,6 +72,7 @@
     {
       "id": "calculate-and-optimize-destination-dispatch-plan",
       "do": "Build the dispatch plan for each destination, which orders go out on which day by which service, and show the cost and the delivery date of the cheapest and the fastest option side by side.",
+      "engine": "generate",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.5.7",
       "consider": {
@@ -76,6 +83,7 @@
     {
       "id": "manage-dispatch-plan-attainment",
       "do": "Track what actually went out against the dispatch plan, count the orders that missed their day and say why each one missed, and put the count and the causes on the handoff.",
+      "engine": "code",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.5.8",
       "consider": {
@@ -86,6 +94,7 @@
     {
       "id": "calculate-and-optimize-destination-load-plans",
       "do": "Work out how the units are stacked into cartons, pallets or a container for each destination, and give the loaded quantity, the weight and the cubic volume that the freight quote will be priced on.",
+      "engine": "generate",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.5.9",
       "consider": {
@@ -94,8 +103,18 @@
       }
     },
     {
+      "id": "calculate-and-optimize-destination-load-plans-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "support", "type": "Choice", "options": ["supports", "contradicts", "silent"], "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?" }, { "id": "unquoted", "type": "Noul", "criteria": "Does the sentence paraphrase a record that should have been quoted?" }], "detector": "citation-check" },
+      "consider": { "why": "A quote is priced on volume or weight, whichever is greater, so the packing decides the bill.", "when": "The venture ships pallets or containers rather than parcels." },
+      "writes": ["decisions/*"]
+    },
+    {
       "id": "manage-partner-load-plan",
       "do": "Check the load the carrier or forwarder plans against your own load plan, flag every difference in quantity, weight or volume before the goods move, and record what the partner confirmed.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check the load the carrier or forwarder plans against your own load plan, flag every difference in quantity, weight or volume before the goods move, and record what the partner confirmed." }], "detector": "supply-chain.4-1-5-plan-distribution-requirements.manage-partner-load-plan" },
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.5.10",
       "consider": {
@@ -106,12 +125,14 @@
     {
       "id": "manage-cost-of-supply",
       "do": "Compute the cost to put one unit in the customer's hands, adding freight in, duty, brokerage, storage, pick and pack and freight out to the unit cost, show it per destination, and name every part of it you had to estimate.",
+      "engine": "code",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.5.11"
     },
     {
       "id": "manage-capacity-utilization",
       "do": "Report how much of the storage and shipping capacity the venture pays for is actually used, by space and by shipment, and say whether the venture is paying for room it does not need or is about to run out.",
+      "engine": "generate",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.5.12",
       "consider": {
@@ -121,7 +142,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add a decision for each distribution choice the plan forces, where to hold stock, which service to ship by and whether to pay a fulfilment partner, with the cost per unit and the delivery time of each option, and hand the order of that work to the product lead.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities", "spend-money"]
     }

@@ -32,24 +32,56 @@
     {
       "id": "name-what-money-must-do",
       "do": "Read the telos, the goals and the constraints and write one line per goal saying what the money has to pay for over the next four quarters, the date the goal needs it by and the measure it moves.",
+      "engine": "generate",
       "skill": "perform-planning-and-management-accounting"
     },
     {
       "id": "state-the-position",
       "do": "Rewrite the money summary from the accounts, the spend register and the budget so cash, monthly burn, revenue booked and months of runway are current, each figure citing the record it came from. Set source to records and as_of to the time you write it, and leave synced_at out, since it is only for a summary that came from a sync.",
+      "engine": "generate",
       "skill": "perform-planning-and-management-accounting",
       "writes": [
         "purpose/money/summary"
       ]
     },
     {
+      "id": "state-the-position-check-citations",
+      "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "support",
+            "type": "Choice",
+            "options": [
+              "supports",
+              "contradicts",
+              "silent"
+            ],
+            "criteria": "Does the cited record support the sentence that cites it, contradict it, or say nothing about it?"
+          },
+          {
+            "id": "unquoted",
+            "type": "Noul",
+            "criteria": "Does the sentence paraphrase a record that should have been quoted?"
+          }
+        ],
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
       "id": "lay-out-the-routes",
       "do": "Set out each way the venture could fund that plan, revenue from customers, cutting recurring spend, grants, debt and outside equity, with what each would cost, what it would commit the founder to, how long it takes to land and what it does to runway.",
+      "engine": "generate",
       "skill": "perform-planning-and-management-accounting"
     },
     {
       "id": "recommend-a-route",
       "do": "Recommend one route with the evidence for it and the point at which it would have to change, ask the founder what they will and will not accept, and leave taking money or giving up ownership to them as a decision.",
+      "engine": "person",
       "skill": "perform-planning-and-management-accounting",
       "ask": true,
       "raises": [
@@ -59,7 +91,42 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": {
+        "questions": [
+          {
+            "id": "decision",
+            "type": "Choice",
+            "options_from": "decisions",
+            "criteria": "Which open decision in this function's scope does the finding bear on?"
+          },
+          {
+            "id": "effect",
+            "type": "Choice",
+            "options": [
+              "confirms",
+              "changes",
+              "unrelated"
+            ],
+            "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?"
+          },
+          {
+            "id": "none",
+            "type": "Noul",
+            "criteria": "Does the finding bear on none of the open decisions?"
+          }
+        ],
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Attach the plan and the position to the open decision each one bears on as evidence, and raise to the finance lead which part of the plan to fund first if the routes cannot cover all of it.",
+      "engine": "generate",
       "writes": [
         "decisions/*"
       ],

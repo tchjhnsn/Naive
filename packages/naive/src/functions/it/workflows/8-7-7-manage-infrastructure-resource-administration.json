@@ -19,6 +19,7 @@
     {
       "id": "manage-configuration",
       "do": "Record the configuration each system actually runs under, the versions, the settings that differ from the default, the environment variables by name only, and where that configuration is kept, and name every setting that exists only in a console and in nobody's notes.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.7.1",
       "writes": ["it/connections/[id]"]
@@ -26,6 +27,7 @@
     {
       "id": "component-maintenance",
       "do": "Apply the updates each system owes, taking the critical and high security updates first, and record for each one what version it is now on and what was deliberately left behind with the reason.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.7.2",
       "writes": ["it/connections/[id]"]
@@ -33,6 +35,7 @@
     {
       "id": "install-and-upgrade",
       "do": "Install, configure or upgrade the components the plans call for, one at a time and with a way back from each, and record the version before and after and the check that proved it still works.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.7.3",
       "writes": ["it/connections/[id]"]
@@ -40,6 +43,7 @@
     {
       "id": "asset-records",
       "do": "Keep the list of what the venture holds current, the machines, accounts, domains, certificates and repositories, each with who holds it, what it costs, when it renews and what stops if it lapses, and name anything found running that the list does not have.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.7.4",
       "writes": ["it/connections/[id]"],
@@ -48,6 +52,7 @@
     {
       "id": "administer-licences",
       "do": "Check each licence and user agreement the venture is under against how it is actually used, the seat count, the permitted use and whether an agent acting for the venture is allowed at all, and bring every renewal, overage and term change to the founder.",
+      "engine": "person",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.7.5",
       "writes": ["it/connections/[id]"],
@@ -56,6 +61,7 @@
     {
       "id": "provide-infrastructure",
       "do": "Give each person and agent role the infrastructure its work needs, the account, the environment, the scoped credential and the quota, at the narrowest scope that does the work, and record what was provided to whom.",
+      "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.7.6",
       "writes": ["it/connections/[id]"],
@@ -63,7 +69,15 @@
     },
     {
       "id": "feed-decisions",
+      "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
+      "engine": "judge",
+      "judge": { "questions": [{ "id": "decision", "type": "Choice", "options_from": "decisions", "criteria": "Which open decision in this function's scope does the finding bear on?" }, { "id": "effect", "type": "Choice", "options": ["confirms", "changes", "unrelated"], "criteria": "Does the finding confirm the decision's current answer, change it, or bear on it not at all?" }, { "id": "none", "type": "Noul", "criteria": "Does the finding bear on none of the open decisions?" }], "detector": "feed-decisions" },
+      "writes": ["decisions/*"]
+    },
+    {
+      "id": "feed-decisions-write",
       "do": "Add the asset list, the pending updates and the renewal dates as evidence to the decision each bears on, and raise to the product lead what to renew, patch or drop first.",
+      "engine": "generate",
       "writes": ["decisions/*"],
       "raises": ["set-priorities"]
     }
