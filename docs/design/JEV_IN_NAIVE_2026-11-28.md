@@ -1,6 +1,6 @@
 # Jev in Naive: where a classifier replaces generation
 
-Date: 2026-11-28. Decisions: EE-252 (item 1, one judge seam), EE-255 (one agent command) and EE-253 (item 2, question files and `check-judges.ts`) are built. Items 3 to 11 of the build plan are design only, except where a line below says built.
+Date: 2026-11-28. Decisions: EE-252 (item 1, one judge seam), EE-255 (one agent command), EE-253 (item 2, question files and `check-judges.ts`), EE-254 (item 3, the engine field), EE-256 (item 4, feed-decisions on Jev) and EE-261 (item 9, proof of work review) are built. Items 5 to 8, 10 and 11 of the build plan are design only, except where a line below says built.
 
 ## Summary
 
@@ -18,8 +18,8 @@ Findings:
 What to build:
 
 - One judge seam that every call goes through. Built (EE-252).
-- An `engine` field on every workflow step, set to code, judge, generate or person, and checked by `check-functions.ts`. Not built.
-- The P0 sites, in about nine pull requests. Not built.
+- An `engine` field on every workflow step, set to code, judge, generate or person, and checked by `check-functions.ts`. Built (EE-254).
+- The P0 sites, in about nine pull requests. Feed-decisions (EE-256) and proof of work review (EE-261) are built; the rest are not.
 
 Cost and speed, from TypeSafe's docs: a judgment costs about $0.00015 and takes about 150 ms. A frontier model doing the same judgment costs 40 to 100 times more and takes 10 to 50 times longer. TypeSafe's own cascade measurement: a cheap model with Jev checks, escalating only on a failed check, was 96.5% correct at $0.49 per 1,000 tasks; a reasoning model on everything was 98.1% correct at $1.89 per 1,000 tasks. Naive keeps no price: the answer log records the model and the input tokens, and pricing them is the host's.
 
@@ -45,7 +45,7 @@ All four are in Naive's protocol, `packages/naive/src/core/judge-protocol.ts` (E
 
 ## The rule: an engine for every step
 
-Not built. Each workflow step gets an `engine` field with one of four values.
+Built (EE-254), and the observed runner acts on it (EE-256, below). Each workflow step gets an `engine` field with one of four values.
 
 | engine | What decides | Examples |
 |---|---|---|
@@ -172,20 +172,61 @@ Still design only:
 
 ## P0 sites to build
 
-Not built. These run on every write, every task, every case or every workflow, so they carry most of the cost and speed gain.
+Not built, except feed-decisions and proof of work review (sections below). These run on every write, every task, every case or every workflow, so they carry most of the cost and speed gain.
 
 | Site | Questions | Routing | Pattern |
 |---|---|---|---|
-| feed-decisions, 364 steps | A Choice over the open decisions in scope, staged by function above 255. A Choice of effect: confirms, changes or unrelated. A companion Noul: is it none of them. | Attach as evidence at 0.8. A "changes" answer at 0.7 raises it to the lead. Otherwise the agent writes it up. | retrieval with a companion Noul |
+| feed-decisions, 364 steps (built, EE-256) | A Choice over the open decisions in scope, staged by function above 255 (staging not built). A Choice of effect: confirms, changes or unrelated. A companion Noul: is it none of them. | Attach as evidence at 0.8. A "changes" answer at 0.7 raises it to the lead. Otherwise the agent writes it up. | retrieval with a companion Noul |
 | Task routing (`route-task.ts` rule 1, `mentura_route_task`) | One Noul for each of the 13 functions. A Choice over the venture's measures, with a companion Noul. One Noul per decision class. | Any one-way door or never-redelegated class at 0.3 or above goes to a person. A function in the 0.3 to 0.7 band widens the route to the lead. | fan-out, function calling |
 | Independent write check (gate-confidence) | Is this write within the step. Did it raise a class the step did not declare. Does it contradict a record a person adopted. Is every new claim cited. | The lowest probability becomes the provenance confidence, marked `confidence_by: judge`. The gate stays code and holds the write below its line. | guardrail, verification |
 | Customer case triage | A Choice of contact reason. A same, related or different Choice against the customer's earlier cases. One Noul per escalation rule. A Choice of route. | Any escalation at 0.3 or above goes to the founder at once. | support next action |
 | Raw triage | As in the table above. | Unsure labels hold the entry. | companion Noul, entity alignment |
 | Copy and cited drafts | Per cited record, a Choice: supports, contradicts or silent. A Noul for fabricated detail. A voice Score. | Contradicts, or a fabricated detail at 0.3, drops the candidate and regenerates it once; then it is filed with the failure shown, and the person still chooses. | citation check, model cascade |
-| Proof of work review (`run-proof.ts`) | Per step: done, wrote outside scope, irreversible action permitted. | A "content unproven" flag beside the code verdict, which stays authoritative. | agent run review |
+| Proof of work review (`run-proof.ts`) | Per step: do the records do what the step says (a Noul), and how completely (a Score). Built (EE-261). Wrote outside scope and irreversible action permitted are not built. | A flag beside the code verdict, which stays authoritative. | agent run review |
 | Guardrails on untrusted input (raw sources, sync pulls, site pages, migrate text, web reads) | A Noul for injected instructions and a Noul for harm, on each chunk. | At 0.5, quarantine the chunk and tell the person before any agent reads it. | LLM guardrails, RAG passage classes |
 
-The customer case and feed-decisions sites depend on the engine field. The other six depend only on the judge seam, which is built.
+The customer case and feed-decisions sites depend on the engine field. The other six depend only on the judge seam, which is built. Feed-decisions and proof of work review are built (sections below); the line in force is the detector's, 0.7 and 0.3, not the 0.8 the table names, because a line moves only through the detection ledger as a decision a person accepts.
+
+## Judge steps in the observed runner (built, EE-256)
+
+`naive workflow run` (`packages/naive/src/engine/workflow-run.ts`) sends each step to its engine. A judge step goes to `packages/naive/src/engine/step-judge.ts`, which builds the state its questions need and asks all of them in one request through `judge()`. The runner builds a state for feed-decisions only: the records the run wrote in its earlier steps, private fields kept out, and the venture's open decision records, ranked. Above 254 decisions only the highest ranked are offered, because staging by function is not built. The call is read against the step's detector line and goes to the step named `<id>-write`.
+
+```mermaid
+flowchart TD
+  S[next step of the run] --> E{engine}
+  E -- person --> SK[skipped for a person: no agent runs it, it stays on naive skipped]
+  E -- code --> CA[the agent runs it: a code step's runner is not built, and the result says so]
+  E -- generate --> GA[the agent runs it through NAIVE_AGENT_CMD]
+  E -- judge --> ST{state the runner can build?}
+  ST -- no: another site, inline questions --> FB[the agent runs it, saying why]
+  ST -- feed-decisions --> R{an open decision record and a finding?}
+  R -- no --> RU[rule: nothing to record, no judge asked]
+  R -- yes --> J["judge(): decision Choice with none, effect Choice, companion Noul, one request"]
+  J -- no judge, no consent, judge failed --> FB
+  J --> L{read against the detector line}
+  L -- match --> M[nothing to record citing the answer line; write step runs as generate, told the decision]
+  L -- none --> N[nothing to record; write step records nothing to record, no agent started]
+  L -- unsure --> U[nothing to record; write step runs as generate told it was unsure, or waits for a person]
+  RU --> N
+  M --> P[run proof: a judge step's evidence is its answer log line, by hash]
+  N --> P
+  U --> P
+```
+
+- A match is a decision Choice at or above the yes line with the companion Noul at or below the no line and an effect that is not unrelated. None is the companion Noul at or above the yes line with no decision picked above it, or none picked above it. Anything else is unsure.
+- The write step attaches evidence and raises a change to its lead. It never decides a decision.
+- A person's step is skipped for a person, so it is on the skipped ledger. A code step goes to the agent, because no step names a code criterion yet and a code runner is not built.
+- The loop's auto mode starts a workflow through this runner in its own process, which records the run. `naive agent run`, a free task given to a role, still hands the whole task to the agent.
+- The judgment cache answers a repeat of the same state and questions without asking again.
+
+## Proof of work review (built, EE-261)
+
+`naive runs verify <run>` adds the judge's review beside the code verdict (`reviewRun` in `packages/naive/src/engine/run-proof.ts`). For each step with evidence, one request asks whether the records it wrote do what the step's sentence says (a Noul whose criteria hold the step's `do`) and how completely (a Score from 0 to 4), from `packages/naive/src/engine/proof-review.questions.json` with the detector `proof-review`. The records are read from the blob store, private fields kept out.
+
+- Each step gets `review: { answer, p, completeness, line }`, the answer yes, no or unsure against the detector's line, and the run a `flags` list naming each step the judge doubts: a no, an unsure, or a yes with completeness 1 or less.
+- A flag never changes a verdict or the exit code. The code verdict stays the authority, and a person reads the flags.
+- With no consent, or no judge, each review is `not asked` with why.
+- Reviewing a run when it is recorded, and in loop auto mode before a run counts as done, is not built.
 
 ## P1 and P2 sites
 
@@ -251,13 +292,13 @@ One pull request per item in tchjhnsn/naive, plus one in Mentura's repository fo
 
 1. One judge seam (EE-252). Built: Choice and Box in the protocol, the model id and tokens in the response, model steps, the venture type classifier, Product Anatomy, design coverage and feedback routing on the seam, the answer log and the send gate. EE-255, one agent command, went with it.
 2. Question files and `check-judges.ts` (EE-253). Built: a question file beside every judge site, shared files for feed decisions, citation checks and customer case triage, a detector per site, and `check-judges.ts` with its failing-copy test.
-3. The engine field on workflow steps, filled by script across all steps and enforced by `check-functions.ts`, with the 185 mixed steps split and each function's assignments reviewed by a person. Not built.
-4. feed-decisions on Jev. Not built.
+3. The engine field on workflow steps, filled by script across all steps and enforced by `check-functions.ts`, with the 185 mixed steps split and each function's assignments reviewed by a person. Built (EE-254); the review by a person is not done.
+4. feed-decisions on Jev. Built (EE-256): the observed runner asks judge steps through the seam, feed-decisions with a state, and a judge step's evidence is its answer log line.
 5. Task routing and the independent write check. Not built.
 6. Raw triage and customer case triage. Not built.
 7. Guardrails on untrusted input. Not built.
 8. Fetch-first answers and citation checks. Not built.
-9. Proof of work review. Not built.
+9. Proof of work review. Built (EE-261): `naive runs verify` adds a review and flags beside the code verdict.
 10. P1 sites: lints, matching, weekly reviews, skill suggestion, memory, model cascade. Not built.
 11. Mentura's TypeSafe client behind the host's judge hook, with a pinned model and retries, in Mentura's repository. Not built.
 
