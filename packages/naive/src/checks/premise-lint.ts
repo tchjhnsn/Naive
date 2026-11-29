@@ -37,7 +37,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { ventureFile } from "../core/venture-paths.ts";
-import { readConfig } from "../engine/naive-config.ts";
+import { inheritedConfig } from "../engine/naive-config.ts";
 import { propose, decisionFile } from "../engine/decisions.ts";
 import { judge, JudgeWithheld } from "../engine/caching.ts";
 import { ambiguityRates, AMBIGUITY, AMBIGUITY_CLASS, asked, ASPECTS, cells, graph, NO_JUDGE, words, type AmbiguityRate, type Aspect, type Judged, type PairCandidate, type Statement } from "../engine/premise-graph.ts";
@@ -65,7 +65,7 @@ export function levels(config: NaiveConfig = {}): Record<string, string> {
 
 /** Findings: {record, field, aspect, question, links, severity, term?}, deduplicated, rules applied. judged is the judge's answers (judgePremises), none by default. */
 export function lint(dir: string, { route, includeDrafts = false, config, judged = NO_JUDGE }: { route?: string, includeDrafts?: boolean, config?: NaiveConfig, judged?: Judged } = {}): Finding[] {
-  const lv = levels(config ?? readConfig(dir));
+  const lv = levels(config ?? inheritedConfig(dir));
   const seen = new Set<string>();
   const out: Finding[] = [];
   for (const c of cells(graph(dir, { includeDrafts }), judged)) {

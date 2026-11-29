@@ -320,6 +320,7 @@ const steps: Step[] = [
   ["decision docket across functions (value, attention, dominance, replay)", "node", ["packages/naive/src/engine/docket-test.ts"]],
   ["decision docket against the scenario evidence set (reports agreement; does not gate on it)", "node", ["packages/naive/src/engine/docket-eval.ts"]],
   ["workspace: settings, cross-venture reads, naive capture and the inbox", "node", ["packages/naive/src/engine/workspace-test.ts"]],
+  ["workspace decisions flow down (EE-264): written at the workspace scope, inherited, a loosening refused", "node", ["packages/naive/src/interfaces/tests/workspace-rules-test.ts"]],
   ["validation study: interviews, feedback, bugs, telemetry, the beta gate and feedback routing", "node", ["packages/naive/src/interfaces/tests/validation-study-test.ts"]],
   ["router, CLI, MCP server and API", "node", ["packages/naive/src/interfaces/test.ts"]],
   ["write scope: router, engine and interfaces tests write only inside the venture, the temp dir and named exceptions", "node", ["packages/naive/src/checks/check-write-scope.ts"]],
