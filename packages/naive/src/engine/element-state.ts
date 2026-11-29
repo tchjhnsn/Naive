@@ -12,8 +12,8 @@
 //   absent     no record on its routes has been written
 //   started    a record was written, and no finished run or transactional record says it operates
 //   operating  a run of one of its workflows finished, or a transactional record was written
-//   degraded   one or more causes: a failed run, an overdue run, a stale record, or an element it reads that is
-//              absent, retired or degraded
+//   degraded   one or more causes: a failed run, an overdue run, a stale record, a workflow blocked on its
+//              prerequisites (EE-217, EE-272), or an element it reads that is absent, retired or degraded
 //   retired    a person retired it. Absorbing: no event leaves it.
 //
 // Quality. A capability level after ISO/IEC 33020, 0 to 5. Naive evidences 0 to 3 only. Level 4 needs a measure with
@@ -34,7 +34,8 @@ export type Cause =
   | { readonly kind: "run-failed", readonly workflow: string }
   | { readonly kind: "run-overdue", readonly workflow: string }
   | { readonly kind: "stale", readonly record: string }
-  | { readonly kind: "upstream", readonly element: string, readonly upstream: Down };
+  | { readonly kind: "upstream", readonly element: string, readonly upstream: Down }
+  | { readonly kind: "workflow-blocked", readonly workflow: string };
 export type ElementState =
   | { readonly tag: "absent" }
   | { readonly tag: "started" }
@@ -48,6 +49,7 @@ export type ElementEvent =
   | { readonly kind: "run-overdue", readonly workflow: string }
   | { readonly kind: "record-stale", readonly record: string }
   | { readonly kind: "upstream-down", readonly element: string, readonly upstream: Down }
+  | { readonly kind: "workflow-blocked", readonly workflow: string }
   | { readonly kind: "cleared", readonly cause: string }
   | { readonly kind: "retire", readonly by: string };
 
@@ -57,13 +59,14 @@ const byKey = (a: Cause, b: Cause): number => { const x = causeKey(a), y = cause
 
 /** The cause an event brings, or null for an event that brings none. */
 const causeOf = (e: ElementEvent): Cause | null =>
-  e.kind === "run-failed" || e.kind === "run-overdue" ? { kind: e.kind, workflow: e.workflow }
+  e.kind === "run-failed" || e.kind === "run-overdue" || e.kind === "workflow-blocked" ? { kind: e.kind, workflow: e.workflow }
   : e.kind === "record-stale" ? { kind: "stale", record: e.record }
   : e.kind === "upstream-down" ? { kind: "upstream", element: e.element, upstream: e.upstream }
   : null;
-/** The cause keys an event clears: a finished run clears its workflow's failure and lateness, a write its own staleness. */
+/** The cause keys an event clears: a finished run clears its workflow's failure, lateness and block (a workflow that
+ *  finished a run had its ground), a write its own staleness. */
 const clearsOf = (e: ElementEvent): string[] =>
-  e.kind === "run-finished" ? [`run-failed:${e.workflow}`, `run-overdue:${e.workflow}`]
+  e.kind === "run-finished" ? [`run-failed:${e.workflow}`, `run-overdue:${e.workflow}`, `workflow-blocked:${e.workflow}`]
   : e.kind === "record-written" ? [`stale:${e.record}`]
   : e.kind === "cleared" ? [e.cause]
   : [];

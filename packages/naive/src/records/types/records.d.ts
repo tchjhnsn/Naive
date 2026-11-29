@@ -7380,6 +7380,62 @@ export type SystemsCatalog = {
   functions: { [K in "strategy" | "products" | "marketing-and-sales" | "supply-chain" | "service-delivery" | "customer-service" | "human-capital" | "it" | "finance" | "assets" | "risk-and-compliance" | "external-relationships" | "capabilities" | "legal"]?: string[] };
 };
 
+/** What the maker means the business or one of its products to be (EE-266), the target architecture of TOGAF 10's Architecture Development Method held as an ISO/IEC/IEEE 42010 architecture description: foundation/target/business.json for the business, foundation/target/products/<product>.json for each product. Each part fills one slot: a sub-matrix (and optionally a cell) of the Venture Anatomy Matrix on the business target, a column of the product's row of the Product Anatomy Matrix on a product target, or a linked telos, goal, requirement or bet, named by its route and never copied. An agent proposes a part as a candidate on an open decision (EE-211); only a person accepts one, and the router refuses an agent's write that sets or changes a part's accepted_by or accepted_at. packages/naive/src/checks/check-target.ts checks it across files. The baseline, the gap, phase gating and recommendations are not built. */
+export type TargetArchitecture = {
+  /** business for foundation/target/business.json, product for foundation/target/products/<product>.json */
+  level: "business" | "product";
+  /** The product the target is for (products/<product>.json). Required on a product target */
+  product?: TargetArchitectureSlug;
+  /** The business target this product target nests under (EE-266) */
+  parent?: "foundation/target";
+  parts: TargetArchitecturePart[];
+  /** The purpose half of the target (ISO/IEC/IEEE 29148:2018): a part whose slot links the telos, foundation/telos */
+  concept_of_operations?: TargetArchitecturePart;
+};
+
+export type TargetArchitectureSlug = string;
+
+/** The one place the part fills: a Venture Anatomy Matrix sub-matrix (business target), a column of the Product Anatomy Matrix row of the target's product (product target), or a linked record */
+export type TargetArchitectureSlot = {
+  /** A sub-matrix id of the Venture Anatomy Matrix (packages/naive/src/functions/strategy/venture-anatomy.json) */
+  anatomy: TargetArchitectureSlug;
+  /** The cell within the sub-matrix, when the part fills one cell rather than the whole sub-matrix */
+  cell?: string;
+} | {
+  /** A column of the Product Anatomy Matrix: a question id of packages/naive/src/functions/products/frameworks/product-anatomy/product-anatomy.questions.json, or spillover. The row is the target's product */
+  product_anatomy: string;
+} | {
+  /** The route of a linked telos, goal, requirement or bet. Its words stay in that record, which keeps its one writer */
+  record: string;
+};
+
+/** Where the part came from: the maker's own idea, or a building block adopted from the pattern library (EE-268) */
+export type TargetArchitectureOrigin = {
+  kind: "original";
+} | {
+  kind: "adopted";
+  /** <catalog id>/<block id> of a block in packages/naive/library/patterns/ */
+  block: string;
+};
+
+export type TargetArchitecturePart = {
+  /** The part's id, unique in its target */
+  id: TargetArchitectureSlug;
+  slot: TargetArchitectureSlot;
+  /** What the maker means for this slot, in their words. Absent for a linked record, whose words stay in it */
+  value?: string;
+  origin: TargetArchitectureOrigin;
+  /** The person who accepted the part. Only a person sets it: the router refuses an agent's write of it, and mentura merge of a decided target decision sets it to the person who merges */
+  accepted_by?: string;
+  /**
+   * When the part was accepted
+   * @format date-time
+   */
+  accepted_at?: string;
+  /** Why the part is in the target, as the proposer or the maker put it */
+  why?: string;
+};
+
 /** Who the venture needs, agent or person, when, with what authority, and where a human stays in the loop (EE-029), at <venture>/operations/team-plan.json. Tasks cite the agent capability register; recruiting briefs say what each open person role is for. */
 export type TeamPlan = {
   venture: string;
