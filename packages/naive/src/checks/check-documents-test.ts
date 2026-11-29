@@ -253,6 +253,9 @@ t("the test plan cites what is under test, what must hold and the evidence so fa
 t("the test environment and the schedule are holes, because no record type holds either",
   /## The environment each check runs in\n\n_Not recorded: Which machine, data and credentials/.test(plan.md)
   && /## When the testing happens\n\n_Not recorded: The dates the testing is planned for/.test(plan.md), plan.md);
+t("the behaviours under test are a hole, because the data model maps no feature file",
+  /## The behaviours under test\n\n_Not recorded: The behaviours each check runs, written as Gherkin scenarios/.test(plan.md)
+  && /the data model maps no file there/.test(plan.md), plan.md);
 
 const specDocuments = run(CHECK, [copy]);
 t("every specification and the test plan sit on the reading copy, which the ladder accepts",

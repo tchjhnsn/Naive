@@ -702,7 +702,7 @@
       ],
       "stance": {
         "is": "adapted",
-        "why": "The test-plan document kind follows its test plan, read from the venture's own records (EE-264): capabilities as the items under test, requirements and their verified_by as the scope and the strategy, handoff done criteria as completion criteria, risks, evidence and open bugs as what the checks have proved. Adapted, not adopted: the environment, the schedule and the estimates are holes, because no record type holds them. No url is recorded, because iso.org refused the request that would have confirmed one."
+        "why": "The test-plan document kind follows its test plan, read from the venture's own records (EE-264): capabilities as the items under test, requirements and their verified_by as the scope and the strategy, handoff done criteria as completion criteria, risks, evidence and open bugs as what the checks have proved. Adapted, not adopted: the environment, the schedule, the estimates and the behaviours written as Gherkin are holes, because no record type holds them. No url is recorded, because iso.org refused the request that would have confirmed one."
       }
     },
     {

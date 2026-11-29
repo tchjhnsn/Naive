@@ -370,6 +370,7 @@
         { "id": "items", "title": "What is being tested", "from": "product/capabilities/*.json", "field": "name" },
         { "id": "scope", "title": "What must hold", "from": "foundation/requirements/*.json", "field": "statement" },
         { "id": "verification", "title": "How each requirement is verified", "from": "foundation/requirements/*.json" },
+        { "id": "behaviours", "title": "The behaviours under test", "hole": "The behaviours each check runs, written as Gherkin scenarios. No record type holds one: a venture's behaviours sit in its repository as feature files, and the data model maps no file there." },
         { "id": "completion", "title": "What done means for the work in flight", "from": "operations/handoffs/*.json", "optional": true },
         { "id": "risks", "title": "The risks the testing is aimed at", "from": "legal/risks/*.json", "field": "title", "optional": true },
         { "id": "results", "title": "What the checks have proved so far", "from": "evidence/results/*.json", "optional": true },
