@@ -112,7 +112,7 @@ The discovery harness (`harness/run.ts`, `harness/site.ts`) and `cli/naive.ts` w
 
 `naive check` runs `check-derivation` (EE-264) beside `check-goals`: the one checker that holds the whole spec chain, from the goals through the requirements to the product capabilities, with the bets and the pre-registrations beside it ([`../checks/check-derivation.ts`](../checks/check-derivation.ts)).
 
-`naive runs [verify <run>]` and `naive workflow run <function>/<workflow>` (EE-227) are dispatched from `cli/naive.ts` to [`run-proof.ts`](../engine/run-proof.ts) and [`workflow-run.ts`](../engine/workflow-run.ts): every run's package checked against the provenance log and the blob store, and a workflow run step by step with each step's evidence gathered by its session. `naive check` runs `check-runs`. The lead skill ([`skills/lead/SKILL.md`](./skills/lead/SKILL.md)) verifies run packages, never an agent's say-so.
+`naive runs [verify <run> | chain]` and `naive workflow run <function>/<workflow>` (EE-227) are dispatched from `cli/naive.ts` to [`run-proof.ts`](../engine/run-proof.ts) and [`workflow-run.ts`](../engine/workflow-run.ts): every run's package checked against the provenance log and the blob store, the run log's hash chain ([`run-chain.ts`](../engine/run-chain.ts)), and a workflow run step by step with each step's evidence gathered by its session. `naive check` runs `check-runs`. The lead skill ([`skills/lead/SKILL.md`](./skills/lead/SKILL.md)) verifies run packages, never an agent's say-so.
 
 ## The citation hook (EE-260)
 
