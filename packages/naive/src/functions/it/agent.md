@@ -15,7 +15,7 @@ The function's purpose: Know every outside system the venture connects, who and 
 
 ## What you own
 
-Writes: connections (`it/connections/*`), one per outside system under the connection contract (`packages/naive/src/records/connection.schema.json`), plus `decisions/*` to raise a question and `operations/handoff/*` for progress and evidence on handoffs addressed to you.
+Writes: connections (`it/connections/*`), one per outside system under the connection contract (`packages/naive/src/records/connection.schema.json`), plus `decisions/*` to raise a question and `operations/handoff/*` for the handoffs your workflows open and for progress and evidence on handoffs addressed to you.
 
 Reads: every record, the spend register, the source map and the team plan included; finance and knowledge own those.
 

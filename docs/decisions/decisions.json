@@ -5320,6 +5320,144 @@
       ]
     },
     {
+      "id": "EE-265",
+      "date": "2026-11-29",
+      "status": "proposed",
+      "decision": "Naive's audience is makers: anyone who likes making things, whether or not they would call themselves a founder. 'maker' is added to the ontology beside 'founder', which stays the standard term for a person who starts a business. Neither replaces the other.",
+      "why": "Decided with Torian on 2026-11-29 (docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md). A maker has an idea of the thing and the thing made often falls short of it; Naive is the means of course correction between the two.",
+      "related": [
+        "EE-014"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-266",
+      "date": "2026-11-29",
+      "status": "proposed",
+      "decision": "The idea of a business is its target architecture (TOGAF 10), held to ISO/IEC/IEEE 42010:2022: record type target-architecture at foundation/target/business.json, with one product target per product at foundation/target/products/<product>.json whose parts are the Product Anatomy Matrix's rows. Each part names its slot (an anatomy cell or a linked record), its value, its origin (original, or adopted from a building block) and who accepted it. Telos, goals, requirements and bets are linked parts, never copied. Agents propose parts as decision candidates (EE-211) and only a person accepts one; the router refuses an agent's write of accepted_by. The purpose half follows ISO/IEC/IEEE 29148:2018 (concept of operations, stakeholder requirements).",
+      "why": "Decided with Torian on 2026-11-29 (docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md). A maker has an idea of the thing and the thing made often falls short of it; Naive is the means of course correction between the two.",
+      "related": [
+        "EE-157",
+        "EE-211",
+        "EE-210",
+        "EE-221"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-267",
+      "date": "2026-11-29",
+      "status": "proposed",
+      "decision": "The baseline architecture (the thing as made) is computed on read and never stored. A part's baseline is the slot's value only when it cites evidence (a cell's evidence, a provenance-backed record, a repository path, an interview, telemetry); a value with no evidence counts as unknown. A linked record's baseline is its own status.",
+      "why": "Decided with Torian on 2026-11-29 (docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md). A maker has an idea of the thing and the thing made often falls short of it; Naive is the means of course correction between the two.",
+      "related": [
+        "EE-157",
+        "EE-031"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-268",
+      "date": "2026-11-29",
+      "status": "proposed",
+      "decision": "The pattern library: building blocks (TOGAF architecture building blocks) in packages/naive/library/patterns/<catalog>.json, record type pattern-catalog. Each block has a slot, a summary in Naive's own words, requires, conflicts, instances kept as evidence and never as patterns, and a pointer to the source's own entry. The first catalog is the St. Gallen Business Model Navigator's 55 patterns, which replaces the bare slugs in vocab/business-models.json. Agents suggest blocks; only the maker adopts one, and the target marks the part adopted. Standards that cannot be copied are encoded as Naive's own records with pointers.",
+      "why": "Decided with Torian on 2026-11-29 (docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md). A maker has an idea of the thing and the thing made often falls short of it; Naive is the means of course correction between the two.",
+      "related": [
+        "EE-017",
+        "EE-014"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-269",
+      "date": "2026-11-29",
+      "status": "proposed",
+      "decision": "Gap analysis (TOGAF 10) compares target and baseline part by part: met, open because it differs, or open because the baseline is unknown. An open gap blocks the phase change only when its slot reads a record type the current phase gate names as evidence. Each blocking gap gets one open decision, gap-<level>-<part>, with candidates change-the-thing and change-the-target (a reason required); only a person decides. Other gaps are reported only. The gap statechart is modelled in Lean with generated cases.",
+      "why": "Decided with Torian on 2026-11-29 (docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md). A maker has an idea of the thing and the thing made often falls short of it; Naive is the means of course correction between the two.",
+      "related": [
+        "EE-126",
+        "EE-156",
+        "EE-211"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-270",
+      "date": "2026-11-29",
+      "status": "proposed",
+      "decision": "Functions are opt-in for makers: a business created with no type starts with strategy and products only, and other functions join when need-now suggests them and the maker adds them.",
+      "why": "Decided with Torian on 2026-11-29 (docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md). A maker has an idea of the thing and the thing made often falls short of it; Naive is the means of course correction between the two.",
+      "related": [
+        "EE-047",
+        "EE-048",
+        "EE-082"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-271",
+      "date": "2026-11-29",
+      "status": "proposed",
+      "decision": "Two doors in. The first: a captured idea becomes a business, and that moment is marked on the idea (founder-idea resolved: the business, when, who), set by naive capture resolve. The second, for a maker who has already made something: strategy/second-door asks 'what did you have in mind?' first, drafts the target from the answer, then reads the baseline and shows the gap.",
+      "why": "Decided with Torian on 2026-11-29 (docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md). A maker has an idea of the thing and the thing made often falls short of it; Naive is the means of course correction between the two.",
+      "related": [
+        "EE-114",
+        "EE-266",
+        "EE-267",
+        "EE-269"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
       "id": "EE-154",
       "date": "2026-11-19",
       "status": "in-force",

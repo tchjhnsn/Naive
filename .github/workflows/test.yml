@@ -2,13 +2,20 @@ name: test
 
 on:
   # Every pull request runs the suite, whatever its base, so a pull request stacked on another one is tested too.
-  # A push to main runs it again.
+  # A draft does not run it: marking the pull request ready for review does. A push to main runs it again.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
+# A newer push to the same pull request cancels the run it makes stale. Runs on main are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +34,7 @@ jobs:
 
   # The docs site (site/): its own npm project, linked to Naive from this checkout (file:..).
   site:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     # A throwaway Postgres for the waitlist store test. Its password is not a secret.
     services:
