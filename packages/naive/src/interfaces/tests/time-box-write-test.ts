@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// A time box write through the router (EE-186): the end must be after the start, or the write is refused.
+// A time box write through the router (EE-186): the end must be after the start, or the write is refused. Ending one
+// is a person's (EE-264): only a person writes a time box at all (writer person), and a closed or cancelled time box
+// must name who ended it in closed_by.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -21,6 +23,16 @@ try {
   const good = await call({ venture: "v", workspace: ws, route: "operations/time-box/good", action: "write", actor: "person", input: { ...box, id: "good", starts: "2026-06-01T00:00:00.000Z", ends: "2026-06-20T00:00:00.000Z" } });
   const wrote = good.ok && (good.result as { draft?: boolean }).draft === false;
   expect("a time box that ends after it starts is written", wrote && readFileSync(join(dir, "operations/time-boxes/good.json"), "utf8").includes("\"good\""), good);
+  const span = { starts: "2026-06-01T00:00:00.000Z", ends: "2026-06-20T00:00:00.000Z" };
+  const agent = await call({ venture: "v", workspace: ws, route: "operations/time-box/mine", action: "write", actor: "agent", agentId: "marketing-and-sales-agent", input: { ...box, ...span, id: "mine" } });
+  expect("an agent never writes a time box, so an agent never opens or closes one", !agent.ok, agent);
+  const shut = await call({ venture: "v", workspace: ws, route: "operations/time-box/good", action: "write", actor: "person", input: { ...box, ...span, id: "good", status: "closed" } });
+  expect("closing a time box without naming who closed it is refused", !shut.ok && /closed_by/.test(shut.ok ? "" : (shut.error ?? "")), shut);
+  const ended = await call({ venture: "v", workspace: ws, route: "operations/time-box/good", action: "write", actor: "person", input: { ...box, ...span, id: "good", status: "closed", closed_by: { person: "Ada", at: "2026-06-14T09:00:00.000Z" } } });
+  expect("a person closes it by naming themselves and the moment", ended.ok && readFileSync(join(dir, "operations/time-boxes/good.json"), "utf8").includes("\"Ada\""), ended);
+  const confirmed = await call({ venture: "v", workspace: ws, route: "operations/time-box/judged", action: "write", actor: "person", input: { ...box, ...span, id: "judged",
+    exit_criteria: [{ id: "signed-off", statement: "The founder says it is done.", judged_by: "record", record: "foundation/problem", confirmed_by: { person: "Ada", at: "2026-06-14T09:00:00.000Z" } }] } });
+  expect("a confirmation on a criterion a record judges is refused: only a person-judged criterion is confirmed by hand", !confirmed.ok, confirmed);
 } finally {
   rmSync(ws, { recursive: true, force: true });
 }

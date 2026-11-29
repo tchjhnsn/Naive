@@ -154,6 +154,10 @@
 //                                                   tick now and again every 15 minutes, or every <duration>
 //   naive loop mode [<manual|ask|auto> [--function <id> | --workflow <function>/<workflow>] --by <person>]
 //                                                   show each workflow's mode, or set one as a person
+//   naive timebox [list] [--at <iso>] [--json]      every campaign and sprint with where it stands (waiting, open,
+//                                                   met, ended, closed or cancelled) and each exit criterion met,
+//                                                   unmet or unresolved (EE-264). One whose criteria are all met
+//                                                   covers no workflow, and a person closes the record
 //   naive workspace init [<dir>] [--name <name>] (--venture <name> | --port <folder> | --migrate <project>)
 //                                                   a workspace with its clock, its calendar and its first venture
 //   naive workspace rename <name>                   rename the workspace this runs in (logged in its meta/provenance.jsonl)
@@ -580,6 +584,13 @@ else if (cmd === "build" || cmd === "start") {
   // The loop that starts due workflows as far as the venture's mode allows (packages/naive/src/engine/loop.ts, EE-183).
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   process.exit(run("packages/naive/src/engine/loop.ts", [here(), ...args]));
+} else if (cmd === "timebox") {
+  // The venture's campaigns and sprints with the verdict on their exit criteria (packages/naive/src/engine/time-box-exit.ts,
+  // EE-264). --at and --json pass through. It reads only: a person closes a time box by writing the record.
+  const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
+  const [what = "list"] = args.filter((a) => !a.startsWith("--"));
+  if (what !== "list") { console.error("usage: naive timebox [list] [--at <iso>] [--json] [--venture <dir>]"); process.exit(2); }
+  process.exit(run("packages/naive/src/engine/time-box-exit.ts", [here(), ...args]));
 } else if (cmd === "tools") {
   // Tool recommendations for a goal or an activity, scored on the visibility rubric
   // (packages/naive/src/engine/tool-recommendations.ts, EE-222). --goal, --activity, --function, --json and --propose
