@@ -4,7 +4,7 @@ Up: [naive](../README.md)
 
 ## What this is
 
-Naive's code in units (EE-118 step 5). Each unit imports only the units below it: core, then records, then terms and store, then engine, then checks, then router, then interfaces. functions holds the 13 function modules (step 7), and phases the five phase modules (EE-126), which import only core. `node scripts/dependency-rules.ts` enforces the order.
+Naive's code in units (EE-118 step 5). Each unit imports only the units below it: core, then records, then terms and store, then engine, then checks, then router, then interfaces. functions holds the 13 function modules (step 7), and phases the five phase modules (EE-126), which import only core. roles holds the role library, whose `role.ts` programs import core and checks (EE-237). `node scripts/dependency-rules.ts` enforces the order and fails on a new import cycle between units.
 
 ## Where things are
 
@@ -17,6 +17,7 @@ Naive's code in units (EE-118 step 5). Each unit imports only the units below it
 | [`interfaces/`](./interfaces/README.md) | The CLI, MCP server and local API over the router, the skills, harness adapters and the operator console. |
 | [`phases/`](./phases/README.md) | One module per lifecycle phase: its stage gate, exit evidence, active workflows and function weights (EE-126). |
 | [`records/`](./records/README.md) | The record types, the data model, the resolver and the route table. |
+| [`roles/`](./roles/README.md) | The role library: one role per entry, person or agent, with its skill and its check program (EE-229, EE-237). |
 | [`router/`](./router/README.md) | The routes' actions, shared by every interface (EE-030, EE-032). |
 | [`store/`](./store/README.md) | The connectors a venture's records are read and written through (EE-037). |
 | [`terms/`](./terms/README.md) | The EE-095 term engine, the ontology and the operating rules. |
@@ -32,5 +33,8 @@ flowchart BT
   store --> engine
   engine --> checks
   checks --> router
+  checks --> roles
   router --> interfaces
 ```
+
+Two folders here are mostly data the units above read: `functions/`, one module per function with its agent, workflows, decision matrix and skills, and `roles/`, one folder per role with its `role.json` and SKILL.md.

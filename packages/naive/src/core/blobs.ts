@@ -7,8 +7,9 @@
 // line written since blobs exist always has its blob. Lines written before carry no blob, and nothing backfills them.
 // packages/naive/src/store/as-of.ts reads a record as it was at a transaction time from these blobs.
 //
-// This is a .mjs file, not .ts, because every write through the router imports it, and Node does not strip types
-// under node_modules, so an app that installs Naive (Mentura) could not load a .ts file here.
+// Every write through the router imports this, and Node does not strip types under node_modules, so the package
+// ships it compiled: scripts/build.ts writes blobs.mjs into dist/, which is what an app that installs Naive
+// loads (EE-159). The source here stays .ts.
 //
 // The logic is written as Effects (EE-125): files through VentureFs, a bad hash as a tagged error. Each export
 // keeps its old plain shape by running its Effect with runSync; `writeBlobEffect`, `readBlobEffect` and

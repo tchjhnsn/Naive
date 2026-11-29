@@ -1,6 +1,6 @@
 # functions
 
-Up: [naive](../../../../README.md)
+Up: [src](../README.md)
 
 ## What this is
 
@@ -84,7 +84,7 @@ Not split: the generate steps whose sentences hold a judgment in passing (about 
 - The activity catalog sits beside the tool catalog on the same process groups: function, then process group, then activity. A score on an activity is one rater's judgment and decides nothing.
 - `pcf.json` is APQC's own hierarchy, version 8.0. `tools.json` uses its process group numbers, names and element ids (EE-166), and `node packages/naive/src/checks/check-pcf.ts` fails when they differ. PCF 8.0's two new process groups have no tool of their own: 5.3 is on Engagements and 13.6 on Knowledge base. Hierarchy ids change between PCF versions and element ids do not, so a reference meant to outlast a version names the element id.
 - The data model's layers still own the record types (`../records/data-model.json`); a function module owns no record type.
-- An artifact is a type defined in code (EE-230): a record type in `../records/data-model.json` or a kind in `documents.json`, and nothing else. `artifactKind(ref, { model, catalog })` in [`../engine/artifact-kind.ts`](../engine/artifact-kind.ts) says which one a reference names. A kind's `style` points into the venture's brand records, so the catalog names fields and never values or vendors, and each harness adapter's `artifacts` list (`../interfaces/adapters/`) says what that harness can produce, in which formats, with which skill or tool. A role that names its artifacts is the role library's, which is not built.
+- An artifact is a type defined in code (EE-230): a record type in `../records/data-model.json` or a kind in `documents.json`, and nothing else. `artifactKind(ref, { model, catalog })` in [`../engine/artifact-kind.ts`](../engine/artifact-kind.ts) says which one a reference names. A kind's `style` points into the venture's brand records, so the catalog names fields and never values or vendors, and each harness adapter's `artifacts` list (`../interfaces/adapters/`) says what that harness can produce, in which formats, with which skill or tool. A role names its artifacts in its `role.json`: the library roles do (EE-237) and so do Naive's own roles under [`agents/`](../../../../agents/README.md) (EE-238), and `node packages/naive/src/checks/check-roles.ts` holds each one to a record type or a kind.
 
 ```mermaid
 flowchart LR

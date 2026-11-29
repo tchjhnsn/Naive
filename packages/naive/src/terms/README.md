@@ -12,7 +12,7 @@ The ontology has seven top categories, each mapped to a BFO class: information a
 
 | Path | Holds |
 |---|---|
-| [`admit.ts`](./admit.ts) | Admit every term through the same pipeline (Torian, 2026-10-31. |
+| [`admit.ts`](./admit.ts) | Admit every term through the same pipeline: a valid test, the cross-runs and the Lean theorems it names (Torian, 2026-10-31). |
 | [`admitted.json`](./admitted.json) | The admitted terms, written by `admit.ts`. |
 | [`bypass-guard-test.ts`](./bypass-guard-test.ts) | Fails the suite when a symbolic check bypasses the EE-095 term engine and the Lean proofs. Plain checks, such as `check-traces.ts` (hash chains and links) and `check-write-scope.ts` (path prefixes) and `check-detectors.ts` (ledger chains, references and arithmetic) `check-signals.ts` (schema shape, field owners and reducers, content hashes, paths and references) and `check-recipes.ts` (chains, references, budget counts and renders compared again), are registered with a reason. |
 | [`catalog-test.ts`](./catalog-test.ts) | Checks the catalog of ontologies (N-050). |
@@ -75,39 +75,21 @@ flowchart TD
 - `node packages/naive/src/terms/engine-test.ts` tests the engine.
 - `node packages/naive/src/terms/labels-test.ts` tests the data labels.
 - `node packages/naive/src/terms/evals-test.ts` tests held-out-item and person-label.
+- `node packages/naive/src/terms/bypass-guard-test.ts` fails when a symbolic check does not reach the engine. See the bypass guard below.
+- `node packages/naive/src/terms/lean-agreement-test.ts` fails when a term cites a theorem no `.lean` file declares, or a Lean concept has no admitted term.
+- `node packages/naive/src/terms/gen-concepts.ts --check` fails when the generated Lean concepts are stale.
+- `node test.ts` runs all of them.
 
 The operating-rules loader and the ontology gate check a module or a handoff against its schema with `validateFile` from [`packages/naive/src/records/validate.ts`](../records/README.md). A checker that cannot run is still a tool error, never a verdict; the tests prove it with a validator that has no schemas (`useValidator`).
 
-`bypass-guard-test.ts` registers `check-functions.ts` and its test as plain checks: they compare ids and apply a fixed rule (one-way doors and never-redelegated classes are escalate), so nothing symbolic needs the engine. It registers `check-phases.ts` and its test as plain checks for the same reason: they compare ids and add up weights. It registers `check-tools.ts` (the tool catalog, EE-163) and its test as plain checks too: they compare ids, APQC number prefixes and record type names. It registers `check-activities.ts` (the activity catalog, EE-164) and its test as plain checks: they compare ids, count words and sentences, and hold ratings to the ranges the catalog's scales give. It registers `check-pcf.ts` (APQC's PCF as data, EE-165) and its test as plain checks: they compare hierarchy ids, levels, names and element ids, and count categories. It registers `check-pcf-coverage.ts` (coverage of the PCF by the function modules, EE-226) and its test as plain checks: they match ids and id prefixes and count what matched, with the same debt. EE-199 records that comparison, and the same comparison in `check-tools.ts`, as debt. `check-citations.ts` is the symbolic check. It reaches the engine.
+## The bypass guard
 
-`bypass-guard-test.ts` registers `packages/naive/src/checks/check-judges.ts` (question files and judge steps, EE-253) and its test as plain checks: they validate files against their JSON Schema, compare ids, file names and lines, and match a fixed word list for arithmetic and dates, so no term is decided.
+A symbolic check decides membership (does this thing fall under a term), relation (how two terms relate) or label (which term names this thing). Every symbolic check must reach EE-095: import [`engine.ts`](./engine.ts) at run time, run [`admit.ts`](./admit.ts), or name a Lean theorem that a file in [`../../lean/Naive/`](../../lean/README.md) declares. `bypass-guard-test.ts` scans the four units `packages/naive/src/engine/`, `checks/`, `terms/` and `records/` for every `check-*` file and every file whose name holds `gate`, and fails when one is not in its `REGISTRY`, so a new check cannot slip past by being left out. A file in another unit may be registered too, and is then held to the same wiring.
 
-`bypass-guard-test.ts` registers `packages/naive/src/checks/check-records.ts` and its test as plain checks: they pick a record type by a file's logical path and validate it against its JSON Schema, so no term is decided.
+Each registry entry is one of three kinds, and the entry carries the reason, so the file is the list:
 
-It registers `engine/gate-service.ts` as plain too: the gate as an Effect service, whose default runs `gate.ts`'s route rules, pins and role access, so it decides no term.
+- `symbolic`: it decides a term and must reach the engine. `check-citations.ts` and `check-evals.ts` are two.
+- `not-symbolic`: it decides shape, references, hashes, arithmetic, graph structure or access, so no term is decided. Most checks are here, the gates and rubrics included.
+- `unwired`: it decides a term and does not reach the engine yet. This is reviewed debt, printed on every run, and the list only shrinks. `check-governance.ts` and `check-people.ts` are the two left, both deciding who is a founder from a label.
 
-`bypass-guard-test.ts` registers `packages/naive/src/engine/phase-gate.ts` (gate strength, EE-156) and its test as plain checks: they grade evidence by GRADE arithmetic, count interviews and compare levels with a policy's minimums, so no term is decided. It registers `packages/naive/src/engine/gate-calibration.ts` (EE-157) and its test as plain checks for the same reason: they compare anatomy cell values with listed values and numeric thresholds and raise levels by rule. It registers `packages/naive/src/engine/spec-gates.ts` (SAD's 0A to 1B gate questions, EE-236) as a plain check: it checks that named record fields are filled, listed values are present, counts meet a minimum and open decisions touch no listed path, so no term is decided.
-
-`bypass-guard-test.ts` registers `packages/naive/src/checks/check-owners.ts` and its test as plain checks: they resolve each element's owner by a fixed precedence and compare role ids, so no term is decided.
-
-`bypass-guard-test.ts` registers `packages/naive/src/checks/check-language-rubric.ts` and its test as plain checks: they check the rubric's shape, that weights sum to 1 and that every source is a reference id, so no term is decided.
-
-`bypass-guard-test.ts` registers `packages/naive/src/checks/check-canary.ts` as a plain check: an eval file's canary is equal to one fixed string. It registers `packages/naive/src/checks/check-evals.ts` as symbolic, because that check runs held-out-item, person-label, synthetic-record and allowed-source. The test beside it is plain.
-
-`bypass-guard-test.ts` registers `packages/naive/src/checks/check-bets.ts` (bets, EE-221) as a plain check: it compares bet ids, frozen fields with the stored version and registered lines as intervals, so no term is decided.
-
-`bypass-guard-test.ts` registers `packages/naive/src/checks/check-pre-registration.ts` (pre-registration, EE-220) and its test as plain checks: they compare a registered record's frozen fields with the stored version, so no term is decided.
-
-`bypass-guard-test.ts` registers `packages/naive/src/checks/check-problems.ts` (the problem hierarchy, EE-219) and its test as plain checks: they resolve parent and cause ids and count targets, so no term is decided.
-
-`bypass-guard-test.ts` registers `packages/naive/src/checks/check-documents.ts` (the document catalog, EE-218) and its test as plain checks: they resolve catalog ids and read whether a person approved the rung below, so no term is decided.
-
-`bypass-guard-test.ts` registers `packages/naive/src/checks/check-visibility-rubric.ts` (the visibility rubric, EE-222) and its test as plain checks: they check the rubric's shape and that its weights sum to 1, so no term is decided.
-
-`bypass-guard-test.ts` registers `packages/naive/src/checks/check-goals.ts` (the goal ledger, EE-210) and its test as plain checks: they compare goal ids, parents and statuses, so no term is decided.
-
-`bypass-guard-test.ts` registers `packages/naive/src/checks/check-runs.ts` (proof of work, EE-227) as a plain check: it compares provenance line hashes, sessions, roles, times and routes with a run's package, so no term is decided.
-
-`bypass-guard-test.ts` registers `packages/naive/src/checks/check-roles.ts` (the role library, EE-229) and its test as plain checks: they validate each role file against its schema, resolve verifier ids and aliases, compare a person role's declared tier with one fixed value, look PCF ids and O*NET codes up in their files, count accountable roles per element and compare function ids with a portfolio (EE-232); `--complete` suggests O*NET occupations by word overlap and never decides one, so no term is decided.
-
-`bypass-guard-test.ts` registers `packages/naive/src/checks/check-direct-writes.ts` and its test as plain checks: they count write calls by name and compare them with a list, and decide nothing about what a thing is.
+The guard is a tripwire on the wiring. It does not prove that an import of the engine is used for the decision, or that a named theorem proves what the check does.

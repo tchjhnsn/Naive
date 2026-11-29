@@ -11,6 +11,7 @@ The venture package library (EE-070, EE-071, step 6). A venture package is a fol
 | Path | Holds |
 |---|---|
 | [`packages/`](./packages) | One folder per venture package, each with its `package.json`. |
+| [`catalog.json`](./packages/catalog.json) | The catalog beside the packages: every package a venture can adopt. |
 
 A package may carry `gate_rules`, which the venture's gate imports (unless `naive.config.json` `gate.packages` leaves the package out). The evidence package's `recipe-keeps-held` holds every agent write to `recipes/**` that is kept as a draft, so an agent's kept recipe becomes the tip without going live (autoresearch build plan item 6); only a person's `mentura accept recipes/<pattern>`, with its holdout check, writes it live (item 8).
 
