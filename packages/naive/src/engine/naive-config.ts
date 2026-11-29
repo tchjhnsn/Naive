@@ -15,6 +15,7 @@ import { configOf } from "../core/effect/config.ts";
 import { ParseError } from "../core/effect/errors.ts";
 import { runSync } from "../core/effect/run.ts";
 import { line } from "./detectors.ts";
+import { withWorkspace } from "./workspace-rules.ts";
 import { writeRecord, type WriteInput } from "../store/record-write.ts";
 import type { NaiveConfig, NaiveConfigRule } from "../records/types/records.d.ts";
 
@@ -62,16 +63,22 @@ export function rawConfig(dir: string | undefined): NaiveConfig {
   return dir ? readConfig(dir) : {};
 }
 
+/** The venture's config as written with its workspace's decided settings over it (EE-264, packages/naive/src/engine/workspace-rules.ts):
+ *  an inherited rule the venture leaves out fills in, and one it loosens keeps the workspace's value. */
+export function inheritedConfig(dir: string | undefined): NaiveConfig {
+  return dir ? withWorkspace(dir, readConfig(dir)).config : {};
+}
+
 /** The thresholds a detector holds (packages/naive/src/engine/detectors.ts): threshold name to detector id. */
 export const DETECTOR_THRESHOLDS = Object.freeze({ confidence: "gate-confidence", "idea-map": "idea-map-tag" });
 
 /**
- * The resolved config: the defaults with the venture's overrides on top. A threshold a detector holds is, in order,
- * the venture's naive.config.json thresholds, its governance/detectors/<id>.json, Naive's shipped detector, then
- * the default here.
+ * The resolved config: the defaults with the venture's overrides on top, and its workspace's decided settings over
+ * those (inheritedConfig). A threshold a detector holds is, in order, the venture's naive.config.json thresholds, its
+ * governance/detectors/<id>.json, Naive's shipped detector, then the default here.
  */
 export function configFor(dir: string | undefined): ResolvedConfig {
-  const raw = rawConfig(dir);
+  const raw = inheritedConfig(dir);
   const c = merge(DEFAULTS, raw) as ResolvedConfig;
   for (const [name, id] of Object.entries(DETECTOR_THRESHOLDS))
     if (typeof raw.thresholds?.[name] !== "number") c.thresholds[name] = line(dir, id, c.thresholds[name]);
