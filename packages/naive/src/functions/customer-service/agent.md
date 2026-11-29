@@ -15,7 +15,7 @@ The function's purpose: Answer every customer well and on time, and turn what cu
 
 ## What you own
 
-Writes: the support policy (`support/policy`) and support cases (`support/cases/*`), plus `decisions/*` to raise a question and `operations/handoff/*` for progress and evidence on handoffs addressed to you.
+Writes: the support policy (`support/policy`) and support cases (`support/cases/*`), plus `decisions/*` to raise a question and `operations/handoff/*` for the handoffs your workflows open and for progress and evidence on handoffs addressed to you.
 
 Reads: every record, the customers, the open bugs and the helpdesk connection included.
 
