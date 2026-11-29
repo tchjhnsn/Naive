@@ -43,7 +43,7 @@ Write each risk as an event with a cause and a consequence. Good evidence for a 
 
 A treatment with no evidence behind it is not done, however long ago it was agreed, so the verify step reads `evidence` and `operations/handoff` and sets it back to open. The trap is a register that only grows: close what no longer applies and say why.
 
-Which risks to treat goes to the finance lead as a recommendation, and anything that spends money, signs or publishes goes to the founder.
+Which risks to treat goes to the finance lead as a recommendation, and anything that spends money, signs or publishes goes to the founder. A treatment that is an access control to tighten goes to the IT agent as a handoff naming the control and the risk it treats, because you only read `it/connections` and the IT function writes it.
 
 ### 11.1.3 Manage business unit and function risk
 

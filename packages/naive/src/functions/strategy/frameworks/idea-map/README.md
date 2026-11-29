@@ -20,6 +20,18 @@ Version 0.1.0, ours and unevaluated (EE-059, EE-060, EE-061). Each step has its 
 
 The dump and the map stay loose: no decisions. Decisions begin where the routes reach the framework. Time-based roadmaps come later (deferred for the hackathon, 2026-10-28).
 
+## Where things are
+
+| Path | Holds |
+|---|---|
+| [`ideamap.ts`](./ideamap.ts) | The map: `split` cuts the dump into ideas, `request` builds the one judge request from them, `fromAnswers` turns its answers into tags, and `render`, `parse` and `clean` write and read the `.mdx`. `CONVENTIONS` and `DUMP` and `MAP` are read from here. |
+| [`graph.ts`](./graph.ts) | The graph: `build` and `diff` over the ideas, a Merkle DAG whose id hashes an idea's text and the ids it builds on, and `check <ideas folder>` over a folder of idea records. `ORDER` supplies the edges when no judge answers. |
+| [`route.ts`](./route.ts) | The routes: each tagged idea at the records it feeds, each destination with its stage and its one next step. |
+| [`conventions.json`](./conventions.json) | The conventions as data: the tagging line, the pillars, the departments, the record destinations with the route and decisions each settles, the caps and the guidelines every request carries. |
+| [`idea-map.questions.json`](./idea-map.questions.json) | The tagging questions and their line (detector `idea-map-tag`, EE-253). |
+| [`idea-graph.questions.json`](./idea-graph.questions.json) | The dependency and concreteness questions and their line (detector `idea-graph`). |
+| [`test.ts`](./test.ts) | The tests: ideas stay verbatim, tags stay within the conventions, the `.mdx` round-trips, and the relation table, the schemas and Lean name the same relations. The judge's answers are a fixture, so no request leaves the machine. |
+
 ## 1. Parsing the dump (Jev)
 
 The rules travel with every Jev request as `state.guidelines` (`conventions.json` `guidelines`). A request names no model (EE-252): the judge behind `NAIVE_JUDGE_CMD`, or the host's judge hook, picks and pins it. The questions are data (EE-253): `idea-map.questions.json` holds the tagging questions and the 0.8 line (detector `idea-map-tag`), and `idea-graph.questions.json` the dependency and concreteness questions and the 0.5 line (detector `idea-graph`). `packages/naive/src/checks/check-judges.ts` holds each line equal to its detector's; the tagging line is also `threshold` in `conventions.json`.

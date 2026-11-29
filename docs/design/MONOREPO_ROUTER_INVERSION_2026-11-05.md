@@ -1,3 +1,5 @@
+> Superseded as an overview on 2026-11-28 by [docs/design/ARCHITECTURE_2026-11-28.md](ARCHITECTURE_2026-11-28.md), the current architecture description, which names the units as they import today. This note is kept as the record of how the cycle was removed, and its unit names predate the move into `packages/naive/src/`.
+
 > Copied from everything-ecosystem (docs/design/, main at 2026-11-05) when Naive moved to its own repository (EE-118). This copy is Naive's from now on. Paths it names under site/, platform/, console/ or instance/ stay in everything-ecosystem.
 
 # Breaking the import cycle: the router inversion
