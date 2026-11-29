@@ -1,15 +1,22 @@
 name: lean
 on:
   # `branches` is the pull request base. Paths still apply: both filters have to match.
+  # A draft does not run it: marking the pull request ready for review does.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     # A PR retargeted onto main needs a push, or a close and reopen, before its suite runs.
     branches: [main]
     paths: ["packages/naive/lean/**", "packages/naive/src/terms/**", "packages/naive/src/terms/ontology.json", ".github/workflows/lean.yml"]
   push:
     branches: [main]
     paths: ["packages/naive/lean/**", "packages/naive/src/terms/**", "packages/naive/src/terms/ontology.json"]
+# A newer push to the same pull request cancels the run it makes stale. Runs on main are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   build:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
