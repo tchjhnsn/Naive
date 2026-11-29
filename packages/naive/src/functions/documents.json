@@ -1,6 +1,6 @@
 {
-  "version": "0.1.0",
-  "note": "The documents a venture makes (EE-218). A record is the source of truth; a document is an artifact rendered from records and never the record. The catalog is opinionated on purpose: the formats say what each one is for, the rules say when slides beat a printed document, the ladder says a printable reading copy a person approved comes before any interactive page and the page before the live site, and each kind names the records its sections read, so every claim in a rendered document cites a record. Checked by packages/naive/src/checks/check-documents.ts; rendered by packages/naive/src/engine/render-document.ts.",
+  "version": "0.2.0",
+  "note": "The documents a venture makes (EE-218). A record is the source of truth; a document is an artifact rendered from records and never the record. The catalog is opinionated on purpose: the formats say what each one is for, the rules say when slides beat a printed document, the ladder says a printable reading copy a person approved comes before any interactive page and the page before the live site, and each kind names the records its sections read, so every claim in a rendered document cites a record. The specification kinds follow ISO/IEC/IEEE 29148:2018, which defines three information items at three levels, the stakeholder, system and software requirements specifications, and the test plan follows ISO/IEC/IEEE 29119-3's test plan (EE-264); there is one kind per level, because one level named two ways is two documents drifting apart. Checked by packages/naive/src/checks/check-documents.ts; rendered by packages/naive/src/engine/render-document.ts.",
   "formats": [
     {
       "id": "md",
@@ -269,10 +269,67 @@
       ]
     },
     {
-      "id": "spec",
-      "title": "Product spec",
+      "id": "stakeholder-requirements-spec",
+      "title": "Stakeholder requirements specification",
+      "function": "strategy",
+      "purpose": "Say what the business and the people it serves require of the venture, so that every system requirement written later traces back to a stakeholder's need",
+      "audience": ["founder", "team"],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": ["md"],
+      "why_format": "It is read in parts beside the work and changes as the needs settle, so it stays Markdown in the repository.",
+      "words_per_page": 500,
+      "pages": 6,
+      "style": [{ "record_type": "marketing-brand", "field": "voice" }],
+      "sections": [
+        { "id": "purpose", "title": "The business purpose", "from": "foundation/telos.json", "field": "statement" },
+        { "id": "promise", "title": "What the venture promises", "from": "venture.json", "field": "core.promise" },
+        { "id": "stakeholders", "title": "Who has a stake", "from": "foundation/icp/*.json", "field": "who" },
+        { "id": "goals", "title": "The business goals and objectives", "from": "foundation/goals/*.json", "field": "statement" },
+        { "id": "environment", "title": "The market it operates in", "from": "markets/*.json", "field": "segment", "optional": true },
+        { "id": "processes", "title": "The business processes it must serve", "from": "capabilities/processes/*.json", "field": "purpose", "optional": true },
+        { "id": "policies", "title": "The operational policies and rules it is held to", "from": "foundation/alignment.json", "optional": true },
+        { "id": "requirements", "title": "The stakeholder requirements", "from": "foundation/requirements/*.json", "field": "statement" },
+        { "id": "concept", "title": "The concept of the proposed system", "from": "validation/solution.json", "field": "statement", "optional": true },
+        { "id": "scenarios", "title": "What a stakeholder is trying to do", "from": "foundation/icp/*.json", "field": "jobs", "optional": true },
+        { "id": "constraints", "title": "The constraints on the work", "from": "foundation/constraints.json", "optional": true },
+        { "id": "must-not", "title": "What it must never deliver", "from": "venture.json", "field": "core.must_not" },
+        { "id": "assumptions", "title": "The assumptions it rests on", "from": "foundation/bets/*.json", "field": "statement", "optional": true }
+      ]
+    },
+    {
+      "id": "system-requirements-spec",
+      "title": "System requirements specification",
       "function": "products",
-      "purpose": "Say what a product does and does not do, closely enough that someone can build it and someone else can check it",
+      "purpose": "Say what the system as a whole must do and how each requirement is verified, so that whoever builds any part of it works to one specification",
+      "audience": ["team"],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": ["md"],
+      "why_format": "It is read in parts beside the work and changes as the system changes, so it stays Markdown in the repository.",
+      "words_per_page": 500,
+      "pages": 8,
+      "style": [{ "record_type": "marketing-brand", "field": "voice" }],
+      "sections": [
+        { "id": "purpose", "title": "What the system is for", "from": "products/*.json", "field": "description" },
+        { "id": "scope", "title": "The job it does", "from": "products/*.json", "field": "job" },
+        { "id": "context", "title": "Who it ultimately serves", "from": "products/*.json", "field": "serves", "optional": true },
+        { "id": "functions", "title": "The functions it performs", "from": "product/capabilities/*.json", "field": "summary" },
+        { "id": "users", "title": "Who uses it", "from": "foundation/icp/*.json", "field": "traits", "optional": true },
+        { "id": "definitions", "title": "The terms this specification uses", "from": "glossary/*.json", "optional": true },
+        { "id": "requirements", "title": "The system requirements", "from": "foundation/requirements/*.json", "field": "statement" },
+        { "id": "qualities", "title": "The quality characteristics it must meet", "hole": "How well the whole system must perform, and how secure, reliable and available it must be. No record type holds a quality characteristic: a requirement record states one requirement and names no characteristic, so a reader cannot tell which requirements cover performance and which cover security." },
+        { "id": "regulations", "title": "The policies and regulations it is subject to", "from": "legal/obligations/*.json", "field": "title", "optional": true },
+        { "id": "verification", "title": "How each requirement is verified", "from": "foundation/requirements/*.json" },
+        { "id": "constraints", "title": "The constraints on the design", "from": "foundation/constraints.json", "optional": true },
+        { "id": "assumptions", "title": "The assumptions it rests on", "from": "foundation/bets/*.json", "field": "statement", "optional": true }
+      ]
+    },
+    {
+      "id": "software-requirements-spec",
+      "title": "Software requirements specification",
+      "function": "products",
+      "purpose": "Say what one software product must do and must not do, closely enough that someone can build it and someone else can check it",
       "audience": ["team"],
       "artifact_kind": "document",
       "highest_rung": "reading-copy",
@@ -284,8 +341,42 @@
       "sections": [
         { "id": "what", "title": "What it is", "from": "products/*.json", "field": "description" },
         { "id": "job", "title": "The job it does", "from": "products/*.json", "field": "job" },
+        { "id": "perspective", "title": "How it meets the need", "from": "products/*.json", "field": "technology", "optional": true },
+        { "id": "functions", "title": "What it does, capability by capability", "from": "product/capabilities/*.json", "field": "summary" },
+        { "id": "users", "title": "Who uses it", "from": "foundation/icp/*.json", "field": "traits", "optional": true },
+        { "id": "definitions", "title": "The terms this specification uses", "from": "glossary/*.json", "optional": true },
+        { "id": "requirements", "title": "The requirements it must meet", "from": "foundation/requirements/*.json", "field": "statement" },
+        { "id": "interfaces", "title": "The interfaces it presents and depends on", "hole": "The commands, routes and flags the software presents, and the interfaces it calls. No record type holds them: a capability record says what a capability does, and it/connections/<id>.json names only the outside systems the venture connects to." },
+        { "id": "design-constraints", "title": "The constraints on how it is built", "from": "foundation/constraints.json", "optional": true },
+        { "id": "verification", "title": "How each requirement is verified", "from": "foundation/requirements/*.json" },
         { "id": "must-not", "title": "What it must not do", "from": "venture.json", "field": "core.must_not" },
         { "id": "principles", "title": "The principles it is held to", "from": "foundation/alignment.json", "optional": true }
+      ]
+    },
+    {
+      "id": "test-plan",
+      "title": "Test plan",
+      "function": "capabilities",
+      "purpose": "Say what is being tested, what must hold, how each requirement is verified and what the checks have proved, so that anyone can tell whether the testing done is the testing planned",
+      "audience": ["team"],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": ["md"],
+      "why_format": "It is read beside the work by whoever runs the checks and changes as the checks change, so it stays Markdown in the repository.",
+      "words_per_page": 500,
+      "pages": 4,
+      "style": [{ "record_type": "marketing-brand", "field": "voice" }],
+      "sections": [
+        { "id": "items", "title": "What is being tested", "from": "product/capabilities/*.json", "field": "name" },
+        { "id": "scope", "title": "What must hold", "from": "foundation/requirements/*.json", "field": "statement" },
+        { "id": "verification", "title": "How each requirement is verified", "from": "foundation/requirements/*.json" },
+        { "id": "completion", "title": "What done means for the work in flight", "from": "operations/handoffs/*.json", "optional": true },
+        { "id": "risks", "title": "The risks the testing is aimed at", "from": "legal/risks/*.json", "field": "title", "optional": true },
+        { "id": "results", "title": "What the checks have proved so far", "from": "evidence/results/*.json", "optional": true },
+        { "id": "defects", "title": "The defects still open", "from": "product/bugs/*.json", "field": "title", "optional": true },
+        { "id": "staffing", "title": "Who does the testing", "from": "people/team-plan.json", "optional": true },
+        { "id": "environment", "title": "The environment each check runs in", "hole": "Which machine, data and credentials a check needs. No record type holds a test environment: a handoff's done criterion names the command to run and nothing about where it runs." },
+        { "id": "schedule", "title": "When the testing happens", "hole": "The dates the testing is planned for and the effort it is given. No record type holds a test schedule: a time box names a campaign or a sprint and no testing activity inside it." }
       ]
     },
     {
@@ -393,26 +484,6 @@
         { "id": "requirements", "title": "What it must do", "from": "product/capabilities/*.json", "field": "requirements", "optional": true },
         { "id": "decisions", "title": "Why it works this way", "from": "decisions/*.decision.json", "field": "question", "optional": true },
         { "id": "changes", "title": "What changed and when", "hole": "Which release added or changed the capability. A release record names no capabilities yet, so no record says this." }
-      ]
-    },
-    {
-      "id": "requirements-spec",
-      "title": "Requirements specification",
-      "function": "strategy",
-      "purpose": "Say what the venture requires, which goal each requirement serves and how each is verified, closely enough that someone can build to it and someone else can check it",
-      "audience": ["team"],
-      "artifact_kind": "document",
-      "highest_rung": "reading-copy",
-      "formats": ["md"],
-      "why_format": "It is read in parts beside the work and changes as requirements settle, so it stays Markdown in the repository.",
-      "words_per_page": 500,
-      "pages": 6,
-      "style": [{ "record_type": "marketing-brand", "field": "voice" }],
-      "sections": [
-        { "id": "goals", "title": "The goals they serve", "from": "foundation/goals/*.json", "field": "statement" },
-        { "id": "requirements", "title": "The requirements", "from": "foundation/requirements/*.json", "field": "statement" },
-        { "id": "verification", "title": "How each is verified", "from": "foundation/requirements/*.json" },
-        { "id": "must-not", "title": "What it must not do", "from": "venture.json", "field": "core.must_not" }
       ]
     }
   ]

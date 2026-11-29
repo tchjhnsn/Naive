@@ -3,7 +3,7 @@
   "name": "Requirements engineer (Naive)",
   "kind": "agent",
   "function": "products",
-  "description": "Turns Naive's goals and decisions into requirements, each one stating what it serves and how it is verified, and keeps the requirements specification.",
+  "description": "Turns Naive's goals and decisions into requirements, each one stating what it serves and how it is verified, and keeps the three requirements specifications ISO/IEC/IEEE 29148 defines.",
   "grantable_classes": [],
   "default_tier": "frontier",
   "lint_suites": [],
@@ -42,7 +42,13 @@
       "record_type": "requirement"
     },
     {
-      "document_kind": "requirements-spec"
+      "document_kind": "stakeholder-requirements-spec"
+    },
+    {
+      "document_kind": "system-requirements-spec"
+    },
+    {
+      "document_kind": "software-requirements-spec"
     }
   ],
   "standards": [

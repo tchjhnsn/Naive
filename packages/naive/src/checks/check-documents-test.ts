@@ -189,7 +189,7 @@ decision("publish-site", { status: "decided", applies_to: [{ file: "artifacts/si
 const liveRung = run(RENDER, [copy, "site-copy", "--format", "site"]);
 t("with the decision decided, the live rung is reachable and handed to the publishing gate", liveRung.status === 0 && /naive publish/.test(liveRung.out), liveRung);
 
-const wrongFormat = run(RENDER, [copy, "spec", "--format", "pdf"]);
+const wrongFormat = run(RENDER, [copy, "software-requirements-spec", "--format", "pdf"]);
 t("a format the kind is not made in is refused with why", wrongFormat.status === 1 && /format-not-for-kind/.test(wrongFormat.out) && /made as md only/.test(wrongFormat.out), wrongFormat);
 const unknown = run(RENDER, [copy, "brochure"]);
 t("a kind the catalog lacks is refused and points at the catalog", unknown.status === 1 && /no document kind brochure/.test(unknown.out) && /pull request/.test(unknown.out), unknown);
