@@ -30,6 +30,9 @@
 //   naive phase [<next phase>] [--meet <criterion> --evidence <text>] [--reason] [--override <why>]
 //                                                   the venture development lifecycle: where the venture is, its gate's exit
 //                                                   criteria, and moving to the next phase once a person has met them
+//   naive phase recycle <earlier phase> --by <person> --why <text> [--items <a,b>]
+//                                                   the gate's recycle outcome (EE-264): a person moves the venture back to an
+//                                                   earlier phase, recorded as a decided decision with its reason
 //   naive publish build <channel> | naive publish <channel> --by <person> [--as <role>] [--door] [--exposure] | naive publish rollback <channel> | naive publish status
 //                                                   compile public MDX into an artifact, then publish it through the one-way/two-way door gate
 //   naive port <folder> --venture <dir> [--to <path>]  plan moving a folder into the venture as it is (codebase/<name>)
@@ -322,7 +325,7 @@ async function dev(dir: string): Promise<void> {
 // path in Naive (packages/naive/src/checks/check-telos.ts), as the router's check action honours them.
 const CHECKS = ["check-ventures", "check-config", "check-people", "check-owners", "check-departments", "check-team", "check-roles", "check-delegation", "check-governance",
   "check-provenance", "check-traces", "check-sources", "check-records", "check-data-packages", "check-where-used", "check-private", "check-connections", "check-signals",
-  "check-telos", "check-goals", "check-runs", "check-problems", "check-validation", "check-pre-registration", "check-execution", "check-detectors", "check-documents",
+  "check-telos", "check-goals", "check-derivation", "check-runs", "check-problems", "check-validation", "check-pre-registration", "check-execution", "check-detectors", "check-documents",
   "check-bets", "check-reasons", "check-validation-study", "check-recipes", "check-assets", "check-brand", "check-publication", "check-citations", "check-authorship",
   "lint-investors", "lint-product", "lint-money", "lint-customers", "lint-validation", "lint-finance", "lint-legal", "lint-people", "lint-foundation"];
 function check(dir: string): number {
@@ -458,12 +461,16 @@ else if (cmd === "build" || cmd === "start") {
   if (rest[0] === "install") process.exit(run("packages/naive/src/engine/roadmaps.ts", ["install", here(), rest[1]]));
   process.exit(run("packages/naive/src/engine/roadmaps.ts", ["list"]));
 } else if (cmd === "phase") {
-  // The venture development lifecycle (packages/naive/src/engine/lifecycle.ts): where the venture is, its gate, and moving on.
+  // The venture development lifecycle (packages/naive/src/engine/lifecycle.ts): where the venture is, its gate, moving on, and going back.
   // naive phase | naive phase --meet <criterion> [--evidence <text>] | naive phase <next> [--reason] [--override]
-  const target = rest.find((a, i) => !a.startsWith("--") && !["--venture", "--meet", "--evidence", "--reason", "--override", "--by"].includes(rest[i - 1]));
-  const pass = ["evidence", "reason", "override", "by"].flatMap((k) => { const v = opt(k); return v !== undefined ? [`--${k}`, v] : []; });
+  // naive phase recycle <earlier phase> --by <person> --why <text> [--items <a,b>]   the gate's recycle outcome (EE-264)
+  const back = rest[0] === "recycle";
+  const args = back ? rest.slice(1) : rest;
+  const flags = ["--venture", "--meet", "--evidence", "--reason", "--override", "--by", "--why", "--items"];
+  const target = args.find((a, i) => !a.startsWith("--") && !flags.includes(args[i - 1]));
+  const pass = ["evidence", "reason", "override", "by", "why", "items"].flatMap((k) => { const v = opt(k); return v !== undefined ? [`--${k}`, v] : []; });
   const meet = opt("meet");
-  process.exit(run("packages/naive/src/engine/lifecycle.ts", [here(), ...(meet ? ["meet", meet] : target ? ["advance", target] : []), ...pass, ...(rest.includes("--json") ? ["--json"] : [])]));
+  process.exit(run("packages/naive/src/engine/lifecycle.ts", [here(), ...(back ? ["recycle", target ?? ""] : meet ? ["meet", meet] : target ? ["advance", target] : []), ...pass, ...(rest.includes("--json") ? ["--json"] : [])]));
 } else if (cmd === "setup") {
   // Setup in the model's harness (EE-083): the state, the artifact, and the founder confirming relayed answers.
   process.exit(run("packages/naive/src/router/orchestration/setup.ts", [here(), ...(rest.length ? rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture") : ["state"])]));

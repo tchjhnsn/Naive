@@ -38,6 +38,7 @@ node test.ts
 | `naive due` | Which function workflows are due now, and why |
 | `naive blocked` | Every workflow that is locked, and what must exist first |
 | `naive phase` | Where the venture is in its lifecycle, and its gate's exit criteria |
+| `naive phase recycle <phase> --by <person> --why <text>` | Move the venture back to an earlier phase, recorded as a decided decision |
 | `naive agent run <role> "<task>"` | Run a role on a task through `NAIVE_AGENT_CMD` |
 | `naive workflow run <function>/<workflow>` | Run a workflow step by step and record its proof |
 | `naive runs verify <run>` | Check a run's proof against the provenance log |

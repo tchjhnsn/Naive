@@ -98,6 +98,8 @@ The checkers and lints. A checker reads a workspace, a venture or the repository
 | [`check-telos.ts`](./check-telos.ts) | Checks each venture's telos (EE-023). |
 | [`check-goals.ts`](./check-goals.ts) | Checks each venture's goal ledger (EE-210), what the goal schema cannot state because it crosses records. Errors: a `parent` that is no goal of the venture, a goal that is its own parent, a parent chain that cycles, a `superseded_by` that names no goal here or names itself, a met or missed goal whose `result` has neither a note nor a measure, a result measure the goal does not have, an active goal with no owner or no measure, a goal past proposed that names nobody who set it (`status_by`), and a requirement (`foundation/requirements/<id>.json`) that derives from a dropped or superseded goal. Warnings: a parent or a requirement's goal that is still a held draft, a successor that does not list what it replaced in `supersedes`, and a `derives_from` that is no goal and no goal measure here. It reads and writes nothing; `goalProblems` is pure and `--json` prints `{ ok, errors, warnings, goals, settled, ventures }`. |
 | [`check-goals-test.ts`](./check-goals-test.ts) | Runs the rules on records and breaks each one of check-goals.ts on venture folders made in the test. |
+| [`check-derivation.ts`](./check-derivation.ts) | Checks that every spec-level record traces to the record above it (EE-264), after the bidirectional traceability of ISO/IEC/IEEE 29148: the chain of goals, requirements and product capabilities, with the bets and the pre-registrations beside it. The chain is declared once as data: `DERIVATION` is the table of links (child record type, the field that names its parents, parent record type, how a reference resolves, and the rules the link is held to) and `SPEC_TYPES` reads each record type's own status words as one of four stages (`proposed`, `open`, `done`, `gone`), so no rule names a record type or a status and a new link is a row. Errors: a child that names a parent the venture does not have, a child that is not itself gone standing on a parent that was dropped, superseded, refuted, withdrawn or retired, and a derivation that runs in a circle. Warnings: a child past proposed whose every parent is still only proposed, and a record that should derive from something and names nothing (a capability that serves no goal, a product or function goal with no parent). A held draft counts as proposed, so a capability on a goal nobody has adopted warns and does not fail. The requirement-to-goal link is check-goals' own rule (`requirementProblems`), called from here so it is written once; where another checker reports the same broken reference (check-ventures, check-bets, check-telos) the table names it in `elsewhere`. Every row is a reference `packages/naive/src/records/data-model.json` declares, which the test holds it to. It writes nothing; `derivationProblems` is pure and `--json` prints `{ ok, errors, warnings, records, links, ventures }`. Not built: mission and vision are no record types and the telos is a framework over the goals, so the chain starts at the goals; nothing reads the chain downward, and a goal nothing derives from is not reported. |
+| [`check-derivation-test.ts`](./check-derivation-test.ts) | Runs the rules on records, breaks each one of check-derivation.ts on venture folders made in the test, and holds the table to the references the data model declares. |
 | [`check-write-scope.ts`](./check-write-scope.ts) | Naive writes only inside the venture (docs/design/HOSTED_WORKING_COPY_2026-11-07.md, point 1). Runs the router's writes test, the interfaces tests (router, CLI, MCP and API, agent files, the gate, freshness, the decision index, connectors through the router), the engine's lifecycle, decision versions and upgrades tests, the traces test, the as-of read test, the researcher read clamp test, the research programs test, the recipe render test and the offline sync test, with the preload in every Node process they start. Fails on a failing test or a write outside the venture under test and the OS temp dir, unless the check names the path as an exception with its reason. It names none today. Writes from programs that are not Node, such as git and python, are not seen. The hosted mode, not built, will turn the exceptions off. |
 | [`check-write-scope-test.ts`](./check-write-scope-test.ts) | Proves the write-scope check passes a clean copy and fails a copy whose provenance code writes beside the repository, a write through node:fs/promises in a child process, and a failing test. The broken copy patches the provenance log's append, now `yield* fs.append(log, ...)` in the Effect version (EE-125). |
 | [`write-scope-preload.ts`](./write-scope-preload.ts) | The preload for check-write-scope.ts: wraps the node:fs calls that write, move or remove a file, open with write flags and createWriteStream, in their sync, callback and promise forms, and logs each path outside the allowed roots. |
@@ -138,6 +140,21 @@ The checkers and lints. A checker reads a workspace, a venture or the repository
 
 - Called by: `test.ts`, the router's check actions and CI.
 - Calls: [`engine`](../engine/README.md), [`records`](../records/README.md), [`terms`](../terms/README.md), [`core`](../core/README.md).
+
+The derivation check (EE-264) reads one venture against the table in [`check-derivation.ts`](./check-derivation.ts), the chain each spec-level record traces up. A solid arrow is a link this check holds; a dashed arrow is one another checker holds, written down in the same table:
+
+```mermaid
+flowchart RL
+  R["requirement<br/>derives_from"] --> G["goal<br/>parent"]
+  G --> G
+  C["product-capability<br/>goals"] --> G
+  C2["product-capability<br/>requirements"] --> R
+  C3["product-capability<br/>parent"] --> C3
+  B["bet<br/>premises"] --> B
+  P["pre-registration<br/>tests"] -.-> B
+  E["exit-criteria<br/>criteria.serves"] -.-> G
+  T["telos (frameworks/telos)<br/>no link: not built"] -.-> G
+```
 
 The artifact lint (EE-231) reads one venture and appends to the log every lint shares:
 
