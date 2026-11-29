@@ -5320,6 +5320,52 @@
       ]
     },
     {
+      "id": "EE-264",
+      "date": "2026-11-29",
+      "status": "in-force",
+      "decision": "Naive adopts the outside standards behind each convention of Specification-Anchored Development, and never SAD's documents, which keeps EE-036 the way EE-236 did: the crosswalk Torian approved on 2026-11-29 names, for each convention, the standard that already says it, and that standard is the authority Naive cites. The first of them is the scope level (the noun scope level, packages/naive/src/core/scope.ts), three levels whose Naive names are the workspace, the venture and local. The workspace is the tenant of ISO/IEC 22123-1, one builder's whole instance of the system, and its record carries scope global. The venture is a resource in a resource hierarchy, which is why a venture holds ventures as a folder holds projects, and its record carries scope project. Local is a working copy or a session, which no record declares, so scopeOf(dir) reads a folder that declares neither as local. A setting set at a level flows down to the levels under it, and a lower level may tighten a rule but never loosen it, so a venture narrows what its workspace allows and never widens it. workspace.schema.json and venture.schema.json each carry an optional scope fixed to their own level, so a record written before this decision stays valid, and naive workspace init and init-venture write it. Nine builds follow from the crosswalk and none of them is built yet: a venture inheriting its workspace's decisions, with the workspace's own files read and written behind the router; the scope level in every agent brief, so a role knows which level it acts at; exit criteria on a campaign, after Scrum's sprint goal and the project charter of the PMI's guide; a version's scope, after release planning and Semantic Versioning; a phase going back a phase as the recycle decision of Stage-Gate, which needs a person and a reason; derivation everywhere, after the traceability of ISO/IEC/IEEE 29148; the spec documents of ISO/IEC/IEEE 29148 with testing to ISO/IEC/IEEE 29119; a convergence ambiguity threshold each venture sets, read against 29148's requirement quality characteristics; and authorship, after SPDX and CRediT. Raw and compiled stay as they are: what a founder captures already sits in raw/ apart from the records derived from it, so that convention needs no change.",
+      "why": "The conventions of Specification-Anchored Development are the ones Torian worked by before Naive, and EE-036 took its documents out of the system. The conventions themselves were never the thing to keep or drop whole: each one either restates something a standard already says, in which case Naive cites the standard and owes SAD nothing, or it does not, in which case there is nothing behind it to adopt. The crosswalk settles that for every convention at once. The scope level comes first because every later build has to say at which level a setting, a rule or a record holds, and because the rule that settings flow down and tighten but never loosen is what makes a workspace worth having. The stored values are words the standards already carry, global and local as a configuration scope carries them and project as the resource hierarchy's own name for the level that holds the work, and the names a founder reads stay workspace, venture and local.",
+      "related": [
+        "EE-002",
+        "EE-011",
+        "EE-014",
+        "EE-036",
+        "EE-178",
+        "EE-217",
+        "EE-233",
+        "EE-236"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/core/scope.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/core/scope-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "term",
+          "target": "scope-level",
+          "expect": "defined"
+        },
+        {
+          "kind": "record",
+          "target": "workspace.scope",
+          "expect": "exists"
+        },
+        {
+          "kind": "record",
+          "target": "venture.scope",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
       "id": "EE-265",
       "date": "2026-11-29",
       "status": "proposed",
@@ -5452,6 +5498,31 @@
         {
           "kind": "path",
           "target": "docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-272",
+      "date": "2026-11-29",
+      "status": "in-force",
+      "decision": "A workflow blocked on its prerequisites (EE-217) degrades the elements it works for in the element state (EE-190). The statechart gains a fifth cause, workflow-blocked, keyed workflow-blocked:<workflow>, brought by a workflow-blocked event that naive effects emits at now for each workflow naive due reports blocked. A finished run of that workflow clears it. An absent element stays absent.",
+      "why": "Recommended to Torian and approved on 2026-11-29 ('Go with your recommendation and continue'). A blocked workflow is work that cannot start, so the health view should show it; before this the element looked healthy because a blocked workflow is never due and so never overdue.",
+      "related": [
+        "EE-190",
+        "EE-217"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/element-state.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/lean/Naive/Elements.lean",
           "root": "repo",
           "expect": "exists"
         }

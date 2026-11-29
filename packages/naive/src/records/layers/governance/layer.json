@@ -127,7 +127,8 @@
     "publications",
     "detector",
     "detector-trial",
-    "function-decisions"
+    "function-decisions",
+    "spdx-licenses"
   ],
   "reads": [
     "handoff",
@@ -144,7 +145,8 @@
     "packages/naive/src/engine/payouts.ts",
     "packages/naive/src/checks/check-publication.ts",
     "packages/naive/src/engine/decisions.ts",
-    "packages/naive/src/checks/check-delegation.ts"
+    "packages/naive/src/checks/check-delegation.ts",
+    "packages/naive/src/checks/check-authorship.ts"
   ],
   "gaps": [
     "Escalations land in handoffs; nothing collects open escalations for the owner",

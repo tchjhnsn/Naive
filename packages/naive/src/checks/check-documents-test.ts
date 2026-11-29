@@ -189,10 +189,77 @@ decision("publish-site", { status: "decided", applies_to: [{ file: "artifacts/si
 const liveRung = run(RENDER, [copy, "site-copy", "--format", "site"]);
 t("with the decision decided, the live rung is reachable and handed to the publishing gate", liveRung.status === 0 && /naive publish/.test(liveRung.out), liveRung);
 
-const wrongFormat = run(RENDER, [copy, "spec", "--format", "pdf"]);
+const wrongFormat = run(RENDER, [copy, "software-requirements-spec", "--format", "pdf"]);
 t("a format the kind is not made in is refused with why", wrongFormat.status === 1 && /format-not-for-kind/.test(wrongFormat.out) && /made as md only/.test(wrongFormat.out), wrongFormat);
 const unknown = run(RENDER, [copy, "brochure"]);
 t("a kind the catalog lacks is refused and points at the catalog", unknown.status === 1 && /no document kind brochure/.test(unknown.out) && /pull request/.test(unknown.out), unknown);
+
+// The specification kinds (EE-264): one per information item ISO/IEC/IEEE 29148:2018 defines, and the test plan after
+// ISO/IEC/IEEE 29119-3. Rendered against the example venture, first without the requirement records and then with
+// them, so both the missing path and the cited path are exercised.
+const render = (id: string) => {
+  const r = run(RENDER, [copy, id]);
+  const file = join(copy, `artifacts/${id}-reading-copy.md`);
+  return { ...r, md: existsSync(file) ? readFileSync(file, "utf8") : "" };
+};
+for (const gone of ["requirements-spec", "spec"]) {
+  const r = run(RENDER, [copy, gone]);
+  t(`${gone} is no longer a kind: one level, one kind`, r.status === 1 && new RegExp(`no document kind ${gone}`).test(r.out), r);
+}
+
+const noRequirements = render("stakeholder-requirements-spec");
+t("a required section whose record the venture lacks is shown as missing, naming the record to write",
+  noRequirements.status === 0 && /## The stakeholder requirements\n\n_Not recorded: no foundation\/requirements\/\*\.json in this venture\. Write the record before this document\._/.test(noRequirements.md),
+  noRequirements.md.slice(0, 600));
+t("an optional section whose record the venture lacks is left out entirely",
+  !/The business processes it must serve/.test(noRequirements.md) && !/The assumptions it rests on/.test(noRequirements.md), noRequirements.md);
+
+const requirement = (id: string, statement: string, kind: string, ref: string) => writeFileSync(join(copy, "foundation/requirements", `${id}.json`),
+  JSON.stringify({ id, statement, derives_from: ["scale"], verified_by: { kind, ref } }, null, 2) + "\n");
+mkdirSync(join(copy, "foundation/requirements"), { recursive: true });
+requirement("one-step-install", "The installer shall finish in one step on every supported operating system", "check", "npm test");
+requirement("no-drift", "Two machines installing the same version shall get the same files", "evidence", "flag-fixes-20261101090000");
+writeFileSync(join(copy, "foundation/constraints.json"), JSON.stringify({ venture: "relay", must_not: [{ id: "no-telemetry", statement: "Never phone home from the installer", why: "The users are maintainers" }] }, null, 2) + "\n");
+
+const strs = render("stakeholder-requirements-spec");
+t("the stakeholder requirements specification cites the business goals, the stakeholders and the requirements",
+  strs.status === 0 && /The venture means to grow as a small, profitable tools company/.test(strs.md)
+  && /Source: `foundation\/goals\/scale\.json` \(`statement`\)/.test(strs.md)
+  && /Source: `foundation\/icp\/maintainers\.json` \(`who`\)/.test(strs.md)
+  && /Source: `foundation\/requirements\/one-step-install\.json` \(`statement`\)/.test(strs.md), strs.md.slice(0, 1200));
+t("a record whose field is structured is named for the writer, never invented",
+  /_The writer fills this from `foundation\/constraints\.json`, which the catalog names as its source\._/.test(strs.md), strs.md);
+
+const syrs = render("system-requirements-spec");
+t("the system requirements specification cites the system's functions and each requirement",
+  syrs.status === 0 && /Everything the CLI does to cut a release\./.test(syrs.md)
+  && /Source: `product\/capabilities\/releasing\.json` \(`summary`\)/.test(syrs.md)
+  && /Source: `foundation\/requirements\/no-drift\.json` \(`statement`\)/.test(syrs.md), syrs.md.slice(0, 1200));
+t("the quality characteristics no record type holds are shown as a hole",
+  /## The quality characteristics it must meet\n\n_Not recorded: How well the whole system must perform/.test(syrs.md), syrs.md);
+
+const srs = render("software-requirements-spec");
+t("the software requirements specification keeps the product spec's sections and adds the requirements and their verification",
+  srs.status === 0 && /Source: `products\/cli\.json` \(`description`\)/.test(srs.md) && /Source: `venture\.json` \(`core\.must_not`\)/.test(srs.md)
+  && /## The requirements it must meet/.test(srs.md) && /## How each requirement is verified/.test(srs.md), srs.md.slice(0, 1200));
+t("the interface the software presents is a hole, naming what does hold the outside systems",
+  /## The interfaces it presents and depends on\n\n_Not recorded: The commands, routes and flags/.test(srs.md) && /it\/connections\/<id>\.json/.test(srs.md), srs.md);
+
+const plan = render("test-plan");
+t("the test plan cites what is under test, what must hold and the evidence so far",
+  plan.status === 0 && /Source: `product\/capabilities\/changelog\.json` \(`name`\)/.test(plan.md)
+  && /Source: `foundation\/requirements\/one-step-install\.json` \(`statement`\)/.test(plan.md)
+  && /_The writer fills this from `evidence\/results\/flag-fixes-20261101090000\.json`/.test(plan.md), plan.md.slice(0, 1200));
+t("the test environment and the schedule are holes, because no record type holds either",
+  /## The environment each check runs in\n\n_Not recorded: Which machine, data and credentials/.test(plan.md)
+  && /## When the testing happens\n\n_Not recorded: The dates the testing is planned for/.test(plan.md), plan.md);
+t("the behaviours under test are a hole, because the data model maps no feature file",
+  /## The behaviours under test\n\n_Not recorded: The behaviours each check runs, written as Gherkin scenarios/.test(plan.md)
+  && /the data model maps no file there/.test(plan.md), plan.md);
+
+const specDocuments = run(CHECK, [copy]);
+t("every specification and the test plan sit on the reading copy, which the ladder accepts",
+  specDocuments.status === 0 && /rendered documents climbing the ladder in order/.test(specDocuments.out), specDocuments);
 
 console.log(failed ? `${failed} failed` : "all passed");
 process.exitCode = failed ? 1 : 0;

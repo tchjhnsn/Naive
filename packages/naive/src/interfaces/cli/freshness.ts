@@ -8,7 +8,8 @@
 //   mentura verify <route|folder> --venture <id> [--reason <text>] [--as person]
 //          checked and still right, unchanged: its age starts again
 //   mentura phase <phase> --venture <id> --as person [--reason <text>]
-//          the venture changes phase; records with a per-phase profile go stale
+//          the venture moves on a phase; records with a per-phase profile go stale. An earlier phase is
+//          refused and names naive phase recycle, which records the move as a person's decision (EE-264)
 //   mentura freshness --venture <id> [--json] [--now <iso>] [--freeze <out dir>]
 //          what is fresh, stale, expired or a live hole; --freeze writes the static shell
 

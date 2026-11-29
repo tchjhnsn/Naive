@@ -1,10 +1,14 @@
 // Tests the element graph (EE-188): the edges built from a small fixture, the derived feeds and their evidence,
 // upstream and downstream, unfed and unread routes, determinism over input order, the shipped function modules, and
 // the command. Then roles (EE-234): role and document nodes, raci, produces and reads edges, the derived depends-on with
-// its evidence, cycles, the role view and the role Mermaid, and naive graph --role.
+// its evidence, cycles, the role view and the role Mermaid, and naive graph --role. Then the graph narrowed to the
+// functions a business lists, and naive graph --venture.
 import { spawnSync } from "node:child_process";
 import { runSync } from "../core/effect/run.ts";
-import { buildGraph, downstream, elementOf, functionMermaid, roleCycles, roleMermaid, roleView, shippedInput, toJson, unfed, unread, upstream } from "./element-graph.ts";
+import { buildGraph, downstream, elementOf, functionMermaid, narrowTo, roleCycles, roleMermaid, roleView, shippedInput, toJson, unfed, unread, upstream } from "./element-graph.ts";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { GraphInput, GraphRole, GraphWorkflow } from "./element-graph.ts";
 import { loadRoles } from "./agents/roles.ts";
 
@@ -124,6 +128,22 @@ const rv = roleOut.status === 0 ? JSON.parse(roleOut.stdout) : null;
 expect("naive graph --role --json gives the role, its dependencies both ways, its elements, artifacts and the library's cycles", rv?.role?.id === "product-lead" && Array.isArray(rv.depends_on) && Array.isArray(rv.depended_on_by) && rv.elements.accountable.length === 4 && Array.isArray(rv.artifacts) && Array.isArray(rv.cycles), roleOut.stderr);
 expect("naive graph --role prints the role and --mermaid its depends-on graph", /^product-lead \(agent\) Product lead/.test(naive("--role", "product-lead").stdout) && naive("--role", "product-lead", "--mermaid").stdout.startsWith("flowchart LR"));
 expect("an unknown role, a role with no id, or a role with a function cannot run", naive("--role", "nope").status === 2 && naive("--role").status === 2 && naive("--role", "builder", "--function", "it").status === 2);
+
+
+// Narrowed to the functions a business lists.
+const nj = toJson(buildGraph(narrowTo(withRoles, ["plan", "sell"])));
+const ids = (kind: string) => nj.nodes.filter((n) => n.kind === kind).map((n) => n.id).join();
+expect("narrowed, an unlisted function's category, workflows and the routes only they read leave the graph", !nj.nodes.some((n) => n.id === "3.0") && ids("workflow") === "plan/goals,sell/pipeline" && !nj.edges.some((e) => e.kind === "listens"), ids("workflow"));
+expect("narrowed, a role keeps only its links under listed functions, a role linked only elsewhere leaves, and a role linked to none stays",
+  ids("role") === "planner,seller,writer" && !nj.edges.some((e) => e.kind === "raci" && e.to === "element:3.0"), ids("role"));
+expect("narrowed to every function, the graph is the same", JSON.stringify(toJson(buildGraph(narrowTo(withRoles, ["plan", "sell", "serve"])))) === JSON.stringify(rj));
+const business = (departments: string[]) => { const d = mkdtempSync(join(tmpdir(), "graph-venture-")); writeFileSync(join(d, "venture.json"), JSON.stringify({ id: "b", departments })); return d; };
+const two = business(["strategy", "products"]);
+const vOut = naive("--venture", two, "--json");
+const vj = vOut.status === 0 ? JSON.parse(vOut.stdout) : null;
+const fns = vj ? [...new Set(vj.nodes.filter((n: { kind: string }) => n.kind === "workflow").map((n: { function: string }) => n.function))].sort().join() : "";
+expect("naive graph --venture keeps only the workflows of the functions the business lists", fns === "products,strategy", [fns, vOut.stderr]);
+expect("naive graph --venture refuses a function the business does not list and a business that lists none", naive("--venture", two, "--function", "it").status === 2 && naive("--venture", business([]), "--json").status === 2);
 
 if (failed) { console.error(`${failed} failed`); process.exit(1); }
 console.log("element graph: all passed");

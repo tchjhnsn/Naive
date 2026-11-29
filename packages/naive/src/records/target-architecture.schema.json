@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "target-architecture.schema.json",
+  "title": "Target architecture",
+  "description": "What the maker means the business or one of its products to be (EE-266), the target architecture of TOGAF 10's Architecture Development Method held as an ISO/IEC/IEEE 42010 architecture description: foundation/target/business.json for the business, foundation/target/products/<product>.json for each product. Each part fills one slot: a sub-matrix (and optionally a cell) of the Venture Anatomy Matrix on the business target, a column of the product's row of the Product Anatomy Matrix on a product target, or a linked telos, goal, requirement or bet, named by its route and never copied. An agent proposes a part as a candidate on an open decision (EE-211); only a person accepts one, and the router refuses an agent's write that sets or changes a part's accepted_by or accepted_at. packages/naive/src/checks/check-target.ts checks it across files. The baseline, the gap, phase gating and recommendations are not built.",
+  "type": "object",
+  "required": ["level", "parts"],
+  "additionalProperties": false,
+  "$defs": {
+    "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "slot": {
+      "description": "The one place the part fills: a Venture Anatomy Matrix sub-matrix (business target), a column of the Product Anatomy Matrix row of the target's product (product target), or a linked record",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["anatomy"],
+          "properties": {
+            "anatomy": { "$ref": "#/$defs/slug", "description": "A sub-matrix id of the Venture Anatomy Matrix (packages/naive/src/functions/strategy/venture-anatomy.json)" },
+            "cell": { "type": "string", "minLength": 1, "description": "The cell within the sub-matrix, when the part fills one cell rather than the whole sub-matrix" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["product_anatomy"],
+          "properties": {
+            "product_anatomy": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_]*$", "description": "A column of the Product Anatomy Matrix: a question id of packages/naive/src/functions/products/frameworks/product-anatomy/product-anatomy.questions.json, or spillover. The row is the target's product" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["record"],
+          "properties": {
+            "record": { "type": "string", "pattern": "^foundation/(telos|goals/[a-z0-9][a-z0-9-]*|requirements/[a-z0-9][a-z0-9-]*|bets/[a-z0-9][a-z0-9-]*)$", "description": "The route of a linked telos, goal, requirement or bet. Its words stay in that record, which keeps its one writer" }
+          }
+        }
+      ]
+    },
+    "origin": {
+      "description": "Where the part came from: the maker's own idea, or a building block adopted from the pattern library (EE-268)",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": { "kind": { "const": "original" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "block"],
+          "properties": {
+            "kind": { "const": "adopted" },
+            "block": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$", "description": "<catalog id>/<block id> of a block in packages/naive/library/patterns/" }
+          }
+        }
+      ]
+    },
+    "part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "slot", "origin"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug", "description": "The part's id, unique in its target" },
+        "slot": { "$ref": "#/$defs/slot" },
+        "value": { "type": "string", "minLength": 1, "description": "What the maker means for this slot, in their words. Absent for a linked record, whose words stay in it" },
+        "origin": { "$ref": "#/$defs/origin" },
+        "accepted_by": { "type": "string", "minLength": 1, "description": "The person who accepted the part. Only a person sets it: the router refuses an agent's write of it, and mentura merge of a decided target decision sets it to the person who merges" },
+        "accepted_at": { "type": "string", "format": "date-time", "description": "When the part was accepted" },
+        "why": { "type": "string", "minLength": 1, "description": "Why the part is in the target, as the proposer or the maker put it" }
+      },
+      "dependentRequired": { "accepted_by": ["accepted_at"], "accepted_at": ["accepted_by"] }
+    }
+  },
+  "properties": {
+    "level": { "enum": ["business", "product"], "description": "business for foundation/target/business.json, product for foundation/target/products/<product>.json" },
+    "product": { "$ref": "#/$defs/slug", "description": "The product the target is for (products/<product>.json). Required on a product target" },
+    "parent": { "const": "foundation/target", "description": "The business target this product target nests under (EE-266)" },
+    "parts": { "type": "array", "items": { "$ref": "#/$defs/part" } },
+    "concept_of_operations": {
+      "allOf": [{ "$ref": "#/$defs/part" }],
+      "description": "The purpose half of the target (ISO/IEC/IEEE 29148:2018): a part whose slot links the telos, foundation/telos"
+    }
+  },
+  "allOf": [
+    { "if": { "properties": { "level": { "const": "product" } }, "required": ["level"] }, "then": { "required": ["product", "parent"] } },
+    { "if": { "properties": { "level": { "const": "business" } }, "required": ["level"] }, "then": { "not": { "anyOf": [{ "required": ["product"] }, { "required": ["parent"] }] } } }
+  ]
+}
