@@ -50,7 +50,7 @@ import { functionAgent } from "./agents/function-spec.ts";
 import { blockedForEffect } from "./prerequisites.ts";
 import type { Missing, Prerequisites } from "./prerequisites.ts";
 import { functionsOf } from "./research-programs.ts";
-import { boxState, readTimeBoxes as readBoxes } from "./time-box-exit.ts";
+import { boxState, readTimeBoxes } from "./time-box-exit.ts";
 import type { TimeBoxExit } from "./time-box-exit.ts";
 import type { FunctionWorkflow, TimeBox } from "../records/types/records.d.ts";
 import type { StepResult } from "./run-proof.ts";
@@ -110,7 +110,6 @@ export interface DueEntry {
 }
 
 export { timeBoxSpan } from "./time-box-span.ts";
-export { TIME_BOXES, readTimeBoxes } from "./time-box-exit.ts";
 
 /** Whether a time box is open at `now`: active, started, not yet ended, and not met on its exit criteria (EE-264). */
 export const isOpen = (b: DueBox, now: string): boolean => boxState(b, now, b.exit) === "open";
@@ -247,7 +246,7 @@ export const dueFor = (dir: string, now: string, only?: string): Effect.Effect<D
   const venture = (yield* readJson(join(dir, "venture.json"))) as { phase?: string };
   const active = venture.phase ? new Set((yield* loadPhase(venture.phase)).workflows) : new Set<string>();
   const written = (yield* entriesEffect(dir)).flatMap((e) => (e.route && e.at && LIVE.has(e.activity) ? [{ route: e.route, at: e.at }] : []));
-  return due(yield* workflowsOf(dir, only), yield* readRuns(dir), written, now, active, yield* readBoxes(dir), yield* blockedForEffect(dir));
+  return due(yield* workflowsOf(dir, only), yield* readRuns(dir), written, now, active, yield* readTimeBoxes(dir), yield* blockedForEffect(dir));
 });
 
 if (import.meta.url === `file://${process.argv[1]}`) {

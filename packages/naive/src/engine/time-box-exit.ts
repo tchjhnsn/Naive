@@ -201,7 +201,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       const ended = state === "closed" || state === "cancelled" ? ` by ${box.closed_by?.person ?? "nobody named"}` : "";
       console.log(`${state.padEnd(9)} ${box.id.padEnd(24)} ${box.kind} until ${box.ends.slice(0, 10)}${ended}: ${box.goal}`);
       for (const v of exit.criteria) console.log(`  ${v.state.padEnd(12)} ${v.id.padEnd(22)} ${v.statement} ${v.why}`);
-      if (exit.met && state === "met") console.log("  every criterion is met, so it covers no workflow: a person closes it (set status closed and closed_by).");
+      if (state === "met") console.log("  every criterion is met, so it covers no workflow: a person closes it (set status closed and closed_by).");
     }
   });
   await runMain(program);

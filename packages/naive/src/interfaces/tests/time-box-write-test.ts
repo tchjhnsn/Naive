@@ -24,7 +24,7 @@ try {
   const wrote = good.ok && (good.result as { draft?: boolean }).draft === false;
   expect("a time box that ends after it starts is written", wrote && readFileSync(join(dir, "operations/time-boxes/good.json"), "utf8").includes("\"good\""), good);
   const span = { starts: "2026-06-01T00:00:00.000Z", ends: "2026-06-20T00:00:00.000Z" };
-  const agent = await call({ venture: "v", workspace: ws, route: "operations/time-box/mine", action: "write", actor: "agent", agentId: "marketing-and-sales-agent", input: { ...box, ...span, id: "mine" } });
+  const agent = await call({ venture: "v", workspace: ws, route: "operations/time-box/mine", action: "write", actor: "agent", actor_id: "marketing-and-sales-agent", via: "mcp", input: { ...box, ...span, id: "mine" } });
   expect("an agent never writes a time box, so an agent never opens or closes one", !agent.ok, agent);
   const shut = await call({ venture: "v", workspace: ws, route: "operations/time-box/good", action: "write", actor: "person", input: { ...box, ...span, id: "good", status: "closed" } });
   expect("closing a time box without naming who closed it is refused", !shut.ok && /closed_by/.test(shut.ok ? "" : (shut.error ?? "")), shut);
