@@ -5,12 +5,12 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { applyInherited, inheritedSettings, settingsOf, workspaceOf, type Inherited } from "./workspace-rules.ts";
-import { configFor, inheritedConfig } from "./naive-config.ts";
-import { levels } from "../checks/premise-lint.ts";
-import { check } from "../checks/check-config.ts";
-import { call } from "../router/router.ts";
-import type { DecisionRecord } from "../records/types/records.d.ts";
+import { applyInherited, inheritedSettings, settingsOf, workspaceOf, type Inherited } from "../../engine/workspace-rules.ts";
+import { configFor, inheritedConfig } from "../../engine/naive-config.ts";
+import { levels } from "../../checks/premise-lint.ts";
+import { check } from "../../checks/check-config.ts";
+import { call } from "../../router/router.ts";
+import type { DecisionRecord } from "../../records/types/records.d.ts";
 
 let pass = 0;
 const t = async (n: string, f: () => void | Promise<void>) => { await f(); pass++; console.log(`pass  ${n}`); };
@@ -98,7 +98,7 @@ await t("the router refuses a config write that loosens an inherited rule, for a
 });
 
 await t("the CLI reads the workspace's decision with --scope workspace from inside a venture", () => {
-  const cli = spawnSync("node", [new URL("../interfaces/cli/mentura.ts", import.meta.url).pathname, "decisions/lint-floor", "read", "--scope", "workspace", "--json"], { cwd: bees, encoding: "utf8" });
+  const cli = spawnSync("node", [new URL("../cli/mentura.ts", import.meta.url).pathname, "decisions/lint-floor", "read", "--scope", "workspace", "--json"], { cwd: bees, encoding: "utf8" });
   assert.equal(cli.status, 0, cli.stderr);
   assert.match(cli.stdout, /"answer": "strict"/);
 });
