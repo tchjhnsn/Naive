@@ -36,9 +36,32 @@
         "via": { "$ref": "#/$defs/attachment" }
       }
     },
-    "note": { "type": "string" }
+    "note": { "type": "string" },
+    "resolved": {
+      "type": "object",
+      "required": ["venture", "at", "by"],
+      "additionalProperties": false,
+      "description": "The moment the idea became a business (EE-271): the business, when and who. Only a person sets it, with naive capture resolve <idea> --venture <dir> --by <person>, and an idea already resolved is resolved again only with --override, which keeps the earlier resolution in replaces. Every resolution is logged in the workspace's meta/provenance.jsonl",
+      "properties": {
+        "venture": { "$ref": "#/$defs/business" },
+        "at": { "type": "string", "format": "date-time", "description": "When a person resolved it" },
+        "by": { "type": "string", "minLength": 1, "description": "The person who resolved it, a person of that business" },
+        "replaces": {
+          "type": "object",
+          "required": ["venture", "at", "by"],
+          "additionalProperties": false,
+          "description": "The resolution this one overrode with --override",
+          "properties": {
+            "venture": { "$ref": "#/$defs/business" },
+            "at": { "type": "string", "format": "date-time" },
+            "by": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    }
   },
   "$defs": {
+    "business": { "type": "string", "minLength": 1, "description": "The business the idea became: its folder, relative to the workspace" },
     "relation": {
       "enum": ["broader", "narrower", "related", "part-of", "derived-from", "builds-on", "supports", "contradicts"],
       "description": "How this idea relates to the one it names: broader, narrower and related (SKOS), part-of and derived-from (preserved PR 157), builds-on (the idea graph), supports and contradicts (AIF, IBIS). The idea relations in packages/naive/src/terms/relations.ts, which packages/naive/src/functions/strategy/frameworks/idea-map/test.ts keeps equal to this list"

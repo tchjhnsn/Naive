@@ -8,7 +8,7 @@
 //   node packages/naive/src/interfaces/tests/reads-as-of-test.ts
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { call } from "../../router/router.ts";
@@ -33,10 +33,20 @@ type Args = { route: string, action?: string, input?: unknown, actor?: string, a
 const ask = async (a: Args): Promise<Reply> => await call({ venture: "clamp", workspace: ws, action: "read", ...a }) as Reply;
 const statementOf = (r: Reply): unknown => (r.result as { statement?: string } | null)?.statement;
 
+/** EE-270: a business started with no type lists strategy and products, whose prerequisite lock (EE-217) holds a
+ *  product card until the strategy intake has run. This test is about the researcher read clamp, not that lock, so its business lists no
+ *  functions, as every business started with no type did before EE-270. */
+const listsNoFunctions = (venture: string): void => {
+  const file = join(venture, "venture.json");
+  const v = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+  Reflect.deleteProperty(v, "departments");
+  writeFileSync(file, JSON.stringify(v, null, 2) + "\n");
+};
 try {
   const made = cli("init", join(ws, "ventures/clamp"), "--id", "clamp", "--layers", "purpose,knowledge");
   if (made.status !== 0) throw new Error(made.stderr);
   const dir = join(ws, "ventures/clamp");
+  listsNoFunctions(dir);
 
   // Two versions of one record and one competitor, written by a person through the router, with a cut between them.
   const w1 = await ask({ route: "validation/solution", action: "write", input: solution("first"), actor: "person" });

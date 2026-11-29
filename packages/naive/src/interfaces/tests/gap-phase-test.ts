@@ -46,9 +46,19 @@ const part = (id: string, slot: unknown, value: string, accept: boolean) => {
   if (proposed.status !== 0 || accepted.status !== 0) expect(`part ${id} is proposed${accept ? " and accepted" : ""}`, false, { proposed, accepted });
 };
 
+/** EE-270: a business started with no type lists strategy and products, whose prerequisite lock (EE-217) holds a
+ *  product card until the strategy intake has run. This test is about gaps holding the phase, not that lock, so its business lists no
+ *  functions, as every business started with no type did before EE-270. */
+const listsNoFunctions = (venture: string): void => {
+  const file = join(venture, "venture.json");
+  const v = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+  Reflect.deleteProperty(v, "departments");
+  writeFileSync(file, JSON.stringify(v, null, 2) + "\n");
+};
 try {
   const init = spawnSync(process.execPath, [join(src, "engine/init-venture.ts"), dir, "v"], { encoding: "utf8", env: env() });
   expect("init-venture makes the venture, in Discovery", init.status === 0 && phaseOf(dir) === "discovery", init.stderr);
+  listsNoFunctions(dir);
   writeFileSync(join(dir, "people/people.json"), JSON.stringify({ venture: "v", mode: "solo", people: [{ id: "founder", name: "Torian", role: "founder" }] }));
 
   // Everything else the Discovery gate asks, written by a person through provenance: a met exit criterion, the problem,

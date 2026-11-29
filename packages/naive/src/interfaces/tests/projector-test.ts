@@ -9,7 +9,7 @@
 //   node packages/naive/src/interfaces/tests/projector-test.ts
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { call } from "../../router/router.ts";
@@ -40,10 +40,20 @@ const signals = (last: string) => ({ competitor: "acme-robotics", first_seen: "2
   funding: [{ series: "seed", amount: 3000000, currency: "USD", signal: "3a50ad6dfb3a46b0f160cc36", support: "supported" }] });
 const master = (stance: string, id = "acme-robotics") => ({ id, name: "Acme Robotics", domain: "acme.example", stance });
 
+/** EE-270: a business started with no type lists strategy and products, whose prerequisite lock (EE-217) holds a
+ *  product card until the strategy intake has run. This test is about the one-writer rule for projection records, not that lock, so its business lists no
+ *  functions, as every business started with no type did before EE-270. */
+const listsNoFunctions = (venture: string): void => {
+  const file = join(venture, "venture.json");
+  const v = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+  Reflect.deleteProperty(v, "departments");
+  writeFileSync(file, JSON.stringify(v, null, 2) + "\n");
+};
 try {
   const made = cli("init", join(ws, "ventures/pj"), "--id", "pj", "--layers", "purpose");
   if (made.status !== 0) throw new Error(made.stderr);
   const dir = join(ws, "ventures/pj");
+  listsNoFunctions(dir);
   const signalsFile = join(dir, "competitors/acme-robotics/signals.json");
   const masterFile = join(dir, "competitors/acme-robotics.json");
   const run = async (args: Args): Promise<Reply> => await call({ venture: "pj", workspace: ws, ...args } as Parameters<typeof call>[0]) as Reply;

@@ -38,10 +38,20 @@ expect("nine distinct route actions, each one the router offers", distinct.lengt
 const content = row("marketing/content");
 expect("marketing/content has no write action", content && !content.actions.includes("write"), content?.actions);
 
+/** EE-270: a business started with no type lists strategy and products, whose prerequisite lock (EE-217) holds a
+ *  product card until the strategy intake has run. This test is about the launch playbook, not that lock, so its business lists no
+ *  functions, as every business started with no type did before EE-270. */
+const listsNoFunctions = (venture: string): void => {
+  const file = join(venture, "venture.json");
+  const v = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+  Reflect.deleteProperty(v, "departments");
+  writeFileSync(file, JSON.stringify(v, null, 2) + "\n");
+};
 function venture() {
   const dir = mkdtempSync(join(tmpdir(), "apple-launch-"));
   const p = spawnSync("node", [join(repo, "packages/naive/src/engine/init-venture.ts"), dir, "launch", "--phase", "beachhead"], { encoding: "utf8" });
   if (p.status !== 0) throw new Error(p.stderr || p.stdout);
+  listsNoFunctions(dir);
   return dir;
 }
 const go = <T = unknown>(dir: string, route: string, action: string, input?: Record<string, unknown>) => call({

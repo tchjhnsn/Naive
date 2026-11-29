@@ -63,6 +63,15 @@ function publish(body: Record<string, unknown>, day: string): string {
 const funding = (producer: string, series: string, amount: number, time: string) => ({ type: "competitor-funding@1.0", producer, subject: "acme-robotics", time, observed: `${time}T12:00:00Z`,
   props: { org: { name: "Acme Robotics", domain: "acme.example" }, round: { series, amount, currency: "USD" } }, rating: { reliability: "B", credibility: 2 }, cites: [{ url: "https://acme.example/news", accessed: time }] });
 
+/** EE-270: a business started with no type lists strategy and products, whose prerequisite lock (EE-217) holds a
+ *  product card until the strategy intake has run. This test is about the signal pull, not that lock, so its business lists no
+ *  functions, as every business started with no type did before EE-270. */
+const listsNoFunctions = (venture: string): void => {
+  const file = join(venture, "venture.json");
+  const v = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+  Reflect.deleteProperty(v, "departments");
+  writeFileSync(file, JSON.stringify(v, null, 2) + "\n");
+};
 try {
   cpSync(join(repo, "packages/naive/src/records/examples/signals/library"), join(ws, "library"), { recursive: true });
   // The shared library publishes the competitors package's types as they are, so one type id and version means one
@@ -73,6 +82,7 @@ try {
     const made = node("packages/naive/src/interfaces/cli/mentura.ts", "init", join(ws, "ventures", id), "--id", id, "--layers", "purpose");
     if (made.status !== 0) throw new Error(made.stderr);
     const dir = join(ws, "ventures", id);
+    listsNoFunctions(dir);
     const cfg = existsSync(join(dir, "naive.config.json")) ? read(join(dir, "naive.config.json")) as Record<string, unknown> : {};
     writeFileSync(join(dir, "naive.config.json"), JSON.stringify({ ...cfg, listeners, ...(off.length ? { listeners_off: off } : {}) }, null, 2) + "\n");
     mkdirSync(join(dir, "knowledge"), { recursive: true });

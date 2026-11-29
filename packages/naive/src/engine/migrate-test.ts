@@ -32,9 +32,19 @@ const env = { ...process.env, MENTURA_WORKSPACE: ws, NAIVE_AGENT_CMD: `node ${jo
 const naive = (...a: string[]) => spawnSync("node", [join(repo, "packages/naive/src/interfaces/cli/naive.ts"), ...a], { env, encoding: "utf8" });
 const mentura = (...a: string[]) => spawnSync("node", [join(repo, "packages/naive/src/interfaces/cli/mentura.ts"), ...a], { env, encoding: "utf8" });
 const init = (id: string) => spawnSync("node", [join(repo, "packages/naive/src/engine/init-venture.ts"), join(ws, "ventures", id), id], { encoding: "utf8" }).status === 0;
+/** EE-270: a business started with no type lists strategy and products, whose prerequisite lock (EE-217) holds a
+ *  product card until the strategy intake has run. This test is about migrating a project into records, not that lock, so its business lists no
+ *  functions, as every business started with no type did before EE-270. */
+const listsNoFunctions = (venture: string): void => {
+  const file = join(venture, "venture.json");
+  const v = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+  Reflect.deleteProperty(v, "departments");
+  writeFileSync(file, JSON.stringify(v, null, 2) + "\n");
+};
 
 const dir = join(ws, "ventures", "kettle");
 expect("a new venture is created to migrate into", init("kettle"));
+listsNoFunctions(dir);
 const p = naive("migrate", "--from", src, "--venture", dir);
 expect("migrate writes a plan", p.status === 0 && existsSync(join(dir, ".release/migrate-plan.json")), p.stderr);
 // The plan migrate writes (.release/migrate-plan.json, no record type): only the fields this test reads.

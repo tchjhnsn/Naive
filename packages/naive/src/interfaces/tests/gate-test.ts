@@ -39,10 +39,20 @@ type Extra = {
 type Check = { check: string, passed: boolean | null, warn_only?: boolean, off?: boolean };
 const call = typed<Got, Extra>(routerCall);
 
+/** EE-270: a business started with no type lists strategy and products, whose prerequisite lock (EE-217) holds a
+ *  product card until the strategy intake has run. This test is about gate rules, not that lock, so its business lists no
+ *  functions, as every business started with no type did before EE-270. */
+const listsNoFunctions = (venture: string): void => {
+  const file = join(venture, "venture.json");
+  const v = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+  Reflect.deleteProperty(v, "departments");
+  writeFileSync(file, JSON.stringify(v, null, 2) + "\n");
+};
 // A venture to work in.
 const init = cli("init", join(ws, "ventures/gt"), "--id", "gt", "--layers", "purpose");
 expect("a venture to test in", init.status === 0, init.stderr);
 const dir = join(ws, "ventures/gt");
+listsNoFunctions(dir);
 // This test is about gate rules, not product-exists, which unlocks product cards, so a person settles it first (the
 // lock itself is tested in product-lock-test.ts).
 const exists = approve(dir, "product-exists", { by: "Founder", answer: "Yes: one or more products exist" });

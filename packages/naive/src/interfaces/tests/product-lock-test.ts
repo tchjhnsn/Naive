@@ -22,9 +22,19 @@ delete process.env.MENTURA_ACTOR_ID;
 
 type Answer = { ok: boolean, locked_by?: string, error?: string };
 const writeCard = async (venture: string, id: string): Promise<Answer> => await call({ venture, route: `product/${id}`, action: "write", input: { id, name: id, description: `${id}, for testing the lock` }, workspace: ws, actor: "agent" }) as Answer;
+/** EE-270: a business started with no type lists strategy and products, whose prerequisite lock (EE-217) holds a
+ *  product card until the strategy intake has run. This test is about the product-exists founding decision, not that lock, so its business lists no
+ *  functions, as every business started with no type did before EE-270. */
+const listsNoFunctions = (venture: string): void => {
+  const file = join(venture, "venture.json");
+  const v = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+  Reflect.deleteProperty(v, "departments");
+  writeFileSync(file, JSON.stringify(v, null, 2) + "\n");
+};
 const init = (id: string): string => {
   const r = spawnSync("node", [join(repo, "packages/naive/src/interfaces/cli/mentura.ts"), "init", join(ws, "ventures", id), "--id", id, "--layers", "purpose"], { encoding: "utf8", env });
   expect(`a venture ${id} to test in`, r.status === 0, r.stderr);
+  listsNoFunctions(join(ws, "ventures", id));
   return join(ws, "ventures", id);
 };
 

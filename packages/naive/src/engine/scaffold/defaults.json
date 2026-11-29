@@ -35,6 +35,11 @@
   "formalized": [
     "governance"
   ],
+  "departments_note": "The functions a venture created with no type lists in venture.json departments (EE-270): strategy and products only. The others join when need-now suggests them and the maker adds them (EE-048). A typed venture lists its type's departments instead (packages/naive/src/engine/venture-types.json).",
+  "departments": [
+    "strategy",
+    "products"
+  ],
   "pillars": {
     "guides": "packages/naive/template/governance/pillars/",
     "stubs": {

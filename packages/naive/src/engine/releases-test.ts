@@ -24,6 +24,15 @@ delete env.MENTURA_MODEL; delete env.MENTURA_ACTOR; delete env.MENTURA_ACTOR_ID;
 writeFileSync(join(ws, "agent-called.mjs"), `import { writeFileSync } from "node:fs"; writeFileSync(${JSON.stringify(join(ws, "AGENT_CALLED"))}, "1"); console.log("{}");\n`);
 const run = (args: string[], extra: Record<string, string> = {}, input?: string) => spawnSync("node", args, { cwd: repo, env: { ...env, ...extra }, encoding: "utf8", input });
 const mentura = (...a: string[]) => run([join(repo, "packages/naive/src/interfaces/cli/mentura.ts"), ...a]);
+/** EE-270: a business started with no type lists strategy and products, whose prerequisite lock (EE-217) holds a
+ *  product card until the strategy intake has run. This test is about freezing records into a release, not that lock, so its business lists no
+ *  functions, as every business started with no type did before EE-270. */
+const listsNoFunctions = (venture: string): void => {
+  const file = join(venture, "venture.json");
+  const v = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+  Reflect.deleteProperty(v, "departments");
+  writeFileSync(file, JSON.stringify(v, null, 2) + "\n");
+};
 const build = (dir: string, ...a: string[]) => run([join(repo, "packages/naive/src/router/orchestration/build-release.ts"), dir, ...a]);
 const start = (dir: string, ...a: string[]) => run([join(repo, "packages/naive/src/engine/start-release.ts"), dir, ...a]);
 const get = (dir: string, path: string) => { const r = start(dir, "--get", path); let body = null; try { body = JSON.parse(r.stdout); } catch { body = r.stdout; } return { status: r.status, body }; };
@@ -33,6 +42,7 @@ const tree = (d: string, base = d): string[] => existsSync(d) ? readdirSync(d, {
 
 const dir = join(ventures, "kettle");
 expect("init a venture", mentura("init", dir, "--id", "kettle", "--layers", "purpose").status === 0);
+listsNoFunctions(dir);
 
 // ---- I-17, C-10: a fresh venture builds; the same records give the same release, whatever "now" is ----
 let b = build(dir, "--now", "2026-10-29T00:00:00Z", "--port", "9");
