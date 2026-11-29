@@ -346,6 +346,11 @@
       ],
       "refs": [
         {
+          "field": "tests",
+          "to": "bet",
+          "checked_by": "packages/naive/src/checks/check-bets.ts"
+        },
+        {
           "field": "supersedes",
           "to": "pre-registration",
           "checked_by": "packages/naive/src/checks/check-pre-registration.ts"
@@ -400,7 +405,7 @@
         {
           "field": "derives_from",
           "to": "goal",
-          "checked_by": null
+          "checked_by": "packages/naive/src/checks/check-goals.ts"
         }
       ],
       "note": "A canonical requirement derived from goals or measures, by a phase, constraining functions, verified by a check, evidence or a person (the decision index's Requirements)",
@@ -453,7 +458,7 @@
         {
           "field": "criteria.serves",
           "to": "goal",
-          "checked_by": null
+          "checked_by": "packages/naive/src/checks/check-telos.ts"
         },
         {
           "field": "phase",

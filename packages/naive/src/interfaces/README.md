@@ -100,6 +100,8 @@ The discovery harness (`harness/run.ts`, `harness/site.ts`) and `cli/naive.ts` w
 
 `naive check` runs every checker in [`../checks/`](../checks/README.md) that reads a venture folder, on the venture you are in. A checker of Naive's own files (the data model, the nouns, the docs) is not run here: `node test.ts` runs those. A checker a venture names under `checks.off` in `naive.config.json`, by its path (`packages/naive/src/checks/check-telos.ts`), is skipped and shown as off. One under `checks.warn` is run and reported and does not fail the command. `tests/naive-cli-test.ts` fails when a checker that reads a venture is added to the folder and left out of the command.
 
+`naive check` runs `check-derivation` (EE-264) beside `check-goals`: the one checker that holds the whole spec chain, from the goals through the requirements to the product capabilities, with the bets and the pre-registrations beside it ([`../checks/check-derivation.ts`](../checks/check-derivation.ts)).
+
 `naive runs [verify <run>]` and `naive workflow run <function>/<workflow>` (EE-227) are dispatched from `cli/naive.ts` to [`run-proof.ts`](../engine/run-proof.ts) and [`workflow-run.ts`](../engine/workflow-run.ts): every run's package checked against the provenance log and the blob store, and a workflow run step by step with each step's evidence gathered by its session. `naive check` runs `check-runs`. The lead skill ([`skills/lead/SKILL.md`](./skills/lead/SKILL.md)) verifies run packages, never an agent's say-so.
 
 ## The citation hook (EE-260)
