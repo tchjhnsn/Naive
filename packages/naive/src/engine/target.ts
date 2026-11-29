@@ -24,7 +24,9 @@
 // target first, because it nests under it.
 //
 // The baseline and the gap are gap.ts (naive target gap, EE-267, EE-269), and a gap the phase gate reads holds the phase
-// change (lifecycle.ts); recommendations are not built.
+// change (lifecycle.ts). Borrowed parts recommended for an empty slot are borrowed-parts.ts (naive target recommend,
+// EE-268): each is a candidate on its own open decision, target-borrow-<slot>, and accept also takes a part proposed
+// there, deciding and merging that decision in the person's name.
 //
 // Reading files is an Effect through VentureFs (EE-125). The decision doors in packages/naive/src/engine/decisions.ts
 // write the decisions and the merge, and a part already in the target is accepted through writeRecordEffect.
@@ -38,8 +40,8 @@ import { actingAgent, agentFromEnv } from "../core/provenance.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { validateValue } from "../records/validate.ts";
 import { writeRecordEffect } from "../store/record-write.ts";
-import { addCandidate, approve, decisionFile, merge, notVenturePerson, propose, refusedPerson } from "./decisions.ts";
-import { BUSINESS_FILE, BUSINESS_ROUTE, CONOPS_FIELD, CONOPS_ID, isAccepted, partsById, productFile, productRoute, samePart, slotKind, slotText, unaccepted, type Part } from "./target-parts.ts";
+import { addCandidate, approve, decisionFile, decisionFiles, merge, notVenturePerson, propose, refusedPerson } from "./decisions.ts";
+import { BORROW_PREFIX, BUSINESS_FILE, BUSINESS_ROUTE, CONOPS_FIELD, CONOPS_ID, isAccepted, partsById, productFile, productRoute, samePart, slotKind, slotText, unaccepted, type Part } from "./target-parts.ts";
 import type { DecisionRecord, PatternCatalog, TargetArchitecture } from "../records/types/records.d.ts";
 
 // EE_ROOT points the module at another copy of the repository (used by the checks' tests).
@@ -69,9 +71,17 @@ export const where = ({ product }: Level) => product
   ? { file: productFile(product), route: productRoute(product), base: `target-product-${product}`, at: "foundation/target/products", name: product, what: `the target for product ${product}` }
   : { file: BUSINESS_FILE, route: BUSINESS_ROUTE, base: "target-business", at: "foundation/target", name: "business", what: "the business target" };
 
+/** Every catalog of the pattern library, in file name order, each with its blocks in the catalog's own order. */
+export const catalogsEffect = (): Effect.Effect<Partial<PatternCatalog>[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+  const fs = yield* VentureFs;
+  const base = root();
+  const out: Partial<PatternCatalog>[] = [];
+  for (const f of (yield* fs.list(join(base, LIBRARY))).filter((x) => x.endsWith(".json")).sort()) out.push((yield* readJson(join(base, LIBRARY, f))) as Partial<PatternCatalog>);
+  return out;
+});
+
 /** The sub-matrices of the Venture Anatomy Matrix, the columns of the Product Anatomy Matrix and the library's blocks. */
 export const knownEffect = (): Effect.Effect<Known, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
-  const fs = yield* VentureFs;
   const base = root();
   const anatomy = yield* readJson(join(base, ANATOMY));
   const submatrices = new Set<string>(isObject(anatomy) && Array.isArray(anatomy.submatrices) ? anatomy.submatrices.flatMap((s: unknown) => (isObject(s) && typeof s.id === "string" ? [s.id] : [])) : []);
@@ -79,10 +89,7 @@ export const knownEffect = (): Effect.Effect<Known, NaiveError, "naive/VentureFs
   const weights = isObject(phases) && isObject(phases.weights) ? Object.values(phases.weights) : [];
   const columns = new Set<string>(weights.flatMap((w) => (isObject(w) ? Object.keys(w) : [])));
   const blocks = new Map<string, { name: string; submatrix: string }>();
-  for (const f of (yield* fs.list(join(base, LIBRARY))).filter((x) => x.endsWith(".json")).sort()) {
-    const cat = (yield* readJson(join(base, LIBRARY, f))) as Partial<PatternCatalog>;
-    for (const b of Array.isArray(cat.blocks) ? cat.blocks : []) blocks.set(`${cat.id}/${b.id}`, { name: b.name, submatrix: b.slot.submatrix });
-  }
+  for (const cat of yield* catalogsEffect()) for (const b of Array.isArray(cat.blocks) ? cat.blocks : []) blocks.set(`${cat.id}/${b.id}`, { name: b.name, submatrix: b.slot.submatrix });
   return { submatrices, columns, blocks };
 });
 
@@ -155,20 +162,34 @@ const partOf = (c: NonNullable<DecisionRecord["candidates"]>[number]): Part | nu
   return null;
 };
 
+/** One filed decision with the parts its candidates propose. */
+const filedAt = (dir: string, file: string): Effect.Effect<Filed, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+  const record = (yield* readJson(ventureFile(dir, file))) as DecisionRecord;
+  const parts = (record.candidates ?? []).flatMap((c) => {
+    const part = partOf(c);
+    return part ? [{ part, candidate: c.id, withdrawn: !!c.withdrawn_at, proposed_by: c.proposed_by?.id ?? c.proposed_by?.kind ?? "unknown" }] : [];
+  });
+  return { id: record.id, record, parts };
+});
+
 /** Every decision filed for a target, oldest first: base, base-2, base-3 and so on, while one exists. */
 const filedFor = (dir: string, level: Level): Effect.Effect<Filed[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
   const { base } = where(level);
   const out: Filed[] = [];
   for (let n = 1; ; n++) {
-    const id = n === 1 ? base : `${base}-${n}`;
-    const file = decisionFile(dir, id);
+    const file = decisionFile(dir, n === 1 ? base : `${base}-${n}`);
     if (!file) break;
-    const record = (yield* readJson(ventureFile(dir, file))) as DecisionRecord;
-    const parts = (record.candidates ?? []).flatMap((c) => {
-      const part = partOf(c);
-      return part ? [{ part, candidate: c.id, withdrawn: !!c.withdrawn_at, proposed_by: c.proposed_by?.id ?? c.proposed_by?.kind ?? "unknown" }] : [];
-    });
-    out.push({ id, record, parts });
+    out.push(yield* filedAt(dir, file));
+  }
+  return out;
+});
+
+/** The open borrow decisions of the business target (target-borrow-<slot>, borrowed-parts.ts), whose candidates a person accepts too. */
+const openBorrowed = (dir: string): Effect.Effect<Filed[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+  const out: Filed[] = [];
+  for (const file of decisionFiles(dir).filter((f) => /(^|\/)foundation\/target\/decisions\/business\.borrow-[a-z0-9-]+\.decision\.json$/.test(f)).sort()) {
+    const f = yield* filedAt(dir, file);
+    if (f.id.startsWith(BORROW_PREFIX) && (f.record.status === "open" || f.record.status === "deferred")) out.push(f);
   }
   return out;
 });
@@ -206,7 +227,7 @@ const proposalErrors = (dir: string, part: unknown, level: Level): Effect.Effect
 });
 
 /** The patch that adds a part to a target, with the target's own fields, so merging it can create the file. */
-const patchFor = (p: Part, level: Level) => [
+export const patchFor = (p: Part, level: Level) => [
   { field: "level", value: level.product ? "product" : "business" },
   ...(level.product ? [{ field: "product", value: level.product }, { field: "parent", value: BUSINESS_ROUTE }] : []),
   p.id === CONOPS_ID ? { field: CONOPS_FIELD, value: unaccepted(p) } : { field: "parts", value: [unaccepted(p)] },
@@ -283,6 +304,13 @@ export const acceptPart = (dir: string, id: string, opts: Level & { by?: string;
   const { open } = openOf(filed, w.base);
   let pending = open?.parts.find((x) => x.candidate === id && !x.withdrawn);
   let decision = pending ? open?.id : undefined;
+  if (!pending && !level.product) {
+    // A borrowed part recommended for an empty slot waits on its own decision, target-borrow-<slot>.
+    for (const b of yield* openBorrowed(dir)) {
+      const hit = b.parts.find((x) => x.candidate === id && !x.withdrawn);
+      if (hit) { pending = hit; decision = b.id; break; }
+    }
+  }
   const stored = yield* readTarget(dir, level);
   const there = partsById(stored).get(id);
   if (!pending && there && !isAccepted(there)) {
@@ -404,7 +432,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       console.log(s.parts.length ? `parts:\n${s.parts.map((p) => partLine(p)).join("\n")}` : "no parts yet");
       if (s.proposals.length) console.log(`proposed on ${s.proposals[0].decision}, waiting for a person:\n${s.proposals.map((x) => partLine(x.part, `proposed by ${x.proposed_by}`)).join("\n")}`);
       if (s.products.length) console.log(`product targets: ${s.products.join(", ")} (naive target show --product <id>)`);
-      console.log(`\nOnly a person accepts a part: naive target accept <part> --by <person>. Nothing written. The gap is naive target gap, and a gap the phase gate reads holds naive phase; recommendations are not built.`);
+      console.log(`\nOnly a person accepts a part: naive target accept <part> --by <person>. Nothing written. The gap is naive target gap, and a gap the phase gate reads holds naive phase; borrowed parts for an empty slot are naive target recommend.`);
       return;
     }
     if (cmd === "propose") {

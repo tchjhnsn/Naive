@@ -63,6 +63,7 @@ Roles are not in this folder. Every role, agent or person, is one module in the 
 | `bug-triage`, `pipeline-stages`, `lead-screen`, `compliance-duties`, `postmortem-trigger`, `bet-screen` | yes 0.7, no 0.3 | at or above | the weekly review judge sites in `packages/naive/src/engine/weekly-judges.ts` (EE-263), through each site's question file |
 | `skill-suggestion` | yes 0.7, no 0.3 | at or above | `packages/naive/src/engine/agents/skill-suggest.ts`, through `skill-suggestion.questions.json` (EE-263) |
 | `meeting-memory` | yes 0.7, no 0.3 | at or above | `packages/naive/src/engine/meeting-memory.ts`, through `meeting-memory.questions.json` (EE-263) |
+| `borrowed-parts` | yes 0.7, no 0.3 | at or above | `packages/naive/src/engine/borrowed-parts.ts` `readRanking`, through `borrowed-parts.questions.json` (EE-268) |
 | `cascade-check` | yes 0.7, no 0.3 | at or above | `packages/naive/src/engine/cascade.ts`, through `cascade-check.questions.json` (EE-263); yes means a field is wrong, and a field passes only at or below the no line |
 
 Seam detectors (lead agents design, "Seam detectors") are detectors whose sensor is a check over two functions' records, with `assign_to` naming the lead a yes call's decision is put to. Only tools against spend is built; the others wait on records that do not exist yet (`node packages/naive/src/checks/check-seams.ts` lists them).

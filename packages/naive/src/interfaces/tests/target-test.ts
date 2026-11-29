@@ -122,8 +122,8 @@ try {
 
   // show prints it, in words and as JSON.
   const shown = naive(["target"]);
-  expect("naive target show prints each part with its slot, its origin and who accepted it, and the product targets",
-    shown.status === 0 && /add-on-revenue {2}anatomy business-model {2}adopted st-gallen-business-models\/add-on {2}accepted by Torian/.test(shown.out) && /product targets: shop/.test(shown.out) && /not built/.test(shown.out), shown);
+  expect("naive target show prints each part with its slot, its origin and who accepted it, the product targets, and where borrowed parts are recommended",
+    shown.status === 0 && /add-on-revenue {2}anatomy business-model {2}adopted st-gallen-business-models\/add-on {2}accepted by Torian/.test(shown.out) && /product targets: shop/.test(shown.out) && /naive target recommend/.test(shown.out), shown);
   const shownJson = naive(["target", "show", "--product", "shop", "--json"]);
   const sj = JSON.parse(shownJson.out || "{}") as { level?: string; parts?: { id: string; accepted: boolean }[] };
   expect("naive target show --product --json gives the product target", shownJson.status === 0 && sj.level === "product" && sj.parts?.[0]?.id === "next-day" && sj.parts[0].accepted === true, shownJson);

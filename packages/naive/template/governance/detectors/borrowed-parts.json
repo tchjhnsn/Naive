@@ -1,0 +1,58 @@
+{
+  "id": "borrowed-parts",
+  "title": "Recommend a building block for an empty slot of the target",
+  "description": "Borrowed parts ask the judge which building block, of those code short-listed for an empty slot of the business target, fits the maker's accepted original parts (EE-268, packages/naive/src/engine/borrowed-parts.ts). A pick at or above the yes line with the companion Noul at or below the no line becomes a candidate on an open decision, and only a person adopts it.",
+  "call_site": "packages/naive/src/engine/borrowed-parts.questions.json, asked by naive target recommend",
+  "tier": "low",
+  "question": {
+    "verb": "recommend",
+    "noun": "building block",
+    "asking_function": "strategy",
+    "text": "Did the maker adopt the building block Jev recommended for the empty slot?"
+  },
+  "evidence": {
+    "kind": "founder-agent",
+    "sensor": "Jev (TypeSafe System 1) through the judge seam, packages/naive/src/engine/caching.ts",
+    "sources": [
+      {
+        "source": "venture",
+        "records": "foundation/target",
+        "note": "The business target's accepted parts, and whether a person adopted a recommended block through its target-borrow decision"
+      }
+    ],
+    "scale": {
+      "min": 0,
+      "max": 1,
+      "meaning": "Jev's confidence for the picked block, 0 to 1",
+      "yes_when": "above"
+    }
+  },
+  "criterion": {
+    "yes": {
+      "value": 0.7,
+      "set_by": "default"
+    },
+    "no": {
+      "value": 0.3,
+      "set_by": "default"
+    }
+  },
+  "costs": {
+    "hit": 1,
+    "miss": 1,
+    "false_alarm": 1,
+    "correct_rejection": 1,
+    "set_by": "tier"
+  },
+  "base_rate": {
+    "source": "ledger"
+  },
+  "resolution": {
+    "resolver": {
+      "kind": "person",
+      "id": "founder"
+    },
+    "time_to_detect": "2w"
+  },
+  "note": "Typesafe's default lines (EE-252), kept until the detector has enough outcomes a person confirmed."
+}

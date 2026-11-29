@@ -5426,7 +5426,7 @@
     {
       "id": "EE-268",
       "date": "2026-11-29",
-      "status": "proposed",
+      "status": "in-force",
       "decision": "The pattern library: building blocks (TOGAF architecture building blocks) in packages/naive/library/patterns/<catalog>.json, record type pattern-catalog. Each block has a slot, a summary in Naive's own words, requires, conflicts, instances kept as evidence and never as patterns, and a pointer to the source's own entry. The first catalog is the St. Gallen Business Model Navigator's 55 patterns, which replaces the bare slugs in vocab/business-models.json. Agents suggest blocks; only the maker adopts one, and the target marks the part adopted. Standards that cannot be copied are encoded as Naive's own records with pointers.",
       "why": "Decided with Torian on 2026-11-29 (docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md). A maker has an idea of the thing and the thing made often falls short of it; Naive is the means of course correction between the two.",
       "related": [
