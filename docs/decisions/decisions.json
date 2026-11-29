@@ -5386,7 +5386,7 @@
     {
       "id": "EE-266",
       "date": "2026-11-29",
-      "status": "proposed",
+      "status": "in-force",
       "decision": "The idea of a business is its target architecture (TOGAF 10), held to ISO/IEC/IEEE 42010:2022: record type target-architecture at foundation/target/business.json, with one product target per product at foundation/target/products/<product>.json whose parts are the Product Anatomy Matrix's rows. Each part names its slot (an anatomy cell or a linked record), its value, its origin (original, or adopted from a building block) and who accepted it. Telos, goals, requirements and bets are linked parts, never copied. Agents propose parts as decision candidates (EE-211) and only a person accepts one; the router refuses an agent's write of accepted_by. The purpose half follows ISO/IEC/IEEE 29148:2018 (concept of operations, stakeholder requirements).",
       "why": "Decided with Torian on 2026-11-29 (docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md). A maker has an idea of the thing and the thing made often falls short of it; Naive is the means of course correction between the two.",
       "related": [
