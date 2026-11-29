@@ -25,7 +25,7 @@ flowchart LR
   CV -->|reads ids| C
   CP["check-patterns.ts"] --> C
   CP --> V
-  T["a target part adopted from a block<br/>(not built)"] -.-> C
+  T["a target part adopted from a block<br/>naive target propose"] -->|origin.block| C
 ```
 
 ## Run and test
@@ -36,11 +36,10 @@ flowchart LR
 
 ## How it connects
 
-- Read by: [`check-ventures.ts`](../../src/checks/check-ventures.ts) (the St. Gallen block ids are business model values) and [`check-patterns.ts`](../../src/checks/check-patterns.ts).
+- Read by: [`check-ventures.ts`](../../src/checks/check-ventures.ts) (the St. Gallen block ids are business model values), [`check-patterns.ts`](../../src/checks/check-patterns.ts), and [`target.ts`](../../src/engine/target.ts) with [`check-target.ts`](../../src/checks/check-target.ts): a part of a target architecture adopts a block as `origin: { kind: "adopted", block: "<catalog>/<block>" }`, refused unless the block is here and the part fills the sub-matrix the block names (EE-266).
 - Checked against: the Venture Anatomy Matrix's sub-matrices and the references in [the purpose layer's references](../../src/records/layers/purpose/references/references.json), where `togaf-10-standard` and `gassmann-2014-business-model-navigator` live.
 
 ## Not built
 
 - Agents suggesting blocks for a slot (EE-268).
-- A maker adopting a block into a target, which marks the part `adopted` with the block id (EE-268).
 - A route that serves the library.

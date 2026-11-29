@@ -111,6 +111,15 @@
 //                                                   a person records what happened, once. Only a person resolves
 //   naive bets score [--json]                       the Brier score of each resolved bet and the mean, with the ones
 //                                                   the venture worked to make true reported apart
+//   naive target [show] [--product <id>] [--json]  the target architecture (EE-266): the business target, or one
+//                                                   product's, with each part's slot, origin and acceptance, and the
+//                                                   parts proposed on its open decision
+//   naive target propose --part <file.json> [--product <id>] [--by <person>]
+//                                                   files a part as a candidate on the target's open decision, as the
+//                                                   acting agent or a person; a rerun of the same part adds nothing
+//   naive target accept <part> --by <person> [--product <id>]
+//                                                   a person accepts a part: the decision is decided and merged in
+//                                                   their name. Only a person accepts a part
 //   naive prereg [show [<id>]] [--json]             the venture's pre-registrations: the thesis, the measures with the
 //                                                   thresholds and dates they are judged by, what does not count as
 //                                                   evidence, and what it said it would do on a pass and a fail (EE-220)
@@ -330,7 +339,7 @@ async function dev(dir: string): Promise<void> {
 const CHECKS = ["check-ventures", "check-config", "check-people", "check-owners", "check-departments", "check-team", "check-roles", "check-delegation", "check-governance",
   "check-provenance", "check-traces", "check-sources", "check-records", "check-data-packages", "check-where-used", "check-private", "check-connections", "check-signals",
   "check-telos", "check-goals", "check-derivation", "check-runs", "check-problems", "check-validation", "check-pre-registration", "check-execution", "check-detectors", "check-documents",
-  "check-bets", "check-reasons", "check-validation-study", "check-recipes", "check-assets", "check-brand", "check-publication", "check-citations",
+  "check-bets", "check-target", "check-reasons", "check-validation-study", "check-recipes", "check-assets", "check-brand", "check-publication", "check-citations",
   "lint-investors", "lint-product", "lint-money", "lint-customers", "lint-validation", "lint-finance", "lint-legal", "lint-people", "lint-foundation"];
 function check(dir: string): number {
   let failed = 0;
@@ -642,6 +651,13 @@ else if (cmd === "build" || cmd === "start") {
   const [what = "show"] = args.filter((a) => !a.startsWith("--"));
   if (!["show", "register", "confidence", "resolve", "score"].includes(what)) { console.error("usage: naive bets [show [<id>]] | register <id> --by <person> | confidence <id> --p <0..1> --by <person> --data-seen <answer> | resolve <id> <happened|did-not-happen|mixed|unresolvable> --by <person> | score [--venture <dir>] [--json]"); process.exit(2); }
   process.exit(run("packages/naive/src/router/orchestration/bets.ts", [here(), ...args]));
+} else if (cmd === "target") {
+  // The target architecture (EE-266, packages/naive/src/engine/target.ts). show reads only; propose files a candidate
+  // on the target's open decision; accept is a person's.
+  const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
+  const [said] = args.filter((a, i) => !a.startsWith("--") && !["--part", "--product", "--by"].includes(args[i - 1]));
+  if (said !== undefined && !["show", "propose", "accept"].includes(said)) { console.error("usage: naive target [show] [--product <id>] | propose --part <file.json> [--product <id>] [--by <person>] | accept <part> --by <person> [--product <id>] [--venture <dir>] [--json]"); process.exit(2); }
+  process.exit(run("packages/naive/src/engine/target.ts", [here(), ...(said === undefined ? ["show"] : []), ...args]));
 } else if (cmd === "prereg") {
   // Pre-registrations: the plan for a test, fixed before it runs (EE-220,
   // packages/naive/src/router/orchestration/pre-registration.ts). register is a person's.
