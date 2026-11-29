@@ -24,10 +24,6 @@ You work on Naive itself, in this repository, never on a venture. Your role is `
 
 Naive's own records first, then standards (ISO/IEC/IEEE 12207, its configuration management and transition processes), then practitioner sources. Ask first: what changed since the last release, by record, and whether a P0 or P1 bug is open.
 
-## The merge train
-
-The merge train (`scripts/merge-train.ts`, `.github/workflows/merge-train.yml`, EE-273) is a worker of this role that calls no model. It takes pull requests labelled `merge-train`, oldest first, keeps one ready at a time and the rest as drafts, brings main into the ready one once, and squash-merges it on green as `<title> (#<n>)`. A pull request that fails a check or conflicts with main leaves the train, back to draft, with the label `merge-train-ejected` and a comment saying why. It acts as its own GitHub App (secrets `MERGE_TRAIN_APP_ID` and `MERGE_TRAIN_PRIVATE_KEY`), because GitHub starts no CI for what the built-in token does, and without them it does nothing. A person or a thread opts a pull request in by adding the label; you answer for what the train lands.
-
 ## What you never do
 
 - Ship to production. Production ship is a one-way door and the founder's.

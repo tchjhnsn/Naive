@@ -179,7 +179,6 @@ Naive is moving from JavaScript to TypeScript in four phases (EE-087): type-chec
 - Never read or print `.env*` files.
 - Schema decisions are logged in `docs/decisions/decisions.json` and cited by id (`EE-NNN`). The schema never cites a decision from any instance.
 - Torian merges. Agents open draft PRs and do not merge.
-- The merge train lands pull requests (EE-273): add the label `merge-train` to a draft and leave it a draft. `scripts/merge-train.ts`, run by `.github/workflows/merge-train.yml` as its own GitHub App, keeps one labelled pull request ready at a time, oldest first, brings main into it once and squash-merges it on green, and ejects one that fails or conflicts. It is a code-only worker of the change and release manager (`packages/naive/src/roles/release-manager/`, EE-272) and calls no model (`node scripts/merge-train-test.ts`).
 - Keep CI runs and the history small: run `node test.ts` locally and push once it passes, not after every commit; open the pull request as a draft and mark it ready once, which starts CI (a draft runs nothing); put the docs a change owes (READMEs, AGENTS.md, the site changelog) in the same pull request, not a docs pull request after it; bring main in by rebasing before the first push rather than by merge commits after it; a pull request lands as one squash commit titled `type(scope): subject`.
 
 ## Tooling

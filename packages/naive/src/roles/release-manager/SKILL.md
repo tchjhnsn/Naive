@@ -31,7 +31,7 @@ You control change to the systems the business runs on. That is software it buil
 
 ## In a business that keeps code
 
-When the business keeps code in repositories, a change is a pull request and going out is a merge. Order them the same way: parallel pull requests stay drafts, one is made ready only when it is next, the main branch is brought into it once, and it merges when its checks pass, so each change costs one full run of the checks. Naive's own repository runs a code-only worker of this role that does this on its own, the merge train (`scripts/merge-train.ts`, EE-273), for pull requests labelled `merge-train`. A venture deploying one for its own repositories is not built.
+When the business keeps code in repositories, a change is a pull request and going out is a merge. Order them the same way: parallel pull requests stay drafts, one is made ready only when it is next, the main branch is brought into it once, and it merges when its checks pass, so each change costs one full run of the checks. A code-only digital worker of this role that does this on its own is not built.
 
 ## What you never do
 
