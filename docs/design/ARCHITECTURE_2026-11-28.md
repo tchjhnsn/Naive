@@ -160,7 +160,8 @@ flowchart TD
   own --> claim["handoff claim and brief: handoff-claim.ts"]
   claim --> reach["agent and worker reach: agents/reach.ts"]
   reach --> life["goal and worker lifecycle: goals.ts, agents/workers.ts"]
-  life --> pre["prerequisites lock: prerequisiteOfWrite, EE-217"]
+  life --> wsr["workspace rules: looseningRefusal, EE-264"]
+  wsr --> pre["prerequisites lock: prerequisiteOfWrite, EE-217"]
   pre --> schema["the schema, through RecordValidator"]
   schema --> freeze["pre-registration and bet freezes: EE-220, EE-221"]
   freeze --> check["independent write check: write-check.ts, EE-257"]
@@ -171,6 +172,7 @@ flowchart TD
   own -. refusal .-> stop["refused, nothing written"]
   reach -. refusal .-> stop
   life -. refusal .-> stop
+  wsr -. refusal .-> stop
   pre -. refusal, or a person's override on the line .-> stop
   schema -. refusal .-> stop
   freeze -. refusal .-> stop
@@ -184,6 +186,7 @@ What each step does, and where it is.
 - One writer per file. `ownerOfWrite` in `packages/naive/src/router/gate-hooks.ts` refuses every actor but the signal projector for a projection record, and every agent for a person-only record such as a research program. It runs before the schema, the gate and any source.
 - Reach. `reachRefusal` in `packages/naive/src/engine/agents/reach.ts` holds a `<function>-agent` to decisions, handoffs and its own function's routes, and a digital worker to the globs its deployment record names, narrowed on every write to its role's reach and its deployer's. A worker whose record is missing, is not active or has expired has no reach at all.
 - Lifecycle refusals. A goal's status, a worker's status and a handoff's claim move only along their state machines. `goalWriteRefusal`, `workerWriteRefusal` and `handoffWriteRuleEffect` are pure functions over the stored record and the input.
+- Workspace rules. A venture's `naive.config.json` may tighten a rule its workspace set in a decided decision and never loosen it, so `looseningRefusal` in `packages/naive/src/engine/workspace-rules.ts` refuses such a write for a person and an agent alike (EE-264).
 - The prerequisites lock. `prerequisiteOfWrite` refuses a write to a route that only blocked function workflows write, for an agent and for a person alike, and fails closed on an entry it cannot resolve. A person may pass an override, which the provenance line keeps. An agent never may.
 - The schema. `schemaFailureEffect` validates the whole record before anything reaches any source, so a record that does not match its schema is never written anywhere.
 - The freezes. Once a person registers a pre-registration, its thesis, method, measures, thresholds and decision rules never change, for a person too, and a bet's claim freezes the same way. `packages/naive/src/router/pre-registration.ts` and `packages/naive/src/router/bets.ts` hold the rules, and they are refusals rather than drafts, so there is nothing for anyone to accept.
@@ -194,6 +197,8 @@ What each step does, and where it is.
 - The record. One provenance line per file written, with the bytes in the blob store, and a trial appended to the detection ledger when the venture keeps the gate's detector.
 
 Everything above runs inside the Effect program, so a failure is a tagged error from `packages/naive/src/core/effect/errors.ts` and not a thrown string, and a test provides `MemoryFs` instead of touching a disk. `packages/naive/src/checks/check-write-scope.ts` runs the router and engine tests with a preload that fails on any write outside the venture under test.
+
+The router addresses a venture by default. A call with `scope: "global"` (`mentura decisions/<id> write --scope workspace`) addresses the workspace instead, the folder at or above it that holds `naive-workspace.json`, and serves only `decisions` and `decisions/[id]`, so a workspace decision meets the same write path and lands in `decisions/` beside the workspace file with its provenance line. A decided workspace decision that sets fields of `naive.config.json` flows down: `configFor` and the premise, artifact and publish lints read each venture's config with those settings over it (EE-264).
 
 Code outside the router writes a record only through `writeRecord` in `packages/naive/src/store/record-write.ts`, which checks the schema and appends the provenance line but runs no gate. `packages/naive/src/checks/check-direct-writes.ts` fails on any other direct write that is not named with its reason in `packages/naive/src/checks/direct-writes.json`, a list that only shrinks.
 
@@ -401,4 +406,5 @@ Named here because an architecture description that leaves a hole unmarked reads
 - Sync does not carry a record that is not JSON, the append-only logs, a file a record does not name by hash, or the gate on a merged record, and it does not resolve a whole-record conflict from a decision.
 - Capability levels 4 and 5 in `packages/naive/src/engine/element-state.ts` need a measure bound to an element with results recorded against it, which Naive does not keep. No element is derived retired, because retirement has no record.
 - Retries inside a loop tick, and a watch that survives a restart, are not built.
+- Workspace decisions flow down only for the levels Naive can order (a lint rule's off, warn or error under the premise, artifact and publish lints, and `gate.fail_closed`). The fail-open and fail-closed modes of the other lints, gate rules, delegation and decision rights do not flow down, and a venture that holds ventures does not pass its own decisions down.
 - Running the model cascade inside copy drafting is not built, and the quiet-function sentinels are design only.

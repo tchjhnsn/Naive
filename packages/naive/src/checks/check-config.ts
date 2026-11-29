@@ -9,7 +9,8 @@
 // every function and workflow under loops is one the venture has, and a mode of ask or auto names who set it (EE-183);
 // every workflow and entry under prerequisites is one the venture has, and every `off` names an entry it really has (EE-217);
 // every rule under artifact_lint is a design rule of the artifact lint set off, warn or error, never a protocol rule (EE-231);
-// every ambiguity line under phase_gates names a record type the premise lint rates, a share of 0 to 1, and the person who set it (EE-264).
+// every ambiguity line under phase_gates names a record type the premise lint rates, a share of 0 to 1, and the person who set it (EE-264);
+// no rule the venture's workspace set in a decided decision is loosened here, and a setting with no order that differs is a warning (EE-264).
 //
 //   node packages/naive/src/checks/check-config.ts <venture dir> [--json]        check; exit 1 on a problem
 //   node packages/naive/src/checks/check-config.ts <venture dir> --resolved      the config with the defaults filled in
@@ -32,6 +33,7 @@ import { loopProblems } from "../engine/loop.ts";
 import { ambiguityLineProblems } from "../engine/phase-gate.ts";
 import { prerequisiteProblems } from "../engine/prerequisites.ts";
 import { configProblems as artifactLintProblems } from "./artifact-lint.ts";
+import { looseningMessage, withWorkspace } from "../engine/workspace-rules.ts";
 import { workflowsOf } from "../engine/due.ts";
 import { functionsOf } from "../engine/research-programs.ts";
 import { runSync } from "../core/effect/run.ts";
@@ -91,6 +93,12 @@ export function check(dir: string): { errors: string[], warnings: string[], note
   // Named even when the schema already refused it, so the message says which rules exist and that a protocol rule is fixed.
   if (raw && typeof raw === "object" && "artifact_lint" in raw) errors.push(...artifactLintProblems((raw as NaiveConfig).artifact_lint?.rules));
   for (const fw of Object.keys(config.questions ?? {})) if (!FRAMEWORKS.includes(fw)) errors.push(`questions: ${fw} asks no System 1 questions (one of ${FRAMEWORKS.join(", ")})`);
+  // Workspace decisions flow down (packages/naive/src/engine/workspace-rules.ts): a loosened rule fails, an unordered difference warns.
+  if (raw && typeof raw === "object") {
+    const ws = withWorkspace(dir, raw as NaiveConfig);
+    errors.push(...ws.loosened.map(looseningMessage));
+    warnings.push(...ws.unordered.map((u) => `${u.path} is ${JSON.stringify(u.venture)} here and ${JSON.stringify(u.inherited)} in workspace decision ${u.decision}; Naive has no order for it, so the venture's value stands`));
+  }
   return { errors, warnings };
 }
 

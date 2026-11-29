@@ -45,11 +45,17 @@ try {
   appendFileSync(join(dir, "provenance.jsonl"), `${JSON.stringify({ at: at(1), entity: "competitors/draft.json", route: "purpose/competitor/draft", activity: "draft" })}\n`);
   ran("marketing-and-sales/weekly-pipeline-review", 2);
   const one = await by(at(3));
-  expect("a transactional record makes the element that writes it operating", one["3.5.1.2"].effective.own.tag === "operating" && one["3.5.1.2"].quality.level === 1);
+  // Intake waits on a live ICP and a live product (EE-217). With no product it is blocked, and a workflow blocked on
+  // its prerequisites degrades the element it works for: the work cannot start.
+  expect("a transactional record makes the element that writes it operating, and its blocked intake degrades it", one["3.5.1.2"].effective.own.tag === "degraded" && one["3.5.1.2"].effective.own.was === "operating"
+    && keys(one["3.5.1.2"].effective.own).join() === "workflow-blocked:marketing-and-sales/intake" && one["3.5.1.2"].quality.level === 1, one["3.5.1.2"].effective);
   expect("a draft held for a person is not a record written", one["1.1.1.1"].effective.state.tag === "absent");
   expect("the pipeline operates on its own evidence, and is degraded because the competitor elements that feed it are absent", one["3.5.1.6"].effective.own.tag === "operating"
     && ["upstream:1.1.1.1", "upstream:1.1.1.2", "upstream:1.1.1.3"].every((k) => keys(one["3.5.1.6"].effective.state).includes(k)) && one["3.5.1.6"].effective.roots.includes("1.1.1.1"), one["3.5.1.6"].effective);
 
+  // The product goes in like the ICP, with no provenance line, and intake is no longer blocked.
+  mkdirSync(join(dir, "product"), { recursive: true });
+  writeFileSync(join(dir, "product/naive.json"), JSON.stringify({ venture: "v", id: "naive", name: "Naive" }));
   write("competitors/acme.json", "purpose/competitor/acme", 3);
   for (const d of [3, 4, 5]) ran("strategy/competitor-review", d);
   const two = await by(at(6));
