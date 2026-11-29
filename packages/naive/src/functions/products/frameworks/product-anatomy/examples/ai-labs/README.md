@@ -18,7 +18,7 @@ Worked examples, requested by Torian on 2026-11-01 to study the frontier labs. G
 | SpaceX with xAI | `spacex.json` | `spacex.answers.reasoned.json` | `spacex.matrix.md` | Press coverage of the SpaceX S-1, 2026-05-20 |
 | Thinking Machines | `thinking-machines.json` | `thinking-machines.answers.reasoned.json` | `thinking-machines.matrix.md` | Wikipedia and press; no filing |
 
-Each core promise is our wording of the company's own statements, not theirs. The answers are a reasoning model's drafts (no `TYPESAFE_API_KEY` in the session); re-score with `score --send` when a key is available.
+Each core promise is our wording of the company's own statements, not theirs. The answers are a reasoning model's drafts: the session that wrote them had no judge, which each file's `scorer` records as no `TYPESAFE_API_KEY`. Naive holds no vendor key itself, so re-scoring with `score --send` now asks the judge seam (EE-252), the command in `NAIVE_JUDGE_CMD` or the host's judge hook.
 
 Re-run one:
 

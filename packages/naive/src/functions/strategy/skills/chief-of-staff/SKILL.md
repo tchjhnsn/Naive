@@ -31,7 +31,7 @@ Decide at the lowest level that holds the decision; anything touching two entiti
 2. **Rediscover.** Search ledgers, ADR registers and registers, including the source register before researching. Cite what already exists; build on it instead of restating it.
 3. **Derive, then test.** Work from the idea's functions, then check against established practice (the first-principles rule).
 4. **Founder decisions only.** List the decisions in the founder's classes (decision-rights.json: escalate, or founder approves). Recommend an answer for each. Ask. Record each answer in the right ledger the same turn.
-5. **Handoffs.** One per role with work (`execution/handoff-v2.md`), each carrying its decision rights, verifiable done-criteria, and report-to-PR-and-registers. Do not ask for reports back. Fill `session-id` (yours) and `parent-session-id` (the session that assigned the idea, if any). Put the stable parts of a role's context (role skill, decision rights) first and the changing parts after, so hosted prompt caching applies (source S-001).
+5. **Handoffs.** One per role with work (the contract is `packages/naive/src/functions/capabilities/handoff-v2.md`, and the record is `operations/handoffs/<id>.json`), each carrying its decision rights, verifiable done-criteria, and report-to-PR-and-registers. Do not ask for reports back. Fill `session-id` (yours) and `parent-session-id` (the session that assigned the idea, if any). Put the stable parts of a role's context (role skill, decision rights) first and the changing parts after, so hosted prompt caching applies (source S-001).
 6. **Defer.** Anything unfinished becomes an open question or queue entry with an owner role. Nothing is dropped.
 
 ## Switching ideas

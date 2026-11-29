@@ -39,7 +39,7 @@ Use the visibility rubric (`packages/naive/src/functions/it/visibility-rubric.js
 
 ## Principles for the questions
 
-The questions are for the person, to help them decide. They are not a form. Each layer's `tooling/questions.md` gives the dimensions that matter for that layer and example questions. The examples show the kind of question to ask; they are not a script, and the agent should ask others when the situation calls for it.
+The questions are for the person, to help them decide. They are not a form. A layer's `tooling/questions.md` gives the dimensions that matter for that layer and example questions. Only the knowledge layer ships one so far (`packages/naive/src/records/layers/knowledge/tooling/questions.md`). The examples show the kind of question to ask; they are not a script, and the agent should ask others when the situation calls for it.
 
 1. **Ask about the situation, not the tools.** "Who edits this?" beats "Do you want real-time collaboration?". Tool features come in only when the presets are compared.
 2. **Ask only what can change the answer.** If every remaining candidate answers a question the same way, skip it. Stop when the ranking is clear.

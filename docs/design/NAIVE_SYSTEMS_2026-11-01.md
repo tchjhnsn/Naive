@@ -9,6 +9,8 @@ tags: [everything-ecosystem, naive, ontology, identity, functions, packages, pha
 description: "Naive, one system at a time: for each system, what kind of thing it is (its ontology), how it works in the code today, the standards it follows, and the prior art. Written before the single Naive record and the technical version, which are built from it."
 ---
 
+> Superseded as an overview on 2026-11-28 by [docs/design/ARCHITECTURE_2026-11-28.md](ARCHITECTURE_2026-11-28.md), the current architecture description. This note predates the role library, digital workers, the judge seam, proof of work, prerequisites and the Effect write path, and its `identity/` folder was never built. It is kept as the record of what was decided on 2026-11-01.
+
 > Copied from everything-ecosystem (docs/design/, main at 2026-11-05) when Naive moved to its own repository (EE-118). This copy is Naive's from now on. Paths it names under site/, platform/, console/ or instance/ stay in everything-ecosystem.
 
 # Naive, one system at a time

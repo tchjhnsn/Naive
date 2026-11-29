@@ -42,9 +42,9 @@ Deep mode sends document excerpts, so it runs only with `--send`, which is the o
 
 **Explicit mode** (a scope that isn't one entity): `--root <dir> [--root …] [--include '<regex>'] --characteristics … --obligations … [--entity-class business] [--layer domain|product|system|all] --out <prefix>`.
 
-**Declaring a design profile** (when missing): add the `design-profile:` block to the entity profile (schema in `references/entity-profile-schema.md`): ARS characteristics and obligations, extra roots, `systems-design: active | not-started | n/a`. Propose values from the profile and mark them `declared: "<date>, proposed by <model>; confirm"` until the owner confirms.
+**Declaring a design profile** (when missing): add the `design-profile:` block to the entity profile's frontmatter (the shape it is read in is `readDesignProfile` in `check.ts` beside this skill): ARS characteristics and obligations, extra roots, `systems-design: active | not-started | n/a`. Propose values from the profile and mark them `declared: "<date>, proposed by <model>; confirm"` until the owner confirms.
 
-Writes `<prefix>.json` (per document: status, answered/total, unanswered questions, candidates) and `<prefix>.md` (table). Characteristics and obligations come from the scope's Asset Requirement Set; documents whose `required_when` isn't met are `not_applicable`. Never print the API key.
+Writes `<prefix>.json` (per document: status, answered/total, unanswered questions, candidates) and `<prefix>.md` (table). Characteristics and obligations come from the scope's Asset Requirement Set; documents whose `required_when` isn't met are `not_applicable`. Naive holds no judge credential of its own: the judge is the command in `NAIVE_JUDGE_CMD`, or the host's judge hook (EE-252).
 
 ## Layers
 
