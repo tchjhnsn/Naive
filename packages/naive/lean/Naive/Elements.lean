@@ -10,10 +10,10 @@
     tag. A degraded state's `was` is its own two-value type, so `was` is started or operating by construction.
   * Ids (workflows, records, elements, the person who retires) are natural numbers standing for the TypeScript
     strings, numbered in string order, so ordering ids orders the strings.
-  * `Cause.key` is `causeKey`. The TypeScript key is the string `<kind>:<id>`. The four kind prefixes differ before
-    the colon, so the string order is the order by kind rank (run-failed 0, run-overdue 1, stale 2, upstream 3) and
-    then by id, which is `Key.lt` here. A `cleared` event in the TypeScript takes any string; a string that is no
-    cause's key is a key here that no cause has (rank 4 and up), and clears nothing in both.
+  * `Cause.key` is `causeKey`. The TypeScript key is the string `<kind>:<id>`. The five kind prefixes differ before
+    the colon, so the string order is the order by kind rank (run-failed 0, run-overdue 1, stale 2, upstream 3,
+    workflow-blocked 4) and then by id, which is `Key.lt` here. A `cleared` event in the TypeScript takes any string;
+    a string that is no cause's key is a key here that no cause has (rank 5 and up), and clears nothing in both.
   * `causeOf`, `clearsOf`, `operates` and `transition` follow the TypeScript functions of the same names line for
     line. `[...kept, cause].sort(byKey)` on a sorted `kept` is `insertKey`.
   * `levelOf` is the number `levelOf` returns. Its sentences are not modelled.
@@ -77,6 +77,7 @@ inductive Cause where
   | runOverdue (workflow : Nat)
   | stale (record : Nat)
   | upstream (element : Nat) (as : Down)
+  | workflowBlocked (workflow : Nat)
   deriving DecidableEq, Repr
 
 /-- [D] A cause key: the kind's rank and the id. -/
@@ -94,6 +95,7 @@ def Cause.key : Cause → Key
   | .runOverdue w => ⟨1, w⟩
   | .stale r => ⟨2, r⟩
   | .upstream e _ => ⟨3, e⟩
+  | .workflowBlocked w => ⟨4, w⟩
 
 /-- [D] The element state. -/
 inductive State where
@@ -108,7 +110,7 @@ def Was.toState : Was → State
   | .started => .started
   | .operating => .operating
 
-/-- [D] The eight events. -/
+/-- [D] The nine events. -/
 inductive Event where
   | recordWritten (record : Nat) (data : Option Data)
   | runFinished (workflow : Nat)
@@ -116,6 +118,7 @@ inductive Event where
   | runOverdue (workflow : Nat)
   | recordStale (record : Nat)
   | upstreamDown (element : Nat) (as : Down)
+  | workflowBlocked (workflow : Nat)
   | cleared (cause : Key)
   | retire (by_ : Nat)
   deriving DecidableEq, Repr
@@ -126,11 +129,12 @@ def causeOf : Event → Option Cause
   | .runOverdue w => some (.runOverdue w)
   | .recordStale r => some (.stale r)
   | .upstreamDown e d => some (.upstream e d)
+  | .workflowBlocked w => some (.workflowBlocked w)
   | _ => none
 
 /-- [D] The cause keys an event clears. -/
 def clearsOf : Event → List Key
-  | .runFinished w => [⟨0, w⟩, ⟨1, w⟩]
+  | .runFinished w => [⟨0, w⟩, ⟨1, w⟩, ⟨4, w⟩]
   | .recordWritten r _ => [⟨2, r⟩]
   | .cleared k => [k]
   | _ => []
@@ -334,7 +338,8 @@ theorem degraded_add (cs : List Cause) (w : Was) (e : Event) (c : Cause) (hc : c
     obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hk
     exact List.mem_map.2 ⟨x, mem_addCause hx, rfl⟩⟩
 
-/-- A failed run, an overdue run, a stale record or a down upstream degrades a live state, with that cause. -/
+/-- A failed run, an overdue run, a stale record, a down upstream or a blocked workflow degrades a live state, with
+    that cause. -/
 theorem brings_degrades (s : State) (e : Event) (c : Cause) (hl : live s = true) (hc : causeOf e = some c) :
     ∃ cs w, transition s e = .degraded cs w ∧ c.key ∈ cs.map Cause.key := by
   have hcl : clearsOf e = [] := by cases e <;> simp_all [causeOf, clearsOf]
