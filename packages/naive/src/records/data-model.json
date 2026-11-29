@@ -280,6 +280,52 @@
       ]
     },
     {
+      "id": "version-scope",
+      "layer": "purpose",
+      "function": "products",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/version-scope.schema.json",
+      "generator": "packages/naive/src/engine/generators/version-scope.ts",
+      "paths": [
+        "instance/**/product/versions/*.json",
+        "packages/naive/src/records/examples/**/product/versions/*.json"
+      ],
+      "note": "The cut of a product's vision that one version ships (EE-264): the version as Semantic Versioning 2.0.0 writes it, the product, the part of the vision it reaches, the capabilities and requirements it includes, the ones it excludes with why and the later version each is planned for, and its status. The product vision and release planning stay apart: the vision names no version, and a version scope says which part of it this one carries. Only a person commits it, so an agent's write that commits, ships or supersedes a scope is held as a draft (versionScopeCommits in packages/naive/src/engine/version-scopes.ts). Route product/versions/[id]",
+      "refs": [
+        {
+          "field": "product",
+          "to": "product",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        },
+        {
+          "field": "includes[].id",
+          "to": "product-capability",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        },
+        {
+          "field": "includes[].id",
+          "to": "requirement",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        },
+        {
+          "field": "excludes[].id",
+          "to": "product-capability",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        },
+        {
+          "field": "excludes[].id",
+          "to": "requirement",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        },
+        {
+          "field": "superseded_by",
+          "to": "version-scope",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        }
+      ]
+    },
+    {
       "id": "account",
       "layer": "purpose",
       "function": null,
@@ -1140,6 +1186,21 @@
       "note": "A compact O*NET reference (EE-232): one release's occupations by code and title, its detailed work activities and each occupation's activity links, with the attribution O*NET's CC BY 4.0 licence asks for. Written by scripts/import-onet.ts; check-roles.ts --complete reads it to suggest occupations for a PCF element no role answers for"
     },
     {
+      "id": "spdx-licenses",
+      "layer": "governance",
+      "function": null,
+      "level": "method",
+      "schema": "packages/naive/src/records/spdx-licenses.schema.json",
+      "generator": "packages/naive/src/engine/generators/spdx-licenses.ts",
+      "paths": [
+        "packages/naive/src/functions/spdx-licenses.json"
+      ],
+      "refs": [
+        { "field": "source", "to": "reference", "checked_by": "packages/naive/src/checks/check-authorship.ts" }
+      ],
+      "note": "The identifiers of one SPDX License List release (EE-264): the license identifiers, the deprecated ones and the license exception identifiers, and no license text. Written by scripts/import-spdx.ts; packages/naive/src/engine/spdx.ts parses a product's or an artifact's license expression against it"
+    },
+    {
       "id": "pcf-roles",
       "layer": "operations",
       "function": null,
@@ -1366,7 +1427,32 @@
       "paths": [
         "packages/naive/src/records/vocab/business-models.json"
       ],
-      "note": "Vocabulary: St. Gallen 55 plus named extras"
+      "note": "Vocabulary: named extras beside the St. Gallen 55, which are the block ids of the pattern catalog it names (EE-268)"
+    },
+    {
+      "id": "pattern-catalog",
+      "layer": "purpose",
+      "function": "strategy",
+      "level": "method",
+      "data": "reference",
+      "schema": "packages/naive/src/records/pattern-catalog.schema.json",
+      "generator": "packages/naive/src/engine/generators/pattern-catalog.ts",
+      "paths": [
+        "packages/naive/library/patterns/*.json"
+      ],
+      "refs": [
+        {
+          "field": "blocks[].slot.submatrix",
+          "to": "venture-anatomy",
+          "checked_by": "packages/naive/src/checks/check-patterns.ts"
+        },
+        {
+          "field": "source",
+          "to": "reference",
+          "checked_by": "packages/naive/src/checks/check-patterns.ts"
+        }
+      ],
+      "note": "One catalog of the pattern library (EE-268): reusable building blocks, TOGAF's architecture building blocks, each naming the Venture Anatomy Matrix slot it fills, a summary in Naive's own words, the blocks it requires and conflicts with, companies that use it as evidence and a pointer to the source's entry. The first is the St. Gallen Business Model Navigator's 55. Agents suggesting a block and a maker adopting one are not built"
     },
     {
       "id": "scaffold",

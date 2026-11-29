@@ -57,6 +57,10 @@ def «tooling» : Concept Placement := ⟨[
 def «workspace» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
 
+/-- [D] scope level (new). How far a setting, a rule or a record reaches, one of three: global, the workspace, which is the tenant; project, a venture, which is a resource in a resource hierarchy and may hold ventures; local, a working copy or a session. Settings flow down a level, and a lower level may tighten a rule but never loosen it (packages/naive/src/core/scope.ts). Standard: ISO/IEC 22123-1 (tenant); the cloud resource hierarchy (its project level); common software usage for a configuration scope (global, local). Fields: broader ["characteristic"]; handoff_type false; references ["iso-iec-22123-1-2023-cloud-computing-vocabulary","google-cloud-resource-hierarchy"]. -/
+def «scopeLevel» : Concept Placement := ⟨[
+  ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
+
 /-- [D] layer (kept). One of the six: purpose, knowledge, operations, evidence, governance, interface (execution folded into operations, EE-038). A layer organizes the framework repository (its manifest is <layer>/layer.json). It is a property of a record type, not a venture folder (EE-071). Standard: ours. Fields: broader ["characteristic"]; handoff_type false. -/
 def «layer» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
@@ -128,6 +132,11 @@ def «ventureTemplate» : Concept Placement := ⟨[
 /-- [D] product (kept). A role: something a venture offers, borne by a thing whose kind picks the framework that builds it (software, a material object such as a rocket, or a service). The same thing can bear other roles at once. Its record is a product card in products/. Standard: BFO role (ISO/IEC 21838-2); common usage. Fields: broader ["capacity"]; handoff_type false. -/
 def «product» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»))]⟩
+
+/-- [D] version scope (proposed). The cut of a product's vision that one version ships, as a record at product/versions/<id>.json: the version, the part of the vision it reaches, the capabilities and requirements it includes, and the ones it excludes with why and the version each is planned for. Release planning and the product vision stay apart: the vision names no version, and only a person commits a scope (EE-264). Standard: release scope (release planning; ISO/IEC/IEEE 24765:2017 release), versioned by Semantic Versioning 2.0.0. Fields: broader ["information artifact"]; handoff_type false. -/
+def «versionScope» : Concept Placement := ⟨[
+  ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»)),
+  ("function products", fun f => Decidable.decide (f.department = Option.some Department.«products»))]⟩
 
 /-- [D] market (new). Who a product serves: customer type, segment, geography, vertical or horizontal. Standard: Abell (customer groups). Fields: broader ["party"]; handoff_type false; references ["abell-1980-defining-the-business"]. -/
 def «market» : Concept Placement := ⟨[
