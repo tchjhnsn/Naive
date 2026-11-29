@@ -1,6 +1,6 @@
 # agents
 
-Up: [naive](../README.md)
+Up: [repository](../README.md)
 
 ## What this is
 

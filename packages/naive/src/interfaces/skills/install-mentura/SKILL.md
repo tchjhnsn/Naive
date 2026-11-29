@@ -32,7 +32,7 @@ A layer the builder leaves off is written as `false` in `venture.json`. The need
 
 ```sh
 git clone <the Mentura repository> mentura
-cd mentura && npm install && node test.ts   # Node 22.18+; python3 with jsonschema only for the reference checks (pip install jsonschema)
+cd mentura && npm install && node test.ts   # Node 22.19+; python3 with jsonschema only for the reference checks (pip install jsonschema)
 ```
 
 ## 3. Start a venture, or point at existing ones
@@ -51,7 +51,7 @@ To use the whole system, leave out `--layers`. The workspace is the folder that 
 **Claude Code** (one command; add `--scope project` to share it in the venture's repo through `.mcp.json`):
 
 ```sh
-claude mcp add mentura --env MENTURA_WORKSPACE=<folder> --env MENTURA_HARNESS="Claude Code" -- node <mentura>/packages/naive/src/interfaces/mcp/server.mjs
+claude mcp add mentura --env MENTURA_WORKSPACE=<folder> --env MENTURA_HARNESS="Claude Code" -- node <mentura>/packages/naive/src/interfaces/mcp/server.ts
 ```
 
 **Cursor** (`.cursor/mcp.json` in the project, or `~/.cursor/mcp.json` for every project):
@@ -61,7 +61,7 @@ claude mcp add mentura --env MENTURA_WORKSPACE=<folder> --env MENTURA_HARNESS="C
   "mcpServers": {
     "mentura": {
       "command": "node",
-      "args": ["<mentura>/packages/naive/src/interfaces/mcp/server.mjs"],
+      "args": ["<mentura>/packages/naive/src/interfaces/mcp/server.ts"],
       "env": { "MENTURA_WORKSPACE": "<folder>", "MENTURA_HARNESS": "Cursor" }
     }
   }
@@ -74,7 +74,7 @@ Use absolute paths in both configs. Check the connection by asking the agent to 
 
 ## 5. Tell the builder how gates work
 
-- An agent's write to a gated record becomes a draft in `<venture>/_drafts/`. The gated records are ownership, board, founder agreement, exit, telos, decision rights and publication policy. Writes through the MCP server and the API always count as an agent's.
+- An agent's write to a gated record becomes a draft in `<venture>/_drafts/`. There is no fixed list of gated records: the gate's rules come from the venture's `naive.config.json` (`gate.fail_closed` and `gate.rules`), each package's `gate_rules`, and two the framework always applies, pinned package versions and the acting role's write access. `node packages/naive/src/checks/check-config.ts <venture dir> --explain <route>` says what the gate would do with a write to one route. Writes through the MCP server and the API always count as an agent's.
 - A person accepts a draft with `mentura accept <route> --venture <id>`.
 - The CLI cannot tell whether a person or an agent is typing. The real gate is the repository's review: a person merges the pull request.
 - Every write is logged in `<venture>/provenance.jsonl` (EE-031): who wrote it, through which interface, what it came from and the decision it acted under. Set `MENTURA_ACTOR_ID`, `MENTURA_MODEL`, `MENTURA_SESSION` and `MENTURA_HARNESS` in the harness config so that each line names the agent. The MCP server also records the harness name that the client reports. For a venture that existed before the log, run `mentura baseline --venture <id>` once.

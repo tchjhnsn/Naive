@@ -79,6 +79,8 @@ The result is drawn as the site's sitemap. The home page sits on top, with the p
 
 Run it with `node packages/naive/src/functions/marketing-and-sales/marketing/site/plan.ts <venture> [--raising] [--hiring] [--contributors] [--write]`, or from the board's /site page with "Plan from my venture".
 
+`node packages/naive/src/functions/marketing-and-sales/marketing/site/test.ts` tests both modules: the audience weights follow the venture's facts, need sets prominence, and the score credits what a page says where the matrix says it belongs. The site and the judge's answers are fixtures, so no request leaves the machine. `node test.ts` runs it.
+
 ## What is not settled
 
 The matrix is a starting opinion. Where information belongs depends on the startup type, the product, the industry and who the venture courts. That includes how to become a contributor, whether the venture is hiring, and whether it is raising, which can sit on an about, investors, careers or community page.
