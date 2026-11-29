@@ -158,6 +158,9 @@
 //                                                   cover each, how they score on visibility and ownership, and the
 //                                                   blind spots; --propose files one open decision per function for a
 //                                                   person (EE-222)
+//   naive languages [criteria | score <file.json>] [--json]
+//                                                   the language rubric's criteria, or a ranking of a system's
+//                                                   candidates on it; a person decides (EE-189)
 //   naive graph [--venture <dir>] [--function <id> | --element <id> | --role <id>] [--json] [--mermaid]
 //                                                   the element graph: which APQC elements feed which through the
 //                                                   routes the function workflows write and read, and the routes
@@ -632,6 +635,10 @@ else if (cmd === "build" || cmd === "start") {
   const [what, ...more] = args;
   if (what !== "recommend") { console.error("usage: naive tools recommend [--goal <id>] [--activity <id>] [--function <id>] [--json] [--propose] [--venture <dir>]"); process.exit(2); }
   process.exit(run("packages/naive/src/engine/tool-recommendations.ts", [here(), ...more]));
+} else if (cmd === "languages") {
+  // The language rubric as a command (packages/naive/src/engine/languages.ts, EE-189): its criteria, or a ranking of a
+  // system's candidates from a score file. It needs no venture and writes nothing.
+  process.exit(run("packages/naive/src/engine/languages.ts", rest));
 } else if (cmd === "memory") {
   // Simple memory for meetings (packages/naive/src/engine/meeting-memory.ts, EE-263). --send and --json pass through.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
