@@ -5502,6 +5502,31 @@
           "expect": "exists"
         }
       ]
+    },
+    {
+      "id": "EE-272",
+      "date": "2026-11-29",
+      "status": "in-force",
+      "decision": "A workflow blocked on its prerequisites (EE-217) degrades the elements it works for in the element state (EE-190). The statechart gains a fifth cause, workflow-blocked, keyed workflow-blocked:<workflow>, brought by a workflow-blocked event that naive effects emits at now for each workflow naive due reports blocked. A finished run of that workflow clears it. An absent element stays absent.",
+      "why": "Recommended to Torian and approved on 2026-11-29 ('Go with your recommendation and continue'). A blocked workflow is work that cannot start, so the health view should show it; before this the element looked healthy because a blocked workflow is never due and so never overdue.",
+      "related": [
+        "EE-190",
+        "EE-217"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/element-state.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/lean/Naive/Elements.lean",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
     }
   ]
 }

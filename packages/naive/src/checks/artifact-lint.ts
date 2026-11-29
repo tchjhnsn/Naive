@@ -40,7 +40,7 @@ import { artifactKind, type ArtifactRef } from "../engine/artifact-kind.ts";
 import { catalog as readCatalog, format as formatOf, kind as kindOf, outputPath } from "../engine/documents.ts";
 import { adapters as readAdapters } from "../engine/adapters.ts";
 import { voiceCheck } from "../engine/brand.ts";
-import { readConfig } from "../engine/naive-config.ts";
+import { inheritedConfig } from "../engine/naive-config.ts";
 import { appendFindings, LOG, type LintFinding } from "../engine/lint-findings.ts";
 import { checkCitations, parseCited, type Support } from "../engine/citations.ts";
 import { globRegExp, readDataModel, venturePaths } from "../records/index.ts";
@@ -322,7 +322,7 @@ export const supportFindings = (dir: string, inputs: LintInput[], level: Level, 
 /** Lints every artifact the venture holds and appends every finding to the log. */
 export const lintVenture = (dir: string, { at = new Date().toISOString(), config, judge }: { at?: string; config?: NaiveConfig; judge?: { cmd?: string | string[]; send?: boolean } } = {}) => Effect.gen(function* () {
   const { inputs, ctx, skipped } = yield* readArtifacts(dir);
-  const lv = levels(config ?? readConfig(dir));
+  const lv = levels(config ?? inheritedConfig(dir));
   const supported = yield* supportFindings(dir, inputs, lv["section-supported"], judge);
   const results = inputs.map((input) => ({ input, findings: [...lintArtifact(input, ctx, lv), ...(supported.findings.find((f) => f.input === input)?.findings ?? [])] }));
   const lines = results.flatMap((r) => toLines(r.input, r.findings, at));
