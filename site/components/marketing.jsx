@@ -1,19 +1,5 @@
 import Link from "next/link";
 import facts from "../generated/venture-facts.json";
-import { Command } from "./command";
-
-// The site's words (EE-216): an approved marketing-message record, word for word, or nothing when none exists.
-const messages = facts.messages ?? {};
-export const messageText = (id) => (typeof messages[id]?.text === "string" ? messages[id].text : null);
-export const messageHref = (id) => {
-  const d = messages[id]?.destination;
-  return d && d.kind !== "none" ? (d.kind === "email" ? `mailto:${d.value}` : d.value) : null;
-};
-
-export function Message({ id }) {
-  const text = messageText(id);
-  return text ? <span>{text}</span> : null;
-}
 
 export function Fact({ name }) {
   const fact = facts[name];
@@ -50,43 +36,12 @@ export function Lifecycle() {
   );
 }
 
-// The home page hero: an outlined wordmark, what Naive is as the headline, who it serves under it,
-// and the primary next move. `command` is optional. The public home page does not show an install command.
-export function Hero({ title, titleFrom, command, href, action, actionFrom, children }) {
-  if (titleFrom) title = messageText(titleFrom);
-  if (actionFrom) { action = messageText(actionFrom); href = messageHref(actionFrom); }
-  return (
-    <header className="naive-hero">
-      <p className="naive-wordmark" aria-hidden="true">Naive</p>
-      <h1>{title}</h1>
-      <div className="naive-hero-lede">{children}</div>
-      {command ? <Command command={command} /> : null}
-      {href && action ? (
-        <p className="naive-hero-action">
-          <Link href={href} className="naive-move">{action} <span aria-hidden="true">→</span></Link>
-        </p>
-      ) : null}
-    </header>
-  );
-}
-
 // A full-width band with one large statement, for the "Now what?" moment.
 export function Statement({ title, children }) {
   return (
     <section className="naive-statement">
       <h2>{title}</h2>
       <div>{children}</div>
-    </section>
-  );
-}
-
-// A section whose only words are one approved message record.
-export function MessageSection({ id }) {
-  const text = messageText(id);
-  if (!text) return null;
-  return (
-    <section className="naive-section naive-section-wide">
-      <div><p>{text}</p></div>
     </section>
   );
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { footerNav } from "@/components/shell/nav";
 import { ThemeControl } from "@/components/shell/theme-control";
-import { messageText } from "@/components/marketing";
+import { chromeText } from "@/components/containers";
 
 const columns = [
   {
@@ -28,7 +28,7 @@ export function SiteFooter() {
         ))}
       </div>
       <div className="site-footer-bar">
-        <p>{messageText("footer") ?? "Naive."}</p>
+        <p>{chromeText("Footer", "line") ?? "Naive."}</p>
         <ThemeControl variant="text" />
       </div>
     </footer>

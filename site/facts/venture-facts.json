@@ -75,5 +75,69 @@
   "copy_gate": {
     "ok": true,
     "mode": "per-element"
+  },
+  "layout": {
+    "pages": {
+      "/": [
+        {
+          "item": "what",
+          "kind": "Hero",
+          "slots": {
+            "headline": "home-what"
+          }
+        },
+        {
+          "item": "who-for",
+          "kind": "ForWhom",
+          "slots": {
+            "statement": "home-who-for"
+          }
+        },
+        {
+          "item": "next-step",
+          "kind": "CallToAction",
+          "slots": {
+            "action": "home-next-step"
+          }
+        },
+        {
+          "item": "problem",
+          "kind": "Problem",
+          "slots": {
+            "statement": "home-problem"
+          }
+        },
+        {
+          "item": "how",
+          "kind": "HowItWorks",
+          "slots": {
+            "body": "home-how"
+          }
+        },
+        {
+          "item": "proof",
+          "kind": "Proof",
+          "slots": {
+            "point": "home-proof"
+          }
+        }
+      ]
+    },
+    "chrome": [
+      {
+        "item": "header",
+        "kind": "Header",
+        "slots": {
+          "tagline": "tagline"
+        }
+      },
+      {
+        "item": "footer",
+        "kind": "Footer",
+        "slots": {
+          "line": "footer"
+        }
+      }
+    ]
   }
 }

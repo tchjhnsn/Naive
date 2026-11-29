@@ -1,7 +1,8 @@
 import { useMDXComponents as getDocsComponents } from "nextra-theme-docs";
 import { Decisions, Glossary, Groups, Kits, RouteTable } from "@/components/data";
 import { Accordion, Accordions, Callout, Card, Cards, File, Files, Folder, Step, Steps, Tab, Tabs, TypeTable } from "@/components/mdx";
-import { CTA, Closing, Fact, FactList, Feature, Features, Hero, Lifecycle, Message, MessageSection, Section, Statement } from "@/components/marketing";
+import { CTA, Closing, Fact, FactList, Feature, Features, Lifecycle, Section, Statement } from "@/components/marketing";
+import { Page } from "@/components/containers";
 import { WaitlistForm } from "@/components/waitlist-form";
 import { Changelog, Day, Entry } from "@/components/changelog";
 import { Stage, Stages } from "@/components/stage";
@@ -27,7 +28,7 @@ export function useMDXComponents(components?: Record<string, unknown>) {
     Glossary,
     Kits,
     Decisions,
-    Hero,
+    Page,
     Statement,
     Section,
     Features,
@@ -35,8 +36,6 @@ export function useMDXComponents(components?: Record<string, unknown>) {
     Closing,
     CTA,
     Fact,
-    Message,
-    MessageSection,
     FactList,
     Lifecycle,
     WaitlistForm,

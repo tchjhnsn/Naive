@@ -11,9 +11,11 @@ import { parse } from "yaml";
 import { z } from "zod";
 import { RANKS } from "../lib/areas.ts";
 import { STAGES, daysSince } from "../lib/stages.ts";
+import { sourceProblems } from "naive-framework/src/roles/web-and-digital-interface-designer/layout.mjs";
 
 const root = new URL("../content/", import.meta.url).pathname;
 const venture = JSON.parse(readFileSync(new URL("../facts/venture-facts.json", import.meta.url), "utf8"));
+const containerCatalog = JSON.parse(readFileSync(new URL(import.meta.resolve("naive-framework/src/roles/web-and-digital-interface-designer/containers.json")), "utf8"));
 const status = z.enum(["draft", "beta", "stable", "deprecated"]);
 const reviewed = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const shared = {
@@ -31,10 +33,13 @@ const schemas = {
 const allow = new Set([
   "Callout", "Cards", "Card", "Steps", "Step", "Tabs", "Tab", "Accordions", "Accordion",
   "Files", "Folder", "File", "TypeTable", "RouteTable", "Groups", "Glossary", "Kits",
-  "Decisions", "Hero", "Statement", "Section", "Features", "Feature", "Closing", "CTA", "Fact",
+  "Decisions", "Page", "Statement", "Section", "Features", "Feature", "Closing", "CTA", "Fact",
   "FactList", "Lifecycle", "WaitlistForm", "Changelog", "Day", "Entry", "Stage", "Stages",
-  "Message", "MessageSection",
 ]);
+// The container components (EE-275): the renderers the home page has, and each file held to the layout role's source rules.
+const CONTAINERS = new URL("../components/containers/", import.meta.url).pathname;
+const registry = readFileSync(join(CONTAINERS, "index.tsx"), "utf8").match(/export const renderers\b[^\n]*?=\s*\{([^}]*)\}/);
+const renderers = new Set((registry?.[1] ?? "").split(",").map((x) => x.trim()).filter(Boolean));
 const extraRoutes = new Set(["/llms.txt", "/llms-full.txt"]);
 const errors = [];
 const fail = (where, message) => errors.push(`${where}: ${message}`);
@@ -119,10 +124,10 @@ for (const file of walk(root).filter((f) => f.endsWith(".mdx"))) {
   }
   const { levels, slugs } = headings(body);
   if (levels.some((level) => level === 1)) fail(rel, "body has an H1");
-  // Hero renders the page h1, and the template drops its own only on the home page.
-  if (/<Hero\b/.test(prose) && rel !== join("marketing", "index.mdx")) fail(rel, "Hero is only for the home page");
-  // The home page's words are marketing-message records a person approved (EE-216): the page
-  // places them and holds no prose of its own, and every id it names is in the frozen facts.
+  // Page renders the home page's containers, whose Hero holds the page h1, and the template drops its own only there.
+  if (/<Page\b/.test(prose) && rel !== join("marketing", "index.mdx")) fail(rel, "Page is only for the home page");
+  // The home page is its containers (EE-275): marketing-message records a person approved (EE-216), placed by the
+  // layout role into the container each sitemap section names. It holds nothing else.
   if (rel === join("marketing", "index.mdx")) homePageProblems(prose).forEach((m) => fail(rel, m));
   let previous = 1;
   for (const level of levels) {
@@ -144,14 +149,19 @@ function homePageProblems(prose) {
   const problems = [];
   const messages = venture.messages ?? {};
   if (!venture.copy_gate?.ok) problems.push("the frozen facts carry no approved copy (run venture-facts.mjs --freeze against the business)");
-  const ids = [...prose.matchAll(/\b(?:id|titleFrom|actionFrom)="([^"]+)"/g)].map((m) => m[1]);
-  for (const id of ids) if (!messages[id]) problems.push(`message ${id} has no approved record in the facts`);
-  const text = prose.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/<[^>]*>/g, "").trim();
-  if (text) problems.push(`prose outside a record: "${text.slice(0, 60)}"`);
-  if (/<(Feature|Closing|CTA|Statement|Lifecycle)\b/.test(prose)) problems.push("only Hero, Message and MessageSection may place words on the home page");
-  if (/<Hero\b(?![^>]*titleFrom=)/.test(prose)) problems.push("Hero must take its title from a record (titleFrom)");
+  const rest = prose.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").trim();
+  if (rest !== '<Page path="/" />') problems.push(`the home page holds only <Page path="/" />, and it holds: "${rest.slice(0, 80)}"`);
+  const containers = venture.layout?.pages?.["/"] ?? [];
+  if (!containers.length) problems.push("the frozen facts place no container on / (run venture-facts.mjs --freeze against the business)");
+  const placed = [...containers, ...(venture.layout?.chrome ?? [])];
+  for (const c of placed) for (const [slot, id] of Object.entries(c.slots)) if (!messages[id]) problems.push(`${c.kind}.${slot} holds ${id}, which has no approved record in the facts`);
+  for (const c of containers) if (!renderers.has(c.kind)) problems.push(`container ${c.kind} (${c.item}) has no renderer in components/containers/index.tsx`);
+  if (!venture.layout?.chrome?.some((c) => c.kind === "Footer" && messages[c.slots.line])) problems.push("the Footer holds no approved footer line");
   return problems;
 }
+
+for (const file of readdirSync(CONTAINERS).sort())
+  for (const p of sourceProblems(`components/containers/${file}`, readFileSync(join(CONTAINERS, file), "utf8"), containerCatalog)) fail("components/containers", p);
 
 const byUrl = new Map(pages.map((p) => [p.url, p]));
 const indexUrls = new Set(pages.filter((p) => p.inside.endsWith("index") || p.inside === "index").map((p) => p.url));
