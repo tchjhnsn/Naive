@@ -45,6 +45,7 @@ import { judge, JudgeWithheld } from "./caching.ts";
 import { fieldText, supportCheck, type Verdict } from "./citations.ts";
 import { redact } from "./redact.ts";
 import { runSync } from "../core/effect/run.ts";
+import { withWorkspace } from "./workspace-rules.ts";
 import type { NaiveConfig, PublishTerms } from "../records/types/records.d.ts";
 
 export { frontmatter } from "./frontmatter.ts";
@@ -93,14 +94,16 @@ const mask = (s: string) => s.length <= 8 ? "****" : `${s.slice(0, 4)}...${"*".r
 export const TERMS = "marketing/publish-terms.json";
 
 /**
- * The publish_lint section of the venture's naive.config.json, with the defaults filled in. The config is read where
- * the router reads it (configFile), so a structured venture's meta/naive.config.json counts.
+ * The publish_lint section of the venture's naive.config.json, with the defaults filled in and its workspace's decided
+ * rules over it. The config is read where the router reads it (configFile), so a structured venture's
+ * meta/naive.config.json counts.
  *
  * The marks are the config's list, else Naive's default list, plus every name in marketing/publish-terms.json. That
  * record holds names only, so the role that owns the copy can tighten the gate on itself without reaching the config.
  */
 export function configFor(venture?: string): LintConfig {
-  const pl: PublishLint & { rules?: Record<string, Level> } = (venture && load(configFile(venture))?.publish_lint) || {};
+  // The workspace's decided settings flow down over the venture's own (EE-264, packages/naive/src/engine/workspace-rules.ts).
+  const pl: PublishLint & { rules?: Record<string, Level> } = (venture && withWorkspace(venture, load(configFile(venture)) ?? {}).config.publish_lint) || {};
   const rules = Object.fromEntries(RULES.map((r): [string, Level] => { const set = pl.rules?.[r.id]; return [r.id, set && LEVELS.includes(set) ? set : r.level]; }));
   const own: PublishTerms["marks"] = (venture && load(ventureFile(venture, TERMS))?.marks) || [];
   const marks = new Map<string, Mark>();
