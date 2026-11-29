@@ -1,0 +1,1292 @@
+"use client";
+
+// Workspace prototype: a business's digital workers, reached through two top rails.
+// Rail 1 lists the business's functions (Home first). Rail 2 lists the workers in the selected
+// function, function workers first and the executive who runs it last. The sidebar holds the
+// function's files, views and tools. The main pane is the selected worker's chat or catalog.
+// Workers change the page only through the same typed actions the user's own clicks use (`act`).
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  BUSINESSES,
+  CMS_PAGES,
+  FILES,
+  FUNCTIONS,
+  PHASES,
+  TOOLS,
+  WORKERS,
+  canAccess,
+  executives,
+  fnName,
+  worker,
+  workersIn,
+  type CmsPage,
+  type Deliverable,
+  type FileItem,
+  type FunctionId,
+  type Phase,
+  type Worker,
+} from "./data";
+
+type Place = FunctionId | "home";
+
+/** What the main pane shows. A worker's chat or catalog unless a file, view or tool is open. */
+type Main =
+  | { kind: "worker"; mode: "chat" | "catalog" }
+  | { kind: "file"; id: string }
+  | { kind: "view"; phase: Phase }
+  | { kind: "tool"; id: string }
+  | { kind: "approvals" }
+  | { kind: "assignments" };
+
+interface Task {
+  id: string;
+  workerId: string;
+  title: string;
+  status: "Waiting" | "In progress" | "Ready for review" | "Approved" | "Sent back";
+}
+
+type Message =
+  | { id: string; kind: "user"; text: string }
+  | { id: string; kind: "worker"; text: string; suggestions?: string[] }
+  | { id: string; kind: "context"; fromId: string; summary: string; files: string[]; withheld: string[] }
+  | { id: string; kind: "plan"; title: string; taskIds: string[] }
+  | { id: string; kind: "action"; text: string; undo?: Snapshot; undone?: boolean };
+
+/** The navigation state a worker action can change, kept so it can be undone. */
+interface Snapshot {
+  place: Place;
+  workerId: string;
+  main: Main;
+}
+
+/** Typed UI actions. The user's clicks and a worker's actions both go through these. */
+type Action =
+  | { type: "goPlace"; place: Place }
+  | { type: "openWorker"; workerId: string; mode?: "chat" | "catalog" }
+  | { type: "openFile"; id: string }
+  | { type: "openView"; phase: Phase }
+  | { type: "openTool"; id: string }
+  | { type: "openApprovals" }
+  | { type: "openAssignments" };
+
+let seq = 0;
+const nid = () => `m${++seq}`;
+
+const SEED_TASKS: Task[] = [
+  { id: "t1", workerId: "brand-writer", title: "Homepage copy for the subscription launch", status: "Ready for review" },
+  { id: "t2", workerId: "web-designer", title: "Subscription landing page in the CMS", status: "In progress" },
+  { id: "t3", workerId: "seo-analyst", title: "Keyword list for the launch", status: "Approved" },
+  { id: "t4", workerId: "account-researcher", title: "Outreach list of 50 offices", status: "Ready for review" },
+  { id: "t5", workerId: "financial-analyst", title: "Update the model for the new pricing", status: "In progress" },
+];
+
+function cx(...xs: (string | false | undefined)[]) {
+  return xs.filter(Boolean).join(" ");
+}
+
+function firstWorkerOf(place: Place): string {
+  return place === "home" ? executives()[0].id : workersIn(place)[0].id;
+}
+
+/** The place a worker naturally lives: its own function, or Home for an executive. */
+function homeOf(w: Worker): Place {
+  return w.kind === "executive" ? "home" : w.functions[0];
+}
+
+function matchDeliverable(w: Worker, text: string): Deliverable | undefined {
+  const t = text.toLowerCase();
+  return w.catalog.find((d) => t.includes(d.title.toLowerCase()) || d.keywords.some((k) => t.includes(k)));
+}
+
+export function Workspace() {
+  const [businessId, setBusinessId] = useState(BUSINESSES[0].id);
+  const business = BUSINESSES.find((b) => b.id === businessId)!;
+  const [place, setPlace] = useState<Place>("marketing");
+  const [workerId, setWorkerId] = useState("web-designer");
+  const [main, setMain] = useState<Main>({ kind: "worker", mode: "chat" });
+  const [threads, setThreads] = useState<Record<string, Message[]>>({});
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [files, setFiles] = useState<FileItem[]>(FILES);
+  const [tasks, setTasks] = useState<Task[]>(SEED_TASKS);
+  const [pages, setPages] = useState<CmsPage[]>(CMS_PAGES);
+  const [selectedDeliverable, setSelectedDeliverable] = useState<Record<string, string>>({});
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [bizOpen, setBizOpen] = useState(false);
+  const [flash, setFlash] = useState<string | null>(null);
+  /** The last worker you talked to, offered as context when you open another. */
+  const [lastTalked, setLastTalked] = useState<string | null>(null);
+  const [offerDismissed, setOfferDismissed] = useState<Record<string, boolean>>({});
+  /** The latest page change a worker made, shown wherever you are so it can be undone. */
+  const [toast, setToast] = useState<{ messageId: string; workerId: string; text: string; undo: Snapshot } | null>(null);
+
+  const current = worker(workerId);
+  const snapshot = useCallback((): Snapshot => ({ place, workerId, main }), [place, workerId, main]);
+
+  const act = useCallback(
+    (a: Action) => {
+      switch (a.type) {
+        case "goPlace":
+          setPlace(a.place);
+          setWorkerId(firstWorkerOf(a.place));
+          setMain({ kind: "worker", mode: "chat" });
+          return;
+        case "openWorker": {
+          const w = worker(a.workerId);
+          // Stay in the current function when the worker belongs there, else go to where it lives.
+          const inPlace = place === "home" ? w.kind === "executive" : workersIn(place).some((x) => x.id === w.id);
+          if (!inPlace) setPlace(homeOf(w));
+          setWorkerId(w.id);
+          setMain({ kind: "worker", mode: a.mode ?? "chat" });
+          return;
+        }
+        case "openFile":
+          setMain({ kind: "file", id: a.id });
+          return;
+        case "openView":
+          setMain({ kind: "view", phase: a.phase });
+          return;
+        case "openTool":
+          setMain({ kind: "tool", id: a.id });
+          return;
+        case "openApprovals":
+          setPlace("home");
+          setMain({ kind: "approvals" });
+          return;
+        case "openAssignments":
+          setPlace("home");
+          setMain({ kind: "assignments" });
+          return;
+      }
+    },
+    [place],
+  );
+
+  const restore = (s: Snapshot) => {
+    setPlace(s.place);
+    setWorkerId(s.workerId);
+    setMain(s.main);
+  };
+
+  const undoAction = (workerId_: string, messageId: string, s: Snapshot) => {
+    restore(s);
+    setThreads((t) => ({ ...t, [workerId_]: (t[workerId_] ?? []).map((x) => (x.id === messageId ? { ...x, undone: true } : x)) }));
+    setToast((x) => (x?.messageId === messageId ? null : x));
+  };
+
+  const push = (wid: string, ...ms: Message[]) => setThreads((t) => ({ ...t, [wid]: [...(t[wid] ?? []), ...ms] }));
+
+  const pulse = (id: string) => {
+    setFlash(id);
+    window.setTimeout(() => setFlash((f) => (f === id ? null : f)), 1800);
+  };
+
+  // Keyboard: Cmd/Ctrl+K opens worker search.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
+      }
+      if (e.key === "Escape") {
+        setPaletteOpen(false);
+        setMoreOpen(false);
+        setBizOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const send = (text: string) => {
+    const w = current;
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    push(w.id, { id: nid(), kind: "user", text: trimmed });
+    setDrafts((d) => ({ ...d, [w.id]: "" }));
+    setLastTalked(w.id);
+    const before = snapshot();
+
+    window.setTimeout(() => {
+      if (w.kind === "executive") {
+        replyAsExecutive(w, trimmed);
+        return;
+      }
+      const hit = matchDeliverable(w, trimmed);
+      if (!hit) {
+        push(w.id, {
+          id: nid(),
+          kind: "worker",
+          text: `I can help with that. These are the things I make most often. Pick one, or open my catalog to see everything.`,
+          suggestions: w.catalog.map((d) => d.id),
+        });
+        return;
+      }
+      const fileId = `new-${hit.id}-${Date.now()}`;
+      const fn = w.functions[0];
+      setFiles((fs) => [
+        ...fs,
+        { id: fileId, name: hit.fileName.replace(".md", "-draft.md"), fn, phase: hit.phase, ownerId: w.id, updated: "Just now", body: hit.preview },
+      ]);
+      push(w.id, {
+        id: nid(),
+        kind: "worker",
+        text: `Started on the ${hit.title.toLowerCase()}. I put a first draft in ${fnName(fn)} files and I'm opening it for you now.`,
+      });
+      window.setTimeout(() => {
+        act({ type: "openFile", id: fileId });
+        pulse(fileId);
+        const text = `${w.name} opened Files › ${fnName(fn)} › ${hit.fileName.replace(".md", "-draft.md")}`;
+        const messageId = nid();
+        push(w.id, { id: messageId, kind: "action", text, undo: before });
+        setToast({ messageId, workerId: w.id, text, undo: before });
+      }, 700);
+    }, 450);
+  };
+
+  const replyAsExecutive = (w: Worker, text: string) => {
+    // An executive plans and assigns. Each task names the worker doing it, with a way to reach them.
+    const team = WORKERS.filter((x) => x.kind === "worker" && x.functions.some((f) => w.functions.includes(f)));
+    const picked = team.slice(0, 3);
+    const newTasks: Task[] = picked.map((p, i) => ({
+      id: `t-${Date.now()}-${i}`,
+      workerId: p.id,
+      title: `${p.catalog[0].title} for: ${text.length > 48 ? `${text.slice(0, 48)}...` : text}`,
+      status: i === 0 ? "In progress" : "Waiting",
+    }));
+    setTasks((ts) => [...ts, ...newTasks]);
+    push(w.id, {
+      id: nid(),
+      kind: "worker",
+      text: `Here's how I'd split it. Each task is with the worker doing it, so you can go straight to them. I'll bring finished work back here for your approval.`,
+    });
+    push(w.id, { id: nid(), kind: "plan", title: text, taskIds: newTasks.map((t) => t.id) });
+  };
+
+  /** Build a handoff from one worker's thread to another, keeping only what the receiver can access. */
+  const bringContext = (fromId: string, toId: string) => {
+    const from = worker(fromId);
+    const to = worker(toId);
+    const msgs = threads[fromId] ?? [];
+    const asks = msgs.filter((m) => m.kind === "user").map((m) => (m as { text: string }).text);
+    const touched = files.filter((f) => f.ownerId === fromId);
+    const files_ = touched.filter((f) => canAccess(to, f.fn)).map((f) => f.name);
+    const withheld = touched.filter((f) => !canAccess(to, f.fn)).map((f) => f.name);
+    push(toId, {
+      id: nid(),
+      kind: "context",
+      fromId: from.id,
+      summary: asks.length ? `You asked ${from.name}: ${asks.slice(-2).join(" / ")}` : `No messages yet with ${from.name}.`,
+      files: files_,
+      withheld,
+    });
+    setOfferDismissed((o) => ({ ...o, [toId]: true }));
+  };
+
+  const setTask = (id: string, status: Task["status"]) => setTasks((ts) => ts.map((t) => (t.id === id ? { ...t, status } : t)));
+
+  const askFor = (w: Worker, d: Deliverable) => {
+    act({ type: "openWorker", workerId: w.id, mode: "chat" });
+    setDrafts((x) => ({ ...x, [w.id]: `Make a ${d.title.toLowerCase()}.` }));
+  };
+
+  const enabled = FUNCTIONS.filter((f) => business.enabled.includes(f.id));
+  const more = FUNCTIONS.filter((f) => !business.enabled.includes(f.id));
+  const rail2 = place === "home" ? executives() : workersIn(place);
+  const pendingApprovals = tasks.filter((t) => t.status === "Ready for review");
+
+  const offerFrom =
+    lastTalked && lastTalked !== workerId && !offerDismissed[workerId] && (threads[lastTalked]?.length ?? 0) > 0 && main.kind === "worker"
+      ? worker(lastTalked)
+      : null;
+
+  return (
+    <div className="fixed inset-0 z-[100] flex flex-col bg-white text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
+      {/* Rail 1: business and functions */}
+      <header className="border-b border-neutral-200 dark:border-neutral-800">
+        <div className="flex h-12 items-center gap-2 px-3">
+          <div className="relative">
+            <button
+              onClick={() => setBizOpen((o) => !o)}
+              className="flex items-center gap-2 rounded-md px-2 py-1 text-sm font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-900"
+              aria-haspopup="menu"
+              aria-expanded={bizOpen}
+            >
+              <span className="grid size-6 place-items-center rounded bg-neutral-900 text-xs text-white dark:bg-white dark:text-neutral-900">
+                {business.name[0]}
+              </span>
+              {business.name}
+              <span className="text-neutral-400">▾</span>
+            </button>
+            {bizOpen && (
+              <Menu onClose={() => setBizOpen(false)}>
+                {BUSINESSES.map((b) => (
+                  <MenuItem
+                    key={b.id}
+                    active={b.id === businessId}
+                    onClick={() => {
+                      setBusinessId(b.id);
+                      setBizOpen(false);
+                      if (place !== "home" && !b.enabled.includes(place)) act({ type: "goPlace", place: "home" });
+                    }}
+                  >
+                    {b.name}
+                  </MenuItem>
+                ))}
+              </Menu>
+            )}
+          </div>
+          <span className="text-neutral-300 dark:text-neutral-700">/</span>
+          <nav className="flex min-w-0 items-center gap-1 overflow-x-auto" aria-label="Functions">
+            <RailTab active={place === "home"} onClick={() => act({ type: "goPlace", place: "home" })}>
+              Home
+              {pendingApprovals.length > 0 && (
+                <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold text-white">{pendingApprovals.length}</span>
+              )}
+            </RailTab>
+            {enabled.map((f) => (
+              <RailTab key={f.id} active={place === f.id} onClick={() => act({ type: "goPlace", place: f.id })}>
+                {f.name}
+              </RailTab>
+            ))}
+            {more.some((f) => f.id === place) && (
+              <RailTab active onClick={() => act({ type: "goPlace", place })}>
+                {fnName(place as FunctionId)}
+              </RailTab>
+            )}
+            <div className="relative">
+              <RailTab active={false} onClick={() => setMoreOpen((o) => !o)}>
+                More ▾
+              </RailTab>
+              {moreOpen && (
+                <Menu onClose={() => setMoreOpen(false)}>
+                  <div className="px-3 pb-1 pt-2 text-[11px] uppercase tracking-wide text-neutral-400">Not turned on yet</div>
+                  {more.map((f) => (
+                    <MenuItem
+                      key={f.id}
+                      onClick={() => {
+                        setMoreOpen(false);
+                        act({ type: "goPlace", place: f.id });
+                      }}
+                    >
+                      {f.name}
+                      <span className="ml-2 text-xs text-neutral-400">{workersIn(f.id).length} workers</span>
+                    </MenuItem>
+                  ))}
+                </Menu>
+              )}
+            </div>
+          </nav>
+          <button
+            onClick={() => setPaletteOpen(true)}
+            className="ml-auto flex w-72 shrink-0 items-center gap-2 rounded-md border border-neutral-200 px-3 py-1.5 text-left text-sm text-neutral-500 hover:border-neutral-300 dark:border-neutral-800 dark:hover:border-neutral-700"
+          >
+            Find a worker or a deliverable
+            <kbd className="ml-auto rounded border border-neutral-200 px-1 text-[10px] dark:border-neutral-700">⌘K</kbd>
+          </button>
+        </div>
+
+        {/* Rail 2: workers in the selected function */}
+        <div className="flex h-10 items-end gap-1 overflow-x-auto px-3" role="tablist" aria-label="Workers">
+          {rail2.map((w, i) => {
+            const prev = rail2[i - 1];
+            const divider = place !== "home" && w.kind === "executive" && prev && prev.kind === "worker";
+            return (
+              <div key={w.id} className="flex items-end">
+                {divider && <span className="mx-2 mb-2.5 h-4 w-px bg-neutral-300 dark:bg-neutral-700" aria-hidden />}
+                <button
+                  role="tab"
+                  aria-selected={workerId === w.id && main.kind === "worker"}
+                  onClick={() => act({ type: "openWorker", workerId: w.id })}
+                  className={cx(
+                    "flex items-center gap-1.5 border-b-2 px-3 pb-2 text-sm",
+                    workerId === w.id && main.kind === "worker" ? "border-orange-500 font-medium" : "border-transparent text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100",
+                  )}
+                >
+                  <Avatar w={w} size="xs" />
+                  {w.name}
+                  {w.kind === "executive" && place !== "home" && (
+                    <span className="rounded bg-neutral-100 px-1 text-[10px] text-neutral-500 dark:bg-neutral-800">Approver</span>
+                  )}
+                  {w.kind === "executive" && place === "home" && (
+                    <span className="text-[11px] text-neutral-400">{w.functions.map(fnName).join(", ")}</span>
+                  )}
+                </button>
+              </div>
+            );
+          })}
+          {place !== "home" && !rail2.some((w) => w.kind === "executive") && (
+            <span className="mb-2 ml-2 text-xs text-neutral-400">No executive. You manage these workers directly.</span>
+          )}
+        </div>
+      </header>
+
+      <div className="flex min-h-0 flex-1">
+        <Sidebar
+          place={place}
+          current={current}
+          files={files}
+          main={main}
+          flash={flash}
+          approvals={pendingApprovals.length}
+          act={act}
+        />
+
+        <main className="flex min-w-0 flex-1 flex-col">
+          {main.kind === "worker" && (
+            <>
+              <div className="flex items-center gap-3 border-b border-neutral-200 px-5 py-3 dark:border-neutral-800">
+                <Avatar w={current} />
+                <div className="min-w-0">
+                  <div className="font-medium">{current.name}</div>
+                  <div className="truncate text-xs text-neutral-500">{current.blurb}</div>
+                </div>
+                <Segmented
+                  value={main.mode}
+                  onChange={(mode) => setMain({ kind: "worker", mode })}
+                  options={[
+                    { value: "chat", label: "Chat" },
+                    { value: "catalog", label: `Catalog (${current.catalog.length})` },
+                  ]}
+                />
+              </div>
+              {main.mode === "chat" ? (
+                <Chat
+                  w={current}
+                  messages={threads[current.id] ?? []}
+                  draft={drafts[current.id] ?? ""}
+                  setDraft={(v) => setDrafts((d) => ({ ...d, [current.id]: v }))}
+                  send={send}
+                  tasks={tasks}
+                  setTask={setTask}
+                  offerFrom={offerFrom}
+                  onBring={() => offerFrom && bringContext(offerFrom.id, current.id)}
+                  onDismissOffer={() => setOfferDismissed((o) => ({ ...o, [current.id]: true }))}
+                  act={act}
+                  restore={(m, s) => undoAction(current.id, m, s)}
+                  pickSuggestion={(id) => {
+                    setSelectedDeliverable((s) => ({ ...s, [current.id]: id }));
+                    setMain({ kind: "worker", mode: "catalog" });
+                  }}
+                />
+              ) : (
+                <Catalog
+                  w={current}
+                  selected={selectedDeliverable[current.id] ?? current.catalog[0]?.id}
+                  select={(id) => setSelectedDeliverable((s) => ({ ...s, [current.id]: id }))}
+                  ask={(d) => askFor(current, d)}
+                />
+              )}
+            </>
+          )}
+          {main.kind === "file" && <FileView file={files.find((f) => f.id === main.id)} flash={flash === main.id} act={act} />}
+          {main.kind === "view" && <PhaseView phase={main.phase} files={files} act={act} />}
+          {main.kind === "tool" && (
+            <ToolView
+              id={main.id}
+              pages={pages}
+              togglePage={(id) =>
+                setPages((ps) => ps.map((p) => (p.id === id ? { ...p, status: p.status === "Draft" ? "Published" : "Draft" } : p)))
+              }
+              askWebDesigner={(p) => {
+                act({ type: "openWorker", workerId: "web-designer" });
+                setDrafts((d) => ({ ...d, "web-designer": `Edit the ${p.title} page (${p.path}).` }));
+              }}
+              act={act}
+            />
+          )}
+          {main.kind === "approvals" && <Approvals tasks={pendingApprovals} setTask={setTask} act={act} />}
+          {main.kind === "assignments" && <Assignments tasks={tasks} act={act} />}
+        </main>
+      </div>
+
+      {toast && (
+        <div className="fixed bottom-20 left-1/2 z-[107] flex -translate-x-1/2 items-center gap-3 rounded-full border border-orange-300 bg-white px-4 py-2 text-sm shadow-lg dark:border-orange-800 dark:bg-neutral-900">
+          <Avatar w={worker(toast.workerId)} size="xs" />
+          {toast.text}
+          <button onClick={() => undoAction(toast.workerId, toast.messageId, toast.undo)} className="font-medium underline underline-offset-2">
+            Undo
+          </button>
+          <button
+            onClick={() => {
+              act({ type: "openWorker", workerId: toast.workerId });
+              setToast(null);
+            }}
+            className="font-medium text-orange-600 dark:text-orange-400"
+          >
+            Back to chat
+          </button>
+          <button onClick={() => setToast(null)} aria-label="Dismiss" className="text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200">
+            ✕
+          </button>
+        </div>
+      )}
+
+      {paletteOpen && (
+        <Palette
+          close={() => setPaletteOpen(false)}
+          openWorker={(id) => {
+            setPaletteOpen(false);
+            act({ type: "openWorker", workerId: id });
+          }}
+          ask={(w, d) => {
+            setPaletteOpen(false);
+            askFor(w, d);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ sidebar */
+
+function Sidebar({
+  place,
+  current,
+  files,
+  main,
+  flash,
+  approvals,
+  act,
+}: {
+  place: Place;
+  current: Worker;
+  files: FileItem[];
+  main: Main;
+  flash: string | null;
+  approvals: number;
+  act: (a: Action) => void;
+}) {
+  // A function worker sees its function. An executive sees every function it runs, grouped.
+  const fns: FunctionId[] = place === "home" ? current.functions : current.kind === "executive" ? current.functions : [place];
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const isOpen = (k: string) => open[k] ?? true;
+
+  return (
+    <aside className="flex w-64 shrink-0 flex-col gap-5 overflow-y-auto border-r border-neutral-200 p-3 text-sm dark:border-neutral-800">
+      {place === "home" && (
+        <Section title="Executive">
+          <SideItem active={main.kind === "approvals"} onClick={() => act({ type: "openApprovals" })}>
+            Approvals
+            {approvals > 0 && <span className="ml-auto rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold text-white">{approvals}</span>}
+          </SideItem>
+          <SideItem active={main.kind === "assignments"} onClick={() => act({ type: "openAssignments" })}>
+            Who's doing what
+          </SideItem>
+        </Section>
+      )}
+
+      <Section title="Files">
+        {fns.map((fn) => (
+          <div key={fn}>
+            <button
+              onClick={() => setOpen((o) => ({ ...o, [fn]: !isOpen(fn) }))}
+              className="flex w-full items-center gap-1 rounded px-2 py-1 text-left text-neutral-600 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-900"
+            >
+              <span className="w-3 text-[10px] text-neutral-400">{isOpen(fn) ? "▾" : "▸"}</span>
+              {fnName(fn)}
+            </button>
+            {isOpen(fn) &&
+              files
+                .filter((f) => f.fn === fn)
+                .map((f) => (
+                  <SideItem
+                    key={f.id}
+                    indent
+                    active={main.kind === "file" && main.id === f.id}
+                    flash={flash === f.id}
+                    onClick={() => act({ type: "openFile", id: f.id })}
+                  >
+                    <span className="truncate font-mono text-[12px]">{f.name}</span>
+                  </SideItem>
+                ))}
+          </div>
+        ))}
+      </Section>
+
+      <Section title="Views by phase">
+        {PHASES.map((p) => {
+          const n = files.filter((f) => f.phase === p).length;
+          return (
+            <SideItem key={p} active={main.kind === "view" && main.phase === p} onClick={() => act({ type: "openView", phase: p })}>
+              {p}
+              <span className="ml-auto text-xs text-neutral-400">{n}</span>
+            </SideItem>
+          );
+        })}
+      </Section>
+
+      <Section title="Tools">
+        {fns.map((fn) => {
+          const tools = TOOLS.filter((t) => t.fn === fn);
+          if (!tools.length) return null;
+          return (
+            <div key={fn}>
+              {fns.length > 1 && <div className="px-2 pt-1 text-[11px] text-neutral-400">{fnName(fn)}</div>}
+              {tools.map((t) => (
+                <SideItem key={t.id} active={main.kind === "tool" && main.id === t.id} onClick={() => act({ type: "openTool", id: t.id })}>
+                  {t.name}
+                </SideItem>
+              ))}
+            </div>
+          );
+        })}
+      </Section>
+    </aside>
+  );
+}
+
+/* --------------------------------------------------------------------- chat */
+
+function Chat({
+  w,
+  messages,
+  draft,
+  setDraft,
+  send,
+  tasks,
+  setTask,
+  offerFrom,
+  onBring,
+  onDismissOffer,
+  act,
+  restore,
+  pickSuggestion,
+}: {
+  w: Worker;
+  messages: Message[];
+  draft: string;
+  setDraft: (v: string) => void;
+  send: (text: string) => void;
+  tasks: Task[];
+  setTask: (id: string, s: Task["status"]) => void;
+  offerFrom: Worker | null;
+  onBring: () => void;
+  onDismissOffer: () => void;
+  act: (a: Action) => void;
+  restore: (messageId: string, s: Snapshot) => void;
+  pickSuggestion: (id: string) => void;
+}) {
+  const end = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages.length]);
+  useEffect(() => {
+    input.current?.focus();
+  }, [w.id, draft === ""]);
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex-1 overflow-y-auto px-5 py-6">
+        <div className="mx-auto flex max-w-2xl flex-col gap-4">
+          {messages.length === 0 && (
+            <div className="py-10 text-center">
+              <Avatar w={w} size="lg" />
+              <div className="mt-3 text-lg font-medium">Talk to {w.name}</div>
+              <p className="mt-1 text-sm text-neutral-500">{w.blurb}</p>
+              <div className="mt-5 flex flex-wrap justify-center gap-2">
+                {w.catalog.slice(0, 3).map((d) => (
+                  <button
+                    key={d.id}
+                    onClick={() => send(`Make a ${d.title.toLowerCase()}.`)}
+                    className="rounded-full border border-neutral-200 px-3 py-1.5 text-sm hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900"
+                  >
+                    {d.title}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {messages.map((m) => {
+            switch (m.kind) {
+              case "user":
+                return (
+                  <div key={m.id} className="self-end rounded-2xl bg-neutral-100 px-4 py-2 text-sm dark:bg-neutral-800">
+                    {m.text}
+                  </div>
+                );
+              case "worker":
+                return (
+                  <div key={m.id} className="flex gap-3">
+                    <Avatar w={w} size="sm" />
+                    <div className="text-sm leading-6">
+                      {m.text}
+                      {m.suggestions && (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {m.suggestions.map((id) => {
+                            const d = w.catalog.find((x) => x.id === id)!;
+                            return (
+                              <button
+                                key={id}
+                                onClick={() => pickSuggestion(id)}
+                                className="rounded-md border border-neutral-200 px-2 py-1 text-xs hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900"
+                              >
+                                {d.title}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              case "context":
+                return <ContextChip key={m.id} m={m} act={act} />;
+              case "action":
+                return (
+                  <div key={m.id} className="flex items-center gap-2 self-center rounded-full border border-dashed border-orange-300 px-3 py-1 text-xs text-orange-700 dark:border-orange-800 dark:text-orange-400">
+                    <span aria-hidden>↗</span>
+                    {m.text}
+                    {m.undo && !m.undone && (
+                      <button onClick={() => restore(m.id, m.undo!)} className="font-medium underline underline-offset-2">
+                        Undo
+                      </button>
+                    )}
+                    {m.undone && <span className="text-neutral-400">Undone</span>}
+                  </div>
+                );
+              case "plan":
+                return <PlanCard key={m.id} title={m.title} tasks={tasks.filter((t) => m.taskIds.includes(t.id))} setTask={setTask} act={act} />;
+            }
+          })}
+          <div ref={end} />
+        </div>
+      </div>
+
+      <div className="border-t border-neutral-200 px-5 py-3 dark:border-neutral-800">
+        <div className="mx-auto max-w-2xl">
+          {offerFrom && (
+            <div className="mb-2 flex items-center gap-2 rounded-md bg-neutral-50 px-3 py-2 text-xs dark:bg-neutral-900">
+              <Avatar w={offerFrom} size="xs" />
+              You were just talking to {offerFrom.name}. Bring that context here?
+              <button onClick={onBring} className="ml-auto rounded bg-neutral-900 px-2 py-1 font-medium text-white dark:bg-white dark:text-neutral-900">
+                Bring context
+              </button>
+              <button onClick={onDismissOffer} className="px-1 text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100">
+                Not now
+              </button>
+            </div>
+          )}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              send(draft);
+            }}
+            className="flex items-end gap-2 rounded-xl border border-neutral-200 p-2 focus-within:border-neutral-400 dark:border-neutral-800 dark:focus-within:border-neutral-600"
+          >
+            <textarea
+              ref={input}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  send(draft);
+                }
+              }}
+              rows={1}
+              placeholder={`Message ${w.name}`}
+              className="max-h-40 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none"
+            />
+            <button
+              type="submit"
+              disabled={!draft.trim()}
+              className="rounded-lg bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-30 dark:bg-white dark:text-neutral-900"
+            >
+              Send
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ContextChip({ m, act }: { m: Extract<Message, { kind: "context" }>; act: (a: Action) => void }) {
+  const [open, setOpen] = useState(false);
+  const from = worker(m.fromId);
+  return (
+    <div className="self-center rounded-lg border border-neutral-200 text-xs dark:border-neutral-800">
+      <button onClick={() => setOpen((o) => !o)} className="flex items-center gap-2 px-3 py-1.5">
+        <Avatar w={from} size="xs" />
+        Context from {from.name}
+        <span className="text-neutral-400">{open ? "▴" : "▾"}</span>
+      </button>
+      {open && (
+        <div className="space-y-1.5 border-t border-neutral-200 px-3 py-2 dark:border-neutral-800">
+          <div>{m.summary}</div>
+          {m.files.length > 0 && <div className="text-neutral-500">Files passed along: {m.files.join(", ")}</div>}
+          {m.withheld.length > 0 && <div className="text-amber-700 dark:text-amber-400">Left out, no access: {m.withheld.join(", ")}</div>}
+          <button onClick={() => act({ type: "openWorker", workerId: from.id })} className="font-medium underline underline-offset-2">
+            Open {from.name}'s chat
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PlanCard({ title, tasks, setTask, act }: { title: string; tasks: Task[]; setTask: (id: string, s: Task["status"]) => void; act: (a: Action) => void }) {
+  return (
+    <div className="rounded-xl border border-neutral-200 dark:border-neutral-800">
+      <div className="border-b border-neutral-200 px-4 py-2 text-xs text-neutral-500 dark:border-neutral-800">Plan · {title}</div>
+      <ul className="divide-y divide-neutral-100 dark:divide-neutral-900">
+        {tasks.map((t) => (
+          <TaskRow key={t.id} t={t} setTask={setTask} act={act} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function TaskRow({ t, setTask, act }: { t: Task; setTask: (id: string, s: Task["status"]) => void; act: (a: Action) => void }) {
+  const w = worker(t.workerId);
+  return (
+    <li className="flex items-center gap-3 px-4 py-2.5 text-sm">
+      <Avatar w={w} size="sm" />
+      <div className="min-w-0 flex-1">
+        <div className="truncate">{t.title}</div>
+        <div className="text-xs text-neutral-500">
+          {w.name} · {fnName(w.functions[0])}
+        </div>
+      </div>
+      <Status s={t.status} />
+      {t.status === "Ready for review" && (
+        <>
+          <button onClick={() => setTask(t.id, "Approved")} className="rounded bg-neutral-900 px-2 py-1 text-xs font-medium text-white dark:bg-white dark:text-neutral-900">
+            Approve
+          </button>
+          <button onClick={() => setTask(t.id, "Sent back")} className="rounded border border-neutral-200 px-2 py-1 text-xs dark:border-neutral-800">
+            Send back
+          </button>
+        </>
+      )}
+      {t.status === "Waiting" && (
+        <button onClick={() => setTask(t.id, "In progress")} className="rounded border border-neutral-200 px-2 py-1 text-xs dark:border-neutral-800">
+          Start now
+        </button>
+      )}
+      <button onClick={() => act({ type: "openWorker", workerId: w.id })} className="text-xs font-medium text-orange-600 hover:underline dark:text-orange-400">
+        Talk to {w.name}
+      </button>
+    </li>
+  );
+}
+
+function Status({ s }: { s: Task["status"] }) {
+  const tone: Record<Task["status"], string> = {
+    Waiting: "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400",
+    "In progress": "bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
+    "Ready for review": "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
+    Approved: "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300",
+    "Sent back": "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300",
+  };
+  return <span className={cx("shrink-0 rounded px-1.5 py-0.5 text-[11px]", tone[s])}>{s}</span>;
+}
+
+/* ------------------------------------------------------------------ catalog */
+
+function Catalog({ w, selected, select, ask }: { w: Worker; selected?: string; select: (id: string) => void; ask: (d: Deliverable) => void }) {
+  const d = w.catalog.find((x) => x.id === selected) ?? w.catalog[0];
+  return (
+    <div className="flex min-h-0 flex-1">
+      <ul className="w-80 shrink-0 overflow-y-auto border-r border-neutral-200 p-2 dark:border-neutral-800">
+        {w.catalog.map((x) => (
+          <li key={x.id}>
+            <button
+              onClick={() => select(x.id)}
+              className={cx(
+                "w-full rounded-md px-3 py-2.5 text-left",
+                x.id === d?.id ? "bg-neutral-100 dark:bg-neutral-900" : "hover:bg-neutral-50 dark:hover:bg-neutral-900/50",
+              )}
+            >
+              <div className="text-sm font-medium">{x.title}</div>
+              <div className="mt-0.5 line-clamp-2 text-xs text-neutral-500">{x.description}</div>
+              <div className="mt-1.5 text-[11px] text-neutral-400">{x.phase}</div>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {d && (
+        <div className="flex-1 overflow-y-auto p-8">
+          <div className="text-xs text-neutral-500">
+            {w.name} makes · {d.phase} phase
+          </div>
+          <h2 className="mt-1 text-2xl font-semibold">{d.title}</h2>
+          <p className="mt-2 max-w-xl text-sm text-neutral-600 dark:text-neutral-400">{d.description}</p>
+          <div className="mt-6 text-xs font-medium uppercase tracking-wide text-neutral-400">Example</div>
+          <pre className="mt-2 max-w-xl whitespace-pre-wrap rounded-lg border border-neutral-200 bg-neutral-50 p-4 font-mono text-[12px] leading-5 dark:border-neutral-800 dark:bg-neutral-900">
+            {d.preview}
+          </pre>
+          <div className="mt-2 text-xs text-neutral-500">
+            Saved as <span className="font-mono">{d.fileName}</span> in {fnName(w.functions[0])} files.
+          </div>
+          <button onClick={() => ask(d)} className="mt-6 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-neutral-900">
+            Ask {w.name} to make this
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------ files, views */
+
+function FileView({ file, flash, act }: { file?: FileItem; flash: boolean; act: (a: Action) => void }) {
+  if (!file) return <Empty text="That file is gone." />;
+  const owner = worker(file.ownerId);
+  return (
+    <div className={cx("flex-1 overflow-y-auto p-8 transition-colors", flash && "bg-orange-50/60 dark:bg-orange-950/20")}>
+      <div className="text-xs text-neutral-500">
+        Files › {fnName(file.fn)} › <span className="font-mono">{file.name}</span>
+      </div>
+      <h2 className="mt-1 font-mono text-xl font-semibold">{file.name}</h2>
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+        <button onClick={() => act({ type: "openView", phase: file.phase })} className="rounded bg-neutral-100 px-2 py-0.5 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700">
+          Phase: {file.phase}
+        </button>
+        <span className="text-neutral-500">Updated {file.updated}</span>
+        <span className="text-neutral-300 dark:text-neutral-700">·</span>
+        <span className="text-neutral-500">Made by</span>
+        <button onClick={() => act({ type: "openWorker", workerId: owner.id })} className="flex items-center gap-1 font-medium text-orange-600 hover:underline dark:text-orange-400">
+          <Avatar w={owner} size="xs" /> {owner.name}
+        </button>
+      </div>
+      <pre className="mt-6 max-w-2xl whitespace-pre-wrap rounded-lg border border-neutral-200 p-5 font-mono text-[13px] leading-6 dark:border-neutral-800">{file.body}</pre>
+    </div>
+  );
+}
+
+function PhaseView({ phase, files, act }: { phase: Phase; files: FileItem[]; act: (a: Action) => void }) {
+  const rows = files.filter((f) => f.phase === phase);
+  return (
+    <div className="flex-1 overflow-y-auto p-8">
+      <div className="text-xs text-neutral-500">View</div>
+      <h2 className="mt-1 text-2xl font-semibold">{phase}</h2>
+      <p className="mt-1 text-sm text-neutral-500">Every artifact marked {phase}, from every function. A view is a saved filter, so nothing is copied.</p>
+      <table className="mt-6 w-full max-w-3xl text-sm">
+        <thead className="text-left text-xs text-neutral-500">
+          <tr className="border-b border-neutral-200 dark:border-neutral-800">
+            <th className="py-2 font-normal">Name</th>
+            <th className="py-2 font-normal">Function</th>
+            <th className="py-2 font-normal">Made by</th>
+            <th className="py-2 font-normal">Updated</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((f) => (
+            <tr key={f.id} className="border-b border-neutral-100 dark:border-neutral-900">
+              <td className="py-2">
+                <button onClick={() => act({ type: "openFile", id: f.id })} className="font-mono text-[13px] hover:underline">
+                  {f.name}
+                </button>
+              </td>
+              <td className="py-2 text-neutral-600 dark:text-neutral-400">{fnName(f.fn)}</td>
+              <td className="py-2">
+                <button onClick={() => act({ type: "openWorker", workerId: f.ownerId })} className="hover:underline">
+                  {worker(f.ownerId).name}
+                </button>
+              </td>
+              <td className="py-2 text-neutral-500">{f.updated}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {rows.length === 0 && <p className="mt-6 text-sm text-neutral-500">Nothing is marked {phase} yet.</p>}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------- tools */
+
+function ToolView({
+  id,
+  pages,
+  togglePage,
+  askWebDesigner,
+  act,
+}: {
+  id: string;
+  pages: CmsPage[];
+  togglePage: (id: string) => void;
+  askWebDesigner: (p: CmsPage) => void;
+  act: (a: Action) => void;
+}) {
+  const tool = TOOLS.find((t) => t.id === id)!;
+  const users = WORKERS.filter((w) => w.functions.includes(tool.fn));
+  return (
+    <div className="flex-1 overflow-y-auto p-8">
+      <div className="text-xs text-neutral-500">Tools › {fnName(tool.fn)}</div>
+      <h2 className="mt-1 text-2xl font-semibold">{tool.name}</h2>
+      <p className="mt-1 text-sm text-neutral-500">{tool.description}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-1 text-xs text-neutral-500">
+        Workers who use it:
+        {users.map((w) => (
+          <button key={w.id} onClick={() => act({ type: "openWorker", workerId: w.id })} className="rounded bg-neutral-100 px-1.5 py-0.5 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700">
+            {w.name}
+          </button>
+        ))}
+      </div>
+      {tool.id === "cms" ? (
+        <table className="mt-6 w-full max-w-3xl text-sm">
+          <thead className="text-left text-xs text-neutral-500">
+            <tr className="border-b border-neutral-200 dark:border-neutral-800">
+              <th className="py-2 font-normal">Page</th>
+              <th className="py-2 font-normal">Path</th>
+              <th className="py-2 font-normal">Status</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {pages.map((p) => (
+              <tr key={p.id} className="border-b border-neutral-100 dark:border-neutral-900">
+                <td className="py-2">{p.title}</td>
+                <td className="py-2 font-mono text-[12px] text-neutral-500">{p.path}</td>
+                <td className="py-2">
+                  <span className={cx("rounded px-1.5 py-0.5 text-[11px]", p.status === "Published" ? "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300" : "bg-neutral-100 text-neutral-600 dark:bg-neutral-800")}>
+                    {p.status}
+                  </span>
+                </td>
+                <td className="space-x-2 py-2 text-right">
+                  <button onClick={() => askWebDesigner(p)} className="text-xs text-orange-600 hover:underline dark:text-orange-400">
+                    Ask Web designer to edit
+                  </button>
+                  <button onClick={() => togglePage(p.id)} className="rounded border border-neutral-200 px-2 py-0.5 text-xs dark:border-neutral-800">
+                    {p.status === "Draft" ? "Publish" : "Unpublish"}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className="mt-6 max-w-xl rounded-lg border border-dashed border-neutral-300 p-4 text-sm text-neutral-500 dark:border-neutral-700">
+          This prototype only fills in the CMS. In the product, {tool.name} would open here with its own screens.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- executive */
+
+function Approvals({ tasks, setTask, act }: { tasks: Task[]; setTask: (id: string, s: Task["status"]) => void; act: (a: Action) => void }) {
+  return (
+    <div className="flex-1 overflow-y-auto p-8">
+      <h2 className="text-2xl font-semibold">Approvals</h2>
+      <p className="mt-1 text-sm text-neutral-500">Work your digital workers finished and want you to look at.</p>
+      <ul className="mt-6 max-w-3xl divide-y divide-neutral-100 rounded-xl border border-neutral-200 dark:divide-neutral-900 dark:border-neutral-800">
+        {tasks.map((t) => (
+          <TaskRow key={t.id} t={t} setTask={setTask} act={act} />
+        ))}
+      </ul>
+      {tasks.length === 0 && <p className="mt-4 text-sm text-neutral-500">Nothing is waiting for you.</p>}
+    </div>
+  );
+}
+
+function Assignments({ tasks, act }: { tasks: Task[]; act: (a: Action) => void }) {
+  const byWorker = WORKERS.filter((w) => w.kind === "worker")
+    .map((w) => ({ w, ts: tasks.filter((t) => t.workerId === w.id && t.status !== "Approved") }))
+    .filter((x) => x.ts.length > 0);
+  return (
+    <div className="flex-1 overflow-y-auto p-8">
+      <h2 className="text-2xl font-semibold">Who's doing what</h2>
+      <p className="mt-1 text-sm text-neutral-500">Open work by worker. Go straight to whoever is doing it.</p>
+      <div className="mt-6 grid max-w-4xl gap-3 md:grid-cols-2">
+        {byWorker.map(({ w, ts }) => (
+          <div key={w.id} className="rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
+            <div className="flex items-center gap-2">
+              <Avatar w={w} size="sm" />
+              <div>
+                <div className="text-sm font-medium">{w.name}</div>
+                <div className="text-xs text-neutral-500">{fnName(w.functions[0])}</div>
+              </div>
+              <button onClick={() => act({ type: "openWorker", workerId: w.id })} className="ml-auto text-xs font-medium text-orange-600 hover:underline dark:text-orange-400">
+                Talk to {w.name}
+              </button>
+            </div>
+            <ul className="mt-3 space-y-1.5">
+              {ts.map((t) => (
+                <li key={t.id} className="flex items-center gap-2 text-sm">
+                  <Status s={t.status} />
+                  <span className="truncate">{t.title}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ palette */
+
+function Palette({ close, openWorker, ask }: { close: () => void; openWorker: (id: string) => void; ask: (w: Worker, d: Deliverable) => void }) {
+  const [q, setQ] = useState("");
+  const [i, setI] = useState(0);
+  const results = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    type R = { key: string; label: string; sub: string; run: () => void; w: Worker };
+    const out: R[] = [];
+    for (const w of WORKERS) {
+      const where = w.functions.map(fnName).join(", ");
+      if (!t || w.name.toLowerCase().includes(t) || where.toLowerCase().includes(t)) {
+        out.push({ key: w.id, label: w.name, sub: w.kind === "executive" ? `Executive · runs ${where}` : where, run: () => openWorker(w.id), w });
+      }
+      for (const d of w.catalog) {
+        if (t && (d.title.toLowerCase().includes(t) || d.keywords.some((k) => k.includes(t) || t.includes(k)))) {
+          out.push({ key: d.id, label: d.title, sub: `${w.name} makes this · ${where}`, run: () => ask(w, d), w });
+        }
+      }
+    }
+    // Deliverables first when searching, so "landing page" puts the work ahead of the worker list.
+    return t ? [...out.filter((r) => r.key !== r.w.id), ...out.filter((r) => r.key === r.w.id)] : out;
+  }, [q, openWorker, ask]);
+
+  useEffect(() => {
+    setI(0);
+  }, [q]);
+
+  return (
+    <div className="fixed inset-0 z-[110] flex items-start justify-center bg-black/30 pt-[12vh]" onClick={close}>
+      <div className="w-full max-w-xl overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-800 dark:bg-neutral-950" onClick={(e) => e.stopPropagation()}>
+        <input
+          autoFocus
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setI((x) => Math.min(x + 1, results.length - 1));
+            }
+            if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setI((x) => Math.max(x - 1, 0));
+            }
+            if (e.key === "Enter") results[i]?.run();
+          }}
+          placeholder="Try “landing page”, “budget” or “Sales”"
+          className="w-full border-b border-neutral-200 bg-transparent px-4 py-3 text-sm outline-none dark:border-neutral-800"
+        />
+        <ul className="max-h-96 overflow-y-auto p-1">
+          {results.map((r, k) => (
+            <li key={`${r.key}-${k}`}>
+              <button
+                onMouseEnter={() => setI(k)}
+                onClick={r.run}
+                className={cx("flex w-full items-center gap-3 rounded-md px-3 py-2 text-left", k === i && "bg-neutral-100 dark:bg-neutral-900")}
+              >
+                <Avatar w={r.w} size="sm" />
+                <div className="min-w-0">
+                  <div className="truncate text-sm">{r.label}</div>
+                  <div className="truncate text-xs text-neutral-500">{r.sub}</div>
+                </div>
+                {r.key !== r.w.id && <span className="ml-auto shrink-0 text-[11px] text-neutral-400">Ask</span>}
+              </button>
+            </li>
+          ))}
+          {results.length === 0 && <li className="px-3 py-6 text-center text-sm text-neutral-500">No worker makes that yet.</li>}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/* --------------------------------------------------------------- primitives */
+
+function RailTab({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-current={active ? "page" : undefined}
+      className={cx(
+        "flex shrink-0 items-center rounded-md px-2.5 py-1 text-sm",
+        active ? "bg-neutral-100 font-medium dark:bg-neutral-800" : "text-neutral-600 hover:bg-neutral-50 dark:text-neutral-400 dark:hover:bg-neutral-900",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <div className="px-2 pb-1 text-[11px] font-medium uppercase tracking-wide text-neutral-400">{title}</div>
+      <div className="flex flex-col">{children}</div>
+    </div>
+  );
+}
+
+function SideItem({ active, flash, indent, onClick, children }: { active?: boolean; flash?: boolean; indent?: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      onClick={onClick}
+      className={cx(
+        "flex items-center gap-2 rounded px-2 py-1 text-left transition-colors",
+        indent && "pl-6",
+        active ? "bg-neutral-100 font-medium dark:bg-neutral-800" : "hover:bg-neutral-50 dark:hover:bg-neutral-900",
+        flash && "ring-2 ring-orange-400",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Segmented<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
+  return (
+    <div className="ml-auto flex rounded-lg bg-neutral-100 p-0.5 text-sm dark:bg-neutral-900">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          onClick={() => onChange(o.value)}
+          className={cx("rounded-md px-3 py-1", value === o.value ? "bg-white font-medium shadow-sm dark:bg-neutral-800" : "text-neutral-500")}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Menu({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+  return (
+    <>
+      <div className="fixed inset-0 z-[105]" onClick={onClose} />
+      <div className="absolute left-0 top-full z-[106] mt-1 min-w-52 rounded-lg border border-neutral-200 bg-white py-1 shadow-lg dark:border-neutral-800 dark:bg-neutral-950">
+        {children}
+      </div>
+    </>
+  );
+}
+
+function MenuItem({ active, onClick, children }: { active?: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick} className={cx("flex w-full items-center px-3 py-1.5 text-left text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900", active && "font-medium")}>
+      {children}
+    </button>
+  );
+}
+
+const HUES = ["bg-orange-500", "bg-sky-500", "bg-emerald-500", "bg-violet-500", "bg-rose-500", "bg-amber-500", "bg-teal-500", "bg-indigo-500"];
+
+function Avatar({ w, size = "md" }: { w: Worker; size?: "xs" | "sm" | "md" | "lg" }) {
+  const n = WORKERS.indexOf(w);
+  const dim = { xs: "size-4 text-[8px]", sm: "size-6 text-[10px]", md: "size-8 text-xs", lg: "mx-auto size-14 text-lg" }[size];
+  const initials = w.kind === "executive" ? w.name : w.name.split(" ").map((s) => s[0]).join("").slice(0, 2).toUpperCase();
+  return (
+    <span className={cx("grid shrink-0 place-items-center font-semibold text-white", w.kind === "executive" ? "rounded-md" : "rounded-full", HUES[n % HUES.length], dim)}>
+      {initials}
+    </span>
+  );
+}
+
+function Empty({ text }: { text: string }) {
+  return <div className="grid flex-1 place-items-center text-sm text-neutral-500">{text}</div>;
+}
