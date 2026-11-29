@@ -95,6 +95,10 @@ A business created with no type starts with strategy and products only. The othe
 
 A part can itself come from an exemplar. A building block is a reusable part: TOGAF calls the abstract one an architecture building block and a business's own adopted copy a solution building block. The library is `packages/naive/library/patterns/<catalog>.json`, record type `pattern-catalog`. Each block has an id, a name, the slot it fills, a summary in our own words, what it requires, what it conflicts with, instances (companies that use it, with a source, kept as evidence and never as patterns) and a pointer to the source's own entry. The first catalog is St. Gallen's 55 business model patterns, which replaces the bare slugs in `packages/naive/src/records/vocab/business-models.json`. Agents suggest blocks for a slot. Only the maker adopts one, and the target marks the part `adopted` with the block id. `check-patterns.ts` holds every requires and conflicts to a block that exists, conflicts symmetric, and every slot to the matrix.
 
+### 7a. Borrowed parts matched to original parts (EE-268)
+
+A maker can focus on making and leave the business model empty, or focus on the business model. Neither blocks the other, because functions are opt-in (EE-270) and an empty part blocks only where the phase gate looks (EE-269). When a slot is empty, Naive recommends borrowed parts that fit the parts the maker made up: code short-lists the blocks whose slot is empty and whose `requires` and `conflicts` agree with the target's original parts, and the judge ranks the short list with one Choice over the blocks given the original parts, with a none option. Each recommendation is a candidate on an open decision, so the maker sees why it fits and adopts it or not. Nothing is adopted for them.
+
 ### 8. Two doors in (EE-271)
 
 The first door is the one Naive has: a captured idea, refined until it becomes a business. The moment a captured idea becomes a business is marked: `founder-idea` gains `resolved` (the business, when and who), set by `naive capture resolve <idea> --venture <dir> --by <person>`. The second door is for a maker who has already made something: `strategy/second-door`, a workflow that asks "what did you have in mind?" first and drafts the target from the answer, then reads the baseline from what exists and shows the gap.
@@ -102,6 +106,7 @@ The first door is the one Naive has: a captured idea, refined until it becomes a
 ## Not built after this plan
 
 - Studio visualizations of the target, the baseline and the gap.
+- Tracking a maker's orientation (making, business models, or which of the 13 functions they like spending time on), drawing on the founder puzzle. Torian raised it on 2026-11-29 as an idea to flesh out later.
 - Catalogs other than St. Gallen's (pricing, channel, product patterns).
 - Agents that research instances for a block.
 - Site and docs pages for makers. The words wait for Torian's approval, text first.
@@ -117,3 +122,4 @@ One item per pull request, in order, each on `claude/project-thread-krnwwh` afte
 5. `feat(engine)`: the baseline and gap engine, `naive target gap`, gap decisions, and the Lean model with generated cases.
 6. `feat(phases)`: gated gaps block the phase change.
 7. `feat(strategy)`: idea resolution, the second-door workflow, and strategy plus products as the default start.
+8. `feat(engine)`: borrowed parts recommended from the original parts (section 7a).
