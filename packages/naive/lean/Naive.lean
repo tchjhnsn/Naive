@@ -4,7 +4,9 @@ import Naive.Detection
 import Naive.Elements
 import Naive.Evals
 import Naive.Founder
+import Naive.Gaps
 import Naive.Generated.ElementCases
+import Naive.Generated.GapCases
 import Naive.Generated.WorkerCases
 import Naive.Generated.Ontology
 import Naive.Labels

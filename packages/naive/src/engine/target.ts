@@ -23,7 +23,7 @@
 // when it already carries accepted_by or accepted_at. A product target needs the product's card and the business
 // target first, because it nests under it.
 //
-// The baseline, the gap, phase gating and recommendations are not built.
+// The baseline and the gap are gap.ts (naive target gap, EE-267, EE-269); phase gating and recommendations are not built.
 //
 // Reading files is an Effect through VentureFs (EE-125). The decision doors in packages/naive/src/engine/decisions.ts
 // write the decisions and the merge, and a part already in the target is accepted through writeRecordEffect.
@@ -403,7 +403,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       console.log(s.parts.length ? `parts:\n${s.parts.map((p) => partLine(p)).join("\n")}` : "no parts yet");
       if (s.proposals.length) console.log(`proposed on ${s.proposals[0].decision}, waiting for a person:\n${s.proposals.map((x) => partLine(x.part, `proposed by ${x.proposed_by}`)).join("\n")}`);
       if (s.products.length) console.log(`product targets: ${s.products.join(", ")} (naive target show --product <id>)`);
-      console.log(`\nOnly a person accepts a part: naive target accept <part> --by <person>. Nothing written. The baseline, the gap, phase gating and recommendations are not built.`);
+      console.log(`\nOnly a person accepts a part: naive target accept <part> --by <person>. Nothing written. The gap is naive target gap; phase gating and recommendations are not built.`);
       return;
     }
     if (cmd === "propose") {

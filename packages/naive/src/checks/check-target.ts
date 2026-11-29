@@ -17,7 +17,8 @@
 //   - a part is accepted by someone who is not a person of the venture (a role, or a name outside people/people.json and
 //     the delegation's founders when the venture names people).
 // The rules are packages/naive/src/engine/target.ts, which naive target propose and accept apply before they write.
-// The baseline, the gap, phase gating and recommendations are not built, so nothing here checks them.
+// The gap is read on each call by packages/naive/src/engine/gap.ts and stored nowhere, so nothing here checks it;
+// phase gating and recommendations are not built.
 // Findings exit 1; a venture whose files cannot be read exits 2. --json prints { ok, errors, checked }.
 
 import { Effect } from "effect";
@@ -33,6 +34,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (json) console.log(JSON.stringify({ ok: !errors.length, errors, checked }, null, 2));
     else for (const e of errors) console.error(`FAIL  ${e}`);
     if (errors.length) { process.exitCode = 1; return; }
-    if (!json) console.log(`ok  ${checked} target(s): slots, links, adopted blocks, nesting and acceptance hold. The baseline and the gap are not built.`);
+    if (!json) console.log(`ok  ${checked} target(s): slots, links, adopted blocks, nesting and acceptance hold. The gap is naive target gap.`);
   }));
 }

@@ -50,6 +50,8 @@
     {"id": "8.4", "roles": [{"role": "database-architect", "raci": "accountable"}]},
     {"id": "8.5", "roles": [{"role": "computer-systems-engineer", "raci": "accountable"}]},
     {"id": "8.6", "roles": [{"role": "information-technology-project-manager", "raci": "accountable"}]},
+    {"id": "8.6.3", "roles": [{"role": "release-manager", "raci": "accountable"}]},
+    {"id": "8.6.5", "roles": [{"role": "release-manager", "raci": "responsible"}]},
     {"id": "8.7", "roles": [{"role": "network-and-computer-systems-administrator", "raci": "accountable"}]},
     {"id": "9.0", "roles": [{"role": "finance-lead", "raci": "accountable"}, {"role": "finance-agent", "raci": "responsible"}]},
     {"id": "9.1", "roles": [{"role": "budget-analyst", "raci": "accountable"}]},

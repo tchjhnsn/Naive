@@ -8,7 +8,8 @@
 // and `--local`, with project the resource hierarchy's own name for the level that holds the work. SCOPE_NAME
 // gives Naive's own word for each, because a founder and an agent say workspace and venture, never global and
 // project. Settings flow down a level and a lower level may tighten a rule but never loosen it; that rule is on
-// the levels, and the code that enforces it per setting is not built.
+// the levels, and packages/naive/src/engine/workspace-rules.ts enforces it for workspace decisions over a venture's
+// lint levels and fail-closed routes. Every other setting is not built.
 //
 // Pure but for reading whether a folder declares itself: `scopeOf` is total, so a folder that declares nothing
 // is local rather than an error, which is why it stays plain and is not written as an Effect. Imports nothing
