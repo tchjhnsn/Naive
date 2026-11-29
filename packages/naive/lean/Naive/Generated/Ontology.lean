@@ -394,7 +394,7 @@ def «editorialGuidelines» : Concept Placement := ⟨[
 def «telos» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»))]⟩
 
-/-- [D] exit criterion (new). What must be true for a venture to leave a phase, written in its telos and tied to a telos measure; it refines that phase's generic gate. Not an owner's exit (governance). Standard: Stage-Gate exit criteria (Cooper). Fields: broader ["gate"]; handoff_type false. -/
+/-- [D] exit criterion (new). What must be true for a venture to leave a phase, written in its telos and tied to a telos measure; it refines that phase's generic gate. Also what must be true for a time box to close, written on the campaign or sprint and judged from the venture's records or by a person (EE-264). Not an owner's exit (governance). Standard: Stage-Gate exit criteria (Cooper); success criteria of a project charter (PMBOK Guide). Fields: broader ["gate"]; handoff_type false. -/
 def «exitCriterion» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»))]⟩
 

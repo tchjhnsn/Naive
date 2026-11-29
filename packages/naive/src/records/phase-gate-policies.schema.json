@@ -48,7 +48,7 @@
                   "type": "object",
                   "required": ["kind"],
                   "properties": {
-                    "kind": { "enum": ["count", "grade", "coverage", "authority"], "description": "count: counted evidence mapped by count_levels; grade: the GRADE level of the record's cited evidence; coverage: share of open items a plan names; authority: a person's act" },
+                    "kind": { "enum": ["count", "grade", "coverage", "authority", "ambiguity"], "description": "count: counted evidence mapped by count_levels; grade: the GRADE level of the record's cited evidence; coverage: share of open items a plan names; authority: a person's act; ambiguity: the premise lint's ambiguity rate per record type against the lines the venture sets under phase_gates.ambiguity in naive.config.json, high when every lined record type is at or below its line and not set when the venture has set none (EE-264)" },
                     "of": { "type": "string", "description": "What is counted, for kind count" }
                   },
                   "additionalProperties": false

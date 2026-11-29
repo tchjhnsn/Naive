@@ -92,6 +92,17 @@ export function goalProblems(i: LedgerInputs): Problems {
     }
   }
 
+  const derived = requirementProblems(i);
+  return { errors: [...errors, ...derived.errors], warnings: [...warnings, ...derived.warnings] };
+}
+
+/**
+ * The one link between the goals and the requirements: a requirement stands on a goal that is still live, or it has
+ * nothing to serve. Pure, and exported because the derivation check over the whole spec chain
+ * (packages/naive/src/checks/check-derivation.ts) calls it for this link instead of writing the rule a second time.
+ */
+export function requirementProblems(i: LedgerInputs): Problems {
+  const errors: string[] = [], warnings: string[] = [];
   for (const { rec, file } of i.requirements) {
     for (const ref of rec.derives_from) {
       const found = goalOfRef(ref, i.goals);

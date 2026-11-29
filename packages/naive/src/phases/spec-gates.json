@@ -131,12 +131,12 @@
         {
           "id": "design-written",
           "question": "How will it be built?",
-          "answers": [{ "record": "artifact", "field": "document_kind", "in": ["spec", "adr"] }]
+          "answers": [{ "record": "artifact", "field": "document_kind", "in": ["software-requirements-spec", "system-requirements-spec", "adr"] }]
         },
         {
           "id": "data-modelled",
           "question": "What does the product store, and what rules bind it?",
-          "hole": "Not built: no record type holds a venture's own data model, its entities and their constraints. A spec artifact may describe it in words, which this gate cannot read as a model."
+          "hole": "Not built: no record type holds a venture's own data model, its entities and their constraints. A requirements specification may describe it in words, which this gate cannot read as a model."
         },
         {
           "id": "decisions-settled",

@@ -47,6 +47,20 @@ const has = (fs: Finding[], rule: string, family: string, severity: string, says
 t("a rendered one-pager with its brand filled has no findings", run(doc()).length === 0, run(doc()));
 t("a rendered adr (one declared hole) has no findings", run(doc({ path: "artifacts/adr-reading-copy.json", ref: { document_kind: "adr" }, text: adr })).length === 0, run(doc({ ref: { document_kind: "adr" }, text: adr })));
 
+// The specification kinds and the test plan (EE-264): a rendered reading copy of each one passes every protocol rule,
+// so a section whose record the venture lacks and a declared hole are both rendered the way section-cited expects.
+const specs = join(tmp, "specs");
+cpSync(EXAMPLE, specs, { recursive: true });
+mkdirSync(join(specs, "foundation/requirements"), { recursive: true });
+writeFileSync(join(specs, "foundation/requirements/one-step-install.json"),
+  JSON.stringify({ id: "one-step-install", statement: "The installer shall finish in one step", derives_from: ["scale"], verified_by: { kind: "check", ref: "npm test" } }));
+for (const k of ["stakeholder-requirements-spec", "system-requirements-spec", "software-requirements-spec", "test-plan"]) {
+  node("packages/naive/src/engine/render-document.ts", [specs, k]);
+  const text = readFileSync(join(specs, `artifacts/${k}-reading-copy.md`), "utf8");
+  const found = run({ path: `artifacts/${k}-reading-copy.json`, ref: { document_kind: k }, format: "md", text, output: `artifacts/${k}-reading-copy.md` });
+  t(`a rendered ${k} passes every protocol rule`, !found.some((f) => f.family === "protocol"), found);
+}
+
 // Protocol rules: always errors.
 t("kind-exists: a document kind the catalog lacks", has(run(doc({ ref: { document_kind: "memoir" } })), "kind-exists", "protocol", "error", /memoir/));
 t("kind-exists: a record type the data model lacks", has(run({ path: "x.json", ref: { record_type: "memo" } }), "kind-exists", "protocol", "error", /memo/));
