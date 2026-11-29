@@ -18,7 +18,8 @@ export function draft(a: Partial<VersionScope>) {
   if (!isSemver(a.version)) return { ok: false, record, errors: [`${a.version} is not a Semantic Versioning 2.0.0 version: major.minor.patch, with an optional prerelease and build (1.4.0, 2.0.0-rc.1)`] };
   if (!a.includes?.length) return { ok: false, record, errors: ["a version ships something: name at least one capability or requirement in includes"] };
   const committed = DERIVED.filter((f) => f !== "id" && f !== "venture" && f !== "status" && a[f as keyof VersionScope] !== undefined);
-  if ((a.status && a.status !== "proposed") || committed.length) return { ok: false, record, errors: [`only a person commits what a version ships, so a draft is proposed and names nobody (drop ${["status", ...committed].join(", ")}); a person commits it with mentura accept`] };
+  const set = [...(a.status && a.status !== "proposed" ? ["status"] : []), ...committed];
+  if (set.length) return { ok: false, record, errors: [`only a person commits what a version ships, so a draft is proposed and names nobody (drop ${set.join(", ")}); a person commits it with mentura accept`] };
   const id = slug(a.id ?? a.version);
   const rec = drop({ id, venture: a.venture, version: a.version, product: a.product, vision: a.vision, includes: a.includes,
     excludes: a.excludes, status: "proposed" as const, summary: a.summary, note: a.note }) as VersionScope;
