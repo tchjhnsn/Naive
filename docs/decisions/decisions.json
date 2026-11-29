@@ -5465,7 +5465,7 @@
     {
       "id": "EE-270",
       "date": "2026-11-29",
-      "status": "proposed",
+      "status": "in-force",
       "decision": "Functions are opt-in for makers: a business created with no type starts with strategy and products only, and other functions join when need-now suggests them and the maker adds them.",
       "why": "Decided with Torian on 2026-11-29 (docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md). A maker has an idea of the thing and the thing made often falls short of it; Naive is the means of course correction between the two.",
       "related": [
@@ -5485,7 +5485,7 @@
     {
       "id": "EE-271",
       "date": "2026-11-29",
-      "status": "proposed",
+      "status": "in-force",
       "decision": "Two doors in. The first: a captured idea becomes a business, and that moment is marked on the idea (founder-idea resolved: the business, when, who), set by naive capture resolve. The second, for a maker who has already made something: strategy/second-door asks 'what did you have in mind?' first, drafts the target from the answer, then reads the baseline and shows the gap.",
       "why": "Decided with Torian on 2026-11-29 (docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md). A maker has an idea of the thing and the thing made often falls short of it; Naive is the means of course correction between the two.",
       "related": [
@@ -5544,6 +5544,44 @@
         {
           "kind": "path",
           "target": "packages/naive/src/roles/release-manager/role.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-274",
+      "date": "2026-11-29",
+      "status": "in-force",
+      "decision": "In the maker start, a business created with no type (EE-270), product work does not wait on the strategy intake. A framework default, data in packages/naive/src/engine/scaffold/defaults.json (prerequisites_off), turns off the products intake's entries for the strategy foundation and the strategy meeting and the competitor review's entries for the problem and the customer profile, named as a venture's own off is named; packages/naive/src/engine/prerequisites.ts reads it only for a venture whose venture.json names no type. Every other entry still fails closed: the products process workflows wait on the products intake's meeting, the rest of the strategy chain on the strategy intake, and sales and every later function keep their whole chain. check-functions.ts fails an entry the workflow does not ship and a workflow of a function the maker start does not list. A typed business reads none of it. The proof a phase change asks for (EE-227) is unchanged.",
+      "why": "Proposed by Torian on 2026-11-29 through a decision card: loosen it for makers. Listing strategy and products in the maker start brought the EE-217 chain with it, so a maker could not write a product card, or the product target the second door (EE-271) needs, before holding the strategy intake. That cut against the design's rule that making and the business model do not block each other (docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md, section 7a). A person's loosening under prerequisites in naive.config.json needs a person in set_by, and a framework default is not a person, so the loosening is framework data scoped to the maker start and held by a check, rather than a change to the shipped chain every typed business reads.",
+      "related": [
+        "EE-217",
+        "EE-227",
+        "EE-270",
+        "EE-271"
+      ],
+      "affects": [
+        {
+          "kind": "decision",
+          "target": "EE-217",
+          "expect": "narrowed"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/scaffold/defaults.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/prerequisites.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/checks/check-functions.ts",
           "root": "repo",
           "expect": "exists"
         }

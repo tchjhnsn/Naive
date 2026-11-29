@@ -98,6 +98,8 @@ Before it proposes the decisions, migrate checks each plan item's sentence-like 
 
 `naive copy gaps|draft|check|one-shot` (EE-216) is dispatched from `cli/naive.ts` to [`copy.ts`](../functions/marketing-and-sales/marketing/copy.ts): a public page's words are `marketing-message` records a person approves before any design is built.
 
+`naive capture resolve <idea> --venture <dir> --by <person> [--override --why <text>] [--json]` (EE-271) is dispatched from `cli/naive.ts` to [`idea-resolve.ts`](../engine/idea-resolve.ts), with the workspace found above the business: a person marks the idea resolved into that business, and an acting agent, a missing person and a rerun without `--override` are refused. Every other `naive capture` text is captured as before, so a capture that begins with the word resolve is now this command.
+
 ## Writes from the interfaces
 
 The discovery harness (`harness/run.ts`, `harness/site.ts`) and `cli/naive.ts` write a venture's records through `packages/naive/src/store/record-write.ts`, which checks each against its schema and logs it. What they still write directly (the agent's MCP config, the run trace, generated type files) is listed with its reason in `packages/naive/src/checks/direct-writes.json`.

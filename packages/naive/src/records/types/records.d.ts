@@ -2251,7 +2251,30 @@ export type FounderIdea = {
     via: FounderIdeaAttachment;
   };
   note?: string;
+  /** The moment the idea became a business (EE-271): the business, when and who. Only a person sets it, with naive capture resolve <idea> --venture <dir> --by <person>, and an idea already resolved is resolved again only with --override, which keeps the earlier resolution in replaces. Every resolution is logged in the workspace's meta/provenance.jsonl */
+  resolved?: {
+    venture: FounderIdeaBusiness;
+    /**
+     * When a person resolved it
+     * @format date-time
+     */
+    at: string;
+    /** The person who resolved it, a person of that business */
+    by: string;
+    /** The resolution this one overrode with --override */
+    replaces?: {
+      venture: FounderIdeaBusiness;
+      /**
+       * @format date-time
+       */
+      at: string;
+      by: string;
+    };
+  };
 };
+
+/** The business the idea became: its folder, relative to the workspace */
+export type FounderIdeaBusiness = string;
 
 /** How this idea relates to the one it names: broader, narrower and related (SKOS), part-of and derived-from (preserved PR 157), builds-on (the idea graph), supports and contradicts (AIF, IBIS). The idea relations in packages/naive/src/terms/relations.ts, which packages/naive/src/functions/strategy/frameworks/idea-map/test.ts keeps equal to this list */
 export type FounderIdeaRelation = "broader" | "narrower" | "related" | "part-of" | "derived-from" | "builds-on" | "supports" | "contradicts";
