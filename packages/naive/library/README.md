@@ -4,7 +4,7 @@ Up: [naive](../README.md)
 
 ## What this is
 
-The venture package library (EE-070, EE-071, step 6). A venture package is a folder of records a venture adopts by function, such as foundation, people or money; `catalog.json` lists them.
+The venture package library (EE-070, EE-071, step 6). A venture package is a folder of records a venture adopts by function, such as foundation, people or money; `catalog.json` lists them. The library also holds the pattern library (EE-268), catalogs of building blocks a business can adopt into its Venture Anatomy Matrix.
 
 ## Where things are
 
@@ -12,6 +12,7 @@ The venture package library (EE-070, EE-071, step 6). A venture package is a fol
 |---|---|
 | [`packages/`](./packages) | One folder per venture package, each with its `package.json`. |
 | [`catalog.json`](./packages/catalog.json) | The catalog beside the packages: every package a venture can adopt. |
+| [`patterns/`](./patterns/README.md) | The pattern library (EE-268): catalogs of reusable building blocks, first the St. Gallen Business Model Navigator's 55 business model patterns. |
 
 A package may carry `gate_rules`, which the venture's gate imports (unless `naive.config.json` `gate.packages` leaves the package out). The evidence package's `recipe-keeps-held` holds every agent write to `recipes/**` that is kept as a draft, so an agent's kept recipe becomes the tip without going live (autoresearch build plan item 6); only a person's `mentura accept recipes/<pattern>`, with its holdout check, writes it live (item 8).
 
