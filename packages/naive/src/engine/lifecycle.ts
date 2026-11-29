@@ -8,9 +8,14 @@
 //   node packages/naive/src/engine/lifecycle.ts <venture dir>                                  where the venture is, as text (--json)
 //   node packages/naive/src/engine/lifecycle.ts <venture dir> meet <criterion> [--evidence <text>] [--by <person>]
 //   node packages/naive/src/engine/lifecycle.ts <venture dir> advance <phase> [--reason <text>] [--override <why>] [--by <person>]
+//   node packages/naive/src/engine/lifecycle.ts <venture dir> recycle <phase> --by <person> --why <text> [--items <a,b>]
 //
-// advance goes one phase forward; a step back (a venture can return to discovery) needs --reason, and
-// skipping a phase needs --override. The change itself, with its staleness, is packages/naive/src/engine/freshness.ts's phase().
+// advance goes one phase forward, and skipping a phase needs --override. Going back is recycle, after
+// Cooper's Stage-Gate recycle outcome (EE-264): a person moves the venture to an earlier phase to redo
+// the work that phase proves, and the move is recorded as a decided decision (packages/naive/src/engine/decisions.ts) with the
+// phases, the reason and the gate items that motivated it. advance refuses an earlier phase and names it,
+// so no venture ever goes back with nothing recorded. The change itself, with its staleness, is
+// packages/naive/src/engine/freshness.ts's phase().
 //
 // The gate and the evidence that clears it come from the venture's lifecycle playbook (venture.json
 // lifecycle_playbook; packages/naive/src/functions/products/frameworks/product-anatomy/playbooks/). With none named, product-first is
@@ -21,21 +26,22 @@
 // (packages/naive/src/engine/phase-gate.ts) as phase_gate. With naive.config.json phase_gates.enforce true, each
 // fail-closed shortfall joins blocking, so advance refuses without --override; otherwise it is reported only.
 
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { agentFromEnv } from "../core/provenance.ts";
+import { ventureFile } from "../core/venture-paths.ts";
 import { writeRecord } from "../store/record-write.ts";
 import { phase as changePhase } from "./freshness.ts";
+import { approve, decisionFiles, propose, refusedPerson } from "./decisions.ts";
 import { exitCriteria } from "./canonical.ts";
 import { validateFile } from "../records/validate.ts";
 import { runSync } from "../core/effect/run.ts";
 import { loadPhases } from "../phases/phases.ts";
 import { meter, phaseGate } from "./phase-gate.ts";
 import { phaseProofSync } from "./phase-proof.ts";
-import type { ExitCriteria, LifecyclePlaybook, Telos } from "../records/types/records.d.ts";
+import type { DecisionRecord, ExitCriteria, LifecyclePlaybook, Telos, Venture } from "../records/types/records.d.ts";
 
 type Criterion = ExitCriteria["criteria"][number];
 type Agent = ReturnType<typeof agentFromEnv>;
@@ -55,7 +61,7 @@ export const playbookOf = (id: string) => playbooks().find((p) => p.id === id) ?
  * @param opts.decidedBy the person deciding the phase change, for the gate's authority item
  */
 export function lifecycle(dir: string, { decidedBy }: { decidedBy?: string | null } = {}) {
-  const v: { id: string; phase: string; lifecycle_playbook?: string } = load(join(dir, "venture.json"));
+  const v: { id: string; phase: Venture["phase"]; lifecycle_playbook?: string } = load(join(dir, "venture.json"));
   const i = PHASES.findIndex((p) => p.id === v.phase);
   const ec = exitCriteria(dir, v.phase);
   const criteria: { id: string; statement: string; evidence: string | null; met: NonNullable<Criterion["met"]> | null }[] = ec.criteria.map((c: Criterion) => ({ id: c.id, statement: c.statement, evidence: c.evidence ?? null, met: c.met ?? null }));
@@ -132,13 +138,77 @@ export function advance(dir: string, to: string, { reason, override, by, now }: 
   const from = PHASES.findIndex((p) => p.id === l.phase), target = PHASES.findIndex((p) => p.id === to);
   if (target < 0) return { ok: false, error: `${to} is not a phase (${PHASES.map((p) => p.id).join(", ")})` };
   if (target === from) return { ok: false, error: `${l.venture} is already in ${to}` };
-  if (target < from && !reason) return { ok: false, error: `going back to ${to} needs --reason` };
+  // Going back is the gate's recycle outcome, not an advance: one door records it, so no venture moves
+  // back with nothing on the record (EE-264).
+  if (target < from) return { ok: false, error: `${to} is earlier than ${l.phase}: moving a venture back is a recycle, which is a person's recorded decision. Run naive phase recycle ${to} --by <your name> --why "<text>"` };
   if (target > from + 1 && !override) return { ok: false, error: `${to} skips ${PHASES.slice(from + 1, target).map((p) => p.id).join(", ")}; pass --override "<why>" to skip` };
-  if (target > from && !l.ready && !override) return { ok: false, error: `the ${l.current?.gate} gate is not passed: ${l.blocking.join("; ")}. Meet them with naive phase --meet <id>, or pass --override "<why>"`, result: l };
+  if (!l.ready && !override) return { ok: false, error: `the ${l.current?.gate} gate is not passed: ${l.blocking.join("; ")}. Meet them with naive phase --meet <id>, or pass --override "<why>"`, result: l };
   const why = [reason, override && `gate overridden: ${override}`].filter(Boolean).join("; ");
   const r = changePhase(dir, to, { reason: why || `${l.current?.gate} passed`, by: agent, now });
   if (!r.ok || !r.result) return r;
   return { ...r, result: { ...r.result, gate: { phase: l.phase, gate: l.current?.gate, passed: l.ready, overridden: override ?? null, strength: l.phase_gate.strictness ? { preset: l.phase_gate.preset, enforced: l.phase_gate.enforce, ready: l.phase_gate.ready, passed: l.phase_gate.passed, risks: l.phase_gate.risks } : null } } };
+}
+
+/** The decision class a phase change belongs to: the founder's call on whether to go on, in
+ *  governance/decision-rights.json. A recycle needs no class of its own. */
+export const RECYCLE_CLASS = "continue-or-stop";
+/** Who words the recycle question: the lifecycle itself, as a convention. A person answers it. */
+const RECYCLE_DRAFTER = "lifecycle";
+
+/** Whether a name is one of the lifecycle's phases, so a caller's word is read as one. */
+const isPhase = (x: string): x is Venture["phase"] => PHASES.some((p) => p.id === x);
+
+/** The ids a recycle may name as what motivated it: the gate items and exit criteria of the phase the
+ *  venture is leaving, which are what the gate asks there. */
+const motivators = (l: ReturnType<typeof lifecycle>): string[] => [...l.phase_gate.items.map((i) => i.id), ...l.exit_criteria.map((c) => c.id)];
+
+/** Every phase change the venture has already recorded, so each one keeps its own decision. */
+const recorded = (dir: string): DecisionRecord[] => decisionFiles(dir).map((f): DecisionRecord => load(ventureFile(dir, f))).filter((d) => d.phase_change !== undefined);
+
+/**
+ * A person moves the venture back to an earlier phase, the gate's recycle outcome (EE-264, after
+ * Cooper's Stage-Gate go, kill, hold and recycle): the work a phase proves did not hold, so the venture
+ * goes back and does it again. It is the person's call and no one else's, and it is never silent. The
+ * decision is recorded first, as a decided decision carrying the phases, the reason and the gate items
+ * that motivated it, because a decision door can refuse and a refused recycle must leave the phase where
+ * it was; the phase then changes, which marks every per-phase record stale.
+ *
+ * @param why why the venture goes back, required: a recycle with no reason is refused
+ * @param items the gate items or exit criteria of the phase being left that motivated it, if any
+ */
+export function recycle(dir: string, to: string, { why, items, by, now }: { why?: string; items?: string[]; by?: Agent; now?: string } = {}) {
+  const agent = by ?? agentFromEnv("person", "cli");
+  if (agent.kind !== "person") return { ok: false, error: "moving a venture back a phase is a person's decision; an agent can suggest it, never make it" };
+  if (!isPhase(to)) return { ok: false, error: `${to} is not a phase (${PHASES.map((p) => p.id).join(", ")})` };
+  const l = lifecycle(dir);
+  const from = PHASES.findIndex((p) => p.id === l.phase), target = PHASES.findIndex((p) => p.id === to);
+  if (target === from) return { ok: false, error: `${l.venture} is already in ${to}` };
+  if (target > from) return { ok: false, error: `a recycle goes back: ${to} is not earlier than ${l.phase}. Moving on is naive phase ${to}, through the ${l.current?.gate ?? l.phase} gate` };
+  if (!why?.trim()) return { ok: false, error: `going back to ${to} is recorded as a decision, so it needs its reason: --why "<text>"` };
+  const name = agent.id ? String(agent.id) : "";
+  if (!name) return { ok: false, error: "a recycle is recorded in the name of the person who decided it: give it (--by <person>)" };
+  const refused = refusedPerson(dir, name);
+  if (refused) return { ok: false, error: `only a person moves a venture back a phase: ${refused}` };
+  const known = motivators(l);
+  const unknown = (items ?? []).filter((i) => !known.includes(i));
+  if (unknown.length) return { ok: false, error: `${l.phase} has no gate item or exit criterion ${unknown.join(", ")}${known.length ? `; it has ${known.join(", ")}` : ", and none of its own"}` };
+  const id = `recycle-${recorded(dir).length + 1}`;
+  const note = [
+    `${l.venture} was in ${l.phase}, whose gate is ${l.current?.gate ?? "unnamed"}. A recycle moves it back to ${to}: the work ${to} proves is done again, and the ${l.phase} gate is answered again afterwards.`,
+    items?.length ? `What motivated it: ${items.join(", ")}.` : "No gate item was named.",
+    `Every record with a per-phase freshness profile goes stale in ${to}, and the phases between are walked again.`,
+  ].join(" ");
+  const filed = propose(dir, { id, question: `Keep ${l.venture} in ${l.phase}, or move it back to ${to}?`, note, class: RECYCLE_CLASS,
+    options: [`stay in ${l.phase}`, `recycle to ${to}`], decides: { record: "venture", path: "venture.json" },
+    phase_change: { kind: "recycle", from: l.phase, to, ...(items?.length ? { gate_items: items } : {}) } }, { agentId: RECYCLE_DRAFTER, via: "cli" });
+  if (!filed.ok) return { ok: false, error: filed.error };
+  const decided = approve(dir, id, { by: name, answer: `recycle to ${to}`, reasons: [{ claim: why, kind: "for" }],
+    note: `${name} moved ${l.venture} back from ${l.phase} to ${to}: ${why}`, via: "cli" });
+  if (!decided.ok) return { ok: false, error: decided.error };
+  const r = changePhase(dir, to, { reason: `recycled to ${to}: ${why} (decision ${id})`, by: agent, now });
+  // The decision stands even when the move itself fails: it says what the person decided, which is true.
+  if (!r.ok || !r.result) return { ok: false, error: `${r.error}. Decision ${id} is recorded; ${l.venture} is still in ${l.phase}` };
+  return { ...r, result: { ...r.result, recycle: { decision: id, from: l.phase, to, why, gate_items: items ?? [], gate: l.current?.gate ?? null, class: RECYCLE_CLASS } } };
 }
 
 const text = (l: ReturnType<typeof lifecycle>) => [
@@ -157,12 +227,17 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const [dir, cmd, arg, ...rest] = process.argv.slice(2);
   const all = process.argv.slice(2);
   const opt = (k: string) => { const i = all.indexOf(`--${k}`); return i < 0 ? undefined : all[i + 1]; };
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/engine/lifecycle.ts <venture dir> [meet <criterion> | advance <phase>]"); process.exit(2); }
+  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/engine/lifecycle.ts <venture dir> [meet <criterion> | advance <phase> | recycle <phase> --by <person> --why <text>]"); process.exit(2); }
   const by = opt("by") ? agentFromEnv("person", "cli", { id: opt("by") }) : undefined;
   const out = <R,>(r: { ok: boolean; error?: string; result?: R }): R => { if (!r.ok || r.result === undefined) { console.error(r.error); process.exit(1); } return r.result; };
   if (!cmd || cmd.startsWith("--")) { const l = lifecycle(dir); console.log(all.includes("--json") ? JSON.stringify(l, null, 2) : text(l)); }
   else if (cmd === "meet") console.log(text(out(meet(dir, arg, { evidence: opt("evidence"), by }))));
   else if (cmd === "advance") { const r = out<{ venture?: string; from?: string; to?: string; note?: string }>(advance(dir, arg, { reason: opt("reason"), override: opt("override"), by })); console.log(`${r.venture}: ${r.from} -> ${r.to}. ${r.note}`); }
+  else if (cmd === "recycle") {
+    const items = opt("items")?.split(",").map((s) => s.trim()).filter(Boolean);
+    const r = out<{ venture?: string; from?: string; to?: string; note?: string; recycle?: { decision: string } }>(recycle(dir, arg, { why: opt("why") ?? opt("reason"), items, by }));
+    console.log(`${r.venture}: ${r.from} -> ${r.to}, recycled (decision ${r.recycle?.decision}). ${r.note}`);
+  }
   else { console.error(`unknown command ${cmd}`); process.exit(2); }
   void rest;
 }
