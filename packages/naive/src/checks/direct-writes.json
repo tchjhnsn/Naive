@@ -5,6 +5,10 @@
       "writes": 1,
       "why": "A copy of the config in a temporary folder, validated and then deleted"
     },
+    "packages/naive/src/checks/check-docs-claims.ts": {
+      "writes": 2,
+      "why": "With --fix-pins or --confirm, this repository's docs (repinned line numbers) and doc-claims.lock.json; no record"
+    },
     "packages/naive/src/checks/check-nextjs-status.ts": {
       "writes": 1,
       "why": "A generated docs page in this repository"
