@@ -361,6 +361,10 @@ export type Artifact = {
   approved_by?: string;
   /** It has gone out to its audience; a person decides that */
   published?: boolean;
+  /** The licence this artifact is offered under, as an SPDX license expression (reference spdx-license-list, EE-264): an identifier (CC-BY-4.0), an identifier WITH an exception, identifiers joined by AND or OR with parentheses, or LicenseRef-<id> for a licence the SPDX list lacks. packages/naive/src/checks/check-authorship.ts parses it and fails an identifier the committed SPDX release does not hold. A published artifact carries the licence the reader gets it under, which may differ from the product's. */
+  license?: string;
+  /** Who contributed to this artifact and what each did, as CRediT roles (EE-264). role names the one role that made it, for the artifact lint; contributors says what every contributor did, so a reader can tell writing from review. */
+  contributors?: Contributor[];
   /**
    * @format date-time
    */
@@ -908,6 +912,16 @@ export type Constraints = {
     conversation?: ConversationRef[];
   }[];
   updated?: string;
+};
+
+/** One contributor to a product or an artifact, and what they did, as the CRediT contributor roles taxonomy names it (ANSI/NISO Z39.104-2022, reference niso-2022-credit, EE-264). Credit says what each contributor did and never how much: CRediT has no degree of contribution, and Naive adds none. A person contributor is a person of the venture (people/people.json); an agent contributor is named by the role that ran it, because a digital worker is one role deployed (EE-235), so no agent is credited without a role answering for it. packages/naive/src/checks/check-authorship.ts fails an id that is neither. */
+export type Contributor = {
+  /** Who contributed: with kind person, a person id in people/people.json; with kind agent, the role that ran it (a role in the role library, one of the venture's own roles at governance/roles/<id>/role.json, or a function agent such as products-agent). */
+  id: string;
+  /** person: a person of the venture. agent: an agent, named by the role it ran as. */
+  kind: "person" | "agent";
+  /** What this contributor did, as CRediT roles: conceptualization (the ideas), data-curation, formal-analysis, funding-acquisition, investigation, methodology, project-administration, resources, software, supervision, validation, visualization, writing-original-draft and writing-review-and-editing. At least one, each named once; several contributors may hold the same role. */
+  roles: ("conceptualization" | "data-curation" | "formal-analysis" | "funding-acquisition" | "investigation" | "methodology" | "project-administration" | "resources" | "software" | "supervision" | "validation" | "visualization" | "writing-original-draft" | "writing-review-and-editing")[];
 };
 
 /** Where a record came from in the founder's own words: the transcript file, the message's timestamp and the sha256 of the redacted message, as kept in raw/sources/conversations-<date>/messages.jsonl (naive diagnose) */
@@ -5803,6 +5817,10 @@ export type Product = {
   }[];
   /** ICP profiles the product ultimately serves through those it is offered to, such as a partner's own customers (EE-064) */
   serves?: string[];
+  /** The licence the product is offered under, as an SPDX license expression (reference spdx-license-list, EE-264): an identifier (Apache-2.0), an identifier with a trailing + for 'or later', an identifier WITH an exception (GPL-2.0-only WITH Classpath-exception-2.0), identifiers joined by AND or OR with parentheses, or LicenseRef-<id> for a licence the SPDX list lacks. packages/naive/src/checks/check-authorship.ts parses it and fails an identifier the committed SPDX release does not hold. It says nothing about whether the code is published; a proprietary product names its own LicenseRef-. */
+  license?: string;
+  /** Who contributed to the product and what each did, as CRediT roles (EE-264). Optional, and never a substitute for ownership: who owns the venture is governance/ownership.json. */
+  contributors?: Contributor[];
 };
 
 /** The library of attributes a founder profile can add, each with the types its entries may take, and the templates that start a profile from a set of them. */
@@ -6935,6 +6953,26 @@ export type SitePresence = {
     [key: string]: unknown;
   }[];
   [key: string]: unknown;
+};
+
+/** The identifiers of one release of the SPDX License List, at packages/naive/src/functions/spdx-licenses.json (EE-264): every license identifier, every license exception identifier (the right side of WITH), and the ones SPDX marks deprecated. It is what Naive needs to tell a licence a work is offered under from a typo, and nothing more: no license text, no license name, no URL and no other SPDX metadata. Written by scripts/import-spdx.ts from the JSON files SPDX publishes; an empty release (no licenses and no exceptions) is valid and means none was imported. */
+export type SpdxLicenses = {
+  /** The SPDX License List release the identifiers come from, such as 3.27.0. */
+  license_list_version: string;
+  /**
+   * The day SPDX released that version, from the releaseDate its files carry.
+   * @format date
+   */
+  released?: string;
+  /** A reference id in packages/naive/src/records/layers/<layer>/references/references.json. */
+  source: string;
+  note?: string;
+  /** Every license identifier of the release, sorted. */
+  licenses: string[];
+  /** The identifiers the release marks deprecated, a subset of licenses, sorted. A deprecated identifier is still an identifier, so an expression that names one parses; packages/naive/src/checks/check-authorship.ts warns on it and never fails it. */
+  deprecated?: string[];
+  /** Every license exception identifier of the release, sorted: what may stand on the right of WITH in a license expression. */
+  exceptions: string[];
 };
 
 /** The specification gates and the staffing gate (EE-236), packages/naive/src/phases/spec-gates.json. SAD's gate questions for its phases 0A, 0B, 0C, 1A and 1B, asked of Naive's own records and never of SAD's documents (EE-036 stands). Each gate is named by its question, and each question says which record type answers it, at which field, and what value counts; a question no record type can answer is a hole, named as not built, which is reported and never blocks. After the last gate passes, a lead drafts a staffing plan as one open decision whose candidates are sets of proposed digital workers (EE-211, EE-235), and only a person's decision and naive staffing apply make them active. packages/naive/src/engine/spec-gates.ts evaluates the gates; packages/naive/src/engine/staffing.ts drafts and applies the plan. */
