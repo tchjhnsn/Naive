@@ -16,7 +16,8 @@ A venture's own roles live at `<venture>/governance/roles/<id>/role.json` and ov
 |---|---|
 | `<id>/role.json` | One role: id, name, kind, description and the fields for its kind |
 | `<id>/SKILL.md` | How an agent works in the role, or with the person in it |
-| `<id>/role.ts` | Optional: more checks of what the role makes, added to its program (EE-237). `architect/role.ts` and `product-design-lead/role.ts` are the two so far |
+| `<id>/role.ts` | Optional: more checks of what the role makes, added to its program (EE-237). `architect/role.ts`, `product-design-lead/role.ts` and `web-and-digital-interface-designer/role.ts` are the three so far |
+| `web-and-digital-interface-designer/containers.json`, `layout.ts`, `layout-test.ts` | The layout role's container catalog (record type `container-catalog`) and the pure proof code beside it that its `role.ts` and Naive's site run (EE-275) |
 
 The roles: `architect`, `builder`, `chief-of-staff`, `domain-lead`, `finance-agent`, `finance-lead`, `growth-lead`, `marketing-lead`, `people-lead`, `product-design-lead`, `product-lead`, `strategy-lead` and `validation-lead` are agent roles; `counsel` is either; `founder`, `co-founder`, `general-partner`, `limited-partner`, `operator`, `advisor` and `board-member` are person roles.
 
@@ -44,6 +45,8 @@ Process group roles for risk and compliance (EE-249, roles plan step 11), each a
 
 Process group roles for external relationships (EE-250, roles plan step 11), each accountable for one APQC level 2 process group and named after its O*NET match: `fundraising-manager`, `public-relations-manager`, `executive-secretary` and `public-relations-specialist`.
 
+Page layout (EE-275): `web-and-digital-interface-designer`, an agent role in marketing and sales verified by `marketing-lead`, owns the layout of every public page and writes no words. Its SKILL.md states the layout principles, `containers.json` names the container kinds, and `layout.ts` proves a catalog, a page's placement and a container's source.
+
 Process group roles for capabilities (EE-251, roles plan step 11), each accountable for one APQC level 2 process group and named after its O*NET match: `industrial-engineer`, `portfolio-project-management-specialist`, `quality-control-systems-manager` (which makes the `test-plan` document kind, to ISO/IEC/IEEE 29119-3, EE-264), `industrial-organizational-psychologist`, `document-management-specialist`, `statistician`, `data-scientist`, `occupational-health-and-safety-specialist` and `sustainability-specialist`.
 
 ## Role programs
@@ -54,7 +57,7 @@ Every role has a program (EE-237, [`role-program.ts`](../checks/role-program.ts)
 - `reads`: each record type it reads is in the data model, and in a venture a record of it exists (a warning when none does).
 - `lint-suites`: each of its `lint_suites` is a command route, and in a venture each suite runs; its findings warn, or fail when the suite's rule is fail-closed.
 
-A library role may add checks in `role.ts`, a default export `{ id, checks }` whose id is the role's. They run after the default ones and may not reuse a default check's id, so `role.ts` extends the program and never replaces it. `architect/role.ts` requires every `adr` artifact to be built from a decision record the venture has. `product-design-lead/role.ts` warns on a live or building product capability that names no goal and fails on a goal it names that the venture lacks.
+A library role may add checks in `role.ts`, a default export `{ id, checks }` whose id is the role's. They run after the default ones and may not reuse a default check's id, so `role.ts` extends the program and never replaces it. `architect/role.ts` requires every `adr` artifact to be built from a decision record the venture has. `product-design-lead/role.ts` warns on a live or building product capability that names no goal and fails on a goal it names that the venture lacks. `web-and-digital-interface-designer/role.ts` checks its container catalog against the marketing matrix (`catalog-holds`) and, in a venture, that every message record sits in a container whose kind takes it (`every-word-in-a-container`) and that no slot is filled twice and a page has one h1, with a warning for an empty required slot or a link that leads nowhere (`containers-filled`).
 
 Naive loads only the library's `role.ts`, never one in a venture's `governance/roles/<id>/`: the venture folder is data that agents write and sync copies, and importing its code would run it with the CLI's rights outside the gate. A venture role's program is the default one for its `role.json` plus the library's `role.ts` of the same id.
 
