@@ -45,6 +45,8 @@
 //   naive publish check --report                    the rules most often waived and leaks found after publish
 //   naive capture "<text>"                          keep the text in the workspace's raw/, and file each chunk in the
 //                                                   venture it fits, or in the workspace inbox when unsure
+//   naive capture resolve <idea> --venture <dir> --by <person> [--override --why <text>]
+//                                                   mark the moment an idea became that business (EE-271), a person's
 //   naive inbox [list | assign <chunk> <venture>]   the chunks waiting for the founder, and choosing their venture
 //   naive read <venture> <path>                     read another venture's published artifact, if the workspace allows
 //   naive framework list | new <id> | check [<id>] | publish <id> --dry-run
@@ -511,6 +513,11 @@ else if (cmd === "build" || cmd === "start") {
   const ws = findWorkspace(venture ?? process.cwd());
   if (!ws) { console.error("no naive-workspace.json here or above"); process.exit(1); }
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
+  // naive capture resolve: the moment an idea becomes a business, marked on the idea by a person (EE-271).
+  if (cmd === "capture" && args[0] === "resolve") {
+    if (!venture) { console.error("usage: naive capture resolve <idea> --venture <dir> --by <person> [--override --why <text>] [--json]"); process.exit(2); }
+    process.exit(run("packages/naive/src/engine/idea-resolve.ts", [ws, ...args.slice(1), "--venture", venture]));
+  }
   // naive read names the venture this session is in as the one reading.
   const from = venture ? JSON.parse(readFileSync(join(venture, "venture.json"), "utf8")).id ?? basename(venture) : "";
   process.exit(run("packages/naive/src/engine/workspace.ts", cmd === "read" ? ["read", ws, from, ...args] : [cmd, ws, ...args]));
