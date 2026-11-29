@@ -7,7 +7,8 @@
 //
 //   isSemver(v)                       whether a string is a Semantic Versioning 2.0.0 version
 //   statusOf(scope)                   where a scope stands
-//   STATUSES, COMMITTED, OPEN         the statuses, and the ones that hold a version
+//   STATUSES, COMMITTED               the statuses, and the ones in which a person stands behind the cut
+//   COMMITMENT_FIELDS                 the fields only a person writes
 //   versionScopeCommits(stored, in)   whether a write commits what a version ships
 //
 // Only a person commits one (the rule EE-058 states for a decision and EE-210 for a goal). An agent drafts and
