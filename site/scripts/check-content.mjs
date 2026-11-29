@@ -13,6 +13,7 @@ import { RANKS } from "../lib/areas.ts";
 import { STAGES, daysSince } from "../lib/stages.ts";
 
 const root = new URL("../content/", import.meta.url).pathname;
+const venture = JSON.parse(readFileSync(new URL("../facts/venture-facts.json", import.meta.url), "utf8"));
 const status = z.enum(["draft", "beta", "stable", "deprecated"]);
 const reviewed = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const shared = {
@@ -32,6 +33,7 @@ const allow = new Set([
   "Files", "Folder", "File", "TypeTable", "RouteTable", "Groups", "Glossary", "Kits",
   "Decisions", "Hero", "Statement", "Section", "Features", "Feature", "Closing", "CTA", "Fact",
   "FactList", "Lifecycle", "WaitlistForm", "Changelog", "Day", "Entry", "Stage", "Stages",
+  "Message", "MessageSection",
 ]);
 const extraRoutes = new Set(["/llms.txt", "/llms-full.txt"]);
 const errors = [];
@@ -119,6 +121,9 @@ for (const file of walk(root).filter((f) => f.endsWith(".mdx"))) {
   if (levels.some((level) => level === 1)) fail(rel, "body has an H1");
   // Hero renders the page h1, and the template drops its own only on the home page.
   if (/<Hero\b/.test(prose) && rel !== join("marketing", "index.mdx")) fail(rel, "Hero is only for the home page");
+  // The home page's words are marketing-message records a person approved (EE-216): the page
+  // places them and holds no prose of its own, and every id it names is in the frozen facts.
+  if (rel === join("marketing", "index.mdx")) homePageProblems(prose).forEach((m) => fail(rel, m));
   let previous = 1;
   for (const level of levels) {
     if (level > previous + 1) fail(rel, `heading skips from h${previous} to h${level}`);
@@ -133,6 +138,19 @@ for (const file of walk(root).filter((f) => f.endsWith(".mdx"))) {
   if (parts.at(-1) === "index") parts.pop();
   const url = collection === "docs" ? `/${["docs", ...parts].filter(Boolean).join("/")}` : `/${parts.join("/")}`;
   pages.push({ rel, collection, inside, url: url === "/" ? "/" : url.replace(/\/$/, ""), slugs, body: prose, owner: split.data.owner });
+}
+
+function homePageProblems(prose) {
+  const problems = [];
+  const messages = venture.messages ?? {};
+  if (!venture.copy_gate?.ok) problems.push("the frozen facts carry no approved copy (run venture-facts.mjs --freeze against the business)");
+  const ids = [...prose.matchAll(/\b(?:id|titleFrom|actionFrom)="([^"]+)"/g)].map((m) => m[1]);
+  for (const id of ids) if (!messages[id]) problems.push(`message ${id} has no approved record in the facts`);
+  const text = prose.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/<[^>]*>/g, "").trim();
+  if (text) problems.push(`prose outside a record: "${text.slice(0, 60)}"`);
+  if (/<(Feature|Closing|CTA|Statement|Lifecycle)\b/.test(prose)) problems.push("only Hero, Message and MessageSection may place words on the home page");
+  if (/<Hero\b(?![^>]*titleFrom=)/.test(prose)) problems.push("Hero must take its title from a record (titleFrom)");
+  return problems;
 }
 
 const byUrl = new Map(pages.map((p) => [p.url, p]));

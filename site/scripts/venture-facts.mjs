@@ -7,11 +7,13 @@
 // approved its wording as public, or its approved public variant (an MDX file with variant_of). Every
 // other field is internal and is left out, so the site never shows an internal record's own words.
 // Fields asked for: foundation/problem.json statement, segment and forms; venture.json core.promise (the
-// mission); the tagline decision's answer. Phases are method level (Naive's purpose/frameworks, read from the installed package), not the venture's.
+// mission); the tagline decision's answer; and every approved marketing-message record (EE-216), which the home page
+// and the footer render word for word. Phases are method level (Naive's purpose/frameworks, read from the installed package), not the venture's.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { publicValue } from "naive-framework/src/engine/visibility.mjs";
+import { gate, report } from "naive-framework/src/functions/marketing-and-sales/marketing/copy.mjs";
 import { naivePhases } from "./naive.ts";
 
 const SNAPSHOT = new URL("../facts/venture-facts.json", import.meta.url).pathname;
@@ -36,6 +38,20 @@ if (process.env.NAIVE_VENTURE) {
   if (Array.isArray(facts.forms?.value)) facts.forms.value = facts.forms.value.map((f) => f.statement ?? f);
   put("promise", "venture.json", "core.promise");
   put("tagline", "marketing/decisions/tagline.decision.json", "answer");
+  // The site's words (EE-216): every marketing-message record, once the copy gate says a person stands behind each
+  // element the sitemap plans. A gate that refuses stops the freeze, so the snapshot only ever holds approved words.
+  // A cite outside the business (an absolute path to a research file) stays in the record and out of the site.
+  const g = gate(root);
+  if (!g.ok && freeze) throw new Error(`the copy gate refuses, so nothing is frozen:\n${g.errors.join("\n")}`);
+  if (g.ok) {
+    facts.messages = {};
+    for (const e of report(root).elements) {
+      if (e.state !== "live") continue;
+      const m = json(join(root, e.file));
+      facts.messages[e.element] = { text: m.text, kind: m.kind, ...(m.destination ? { destination: m.destination } : {}), source: e.file, cites: m.cites.filter((c) => !c.record.startsWith("/")).map((c) => c.record + (c.field ? `#${c.field}` : "")) };
+    }
+    facts.copy_gate = { ok: true, mode: g.mode };
+  }
   if (freeze) { mkdirSync(join(SNAPSHOT, ".."), { recursive: true }); writeFileSync(SNAPSHOT, JSON.stringify(facts, null, 2) + "\n"); }
 } else {
   facts = json(SNAPSHOT);

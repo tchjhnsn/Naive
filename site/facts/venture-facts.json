@@ -1,3 +1,79 @@
 {
-  "venture": "everything-ecosystem"
+  "venture": "naive",
+  "messages": {
+    "tagline": {
+      "text": "Anything is possible.",
+      "kind": "tagline",
+      "source": "marketing/message/tagline.json",
+      "cites": [
+        "foundation/core#tagline"
+      ]
+    },
+    "footer": {
+      "text": "Naive. Anything is possible.",
+      "kind": "footer",
+      "source": "marketing/message/footer.json",
+      "cites": [
+        "foundation/core#tagline"
+      ]
+    },
+    "home-what": {
+      "text": "Anything is possible.",
+      "kind": "headline",
+      "source": "marketing/message/home-what.json",
+      "cites": [
+        "foundation/core#tagline"
+      ]
+    },
+    "home-who-for": {
+      "text": "Your agents can build anything. Naive makes sure it is the thing you had in mind.",
+      "kind": "value-proposition",
+      "source": "marketing/message/home-who-for.json",
+      "cites": [
+        "foundation/core#promise",
+        "foundation/icp/makers.json#who"
+      ]
+    },
+    "home-next-step": {
+      "text": "Join the waitlist",
+      "kind": "cta-primary",
+      "destination": {
+        "kind": "path",
+        "value": "/waitlist"
+      },
+      "source": "marketing/message/home-next-step.json",
+      "cites": [
+        "validation/go-to-market.json#channels"
+      ]
+    },
+    "home-problem": {
+      "text": "Agents build fast. Nothing checks that what they built is what you meant, so it drifts a little with every change until it is something else.",
+      "kind": "body",
+      "source": "marketing/message/home-problem.json",
+      "cites": [
+        "foundation/problem#statement"
+      ]
+    },
+    "home-how": {
+      "text": "Say what you mean to make, part by part, or borrow a part from 55 business model patterns. Naive reads what exists from evidence, and an agent's guess counts as unknown. Each part is met, different or unknown. You change the thing, or change the idea and say why.",
+      "kind": "body",
+      "source": "marketing/message/home-how.json",
+      "cites": [
+        "validation/solution.json",
+        "docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md"
+      ]
+    },
+    "home-proof": {
+      "text": "Naive is in closed access while the first makers use it.",
+      "kind": "proof-point",
+      "source": "marketing/message/home-proof.json",
+      "cites": [
+        "evidence/results/"
+      ]
+    }
+  },
+  "copy_gate": {
+    "ok": true,
+    "mode": "per-element"
+  }
 }
