@@ -3,6 +3,8 @@ import { Decisions, Glossary, Groups, Kits, RouteTable } from "@/components/data
 import { Accordion, Accordions, Callout, Card, Cards, File, Files, Folder, Step, Steps, Tab, Tabs, TypeTable } from "@/components/mdx";
 import { CTA, Closing, Fact, FactList, Feature, Features, Hero, Lifecycle, Section, Statement } from "@/components/marketing";
 import { WaitlistForm } from "@/components/waitlist-form";
+import { Changelog, Day, Entry } from "@/components/changelog";
+import { Stage, Stages } from "@/components/stage";
 
 export function useMDXComponents(components?: Record<string, unknown>) {
   return {
@@ -36,6 +38,11 @@ export function useMDXComponents(components?: Record<string, unknown>) {
     FactList,
     Lifecycle,
     WaitlistForm,
+    Changelog,
+    Day,
+    Entry,
+    Stage,
+    Stages,
     ...components,
   };
 }

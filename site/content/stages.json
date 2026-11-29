@@ -1,0 +1,387 @@
+{
+  "$comment": "The stage of every docs page and every naive command (content contract, Stage). Stable carries no badge. New is computed: a since date within new_days of the build. The docs check warns on a Preview older than preview_warn_days. A date before 2026-11-05, when Naive got its own repository, is recorded as 2026-11-05.",
+  "new_days": 30,
+  "preview_warn_days": 90,
+  "pages": {
+    "changelog": {
+      "stage": "stable"
+    },
+    "concepts/architecture": {
+      "stage": "stable"
+    },
+    "concepts/functions/assets": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "concepts/functions/capabilities": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "concepts/functions/customer-service": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "concepts/functions/external-relationships": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "concepts/functions/finance": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "concepts/functions/human-capital": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "concepts/functions/index": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "concepts/functions/it": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "concepts/functions/marketing-and-sales": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "concepts/functions/products": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "concepts/functions/risk-and-compliance": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "concepts/functions/service-delivery": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "concepts/functions/strategy": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "concepts/functions/supply-chain": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "concepts/governance": {
+      "stage": "stable"
+    },
+    "concepts/index": {
+      "stage": "stable"
+    },
+    "concepts/layers-and-kits": {
+      "stage": "stable"
+    },
+    "concepts/naive-and-mentura": {
+      "stage": "stable"
+    },
+    "concepts/provenance": {
+      "stage": "stable"
+    },
+    "concepts/roles-and-workers": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "concepts/validation": {
+      "stage": "stable"
+    },
+    "concepts/ventures-and-phases": {
+      "stage": "stable"
+    },
+    "get-started/agents-and-people": {
+      "stage": "stable"
+    },
+    "get-started/brand-and-assets": {
+      "stage": "stable"
+    },
+    "get-started/bringing-a-project-in": {
+      "stage": "stable"
+    },
+    "get-started/caching": {
+      "stage": "stable"
+    },
+    "get-started/decision-library": {
+      "stage": "stable"
+    },
+    "get-started/decisions": {
+      "stage": "stable"
+    },
+    "get-started/errors": {
+      "stage": "stable"
+    },
+    "get-started/field-visibility": {
+      "stage": "stable"
+    },
+    "get-started/index": {
+      "stage": "stable"
+    },
+    "get-started/install": {
+      "stage": "stable"
+    },
+    "get-started/layouts": {
+      "stage": "stable"
+    },
+    "get-started/prefetching-and-vitals": {
+      "stage": "stable"
+    },
+    "get-started/project-structure": {
+      "stage": "stable"
+    },
+    "get-started/releases": {
+      "stage": "stable"
+    },
+    "get-started/revalidating": {
+      "stage": "stable"
+    },
+    "get-started/routes-and-records": {
+      "stage": "stable"
+    },
+    "get-started/setup": {
+      "stage": "stable"
+    },
+    "get-started/the-gate": {
+      "stage": "stable"
+    },
+    "get-started/typegen-and-mcp": {
+      "stage": "stable"
+    },
+    "get-started/upgrading": {
+      "stage": "stable"
+    },
+    "get-started/venture-types-and-roles": {
+      "stage": "stable"
+    },
+    "get-started/whats-built": {
+      "stage": "stable"
+    },
+    "get-started/writing-records": {
+      "stage": "stable"
+    },
+    "guides/api": {
+      "stage": "stable"
+    },
+    "guides/cli": {
+      "stage": "stable"
+    },
+    "guides/index": {
+      "stage": "stable"
+    },
+    "guides/mcp": {
+      "stage": "stable"
+    },
+    "index": {
+      "stage": "stable"
+    },
+    "reference/api": {
+      "stage": "stable"
+    },
+    "reference/cli": {
+      "stage": "stable"
+    },
+    "reference/decisions": {
+      "stage": "stable"
+    },
+    "reference/file-formats": {
+      "stage": "stable"
+    },
+    "reference/index": {
+      "stage": "stable"
+    },
+    "reference/mcp": {
+      "stage": "stable"
+    },
+    "reference/nouns": {
+      "stage": "stable"
+    },
+    "reference/routes": {
+      "stage": "stable"
+    },
+    "roadmap": {
+      "stage": "stable"
+    }
+  },
+  "commands": {
+    "naive activities": {
+      "stage": "stable",
+      "since": "2026-11-24"
+    },
+    "naive agent": {
+      "stage": "stable",
+      "since": "2026-11-24"
+    },
+    "naive beta": {
+      "stage": "stable",
+      "since": "2026-11-22"
+    },
+    "naive bets": {
+      "stage": "preview",
+      "since": "2026-11-26"
+    },
+    "naive blocked": {
+      "stage": "preview",
+      "since": "2026-11-26"
+    },
+    "naive bugs": {
+      "stage": "stable",
+      "since": "2026-11-22"
+    },
+    "naive capture resolve": {
+      "stage": "preview",
+      "since": "2026-11-29"
+    },
+    "naive capture": {
+      "stage": "stable",
+      "since": "2026-11-05"
+    },
+    "naive check": {
+      "stage": "preview",
+      "since": "2026-11-27"
+    },
+    "naive copy": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "naive decide": {
+      "stage": "stable",
+      "since": "2026-11-05"
+    },
+    "naive due": {
+      "stage": "stable",
+      "since": "2026-11-25"
+    },
+    "naive effects": {
+      "stage": "preview",
+      "since": "2026-11-26"
+    },
+    "naive features": {
+      "stage": "preview",
+      "since": "2026-11-27"
+    },
+    "naive goals": {
+      "stage": "preview",
+      "since": "2026-11-26"
+    },
+    "naive graph": {
+      "stage": "preview",
+      "since": "2026-11-26"
+    },
+    "naive languages": {
+      "stage": "preview",
+      "since": "2026-11-29"
+    },
+    "naive lint": {
+      "stage": "preview",
+      "since": "2026-11-27"
+    },
+    "naive loop": {
+      "stage": "stable",
+      "since": "2026-11-25"
+    },
+    "naive memory": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "naive migrate": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "naive new": {
+      "stage": "stable",
+      "since": "2026-11-24"
+    },
+    "naive owners": {
+      "stage": "preview",
+      "since": "2026-11-26"
+    },
+    "naive phase recycle": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "naive phase": {
+      "stage": "stable",
+      "since": "2026-11-05"
+    },
+    "naive port": {
+      "stage": "stable",
+      "since": "2026-11-05"
+    },
+    "naive prereg": {
+      "stage": "preview",
+      "since": "2026-11-26"
+    },
+    "naive problems": {
+      "stage": "preview",
+      "since": "2026-11-26"
+    },
+    "naive publish": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "naive recipes": {
+      "stage": "stable",
+      "since": "2026-11-07"
+    },
+    "naive render": {
+      "stage": "preview",
+      "since": "2026-11-26"
+    },
+    "naive role": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "naive runs": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "naive signals": {
+      "stage": "stable",
+      "since": "2026-11-07"
+    },
+    "naive skipped": {
+      "stage": "preview",
+      "since": "2026-11-26"
+    },
+    "naive staffing": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "naive sync": {
+      "stage": "stable",
+      "since": "2026-11-25"
+    },
+    "naive target": {
+      "stage": "preview",
+      "since": "2026-11-29"
+    },
+    "naive timebox": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    },
+    "naive tools": {
+      "stage": "preview",
+      "since": "2026-11-26"
+    },
+    "naive trace": {
+      "stage": "stable",
+      "since": "2026-11-06"
+    },
+    "naive typegen": {
+      "stage": "stable",
+      "since": "2026-11-05"
+    },
+    "naive upgrade": {
+      "stage": "stable",
+      "since": "2026-11-05"
+    },
+    "naive workers": {
+      "stage": "preview",
+      "since": "2026-11-27"
+    },
+    "naive workflow": {
+      "stage": "preview",
+      "since": "2026-11-28"
+    }
+  }
+}
