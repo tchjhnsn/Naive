@@ -1,6 +1,6 @@
 # tests
 
-Up: [repository](../../../../../AGENTS.md)
+Up: [interfaces](../README.md)
 
 ## What this is
 
@@ -44,8 +44,9 @@ Tests that run a module in `packages/naive/src/engine/` through the router: its 
 | [`setup-test.ts`](./setup-test.ts) | Setup in the model's harness over MCP, including that the docket carries each decision's statement and options. A venture from create-venture already has `founding-team` decided, so one decision is settled before a relayed answer is open. |
 | [`brand-test.ts`](./brand-test.ts) | Brand tokens, voice, glossary, sitemap and assets. A remote image is recorded through `addAsset` and `addRemote` in [`packages/naive/src/router/brand.ts`](../../router/brand.ts), the calls an app's fetcher makes; fetching is not Naive's. |
 | [`raw-source-write-test.ts`](./raw-source-write-test.ts) | A raw source write (EE-192) through `naive new` and `naive check`. The write lands `source.json` and `text.md` together and check passes. A second write, a duplicate text, a linkedin.com url and a logged-in fetch are refused, and nothing new is written. |
-| `lint-*-test.mjs` | The function lint suites (customers, finance, foundation, investors, legal, product, validation) run through their routes. The clean ventures they expect silence from are the examples in `packages/naive/src/records/examples/workspace` and `packages/naive/src/records/examples/software`. |
 | `decision-index-test.ts`, `decision-reasons-test.ts` | The live decision index and frozen decision reasons. A deleted requirement constrains nothing, and a decision naming it is told who deleted it. |
+| [`answer.ts`](./answer.ts) | Not a test: `typed` and `Read`, which let a test name the shape one route's answer has and cast it once, at the boundary. |
+| `lint-*-test.ts` | The function lint suites (customers, finance, foundation, investors, legal, product, validation) run through their routes. The clean ventures they expect silence from are the examples in `packages/naive/src/records/examples/workspace` and `packages/naive/src/records/examples/software`. |
 | `decision-withdraw-test.ts` | A person withdraws a decision as a duplicate of another; an agent, a role, itself, a missing or withdrawn target are refused (EE-185). An agent's proposal cannot reopen a decision a person withdrew, or change the authority fields of a decision it did not draft. |
 | `decision-candidates-test.ts` | Several ideas on one undecided record: candidates added by agents and people, one withdrawn and restored, the chosen one merged into the record, the route read showing `undecided`, and a person reopening a decided decision (EE-211). It lives here, not beside the engine module, because it drives the router. |
 | [`goal-ledger-test.ts`](./goal-ledger-test.ts) | The goal ledger through the router (EE-210): an agent's proposal is held as a draft, its write that would settle the goal is held too and never lands live, a person's write lands, an agent rewording a goal a person adopted is refused and told to supersede it, a met goal does not become missed even for a person, every write is in the provenance log with its bytes, and `naive goals history` reads each version back. |
@@ -59,17 +60,17 @@ Tests that run a module in `packages/naive/src/engine/` through the router: its 
 
 ## Run and test
 
-- `node packages/naive/src/interfaces/tests/<name>-test.mjs` runs one test. Each prints its checks and exits 1 on a failure.
+- `node packages/naive/src/interfaces/tests/<name>-test.ts` runs one test. Each prints its checks and exits 1 on a failure.
 - `node test.ts` runs all of them.
 - The tests that judge (`caching-test.ts`, `model-steps-test.ts`, `hosted-runtime-test.ts`, `validation-study-test.ts`) use a stand-in judge command or hook and write `judge.send` with `judge.set_by` into the venture's `naive.config.json` first, because the judge seam sends nothing without a person's consent (EE-252). `model-steps-test.ts` and the migrate tests use a stand-in agent in `NAIVE_AGENT_CMD` (EE-255).
 - Since EE-262 `seams-test.ts` also runs spend matching with no consent and with a stand-in judge, and checks that a linked connection is not unpaid and its line is reported as `unlinked-spend`.
 
 ## How it connects
 
-- Calls: [`packages/naive/src/router/router.ts`](../../router/router.ts), the MCP server and the HTTP API, and the `schema/` modules under test. A test that reads the data model or a schema reads it through [`packages/naive/src/records`](../../records/README.md), as `freshness-test.ts` does.
+- Calls: [`packages/naive/src/router/router.ts`](../../router/router.ts), the MCP server and the HTTP API, and the engine, checks and router modules under test. A test that reads the data model or a schema reads it through [`packages/naive/src/records`](../../records/README.md), as `freshness-test.ts` does.
 - `setup-test.ts` points finance at rho with `NAIVE_SYNC_RHO` naming the stand-in `packages/naive/src/records/examples/money-sync/sync.ts`.
 - `setup-test.ts` and `delegation-test.ts` run create-venture from [`packages/create-venture/`](../../../../create-venture/index.mjs), where it moved from the interface folder in step 2 of the Naive layout (EE-118).
-- A test in `schema/` that does not import the router, the MCP server, the HTTP API or a module in [`packages/naive/src/router/orchestration/`](../../router/orchestration/README.md) stays next to its module, even when it starts the CLI as a child process.
+- A test in another unit that does not import the router, the MCP server, the HTTP API or a module in [`packages/naive/src/router/orchestration/`](../../router/orchestration/README.md) stays next to its module, even when it starts the CLI as a child process.
 
 Tests that check a record against its schema run `node packages/naive/src/records/validate.ts`, not Python.
 

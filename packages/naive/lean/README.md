@@ -1,4 +1,6 @@
-# packages/naive/lean/
+# lean
+
+Up: [naive](../README.md)
 
 Proofs that settle Naive's definitions. When a term is contested (is this person a founder? is every co-founder a founder?), the answer comes from running a check or a proof, not from asking someone how it was defined.
 
