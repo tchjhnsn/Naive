@@ -59,7 +59,7 @@ expect("a person moves the venture back, and the phase changes", rc.ok && phaseO
 const d: DecisionRecord = JSON.parse(readFileSync(join(dir, "decisions/recycle-1.decision.json"), "utf8"));
 expect("the recycle is a decided decision carrying the phases, the reason and the gate items",
   d.status === "decided" && d.answer === "recycle to validation" && d.provenance?.approved_by === "maya" && d.provenance?.phase === "beachhead"
-  && d.class === "continue-or-stop" && JSON.stringify(d.phase_change) === JSON.stringify({ kind: "recycle", from: "beachhead", to: "validation", gate_items: ["one-segment"] })
+  && d.class === "continue-or-stop" && d.provenance?.drafted_by?.kind === "framework" && JSON.stringify(d.phase_change) === JSON.stringify({ kind: "recycle", from: "beachhead", to: "validation", gate_items: ["one-segment"] })
   && (d.provenance?.reasons ?? []).some((x) => x.claim === "retention fell to 31 per cent"), JSON.stringify(d));
 expect("the recycle is in provenance", readFileSync(join(dir, "provenance.jsonl"), "utf8").includes("recycled to validation: retention fell to 31 per cent (decision recycle-1)"));
 const second = recycle(dir, "discovery", { why: "the problem was wrong", by: person });

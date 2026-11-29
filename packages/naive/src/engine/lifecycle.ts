@@ -152,7 +152,8 @@ export function advance(dir: string, to: string, { reason, override, by, now }: 
 /** The decision class a phase change belongs to: the founder's call on whether to go on, in
  *  governance/decision-rights.json. A recycle needs no class of its own. */
 export const RECYCLE_CLASS = "continue-or-stop";
-/** Who words the recycle question: the lifecycle itself, as a convention. A person answers it. */
+/** Who words the recycle question: Naive's own lifecycle, as a convention, so the decision is drafted by
+ *  the framework and not by an agent. A person answers it. */
 const RECYCLE_DRAFTER = "lifecycle";
 
 /** Whether a name is one of the lifecycle's phases, so a caller's word is read as one. */
@@ -200,7 +201,7 @@ export function recycle(dir: string, to: string, { why, items, by, now }: { why?
   ].join(" ");
   const filed = propose(dir, { id, question: `Keep ${l.venture} in ${l.phase}, or move it back to ${to}?`, note, class: RECYCLE_CLASS,
     options: [`stay in ${l.phase}`, `recycle to ${to}`], decides: { record: "venture", path: "venture.json" },
-    phase_change: { kind: "recycle", from: l.phase, to, ...(items?.length ? { gate_items: items } : {}) } }, { agentId: RECYCLE_DRAFTER, via: "cli" });
+    phase_change: { kind: "recycle", from: l.phase, to, ...(items?.length ? { gate_items: items } : {}) } }, { agentId: RECYCLE_DRAFTER, framework: true, via: "cli" });
   if (!filed.ok) return { ok: false, error: filed.error };
   const decided = approve(dir, id, { by: name, answer: `recycle to ${to}`, reasons: [{ claim: why, kind: "for" }],
     note: `${name} moved ${l.venture} back from ${l.phase} to ${to}: ${why}`, via: "cli" });

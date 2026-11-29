@@ -454,8 +454,11 @@ const AUTHORITY_FIELDS = ["class", "door", "boundary", "unlocks", "blocks", "app
   "decided_by", "decided_at", "withdrawn_by", "withdrawn_at", "reopened"] as const;
 
 /** An agent proposes a decision, or new wording for an open one. It stays open until a person
- *  approves it: an agent never decides (EE-058). at: the folder beside the record it decides. */
-export function propose(dir: string, input: ProposeInput | null | undefined, { agentId, via = "router", harness, model }: { agentId?: string; via?: string; harness?: string; model?: string } = {}): DoorResult<{ proposed: string; file: string; awaiting: "approval"; provenance: string }> {
+ *  approves it: an agent never decides (EE-058). at: the folder beside the record it decides.
+ *  framework: Naive asked the question itself, as a convention, so the wording is the framework's and
+ *  not an agent's; a person still answers it. The provenance log has no framework kind, so the write is
+ *  logged as an agent whose id names what asked. */
+export function propose(dir: string, input: ProposeInput | null | undefined, { agentId, via = "router", harness, model, framework = false }: { agentId?: string; via?: string; harness?: string; model?: string; framework?: boolean } = {}): DoorResult<{ proposed: string; file: string; awaiting: "approval"; provenance: string }> {
   // Version history, merge state and rollback lineage are written by approve/merge/rollback, never by an agent.
   const { at = "", name, version: _v, versions: _vs, merged: _m, rolled_back_from: _r, proposed: _p, ...rest }: ProposeInput = input ?? {};
   if (!rest.id || !rest.question) return { ok: false, error: "a decision needs an id and a question" };
@@ -466,7 +469,7 @@ export function propose(dir: string, input: ProposeInput | null | undefined, { a
   const outside = (rest.applies_to ?? []).find((t) => !inside(t?.file));
   if (outside) return { ok: false, error: `applies_to ${outside?.file} is not a path inside the venture` };
   const before: Partial<DecisionRecord> = existing ? load(ventureFile(dir, existing)) : {};
-  const drafted_by = { kind: "agent" as const, ...(agentId ? { id: agentId } : {}) };
+  const drafted_by = { kind: framework ? "framework" as const : "agent" as const, ...(agentId ? { id: agentId } : {}) };
   let d: Draft;
   if (before.status === "decided") {
     // An agent never un-decides (EE-058): the decided version stays current, and the new wording waits
