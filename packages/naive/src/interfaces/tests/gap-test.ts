@@ -7,7 +7,8 @@
 // block; naive target gap --propose files one decision each with change-the-thing and change-the-target, drafted by
 // strategy-agent, and a rerun files nothing; an agent cannot decide; change-the-target with no reason leaves the gap
 // open and with a reason clears the block, and merging it changes the part; change-the-thing holds the block until
-// the evidence matches; and the foundation/target/gap route returns the same report.
+// the evidence matches; and the foundation/target/gap route returns the same report. That a blocking gap refuses the
+// phase change is packages/naive/src/interfaces/tests/gap-phase-test.ts.
 //
 //   node packages/naive/src/interfaces/tests/gap-test.ts
 
@@ -137,7 +138,7 @@ try {
 
   // The words and the route.
   const text = naive(["target", "gap"]);
-  expect("naive target gap prints each part and says the phase change does not refuse yet", text.status === 0 && /met\s+deal-size/.test(text.out) && /open \(unknown\)\s+regulation/.test(text.out) && /not built/.test(text.out), text.out);
+  expect("naive target gap prints each part and that none blocks the gate now", text.status === 0 && /met\s+deal-size/.test(text.out) && /open \(unknown\)\s+regulation/.test(text.out) && /0 block the Problem-solution fit gate\./.test(text.out), text.out);
   const routed = await call({ venture: "v", workspace: ws, route: "foundation/target/gap", action: "run" });
   const body = (routed as { ok: boolean; result?: GapReport }).result;
   expect("the foundation/target/gap route returns the same report", routed.ok && body?.counts.blocking === 0 && body.targets[0]?.parts.length === 5, routed);

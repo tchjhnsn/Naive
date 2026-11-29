@@ -25,6 +25,13 @@
 // Gate strength (EE-156): lifecycle() also reports the phase gate's items on their evidence ladders
 // (packages/naive/src/engine/phase-gate.ts) as phase_gate. With naive.config.json phase_gates.enforce true, each
 // fail-closed shortfall joins blocking, so advance refuses without --override; otherwise it is reported only.
+//
+// Gaps (EE-269): every gap between an accepted part of the venture's target architecture and its baseline that the
+// current phase's gate reads (phase_gate.gaps, from packages/naive/src/engine/gap.ts) joins blocking whatever enforce
+// says, naming the part, its decision gap-business-<part> or gap-product-<product>-<part> (or that none is filed yet
+// and naive target gap --propose files it) and what clears it: a person's decided change-the-target with a reason,
+// or a decided change-the-thing once the evidence matches. As with proof, a person passes it only with --override and
+// a reason, which the phase change keeps. A venture with no target, or no accepted part, is never held by a gap.
 
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -87,6 +94,8 @@ export function lifecycle(dir: string, { decidedBy }: { decidedBy?: string | nul
   // Always blocking: a person passes it only with --override and a reason.
   const proof = phaseProofSync(dir, v.phase);
   blocking.push(...proof.blocking.map((b) => `proof: ${b}`));
+  // Gaps on parts the gate reads (EE-269): always blocking, like proof.
+  blocking.push(...gate.gaps.map((g) => `gap: ${g.sentence}`));
   const cur = PHASES[i] ? { ...PHASES[i], gate: ph?.gate ?? PHASES[i].gate } : null;
   return {
     venture: v.id, phase: v.phase, step: i + 1, of: PHASES.length,
@@ -220,6 +229,7 @@ const text = (l: ReturnType<typeof lifecycle>) => [
   ...(l.exit_criteria.length ? l.exit_criteria.map((c) => `  ${c.met ? "✓" : "○"} ${c.id}: ${c.statement}${c.met ? `  (met ${c.met.at.slice(0, 10)} by ${c.met.by})` : ""}`) : [`  ○ ${l.blocking[0]}`]),
   ...(l.phase_gate?.strictness ? [`  Gate strength (${l.phase_gate.preset} policy, ${l.phase_gate.enforce ? "enforced" : "reported only"}):`,
     ...l.phase_gate.items.map((r) => `    ${r.passed ? "✓" : "○"} ${meter(r.level)} ${r.label}: ${r.level} / needs ${r.min}, ${r.boundary}`)] : []),
+  ...(l.phase_gate?.gaps.length ? [`  Gaps on the target that the gate reads (${l.phase_gate.gaps.length}):`, ...l.phase_gate.gaps.map((g) => `    ○ ${g.sentence}`)] : []),
   ...(l.proof ? [`  Proof (${l.proof.proven ? "proven" : "not proven"}):`, ...l.proof.records.map((r) => `    ${r.state === "proven" || r.state === "adopted" ? "✓" : "○"} ${r.type}: ${r.why}`), ...l.proof.work.map((w) => `    ${w.ok ? "✓" : "○"} ${w.workflow}: ${w.why}`)] : []),
   l.next ? `Next: ${l.next.name}, ${l.next.question}${l.ready ? "  Ready: naive phase " + l.next.id : ""}` : "This is the last phase.",
 ].filter(Boolean).join("\n");
