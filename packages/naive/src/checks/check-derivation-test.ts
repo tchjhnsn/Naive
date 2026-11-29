@@ -131,6 +131,9 @@ try {
   t("a broken link exits 1 and names the file", broken.status === 1 && /product\/capabilities\/changelog\.json: meets r9/.test(broken.out), broken);
   const warned = venture([goal("end"), cap("changelog", { status: "live", parent: null, goals: ["end"] })]);
   t("a warning alone passes", warned.status === 0 && /warning: .*nobody has adopted yet/.test(warned.out), warned);
+  const draft = venture([spec("goal", { id: "end", statement: "the goal end", kind: "venture" }, true), cap("changelog", { parent: null, status: "live", goals: ["end"] })]);
+  t("a goal waiting as a held draft is read, so the capability on it warns and does not fail",
+    draft.status === 0 && /nobody has adopted yet/.test(draft.out) && /ok {2}2 spec records/.test(draft.out), draft);
   const json = venture([cap("changelog", { parent: null, requirements: ["r9"] })], ["--json"]);
   const parsed = JSON.parse(json.out) as { ok: boolean, errors: string[], warnings: string[], records: number, links: number };
   t("--json gives ok, the counts, the errors and the warnings",
