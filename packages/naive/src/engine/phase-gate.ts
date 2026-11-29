@@ -111,7 +111,7 @@ const countNoun = (of: string | undefined) => of === "interviews-with-primary-ic
 /** The record types the premise lint rates, which are the record types an ambiguity line may name. */
 export const RATED: readonly string[] = Object.values(RECORD_TYPES);
 /** A rate as the gate prints it. */
-const share = (n: number) => n.toFixed(2);
+const rateText = (n: number) => n.toFixed(2);
 
 /**
  * The strength of an ambiguity item (EE-264). Not set when the venture set no line, or set one nobody signed; not set
@@ -129,11 +129,11 @@ export function ambiguityStrength(a: Ambiguity | undefined): Strength {
   const measured = read.filter((r) => r.rate !== null) as { type: string, max: number, rate: number }[];
   const holes = read.filter((r) => r.rate === null).map((r) => r.type);
   if (!measured.length) return unset(`not measured: the venture holds no ${holes.join(" or ")} record`, `write a ${holes[0]} record, or set a line for a record type the venture holds under ${how}`);
-  const why = [`set by ${setBy}`, ...measured.map((r) => `${r.type}: ${share(r.rate)} of its records read more than one way, line ${share(r.max)}`)];
+  const why = [`set by ${setBy}`, ...measured.map((r) => `${r.type}: ${rateText(r.rate)} of its records read more than one way, line ${rateText(r.max)}`)];
   if (holes.length) why.push(`not measured: no ${holes.join(" or ")} record`);
   const over = measured.filter((r) => r.rate > r.max);
   return over.length
-    ? { level: "very low", missing: [], why, next: `${over.map((r) => `${r.type} is ${share(r.rate)} against its line of ${share(r.max)}`).join(", ")}: name the undefined term or the conflict in each record (naive lint premises)` }
+    ? { level: "very low", missing: [], why, next: `${over.map((r) => `${r.type} is ${rateText(r.rate)} against its line of ${rateText(r.max)}`).join(", ")}: name the undefined term or the conflict in each record (naive lint premises)` }
     : { level: "high", missing: [], why, next: null };
 }
 
@@ -342,7 +342,6 @@ export const phaseGateEffect = (dir: string, opts: GateOpts = {}) => Effect.gen(
     not_set: items.filter((r) => r.unset).map((r) => sentence(r, policy.preset)),
   };
 });
-
 
 /** The gate report as plain values. */
 export const phaseGate = (dir: string, opts: GateOpts = {}) => runSync(phaseGateEffect(dir, opts));
