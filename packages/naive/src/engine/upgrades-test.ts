@@ -29,15 +29,6 @@ const run = (script: string, args: string[], env: Record<string, string> = {}) =
 const naive = (args: string[], env?: Record<string, string>) => run("packages/naive/src/interfaces/cli/naive.ts", args, env);
 const mentura = (args: string[], env?: Record<string, string>) => run("packages/naive/src/interfaces/cli/mentura.ts", args, env);
 const make = (id: string, extra: string[] = []) => { const d = join(ws, id); const r = run("packages/naive/src/engine/init-venture.ts", [d, id, ...extra]); if (r.status !== 0) throw new Error(r.stderr); return d; };
-/** EE-270: a business started with no type lists strategy and products, whose prerequisite lock (EE-217) holds a
- *  product card until the strategy intake has run. This test is about marking a summary stale when its source changes, not that lock, so its business lists no
- *  functions, as every business started with no type did before EE-270. */
-const listsNoFunctions = (venture: string): void => {
-  const file = join(venture, "venture.json");
-  const v = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
-  Reflect.deleteProperty(v, "departments");
-  writeFileSync(file, JSON.stringify(v, null, 2) + "\n");
-};
 const json = (f: string) => JSON.parse(readFileSync(f, "utf8"));
 const put = (venture: string, route: string, rec: unknown, extra: string[] = []) => { const f = join(ws, `${venture}-${route.replace(/\//g, "-")}.json`); writeFileSync(f, JSON.stringify(rec)); return mentura([route, "write", "--venture", venture, "--input", f, "--as", "person", ...extra]); };
 const reg = registry();
@@ -265,7 +256,6 @@ expect("an unreadable trigger state is kept aside and raised, not silently reset
 
 // V-9: a system of record notifies, and the summaries that read it are stale until written again.
 const v = make("vee", ["--layers", "purpose"]);
-listsNoFunctions(v);
 mkdirSync(join(ws, "crm/customers"), { recursive: true });
 writeFileSync(join(ws, "crm/customers/acme.json"), "{}\n");
 mkdirSync(join(v, "knowledge"), { recursive: true });

@@ -27,15 +27,6 @@ let failed = 0;
 const expect = (name: string, ok: unknown, detail: unknown = ""): void => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${typeof detail === "string" ? detail : JSON.stringify(detail).slice(0, 600)}`}`); if (!ok) failed++; };
 const mentura = (...a: string[]) => spawnSync("node", [join(repo, "packages/naive/src/interfaces/cli/mentura.ts"), ...a], { encoding: "utf8", env: { ...process.env, MENTURA_WORKSPACE: ws } });
 const init = (id: string, phase: string = "discovery") => { const p = spawnSync("node", [join(repo, "packages/naive/src/engine/init-venture.ts"), join(ws, id), id, "--phase", phase, "--layers", "purpose"], { encoding: "utf8" }); if (p.status !== 0) throw new Error(p.stderr); return join(ws, id); };
-/** EE-270: a business started with no type lists strategy and products, whose prerequisite lock (EE-217) holds a
- *  product card until the strategy intake has run. This test is about freshness, not that lock, so its business lists no
- *  functions, as every business started with no type did before EE-270. */
-const listsNoFunctions = (venture: string): void => {
-  const file = join(venture, "venture.json");
-  const v = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
-  Reflect.deleteProperty(v, "departments");
-  writeFileSync(file, JSON.stringify(v, null, 2) + "\n");
-};
 type Fresh = Awaited<ReturnType<typeof F.freshness>>;
 const must = <T>(x: T | undefined): T => { if (x === undefined) throw new Error("not in the freshness report"); return x; };
 const find = (f: Fresh, path: string) => f.items.find((i) => i.path === path);
@@ -59,7 +50,6 @@ expect("packages/naive/src/engine/freshness.json matches its schema", schemaChec
 
 // A venture with a solution, a product card derived from it, and a customer.
 const dir = init("clinic");
-listsNoFunctions(dir);
 expect("write: the solution", (await write("clinic", "validation/solution", { ...solution, venture: "clinic" })).ok);
 expect("write: a product card derived from the solution", (await write("clinic", "product/booking", card, { derived_from: ["validation/solution"] })).ok);
 const cust = await write("clinic", "customers/ana", { id: "ana", name: "Ana's clinic" });

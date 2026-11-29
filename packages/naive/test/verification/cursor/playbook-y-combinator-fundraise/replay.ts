@@ -78,18 +78,8 @@ check("a route the router does not have fails the call", unknown.status !== 0 &&
 
 const ws = mkdtempSync(join(tmpdir(), "yc-raise-"));
 const venture = "raise-fixture";
-/** EE-270: a business started with no type lists strategy and products, whose prerequisite lock (EE-217) holds a
- *  product card until the strategy intake has run. This test is about the fundraise playbook, not that lock, so its business lists no
- *  functions, as every business started with no type did before EE-270. */
-const listsNoFunctions = (venture: string): void => {
-  const file = join(venture, "venture.json");
-  const v = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
-  Reflect.deleteProperty(v, "departments");
-  writeFileSync(file, JSON.stringify(v, null, 2) + "\n");
-};
 const init = spawnSync("node", [join(repo, "packages/naive/src/engine/init-venture.ts"), join(ws, "fixture"), venture, "--phase", "validation"], { encoding: "utf8" });
 if (init.status !== 0) { console.error(init.stderr || init.stdout); process.exit(1); }
-listsNoFunctions(join(ws, "fixture"));
 
 let n = 0;
 function call(route: string, action: string, { as = "agent", input }: { as?: string, input?: unknown } = {}) {

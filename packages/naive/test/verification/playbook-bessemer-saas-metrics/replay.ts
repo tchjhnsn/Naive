@@ -5,7 +5,7 @@
 // Fixture ventures live under a temp directory. Nothing here is a founder's venture.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, existsSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -220,20 +220,10 @@ async function write(workspace: string, venture: string, route: string, input: u
   return call({ venture, route, action: "write", input, workspace, actor, via: "replay", provenance: { note: "bessemer playbook replay fixture" } }) as Promise<Answer<{ written: string; draft: boolean }>>;
 }
 
-/** EE-270: a business started with no type lists strategy and products, whose prerequisite lock (EE-217) holds a
- *  product card until the strategy intake has run. This test is about the SaaS metrics playbook, not that lock, so its business lists no
- *  functions, as every business started with no type did before EE-270. */
-const listsNoFunctions = (venture: string): void => {
-  const file = join(venture, "venture.json");
-  const v = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
-  Reflect.deleteProperty(v, "departments");
-  writeFileSync(file, JSON.stringify(v, null, 2) + "\n");
-};
 function initVenture(workspace: string, id: string, phase: string) {
   const dir = join(workspace, "ventures", id);
   const made = spawnSync("node", [join(repo, "packages/naive/src/engine/init-venture.ts"), dir, id, "--phase", phase], { encoding: "utf8" });
   if (made.status !== 0) throw new Error(made.stderr || made.stdout);
-  listsNoFunctions(dir);
   return dir;
 }
 

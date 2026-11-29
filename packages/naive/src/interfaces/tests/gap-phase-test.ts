@@ -46,9 +46,10 @@ const part = (id: string, slot: unknown, value: string, accept: boolean) => {
   if (proposed.status !== 0 || accepted.status !== 0) expect(`part ${id} is proposed${accept ? " and accepted" : ""}`, false, { proposed, accepted });
 };
 
-/** EE-270: a business started with no type lists strategy and products, whose prerequisite lock (EE-217) holds a
- *  product card until the strategy intake has run. This test is about gaps holding the phase, not that lock, so its business lists no
- *  functions, as every business started with no type did before EE-270. */
+/** EE-270: a business started with no type lists strategy and products, and leaving a phase needs each listed
+ *  function's intake proved by a verified run or a closed meeting (EE-227). The maker start loosens the prerequisite
+ *  lock (EE-274), not that proof. This test is about gaps holding the phase, so its business lists no functions, as
+ *  every business started with no type did before EE-270, and only the gaps can hold it. */
 const listsNoFunctions = (venture: string): void => {
   const file = join(venture, "venture.json");
   const v = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;

@@ -3,7 +3,7 @@
 // Uses a temporary venture. Prints PASS or FAIL for each playbook check, and for the two model rules
 // that are about routes and missing records. Exits 1 if a replay does not do what it should.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { call } from "../../../src/router/router.ts";
@@ -17,21 +17,11 @@ type Customer = { id: string, name?: string, icp: string, buying_stage: string, 
 const root = new URL("../../../../..", import.meta.url).pathname;
 const ws = mkdtempSync(join(tmpdir(), "founder-led-"));
 mkdirSync(join(ws, "ventures"), { recursive: true });
-/** EE-270: a business started with no type lists strategy and products, whose prerequisite lock (EE-217) holds a
- *  product card until the strategy intake has run. This test is about the founder-led sales playbook, not that lock, so its business lists no
- *  functions, as every business started with no type did before EE-270. */
-const listsNoFunctions = (venture: string): void => {
-  const file = join(venture, "venture.json");
-  const v = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
-  Reflect.deleteProperty(v, "departments");
-  writeFileSync(file, JSON.stringify(v, null, 2) + "\n");
-};
 const init = spawnSync("node", [join(root, "packages/naive/src/engine/init-venture.ts"), join(ws, "ventures/fixture"), "fixture", "--phase", "validation"], { encoding: "utf8" });
 if (init.status !== 0) {
   console.error(init.stderr || init.stdout);
   process.exit(1);
 }
-listsNoFunctions(join(ws, "ventures/fixture"));
 process.env.MENTURA_WORKSPACE = ws;
 
 const lines: string[] = [];
