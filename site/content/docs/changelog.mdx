@@ -1,73 +1,1552 @@
 ---
 title: Changelog
-description: What changed in Naive, newest first. Each entry says what you can now do, or what you must change.
+description: What changed in Naive, newest first, by date. Each entry says what you can now do, or what you must change.
 type: reference
 status: draft
 lastReviewed: 2026-11-29
 owner: technical-writer
 ---
 
-What changed in Naive, newest first. Each entry says what you can now do, or what you must change. Naive has no release tags yet, so entries are grouped by week until the first one.
+What changed in Naive, newest first, by date. Each entry says what you can now do, or what you must change. Naive has no release tags yet, so each heading is the date, in ISO 8601, on which the pull requests under it merged to main.
 
-## Unreleased, week of 2026-11-23
+Each entry carries a rank and an area. The rank says how much you must care, and entries on a day are ordered by it: **Breaking** means you must change something you rely on, **Feature** something new you can do, **Improvement** something you already use works better, **Fix** something that was wrong now works, and **Internal** a change to nothing you see or run, hidden unless you turn on Show internal. The area is the part of Naive's architecture the change touched, read from the files its pull request changed. The strip shows Naive's units in import order, foundation first: core, records, phases, terms, store, engine, functions, checks, roles, router and interfaces. A change low in the stack reaches everything above it. Frameworks, proofs, the venture template and this site sit beside the stack.
 
-### Added
+<Changelog>
 
-- Proof of work. A workflow run is checked against the record of what was written, step by step. A phase cannot be closed without it unless a person overrides.
-- Prerequisites. Each workflow says what must exist before it can run, and the work stays locked until it does.
-- Pre-registration. A business writes down what would prove its idea wrong before it writes its strategy.
-- Bets. A strategy claim is a record with a line that can fail, a rival, and a score once it resolves.
-- The target architecture (EE-266). What you mean the business, and each product, to be is a record of parts, each filling one slot of the Venture Anatomy Matrix or the Product Anatomy Matrix or linking your telos, a goal, a requirement or a bet. `naive target propose` files a part, your own or a block adopted from the pattern library, on an open decision, and only a person accepts it with `naive target accept`. `naive target show` prints the target.
-- The gap (EE-267, EE-269). `naive target gap` compares each part you accepted with the thing as made, read from cited evidence each time and never stored, and says whether it is met, differs or is unknown. A gap the phase gate reads can be filed with `--propose` as a decision with two choices, change the thing or change the target, and only a person decides. Changing the target needs a reason. A Lean model proves the gap's rules.
-- Gaps hold the phase (EE-269). `naive phase` refuses to move on while a gap the phase gate reads is open, naming the part, its decision and what clears it. A person deciding to change the target, with a reason, clears it, and so does deciding to change the thing once the evidence matches. A person can still pass `--override` with a reason, which is kept. A business with no target, or no accepted part, is never held. The phase gate report (route `system/phase-gate`) lists the gaps that block.
-- Two doors in (EE-271). From an idea: `naive capture resolve <idea> --venture <dir> --by <person>` marks the idea as the business it became, with when and by whom, and only a person can do it; resolving it again needs `--override` and a reason (`--why`), which is kept. From something you already made: the strategy workflow `strategy/second-door` asks you what you had in mind before reading anything, drafts target parts from your answer as candidates, waits for you to accept them, then reads the baseline and shows the gap.
-- Borrowed parts (EE-268). When a slot of your business target is empty, `naive target recommend` lists the building blocks of the pattern library that agree with what you adopted, and the judge ranks them against the parts you made up yourself. With `--propose` each recommendation becomes a candidate on an open decision, so you see why it fits and adopt it or not. Nothing is adopted for you. With no judge, or before you allow one, the list comes in catalog order and nothing is filed.
-- Goals as durable records, settled only by a person, with their full history.
-- Several ideas held on one open decision, so nothing is guessed while a question is open.
-- A page's words as records, each tied to the records it comes from, with a gate that refuses to build a page a person has not approved.
-- The document catalog and `naive render`: a printable copy first, then slides or a page, then the live site.
-- Feature reports written from a business's own records.
-- A workflow for every process in the APQC framework, and a report of what is covered.
-- One role record and one role library (EE-229). Every role, a person's or an agent's, is a module at `packages/naive/src/roles/<id>/`: a `role.json` and a SKILL.md. A business's own roles at `governance/roles/<id>/role.json` replace a library role with the same id or add new ones. `node packages/naive/src/checks/check-roles.ts` checks every role file, and `naive check` runs it on a business. The role template and venture role schemas are gone, replaced by `role.schema.json`.
-- Every artifact a role makes is a record type or a document kind (EE-230). The document catalog gains `adr`, `release-note`, `changelog-entry` and `requirements-spec`, each kind names the brand fields that style it, and each harness adapter lists the artifacts its harness can produce. `naive render` prints the catalog.
-- `naive lint artifacts` and `naive lint report` (EE-231). Each artifact is checked against the type it declares. Protocol rules are always errors, and design rules warn unless you set them under `artifact_lint.rules` in `naive.config.json`. Every finding goes to `.naive/lint-findings.jsonl`, and `naive lint report --by rule|role|harness` counts them.
-- Roles linked to the APQC Process Classification Framework both ways, and to O*NET (EE-232). A role names the elements it answers for with its RACI part. `node scripts/pcf-roles.ts --check` fails when the generated element map is stale, and `node packages/naive/src/checks/check-roles.ts --complete` lists elements no role covers, with suggested O*NET occupations.
-- Every reference names the research method that found it (EE-233): standards, scientific, organizational, practitioner or stakeholder. `node packages/naive/src/records/validate.ts` fails a reference with none.
-- Roles in the element graph (EE-234). `naive graph --role <id>` shows what a role depends on, what depends on it, its elements by RACI part, its artifacts and any cycles. Dependencies are derived from what each role reads and produces.
-- Digital workers (EE-235). An agent deployed as a role is a record at `operations/workers/<id>.json`, and only a person activates or resumes it. `naive workers` lists, counts and shows the history of workers, and deploys, suspends and ends them. An agent's `naive agent spawn` now waits, proposed, until a person runs `naive workers activate`. Run `naive upgrade` to move `operations/specialists/*.json` to `operations/workers/`.
-- The staffing gate (EE-236). `naive staffing` asks the gate questions for 0A to 1B of a business's own records. After 1B, `naive staffing draft` files one decision whose candidates are teams of proposed workers, and `naive staffing apply --by <person>` activates the team a person chose.
-- Role programs and `naive role check` (EE-237). Each role has deterministic checks of what it makes, derived from its `role.json`, and a library role can add its own in `role.ts`. `naive role check <role>` or `naive role check --all` runs them and logs every finding.
-- Naive's own roles under `agents/` (EE-238): product manager, architect, requirements engineer, release manager, technical writer and instruction steward. `node packages/naive/src/checks/check-roles.ts` checks them when no business is given. The catalog gains `docs-page`, and only the technical writer makes `docs-page`, `release-note` and `changelog-entry`.
-- A library role for each APQC process group that no role was responsible or accountable for, added one function at a time and each named after its closest O*NET occupation (EE-239 to EE-251). `node packages/naive/src/checks/check-roles.ts --complete` now finds every process group of the 13 functions covered.
-- One judge seam for every System 1 judgment Naive asks (EE-252). `judge()` in `packages/naive/src/engine/caching.ts` sits behind the judgment cache and asks the judge: the command in `NAIVE_JUDGE_CMD` on your own machine, the host's judge hook when hosted. Naive holds no judge key, calls no judge's API and pins no model, so the client stays outside the framework. The protocol is one pure module, `packages/naive/src/core/judge-protocol.ts`: a yes or no, a choice of 1 to 255 options, a score on 2 to 10 described levels, or a box in an image, all over one state. Nothing is sent until a person consents: `judge.send` true with `judge.set_by` naming a person in `naive.config.json`, the person's own `--send` on the command that asks (venture type, Product Anatomy, design coverage), or `beta.jev` for feedback routing. Until then the seam answers from the cache and every caller keeps its offline rule and says so. In a business each request is logged to `.naive/judge-answers.jsonl` (record type `judge-answer`) with the site, the question ids, the model and the input tokens it read, and never the state.
-- A question file for every judge site, and `node packages/naive/src/checks/check-judges.ts` (EE-253). The words a judge is asked are data at `<site>.questions.json` beside the module that asks them (record type `question-file`), so they can be changed without code. A file names its site, the module that asks it when one does, the detector whose line the answers are held to, the line in force, whether the state may leave the machine, and the placeholders the code fills. Every site has a detector in `packages/naive/template/governance/detectors/`, and the line is the default, yes at 0.7 and no at 0.3, unless the file gives a reason; it must equal its detector's. The check fails on a file that breaks the schema or repeats a key, a site that is not the file's name, a line that does not match its detector, choice options that differ only in case or spacing, and criteria that need arithmetic or a date.
-- Every workflow step names its engine, what decides its output (EE-254): `code` for a deterministic rule, `judge` for a classifier within a line a detector calibrates, `generate` for new words through the agent harness, or `person` for a decision, a value, a commitment, a relationship or a one-way door. A judge step also names its questions and its detector. `node packages/naive/src/checks/check-functions.ts` requires the field and refuses a judge or generate step whose activity is a person's by default or that raises a one-way door, a generate step whose words cite records with no judge step checking the citations after it, and a judge question whose criteria need arithmetic or a date. `node scripts/fill-engines.ts` filled the shipped steps as a first pass for a person to review, splitting nearly every `feed-decisions` step into a judge match and `feed-decisions-write`.
-- The engine on a step is real when the work runs (EE-256). `naive workflow run` sends each step to its engine. A judge step whose questions are a question file the runner builds a state for, `feed-decisions` today, is asked through the judge seam, with every question of the step over one state in one request (`packages/naive/src/engine/step-judge.ts`), instead of going to the agent harness. For `feed-decisions` the state is the records the run wrote in its earlier steps and the business's open decisions, and the call hands the step named `<id>-write` the decision to attach the findings to, or records nothing to record and starts no agent, or says the judge was unsure. Any other judge site, and a step with inline questions, still goes to the agent, and the result says why. A judge step writes no record, so its proof is its line in the answer log, named by hash, which `naive runs verify` checks. A person's step is never handed to an agent: it is skipped for a person and stays on the skipped ledger. A code step still goes to the agent, because a runner for code steps is not built.
-- The judge's review of proof of work (EE-261). `naive runs verify` prints the judge's review beside the verdict from code: for each step that left evidence, whether the records it wrote do what the step says and how completely, and for the run a `flags` list naming each step the judge doubts. A flag never changes a verdict or the exit code; the verdict from code stays the authority. With no consent or no judge each review is not asked, and the output says why.
-- A page for each of the 13 functions, with an index, under Concepts on this site.
-- A pattern library (EE-268). `packages/naive/library/patterns/` holds catalogs of building blocks, reusable parts a business can borrow instead of inventing. The first is the St. Gallen Business Model Navigator's 55 business model patterns, each summarised in Naive's own words, with what it conflicts with, companies that use it as evidence, and a link to the Navigator's own page. `node packages/naive/src/checks/check-patterns.ts` checks every catalog. A product's `business_model` values now come from this catalog. Suggesting a pattern for a business and adopting one are not built yet.
-- The words maker, target architecture, baseline architecture, gap, concept of operations, building block and pattern catalog in the ontology (EE-265 to EE-268). Maker sits beside founder: anyone who likes making things.
+<Day date="2026-11-29">
 
-### Changed
+## 2026-11-29
 
-- A business started with no type lists only strategy and products in venture.json departments (EE-270), each with its folder and starter research program; need-now suggests the other functions and you add them when you want them. Typed starts are unchanged, and so is the structured layout, which lists none. Product work there does not wait on the strategy intake (EE-274): the products intake and the competitor review are open from the start, so you can write a product card and a competitor record first, while sales and the later functions keep their order. What you must change: leaving a phase in a business started with no type now needs the strategy and products intakes proved by a run or a closed meeting, as it did for a typed business; finish them, or pass `--override` with a reason as a person.
-- `naive check` runs every checker that needs only a business folder, apart from the seam sensors, the readiness check and the premise lint. It ran 22 before and runs 43 now.
-- Record writes outside the router go through one shared writer. A check fails on any new write that skips it, and the list of older modules that still skip it may only shrink.
-- The router's write path runs on Effect.
-- Five judge sites moved onto the one seam (EE-252): model steps, the venture type classifier, Product Anatomy, design coverage and feedback routing. Each had reached a judge its own way, with its own cache or none. The classifier no longer refuses a hosted run, model steps honour the judge hook, and no request pins a model.
-- `NAIVE_AGENT_CMD` is the one agent harness Naive runs (EE-255). It replaces the two older agent and model command variables, which Naive no longer reads, with no fallback, so set `NAIVE_AGENT_CMD` in your shell. `naive migrate` no longer falls back to an agent of its own choosing: with no command it prints the prompt and plans nothing, and `--answer <file>` reads the answer you got by pasting that prompt into any agent.
-- `naive loop` in auto mode starts a workflow through the observed runner, `naive workflow run` in its own process, which sends each step to its engine and records the run with its proof (EE-256). The loop records a start that did not run as failed.
+<Entry rank="feature" pr={277}>
 
-### Fixed
+`naive languages` prints the language rubric, the criteria for judging which programming language fits a system with their weights and questions, and `naive languages score <file.json>` ranks your own candidates. A person decides; it writes nothing. ([#277](https://github.com/tchjhnsn/Naive/pull/277))
 
-- The publish lint reported a missing path as a pass. It is now an error.
-- Starting a business on the src layout past Discovery wrote its files in the wrong place.
-- An agent could reopen a decision a person had withdrawn by proposing it again.
-- Function agents agree with their workflows and the router (naive#223). A function agent's write reach leaves out routes only the signal projector writes. Every intake summary step that raises a priority decision may write `decisions/*`, so `naive runs verify` no longer refuses the decision. The site documents workflow hands each hole to the function that owns the record.
-- A second round of function agent and skill docs made true to the code (naive#225). The finance agent writes the money summary from records. The monthly investor update workflow now stops at its first step unless someone besides the founders holds equity or a SAFE. The postmortem workflow accepts a security event as a trigger.
-- The activity summary route only reads now, and a money summary needs `synced_at` only when it came from a sync (naive#235).
-- Validation, Beachhead, Scale and Platform listed a function's recurring review as active but not that function's intake, so the loop ran the review while the intake was never started, and the strategy review, which waits on the strategy intake meeting, stayed blocked with nothing active to unblock it. Every phase now lists the intake of each function whose work it lists. An intake with a finished run is not due, so nothing changes for a business that ran it; a phase is now closed only once each intake it lists, of a function the business runs, has a verified run or a meeting closed with its goal reached.
+</Entry>
 
-### Removed
+<Entry rank="feature" pr={276}>
 
-- The blog and the showcase on this site.
+Borrowed parts for an empty slot (EE-268). `naive target recommend` recommends blocks from the pattern library for a slot of your business target that no accepted part fills, ranked against the parts you made up, and `--propose` files them as choices on one decision. Nothing is adopted for you: you adopt one by deciding it and merging, or with `naive target accept`. With no judge the short list is shown in catalog order and nothing is filed. ([#276](https://github.com/tchjhnsn/Naive/pull/276))
+
+</Entry>
+
+<Entry rank="feature" pr={275}>
+
+Two doors in (EE-270, EE-271, EE-274). `naive capture resolve <idea> --venture <dir> --by <person>` marks the moment a captured idea becomes a business. The `strategy/second-door` workflow starts a maker who already made something from what they had in mind: it drafts target parts from their answer, proposes each for them to accept, then shows the gap with what exists. A business started with no type now lists only strategy and products, and its product work does not wait on the strategy intake. ([#275](https://github.com/tchjhnsn/Naive/pull/275))
+
+</Entry>
+
+<Entry rank="feature" pr={274}>
+
+A gap blocks the phase change (EE-269). `naive phase <next>` refuses while a gap on an accepted part of your target is open and the phase gate reads its slot, naming the part, its decision and what clears it. A person clears it by deciding to change the target with a reason, by changing the thing until the evidence matches, or by passing `--override` with a reason. `node packages/naive/src/engine/phase-gate.ts` lists these gaps under `gaps`. A business with no accepted target part is never held. ([#274](https://github.com/tchjhnsn/Naive/pull/274))
+
+</Entry>
+
+<Entry rank="feature" pr={271}>
+
+The target architecture (EE-266). What you mean the business, and each product, to be is a record of parts, each filling one slot of the Venture Anatomy Matrix or the Product Anatomy Matrix or linking your telos, a goal, a requirement or a bet. `naive target propose` files a part, your own or a block adopted from the pattern library, on an open decision, and only a person accepts it with `naive target accept`. `naive target show` prints the target. ([#271](https://github.com/tchjhnsn/Naive/pull/271))
+
+</Entry>
+
+<Entry rank="feature" pr={273}>
+
+The gap (EE-267, EE-269). `naive target gap` compares each part you accepted with the thing as made, read from cited evidence each time and never stored, and says whether it is met, differs or is unknown. A gap the phase gate reads can be filed with `--propose` as a decision with two choices, change the thing or change the target, and only a person decides. Changing the target needs a reason. A Lean model proves the gap's rules. Nothing stops the phase change on a gap yet. ([#273](https://github.com/tchjhnsn/Naive/pull/273))
+
+</Entry>
+
+<Entry rank="feature" pr={270}>
+
+Workspace decisions that flow down (EE-264). A workspace can keep its own decisions, written through the router with `mentura decisions/<id> write --scope workspace`. A decided workspace decision that sets `naive.config.json` fields applies to every venture in the workspace. A venture may raise an inherited lint level or add fail-closed routes, but never lower them: `check-config` fails on a loosening and the router refuses one. ([#270](https://github.com/tchjhnsn/Naive/pull/270))
+
+</Entry>
+
+<Entry rank="feature" pr={269}>
+
+The scope level in every agent brief (EE-264). Every brief says which level the agent works at: the workspace, the venture, or local (a working copy or a session with no venture). The prompt that `naive agent run` prints or sends opens with a Scope section naming the level and what it means, and MCP clients read the same as `scope` in `mentura_agent_brief`. ([#269](https://github.com/tchjhnsn/Naive/pull/269))
+
+</Entry>
+
+<Entry rank="improvement" pr={266}>
+
+A workflow blocked on its prerequisites degrades its element (EE-272). `naive effects` now counts each workflow that `naive due` reports blocked as a cause, cleared by a finished run, so what the element feeds downstream shows the block. The Lean model covers the new cause. ([#266](https://github.com/tchjhnsn/Naive/pull/266))
+
+</Entry>
+
+</Day>
+
+<Day date="2026-11-28">
+
+## 2026-11-28
+
+<Entry rank="breaking" pr={239}>
+
+`NAIVE_AGENT_CMD` is the one agent harness Naive runs (EE-255). It replaces the two older agent and model command variables, which Naive no longer reads, with no fallback, so set `NAIVE_AGENT_CMD` in your shell. `naive migrate` no longer falls back to an agent of its own choosing: with no command it prints the prompt and plans nothing, and `--answer <file>` reads the answer you got by pasting that prompt into any agent. ([#239](https://github.com/tchjhnsn/Naive/pull/239))
+
+</Entry>
+
+<Entry rank="feature" pr={262}>
+
+Scope levels (EE-264). Naive now records which scope level a record belongs to. A workspace is the global level, the tenant that holds everything; a venture is the project level, a resource in a resource hierarchy that may hold further ventures; a working copy or a session is local. A setting made at one level flows down to the levels under it, and a lower level may tighten a rule but never loosen it. ([#262](https://github.com/tchjhnsn/Naive/pull/262))
+
+</Entry>
+
+<Entry rank="feature" pr={264}>
+
+Version scopes (EE-264). Naive now records what each version of a product ships. A version scope at `product/versions/<id>.json` holds the Semantic Versioning number, the product, the part of the vision that version reaches, what it includes, and what it leaves out with the reason and planned version. The product vision still names no version. An agent can draft a proposed cut, but only a person commits one. ([#264](https://github.com/tchjhnsn/Naive/pull/264))
+
+</Entry>
+
+<Entry rank="feature" pr={263}>
+
+Exit criteria for campaigns and sprints (EE-264). A campaign or sprint can now say what must be true for it to close, not just when it ends. Each exit criterion is judged one of three ways: a record must be live at a route, a goal measure must reach a threshold, or a person confirms it. Once every criterion is met the time box is reported as met and stops covering its workflows, and `naive timebox` lists every campaign and sprint with its state. Closing one stays a person's act. ([#263](https://github.com/tchjhnsn/Naive/pull/263))
+
+</Entry>
+
+<Entry rank="feature" pr={258}>
+
+Going back a phase (EE-264). A person can now move a venture back to an earlier phase with `naive phase recycle`, giving a reason and, if they like, the gate items that failed. The move is recorded as a decided decision before it happens, so the record shows who sent the venture back and why. An agent cannot do it. This follows the recycle outcome of Cooper's Stage-Gate. ([#258](https://github.com/tchjhnsn/Naive/pull/258))
+
+</Entry>
+
+<Entry rank="feature" pr={256}>
+
+The derivation check (EE-264). `check-derivation` checks that every goal, requirement and product capability traces to the record above it, following requirements traceability in ISO/IEC/IEEE 29148. It fails on a missing parent, a live child of a dropped or superseded parent, and a cycle, and it warns on orphans such as a capability that serves no goal. ([#256](https://github.com/tchjhnsn/Naive/pull/256))
+
+</Entry>
+
+<Entry rank="feature" pr={260}>
+
+An ambiguity rate (EE-264). The premise lint now reports, for each record type, the share of records with an ambiguity finding. A venture can set its own line for that share as a Discovery gate item. Naive ships no number: until a person sets a line, the item is reported as not set. ([#260](https://github.com/tchjhnsn/Naive/pull/260))
+
+</Entry>
+
+<Entry rank="feature" pr={261}>
+
+Licence and contributors (EE-264). Product cards and artifacts can now say their licence, as an SPDX license expression, and who contributed what, using the 14 CRediT roles of ANSI/NISO Z39.104. A contributor is a person or an agent, and an agent is named by the role that ran it. `check-authorship` checks both. ([#261](https://github.com/tchjhnsn/Naive/pull/261))
+
+</Entry>
+
+<Entry rank="feature" pr={268}>
+
+A pattern library (EE-268). `packages/naive/library/patterns/` holds catalogs of building blocks, reusable parts a business can borrow instead of inventing. The first is the St. Gallen Business Model Navigator's 55 business model patterns, each summarised in Naive's own words, with what it conflicts with, companies that use it as evidence, and a link to the Navigator's own page. `node packages/naive/src/checks/check-patterns.ts` checks every catalog. A product's `business_model` values now come from this catalog. Suggesting a pattern for a business and adopting one are not built yet. ([#268](https://github.com/tchjhnsn/Naive/pull/268))
+
+</Entry>
+
+<Entry rank="feature" pr={265}>
+
+The words maker, target architecture, baseline architecture, gap, concept of operations, building block and pattern catalog in the ontology (EE-265 to EE-268). Maker sits beside founder: anyone who likes making things. ([#265](https://github.com/tchjhnsn/Naive/pull/265))
+
+</Entry>
+
+<Entry rank="feature" pr={267}>
+
+`naive graph --venture <dir>` narrows the element graph to the functions the business lists, with the library roles linked to them. ([#267](https://github.com/tchjhnsn/Naive/pull/267))
+
+</Entry>
+
+<Entry rank="feature" pr={249}>
+
+The judge at the remaining sites (EE-262, EE-263). With a person's consent, `naive publish check`, `naive lint premises` and `naive activities defaults --judge` ask the judge beside their rules. Duplicate decisions, spend lines, migrated plans, interview coding and handoff reviews are matched by code and settled by the judge, and nothing is written for you. Six weekly workflow sites ask the judge through one registry. Before `naive agent run` starts a role, the judge suggests the skills the task needs, and `naive memory propose <meeting>` proposes what a closed meeting should be remembered by, as decisions a person settles. ([#249](https://github.com/tchjhnsn/Naive/pull/249))
+
+</Entry>
+
+<Entry rank="feature" pr={246}>
+
+Triage and citation checks on the judge (EE-258, EE-260). Raw triage and customer case triage ask the judge through the seam and write nothing until an agent or a person does. An answer that says what a record says quotes it and names its source. Code checks the quote against the record, and only a quote that passes goes to the judge. `naive copy draft` checks each candidate's cites, and a Stop hook for Claude Code checks the agent's last answer. ([#246](https://github.com/tchjhnsn/Naive/pull/246))
+
+</Entry>
+
+<Entry rank="feature" pr={245}>
+
+An independent write check, task labels and a guardrail screen (EE-257, EE-259). With a person's consent, the judge reads an agent's write before the gate and the lower confidence wins. `naive agent route` labels a task's functions and classes before routing it. Untrusted text is screened before it enters a record or a prompt: secret-shaped text is quarantined by code, and the judge looks for prompt injection. Nothing quarantined is dropped silently. ([#245](https://github.com/tchjhnsn/Naive/pull/245))
+
+</Entry>
+
+<Entry rank="feature" pr={239}>
+
+One judge seam for every System 1 judgment Naive asks (EE-252). `judge()` in `packages/naive/src/engine/caching.ts` sits behind the judgment cache and asks the judge: the command in `NAIVE_JUDGE_CMD` on your own machine, the host's judge hook when hosted. Naive holds no judge key, calls no judge's API and pins no model, so the client stays outside the framework. The protocol is one pure module, `packages/naive/src/core/judge-protocol.ts`: a yes or no, a choice of 1 to 255 options, a score on 2 to 10 described levels, or a box in an image, all over one state. Nothing is sent until a person consents: `judge.send` true with `judge.set_by` naming a person in `naive.config.json`, the person's own `--send` on the command that asks (venture type, Product Anatomy, design coverage), or `beta.jev` for feedback routing. Until then the seam answers from the cache and every caller keeps its offline rule and says so. In a business each request is logged to `.naive/judge-answers.jsonl` (record type `judge-answer`) with the site, the question ids, the model and the input tokens it read, and never the state. ([#239](https://github.com/tchjhnsn/Naive/pull/239))
+
+</Entry>
+
+<Entry rank="feature" pr={241}>
+
+A question file for every judge site, and `node packages/naive/src/checks/check-judges.ts` (EE-253). The words a judge is asked are data at `<site>.questions.json` beside the module that asks them (record type `question-file`), so they can be changed without code. A file names its site, the module that asks it when one does, the detector whose line the answers are held to, the line in force, whether the state may leave the machine, and the placeholders the code fills. Every site has a detector in `packages/naive/template/governance/detectors/`, and the line is the default, yes at 0.7 and no at 0.3, unless the file gives a reason; it must equal its detector's. The check fails on a file that breaks the schema or repeats a key, a site that is not the file's name, a line that does not match its detector, choice options that differ only in case or spacing, and criteria that need arithmetic or a date. ([#241](https://github.com/tchjhnsn/Naive/pull/241))
+
+</Entry>
+
+<Entry rank="feature" pr={240}>
+
+Every workflow step names its engine, what decides its output (EE-254): `code` for a deterministic rule, `judge` for a classifier within a line a detector calibrates, `generate` for new words through the agent harness, or `person` for a decision, a value, a commitment, a relationship or a one-way door. A judge step also names its questions and its detector. `node packages/naive/src/checks/check-functions.ts` requires the field and refuses a judge or generate step whose activity is a person's by default or that raises a one-way door, a generate step whose words cite records with no judge step checking the citations after it, and a judge question whose criteria need arithmetic or a date. `node scripts/fill-engines.ts` filled the shipped steps as a first pass for a person to review, splitting nearly every `feed-decisions` step into a judge match and `feed-decisions-write`. ([#240](https://github.com/tchjhnsn/Naive/pull/240))
+
+</Entry>
+
+<Entry rank="feature" pr={243}>
+
+The engine on a step is real when the work runs (EE-256). `naive workflow run` sends each step to its engine. A judge step whose questions are a question file the runner builds a state for, `feed-decisions` today, is asked through the judge seam, with every question of the step over one state in one request (`packages/naive/src/engine/step-judge.ts`), instead of going to the agent harness. For `feed-decisions` the state is the records the run wrote in its earlier steps and the business's open decisions, and the call hands the step named `<id>-write` the decision to attach the findings to, or records nothing to record and starts no agent, or says the judge was unsure. Any other judge site, and a step with inline questions, still goes to the agent, and the result says why. A judge step writes no record, so its proof is its line in the answer log, named by hash, which `naive runs verify` checks. A person's step is never handed to an agent: it is skipped for a person and stays on the skipped ledger. A code step still goes to the agent, because a runner for code steps is not built. ([#243](https://github.com/tchjhnsn/Naive/pull/243))
+
+</Entry>
+
+<Entry rank="feature" pr={243}>
+
+The judge's review of proof of work (EE-261). `naive runs verify` prints the judge's review beside the verdict from code: for each step that left evidence, whether the records it wrote do what the step says and how completely, and for the run a `flags` list naming each step the judge doubts. A flag never changes a verdict or the exit code; the verdict from code stays the authority. With no consent or no judge each review is not asked, and the output says why. ([#243](https://github.com/tchjhnsn/Naive/pull/243))
+
+</Entry>
+
+<Entry rank="feature" pr={237}>
+
+Library roles for the capabilities process groups that no role was responsible or accountable for, each named after its closest O*NET occupation (EE-251). With these, `node packages/naive/src/checks/check-roles.ts --complete` finds every process group of the 13 functions covered. ([#237](https://github.com/tchjhnsn/Naive/pull/237))
+
+</Entry>
+
+<Entry rank="feature" pr={236}>
+
+Library roles for the external relationships process groups that no role was responsible or accountable for, each named after its closest O*NET occupation (EE-250). ([#236](https://github.com/tchjhnsn/Naive/pull/236))
+
+</Entry>
+
+<Entry rank="feature" pr={234}>
+
+Library roles for the risk and compliance process groups that no role was responsible or accountable for, each named after its closest O*NET occupation (EE-249). ([#234](https://github.com/tchjhnsn/Naive/pull/234))
+
+</Entry>
+
+<Entry rank="feature" pr={233}>
+
+Library roles for the assets process groups that no role was responsible or accountable for, each named after its closest O*NET occupation (EE-248). ([#233](https://github.com/tchjhnsn/Naive/pull/233))
+
+</Entry>
+
+<Entry rank="feature" pr={232}>
+
+Library roles for the finance process groups that no role was responsible or accountable for, each named after its closest O*NET occupation (EE-247). ([#232](https://github.com/tchjhnsn/Naive/pull/232))
+
+</Entry>
+
+<Entry rank="feature" pr={231}>
+
+Library roles for the IT process groups that no role was responsible or accountable for, each named after its closest O*NET occupation (EE-246). ([#231](https://github.com/tchjhnsn/Naive/pull/231))
+
+</Entry>
+
+<Entry rank="feature" pr={230}>
+
+Library roles for the human capital process groups that no role was responsible or accountable for, each named after its closest O*NET occupation (EE-245). ([#230](https://github.com/tchjhnsn/Naive/pull/230))
+
+</Entry>
+
+<Entry rank="feature" pr={229}>
+
+Library roles for the customer service process groups that no role was responsible or accountable for, each named after its closest O*NET occupation (EE-244). ([#229](https://github.com/tchjhnsn/Naive/pull/229))
+
+</Entry>
+
+<Entry rank="feature" pr={228}>
+
+Library roles for the service delivery process groups that no role was responsible or accountable for, each named after its closest O*NET occupation (EE-243). ([#228](https://github.com/tchjhnsn/Naive/pull/228))
+
+</Entry>
+
+<Entry rank="feature" pr={227}>
+
+Library roles for the supply chain process groups that no role was responsible or accountable for, each named after its closest O*NET occupation (EE-242). ([#227](https://github.com/tchjhnsn/Naive/pull/227))
+
+</Entry>
+
+<Entry rank="feature" pr={226}>
+
+Library roles for the marketing and sales process groups that no role was responsible or accountable for, each named after its closest O*NET occupation (EE-241). ([#226](https://github.com/tchjhnsn/Naive/pull/226))
+
+</Entry>
+
+<Entry rank="feature" pr={224}>
+
+Library roles for the products process groups that no role was responsible or accountable for, each named after its closest O*NET occupation (EE-240). ([#224](https://github.com/tchjhnsn/Naive/pull/224))
+
+</Entry>
+
+<Entry rank="feature" pr={222}>
+
+Library roles for the strategy process groups that no role was responsible or accountable for, each named after its closest O*NET occupation (EE-239). ([#222](https://github.com/tchjhnsn/Naive/pull/222))
+
+</Entry>
+
+<Entry rank="feature" pr={216}>
+
+Roles linked to the APQC Process Classification Framework both ways, and to O*NET (EE-232). A role names the elements it answers for with its RACI part. `node scripts/pcf-roles.ts --check` fails when the generated element map is stale, and `node packages/naive/src/checks/check-roles.ts --complete` lists elements no role covers, with suggested O*NET occupations. ([#216](https://github.com/tchjhnsn/Naive/pull/216))
+
+</Entry>
+
+<Entry rank="feature" pr={217}>
+
+Role programs and `naive role check` (EE-237). Each role has deterministic checks of what it makes, derived from its `role.json`, and a library role can add its own in `role.ts`. `naive role check <role>` or `naive role check --all` runs them and logs every finding. ([#217](https://github.com/tchjhnsn/Naive/pull/217))
+
+</Entry>
+
+<Entry rank="feature" pr={218}>
+
+Naive's own roles under `agents/` (EE-238): product manager, architect, requirements engineer, release manager, technical writer and instruction steward. `node packages/naive/src/checks/check-roles.ts` checks them when no business is given. The catalog gains `docs-page`, and only the technical writer makes `docs-page`, `release-note` and `changelog-entry`. ([#218](https://github.com/tchjhnsn/Naive/pull/218))
+
+</Entry>
+
+<Entry rank="feature" pr={220}>
+
+Roles in the element graph (EE-234). `naive graph --role <id>` shows what a role depends on, what depends on it, its elements by RACI part, its artifacts and any cycles. Dependencies are derived from what each role reads and produces. ([#220](https://github.com/tchjhnsn/Naive/pull/220))
+
+</Entry>
+
+<Entry rank="feature" pr={221}>
+
+The staffing gate (EE-236). `naive staffing` asks the gate questions for 0A to 1B of a business's own records. After 1B, `naive staffing draft` files one decision whose candidates are teams of proposed workers, and `naive staffing apply --by <person>` activates the team a person chose. ([#221](https://github.com/tchjhnsn/Naive/pull/221))
+
+</Entry>
+
+<Entry rank="feature" pr={244}>
+
+A page for each of the 13 functions, with an index, under Concepts on this site. ([#244](https://github.com/tchjhnsn/Naive/pull/244))
+
+</Entry>
+
+<Entry rank="feature" pr={238}>
+
+A page on roles and digital workers on this site. ([#238](https://github.com/tchjhnsn/Naive/pull/238))
+
+</Entry>
+
+<Entry rank="improvement" pr={259}>
+
+The document catalog has one kind for each level of ISO/IEC/IEEE 29148: a stakeholder requirements spec, a system requirements spec and a software requirements spec, plus a test plan after ISO/IEC/IEEE 29119-3. Every section cites the record it comes from, or names the record that would fill it when none exists yet. `requirements-spec` is now `stakeholder-requirements-spec` and `spec` is now `software-requirements-spec`, so rename them where your artifacts use them. ([#259](https://github.com/tchjhnsn/Naive/pull/259))
+
+</Entry>
+
+<Entry rank="improvement" pr={239}>
+
+Five judge sites moved onto the one seam (EE-252): model steps, the venture type classifier, Product Anatomy, design coverage and feedback routing. Each had reached a judge its own way, with its own cache or none. The classifier no longer refuses a hosted run, model steps honour the judge hook, and no request pins a model. ([#239](https://github.com/tchjhnsn/Naive/pull/239))
+
+</Entry>
+
+<Entry rank="improvement" pr={243}>
+
+`naive loop` in auto mode starts a workflow through the observed runner, `naive workflow run` in its own process, which sends each step to its engine and records the run with its proof (EE-256). The loop records a start that did not run as failed. ([#243](https://github.com/tchjhnsn/Naive/pull/243))
+
+</Entry>
+
+<Entry rank="improvement" pr={254}>
+
+Each function agent's description names the handoffs its workflows open. ([#254](https://github.com/tchjhnsn/Naive/pull/254))
+
+</Entry>
+
+<Entry rank="fix" pr={248}>
+
+Validation, Beachhead, Scale and Platform listed a function's recurring review as active but not that function's intake, so the loop ran the review while the intake was never started, and the strategy review, which waits on the strategy intake meeting, stayed blocked with nothing active to unblock it. Every phase now lists the intake of each function whose work it lists. An intake with a finished run is not due, so nothing changes for a business that ran it; a phase is now closed only once each intake it lists, of a function the business runs, has a verified run or a meeting closed with its goal reached. ([#248](https://github.com/tchjhnsn/Naive/pull/248))
+
+</Entry>
+
+<Entry rank="fix" pr={253}>
+
+No two steps of a workflow share an id. The external relationships steps that write after a match are now `feed-decisions-write`. ([#253](https://github.com/tchjhnsn/Naive/pull/253))
+
+</Entry>
+
+<Entry rank="fix" pr={250}>
+
+Risk and compliance workflows send an access change to IT as a handoff, not as a decision IT cannot carry out. ([#250](https://github.com/tchjhnsn/Naive/pull/250))
+
+</Entry>
+
+<Entry rank="fix" pr={223}>
+
+Function agents agree with their workflows and the router. A function agent's write reach leaves out routes only the signal projector writes. Every intake summary step that raises a priority decision may write `decisions/*`, so `naive runs verify` no longer refuses the decision. The site documents workflow hands each hole to the function that owns the record. ([#223](https://github.com/tchjhnsn/Naive/pull/223))
+
+</Entry>
+
+<Entry rank="fix" pr={225}>
+
+A second round of function agent and skill docs made true to the code. The finance agent writes the money summary from records. The monthly investor update workflow now stops at its first step unless someone besides the founders holds equity or a SAFE. The postmortem workflow accepts a security event as a trigger. ([#225](https://github.com/tchjhnsn/Naive/pull/225))
+
+</Entry>
+
+<Entry rank="fix" pr={235}>
+
+The activity summary route only reads now, and a money summary needs `synced_at` only when it came from a sync. ([#235](https://github.com/tchjhnsn/Naive/pull/235))
+
+</Entry>
+
+<Entry rank="fix" pr={252}>
+
+The architecture docs, the READMEs and the agent instructions were brought up to date with the code. ([#252](https://github.com/tchjhnsn/Naive/pull/252))
+
+</Entry>
+
+<Entry rank="fix" pr={251}>
+
+Three stale statements about the judge, the phase modules and the loop were corrected. ([#251](https://github.com/tchjhnsn/Naive/pull/251))
+
+</Entry>
+
+</Day>
+
+<Day date="2026-11-27">
+
+## 2026-11-27
+
+<Entry rank="breaking" pr={214}>
+
+Digital workers (EE-235). An agent deployed as a role is a record at `operations/workers/<id>.json`, and only a person activates or resumes it. `naive workers` lists, counts and shows the history of workers, and deploys, suspends and ends them. An agent's `naive agent spawn` now waits, proposed, until a person runs `naive workers activate`. Specialists move from `operations/specialists/` to `operations/workers/`, so run `naive upgrade` on a business that has any. ([#214](https://github.com/tchjhnsn/Naive/pull/214))
+
+</Entry>
+
+<Entry rank="feature" pr={197}>
+
+Proof of work. A workflow run is checked against the record of what was written, step by step. A phase cannot be closed without it unless a person overrides. ([#197](https://github.com/tchjhnsn/Naive/pull/197))
+
+</Entry>
+
+<Entry rank="feature" pr={201}>
+
+Feature reports written from a business's own records. ([#201](https://github.com/tchjhnsn/Naive/pull/201))
+
+</Entry>
+
+<Entry rank="feature" pr={208}>
+
+One role record and one role library (EE-229). Every role, a person's or an agent's, is a module at `packages/naive/src/roles/<id>/`: a `role.json` and a SKILL.md. A business's own roles at `governance/roles/<id>/role.json` replace a library role with the same id or add new ones. `node packages/naive/src/checks/check-roles.ts` checks every role file, and `naive check` runs it on a business. The role template and venture role schemas are gone, replaced by `role.schema.json`. ([#208](https://github.com/tchjhnsn/Naive/pull/208))
+
+</Entry>
+
+<Entry rank="feature" pr={210}>
+
+Every artifact a role makes is a record type or a document kind (EE-230). The document catalog gains `adr`, `release-note`, `changelog-entry` and `requirements-spec`, each kind names the brand fields that style it, and each harness adapter lists the artifacts its harness can produce. `naive render` prints the catalog. ([#210](https://github.com/tchjhnsn/Naive/pull/210))
+
+</Entry>
+
+<Entry rank="feature" pr={212}>
+
+`naive lint artifacts` and `naive lint report` (EE-231). Each artifact is checked against the type it declares. Protocol rules are always errors, and design rules warn unless you set them under `artifact_lint.rules` in `naive.config.json`. Every finding goes to `.naive/lint-findings.jsonl`, and `naive lint report --by rule|role|harness` counts them. ([#212](https://github.com/tchjhnsn/Naive/pull/212))
+
+</Entry>
+
+<Entry rank="feature" pr={205}>
+
+Every reference names the research method that found it (EE-233): standards, scientific, organizational, practitioner or stakeholder. `node packages/naive/src/records/validate.ts` fails a reference with none. ([#205](https://github.com/tchjhnsn/Naive/pull/205))
+
+</Entry>
+
+<Entry rank="feature" pr={209}>
+
+A changelog, a roadmap and an architecture page on this site. ([#209](https://github.com/tchjhnsn/Naive/pull/209))
+
+</Entry>
+
+<Entry rank="improvement" pr={203}>
+
+Record writes outside the router go through one shared writer. A check fails on any new write that skips it, and the list of older modules that still skip it may only shrink. ([#203](https://github.com/tchjhnsn/Naive/pull/203))
+
+</Entry>
+
+<Entry rank="improvement" pr={207}>
+
+This site says `naive` for every command, and the install page names Node 22.19 and no longer lists Python. ([#207](https://github.com/tchjhnsn/Naive/pull/207))
+
+</Entry>
+
+<Entry rank="improvement" pr={204}>
+
+The blog and the showcase on this site. ([#204](https://github.com/tchjhnsn/Naive/pull/204))
+
+</Entry>
+
+<Entry rank="fix" pr={198}>
+
+`naive check` runs every checker that needs only a business folder, apart from the seam sensors, the readiness check and the premise lint. It ran 22 before and runs 43 now. A checker named under `checks.off` in `naive.config.json` is skipped, and one under `checks.warn` is reported without failing the command. ([#198](https://github.com/tchjhnsn/Naive/pull/198))
+
+</Entry>
+
+<Entry rank="fix" pr={198}>
+
+The publish lint reported a missing path as a pass. It is now an error. ([#198](https://github.com/tchjhnsn/Naive/pull/198))
+
+</Entry>
+
+<Entry rank="fix" pr={198}>
+
+Starting a business on the src layout past Discovery wrote its files in the wrong place. ([#198](https://github.com/tchjhnsn/Naive/pull/198))
+
+</Entry>
+
+<Entry rank="fix" pr={198}>
+
+`naive render` judges the meetings the live rung needs, and a required decision unlocks the rung only when it is decided and names the document's own artifact. ([#198](https://github.com/tchjhnsn/Naive/pull/198))
+
+</Entry>
+
+<Entry rank="fix" pr={198}>
+
+`naive agent brief --json` reaches a reader on a pipe whole instead of cut off. ([#198](https://github.com/tchjhnsn/Naive/pull/198))
+
+</Entry>
+
+<Entry rank="fix" pr={202}>
+
+An agent could reopen a decision a person had withdrawn by proposing it again, or change a person's authority fields. ([#202](https://github.com/tchjhnsn/Naive/pull/202))
+
+</Entry>
+
+<Entry rank="fix" pr={206}>
+
+The GitHub link and two pages that rendered no content, on this site. ([#206](https://github.com/tchjhnsn/Naive/pull/206))
+
+</Entry>
+
+<Entry rank="internal" pr={200}>
+
+The router's write path runs on Effect. ([#200](https://github.com/tchjhnsn/Naive/pull/200))
+
+</Entry>
+
+</Day>
+
+<Day date="2026-11-26">
+
+## 2026-11-26
+
+<Entry rank="feature" pr={192}>
+
+Prerequisites. Each workflow says what must exist before it can run, and the work stays locked until it does. `naive blocked` lists what is locked and what unblocks it. ([#192](https://github.com/tchjhnsn/Naive/pull/192))
+
+</Entry>
+
+<Entry rank="feature" pr={193}>
+
+Pre-registration. A business writes down what would prove its idea wrong before it writes its strategy. ([#193](https://github.com/tchjhnsn/Naive/pull/193))
+
+</Entry>
+
+<Entry rank="feature" pr={194}>
+
+Bets. A strategy claim is a record with a line that can fail, a rival, and a score once it resolves. ([#194](https://github.com/tchjhnsn/Naive/pull/194))
+
+</Entry>
+
+<Entry rank="feature" pr={180}>
+
+Goals as durable records, settled only by a person, with their full history. ([#180](https://github.com/tchjhnsn/Naive/pull/180))
+
+</Entry>
+
+<Entry rank="feature" pr={176}>
+
+Several ideas held on one open decision, so nothing is guessed while a question is open. ([#176](https://github.com/tchjhnsn/Naive/pull/176))
+
+</Entry>
+
+<Entry rank="feature" pr={187}>
+
+A page's words as records, each tied to the records it comes from, with a gate that refuses to build a page a person has not approved. ([#187](https://github.com/tchjhnsn/Naive/pull/187))
+
+</Entry>
+
+<Entry rank="feature" pr={189}>
+
+The document catalog and `naive render`: a printable copy first, then slides or a page, then the live site. ([#189](https://github.com/tchjhnsn/Naive/pull/189))
+
+</Entry>
+
+<Entry rank="feature" pr={196}>
+
+A workflow for every process in the APQC framework, and a skill for every process group (EE-226). ([#196](https://github.com/tchjhnsn/Naive/pull/196))
+
+</Entry>
+
+<Entry rank="feature" pr={195}>
+
+`check-pcf-coverage` reports which APQC elements the function modules cover (EE-226). ([#195](https://github.com/tchjhnsn/Naive/pull/195))
+
+</Entry>
+
+<Entry rank="feature" pr={190}>
+
+A customer problem tree (EE-219). `naive problems` reads the problems in `foundation/problem.json` and ranks them from the counts coded on your interviews, labelled a hypothesis until an interview has coded one. ([#190](https://github.com/tchjhnsn/Naive/pull/190))
+
+</Entry>
+
+<Entry rank="feature" pr={186}>
+
+Product capabilities with an owning agent and a category tree (EE-224). ([#186](https://github.com/tchjhnsn/Naive/pull/186))
+
+</Entry>
+
+<Entry rank="feature" pr={185}>
+
+The skipped ledger (EE-213). `naive skipped` lists the work a business left behind in APQC's order, and `naive skipped handback` asks the owning function agent to recommend do now, defer or drop, for a person to decide. A function agent can spawn a temporary specialist with `naive agent spawn`. ([#185](https://github.com/tchjhnsn/Naive/pull/185))
+
+</Entry>
+
+<Entry rank="feature" pr={182}>
+
+`naive tools recommend` (EE-222) recommends tools for a goal or an activity, favouring the ones that give the system a record of the activity and the ones the business owns. `--propose` files the choice as an open decision. ([#182](https://github.com/tchjhnsn/Naive/pull/182))
+
+</Entry>
+
+<Entry rank="feature" pr={175}>
+
+A meeting record for agent meetings at `operations/meetings/<id>.json` (EE-200): a goal, attendees, an agenda that may walk a workflow step by step, minutes, the outcome and takeaways. ([#175](https://github.com/tchjhnsn/Naive/pull/175))
+
+</Entry>
+
+<Entry rank="feature" pr={174}>
+
+A handoff write carries its Markdown brief as `brief_text`, and the router writes the brief beside the record. ([#174](https://github.com/tchjhnsn/Naive/pull/174))
+
+</Entry>
+
+<Entry rank="feature" pr={173}>
+
+`marketing/content/<page>/<item>` takes the public variant a marketing agent writes, and an agent's variant that names an approver is held for a person. ([#173](https://github.com/tchjhnsn/Naive/pull/173))
+
+</Entry>
+
+<Entry rank="feature" pr={170}>
+
+Held-out eval items, and public homes for founder templates and synthetic exemplars (EE-198). ([#170](https://github.com/tchjhnsn/Naive/pull/170))
+
+</Entry>
+
+<Entry rank="feature" pr={163}>
+
+Sourced, estimated, synthetic and gold as data labels judged by the term engine, with Lean proofs that the four do not overlap (EE-191). ([#163](https://github.com/tchjhnsn/Naive/pull/163))
+
+</Entry>
+
+<Entry rank="feature" pr={166}>
+
+A raw source and its `text.md` are written together through the router, and only once (EE-192). ([#166](https://github.com/tchjhnsn/Naive/pull/166))
+
+</Entry>
+
+<Entry rank="feature" pr={164}>
+
+A language rubric for judging which programming language fits a system, checked by `check-language-rubric` (EE-189). ([#164](https://github.com/tchjhnsn/Naive/pull/164))
+
+</Entry>
+
+<Entry rank="feature" pr={160}>
+
+A Lean model proves the element state transitions and the propagation (EE-190). ([#160](https://github.com/tchjhnsn/Naive/pull/160))
+
+</Entry>
+
+<Entry rank="feature" pr={158}>
+
+`naive effects` gives each element its state, capability level and effects for your business, and what happens downstream if an element were absent, weak or strong (EE-190). ([#158](https://github.com/tchjhnsn/Naive/pull/158))
+
+</Entry>
+
+<Entry rank="feature" pr={151}>
+
+`naive graph` prints the element graph of the 13 function modules from each workflow's reads and writes (EE-188). ([#151](https://github.com/tchjhnsn/Naive/pull/151))
+
+</Entry>
+
+<Entry rank="feature" pr={150}>
+
+`naive owners` lists the accountable owner of each APQC element, and `check-owners` fails on an element left unowned (EE-187). ([#150](https://github.com/tchjhnsn/Naive/pull/150))
+
+</Entry>
+
+<Entry rank="feature" pr={149}>
+
+Campaigns and sprints as time boxes at `operations/time-boxes/<id>.json`, written only by a person (EE-186). A workflow whose trigger says `during: campaign` or `during: sprint` is due only while one covers it. ([#149](https://github.com/tchjhnsn/Naive/pull/149))
+
+</Entry>
+
+<Entry rank="feature" pr={148}>
+
+A person withdraws a decision as a duplicate of another with `mentura withdraw <decision> --by <person> --duplicate-of <other>` (EE-185). ([#148](https://github.com/tchjhnsn/Naive/pull/148))
+
+</Entry>
+
+<Entry rank="feature" pr={191}>
+
+Every instruction file Naive writes says existing code wins over stale docs (EE-225). ([#191](https://github.com/tchjhnsn/Naive/pull/191))
+
+</Entry>
+
+<Entry rank="improvement" pr={184}>
+
+Function agent definitions state their goal and reach, and `check-functions` binds them to the workflows, the router and the lead that holds each function (EE-215). ([#184](https://github.com/tchjhnsn/Naive/pull/184))
+
+</Entry>
+
+<Entry rank="improvement" pr={179}>
+
+A risk's impact cites a source or is marked an estimate (EE-212). `naive upgrade` escalates each risk whose impact has neither. ([#179](https://github.com/tchjhnsn/Naive/pull/179))
+
+</Entry>
+
+<Entry rank="fix" pr={165}>
+
+APQC citations in the functions and the ontology name PCF 8.0 element ids, checked by the `pcf-citation` term (EE-199). ([#165](https://github.com/tchjhnsn/Naive/pull/165))
+
+</Entry>
+
+<Entry rank="fix" pr={167}>
+
+Need-now's priors are the one source of when a record type starts, and each intake asks only what Discovery allows. ([#167](https://github.com/tchjhnsn/Naive/pull/167))
+
+</Entry>
+
+<Entry rank="fix" pr={188}>
+
+The publish lint now lints the copy a record holds as well as a page's prose, and the marketing function writes its own marks in `marketing/publish-terms.json` (EE-214). ([#188](https://github.com/tchjhnsn/Naive/pull/188))
+
+</Entry>
+
+<Entry rank="fix" pr={171}>
+
+Every held foundation draft gets a decision that accepts it. ([#171](https://github.com/tchjhnsn/Naive/pull/171))
+
+</Entry>
+
+<Entry rank="fix" pr={169}>
+
+create-venture decides `founding-team` from the founder's own team answer. ([#169](https://github.com/tchjhnsn/Naive/pull/169))
+
+</Entry>
+
+<Entry rank="fix" pr={162}>
+
+`next` suggests only writes a route has, and a write's input is parsed at the boundary. ([#162](https://github.com/tchjhnsn/Naive/pull/162))
+
+</Entry>
+
+<Entry rank="fix" pr={177}>
+
+The site planner reads records in every layout. ([#177](https://github.com/tchjhnsn/Naive/pull/177))
+
+</Entry>
+
+<Entry rank="fix" pr={178}>
+
+Each approver a function's decision matrix names holds the grant it approves under. ([#178](https://github.com/tchjhnsn/Naive/pull/178))
+
+</Entry>
+
+<Entry rank="fix" pr={147}>
+
+Handoff done criteria check the business, not Naive's own records. ([#147](https://github.com/tchjhnsn/Naive/pull/147))
+
+</Entry>
+
+<Entry rank="fix" pr={146}>
+
+A lock written under a route's old name still holds, and init writes the current route names. ([#146](https://github.com/tchjhnsn/Naive/pull/146))
+
+</Entry>
+
+<Entry rank="fix" pr={145}>
+
+A one-way door ranks above the framework's placeholder decisions. ([#145](https://github.com/tchjhnsn/Naive/pull/145))
+
+</Entry>
+
+</Day>
+
+<Day date="2026-11-25">
+
+## 2026-11-25
+
+<Entry rank="feature" pr={138}>
+
+`naive due` says which function workflows are due now and why (EE-182). ([#138](https://github.com/tchjhnsn/Naive/pull/138))
+
+</Entry>
+
+<Entry rank="feature" pr={139}>
+
+`naive loop` starts due workflows as far as the mode you set allows: manual, ask or auto (EE-183). ([#139](https://github.com/tchjhnsn/Naive/pull/139))
+
+</Entry>
+
+<Entry rank="feature" pr={131}>
+
+Offline sync: `naive sync link`, `pull`, `push` and `status` sync a working copy with its business store (EE-178). ([#131](https://github.com/tchjhnsn/Naive/pull/131))
+
+</Entry>
+
+<Entry rank="feature" pr={130}>
+
+A push writes the copy's provenance again on top of the store's chain, and `check-provenance` accepts it (EE-177). ([#130](https://github.com/tchjhnsn/Naive/pull/130))
+
+</Entry>
+
+<Entry rank="feature" pr={129}>
+
+A same-field conflict found by sync becomes a decision a person resolves (EE-175). ([#129](https://github.com/tchjhnsn/Naive/pull/129))
+
+</Entry>
+
+<Entry rank="feature" pr={127}>
+
+A record pulled by sync merges field by field with the copy's own changes (EE-174). ([#127](https://github.com/tchjhnsn/Naive/pull/127))
+
+</Entry>
+
+<Entry rank="feature" pr={126}>
+
+A function agent's brief carries the business's activity assignments, each with the rule to follow (EE-173). ([#126](https://github.com/tchjhnsn/Naive/pull/126))
+
+</Entry>
+
+<Entry rank="feature" pr={128}>
+
+An activity assignment may name an APQC level 4 activity, such as `3.5.1.6` (EE-176). ([#128](https://github.com/tchjhnsn/Naive/pull/128))
+
+</Entry>
+
+<Entry rank="feature" pr={132}>
+
+A person performs decisions, values, commitments and relationships by default, and `naive activities defaults` lists them (EE-179). ([#132](https://github.com/tchjhnsn/Naive/pull/132))
+
+</Entry>
+
+<Entry rank="feature" pr={134}>
+
+The routes `operations/activity-briefing` and `operations/activity-briefing/<function>` serve the briefing (EE-180). ([#134](https://github.com/tchjhnsn/Naive/pull/134))
+
+</Entry>
+
+<Entry rank="feature" pr={133}>
+
+`naive activities briefing` gives a person each function's APQC process groups and the activities a person performs or approves (EE-180). ([#133](https://github.com/tchjhnsn/Naive/pull/133))
+
+</Entry>
+
+<Entry rank="feature" pr={135}>
+
+A workflow step can be one to consider, with why and when, beside the required steps (EE-181). ([#135](https://github.com/tchjhnsn/Naive/pull/135))
+
+</Entry>
+
+<Entry rank="feature" pr={136}>
+
+A competitor review workflow and a competitor research skill in strategy. ([#136](https://github.com/tchjhnsn/Naive/pull/136))
+
+</Entry>
+
+<Entry rank="feature" pr={137}>
+
+A fuller competitor record, and price change and job posting signals. ([#137](https://github.com/tchjhnsn/Naive/pull/137))
+
+</Entry>
+
+<Entry rank="feature" pr={140}>
+
+Every business record type names its data category: master, reference, transactional or derived (EE-184). ([#140](https://github.com/tchjhnsn/Naive/pull/140))
+
+</Entry>
+
+<Entry rank="fix" pr={141}>
+
+A structured business with code in `src/` can list its collections. ([#141](https://github.com/tchjhnsn/Naive/pull/141))
+
+</Entry>
+
+<Entry rank="fix" pr={142}>
+
+Output to a pipe arrives whole before the CLI exits. ([#142](https://github.com/tchjhnsn/Naive/pull/142))
+
+</Entry>
+
+<Entry rank="fix" pr={143}>
+
+A function agent may open a handoff, as its workflows do. ([#143](https://github.com/tchjhnsn/Naive/pull/143))
+
+</Entry>
+
+<Entry rank="fix" pr={144}>
+
+IT workflows read the source map by its route, and `check-functions` checks reads. ([#144](https://github.com/tchjhnsn/Naive/pull/144))
+
+</Entry>
+
+</Day>
+
+<Day date="2026-11-24">
+
+## 2026-11-24
+
+<Entry rank="feature" pr={114}>
+
+One CLI (EE-162). `naive new` starts a business, and `naive` runs every `mentura` command it does not have itself. ([#114](https://github.com/tchjhnsn/Naive/pull/114))
+
+</Entry>
+
+<Entry rank="feature" pr={115}>
+
+`naive agent` lists the function agents and leads, prints a brief, and runs a role on a task through `NAIVE_AGENT_CMD`, or prints the prompt when no harness is set. ([#115](https://github.com/tchjhnsn/Naive/pull/115))
+
+</Entry>
+
+<Entry rank="feature" pr={116}>
+
+The tool catalog: the tools a business needs, by function and APQC process group, checked by `check-tools` (EE-163). ([#116](https://github.com/tchjhnsn/Naive/pull/116))
+
+</Entry>
+
+<Entry rank="feature" pr={117}>
+
+The activity catalog: units of work under APQC process groups, written as O*NET task statements, checked by `check-activities` (EE-164). ([#117](https://github.com/tchjhnsn/Naive/pull/117))
+
+</Entry>
+
+<Entry rank="feature" pr={118}>
+
+APQC's Process Classification Framework 8.0 as `packages/naive/src/functions/pcf.json`, checked by `check-pcf` (EE-165). ([#118](https://github.com/tchjhnsn/Naive/pull/118))
+
+</Entry>
+
+<Entry rank="feature" pr={120}>
+
+38 activities under process group 3.1 with their scores, taken from SciNet (EE-167). ([#120](https://github.com/tchjhnsn/Naive/pull/120))
+
+</Entry>
+
+<Entry rank="feature" pr={121}>
+
+A workflow step may name the activity it performs (EE-168). ([#121](https://github.com/tchjhnsn/Naive/pull/121))
+
+</Entry>
+
+<Entry rank="feature" pr={122}>
+
+Activity scores propose decisions through rules in the catalog, with `naive activities list` and `naive activities propose` (EE-169). ([#122](https://github.com/tchjhnsn/Naive/pull/122))
+
+</Entry>
+
+<Entry rank="feature" pr={123}>
+
+A business sets its own lines for those rules under `activity_proposals.rules` in `naive.config.json` (EE-170). ([#123](https://github.com/tchjhnsn/Naive/pull/123))
+
+</Entry>
+
+<Entry rank="feature" pr={124}>
+
+An activity for a NAICS industry applies to a business in that industry (EE-171). ([#124](https://github.com/tchjhnsn/Naive/pull/124))
+
+</Entry>
+
+<Entry rank="feature" pr={125}>
+
+Merging a decided activity proposal writes who performs each activity (EE-172). ([#125](https://github.com/tchjhnsn/Naive/pull/125))
+
+</Entry>
+
+<Entry rank="improvement" pr={119}>
+
+The tool catalog's process groups are APQC PCF 8.0's, and `check-pcf` fails when the two drift (EE-166). ([#119](https://github.com/tchjhnsn/Naive/pull/119))
+
+</Entry>
+
+</Day>
+
+<Day date="2026-11-23">
+
+## 2026-11-23
+
+<Entry rank="improvement" pr={112}>
+
+This docs site moved into Naive's own repository. ([#112](https://github.com/tchjhnsn/Naive/pull/112))
+
+</Entry>
+
+</Day>
+
+<Day date="2026-11-22">
+
+## 2026-11-22
+
+<Entry rank="breaking" pr={89}>
+
+Naive and every business need Node 22.19 or later (EE-158). ([#89](https://github.com/tchjhnsn/Naive/pull/89))
+
+</Entry>
+
+<Entry rank="feature" pr={86}>
+
+The Venture Anatomy Matrix, and phase gate thresholds calibrated from a business's market and industry (EE-157). ([#86](https://github.com/tchjhnsn/Naive/pull/86))
+
+</Entry>
+
+<Entry rank="feature" pr={85}>
+
+Gate strength: evidence ladders, strictness presets, and gates that fail open or closed (EE-156). ([#85](https://github.com/tchjhnsn/Naive/pull/85))
+
+</Entry>
+
+<Entry rank="feature" pr={92}>
+
+The business runtime on Effect (EE-161). ([#92](https://github.com/tchjhnsn/Naive/pull/92))
+
+</Entry>
+
+<Entry rank="feature" pr={95}>
+
+`naive.config.json` read as an Effect service (EE-161). ([#95](https://github.com/tchjhnsn/Naive/pull/95))
+
+</Entry>
+
+<Entry rank="feature" pr={96}>
+
+The host runtime and the judge as Effect layers (EE-161). ([#96](https://github.com/tchjhnsn/Naive/pull/96))
+
+</Entry>
+
+<Entry rank="feature" pr={97}>
+
+Effect spans written to the business's trace files (EE-161). ([#97](https://github.com/tchjhnsn/Naive/pull/97))
+
+</Entry>
+
+<Entry rank="feature" pr={98}>
+
+A record validator and record views for Effect code (EE-161). ([#98](https://github.com/tchjhnsn/Naive/pull/98))
+
+</Entry>
+
+<Entry rank="feature" pr={99}>
+
+Provenance and connectors as Effect services (EE-161). ([#99](https://github.com/tchjhnsn/Naive/pull/99))
+
+</Entry>
+
+<Entry rank="feature" pr={100}>
+
+Router writes check, gate and log through Effect services (EE-161). ([#100](https://github.com/tchjhnsn/Naive/pull/100))
+
+</Entry>
+
+<Entry rank="feature" pr={101}>
+
+Businesses run on Effect (EE-161). ([#101](https://github.com/tchjhnsn/Naive/pull/101))
+
+</Entry>
+
+<Entry rank="feature" pr={102}>
+
+`naive run` and effect done-criteria (EE-161). ([#102](https://github.com/tchjhnsn/Naive/pull/102))
+
+</Entry>
+
+<Entry rank="feature" pr={103}>
+
+Durable handoffs, opt-in (EE-161). ([#103](https://github.com/tchjhnsn/Naive/pull/103))
+
+</Entry>
+
+<Entry rank="feature" pr={104}>
+
+The shared durable engine and the host's sql hook (EE-161). ([#104](https://github.com/tchjhnsn/Naive/pull/104))
+
+</Entry>
+
+<Entry rank="feature" pr={105}>
+
+Durable recipe search (EE-161). ([#105](https://github.com/tchjhnsn/Naive/pull/105))
+
+</Entry>
+
+<Entry rank="feature" pr={106}>
+
+Triggers that run once per event across a crash (EE-161). ([#106](https://github.com/tchjhnsn/Naive/pull/106))
+
+</Entry>
+
+<Entry rank="feature" pr={107}>
+
+A durable signal pull (EE-161). ([#107](https://github.com/tchjhnsn/Naive/pull/107))
+
+</Entry>
+
+<Entry rank="improvement" pr={90}>
+
+The package is compiled on publish, so an installed Naive runs without type stripping (EE-159). ([#90](https://github.com/tchjhnsn/Naive/pull/90))
+
+</Entry>
+
+<Entry rank="fix" pr={109}>
+
+The compiled package works for apps: `.mjs` paths in JSON, and types for `.mjs` imports. ([#109](https://github.com/tchjhnsn/Naive/pull/109))
+
+</Entry>
+
+<Entry rank="fix" pr={110}>
+
+The package ships the Lean agreement reading. ([#110](https://github.com/tchjhnsn/Naive/pull/110))
+
+</Entry>
+
+<Entry rank="fix" pr={111}>
+
+The package builds when npm 11 hides a file name in its listing. ([#111](https://github.com/tchjhnsn/Naive/pull/111))
+
+</Entry>
+
+<Entry rank="fix" pr={108}>
+
+The decision matrix keeps the fields setup, merge and freshness read, and migrate records where an item landed. ([#108](https://github.com/tchjhnsn/Naive/pull/108))
+
+</Entry>
+
+<Entry rank="internal" pr={88}>
+
+Effect's source vendored at `repos/effect` for agents to read. ([#88](https://github.com/tchjhnsn/Naive/pull/88))
+
+</Entry>
+
+<Entry rank="internal" pr={91}>
+
+Every module compiles to `.mjs`, and `scripts/to-ts.ts` converts a module to TypeScript (EE-160). ([#91](https://github.com/tchjhnsn/Naive/pull/91))
+
+</Entry>
+
+<Entry rank="internal" pr={93}>
+
+The checks unit is strict TypeScript (EE-160). ([#93](https://github.com/tchjhnsn/Naive/pull/93))
+
+</Entry>
+
+<Entry rank="internal" pr={94}>
+
+The rest of Naive is strict TypeScript (EE-160). ([#94](https://github.com/tchjhnsn/Naive/pull/94))
+
+</Entry>
+
+</Day>
+
+<Day date="2026-11-21">
+
+## 2026-11-21
+
+<Entry rank="feature" pr={74}>
+
+All 13 functions are complete modules: a manifest, an agent, workflows, a decision matrix and skills. ([#74](https://github.com/tchjhnsn/Naive/pull/74))
+
+</Entry>
+
+<Entry rank="feature" pr={76}>
+
+Function and lead agents defined in Naive (EE-124). ([#76](https://github.com/tchjhnsn/Naive/pull/76))
+
+</Entry>
+
+<Entry rank="feature" pr={75}>
+
+Effect in Naive: tagged errors, the file system as a service, and runners (EE-125). ([#75](https://github.com/tchjhnsn/Naive/pull/75))
+
+</Entry>
+
+<Entry rank="feature" pr={80}>
+
+The five phase modules: each phase's gate, exit evidence, active workflows and function weights (EE-126). ([#80](https://github.com/tchjhnsn/Naive/pull/80))
+
+</Entry>
+
+<Entry rank="feature" pr={81}>
+
+The decision queue across functions, weighted by phase and telos (EE-127). ([#81](https://github.com/tchjhnsn/Naive/pull/81))
+
+</Entry>
+
+<Entry rank="feature" pr={82}>
+
+The Lean Canvas as the business's shared kernel, with gate evidence ranked first (EE-155). ([#82](https://github.com/tchjhnsn/Naive/pull/82))
+
+</Entry>
+
+<Entry rank="feature" pr={83}>
+
+`mentura_agent_brief` and `mentura_route_task` in the MCP server. ([#83](https://github.com/tchjhnsn/Naive/pull/83))
+
+</Entry>
+
+<Entry rank="improvement" pr={84}>
+
+A function agent's write outside its write reach is refused. ([#84](https://github.com/tchjhnsn/Naive/pull/84))
+
+</Entry>
+
+<Entry rank="improvement" pr={77}>
+
+The function, connection, seam and detector checks run on Effect (EE-125). ([#77](https://github.com/tchjhnsn/Naive/pull/77))
+
+</Entry>
+
+<Entry rank="improvement" pr={78}>
+
+The store connectors run on Effect, keeping their exports (EE-125). ([#78](https://github.com/tchjhnsn/Naive/pull/78))
+
+</Entry>
+
+<Entry rank="improvement" pr={79}>
+
+The provenance log and the blob store run on Effect (EE-125). ([#79](https://github.com/tchjhnsn/Naive/pull/79))
+
+</Entry>
+
+<Entry rank="fix" pr={73}>
+
+Four rough edges found by using Naive: the founder's name, the framework pin, a business field and decision scores. ([#73](https://github.com/tchjhnsn/Naive/pull/73))
+
+</Entry>
+
+</Day>
+
+<Day date="2026-11-08">
+
+## 2026-11-08
+
+<Entry rank="feature" pr={57}>
+
+Raw dump and triage record types, and the triage-accept detector. ([#57](https://github.com/tchjhnsn/Naive/pull/57))
+
+</Entry>
+
+<Entry rank="feature" pr={58}>
+
+Raw triage questions and deciding. ([#58](https://github.com/tchjhnsn/Naive/pull/58))
+
+</Entry>
+
+<Entry rank="feature" pr={54}>
+
+The four lead roles, the lead plan, chief of staff grants and the routing rule. ([#54](https://github.com/tchjhnsn/Naive/pull/54))
+
+</Entry>
+
+<Entry rank="feature" pr={53}>
+
+Seam detectors, starting with tools against spend. ([#53](https://github.com/tchjhnsn/Naive/pull/53))
+
+</Entry>
+
+<Entry rank="feature" pr={51}>
+
+The spend register, written only by the finance agent. ([#51](https://github.com/tchjhnsn/Naive/pull/51))
+
+</Entry>
+
+<Entry rank="feature" pr={52}>
+
+Capability clusters, the connection record and the it package. ([#52](https://github.com/tchjhnsn/Naive/pull/52))
+
+</Entry>
+
+<Entry rank="feature" pr={50}>
+
+A handoff is claimed once, and only the claimant and the requester write their parts. ([#50](https://github.com/tchjhnsn/Naive/pull/50))
+
+</Entry>
+
+<Entry rank="feature" pr={42}>
+
+The recipe route: a base sha, scoring on write, and an agent's keep held as a draft. ([#42](https://github.com/tchjhnsn/Naive/pull/42))
+
+</Entry>
+
+<Entry rank="feature" pr={43}>
+
+`naive recipes search`, which descends a recipe's knobs with no model, and probes. ([#43](https://github.com/tchjhnsn/Naive/pull/43))
+
+</Entry>
+
+<Entry rank="feature" pr={44}>
+
+The signal pull renders through live recipes, with receptions and hindsight. ([#44](https://github.com/tchjhnsn/Naive/pull/44))
+
+</Entry>
+
+<Entry rank="feature" pr={46}>
+
+A recipe is accepted with a one-bit holdout check, and monitored forward with rollback proposals. ([#46](https://github.com/tchjhnsn/Naive/pull/46))
+
+</Entry>
+
+<Entry rank="feature" pr={39}>
+
+`check-signals` for signal libraries, types and listeners. ([#39](https://github.com/tchjhnsn/Naive/pull/39))
+
+</Entry>
+
+<Entry rank="improvement" pr={49}>
+
+Every record type and role template names its owning function. ([#49](https://github.com/tchjhnsn/Naive/pull/49))
+
+</Entry>
+
+<Entry rank="improvement" pr={59}>
+
+Triage acceptance is scored by the judge's certainty. ([#59](https://github.com/tchjhnsn/Naive/pull/59))
+
+</Entry>
+
+<Entry rank="improvement" pr={45}>
+
+The research starter programs carry each function's signals and questions. ([#45](https://github.com/tchjhnsn/Naive/pull/45))
+
+</Entry>
+
+<Entry rank="fix" pr={47}>
+
+An app that requires `NODE_ENV` still type-checks against the sandbox. ([#47](https://github.com/tchjhnsn/Naive/pull/47))
+
+</Entry>
+
+</Day>
+
+<Day date="2026-11-07">
+
+## 2026-11-07
+
+<Entry rank="feature" pr={29}>
+
+The signal library schemas: signal type, signal, listener, library, competitor. ([#29](https://github.com/tchjhnsn/Naive/pull/29))
+
+</Entry>
+
+<Entry rank="feature" pr={35}>
+
+The pure signal render. ([#35](https://github.com/tchjhnsn/Naive/pull/35))
+
+</Entry>
+
+<Entry rank="feature" pr={36}>
+
+The competitors package, with open signal types and listeners. ([#36](https://github.com/tchjhnsn/Naive/pull/36))
+
+</Entry>
+
+<Entry rank="feature" pr={37}>
+
+`naive signals pull`, `emit`, `explain` and `replay` over local and filesystem libraries. ([#37](https://github.com/tchjhnsn/Naive/pull/37))
+
+</Entry>
+
+<Entry rank="feature" pr={33}>
+
+The autoresearch record types: recipe, eval plan, experiment, reception. ([#33](https://github.com/tchjhnsn/Naive/pull/33))
+
+</Entry>
+
+<Entry rank="feature" pr={38}>
+
+Person-only research programs, the research skill and a starter per function. ([#38](https://github.com/tchjhnsn/Naive/pull/38))
+
+</Entry>
+
+<Entry rank="feature" pr={40}>
+
+Eval sets, outcomes from people and producers, scoring, and `naive recipes plan` and `check`. ([#40](https://github.com/tchjhnsn/Naive/pull/40))
+
+</Entry>
+
+<Entry rank="feature" pr={41}>
+
+`check-recipes`. ([#41](https://github.com/tchjhnsn/Naive/pull/41))
+
+</Entry>
+
+<Entry rank="feature" pr={28}>
+
+A sandbox that runs business recipes. ([#28](https://github.com/tchjhnsn/Naive/pull/28))
+
+</Entry>
+
+<Entry rank="feature" pr={26}>
+
+A blob store that keeps each provenance line's bytes, so a record can be read as of a time. ([#26](https://github.com/tchjhnsn/Naive/pull/26))
+
+</Entry>
+
+<Entry rank="feature" pr={34}>
+
+A researcher's reads clamped to its cut. ([#34](https://github.com/tchjhnsn/Naive/pull/34))
+
+</Entry>
+
+<Entry rank="feature" pr={21}>
+
+The detector and detection ledger schemas. ([#21](https://github.com/tchjhnsn/Naive/pull/21))
+
+</Entry>
+
+<Entry rank="feature" pr={22}>
+
+Shipped detectors in place of hand-picked thresholds. ([#22](https://github.com/tchjhnsn/Naive/pull/22))
+
+</Entry>
+
+<Entry rank="feature" pr={23}>
+
+The detection ledger written through the router. ([#23](https://github.com/tchjhnsn/Naive/pull/23))
+
+</Entry>
+
+<Entry rank="feature" pr={24}>
+
+`check-detectors`. ([#24](https://github.com/tchjhnsn/Naive/pull/24))
+
+</Entry>
+
+<Entry rank="feature" pr={27}>
+
+The signal library nouns and their Lean proofs. ([#27](https://github.com/tchjhnsn/Naive/pull/27))
+
+</Entry>
+
+<Entry rank="feature" pr={30}>
+
+The autoresearch nouns and their Lean proofs. ([#30](https://github.com/tchjhnsn/Naive/pull/30))
+
+</Entry>
+
+<Entry rank="improvement" pr={31}>
+
+Only the signal projector writes a projection record. ([#31](https://github.com/tchjhnsn/Naive/pull/31))
+
+</Entry>
+
+<Entry rank="improvement" pr={25}>
+
+Relation names are kebab-case: builds-on, appends-to, derives-from. ([#25](https://github.com/tchjhnsn/Naive/pull/25))
+
+</Entry>
+
+<Entry rank="fix" pr={32}>
+
+The glossary render no longer flakes the `ontology.md` check. ([#32](https://github.com/tchjhnsn/Naive/pull/32))
+
+</Entry>
+
+</Day>
+
+<Day date="2026-11-06">
+
+## 2026-11-06
+
+<Entry rank="feature" pr={8}>
+
+Agent run traces kept in the business's files (EE-121). ([#8](https://github.com/tchjhnsn/Naive/pull/8))
+
+</Entry>
+
+<Entry rank="feature" pr={9}>
+
+The business's records as files for agents, over the router (EE-122). ([#9](https://github.com/tchjhnsn/Naive/pull/9))
+
+</Entry>
+
+<Entry rank="feature" pr={18}>
+
+Hosted mode, which refuses what reaches outside the tenant and takes host hooks. ([#18](https://github.com/tchjhnsn/Naive/pull/18))
+
+</Entry>
+
+<Entry rank="feature" pr={20}>
+
+A check that Naive writes only inside the business. ([#20](https://github.com/tchjhnsn/Naive/pull/20))
+
+</Entry>
+
+<Entry rank="feature" pr={16}>
+
+Signal detection arithmetic. ([#16](https://github.com/tchjhnsn/Naive/pull/16))
+
+</Entry>
+
+<Entry rank="feature" pr={19}>
+
+The signal detection nouns and their Lean proofs. ([#19](https://github.com/tchjhnsn/Naive/pull/19))
+
+</Entry>
+
+<Entry rank="feature" pr={17}>
+
+Each business path has a kind: record, log or derived. ([#17](https://github.com/tchjhnsn/Naive/pull/17))
+
+</Entry>
+
+<Entry rank="feature" pr={15}>
+
+The connector contract compares versions on write. ([#15](https://github.com/tchjhnsn/Naive/pull/15))
+
+</Entry>
+
+<Entry rank="improvement" pr={13}>
+
+Records are validated in process, without Python. ([#13](https://github.com/tchjhnsn/Naive/pull/13))
+
+</Entry>
+
+<Entry rank="improvement" pr={12}>
+
+`validate.mjs` is checked against the Python validator. ([#12](https://github.com/tchjhnsn/Naive/pull/12))
+
+</Entry>
+
+<Entry rank="improvement" pr={14}>
+
+`validate.py`. ([#14](https://github.com/tchjhnsn/Naive/pull/14))
+
+</Entry>
+
+</Day>
+
+<Day date="2026-11-05">
+
+## 2026-11-05
+
+<Entry rank="feature" pr={1}>
+
+Naive in its own repository, imported with its history (EE-118). ([#1](https://github.com/tchjhnsn/Naive/pull/1))
+
+</Entry>
+
+<Entry rank="feature" pr={2}>
+
+Package exports: the folders code outside Naive may import. ([#2](https://github.com/tchjhnsn/Naive/pull/2))
+
+</Entry>
+
+<Entry rank="improvement" pr={3}>
+
+Naive moved into `packages/naive` (EE-118). ([#3](https://github.com/tchjhnsn/Naive/pull/3))
+
+</Entry>
+
+<Entry rank="improvement" pr={4}>
+
+The venture package library moved into `packages/naive/library` (EE-118). ([#4](https://github.com/tchjhnsn/Naive/pull/4))
+
+</Entry>
+
+<Entry rank="improvement" pr={5}>
+
+The layer folders emptied into the 13 function modules (EE-118). ([#5](https://github.com/tchjhnsn/Naive/pull/5))
+
+</Entry>
+
+<Entry rank="improvement" pr={6}>
+
+The venture template moved to `packages/naive/template`, and a business can start on, or move to, the src layout with `--layout src` (EE-118). ([#6](https://github.com/tchjhnsn/Naive/pull/6))
+
+</Entry>
+
+<Entry rank="improvement" pr={7}>
+
+Each unit has a README (EE-118). ([#7](https://github.com/tchjhnsn/Naive/pull/7))
+
+</Entry>
+
+</Day>
+
+</Changelog>

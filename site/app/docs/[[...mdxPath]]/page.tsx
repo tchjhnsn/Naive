@@ -2,6 +2,8 @@ import { importPage } from "nextra/pages";
 import { notFound } from "next/navigation";
 import { contentPath, pageUrl, paramsFor } from "@/lib/mdx-params";
 import { useMDXComponents } from "@/mdx-components";
+import { StageBadges } from "@/components/stage";
+import { pageEntry } from "@/lib/stages";
 
 export const dynamicParams = false;
 
@@ -42,7 +44,10 @@ export default async function Page({ params }: PageProps) {
   return (
     <Wrapper toc={toc} metadata={metadata} sourceCode={sourceCode.replace(/\{\/\*[\s\S]*?\*\/\}\n?/g, "")}>
       <header className="docs-heading">
-        {status ? <p className="docs-status">{status}</p> : null}
+        <div className="docs-status-row">
+          {status ? <p className="docs-status">{status}</p> : null}
+          <StageBadges entry={pageEntry(slug)} />
+        </div>
         <h1>{title}</h1>
         {description ? <p className="docs-description">{description}</p> : null}
         <p className="docs-markdown">
