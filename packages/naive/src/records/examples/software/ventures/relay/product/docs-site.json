@@ -17,5 +17,23 @@
     "open-source"
   ],
   "allowed_from": "validation",
-  "status": "building"
+  "status": "building",
+  "license": "CC-BY-4.0",
+  "contributors": [
+    {
+      "id": "marketing-and-sales-agent",
+      "kind": "agent",
+      "roles": [
+        "writing-original-draft"
+      ]
+    },
+    {
+      "id": "product-design-lead",
+      "kind": "agent",
+      "roles": [
+        "supervision",
+        "writing-review-and-editing"
+      ]
+    }
+  ]
 }

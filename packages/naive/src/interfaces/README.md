@@ -73,6 +73,7 @@ Every command below is dispatched from [`cli/naive.ts`](./cli/naive.ts) or [`cli
 - `naive activities defaults [--function <id>] [--json]` lists the activities a person performs by default for their kind (EE-179).
 - `naive activities briefing [--venture <dir>] [--function <id>] [--json]` prints what each function's APQC process groups need from a person (EE-180), and `mentura operations/activity-briefing run --venture <id>` returns the same as JSON through the router, with one route per function (`operations/activity-briefing/<function>`). Both CLIs call `blockingStdio()` from [`core/stdio.ts`](../core/stdio.ts) first, so output to a pipe is whole before the process exits. The CLI parses a route action's `--input` file once, before the route runs. When the file is not JSON, the command exits 2 with one line naming the file and the parse error. The command writes no provenance line.
 - `naive check` also runs `check-citations`, which judges every APQC citation in `departments.json` and `ontology.json` (EE-199).
+- `naive check` also runs `check-authorship`, which reads every licence and contributor list a product card or an artifact records against the committed SPDX release and the 14 CRediT roles (EE-264).
 - `naive memory propose <meeting>` runs [`meeting-memory.ts`](../engine/meeting-memory.ts): what a closed meeting should be remembered for, filed as open decisions a person decides (EE-263).
 
 ## Run and test

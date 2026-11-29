@@ -87,7 +87,7 @@ A symbolic check decides membership (does this thing fall under a term), relatio
 Each registry entry is one of three kinds, and the entry carries the reason, so the file is the list:
 
 - `symbolic`: it decides a term and must reach the engine. `check-citations.ts` and `check-evals.ts` are two.
-- `not-symbolic`: it decides shape, references, hashes, arithmetic, graph structure or access, so no term is decided. Most checks are here, the gates and rubrics included.
+- `not-symbolic`: it decides shape, references, hashes, arithmetic, graph structure or access, so no term is decided. Most checks are here, the gates and rubrics included. `check-authorship.ts` is one: it parses a licence against the identifier sets of the committed SPDX release and matches each contributor against fixed sets, the CRediT enum, the venture's people and the known roles, which is grammar and set membership (EE-264).
 - `unwired`: it decides a term and does not reach the engine yet. This is reviewed debt, printed on every run, and the list only shrinks. `check-governance.ts` and `check-people.ts` are the two left, both deciding who is a founder from a label.
 
 The guard is a tripwire on the wiring. It does not prove that an import of the engine is used for the decision, or that a named theorem proves what the check does.
