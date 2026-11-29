@@ -62,6 +62,11 @@ const campaignWrites = [{ route: "marketing/content", at: "2026-06-05T00:00:00.0
 const camp = (from: string) => by(due(sprintFlows, [], campaignWrites, now, new Set(), [box("c1", { kind: "campaign", starts: from })]))["f/launch"].status;
 expect("during a campaign an event counts only from the campaign's start", camp("2026-06-01T00:00:00.000Z") === "due" && camp("2026-06-10T00:00:00.000Z") === "not-due");
 expect("of two open sprints, the later to start covers it", openBox([box("a"), box("b", { starts: "2026-06-12T00:00:00.000Z" })], "f/x", now)?.id === "b");
+// Exit criteria (EE-264): a time box whose every criterion is met covers nothing more, as one past its end does not.
+// The verdict is attached when the time boxes are read; packages/naive/src/engine/time-box-exit-test.ts judges it.
+const metBox = box("s1", { exit: { criteria: [], met: true } });
+expect("a time box met on its exit criteria is not open and covers no workflow", !isOpen(metBox, now) && openBox([metBox], "f/x", now) === null && by(due(sprintFlows, [], [], now, new Set(), [metBox]))["f/standup"].status === "not-due");
+expect("and a time box that is not met still covers it", isOpen(box("s1", { exit: { criteria: [], met: false } }), now) && by(due(sprintFlows, [], [], now, new Set(), [box("s1", { exit: { criteria: [], met: false } })]))["f/standup"].status === "due");
 const set = { person: "Founder", at: "2026-06-01T00:00:00.000Z" };
 const since = [{ route: "marketing/content", at: "2026-06-02T00:00:00.000Z" }];
 const both = by(due(sprintFlows, [], since, now, new Set(["f/launch"]), [

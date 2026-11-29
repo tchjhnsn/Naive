@@ -17,7 +17,10 @@
 // A trigger may also say `during` a campaign or a sprint (EE-186). Then the workflow is due only while a time box of
 // that kind is open (operations/time-boxes/<id>.json: active, after `starts` and before `ends`) that lists the
 // workflow or its function, and an event counts only from the time box's start. Each entry names the open time box
-// that covers it, of any kind, so the loop can take the time box's mode.
+// that covers it, of any kind, so the loop can take the time box's mode. A time box whose every exit criterion is
+// met covers nothing more, exactly as one past its end does not (EE-264,
+// packages/naive/src/engine/time-box-exit.ts): the verdict is attached when the time boxes are read, and `isOpen`
+// reads it.
 //
 // A run is one line of <venture>/.naive/workflow-runs.jsonl. A failed run does not move a schedule: the workflow
 // stays due. A skipped run is a person saying this occurrence will not run, so it settles the occurrence the way a
@@ -47,6 +50,8 @@ import { functionAgent } from "./agents/function-spec.ts";
 import { blockedForEffect } from "./prerequisites.ts";
 import type { Missing, Prerequisites } from "./prerequisites.ts";
 import { functionsOf } from "./research-programs.ts";
+import { boxState, readTimeBoxes as readBoxes } from "./time-box-exit.ts";
+import type { TimeBoxExit } from "./time-box-exit.ts";
 import type { FunctionWorkflow, TimeBox } from "../records/types/records.d.ts";
 import type { StepResult } from "./run-proof.ts";
 
@@ -71,8 +76,12 @@ export type WorkflowRun = {
 /** A write the provenance log holds: the route written and when. */
 export type Written = { route: string; at: string };
 export type DueStatus = "due" | "not-due" | "on-request" | "blocked";
-/** The part of a time box this reads (time-box.schema.json). */
-export type DueBox = Pick<TimeBox, "id" | "kind" | "starts" | "ends" | "status" | "workflows" | "loop_mode" | "set_by"> & { functions?: readonly string[] };
+/**
+ * The part of a time box this reads (time-box.schema.json). `exit` is the verdict on its exit criteria (EE-264),
+ * attached by readTimeBoxes and never written to the file: a time box whose every criterion is met covers nothing
+ * more, as one past its end does not.
+ */
+export type DueBox = Pick<TimeBox, "id" | "kind" | "starts" | "ends" | "status" | "workflows" | "loop_mode" | "set_by" | "exit_criteria"> & { functions?: readonly string[]; exit?: TimeBoxExit };
 /** The open time box that covers a workflow, as an entry names it. */
 export type CoveringBox = { readonly id: string, readonly kind: TimeBox["kind"], readonly loop_mode: TimeBox["loop_mode"] | null, readonly set_by: string | null };
 export interface DueEntry {
@@ -101,9 +110,10 @@ export interface DueEntry {
 }
 
 export { timeBoxSpan } from "./time-box-span.ts";
+export { TIME_BOXES, readTimeBoxes } from "./time-box-exit.ts";
 
-/** Whether a time box is open at `now`: active, started and not yet ended. */
-export const isOpen = (b: DueBox, now: string): boolean => b.status === "active" && Date.parse(b.starts) <= Date.parse(now) && Date.parse(now) < Date.parse(b.ends);
+/** Whether a time box is open at `now`: active, started, not yet ended, and not met on its exit criteria (EE-264). */
+export const isOpen = (b: DueBox, now: string): boolean => boxState(b, now, b.exit) === "open";
 /** Whether a time box lists a workflow by name or its function. */
 export const covers = (b: DueBox, workflow: string): boolean => (b.workflows ?? []).includes(workflow) || (b.functions ?? []).some((f) => f === workflow.split("/")[0]);
 /** The open time box covering a workflow at `now`, of one kind if given: the latest to start, then the first by id. */
@@ -232,22 +242,12 @@ export const reportedPackage = (dir: string, { file, run, started }: { file: str
   return { run, started: new Date(started).toISOString(), results, observed: false };
 });
 
-export const TIME_BOXES = "operations/time-boxes";
-/** The venture's time boxes, by file name. A missing folder is none. */
-export const readTimeBoxes = (dir: string): Effect.Effect<DueBox[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
-  const fs = yield* VentureFs;
-  const folder = ventureFile(dir, TIME_BOXES);
-  const out: DueBox[] = [];
-  for (const f of (yield* fs.list(folder)).filter((x) => x.endsWith(".json"))) out.push((yield* readJson(join(folder, f))) as DueBox);
-  return out;
-});
-
 /** What is due for a venture at `now`. */
 export const dueFor = (dir: string, now: string, only?: string): Effect.Effect<DueEntry[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
   const venture = (yield* readJson(join(dir, "venture.json"))) as { phase?: string };
   const active = venture.phase ? new Set((yield* loadPhase(venture.phase)).workflows) : new Set<string>();
   const written = (yield* entriesEffect(dir)).flatMap((e) => (e.route && e.at && LIVE.has(e.activity) ? [{ route: e.route, at: e.at }] : []));
-  return due(yield* workflowsOf(dir, only), yield* readRuns(dir), written, now, active, yield* readTimeBoxes(dir), yield* blockedForEffect(dir));
+  return due(yield* workflowsOf(dir, only), yield* readRuns(dir), written, now, active, yield* readBoxes(dir), yield* blockedForEffect(dir));
 });
 
 if (import.meta.url === `file://${process.argv[1]}`) {
