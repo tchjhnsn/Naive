@@ -162,6 +162,7 @@ try {
   expect("the brief names its role, deployer, sponsor and task, and the reach it has", !(brief instanceof Error) && brief.kind === "worker"
     && /deployed as strategy-agent by strategy-agent, sponsored by Ana, for one task: Record what each competitor charges\./.test(brief.how)
     && JSON.stringify(brief.spec.writes) === JSON.stringify(["purpose/competitor/*"]) && brief.skills?.length === 1, brief instanceof Error ? brief.message : brief.how);
+  expect("a worker's brief declares the scope level it acts at, the venture it was deployed in (EE-264)", !(brief instanceof Error) && brief.scope.level === "project" && brief.scope.name === "venture", brief instanceof Error ? brief.message : brief.scope);
   expect("the brief carries its role's instructions", !(brief instanceof Error) && /role: strategy-agent/.test(brief.instructions?.text ?? ""));
 
   const ended = runSync(move(dir, live.id, { event: "end", by: live.id, how: "finished" }));
