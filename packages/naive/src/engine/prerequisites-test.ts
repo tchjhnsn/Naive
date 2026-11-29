@@ -11,8 +11,8 @@ import type { DueWorkflow } from "./due.ts";
 import { plan } from "./loop.ts";
 import { resolve as resolveRoute } from "../records/routes/routes.ts";
 import {
-  allFlows, blockedForEffect, blockedList, blockedWrite, judge, overrideProblem, PRE_REGISTRATION, prerequisiteProblems,
-  prerequisitesOf, requireProblems, requirementsIn, routeKey, writersOf,
+  allFlows, blockedForEffect, blockedList, blockedWrite, judge, makerStart, overrideProblem, PRE_REGISTRATION, prerequisiteProblems,
+  prerequisitesOf, requireProblems, requirementsIn, routeKey, startOffProblems, writersOf,
 } from "./prerequisites.ts";
 import type { Facts, Flow, Requirement } from "./prerequisites.ts";
 
@@ -201,6 +201,24 @@ const line = readFileSync(join(dir, "provenance.jsonl"), "utf8").trim().split("\
 expect("the provenance line keeps who overrode what and why", line?.override?.by === "Torian" && /meeting is on the calendar/.test(line?.override?.why ?? "") && (line?.override?.missing ?? []).some((m) => m.startsWith("meeting ")), line);
 const again = mentura(["product/kettle", "write", "--venture", "acme", "--as", "person", "--input", card, "--json"]);
 expect("the lock stays shut for the next write: an override is one write, not a setting", again.status === 1 && / is blocked/.test(again.out), again.out.slice(0, 300));
+
+// The maker start (EE-270, EE-274): a venture created with no type. Its product work does not wait on the strategy
+// intake, and every other entry, and every later function's chain, still fails closed.
+const makerDir = join(ws, "ventures", "maker");
+mkdirSync(makerDir, { recursive: true });
+writeFileSync(join(makerDir, "venture.json"), JSON.stringify({ id: "maker", name: "Maker", parent: null, owner: "self", status: "active", layers: {}, phase: "discovery", departments: ["strategy", "products", "marketing-and-sales"] }, null, 2) + "\n");
+const made = runSync(blockedForEffect(makerDir));
+expect("in the maker start the products intake waits on nothing of the strategy intake", made.get("products/intake")?.met === true, made.get("products/intake"));
+expect("and the competitor review waits on no strategy foundation", made.get("strategy/competitor-review")?.met === true, made.get("strategy/competitor-review"));
+expect("so a product card and a competitor record are not locked there", blockedWrite(makerDir, { route: "product/kettle", table: "product/[id]" }) === null && blockedWrite(makerDir, { route: "purpose/competitor/acme", table: "purpose/competitor/[id]" }) === null);
+expect("the rest of the strategy chain still waits on the strategy intake", made.get("strategy/strategy-review")?.met === false && made.get("strategy/1-1-1-assess-the-external-environment")?.met === false);
+expect("the products process workflows still wait on the products intake's own meeting", made.get("products/2-1-1-manage-product-and-service-portfolio")?.met === false && /products\/intake/.test(made.get("products/2-1-1-manage-product-and-service-portfolio")?.missing[0]?.ref ?? ""));
+expect("sales keeps its whole chain in the maker start", made.get("marketing-and-sales/intake")?.met === false, made.get("marketing-and-sales/intake"));
+expect("a typed venture reads none of it: the products intake still waits there", prerequisitesOf(dir, "products/intake").met === false);
+expect("the maker start's loosening is clean against the modules", startOffProblems(makerStart(), allFlows()).length === 0, startOffProblems(makerStart(), allFlows()));
+expect("it may not loosen a function the maker start does not list, such as sales", startOffProblems({ departments: ["strategy", "products"], off: { "marketing-and-sales/intake": ["meeting products/intake"] } }, allFlows()).some((p) => /does not list/.test(p.error)));
+expect("it may not name an entry the workflow does not ship, which would open nothing", startOffProblems({ departments: ["products"], off: { "products/intake": ["record foundation/nowhere"] } }, allFlows()).some((p) => /not one of products\/intake's requires/.test(p.error)));
+expect("it may not name a workflow no module has", startOffProblems({ departments: ["products"], off: { "products/nowhere": ["meeting strategy/intake"] } }, allFlows()).some((p) => /no function module has/.test(p.error)));
 
 rmSync(ws, { recursive: true, force: true });
 

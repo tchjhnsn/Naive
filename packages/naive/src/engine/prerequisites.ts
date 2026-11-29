@@ -12,6 +12,13 @@
 // products before what is sold, and so on down. A venture loosens or tightens an entry under `prerequisites` in
 // naive.config.json, which the schema holds to `set_by` a person, so only a person ever opens a lock.
 //
+// One framework default loosens the chain, and only for the maker start (EE-270, EE-274): a venture created with no
+// type, which lists strategy and products. There its product work, the products intake and the competitor review,
+// does not wait on the strategy intake. The entries it turns off are data in scaffold/defaults.json
+// (`prerequisites_off`), named as a venture's `off` names them; check-functions.ts holds each to an entry the workflow
+// ships and to a workflow of a maker-start function, so sales and every later function keep the whole chain, and a
+// typed venture reads none of it.
+//
 // Who the lock holds: `naive due` and `naive loop` mark a blocked workflow blocked and never start it, `naive agent
 // run --workflow` refuses it, and the router refuses a write to a route only blocked workflows write, for an agent
 // and for a person alike (packages/naive/src/router/gate-hooks.ts). A person may pass an explicit override, which the
@@ -196,16 +203,59 @@ export const prerequisiteConfig = (dir: string): Effect.Effect<PrerequisiteConfi
   catch: (cause) => new CannotRun({ message: cause instanceof Error ? cause.message : String(cause), cause }),
 });
 
-/** What one workflow, or one of its steps, requires: the shipped chain plus what the venture added. A step inherits the workflow's. */
+/** The entries the maker start turns off, per `<function>/<workflow>`, as `<kind> <ref>` (scaffold/defaults.json). */
+export type StartOff = Readonly<Record<string, readonly string[]>>;
+/** The functions the maker start lists, and the entries it turns off (EE-270, EE-274). Framework data, read once. */
+export type MakerStart = { readonly departments: readonly string[]; readonly off: StartOff };
+let maker: MakerStart | undefined;
+/** The maker start as scaffold/defaults.json defines it. */
+export function makerStart(): MakerStart {
+  if (maker) return maker;
+  const d = JSON.parse(readFileSync(new URL("./scaffold/defaults.json", import.meta.url), "utf8")) as { departments?: string[]; prerequisites_off?: Record<string, string[]> };
+  maker = { departments: d.departments ?? [], off: d.prerequisites_off ?? {} };
+  return maker;
+}
+
+/**
+ * Whether a venture is the maker start: its venture.json names no type. A venture whose venture.json cannot be read
+ * is not, so nothing is loosened for it: the lock fails closed.
+ */
+export const isMakerStart = (dir: string): Effect.Effect<boolean> => Effect.orElseSucceed(Effect.try(() => {
+  const v = JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")) as { type?: unknown };
+  return v.type === undefined || v.type === null || v.type === "";
+}), () => false);
+
+/**
+ * What is wrong with the maker start's `prerequisites_off`. Pure, over the modules: a workflow that is not one of a
+ * function the maker start lists (so no later function is ever loosened), a workflow no module has, and an entry that
+ * is not one of the workflow's own shipped entries, which would look like it opened a lock and open nothing.
+ */
+export function startOffProblems(start: MakerStart, workflows: ReadonlyMap<string, Flow>): { workflow: string; error: string }[] {
+  const out: { workflow: string; error: string }[] = [];
+  for (const [id, entries] of Object.entries(start.off)) {
+    if (!start.departments.includes(id.split("/")[0])) { out.push({ workflow: id, error: `the maker start turns off prerequisites of ${id}, whose function it does not list (${start.departments.join(", ")}); only the maker start's own functions are loosened (EE-274)` }); continue; }
+    const w = workflows.get(id);
+    if (!w) { out.push({ workflow: id, error: `the maker start turns off prerequisites of ${id}, which no function module has` }); continue; }
+    const has = new Set(requirementsIn(w.requires).map((r) => `${r.kind} ${r.ref}`));
+    for (const e of entries) if (!has.has(e)) out.push({ workflow: id, error: `the maker start turns off ${e}, which is not one of ${id}'s requires (${[...has].join(", ") || "it has none"})` });
+  }
+  return out;
+}
+
+/**
+ * What one workflow, or one of its steps, requires: the shipped chain plus what the venture added. A step inherits the
+ * workflow's. `off` holds what the venture's person turned off and, in the maker start, what the framework turns off.
+ */
 export const requirementsOf = (dir: string, workflow: string, step?: string): Effect.Effect<{ reqs: Requirement[]; off: Set<string> }, NaiveError> => Effect.gen(function* () {
   const w = allFlows().get(workflow);
   const cfg = yield* prerequisiteConfig(dir);
   const own = cfg?.workflows?.[workflow];
   const s = step === undefined ? undefined : (w?.steps ?? []).find((x) => x.id === step);
   if (step !== undefined && !s) return yield* new CannotRun({ message: `${workflow} has no step ${step}` });
+  const start = (yield* isMakerStart(dir)) ? makerStart().off[workflow] ?? [] : [];
   return {
     reqs: dedupe([...requirementsIn(w?.requires), ...requirementsIn(s?.requires), ...requirementsIn(own)]),
-    off: new Set(own?.off ?? []),
+    off: new Set([...(own?.off ?? []), ...start]),
   };
 });
 
