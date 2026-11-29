@@ -5247,6 +5247,75 @@ export type Ownership = {
   }[];
 };
 
+/** One catalog of the pattern library (EE-268), packages/naive/library/patterns/<id>.json: reusable building blocks a business can adopt into one slot of its Venture Anatomy Matrix. TOGAF 10 calls the abstract block an architecture building block and a business's own adopted copy a solution building block. Each block names the slot it fills, a summary in Naive's own words (never the source's text), the blocks it requires and the blocks it conflicts with, companies that use it (kept as evidence, never as patterns) and a pointer to the source's own entry. packages/naive/src/checks/check-patterns.ts checks the catalog across files. Agents suggesting a block and a maker adopting one into a target are not built. */
+export type PatternCatalog = {
+  /** The catalog's id, the name of its file without .json */
+  id: PatternCatalogSlug;
+  title: string;
+  /** What the standard calls the blocks in this catalog */
+  standard: {
+    /** The standard's own term, such as architecture building block */
+    term: string;
+    ref: PatternCatalogRef;
+  };
+  /** The work the blocks come from, as a reference id */
+  source: PatternCatalogRef;
+  /** Who made the patterns and what in this file is theirs and what is Naive's */
+  attribution: string;
+  blocks: {
+    id: PatternCatalogSlug;
+    /** The source's name for the pattern */
+    name: string;
+    /** Where in the Venture Anatomy Matrix an adopted block sits */
+    slot: {
+      /** A sub-matrix id in packages/naive/src/functions/strategy/venture-anatomy.json, such as business-model */
+      submatrix: PatternCatalogSlug;
+      /** The part of the sub-matrix it settles, such as revenue, when it settles one part only */
+      aspect?: PatternCatalogSlug;
+    };
+    /** One or two sentences in Naive's own words. Never the source's text or a close paraphrase of it */
+    summary: string;
+    /** Block ids in the same catalog that must be adopted with this one */
+    requires: PatternCatalogSlug[];
+    /** Block ids in the same catalog that cannot fill the same slot of the same offering with this one. Symmetric */
+    conflicts: PatternCatalogSlug[];
+    /** Companies that use the block, kept as evidence and never as patterns */
+    instances: ({
+      name: string;
+      /** How the company uses the block, in a few words */
+      note: string;
+      /**
+       * Where the company is named as using it
+       * @format uri
+       */
+      url?: string;
+      ref?: PatternCatalogRef;
+    } & ({
+      /**
+       * Where the company is named as using it
+       * @format uri
+       */
+      url: string;
+    } | {
+      ref: PatternCatalogRef;
+    }))[];
+    /** The source's own entry for the block */
+    pointer: {
+      ref: PatternCatalogRef;
+      /**
+       * The source's page for this block, when it has one
+       * @format uri
+       */
+      url?: string;
+    };
+  }[];
+};
+
+export type PatternCatalogSlug = string;
+
+/** A reference id in packages/naive/src/records/layers/<layer>/references/references.json */
+export type PatternCatalogRef = string;
+
 /** The PCF side of the link between roles and APQC's Process Classification Framework (EE-232), at packages/naive/src/functions/pcf-roles.json: for each element some role in the role library names in its pcf field, every such role with its RACI part. The role side is the source: packages/naive/src/engine/generators/pcf-roles.ts writes this file from packages/naive/src/roles/<id>/role.json and its --check fails when the file is stale, so the link is held both ways and cannot drift. Never edited by hand. It names PCF hierarchy ids, so it carries APQC's attribution. */
 export type PcfRoles = {
   /** The version of packages/naive/src/functions/pcf.json the hierarchy ids belong to. */
@@ -5795,7 +5864,7 @@ export type Product = {
   };
   /** Kits this product is bundled into, by product id in the same venture. A part can still be its own product with its own market and portfolio role. */
   part_of?: string[];
-  /** Pattern ids from packages/naive/src/records/vocab/business-models.json: the St. Gallen Business Model Navigator's 55 (subscription, freemium, add-on and so on) plus named extras such as open-core */
+  /** Pattern ids: the block ids of packages/naive/library/patterns/st-gallen-business-models.json, the St. Gallen Business Model Navigator's 55 (subscription, freemium, add-on and so on), plus the named extras in packages/naive/src/records/vocab/business-models.json such as open-core */
   business_model?: string[];
   /** The first phase in which it may lead (a standing decision can hold a product back) */
   allowed_from?: "validation" | "beachhead" | "scale" | "platform";

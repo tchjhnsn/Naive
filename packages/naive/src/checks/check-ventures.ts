@@ -15,7 +15,8 @@
 // capability or a requirement of the venture, nothing is both included and excluded, one version of a product has at
 // most one committed or shipped scope, a shipped scope ships only live capabilities, and a scope past proposed names
 // the person who committed it. Layer locations exist, relative to the venture
-// folder; several markets mark one primary. Warns on a business model outside the vocabulary. Warns when a formalized venture
+// folder; several markets mark one primary. Warns on a business model outside the vocabulary (its extras and the
+// St. Gallen pattern catalog's block ids). Warns when a formalized venture
 // (a legal form, or other members) has no governance layer. Warns when a version scope names a vision record the
 // venture does not hold, or a measure that record lacks.
 
@@ -24,11 +25,13 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { COMMITTED, isSemver, statusOf } from "../engine/version-scopes.ts";
 import { knownRoutes, measuresOf, namingProblems } from "../engine/time-box-exit.ts";
-import type { Account, Bug, Goal, Product, ProductCapability, Requirement, TimeBox, Venture, VersionScope } from "../records/types/records.d.ts";
+import type { Account, Bug, Goal, PatternCatalog, Product, ProductCapability, Requirement, TimeBox, Venture, VersionScope } from "../records/types/records.d.ts";
 
+// The St. Gallen 55 are the block ids of the pattern catalog the vocabulary names (EE-268); the extras stay in the vocabulary.
 const models = (() => {
-  const b = JSON.parse(readFileSync(new URL("../records/vocab/business-models.json", import.meta.url), "utf8")) as { patterns: { id: string }[], extras: { id: string }[] };
-  return new Set([...b.patterns, ...b.extras].map((m) => m.id));
+  const b = JSON.parse(readFileSync(new URL("../records/vocab/business-models.json", import.meta.url), "utf8")) as { catalog: string, extras: { id: string }[] };
+  const catalog = JSON.parse(readFileSync(new URL(`../../../../${b.catalog}`, import.meta.url), "utf8")) as PatternCatalog;
+  return new Set([...catalog.blocks, ...b.extras].map((m) => m.id));
 })();
 
 const dir = process.argv[2];
