@@ -200,7 +200,6 @@ function decisionsAt(dir: string, now = Date.parse(process.env.DECISIONS_NOW ?? 
     if (d.status === "decided" && !pv?.approved_by) errors.push(`${f}: decided, but names no one who decided`);
     else if (d.status === "decided" && pv && (!pv.approved_at || !pv.phase)) errors.push(`${f}: decided, but its provenance has no ${!pv.approved_at ? "approved_at" : "phase"}`);
     if (pv?.approved_by && d.decided_by && pv.approved_by !== d.decided_by) errors.push(`${f}: decided_by ${d.decided_by} differs from provenance.approved_by ${pv.approved_by}`);
-    if (pv?.phase && PHASES.indexOf(pv.phase) > phase) errors.push(`${f}: approved in ${pv.phase}, a phase the venture has not reached`);
     for (const o of d.outcomes ?? []) if (["met", "partly", "missed"].includes(o.result ?? "") && !o.actual) errors.push(`${f}: outcome ${o.id} is ${o.result} but records no actual outcome`);
     if (d.duplicate_of !== undefined && d.status !== "withdrawn") errors.push(`${f}: duplicate_of ${d.duplicate_of}, but it is ${d.status}; a duplicate is withdrawn`);
     if (d.duplicate_of === d.id) errors.push(`${f}: is a duplicate of itself`);
@@ -211,6 +210,10 @@ function decisionsAt(dir: string, now = Date.parse(process.env.DECISIONS_NOW ?? 
     list.push({ ...d, file: f, source: "file", decides: { record, path }, layer, boundary, parent, ...(d.statement ? { part_of: "foundation" } : {}) });
   }
   for (const d of list) if (d.duplicate_of && !list.some((x) => x.id === d.duplicate_of)) errors.push(`${d.file}: duplicate_of ${d.duplicate_of}, which is no decision here`);
+  // A decision may not claim a phase the venture never stood in. A venture that has gone back (EE-264)
+  // once stood in a later phase, so the furthest it has reached is the furthest any recorded recycle left.
+  const reached = Math.max(phase, ...list.map((d) => PHASES.indexOf(d.phase_change?.from ?? "")));
+  for (const d of list) if (d.provenance?.phase && PHASES.indexOf(d.provenance.phase) > reached) errors.push(`${d.file}: approved in ${d.provenance.phase}, a phase the venture has not reached`);
   const covered = new Set(list.map((d) => d.statement).filter(Boolean));
   // The roll-up counts only the statements still open after decision records stand in for some.
   list[1].question = `Settle the strategic foundation (${statements.filter((s) => !["confirmed", "planned"].includes(s.status) && !s.derived_from && !list.some((d) => d.statement === s.id && d.status === "decided")).length} statements open)`;

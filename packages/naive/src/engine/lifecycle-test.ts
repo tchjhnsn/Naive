@@ -65,10 +65,18 @@ expect("the recycle is in provenance", readFileSync(join(dir, "provenance.jsonl"
 const second = recycle(dir, "discovery", { why: "the problem was wrong", by: person });
 expect("each recycle keeps its own decision, and the gate items are optional", second.ok && phaseOf() === "discovery"
   && (JSON.parse(readFileSync(join(dir, "decisions/recycle-2.decision.json"), "utf8")) as DecisionRecord).phase_change?.gate_items === undefined, second.error);
+// A venture that has gone back once stood in a later phase, so its own decisions are no forgery.
+const matrix = spawnSync("node", [join(repo, "packages/naive/src/engine/decisions.ts"), dir], { encoding: "utf8" });
+expect("the decision matrix takes the phases a recycled venture has been in", matrix.status === 0 && /recycle-1/.test(matrix.stdout) && !/has not reached/.test(matrix.stdout + matrix.stderr), matrix.stderr + matrix.stdout);
 const cliBack = spawnSync("node", [join(repo, "packages/naive/src/engine/lifecycle.ts"), dir, "recycle", "discovery", "--by", "maya", "--why", "again"], { encoding: "utf8" });
 expect("the CLI refuses a recycle to the phase the venture is in", cliBack.status === 1 && /already in discovery/.test(cliBack.stderr), cliBack.stderr + cliBack.stdout);
 const cli = spawnSync("node", [join(repo, "packages/naive/src/engine/lifecycle.ts"), dir], { encoding: "utf8" });
 expect("the CLI shows where the venture is", cli.status === 0 && /phase 1 of 5/.test(cli.stdout), cli.stderr + cli.stdout);
+// The rule the recycle widened still catches a phase the venture has never been in.
+writeFileSync(join(dir, "decisions/forged.decision.json"), JSON.stringify({ id: "forged", question: "Was this approved in a phase the venture reached?", status: "decided", answer: "no",
+  provenance: { drafted_by: { kind: "person", id: "maya" }, approved_by: "maya", approved_at: "2026-11-29T00:00:00Z", phase: "platform" } }));
+const forged = spawnSync("node", [join(repo, "packages/naive/src/engine/decisions.ts"), dir], { encoding: "utf8" });
+expect("a decision approved in a phase the venture was never in still fails", forged.status === 1 && /approved in platform, a phase the venture has not reached/.test(forged.stdout + forged.stderr), forged.stderr + forged.stdout);
 rmSync(tmp, { recursive: true, force: true });
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

@@ -283,6 +283,8 @@ Cooper's Stage-Gate ends each stage with one of four outcomes: go, kill, hold or
 
 The decision is recorded before the phase moves, because a decision door can refuse and a refused recycle must leave the phase where it was. It is written as a decided decision at `decisions/recycle-<n>.decision.json`, one per recycle, through [`decisions.ts`](./decisions.ts): the question is worded by the framework (`drafted_by` kind `framework`, id `lifecycle`), the class is `continue-or-stop`, the answer is the person's, the reason is frozen into `provenance.reasons`, and `phase_change` carries the kind, the phases and the gate items. The phase then changes through [`freshness.ts`](./freshness.ts)'s `phase()`, which appends the phase event, writes `venture.json` with its provenance line and marks every record with a per-phase profile stale. `node packages/naive/src/engine/lifecycle-test.ts` tests each refusal and the move.
 
+The decision matrix takes the move into account: it refuses a decision approved in a phase the venture has never stood in, and a venture that has gone back once stood in a later phase, so the furthest it has reached is the furthest any recorded recycle left (`decisionsAt` in [`decisions.ts`](./decisions.ts)). A decision that claims a phase no recycle explains still fails.
+
 ```mermaid
 flowchart LR
   P["naive phase recycle<br/>--by, --why, --items"] --> R["lifecycle.ts recycle()"]
