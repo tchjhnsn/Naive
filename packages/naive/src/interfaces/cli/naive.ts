@@ -126,6 +126,10 @@
 //                                                   each accepted part met, open (differs) or open (unknown) against
 //                                                   its baseline read from cited evidence, and whether it blocks the
 //                                                   phase gate; --propose files one gap decision per blocking gap
+//   naive target recommend [--json] [--propose]    building blocks for each empty slot of the business target that
+//                                                   fit its accepted original parts: code short-lists, the judge
+//                                                   ranks; --propose files one open decision per slot,
+//                                                   target-borrow-<slot>. Nothing is adopted until a person does
 //   naive prereg [show [<id>]] [--json]             the venture's pre-registrations: the thesis, the measures with the
 //                                                   thresholds and dates they are judged by, what does not count as
 //                                                   evidence, and what it said it would do on a pass and a fail (EE-220)
@@ -666,11 +670,13 @@ else if (cmd === "build" || cmd === "start") {
 } else if (cmd === "target") {
   // The target architecture (EE-266, packages/naive/src/engine/target.ts). show reads only; propose files a candidate
   // on the target's open decision; accept is a person's. gap compares each accepted part with its baseline
-  // (EE-267, EE-269, packages/naive/src/engine/gap.ts), and its --propose files the gap decisions.
+  // (EE-267, EE-269, packages/naive/src/engine/gap.ts), and its --propose files the gap decisions. recommend ranks
+  // building blocks for the empty slots (EE-268, packages/naive/src/engine/borrowed-parts.ts) and adopts nothing.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   const [said] = args.filter((a, i) => !a.startsWith("--") && !["--part", "--product", "--by"].includes(args[i - 1]));
-  if (said !== undefined && !["show", "propose", "accept", "gap"].includes(said)) { console.error("usage: naive target [show] [--product <id>] | propose --part <file.json> [--product <id>] [--by <person>] | accept <part> --by <person> [--product <id>] | gap [--product <id>] [--propose] [--venture <dir>] [--json]"); process.exit(2); }
+  if (said !== undefined && !["show", "propose", "accept", "gap", "recommend"].includes(said)) { console.error("usage: naive target [show] [--product <id>] | propose --part <file.json> [--product <id>] [--by <person>] | accept <part> --by <person> [--product <id>] | gap [--product <id>] [--propose] [--venture <dir>] [--json] | recommend [--propose] [--venture <dir>] [--json]"); process.exit(2); }
   if (said === "gap") process.exit(run("packages/naive/src/engine/gap.ts", [here(), ...args.filter((_, i) => i !== args.indexOf("gap"))]));
+  if (said === "recommend") process.exit(run("packages/naive/src/engine/borrowed-parts.ts", [here(), ...args.filter((_, i) => i !== args.indexOf("recommend"))]));
   process.exit(run("packages/naive/src/engine/target.ts", [here(), ...(said === undefined ? ["show"] : []), ...args]));
 } else if (cmd === "prereg") {
   // Pre-registrations: the plan for a test, fixed before it runs (EE-220,
