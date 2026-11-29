@@ -17,7 +17,7 @@ A role here may extend a library role (`extends`) and leave out what it inherits
 |---|---|
 | [`product-manager/`](./product-manager/SKILL.md) | Naive's portfolio of capabilities and their life cycle. Extends `product-design-lead`. PCF 2.1.1 and 2.1.2, accountable. Makes capabilities and goal drafts. Verified by the founder |
 | [`architect/`](./architect/SKILL.md) | Naive's structure. Extends `architect`. PCF 8.2.3 responsible, 2.3.1.6 consulted. Makes ADRs and design documents, to ISO/IEC/IEEE 42010. Verified by the founder and the requirements engineer |
-| [`requirements-engineer/`](./requirements-engineer/SKILL.md) | Requirements and the requirements specification, to ISO/IEC/IEEE 29148. PCF 2.3.1.6 accountable, 2.3.1.3 responsible. O*NET 15-1211.00. Verified by the product manager |
+| [`requirements-engineer/`](./requirements-engineer/SKILL.md) | Requirements and the three requirements specifications ISO/IEC/IEEE 29148 defines, at the stakeholder, system and software levels (EE-264). PCF 2.3.1.6 accountable, 2.3.1.3 responsible. O*NET 15-1211.00. Verified by the product manager |
 | [`release-manager/`](./release-manager/SKILL.md) | The release record, the facts of a release, to ISO/IEC/IEEE 12207. PCF 8.6.3 accountable, 8.6.5 responsible. Verified by the product manager; production ship stays the founder's |
 | [`technical-writer/`](./technical-writer/SKILL.md) | The docs site's pages: `docs-page`, `release-note` and `changelog-entry`, the only role that may name them, to ISO/IEC/IEEE 26514. PCF 13.6.5 accountable, 13.6.6 responsible. O*NET 27-3042.00. Verified by the product manager |
 | [`instruction-steward/`](./instruction-steward/SKILL.md) | Keeps AGENTS.md, CLAUDE.md and every SKILL.md true against the code, memoryless and reading only the codebase. PCF 13.6.4 accountable, 8.1.5.3 responsible. Proposes deletions as decision records and never deletes. Verified by the founder |
@@ -37,7 +37,7 @@ flowchart LR
   LIB["Role library<br/>packages/naive/src/roles/"] -- "extends" --> PM["product-manager"]
   LIB -- "extends" --> AR["architect"]
   PM -- "goals" --> RE["requirements-engineer"]
-  RE -- "requirement,<br/>requirements-spec" --> AR
+  RE -- "requirement, the three<br/>requirements specifications" --> AR
   AR -- "adr" --> RM["release-manager"]
   PM -- "product-capability" --> RM
   RM -- "release record" --> TW["technical-writer"]

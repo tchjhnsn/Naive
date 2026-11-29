@@ -44,7 +44,7 @@ Process group roles for risk and compliance (EE-249, roles plan step 11), each a
 
 Process group roles for external relationships (EE-250, roles plan step 11), each accountable for one APQC level 2 process group and named after its O*NET match: `fundraising-manager`, `public-relations-manager`, `executive-secretary` and `public-relations-specialist`.
 
-Process group roles for capabilities (EE-251, roles plan step 11), each accountable for one APQC level 2 process group and named after its O*NET match: `industrial-engineer`, `portfolio-project-management-specialist`, `quality-control-systems-manager`, `industrial-organizational-psychologist`, `document-management-specialist`, `statistician`, `data-scientist`, `occupational-health-and-safety-specialist` and `sustainability-specialist`.
+Process group roles for capabilities (EE-251, roles plan step 11), each accountable for one APQC level 2 process group and named after its O*NET match: `industrial-engineer`, `portfolio-project-management-specialist`, `quality-control-systems-manager` (which makes the `test-plan` document kind, to ISO/IEC/IEEE 29119-3, EE-264), `industrial-organizational-psychologist`, `document-management-specialist`, `statistician`, `data-scientist`, `occupational-health-and-safety-specialist` and `sustainability-specialist`.
 
 ## Role programs
 
