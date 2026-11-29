@@ -8476,6 +8476,66 @@ export type VentureLayer = false | {
   tools?: string[];
 };
 
+/** The cut of a product's vision that one version ships, at <venture>/product/versions/<id>.json (EE-264). The product vision and release planning answer different questions: the vision says where the product is going and names no version, and a version scope says which part of it this version carries, what it leaves out and why it was left out. The version is a Semantic Versioning 2.0.0 string, so the number itself is the promise: a major change breaks, a minor adds, a patch fixes. includes and excludes name the venture's own product capabilities (EE-224) and requirements, each entry saying which kind its id is, and an exclusion carries its reason and, when it is only deferred, the later version it is planned for. Only a person commits one: an agent's write that commits or ships a scope is held as a draft whatever the gate says (versionScopeCommits in packages/naive/src/engine/version-scopes.ts, wired in packages/naive/src/router/router.ts), so a person accepting the draft is the person's act. packages/naive/src/checks/check-version-scope.ts checks what crosses records. Route product/versions/[id] */
+export type VersionScope = {
+  /** The record's id, which is its file name. The generator derives it from the version (1.4.0 is 1-4-0) */
+  id: string;
+  venture?: string;
+  /** The version this scope is for, as Semantic Versioning 2.0.0 writes it (1.4.0, 2.0.0, 1.0.0-rc.1): major.minor.patch with an optional prerelease and build */
+  version: string;
+  /** The product the version belongs to: a product card's id in product/ or products/ */
+  product: string;
+  /** The vision this version cuts from. Naive holds the vision as the end state of the venture's telos (packages/naive/src/records/telos.schema.json, the why question of the strategic foundation), so record names that record when the venture has one */
+  vision: {
+    /** The part of the vision this version reaches, in the venture's own words */
+    statement: string;
+    /** The logical route of the record the vision is stated in, foundation/telos in a Naive venture */
+    record?: string;
+    /** Measure ids of that record this version moves toward */
+    serves?: string[];
+  };
+  /** What this version ships: the capabilities and requirements it carries. A version that ships nothing is not a version, so there is at least one */
+  includes: VersionScopeLine[];
+  /** What this version does not ship, each with why. Saying what is left out is the half of a cut that a backlog loses */
+  excludes?: VersionScopeExclusion[];
+  /** proposed: drafted, nobody stands behind it. committed: a person stands behind this cut for this version. shipped: the version went out. superseded: another scope replaced it */
+  status: "proposed" | "committed" | "shipped" | "superseded";
+  /** The person who committed it. Only a person commits a scope, so an agent's write that sets this is held as a draft */
+  committed_by?: string;
+  /**
+   * @format date-time
+   */
+  committed_at?: string;
+  /**
+   * @format date-time
+   */
+  shipped_at?: string;
+  /** The version scope that replaced this one, by id */
+  superseded_by?: string;
+  /** What the version is for, in one or two plain sentences */
+  summary?: string;
+  note?: string;
+};
+
+/** One thing the version ships: a product capability or a requirement of this venture, named by kind and id */
+export type VersionScopeLine = {
+  /** capability: an id in product/capabilities. requirement: an id in foundation/requirements */
+  kind: "capability" | "requirement";
+  id: string;
+  note?: string;
+};
+
+/** One thing the version does not ship, with the reason and, when it is only deferred, the version it is planned for */
+export type VersionScopeExclusion = {
+  /** capability: an id in product/capabilities. requirement: an id in foundation/requirements */
+  kind: "capability" | "requirement";
+  id: string;
+  /** Why it is out of this version */
+  why: string;
+  /** The later version it is planned for, as Semantic Versioning 2.0.0 writes it. Left out when it is not planned at all */
+  planned_for?: string;
+};
+
 /** The rubric for judging how far a tool gives the system visibility of an activity, and how far the venture owns the record (EE-222), which Naive ships at packages/naive/src/functions/it/visibility-rubric.json. Each criterion asks one question about a tool and an activity, says why it matters, describes the levels of a 0 to 4 scale and carries a default weight that is an unvalidated prior a venture overrides under visibility in naive.config.json. A gate criterion rules out a candidate scored 0 on it; a blind_spot criterion scored 0 means the tool leaves the activity unrecorded, which is flagged and never rules a candidate out, because only a person does that. A channel says how an activity is performed, and therefore what must capture it, told from the words of its statement as an activity's kind is (EE-179). A tool kind is a kind of tool and never a vendor, with the prior scores Naive ships for it. A score never decides: packages/naive/src/engine/visibility-rubric.ts ranks candidates and a person chooses. packages/naive/src/checks/check-visibility-rubric.ts checks what this schema cannot: weights that sum to 1, sources that are reference ids, decisions that are EE ids, channels and tool kinds that resolve, and examples that name only the rubric's criteria. */
 export type VisibilityRubric = {
   version: string;

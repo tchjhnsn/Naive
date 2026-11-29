@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "version-scope.schema.json",
+  "title": "Version scope",
+  "description": "The cut of a product's vision that one version ships, at <venture>/product/versions/<id>.json (EE-264). The product vision and release planning answer different questions: the vision says where the product is going and names no version, and a version scope says which part of it this version carries, what it leaves out and why it was left out. The version is a Semantic Versioning 2.0.0 string, so the number itself is the promise: a major change breaks, a minor adds, a patch fixes. includes and excludes name the venture's own product capabilities (EE-224) and requirements, each entry saying which kind its id is, and an exclusion carries its reason and, when it is only deferred, the later version it is planned for. Only a person commits one: an agent's write that commits or ships a scope is held as a draft whatever the gate says (versionScopeCommits in packages/naive/src/engine/version-scopes.ts, wired in packages/naive/src/router/router.ts), so a person accepting the draft is the person's act. packages/naive/src/checks/check-version-scope.ts checks what crosses records. Route product/versions/[id]",
+  "type": "object",
+  "required": ["id", "version", "product", "vision", "includes", "status"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "The record's id, which is its file name. The generator derives it from the version (1.4.0 is 1-4-0)" },
+    "venture": { "type": "string" },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$",
+      "description": "The version this scope is for, as Semantic Versioning 2.0.0 writes it (1.4.0, 2.0.0, 1.0.0-rc.1): major.minor.patch with an optional prerelease and build"
+    },
+    "product": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "The product the version belongs to: a product card's id in product/ or products/" },
+    "vision": {
+      "type": "object",
+      "required": ["statement"],
+      "additionalProperties": false,
+      "description": "The vision this version cuts from. Naive holds the vision as the end state of the venture's telos (packages/naive/src/records/telos.schema.json, the why question of the strategic foundation), so record names that record when the venture has one",
+      "properties": {
+        "statement": { "type": "string", "minLength": 1, "description": "The part of the vision this version reaches, in the venture's own words" },
+        "record": { "type": "string", "description": "The logical route of the record the vision is stated in, foundation/telos in a Naive venture" },
+        "serves": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }, "description": "Measure ids of that record this version moves toward" }
+      }
+    },
+    "includes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/line" },
+      "description": "What this version ships: the capabilities and requirements it carries. A version that ships nothing is not a version, so there is at least one"
+    },
+    "excludes": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/exclusion" },
+      "description": "What this version does not ship, each with why. Saying what is left out is the half of a cut that a backlog loses"
+    },
+    "status": {
+      "enum": ["proposed", "committed", "shipped", "superseded"],
+      "description": "proposed: drafted, nobody stands behind it. committed: a person stands behind this cut for this version. shipped: the version went out. superseded: another scope replaced it"
+    },
+    "committed_by": { "type": "string", "minLength": 1, "description": "The person who committed it. Only a person commits a scope, so an agent's write that sets this is held as a draft" },
+    "committed_at": { "type": "string", "format": "date-time" },
+    "shipped_at": { "type": "string", "format": "date-time" },
+    "superseded_by": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "The version scope that replaced this one, by id" },
+    "summary": { "type": "string", "description": "What the version is for, in one or two plain sentences" },
+    "note": { "type": "string" }
+  },
+  "$defs": {
+    "line": {
+      "type": "object",
+      "required": ["kind", "id"],
+      "additionalProperties": false,
+      "description": "One thing the version ships: a product capability or a requirement of this venture, named by kind and id",
+      "properties": {
+        "kind": { "enum": ["capability", "requirement"], "description": "capability: an id in product/capabilities. requirement: an id in foundation/requirements" },
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "note": { "type": "string" }
+      }
+    },
+    "exclusion": {
+      "type": "object",
+      "required": ["kind", "id", "why"],
+      "additionalProperties": false,
+      "description": "One thing the version does not ship, with the reason and, when it is only deferred, the version it is planned for",
+      "properties": {
+        "kind": { "enum": ["capability", "requirement"], "description": "capability: an id in product/capabilities. requirement: an id in foundation/requirements" },
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "why": { "type": "string", "minLength": 1, "description": "Why it is out of this version" },
+        "planned_for": {
+          "type": "string",
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$",
+          "description": "The later version it is planned for, as Semantic Versioning 2.0.0 writes it. Left out when it is not planned at all"
+        }
+      }
+    }
+  }
+}
