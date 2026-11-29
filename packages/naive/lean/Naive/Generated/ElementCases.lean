@@ -9,7 +9,7 @@ namespace Elements.Cases
 
 open Elements
 
-/-! ## transition: 8 states by 15 events -/
+/-! ## transition: 9 states by 18 events -/
 
 example : transition .absent (.recordWritten 0 (some .master)) = .started := by decide
 example : transition .absent (.recordWritten 0 (some .transactional)) = .operating := by decide
@@ -22,9 +22,12 @@ example : transition .absent (.runOverdue 0) = .absent := by decide
 example : transition .absent (.recordStale 0) = .absent := by decide
 example : transition .absent (.upstreamDown 0 .absent) = .absent := by decide
 example : transition .absent (.upstreamDown 0 .retired) = .absent := by decide
+example : transition .absent (.workflowBlocked 0) = .absent := by decide
+example : transition .absent (.workflowBlocked 0) = .absent := by decide
+example : transition .absent (.cleared ⟨4, 0⟩) = .absent := by decide
 example : transition .absent (.cleared ⟨0, 0⟩) = .absent := by decide
 example : transition .absent (.cleared ⟨3, 0⟩) = .absent := by decide
-example : transition .absent (.cleared ⟨4, 0⟩) = .absent := by decide
+example : transition .absent (.cleared ⟨5, 0⟩) = .absent := by decide
 example : transition .absent (.retire 0) = .retired := by decide
 example : transition .started (.recordWritten 0 (some .master)) = .started := by decide
 example : transition .started (.recordWritten 0 (some .transactional)) = .operating := by decide
@@ -37,9 +40,12 @@ example : transition .started (.runOverdue 0) = (.degraded [(.runOverdue 0)] .st
 example : transition .started (.recordStale 0) = (.degraded [(.stale 0)] .started) := by decide
 example : transition .started (.upstreamDown 0 .absent) = (.degraded [(.upstream 0 .absent)] .started) := by decide
 example : transition .started (.upstreamDown 0 .retired) = (.degraded [(.upstream 0 .retired)] .started) := by decide
+example : transition .started (.workflowBlocked 0) = (.degraded [(.workflowBlocked 0)] .started) := by decide
+example : transition .started (.workflowBlocked 0) = (.degraded [(.workflowBlocked 0)] .started) := by decide
+example : transition .started (.cleared ⟨4, 0⟩) = .started := by decide
 example : transition .started (.cleared ⟨0, 0⟩) = .started := by decide
 example : transition .started (.cleared ⟨3, 0⟩) = .started := by decide
-example : transition .started (.cleared ⟨4, 0⟩) = .started := by decide
+example : transition .started (.cleared ⟨5, 0⟩) = .started := by decide
 example : transition .started (.retire 0) = .retired := by decide
 example : transition .operating (.recordWritten 0 (some .master)) = .operating := by decide
 example : transition .operating (.recordWritten 0 (some .transactional)) = .operating := by decide
@@ -52,9 +58,12 @@ example : transition .operating (.runOverdue 0) = (.degraded [(.runOverdue 0)] .
 example : transition .operating (.recordStale 0) = (.degraded [(.stale 0)] .operating) := by decide
 example : transition .operating (.upstreamDown 0 .absent) = (.degraded [(.upstream 0 .absent)] .operating) := by decide
 example : transition .operating (.upstreamDown 0 .retired) = (.degraded [(.upstream 0 .retired)] .operating) := by decide
+example : transition .operating (.workflowBlocked 0) = (.degraded [(.workflowBlocked 0)] .operating) := by decide
+example : transition .operating (.workflowBlocked 0) = (.degraded [(.workflowBlocked 0)] .operating) := by decide
+example : transition .operating (.cleared ⟨4, 0⟩) = .operating := by decide
 example : transition .operating (.cleared ⟨0, 0⟩) = .operating := by decide
 example : transition .operating (.cleared ⟨3, 0⟩) = .operating := by decide
-example : transition .operating (.cleared ⟨4, 0⟩) = .operating := by decide
+example : transition .operating (.cleared ⟨5, 0⟩) = .operating := by decide
 example : transition .operating (.retire 0) = .retired := by decide
 example : transition (.degraded [(.runFailed 0)] .started) (.recordWritten 0 (some .master)) = (.degraded [(.runFailed 0)] .started) := by decide
 example : transition (.degraded [(.runFailed 0)] .started) (.recordWritten 0 (some .transactional)) = (.degraded [(.runFailed 0)] .operating) := by decide
@@ -67,9 +76,12 @@ example : transition (.degraded [(.runFailed 0)] .started) (.runOverdue 0) = (.d
 example : transition (.degraded [(.runFailed 0)] .started) (.recordStale 0) = (.degraded [(.runFailed 0), (.stale 0)] .started) := by decide
 example : transition (.degraded [(.runFailed 0)] .started) (.upstreamDown 0 .absent) = (.degraded [(.runFailed 0), (.upstream 0 .absent)] .started) := by decide
 example : transition (.degraded [(.runFailed 0)] .started) (.upstreamDown 0 .retired) = (.degraded [(.runFailed 0), (.upstream 0 .retired)] .started) := by decide
+example : transition (.degraded [(.runFailed 0)] .started) (.workflowBlocked 0) = (.degraded [(.runFailed 0), (.workflowBlocked 0)] .started) := by decide
+example : transition (.degraded [(.runFailed 1)] .started) (.workflowBlocked 0) = (.degraded [(.runFailed 1), (.workflowBlocked 0)] .started) := by decide
+example : transition (.degraded [(.runFailed 0)] .started) (.cleared ⟨4, 0⟩) = (.degraded [(.runFailed 0)] .started) := by decide
 example : transition (.degraded [(.runFailed 0)] .started) (.cleared ⟨0, 0⟩) = .started := by decide
 example : transition (.degraded [(.runFailed 0)] .started) (.cleared ⟨3, 0⟩) = (.degraded [(.runFailed 0)] .started) := by decide
-example : transition (.degraded [(.runFailed 0)] .started) (.cleared ⟨4, 0⟩) = (.degraded [(.runFailed 0)] .started) := by decide
+example : transition (.degraded [(.runFailed 0)] .started) (.cleared ⟨5, 0⟩) = (.degraded [(.runFailed 0)] .started) := by decide
 example : transition (.degraded [(.runFailed 0)] .started) (.retire 0) = .retired := by decide
 example : transition (.degraded [(.upstream 0 .absent)] .operating) (.recordWritten 0 (some .master)) = (.degraded [(.upstream 0 .absent)] .operating) := by decide
 example : transition (.degraded [(.upstream 0 .absent)] .operating) (.recordWritten 0 (some .transactional)) = (.degraded [(.upstream 0 .absent)] .operating) := by decide
@@ -82,9 +94,12 @@ example : transition (.degraded [(.upstream 0 .absent)] .operating) (.runOverdue
 example : transition (.degraded [(.upstream 0 .absent)] .operating) (.recordStale 0) = (.degraded [(.stale 0), (.upstream 0 .absent)] .operating) := by decide
 example : transition (.degraded [(.upstream 0 .absent)] .operating) (.upstreamDown 0 .absent) = (.degraded [(.upstream 0 .absent)] .operating) := by decide
 example : transition (.degraded [(.upstream 0 .absent)] .operating) (.upstreamDown 1 .retired) = (.degraded [(.upstream 0 .absent), (.upstream 1 .retired)] .operating) := by decide
+example : transition (.degraded [(.upstream 0 .absent)] .operating) (.workflowBlocked 0) = (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) := by decide
+example : transition (.degraded [(.upstream 0 .absent)] .operating) (.workflowBlocked 0) = (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) := by decide
+example : transition (.degraded [(.upstream 0 .absent)] .operating) (.cleared ⟨4, 0⟩) = (.degraded [(.upstream 0 .absent)] .operating) := by decide
 example : transition (.degraded [(.upstream 0 .absent)] .operating) (.cleared ⟨0, 0⟩) = (.degraded [(.upstream 0 .absent)] .operating) := by decide
 example : transition (.degraded [(.upstream 0 .absent)] .operating) (.cleared ⟨3, 0⟩) = .operating := by decide
-example : transition (.degraded [(.upstream 0 .absent)] .operating) (.cleared ⟨4, 0⟩) = (.degraded [(.upstream 0 .absent)] .operating) := by decide
+example : transition (.degraded [(.upstream 0 .absent)] .operating) (.cleared ⟨5, 0⟩) = (.degraded [(.upstream 0 .absent)] .operating) := by decide
 example : transition (.degraded [(.upstream 0 .absent)] .operating) (.retire 0) = .retired := by decide
 example : transition (.degraded [(.runFailed 0), (.stale 0)] .operating) (.recordWritten 0 (some .master)) = (.degraded [(.runFailed 0)] .operating) := by decide
 example : transition (.degraded [(.runFailed 0), (.stale 0)] .operating) (.recordWritten 1 (some .transactional)) = (.degraded [(.runFailed 0), (.stale 0)] .operating) := by decide
@@ -97,9 +112,12 @@ example : transition (.degraded [(.runFailed 0), (.stale 0)] .operating) (.runOv
 example : transition (.degraded [(.runFailed 0), (.stale 0)] .operating) (.recordStale 0) = (.degraded [(.runFailed 0), (.stale 0)] .operating) := by decide
 example : transition (.degraded [(.runFailed 0), (.stale 0)] .operating) (.upstreamDown 0 .absent) = (.degraded [(.runFailed 0), (.stale 0), (.upstream 0 .absent)] .operating) := by decide
 example : transition (.degraded [(.runFailed 0), (.stale 0)] .operating) (.upstreamDown 0 .retired) = (.degraded [(.runFailed 0), (.stale 0), (.upstream 0 .retired)] .operating) := by decide
+example : transition (.degraded [(.runFailed 0), (.stale 0)] .operating) (.workflowBlocked 0) = (.degraded [(.runFailed 0), (.stale 0), (.workflowBlocked 0)] .operating) := by decide
+example : transition (.degraded [(.runFailed 1), (.stale 0)] .operating) (.workflowBlocked 0) = (.degraded [(.runFailed 1), (.stale 0), (.workflowBlocked 0)] .operating) := by decide
+example : transition (.degraded [(.runFailed 0), (.stale 0)] .operating) (.cleared ⟨4, 0⟩) = (.degraded [(.runFailed 0), (.stale 0)] .operating) := by decide
 example : transition (.degraded [(.runFailed 0), (.stale 0)] .operating) (.cleared ⟨0, 0⟩) = (.degraded [(.stale 0)] .operating) := by decide
 example : transition (.degraded [(.runFailed 0), (.stale 0)] .operating) (.cleared ⟨3, 0⟩) = (.degraded [(.runFailed 0), (.stale 0)] .operating) := by decide
-example : transition (.degraded [(.runFailed 0), (.stale 0)] .operating) (.cleared ⟨4, 0⟩) = (.degraded [(.runFailed 0), (.stale 0)] .operating) := by decide
+example : transition (.degraded [(.runFailed 0), (.stale 0)] .operating) (.cleared ⟨5, 0⟩) = (.degraded [(.runFailed 0), (.stale 0)] .operating) := by decide
 example : transition (.degraded [(.runFailed 0), (.stale 0)] .operating) (.retire 0) = .retired := by decide
 example : transition (.degraded [(.runOverdue 0), (.upstream 0 .degraded)] .started) (.recordWritten 0 (some .master)) = (.degraded [(.runOverdue 0), (.upstream 0 .degraded)] .started) := by decide
 example : transition (.degraded [(.runOverdue 0), (.upstream 0 .degraded)] .started) (.recordWritten 0 (some .transactional)) = (.degraded [(.runOverdue 0), (.upstream 0 .degraded)] .operating) := by decide
@@ -112,10 +130,31 @@ example : transition (.degraded [(.runOverdue 0), (.upstream 0 .degraded)] .star
 example : transition (.degraded [(.runOverdue 0), (.upstream 0 .degraded)] .started) (.recordStale 0) = (.degraded [(.runOverdue 0), (.stale 0), (.upstream 0 .degraded)] .started) := by decide
 example : transition (.degraded [(.runOverdue 0), (.upstream 1 .degraded)] .started) (.upstreamDown 0 .absent) = (.degraded [(.runOverdue 0), (.upstream 0 .absent), (.upstream 1 .degraded)] .started) := by decide
 example : transition (.degraded [(.runOverdue 0), (.upstream 0 .degraded)] .started) (.upstreamDown 0 .retired) = (.degraded [(.runOverdue 0), (.upstream 0 .degraded)] .started) := by decide
+example : transition (.degraded [(.runOverdue 0), (.upstream 0 .degraded)] .started) (.workflowBlocked 0) = (.degraded [(.runOverdue 0), (.upstream 0 .degraded), (.workflowBlocked 0)] .started) := by decide
+example : transition (.degraded [(.runOverdue 1), (.upstream 0 .degraded)] .started) (.workflowBlocked 0) = (.degraded [(.runOverdue 1), (.upstream 0 .degraded), (.workflowBlocked 0)] .started) := by decide
+example : transition (.degraded [(.runOverdue 0), (.upstream 0 .degraded)] .started) (.cleared ⟨4, 0⟩) = (.degraded [(.runOverdue 0), (.upstream 0 .degraded)] .started) := by decide
 example : transition (.degraded [(.runOverdue 0), (.upstream 0 .degraded)] .started) (.cleared ⟨0, 0⟩) = (.degraded [(.runOverdue 0), (.upstream 0 .degraded)] .started) := by decide
 example : transition (.degraded [(.runOverdue 0), (.upstream 1 .degraded)] .started) (.cleared ⟨3, 0⟩) = (.degraded [(.runOverdue 0), (.upstream 1 .degraded)] .started) := by decide
-example : transition (.degraded [(.runOverdue 0), (.upstream 0 .degraded)] .started) (.cleared ⟨4, 0⟩) = (.degraded [(.runOverdue 0), (.upstream 0 .degraded)] .started) := by decide
+example : transition (.degraded [(.runOverdue 0), (.upstream 0 .degraded)] .started) (.cleared ⟨5, 0⟩) = (.degraded [(.runOverdue 0), (.upstream 0 .degraded)] .started) := by decide
 example : transition (.degraded [(.runOverdue 0), (.upstream 0 .degraded)] .started) (.retire 0) = .retired := by decide
+example : transition (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) (.recordWritten 0 (some .master)) = (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) := by decide
+example : transition (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) (.recordWritten 0 (some .transactional)) = (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) := by decide
+example : transition (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) (.recordWritten 0 none) = (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) := by decide
+example : transition (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) (.runFinished 0) = (.degraded [(.upstream 0 .absent)] .operating) := by decide
+example : transition (.degraded [(.upstream 0 .absent), (.workflowBlocked 1)] .operating) (.runFinished 0) = (.degraded [(.upstream 0 .absent), (.workflowBlocked 1)] .operating) := by decide
+example : transition (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) (.runFailed 0) = (.degraded [(.runFailed 0), (.upstream 0 .absent), (.workflowBlocked 0)] .operating) := by decide
+example : transition (.degraded [(.upstream 0 .absent), (.workflowBlocked 1)] .operating) (.runFailed 0) = (.degraded [(.runFailed 0), (.upstream 0 .absent), (.workflowBlocked 1)] .operating) := by decide
+example : transition (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) (.runOverdue 0) = (.degraded [(.runOverdue 0), (.upstream 0 .absent), (.workflowBlocked 0)] .operating) := by decide
+example : transition (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) (.recordStale 0) = (.degraded [(.stale 0), (.upstream 0 .absent), (.workflowBlocked 0)] .operating) := by decide
+example : transition (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) (.upstreamDown 0 .absent) = (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) := by decide
+example : transition (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) (.upstreamDown 1 .retired) = (.degraded [(.upstream 0 .absent), (.upstream 1 .retired), (.workflowBlocked 0)] .operating) := by decide
+example : transition (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) (.workflowBlocked 0) = (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) := by decide
+example : transition (.degraded [(.upstream 0 .absent), (.workflowBlocked 1)] .operating) (.workflowBlocked 0) = (.degraded [(.upstream 0 .absent), (.workflowBlocked 0), (.workflowBlocked 1)] .operating) := by decide
+example : transition (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) (.cleared ⟨4, 0⟩) = (.degraded [(.upstream 0 .absent)] .operating) := by decide
+example : transition (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) (.cleared ⟨0, 0⟩) = (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) := by decide
+example : transition (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) (.cleared ⟨3, 0⟩) = (.degraded [(.workflowBlocked 0)] .operating) := by decide
+example : transition (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) (.cleared ⟨5, 0⟩) = (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) := by decide
+example : transition (.degraded [(.upstream 0 .absent), (.workflowBlocked 0)] .operating) (.retire 0) = .retired := by decide
 example : transition .retired (.recordWritten 0 (some .master)) = .retired := by decide
 example : transition .retired (.recordWritten 0 (some .transactional)) = .retired := by decide
 example : transition .retired (.recordWritten 0 none) = .retired := by decide
@@ -127,9 +166,12 @@ example : transition .retired (.runOverdue 0) = .retired := by decide
 example : transition .retired (.recordStale 0) = .retired := by decide
 example : transition .retired (.upstreamDown 0 .absent) = .retired := by decide
 example : transition .retired (.upstreamDown 0 .retired) = .retired := by decide
+example : transition .retired (.workflowBlocked 0) = .retired := by decide
+example : transition .retired (.workflowBlocked 0) = .retired := by decide
+example : transition .retired (.cleared ⟨4, 0⟩) = .retired := by decide
 example : transition .retired (.cleared ⟨0, 0⟩) = .retired := by decide
 example : transition .retired (.cleared ⟨3, 0⟩) = .retired := by decide
-example : transition .retired (.cleared ⟨4, 0⟩) = .retired := by decide
+example : transition .retired (.cleared ⟨5, 0⟩) = .retired := by decide
 example : transition .retired (.retire 0) = .retired := by decide
 
 /-! ## propagate: each case checked after `n + 1` rounds, which `effectsOf_eq` lifts to `propagate` -/

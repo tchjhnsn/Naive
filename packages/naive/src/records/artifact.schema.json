@@ -75,6 +75,20 @@
       "type": "boolean",
       "description": "It has gone out to its audience; a person decides that"
     },
+    "license": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The licence this artifact is offered under, as an SPDX license expression (reference spdx-license-list, EE-264): an identifier (CC-BY-4.0), an identifier WITH an exception, identifiers joined by AND or OR with parentheses, or LicenseRef-<id> for a licence the SPDX list lacks. packages/naive/src/checks/check-authorship.ts parses it and fails an identifier the committed SPDX release does not hold. A published artifact carries the licence the reader gets it under, which may differ from the product's."
+    },
+    "contributors": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Who contributed to this artifact and what each did, as CRediT roles (EE-264). role names the one role that made it, for the artifact lint; contributors says what every contributor did, so a reader can tell writing from review.",
+      "items": {
+        "$ref": "contributor.schema.json"
+      }
+    },
     "built_at": {
       "type": "string",
       "format": "date-time"

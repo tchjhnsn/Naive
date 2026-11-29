@@ -7,7 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
-import { lint, proposeFindings, ASPECTS } from "./premise-lint.ts";
+import { lint, proposeFindings, rates, ratesText } from "./premise-lint.ts";
+import { AMBIGUITY, AMBIGUITY_CLASS, ASPECTS, CHARACTERISTICS, RECORD_TYPES } from "../engine/premise-graph.ts";
 import { approve } from "../engine/decisions.ts";
 
 let failed = 0;
@@ -78,6 +79,25 @@ ok(lint(dir, { config: {}, route: "foundation/goals" }).every((f) => f.record.st
 const lv = lint(dir, { config: { premise_lint: { rules: { "undefined-term": "off", orphan: "error" } } } });
 ok(!lv.some((f) => f.aspect === "undefined-term") && lv.filter((f) => f.aspect === "orphan").every((f) => f.severity === "error"), "rules are off|warn|error from config");
 
+// The ambiguity rate per record type (EE-264), after the characteristics of ISO/IEC/IEEE 29148:2018.
+ok(AMBIGUITY.join() === "undefined-term,conflict", "the ambiguity class is the aspects whose 29148 characteristic is unambiguous or consistent");
+ok(Object.keys(ASPECTS).every((a) => a in CHARACTERISTICS) && CHARACTERISTICS["unmeasurable"].characteristic === "verifiable" && CHARACTERISTICS["no-owner"].characteristic === null,
+  "every aspect maps to a 29148 characteristic, and no-owner to none");
+ok(AMBIGUITY_CLASS.length === 2 && AMBIGUITY_CLASS.every((c) => /^ISO\/IEC\/IEEE 29148:2018 5\.2\.[56]$/.test(c.clause)), "the class names the clause each characteristic comes from");
+const rs = rates(dir);
+const rate = (t: string) => rs.find((r) => r.record_type === t);
+ok(rs.map((r) => r.record_type).join() === Object.values(RECORD_TYPES).join(), "every kind of record the linter reads has a rate, named by its record type");
+ok(rate("goal")?.linted === 2 && rate("goal")?.ambiguous === 1 && rate("goal")?.rate === 0.5 && rate("goal")?.aspects.join() === "undefined-term",
+  "the goal rate is the goals holding an ambiguity over the goals read");
+ok(rate("constraints")?.linted === 1 && rate("constraints")?.rate === 0, "a constraint whose only finding is an unsupported premise is not ambiguous");
+ok(rs.every((r) => r.rate === null ? r.linted === 0 : r.rate === Math.round((r.ambiguous / r.linted) * 1000) / 1000), "each rate is its own count, rounded to three places");
+const bare = mkdtempSync(join(tmpdir(), "premise-lint-"));
+put(bare, "venture.json", { id: "bare" });
+ok(rates(bare).every((r) => r.linted === 0 && r.ambiguous === 0 && r.rate === null), "a record type with no record reads null, not zero");
+// The rate counts records and not severities, so a rule set off lowers the findings and never the rate.
+ok(!lv.some((f) => f.aspect === "undefined-term") && rates(dir)[0].rate === 0.5, "a rule set off does not lower the rate");
+ok(/ambiguity rate/.test(ratesText(rs)) && /goal {14}1 of 2 {2}0\.50 {2}\(undefined-term\)/.test(ratesText(rs)), "the rate reads as one line per record type");
+
 // A defined term is not flagged: a number beside it in the record or a parent.
 const d2 = mkdtempSync(join(tmpdir(), "premise-lint-"));
 put(d2, "venture.json", { id: "f2" });
@@ -88,6 +108,10 @@ ok(!lint(d2, { config: {} }).some((f) => f.aspect === "undefined-term"), "a term
 put(dir, "naive.config.json", { premise_lint: { rules: { orphan: "error" } } });
 const r = spawnSync("node", [new URL("./premise-lint.ts", import.meta.url).pathname, dir, "--json"], { encoding: "utf8" });
 ok(r.status === 1 && JSON.parse(r.stdout).findings.length > 0, "an error-level rule fails the run");
+const reported = JSON.parse(r.stdout).ambiguity as { class: unknown[], rates: { record_type: string, rate: number | null }[] };
+ok(reported.class.length === 2 && reported.rates.some((x) => x.record_type === "goal" && x.rate === 0.5), "--json carries the ambiguity class and a rate per record type");
+const asText = spawnSync("node", [new URL("./premise-lint.ts", import.meta.url).pathname, dir], { encoding: "utf8" });
+ok(/ambiguity rate/.test(asText.stdout) && /goal {14}1 of 2/.test(asText.stdout), "the run prints the ambiguity rate as text");
 const after = readdirSync(join(dir, "foundation/goals")).map((f) => readFileSync(join(dir, "foundation/goals", f), "utf8")).join();
 ok(before === after, "records are never edited");
 
@@ -235,7 +259,7 @@ put(d13, "decisions/under-nothing.decision.json", { id: "under-nothing", questio
 const parents = lint(d13, { config: {} }).filter((f) => f.field === "parent");
 ok(parents.length === 1 && parents[0].record === "decisions/under-nothing", "linter-drafted, venture and foundation parents resolve; a missing one is still reported");
 
-for (const d of [d4, d5, d6, d7, d8, d9, d10, d11, d13]) rmSync(d, { recursive: true, force: true });
+for (const d of [bare, d4, d5, d6, d7, d8, d9, d10, d11, d13]) rmSync(d, { recursive: true, force: true });
 rmSync(d3, { recursive: true, force: true });
 rmSync(dir, { recursive: true, force: true }); rmSync(d2, { recursive: true, force: true });
 console.log(failed ? `\n${failed} failing` : "\nall passing");
