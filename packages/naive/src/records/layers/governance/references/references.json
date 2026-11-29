@@ -22,6 +22,47 @@
         "is": "adapted",
         "why": "The brand record follows Keller's brand elements; Keller's 'slogan' is split into the enduring tagline (on the venture) and a campaign's slogan (on the campaign), as marketing practice does (EE-046)."
       }
+    },
+    {
+      "id": "iso-iec-22123-1-2023-cloud-computing-vocabulary",
+      "title": "ISO/IEC 22123-1:2023 Information technology, Cloud computing, Part 1: Vocabulary",
+      "authors": [
+        "ISO/IEC JTC 1/SC 38"
+      ],
+      "year": 2023,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The vocabulary of cloud computing. A tenant is one or more cloud service users sharing access to a set of physical and virtual resources, which makes a tenant the boundary one set of settings governs.",
+      "url": "https://www.iso.org/standard/82758.html",
+      "informs": [
+        "noun:scope-level",
+        "field:workspace.scope"
+      ],
+      "stance": {
+        "is": "adapted",
+        "why": "The workspace is Naive's tenant and the widest scope level, global (EE-264): one builder's whole instance of the system, whose settings every venture in it takes. Naive keeps the boundary and leaves the cloud service roles around it."
+      }
+    },
+    {
+      "id": "google-cloud-resource-hierarchy",
+      "title": "Resource hierarchy (Google Cloud Resource Manager documentation)",
+      "authors": [
+        "Google"
+      ],
+      "year": 2026,
+      "kind": "article",
+      "method": "practitioner",
+      "summary": "Resources are held in a hierarchy of organization, folders and projects, where the project is the entity that holds the work. Access control and organization policies attach at any level and are inherited by everything below, so a resource's effective policy is what it inherits together with what is set on it.",
+      "url": "https://cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy",
+      "checked": "2026-11-29",
+      "informs": [
+        "noun:scope-level",
+        "field:venture.scope"
+      ],
+      "stance": {
+        "is": "adapted",
+        "why": "A venture is a resource in a resource hierarchy, the project level (EE-264), and ventures hold ventures as folders hold projects. Inheritance is adapted and not adopted: settings flow down a level, and a lower level may tighten a rule but never loosen it, which the hierarchy itself does not require. Vendor documentation is never the sole support for a default here, so the term and the boundary come from ISO/IEC 22123-1."
+      }
     }
   ]
 }
