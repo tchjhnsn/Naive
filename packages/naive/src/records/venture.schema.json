@@ -21,6 +21,10 @@
     "name": {
       "type": "string"
     },
+    "scope": {
+      "const": "project",
+      "description": "The venture's scope level (EE-264, packages/naive/src/core/scope.ts): project, the middle level, whose Naive name is the venture. It is a resource in a resource hierarchy, so a venture inside a venture is a project inside a project, and a working copy or a session of it is local. It takes the workspace's settings and may tighten them, never loosen them. Optional, so a venture written before EE-264 is still valid; init writes it"
+    },
     "kind": {
       "enum": [
         "venture",
