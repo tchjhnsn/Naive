@@ -8,7 +8,8 @@
 // The chain is declared once, as data. DERIVATION below is the table of links: the child record type, the field
 // that names its parents, the parent record type, how a reference resolves, and the rules the link is held to.
 // SPEC_TYPES reads each record type's own status words as one of four stages, so no rule below names a record type
-// or a status, and a new link is a row in the table.
+// or a status, and a new link is a row in the table. The reading names one type: goals are the only spec records
+// with held drafts, and a goal reference may name a measure, which the goal ledger's own goalOfRef resolves.
 //
 // Errors (exit 1):
 //   missing   a child that names a parent this venture does not have
