@@ -150,6 +150,22 @@
       ]
     },
     {
+      "noun": "scope level",
+      "level": "system",
+      "meaning": "How far a setting, a rule or a record reaches, one of three: global, the workspace, which is the tenant; project, a venture, which is a resource in a resource hierarchy and may hold ventures; local, a working copy or a session. Settings flow down a level, and a lower level may tighten a rule but never loosen it (packages/naive/src/core/scope.ts)",
+      "standard": "ISO/IEC 22123-1 (tenant); the cloud resource hierarchy (its project level); common software usage for a configuration scope (global, local)",
+      "status": "new",
+      "references": [
+        "iso-iec-22123-1-2023-cloud-computing-vocabulary",
+        "google-cloud-resource-hierarchy"
+      ],
+      "function": null,
+      "handoff_type": false,
+      "broader": [
+        "characteristic"
+      ]
+    },
+    {
       "noun": "layer",
       "level": "system",
       "meaning": "One of the six: purpose, knowledge, operations, evidence, governance, interface (execution folded into operations, EE-038). A layer organizes the framework repository (its manifest is <layer>/layer.json). It is a property of a record type, not a venture folder (EE-071)",

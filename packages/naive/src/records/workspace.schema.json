@@ -18,6 +18,10 @@
       "pattern": "^\\d+\\.\\d+\\.\\d+$",
       "description": "The version in packages/naive/src/records/VERSION that this workspace follows"
     },
+    "scope": {
+      "const": "global",
+      "description": "The workspace's scope level (EE-264, packages/naive/src/core/scope.ts): global, the widest level, whose Naive name is the workspace. It is the tenant of ISO/IEC 22123-1 and the root of the resource hierarchy its ventures sit in. A setting here flows down to every venture, and a venture may tighten it but never loosen it. Optional, so a workspace written before EE-264 is still valid; naive workspace init writes it"
+    },
     "name": {
       "type": "string",
       "description": "The workspace's name, shown to the founder. A new workspace is named \"Naive workspace\"; the founder renames it with naive workspace rename"

@@ -8224,6 +8224,8 @@ export type VentureTypes = {
 export type Venture = {
   id: string;
   name: string;
+  /** The venture's scope level (EE-264, packages/naive/src/core/scope.ts): project, the middle level, whose Naive name is the venture. It is a resource in a resource hierarchy, so a venture inside a venture is a project inside a project, and a working copy or a session of it is local. It takes the workspace's settings and may tighten them, never loosen them. Optional, so a venture written before EE-264 is still valid; init writes it */
+  scope?: "project";
   /** venture: building a venture, whose root and strategic foundation fail closed. product: a product without a venture, which fails open (EE-054). */
   kind?: "venture" | "product";
   /** The venture type, an id from packages/naive/src/engine/venture-types.json: what kind of venture this is (a software startup, a VC fund), which decides its starting packages, first decisions, functions and roles (EE-082) */
@@ -8663,6 +8665,8 @@ export type Workspace = {
   schema: "everything-ecosystem";
   /** The version in packages/naive/src/records/VERSION that this workspace follows */
   schema_version: string;
+  /** The workspace's scope level (EE-264, packages/naive/src/core/scope.ts): global, the widest level, whose Naive name is the workspace. It is the tenant of ISO/IEC 22123-1 and the root of the resource hierarchy its ventures sit in. A setting here flows down to every venture, and a venture may tighten it but never loosen it. Optional, so a workspace written before EE-264 is still valid; naive workspace init writes it */
+  scope?: "global";
   /** The workspace's name, shown to the founder. A new workspace is named "Naive workspace"; the founder renames it with naive workspace rename */
   name?: string;
   /** Folders to search for venture.json files, relative to the workspace. Grouping folders inside them are for people to browse and carry no meaning; each venture.json is the truth. */
