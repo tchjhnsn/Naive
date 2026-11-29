@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { readDataModel, recordsIn } from "../records/index.ts";
 import { naiveScript } from "../core/scripts.ts";
-import type { Board, DataModel, DecisionRights, Department, DepartmentCatalog, Evidence, Exit, FounderAgreement, Handoff, Integration, KnowledgeSources, Layer, LeadPlan, Ownership, Product, ProductCapability, PublicationPolicy, TeamPlan, Telos, ValidationProblem, ValidationProductMarketFit, Venture, VersionScope, WhereUsed } from "../records/types/records.d.ts";
+import type { Board, DataModel, DecisionRights, Department, DepartmentCatalog, Evidence, Exit, FounderAgreement, Goal, Handoff, Integration, KnowledgeSources, Layer, LeadPlan, Ownership, Product, ProductCapability, PublicationPolicy, TeamPlan, Telos, ValidationProblem, ValidationProductMarketFit, Venture, VersionScope, WhereUsed } from "../records/types/records.d.ts";
 
 // A library package's package.json has no schema: the fields these tests change.
 type PackageManifest = { department?: string, use_model?: { step: string, inputs: string[] }[] };
@@ -35,6 +35,14 @@ function broken(name: string, script: string, change: Change, pattern: RegExp) {
   change(dir);
   const r = run(script, [script === "check-ventures.ts" ? dir : dir]);
   expect(name, r.status !== 0 && pattern.test(r.stderr));
+}
+// A copy of the example software venture the change leaves valid: the script must still pass.
+function fine(name: string, script: string, change: Change) {
+  const dir = join(tmp, `v${++n}`);
+  cpSync(venture, dir, { recursive: true });
+  change(dir);
+  const r = run(script, [dir]);
+  expect(name, r.status === 0);
 }
 const handoff = (dir: string, id: string) => join(dir, "operations/handoffs", `${id}.json`);
 
@@ -63,6 +71,19 @@ broken("two committed scopes for one version of a product fail", "check-ventures
 broken("a shipped scope whose capability is not live fails", "check-ventures.ts", (d) => edit(version(d, "1-0-0"), (s: VersionScope) => { s.status = "shipped"; s.includes = [{ kind: "capability", id: "changelog" }]; }), /shipped, but the capability it ships, changelog, is building/);
 broken("a committed scope naming nobody who committed it fails", "check-ventures.ts", (d) => edit(version(d, "1-0-0"), (s: VersionScope) => { delete s.committed_by; }), /names nobody who committed it/);
 broken("superseded_by naming no scope of the venture fails", "check-ventures.ts", (d) => edit(version(d, "1-0-0"), (s: VersionScope) => { s.superseded_by = "nope"; }), /superseded_by names nope, which is no version scope of this venture/);
+// A time box's exit criteria (EE-264): each names a record route the router serves or a measure the venture has, and no two share an id.
+const timeBox = (d: string, criteria: unknown[]) => {
+  mkdirSync(join(d, "operations/time-boxes"), { recursive: true });
+  writeFileSync(join(d, "operations/time-boxes/spring.json"), JSON.stringify({ id: "spring", kind: "campaign", title: "Spring", goal: "Sell the first hundred", starts: "2026-06-01T00:00:00.000Z", ends: "2026-06-20T00:00:00.000Z", status: "active", functions: ["marketing-and-sales"], exit_criteria: criteria }, null, 2));
+};
+const confirms = { id: "founder-says-so", statement: "The founder says it is done.", judged_by: "person" };
+fine("exit criteria naming a served route, a measure the venture has and a person pass", "check-ventures.ts", (d) => {
+  edit(join(d, "foundation/goals/scale.json"), (g: Goal) => { g.measures = [{ id: "signups", statement: "Sign-ups" }]; });
+  timeBox(d, [{ id: "problem-written", statement: "The problem is written.", judged_by: "record", record: "foundation/problem" }, { id: "hundred", statement: "A hundred signed up.", judged_by: "measure", measure: "scale/signups", threshold: 100 }, confirms]);
+});
+broken("an exit criterion naming a route the router does not serve fails", "check-ventures.ts", (d) => timeBox(d, [{ id: "shipped", statement: "It shipped.", judged_by: "record", record: "nowhere/at-all" }]), /exit criterion shipped: nowhere\/at-all is no record route this install serves/);
+broken("an exit criterion naming a measure the venture lacks fails", "check-ventures.ts", (d) => timeBox(d, [{ id: "hundred", statement: "A hundred signed up.", judged_by: "measure", measure: "scale/signups", threshold: 100 }]), /exit criterion hundred: scale\/signups is no measure of one of the venture's goals/);
+broken("two exit criteria with one id fail", "check-ventures.ts", (d) => timeBox(d, [confirms, confirms]), /two exit criteria are named founder-says-so/);
 
 expect("check-execution passes on the software example", run("check-execution.ts", [venture]).status === 0);
 broken("a class the role does not own fails", "check-execution.ts", (d) => edit(handoff(d, "json-output"), (h: Handoff) => { h.decision_classes.push("new-structure"); }), /belongs to architect/);

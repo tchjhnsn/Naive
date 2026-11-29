@@ -7379,7 +7379,7 @@ export type Telos = {
   };
 };
 
-/** One campaign or sprint (EE-186), at operations/time-boxes/<id>.json (route operations/time-box/[id]): a stretch of time a person sets for some of the business's work, with a goal, a start and an end. It is open from `starts` until `ends` unless a person closed or cancelled it first. While it is open, a function workflow whose trigger says `during` its kind is due when it lists the workflow or its function (packages/naive/src/engine/due.ts), and the loop takes `loop_mode` for the workflows it lists (packages/naive/src/engine/loop.ts). Only a person writes it (writer person), because it commits the business's time. */
+/** One campaign or sprint (EE-186), at operations/time-boxes/<id>.json (route operations/time-box/[id]): a stretch of time a person sets for some of the business's work, with a goal, a start and an end. It is open from `starts` until `ends` unless a person closed or cancelled it first, or every one of its `exit_criteria` is met (EE-264). While it is open, a function workflow whose trigger says `during` its kind is due when it lists the workflow or its function (packages/naive/src/engine/due.ts), and the loop takes `loop_mode` for the workflows it lists (packages/naive/src/engine/loop.ts). Only a person writes it (writer person), because it commits the business's time. */
 export type TimeBox = {
   /** The file name without .json */
   id: string;
@@ -7408,6 +7408,39 @@ export type TimeBox = {
   loop_mode?: "manual" | "ask" | "auto";
   /** The person who set loop_mode, and when */
   set_by?: {
+    person: string;
+    /**
+     * @format date-time
+     */
+    at: string;
+  };
+  /** What must be true for the time box to close, beyond its end date (EE-264): the success criteria of a project charter (PMBOK Guide), written for one campaign or sprint. Each is judged from the venture's own records, or by a person, and never by a model; the evaluator is packages/naive/src/engine/time-box-exit.ts, and it fails closed, so a criterion nothing can resolve is not met. Once every criterion is met the time box is reported as met and covers no workflow from then on, as an ended one does not; a person still closes the record, which is what writes `closed_by`. */
+  exit_criteria?: {
+    /** The criterion's id, unique within this time box */
+    id: string;
+    /** What must be true, in one plain sentence */
+    statement: string;
+    /** record: a record is live at `record`. measure: the goal measure `measure` reached `threshold`. person: a person confirmed it, which is what `confirmed_by` records */
+    judged_by: "record" | "measure" | "person";
+    /** The record route that must be live, as the route table serves it (`foundation/problem`, `operations/handoff/launch-review`). A draft the gate holds is not live. judged_by record only */
+    record?: string;
+    /** `<goal>/<measure>`: a measure of one of the venture's goals (foundation/goals/<goal>.json). judged_by measure only */
+    measure?: string;
+    /** The number the measure must reach. The observed value is the one a person recorded in that goal's result.measures (EE-210), and nothing else counts. judged_by measure only */
+    threshold?: number;
+    /** Whether the observed value must be at least or at most the threshold */
+    direction?: "at-least" | "at-most";
+    /** The person who confirmed the criterion, and when. judged_by person only, and never an agent: the record is a person's to write (writer person) */
+    confirmed_by?: {
+      person: string;
+      /**
+       * @format date-time
+       */
+      at: string;
+    };
+  }[];
+  /** The person who closed or cancelled it, and when (EE-264). A status of closed or cancelled requires it, so ending a time box always says who ended it; only a person ever does, because only a person writes this record */
+  closed_by?: {
     person: string;
     /**
      * @format date-time
