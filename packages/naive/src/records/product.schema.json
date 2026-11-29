@@ -170,7 +170,7 @@
         "type": "string",
         "pattern": "^[a-z0-9-]+$"
       },
-      "description": "Pattern ids from packages/naive/src/records/vocab/business-models.json: the St. Gallen Business Model Navigator's 55 (subscription, freemium, add-on and so on) plus named extras such as open-core"
+      "description": "Pattern ids: the block ids of packages/naive/library/patterns/st-gallen-business-models.json, the St. Gallen Business Model Navigator's 55 (subscription, freemium, add-on and so on), plus the named extras in packages/naive/src/records/vocab/business-models.json such as open-core"
     },
     "allowed_from": {
       "enum": [

@@ -1381,7 +1381,32 @@
       "paths": [
         "packages/naive/src/records/vocab/business-models.json"
       ],
-      "note": "Vocabulary: St. Gallen 55 plus named extras"
+      "note": "Vocabulary: named extras beside the St. Gallen 55, which are the block ids of the pattern catalog it names (EE-268)"
+    },
+    {
+      "id": "pattern-catalog",
+      "layer": "purpose",
+      "function": "strategy",
+      "level": "method",
+      "data": "reference",
+      "schema": "packages/naive/src/records/pattern-catalog.schema.json",
+      "generator": "packages/naive/src/engine/generators/pattern-catalog.ts",
+      "paths": [
+        "packages/naive/library/patterns/*.json"
+      ],
+      "refs": [
+        {
+          "field": "blocks[].slot.submatrix",
+          "to": "venture-anatomy",
+          "checked_by": "packages/naive/src/checks/check-patterns.ts"
+        },
+        {
+          "field": "source",
+          "to": "reference",
+          "checked_by": "packages/naive/src/checks/check-patterns.ts"
+        }
+      ],
+      "note": "One catalog of the pattern library (EE-268): reusable building blocks, TOGAF's architecture building blocks, each naming the Venture Anatomy Matrix slot it fills, a summary in Naive's own words, the blocks it requires and conflicts with, companies that use it as evidence and a pointer to the source's entry. The first is the St. Gallen Business Model Navigator's 55. Agents suggesting a block and a maker adopting one are not built"
     },
     {
       "id": "scaffold",

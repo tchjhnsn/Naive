@@ -19,6 +19,7 @@ import * as elementOwners from "./element-owners.ts";
 import * as pcf from "./pcf.ts";
 import * as onet from "./onet.ts";
 import * as toolCatalog from "./tool-catalog.ts";
+import * as patternCatalog from "./pattern-catalog.ts";
 import * as languageRubric from "./language-rubric.ts";
 import * as questionFile from "./question-file.ts";
 import * as leadPlan from "./lead-plan.ts";
@@ -271,6 +272,13 @@ const shippedPriority = JSON.parse(readFileSync(new URL("../../functions/strateg
 t("problem-priority: the shipped weights redraft and pass", problemPriority.draft(shippedPriority).ok);
 t("problem-priority: a draft with no weights is refused, since the ranking has nothing to weigh", !problemPriority.draft({ ...shippedPriority, weights: undefined }).ok);
 t("problem-priority: a negative weight is refused", !problemPriority.draft({ ...shippedPriority, weights: { ...shippedPriority.weights, ranked_first: -1 } }).ok);
+
+const pcBlock = { catalog: "st-gallen-business-models", name: "Usage tiers", slot: { submatrix: "business-model", aspect: "revenue" },
+  summary: "Price the offering in bands of use, so customers move up a band as they use more.", pointer: { ref: "gassmann-2014-business-model-navigator" } };
+const patternDraft = patternCatalog.draft(pcBlock);
+t("pattern-catalog: a new block passes and lands in its catalog", patternDraft.ok && patternDraft.added === "usage-tiers" && patternDraft.file === "packages/naive/library/patterns/st-gallen-business-models.json");
+t("pattern-catalog: a block already in the catalog is refused", !patternCatalog.draft({ ...pcBlock, name: "Subscription" }).ok);
+t("pattern-catalog: a block with no pointer to its source is refused", !patternCatalog.draft({ ...pcBlock, pointer: undefined }).ok);
 
 console.log(fails ? `${fails} failed` : "record generators: all pass");
 process.exitCode = fails ? 1 : 0;

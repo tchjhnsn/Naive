@@ -3,7 +3,7 @@ title: Changelog
 description: What changed in Naive, newest first. Each entry says what you can now do, or what you must change.
 type: reference
 status: draft
-lastReviewed: 2026-11-28
+lastReviewed: 2026-11-29
 owner: technical-writer
 ---
 
@@ -40,6 +40,8 @@ What changed in Naive, newest first. Each entry says what you can now do, or wha
 - The engine on a step is real when the work runs (EE-256). `naive workflow run` sends each step to its engine. A judge step whose questions are a question file the runner builds a state for, `feed-decisions` today, is asked through the judge seam, with every question of the step over one state in one request (`packages/naive/src/engine/step-judge.ts`), instead of going to the agent harness. For `feed-decisions` the state is the records the run wrote in its earlier steps and the business's open decisions, and the call hands the step named `<id>-write` the decision to attach the findings to, or records nothing to record and starts no agent, or says the judge was unsure. Any other judge site, and a step with inline questions, still goes to the agent, and the result says why. A judge step writes no record, so its proof is its line in the answer log, named by hash, which `naive runs verify` checks. A person's step is never handed to an agent: it is skipped for a person and stays on the skipped ledger. A code step still goes to the agent, because a runner for code steps is not built.
 - The judge's review of proof of work (EE-261). `naive runs verify` prints the judge's review beside the verdict from code: for each step that left evidence, whether the records it wrote do what the step says and how completely, and for the run a `flags` list naming each step the judge doubts. A flag never changes a verdict or the exit code; the verdict from code stays the authority. With no consent or no judge each review is not asked, and the output says why.
 - A page for each of the 13 functions, with an index, under Concepts on this site.
+- A pattern library (EE-268). `packages/naive/library/patterns/` holds catalogs of building blocks, reusable parts a business can borrow instead of inventing. The first is the St. Gallen Business Model Navigator's 55 business model patterns, each summarised in Naive's own words, with what it conflicts with, companies that use it as evidence, and a link to the Navigator's own page. `node packages/naive/src/checks/check-patterns.ts` checks every catalog. A product's `business_model` values now come from this catalog. Suggesting a pattern for a business and adopting one are not built yet.
+- The words maker, target architecture, baseline architecture, gap, concept of operations, building block and pattern catalog in the ontology (EE-265 to EE-268). Maker sits beside founder: anyone who likes making things.
 
 ### Changed
 
