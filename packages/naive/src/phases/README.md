@@ -42,10 +42,9 @@ flowchart LR
 
 ## How it connects
 
-- Called by: [`lifecycle.ts`](../engine/lifecycle.ts), [`need-now.ts`](../engine/need-now.ts), [`anatomy.ts`](../functions/products/frameworks/product-anatomy/anatomy.ts) and [`check-phases.ts`](../checks/check-phases.ts). [`routes.ts`](../records/routes/routes.ts) reads the `phase.json` files as data, because the records unit comes before this one.
+- Called by: [`lifecycle.ts`](../engine/lifecycle.ts), [`need-now.ts`](../engine/need-now.ts), [`anatomy.ts`](../functions/products/frameworks/product-anatomy/anatomy.ts) and [`check-phases.ts`](../checks/check-phases.ts). The lifecycle holds a phase on its gate's evidence twice: [`phase-proof.ts`](../engine/phase-proof.ts) until each record type it names is recorded, and [`gap.ts`](../engine/gap.ts) while a gap on an accepted part of the target architecture whose slot reads one of those record types holds (EE-269). [`routes.ts`](../records/routes/routes.ts) reads the `phase.json` files as data, because the records unit comes before this one.
 - Calls: [`core/effect`](../core/effect/README.md) only. It checks each file's shape itself, so it never depends on the record validator, which a host or a test may replace.
 
 ## Not built
 
 - Gate policies cover discovery only; the later phases have no gate items yet.
-- The lifecycle does not yet check a phase module's gate evidence; it clears a gate on the venture's exit criteria and its playbook's evidence.
