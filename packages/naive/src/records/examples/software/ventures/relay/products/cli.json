@@ -23,5 +23,23 @@
   "flows_to": [
     "plugin"
   ],
-  "status": "building"
+  "status": "building",
+  "license": "Apache-2.0 OR LicenseRef-relay-commercial-1.0",
+  "contributors": [
+    {
+      "id": "builder",
+      "kind": "agent",
+      "roles": [
+        "software"
+      ]
+    },
+    {
+      "id": "products-agent",
+      "kind": "agent",
+      "roles": [
+        "conceptualization",
+        "project-administration"
+      ]
+    }
+  ]
 }

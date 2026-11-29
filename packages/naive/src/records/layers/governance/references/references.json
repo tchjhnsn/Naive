@@ -63,6 +63,49 @@
         "is": "adapted",
         "why": "A venture is a resource in a resource hierarchy, the project level (EE-264), and ventures hold ventures as folders hold projects. Inheritance is adapted and not adopted: settings flow down a level, and a lower level may tighten a rule but never loosen it, which the hierarchy itself does not require. Vendor documentation is never the sole support for a default here, so the term and the boundary come from ISO/IEC 22123-1."
       }
+    },
+    {
+      "id": "spdx-license-list",
+      "title": "SPDX License List, version 3.27.0, and the license expression syntax of the SPDX specification",
+      "authors": [
+        "SPDX Workgroup",
+        "The Linux Foundation"
+      ],
+      "year": 2025,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The canonical short identifiers for licences (Apache-2.0, MIT, GPL-2.0-only) and licence exceptions (Classpath-exception-2.0), and the expression syntax that combines them: an identifier, an identifier with a trailing + for 'or later', WITH an exception, AND, OR, parentheses, and LicenseRef- for a licence the list lacks.",
+      "url": "https://spdx.org/licenses/",
+      "checked": "2026-11-29",
+      "informs": [
+        "field:product.license",
+        "field:artifact.license"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "A product's or an artifact's license is an SPDX license expression as SPDX defines it, so the same string reads the same in a package manifest, an SBOM and a repository (EE-264). Naive keeps the identifiers of one release (packages/naive/src/functions/spdx-licenses.json) and none of the license texts."
+      }
+    },
+    {
+      "id": "niso-2022-credit",
+      "title": "ANSI/NISO Z39.104-2022, CRediT, Contributor Roles Taxonomy",
+      "authors": [
+        "National Information Standards Organization"
+      ],
+      "year": 2022,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "Fourteen roles that say what a contributor did rather than where they stand in an author list: conceptualization, data curation, formal analysis, funding acquisition, investigation, methodology, project administration, resources, software, supervision, validation, visualization, writing (original draft) and writing (review and editing). One contributor may hold several roles, and one role may be held by several contributors.",
+      "url": "https://credit.niso.org/",
+      "checked": "2026-11-29",
+      "informs": [
+        "field:product.contributors",
+        "field:artifact.contributors"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "The 14 roles are taken as the taxonomy defines them, as the enum in packages/naive/src/records/contributor.schema.json, so credit for a product or an artifact says what each contributor did (EE-264). CRediT names no degree of contribution, and Naive adds none."
+      }
     }
   ]
 }
