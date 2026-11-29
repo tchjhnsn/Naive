@@ -214,11 +214,11 @@ for (const page of pages) {
 // command the file lists, and a Preview older than preview_warn_days warns.
 const warnings = [];
 const stageEntry = z.object({
-  stage: z.enum(STAGES),
+  maturity: z.enum(STAGES),
   since: reviewed.optional(),
   replaced_by: z.string().min(1).optional(),
   removal: reviewed.optional(),
-}).strict().refine((e) => e.stage !== "deprecated" || (e.replaced_by && e.removal), "a deprecated entry names replaced_by and removal");
+}).strict().refine((e) => e.maturity !== "deprecated" || (e.replaced_by && e.removal), "a deprecated entry names replaced_by and removal");
 const stagesFile = JSON.parse(readFileSync(join(root, "stages.json"), "utf8"));
 const stageFile = z.object({
   $comment: z.string().optional(),
@@ -240,7 +240,7 @@ for (const key of Object.keys(stagesFile.pages ?? {})) {
 }
 for (const [kind, map] of [["pages", stagesFile.pages ?? {}], ["commands", stagesFile.commands ?? {}]]) {
   for (const [key, entry] of Object.entries(map)) {
-    if (entry.stage === "preview" && entry.since && daysSince(entry.since, now) > stagesFile.preview_warn_days) {
+    if (entry.maturity === "preview" && entry.since && daysSince(entry.since, now) > stagesFile.preview_warn_days) {
       warnings.push(`stages.json: ${kind}.${key} has been Preview since ${entry.since}; make it Stable or Deprecated`);
     }
   }

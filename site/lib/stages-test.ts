@@ -8,13 +8,13 @@ import { badgesFor, daysSince } from "./stages.ts";
 const now = new Date("2026-11-29T12:00:00Z");
 
 // New lasts new_days from the since date, then drops off by itself; stable shows nothing else.
-assert.deepEqual(badgesFor({ stage: "preview", since: "2026-11-29" }, now, 30), ["new", "preview"]);
-assert.deepEqual(badgesFor({ stage: "stable", since: "2026-11-01" }, now, 30), ["new"]);
-assert.deepEqual(badgesFor({ stage: "stable", since: "2026-10-30" }, now, 30), []);
-assert.deepEqual(badgesFor({ stage: "stable" }, now, 30), []);
-assert.deepEqual(badgesFor({ stage: "preview", since: "2026-12-05" }, now, 30), ["preview"], "a future date is not New");
-assert.deepEqual(badgesFor({ stage: "deprecated", since: "2026-11-29", replaced_by: "naive x", removal: "2027-01-01" }, now, 30), ["deprecated"]);
-assert.deepEqual(badgesFor({ stage: "not-built" }, now, 30), ["not-built"]);
+assert.deepEqual(badgesFor({ maturity: "preview", since: "2026-11-29" }, now, 30), ["new", "preview"]);
+assert.deepEqual(badgesFor({ maturity: "stable", since: "2026-11-01" }, now, 30), ["new"]);
+assert.deepEqual(badgesFor({ maturity: "stable", since: "2026-10-30" }, now, 30), []);
+assert.deepEqual(badgesFor({ maturity: "stable" }, now, 30), []);
+assert.deepEqual(badgesFor({ maturity: "preview", since: "2026-12-05" }, now, 30), ["preview"], "a future date is not New");
+assert.deepEqual(badgesFor({ maturity: "deprecated", since: "2026-11-29", replaced_by: "naive x", removal: "2027-01-01" }, now, 30), ["deprecated"]);
+assert.deepEqual(badgesFor({ maturity: "not-built" }, now, 30), ["not-built"]);
 assert.deepEqual(badgesFor(undefined, now, 30), []);
 assert.equal(daysSince("2026-11-28", now), 1);
 

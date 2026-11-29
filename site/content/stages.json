@@ -4,383 +4,383 @@
   "preview_warn_days": 90,
   "pages": {
     "changelog": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "concepts/architecture": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "concepts/functions/assets": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "concepts/functions/capabilities": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "concepts/functions/customer-service": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "concepts/functions/external-relationships": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "concepts/functions/finance": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "concepts/functions/human-capital": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "concepts/functions/index": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "concepts/functions/it": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "concepts/functions/marketing-and-sales": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "concepts/functions/products": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "concepts/functions/risk-and-compliance": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "concepts/functions/service-delivery": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "concepts/functions/strategy": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "concepts/functions/supply-chain": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "concepts/governance": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "concepts/index": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "concepts/layers-and-kits": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "concepts/naive-and-mentura": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "concepts/provenance": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "concepts/roles-and-workers": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "concepts/validation": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "concepts/ventures-and-phases": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/agents-and-people": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/brand-and-assets": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/bringing-a-project-in": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/caching": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/decision-library": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/decisions": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/errors": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/field-visibility": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/index": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/install": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/layouts": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/prefetching-and-vitals": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/project-structure": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/releases": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/revalidating": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/routes-and-records": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/setup": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/the-gate": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/typegen-and-mcp": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/upgrading": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/venture-types-and-roles": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/whats-built": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "get-started/writing-records": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "guides/api": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "guides/cli": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "guides/index": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "guides/mcp": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "index": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "reference/api": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "reference/cli": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "reference/decisions": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "reference/file-formats": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "reference/index": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "reference/mcp": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "reference/nouns": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "reference/routes": {
-      "stage": "stable"
+      "maturity": "stable"
     },
     "roadmap": {
-      "stage": "stable"
+      "maturity": "stable"
     }
   },
   "commands": {
     "naive activities": {
-      "stage": "stable",
+      "maturity": "stable",
       "since": "2026-11-24"
     },
     "naive agent": {
-      "stage": "stable",
+      "maturity": "stable",
       "since": "2026-11-24"
     },
     "naive beta": {
-      "stage": "stable",
+      "maturity": "stable",
       "since": "2026-11-22"
     },
     "naive bets": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-26"
     },
     "naive blocked": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-26"
     },
     "naive bugs": {
-      "stage": "stable",
+      "maturity": "stable",
       "since": "2026-11-22"
     },
     "naive capture resolve": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-29"
     },
     "naive capture": {
-      "stage": "stable",
+      "maturity": "stable",
       "since": "2026-11-05"
     },
     "naive check": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-27"
     },
     "naive copy": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "naive decide": {
-      "stage": "stable",
+      "maturity": "stable",
       "since": "2026-11-05"
     },
     "naive due": {
-      "stage": "stable",
+      "maturity": "stable",
       "since": "2026-11-25"
     },
     "naive effects": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-26"
     },
     "naive features": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-27"
     },
     "naive goals": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-26"
     },
     "naive graph": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-26"
     },
     "naive languages": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-29"
     },
     "naive lint": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-27"
     },
     "naive loop": {
-      "stage": "stable",
+      "maturity": "stable",
       "since": "2026-11-25"
     },
     "naive memory": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "naive migrate": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "naive new": {
-      "stage": "stable",
+      "maturity": "stable",
       "since": "2026-11-24"
     },
     "naive owners": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-26"
     },
     "naive phase recycle": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "naive phase": {
-      "stage": "stable",
+      "maturity": "stable",
       "since": "2026-11-05"
     },
     "naive port": {
-      "stage": "stable",
+      "maturity": "stable",
       "since": "2026-11-05"
     },
     "naive prereg": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-26"
     },
     "naive problems": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-26"
     },
     "naive publish": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "naive recipes": {
-      "stage": "stable",
+      "maturity": "stable",
       "since": "2026-11-07"
     },
     "naive render": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-26"
     },
     "naive role": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "naive runs": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "naive signals": {
-      "stage": "stable",
+      "maturity": "stable",
       "since": "2026-11-07"
     },
     "naive skipped": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-26"
     },
     "naive staffing": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "naive sync": {
-      "stage": "stable",
+      "maturity": "stable",
       "since": "2026-11-25"
     },
     "naive target": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-29"
     },
     "naive timebox": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     },
     "naive tools": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-26"
     },
     "naive trace": {
-      "stage": "stable",
+      "maturity": "stable",
       "since": "2026-11-06"
     },
     "naive typegen": {
-      "stage": "stable",
+      "maturity": "stable",
       "since": "2026-11-05"
     },
     "naive upgrade": {
-      "stage": "stable",
+      "maturity": "stable",
       "since": "2026-11-05"
     },
     "naive workers": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-27"
     },
     "naive workflow": {
-      "stage": "preview",
+      "maturity": "preview",
       "since": "2026-11-28"
     }
   }

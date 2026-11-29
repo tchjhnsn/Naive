@@ -6,7 +6,7 @@ import stagesFile from "../content/stages.json" with { type: "json" };
 export const STAGES = ["preview", "stable", "deprecated", "not-built"] as const;
 export type Stage = (typeof STAGES)[number];
 
-export type StageEntry = { stage: Stage; since?: string; replaced_by?: string; removal?: string };
+export type StageEntry = { maturity: Stage; since?: string; replaced_by?: string; removal?: string };
 
 type StagesFile = {
   new_days: number;
@@ -38,9 +38,9 @@ export function daysSince(since: string, now: Date): number {
 export function badgesFor(entry: StageEntry | undefined, now: Date, newDays = stages.new_days): Badge[] {
   if (!entry) return [];
   const badges: Badge[] = [];
-  if (entry.stage === "deprecated" || entry.stage === "not-built") return [entry.stage];
+  if (entry.maturity === "deprecated" || entry.maturity === "not-built") return [entry.maturity];
   if (entry.since && daysSince(entry.since, now) < newDays && daysSince(entry.since, now) >= 0) badges.push("new");
-  if (entry.stage === "preview") badges.push("preview");
+  if (entry.maturity === "preview") badges.push("preview");
   return badges;
 }
 
