@@ -1,0 +1,70 @@
+name: merge-train
+
+# The merge train (EE-273, scripts/merge-train.ts): a code-only worker of the change and release manager (EE-272) that
+# lands pull requests labelled merge-train one at a time, so each costs one full CI run. It runs when CI finishes, when
+# a pull request is labelled or closed, when main moves, every 30 minutes as a fallback, and by hand.
+#
+# It acts as its own GitHub App, because GitHub starts no workflow for what the built-in GITHUB_TOKEN does: a pull
+# request it marked ready would run no CI and a merge it made would not test main. The App's id and private key are the
+# repository secrets MERGE_TRAIN_APP_ID and MERGE_TRAIN_PRIVATE_KEY. Without them the job says so and does nothing.
+on:
+  workflow_run:
+    workflows: [test]
+    types: [completed]
+  pull_request:
+    types: [labeled, closed]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print the plan and change nothing
+        type: boolean
+        default: false
+
+# One train at a time, and a run never cancels another: each finishes the step it took.
+concurrency:
+  group: merge-train
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the App is configured
+        id: configured
+        env:
+          APP_ID: ${{ secrets.MERGE_TRAIN_APP_ID }}
+        run: |
+          if [ -z "$APP_ID" ]; then
+            echo "merge-train: the repository secrets MERGE_TRAIN_APP_ID and MERGE_TRAIN_PRIVATE_KEY are not set, so the train does nothing."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/create-github-app-token@v1
+        if: steps.configured.outputs.ok == 'true'
+        id: app
+        with:
+          app-id: ${{ secrets.MERGE_TRAIN_APP_ID }}
+          private-key: ${{ secrets.MERGE_TRAIN_PRIVATE_KEY }}
+      - uses: actions/checkout@v4
+        if: steps.configured.outputs.ok == 'true'
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        if: steps.configured.outputs.ok == 'true'
+        with:
+          node-version: "22.19"
+          cache: npm
+      - if: steps.configured.outputs.ok == 'true'
+        run: npm ci --ignore-scripts
+      - if: steps.configured.outputs.ok == 'true'
+        env:
+          GITHUB_TOKEN: ${{ steps.app.outputs.token }}
+        run: node scripts/merge-train.ts ${{ inputs.dry_run && '--dry-run' || '' }}

@@ -5507,7 +5507,7 @@
       "id": "EE-272",
       "date": "2026-11-29",
       "status": "in-force",
-      "decision": "The role library gains the change and release manager (packages/naive/src/roles/release-manager/, alias change-manager, function it): accountable for APQC 8.6.3 Manage change deployment control and responsible for 8.6.5 Perform service and solution rollout, for any business, whether it builds the systems it runs on or buys them, after ITIL 4 change enablement. It records each change with its impact, its way back and who authorised it, sends changes out one at a time in an order it sets, and keeps the release record. Naive's own release manager (agents/release-manager/) extends it by the same id and inherits its PCF links and its release record. In a business that keeps code, a change is a pull request: parallel pull requests stay drafts, one is made ready when it is next, main is brought into it once, and it merges on green. A code-only digital worker of this role that runs that merge train, under its own GitHub App, is the next step and is not built.",
+      "decision": "The role library gains the change and release manager (packages/naive/src/roles/release-manager/, alias change-manager, function it): accountable for APQC 8.6.3 Manage change deployment control and responsible for 8.6.5 Perform service and solution rollout, for any business, whether it builds the systems it runs on or buys them, after ITIL 4 change enablement. It records each change with its impact, its way back and who authorised it, sends changes out one at a time in an order it sets, and keeps the release record. Naive's own release manager (agents/release-manager/) extends it by the same id and inherits its PCF links and its release record. In a business that keeps code, a change is a pull request: parallel pull requests stay drafts, one is made ready when it is next, main is brought into it once, and it merges on green. Naive's own merge train, a code-only worker of this role, is EE-273.",
       "why": "Decided with Torian on 2026-11-29. Ten parallel pull requests on shared files each re-ran CI after every merge to main, and he asked that this work be one agent's responsibility, tied into the roles, even as a dedicated GitHub bot. The release manager already answered for 8.6.3, but only for Naive; the work under it is cross-industry, so the general role belongs in the library and Naive's role extends it.",
       "related": [
         "EE-229",
@@ -5519,6 +5519,32 @@
         {
           "kind": "path",
           "target": "packages/naive/src/roles/release-manager/role.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-273",
+      "date": "2026-11-29",
+      "status": "in-force",
+      "decision": "Naive's repository lands pull requests through a merge train: scripts/merge-train.ts, run by .github/workflows/merge-train.yml when CI finishes, a pull request is labelled or closed, main moves, every 30 minutes and by hand. A pull request joins by the label merge-train and stays a draft; the train keeps one ready at a time, oldest first, brings main into it once with GitHub's update-branch, and squash-merges it on green titled '<title> (#<n>)'. One that fails a check or conflicts with main goes back to draft with the label merge-train-ejected and a comment. planTrain is pure and calls no model, so the train is a code-only worker of the change and release manager (EE-272): a digital worker whose every step runs on the code engine (EE-254), which Torian called a microbot. It acts as its own GitHub App (secrets MERGE_TRAIN_APP_ID and MERGE_TRAIN_PRIVATE_KEY) because GitHub starts no workflow for what the built-in GITHUB_TOKEN does; without them it does nothing. GitHub's native merge queue would do this but serves only repositories an organization owns. A worker record for the train and a venture deploying one for its own repositories are not built.",
+      "why": "Decided with Torian on 2026-11-29. Parallel pull requests each re-ran CI after every merge to main; landing them one at a time from drafts costs one full run each. He asked that the work belong to one agent, even a dedicated GitHub bot, tied into the roles.",
+      "related": [
+        "EE-235",
+        "EE-254",
+        "EE-272"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "scripts/merge-train.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": ".github/workflows/merge-train.yml",
           "root": "repo",
           "expect": "exists"
         }
