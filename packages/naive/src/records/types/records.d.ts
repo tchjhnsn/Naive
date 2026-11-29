@@ -2251,7 +2251,30 @@ export type FounderIdea = {
     via: FounderIdeaAttachment;
   };
   note?: string;
+  /** The moment the idea became a business (EE-271): the business, when and who. Only a person sets it, with naive capture resolve <idea> --venture <dir> --by <person>, and an idea already resolved is resolved again only with --override, which keeps the earlier resolution in replaces. Every resolution is logged in the workspace's meta/provenance.jsonl */
+  resolved?: {
+    venture: FounderIdeaBusiness;
+    /**
+     * When a person resolved it
+     * @format date-time
+     */
+    at: string;
+    /** The person who resolved it, a person of that business */
+    by: string;
+    /** The resolution this one overrode with --override */
+    replaces?: {
+      venture: FounderIdeaBusiness;
+      /**
+       * @format date-time
+       */
+      at: string;
+      by: string;
+    };
+  };
 };
+
+/** The business the idea became: its folder, relative to the workspace */
+export type FounderIdeaBusiness = string;
 
 /** How this idea relates to the one it names: broader, narrower and related (SKOS), part-of and derived-from (preserved PR 157), builds-on (the idea graph), supports and contradicts (AIF, IBIS). The idea relations in packages/naive/src/terms/relations.ts, which packages/naive/src/functions/strategy/frameworks/idea-map/test.ts keeps equal to this list */
 export type FounderIdeaRelation = "broader" | "narrower" | "related" | "part-of" | "derived-from" | "builds-on" | "supports" | "contradicts";
@@ -7396,7 +7419,7 @@ export type SystemsCatalog = {
   functions: { [K in "strategy" | "products" | "marketing-and-sales" | "supply-chain" | "service-delivery" | "customer-service" | "human-capital" | "it" | "finance" | "assets" | "risk-and-compliance" | "external-relationships" | "capabilities" | "legal"]?: string[] };
 };
 
-/** What the maker means the business or one of its products to be (EE-266), the target architecture of TOGAF 10's Architecture Development Method held as an ISO/IEC/IEEE 42010 architecture description: foundation/target/business.json for the business, foundation/target/products/<product>.json for each product. Each part fills one slot: a sub-matrix (and optionally a cell) of the Venture Anatomy Matrix on the business target, a column of the product's row of the Product Anatomy Matrix on a product target, or a linked telos, goal, requirement or bet, named by its route and never copied. An agent proposes a part as a candidate on an open decision (EE-211); only a person accepts one, and the router refuses an agent's write that sets or changes a part's accepted_by or accepted_at. packages/naive/src/checks/check-target.ts checks it across files. The baseline and the gap are read by packages/naive/src/engine/gap.ts (EE-267, EE-269); phase gating and recommendations are not built. */
+/** What the maker means the business or one of its products to be (EE-266), the target architecture of TOGAF 10's Architecture Development Method held as an ISO/IEC/IEEE 42010 architecture description: foundation/target/business.json for the business, foundation/target/products/<product>.json for each product. Each part fills one slot: a sub-matrix (and optionally a cell) of the Venture Anatomy Matrix on the business target, a column of the product's row of the Product Anatomy Matrix on a product target, or a linked telos, goal, requirement or bet, named by its route and never copied. An agent proposes a part as a candidate on an open decision (EE-211); only a person accepts one, and the router refuses an agent's write that sets or changes a part's accepted_by or accepted_at. packages/naive/src/checks/check-target.ts checks it across files. The baseline and the gap are read by packages/naive/src/engine/gap.ts (EE-267, EE-269), and a gap whose slot the current phase gate reads holds the phase change; recommendations are not built. */
 export type TargetArchitecture = {
   /** business for foundation/target/business.json, product for foundation/target/products/<product>.json */
   level: "business" | "product";
