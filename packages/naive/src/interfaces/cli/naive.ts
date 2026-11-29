@@ -139,7 +139,7 @@
 //                                                   cover each, how they score on visibility and ownership, and the
 //                                                   blind spots; --propose files one open decision per function for a
 //                                                   person (EE-222)
-//   naive graph [--function <id> | --element <id> | --role <id>] [--json] [--mermaid]
+//   naive graph [--venture <dir>] [--function <id> | --element <id> | --role <id>] [--json] [--mermaid]
 //                                                   the element graph: which APQC elements feed which through the
 //                                                   routes the function workflows write and read, and the routes
 //                                                   read that no workflow writes or written that none reads (EE-188);
@@ -580,7 +580,8 @@ else if (cmd === "build" || cmd === "start") {
   process.exit(run("packages/naive/src/engine/prerequisites.ts", [here(), ...args]));
 } else if (cmd === "graph") {
   // The element graph over the shipped function modules (packages/naive/src/engine/element-graph.ts, EE-188), with
-  // --function <id>, --element <id>, --json and --mermaid passed through. It needs no venture.
+  // --function <id>, --element <id>, --json and --mermaid passed through. It needs no venture; --venture <dir> narrows
+  // it to the functions the business lists in venture.json departments.
   process.exit(run("packages/naive/src/engine/element-graph.ts", rest));
 } else if (cmd === "effects") {
   // Each element's state, capability level and effects for the venture (packages/naive/src/engine/element-effects.ts,
