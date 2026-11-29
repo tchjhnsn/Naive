@@ -31,7 +31,7 @@ The EE-095 term engine: every term is admitted through one pipeline with a valid
 | [`ontology-gate-test.ts`](./ontology-gate-test.ts) | Behavior of the membership gate. |
 | [`ontology-gate.ts`](./ontology-gate.ts) | The membership gate (the first gate of the handoff pipeline). |
 | [`ontology-metamodel-test.ts`](./ontology-metamodel-test.ts) | Behavior of the ontology metamodel (N-048). |
-| [`ontology.json`](./ontology.json) | The canonical nouns (EE-014). The lead agents design proposes `handoff claim` (a kind of process), `capability cluster` and `connection` (function it), `spend register` (function finance), `access matrix`, `seam` (a seam detector compares two functions' records), and `lead`, `portfolio` and `lead plan`, all status proposed. |
+| [`ontology.json`](./ontology.json) | The canonical nouns (EE-014). The lead agents design proposes `handoff claim` (a kind of process), `capability cluster` and `connection` (function it), `spend register` (function finance), `access matrix`, `seam` (a seam detector compares two functions' records), and `lead`, `portfolio` and `lead plan`, all status proposed. EE-264 proposes `version scope` (function products): the cut of a product's vision that one version ships, after release scope in release planning (ISO/IEC/IEEE 24765:2017 release), versioned by Semantic Versioning 2.0.0. |
 | [`ontology.md`](./ontology.md) | The readable form of `ontology.json`. |
 | [`operating-rules-test.ts`](./operating-rules-test.ts) | The operating-rules module, including the chief of staff's role in the role library (`packages/naive/src/roles/chief-of-staff/role.json`). |
 | [`operating-rules.json`](./operating-rules.json) | Naive's default operating rules, which a venture can override. |
