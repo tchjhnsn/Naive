@@ -52,6 +52,8 @@ export const REGISTRY: Registry = {
   "packages/naive/src/engine/check-artifacts.ts": plain("artifacts name records that exist, and a changed source hash marks one stale"),
   "packages/naive/src/checks/check-goals.ts": plain("the goal ledger across records (EE-210): parents exist without a cycle, a superseded goal names its successor, a settled goal has a note or a result, an active goal has an owner and a measure; it compares ids and statuses, not a term"),
   "packages/naive/src/checks/check-goals-test.ts": plain("breaks each rule of check-goals.ts on temp ventures"),
+  "packages/naive/src/checks/check-derivation.ts": plain("the spec chain across records (EE-264): parents that resolve, a dead parent under a live child, a status ahead of its parents and a cycle, read from a declared table of reference fields; it compares ids and status stages, not a term"),
+  "packages/naive/src/checks/check-derivation-test.ts": plain("breaks each rule of check-derivation.ts on fixtures"),
   "packages/naive/src/checks/check-visibility-rubric.ts": plain("the visibility rubric's shape (EE-222): unique criteria, channels and tool kinds, weights that sum to 1 and sources that are reference ids; it compares ids and adds up weights, not a term"),
   "packages/naive/src/checks/check-visibility-rubric-test.ts": plain("breaks each rule of check-visibility-rubric.ts on copies and temp ventures"),
   "packages/naive/src/checks/check-documents.ts": plain("the document catalog and the ladder (EE-218): formats, kinds and rungs that resolve, and a rung built only above an approved one; it compares ids and reads approved_by, not a term"),
