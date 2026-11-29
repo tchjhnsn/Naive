@@ -59,6 +59,7 @@
   "records": [
     "product",
     "product-capability",
+    "version-scope",
     "account",
     "anatomy-framework",
     "anatomy-answers",

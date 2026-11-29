@@ -75,6 +75,7 @@ The system is opinionated: it names one default for each choice, and every defau
 | Noun | Meaning | Standard | References | Function | Handoff type |
 | --- | --- | --- | --- | --- | --- |
 | product | One thing a venture offers, stored as a card in products/ | common usage |  |  |  |
+| version scope | The cut of a product's vision that one version ships, as a record at product/versions/<id>.json: the version, the part of the vision it reaches, the capabilities and requirements it includes, and the ones it excludes with why and the version each is planned for. Release planning and the product vision stay apart: the vision names no version, and only a person commits a scope (EE-264) | release scope (release planning; ISO/IEC/IEEE 24765:2017 release), versioned by Semantic Versioning 2.0.0 |  | products |  |
 | market | Who a product serves: customer type, segment, geography, vertical or horizontal | Abell (customer groups) | abell-1980-defining-the-business |  |  |
 | job | The need a product meets | Abell (customer functions); jobs to be done | abell-1980-defining-the-business |  |  |
 | technology | How a product meets the need | Abell (alternative technologies) | abell-1980-defining-the-business |  |  |
