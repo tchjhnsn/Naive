@@ -20,12 +20,14 @@ import * as pcf from "./pcf.ts";
 import * as onet from "./onet.ts";
 import * as toolCatalog from "./tool-catalog.ts";
 import * as patternCatalog from "./pattern-catalog.ts";
+import * as targetArchitecture from "./target-architecture.ts";
 import * as languageRubric from "./language-rubric.ts";
 import * as questionFile from "./question-file.ts";
 import * as leadPlan from "./lead-plan.ts";
 import * as timeBox from "./time-box.ts";
 import * as meeting from "./meeting.ts";
 import * as productCapability from "./product-capability.ts";
+import * as versionScope from "./version-scope.ts";
 import * as rawDump from "./raw-dump.ts";
 import * as triage from "./triage.ts";
 import * as opportunity from "./opportunity.ts";
@@ -51,7 +53,7 @@ writeFileSync(join(v, "venture.json"), JSON.stringify({ id: "kettle" }));
 mkdirSync(join(v, "product/bugs"), { recursive: true });
 writeFileSync(join(v, "product/bugs/save-loses-draft.json"), "{}");
 
-for (const g of [bug, glossary, publishTerms, reference, traceSpan, detector, detectorTrial, connection, capabilityCluster, languageRubric, questionFile, leadPlan, timeBox, meeting, productCapability, rawDump, triage, opportunity, supportPolicy, supportCase, validationPlan, gatePolicies, marketAnatomy, industryAnatomy, ventureAnatomy, marketingMessage, problemPriority]) t(`${g.record}: describe asks at least one required field`, g.describe().ask.some((q) => q.required));
+for (const g of [bug, glossary, publishTerms, reference, traceSpan, detector, detectorTrial, connection, capabilityCluster, languageRubric, questionFile, leadPlan, timeBox, meeting, productCapability, versionScope, rawDump, triage, opportunity, supportPolicy, supportCase, validationPlan, gatePolicies, marketAnatomy, industryAnatomy, ventureAnatomy, marketingMessage, problemPriority]) t(`${g.record}: describe asks at least one required field`, g.describe().ask.some((q) => q.required));
 
 const b = bug.draft({ title: "Save loses draft", severity: "P1", found_in: "0.6.0", repro: "open, type, save" }, { venture: v });
 t("bug: draft passes the schema", b.ok);
@@ -155,6 +157,14 @@ t("product-capability: draft takes its id from the name, starts building, and go
 t("product-capability: a category may sit directly under the products function", productCapability.draft({ name: "History", product: "kettle", kind: "category", owner: "history-agent" }).draft?.parent === null);
 t("product-capability: a capability with no category, or no owner, is refused", !productCapability.draft({ ...cap.draft, parent: null }).ok && !productCapability.draft({ ...cap.draft, owner: undefined }).ok);
 t("product-capability: the schema refuses a capability whose parent is null, and an unknown status", !validate("product-capability", { ...cap.draft, parent: null }).ok && !validate("product-capability", { ...cap.draft, status: "paused" }).ok);
+const vs = versionScope.draft({ version: "1.4.0", product: "kettle", vision: { statement: "Tea in one press, anywhere" }, includes: [{ kind: "capability", id: "time-travel" }] });
+t("version-scope: draft takes its id from the version, starts proposed, and goes to product/versions/<id>", vs.ok && vs.route === "product/versions/1-4-0" && vs.draft?.status === "proposed");
+t("version-scope: a version that is not Semantic Versioning 2.0.0, and a scope that ships nothing, are refused",
+  !versionScope.draft({ ...vs.draft, version: "1.4" }).ok && !versionScope.draft({ ...vs.draft, includes: [] }).ok);
+t("version-scope: a draft that commits itself is refused, because only a person commits what a version ships",
+  !versionScope.draft({ ...vs.draft, status: "committed", committed_by: "Ada" }).ok);
+t("version-scope: the schema refuses an exclusion with no reason, and an unknown status",
+  !validate("version-scope", { ...vs.draft, excludes: [{ kind: "capability", id: "history" }] }).ok && !validate("version-scope", { ...vs.draft, status: "cut" }).ok);
 const lp = leadPlan.draft({ lead: "growth-lead", measures: ["paying-teams"] });
 t("lead-plan: draft takes the portfolio from the library role, no bets and a monthly review", lp.ok && lp.route === "operations/lead/growth-lead"
   && lp.draft.portfolio.join() === "marketing-and-sales,customer-service" && lp.draft.bets.length === 0 && lp.draft.review_cadence === "monthly");
@@ -279,6 +289,10 @@ const patternDraft = patternCatalog.draft(pcBlock);
 t("pattern-catalog: a new block passes and lands in its catalog", patternDraft.ok && patternDraft.added === "usage-tiers" && patternDraft.file === "packages/naive/library/patterns/st-gallen-business-models.json");
 t("pattern-catalog: a block already in the catalog is refused", !patternCatalog.draft({ ...pcBlock, name: "Subscription" }).ok);
 t("pattern-catalog: a block with no pointer to its source is refused", !patternCatalog.draft({ ...pcBlock, pointer: undefined }).ok);
+
+const targetDraft = targetArchitecture.draft({ level: "product", product: "shop", parts: [{ id: "promise", slot: { product_anatomy: "promise_delivery" }, value: "Orders arrive the next day.", origin: { kind: "original" }, accepted_by: "Torian", accepted_at: "2026-11-29T00:00:00Z" }] });
+t("target-architecture: a product target passes, names its parent and drops the acceptance it was handed", targetDraft.ok && targetDraft.draft?.parent === "foundation/target" && targetDraft.draft?.parts[0].accepted_by === undefined && targetDraft.route === "foundation/target/products/shop");
+t("target-architecture: a product target with no product is refused", !targetArchitecture.draft({ level: "product", parts: [] }).ok);
 
 console.log(fails ? `${fails} failed` : "record generators: all pass");
 process.exitCode = fails ? 1 : 0;
