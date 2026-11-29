@@ -165,7 +165,7 @@ flowchart TD
   schema --> freeze["pre-registration and bet freezes: EE-220, EE-221"]
   freeze --> check["independent write check: write-check.ts, EE-257"]
   check --> gate["the gate: engine/gate.ts, reads the number, calls no model"]
-  gate --> settle["only a person settles a decision or a goal: EE-058, EE-210"]
+  gate --> settle["only a person settles a decision or a goal, or commits a version: EE-058, EE-210, EE-264"]
   settle --> write["write through the connector, or hold a draft in _drafts/"]
   write --> log["provenance line, blob, detection ledger trial"]
   own -. refusal .-> stop["refused, nothing written"]
