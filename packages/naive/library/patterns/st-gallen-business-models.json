@@ -1,0 +1,1146 @@
+{
+  "id": "st-gallen-business-models",
+  "title": "St. Gallen Business Model Navigator: the 55 patterns",
+  "standard": {
+    "term": "architecture building block",
+    "ref": "togaf-10-standard"
+  },
+  "source": "gassmann-2014-business-model-navigator",
+  "attribution": "The 55 patterns, their names and their order are from the St. Gallen Business Model Navigator (Oliver Gassmann, Karolin Frankenberger and Michaela Csik, The Business Model Navigator, 2014; businessmodelnavigator.com). Each summary is Naive's own wording, not the authors' text. Each instance is a company the Navigator's page for that pattern names, with a note in Naive's words.",
+  "blocks": [
+    {
+      "id": "add-on",
+      "name": "Add-on",
+      "slot": {
+        "submatrix": "business-model",
+        "aspect": "revenue"
+      },
+      "summary": "Sell a low-priced core offering and charge separately for each extra a customer picks, so most of the margin comes from the options rather than the base.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Ryanair",
+          "note": "a cheap base fare with paid extras such as bags and seat choice",
+          "url": "https://businessmodelnavigator.com/pattern?id=1"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=1"
+      }
+    },
+    {
+      "id": "affiliation",
+      "name": "Affiliation",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Earn a commission by sending customers to other sellers, who pay only when a referral becomes a sale.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=2"
+      }
+    },
+    {
+      "id": "aikido",
+      "name": "Aikido",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Take the position a market leader finds hardest to defend: offer the opposite of what the incumbent stands for, to the customers it has neglected.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Nintendo",
+          "note": "the Wii courted casual players while rivals raced on graphics",
+          "url": "https://businessmodelnavigator.com/pattern?id=3"
+        },
+        {
+          "name": "Swatch",
+          "note": "cheap, playful watches against precise, expensive Swiss ones",
+          "url": "https://businessmodelnavigator.com/pattern?id=3"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=3"
+      }
+    },
+    {
+      "id": "auction",
+      "name": "Auction",
+      "slot": {
+        "submatrix": "business-model",
+        "aspect": "revenue"
+      },
+      "summary": "Let buyers bid against each other, so the highest offer sets the price instead of the seller.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "eBay",
+          "note": "buyers bid on items listed by sellers",
+          "url": "https://businessmodelnavigator.com/pattern?id=4"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=4"
+      }
+    },
+    {
+      "id": "barter",
+      "name": "Barter",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Pay for goods or services with other goods, services or exposure instead of money.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Pepsi",
+          "note": "traded drinks concentrate for goods in the Soviet Union",
+          "url": "https://businessmodelnavigator.com/pattern?id=5"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=5"
+      }
+    },
+    {
+      "id": "cash-machine",
+      "name": "Cash machine",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Collect payment from customers before paying suppliers, so the business runs on its customers' money rather than on borrowed capital.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Amazon Store",
+          "note": "is paid by customers before it pays its suppliers",
+          "url": "https://businessmodelnavigator.com/pattern?id=6"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=6"
+      }
+    },
+    {
+      "id": "cross-selling",
+      "name": "Cross-selling",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Offer customers things beyond the core range that fit what they already buy, through the relationship and channel the business already has.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=7"
+      }
+    },
+    {
+      "id": "crowdfunding",
+      "name": "Crowdfunding",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Fund a project in advance from many small contributions by the people who want it to exist, usually in return for the product or a reward.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Pebble Technology",
+          "note": "funded its first smartwatch from backers' pledges",
+          "url": "https://businessmodelnavigator.com/pattern?id=8"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=8"
+      }
+    },
+    {
+      "id": "crowdsourcing",
+      "name": "Crowdsourcing",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Hand a task or a problem to an open group of outside contributors instead of staff, and reward only the contributions used.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Procter & Gamble",
+          "note": "takes product ideas and solutions from outside inventors",
+          "url": "https://businessmodelnavigator.com/pattern?id=9"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=9"
+      }
+    },
+    {
+      "id": "customer-loyalty",
+      "name": "Customer loyalty",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Reward repeat custom with points, perks or status, so customers keep coming back and leaving costs them something.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "American Airlines",
+          "note": "a frequent flyer programme rewards repeat travel",
+          "url": "https://businessmodelnavigator.com/pattern?id=10"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=10"
+      }
+    },
+    {
+      "id": "digitisation",
+      "name": "Digitisation",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Turn a physical product or service into a digital one, or deliver it digitally, cutting the cost of reaching each customer.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Netflix",
+          "note": "moved from mailed discs to streaming",
+          "url": "https://businessmodelnavigator.com/pattern?id=11"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=11"
+      }
+    },
+    {
+      "id": "direct-selling",
+      "name": "Direct selling",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Sell to the end customer with no intermediary, keeping the margin and the relationship a retailer would otherwise hold.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Nestlé Nespresso",
+          "note": "sells capsules in its own boutiques and online",
+          "url": "https://businessmodelnavigator.com/pattern?id=12"
+        },
+        {
+          "name": "Dollar Shave Club",
+          "note": "sells razors straight to subscribers",
+          "url": "https://businessmodelnavigator.com/pattern?id=12"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=12"
+      }
+    },
+    {
+      "id": "e-commerce",
+      "name": "E-commerce",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Sell through online channels, so customers order at any hour from anywhere and the business needs fewer physical outlets.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=13"
+      }
+    },
+    {
+      "id": "experience-selling",
+      "name": "Experience selling",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Wrap the product in an experience customers value for its own sake, and charge for the experience as well as the product.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=14"
+      }
+    },
+    {
+      "id": "flat-rate",
+      "name": "Flat rate",
+      "slot": {
+        "submatrix": "business-model",
+        "aspect": "revenue"
+      },
+      "summary": "Charge one fixed price for unlimited use in a period, so customers stop counting and the seller earns most on those who use little.",
+      "requires": [],
+      "conflicts": [
+        "pay-per-use"
+      ],
+      "instances": [],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=15"
+      }
+    },
+    {
+      "id": "fractional-ownership",
+      "name": "Fractional ownership",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Let several customers own an expensive asset together, each paying for a share and using it in turn.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Mobility Carsharing",
+          "note": "members of the cooperative share its cars",
+          "url": "https://businessmodelnavigator.com/pattern?id=16"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=16"
+      }
+    },
+    {
+      "id": "franchising",
+      "name": "Franchising",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Let independent operators run outlets under a proven concept and brand, in return for fees paid to the owner of the concept.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "McDonald's",
+          "note": "most restaurants are run by franchisees",
+          "url": "https://businessmodelnavigator.com/pattern?id=17"
+        },
+        {
+          "name": "Subway",
+          "note": "outlets are run by franchisees",
+          "url": "https://businessmodelnavigator.com/pattern?id=17"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=17"
+      }
+    },
+    {
+      "id": "freemium",
+      "name": "Freemium",
+      "slot": {
+        "submatrix": "business-model",
+        "aspect": "revenue"
+      },
+      "summary": "Give a basic version away to many users and charge the minority who want more features, capacity or support.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Dropbox",
+          "note": "free storage up to a limit, paid plans beyond it",
+          "url": "https://businessmodelnavigator.com/pattern?id=18"
+        },
+        {
+          "name": "Skype",
+          "note": "free calls between users, paid calls to phones",
+          "url": "https://businessmodelnavigator.com/pattern?id=18"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=18"
+      }
+    },
+    {
+      "id": "from-push-to-pull",
+      "name": "From push to pull",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Organise production and supply around actual customer orders rather than forecasts, so goods are made or moved when someone asks for them.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Toyota",
+          "note": "builds to the demand signalled from the next step",
+          "url": "https://businessmodelnavigator.com/pattern?id=19"
+        },
+        {
+          "name": "Zara",
+          "note": "makes clothes in small runs in response to what sells",
+          "url": "https://businessmodelnavigator.com/pattern?id=19"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=19"
+      }
+    },
+    {
+      "id": "guaranteed-availability",
+      "name": "Guaranteed availability",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Sell a promise that the customer's equipment or service will be working when needed, charging for uptime rather than for parts and repairs.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=20"
+      }
+    },
+    {
+      "id": "hidden-revenue",
+      "name": "Hidden revenue",
+      "slot": {
+        "submatrix": "business-model",
+        "aspect": "revenue"
+      },
+      "summary": "Let users have the offering free or cheaply while a third party, often an advertiser, pays the business for access to those users.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Facebook",
+          "note": "free to users, paid for by advertisers",
+          "url": "https://businessmodelnavigator.com/pattern?id=21"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=21"
+      }
+    },
+    {
+      "id": "ingredient-branding",
+      "name": "Ingredient branding",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Brand a component that goes into other makers' products, so end customers look for products that contain it.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Intel",
+          "note": "its processors are branded inside other makers' computers",
+          "url": "https://businessmodelnavigator.com/pattern?id=22"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=22"
+      }
+    },
+    {
+      "id": "integrator",
+      "name": "Integrator",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Run most steps of the value chain in-house, keeping the efficiency and margin that would otherwise be lost between separate firms.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=23"
+      }
+    },
+    {
+      "id": "layer-player",
+      "name": "Layer player",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Specialise in one step of the value chain and perform that step for many companies, often across industries.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=24"
+      }
+    },
+    {
+      "id": "leverage-customer-data",
+      "name": "Leverage customer data",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Collect and analyse data about customers and how they behave, and earn from it by improving the offering or by selling what it reveals.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=25"
+      }
+    },
+    {
+      "id": "license",
+      "name": "License",
+      "slot": {
+        "submatrix": "business-model",
+        "aspect": "revenue"
+      },
+      "summary": "Earn fees by letting others use intellectual property such as a patent, a brand or software, instead of producing with it yourself.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "IBM",
+          "note": "licenses its patents to other companies",
+          "url": "https://businessmodelnavigator.com/pattern?id=26"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=26"
+      }
+    },
+    {
+      "id": "lock-in",
+      "name": "Lock-in",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Make switching away costly or awkward, through proprietary standards, consumables or accumulated data, so customers keep buying.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=27"
+      }
+    },
+    {
+      "id": "long-tail",
+      "name": "Long tail",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Sell a very wide range of niche items in small numbers each, so the many slow sellers together rival a few bestsellers.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=28"
+      }
+    },
+    {
+      "id": "make-more-of-it",
+      "name": "Make more of it",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Sell the know-how, capacity or other resources the business built for its own use to outside customers as an offering of its own.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Amazon Web Services",
+          "note": "sells the computing infrastructure Amazon built for itself",
+          "url": "https://businessmodelnavigator.com/pattern?id=29"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=29"
+      }
+    },
+    {
+      "id": "mass-customisation",
+      "name": "Mass customisation",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Let each customer configure the product to their own needs while production stays efficient, often by combining standard modules.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Dell",
+          "note": "builds each computer to the customer's order",
+          "url": "https://businessmodelnavigator.com/pattern?id=30"
+        },
+        {
+          "name": "Levi's",
+          "note": "made jeans cut to a customer's measurements",
+          "url": "https://businessmodelnavigator.com/pattern?id=30"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=30"
+      }
+    },
+    {
+      "id": "no-frills",
+      "name": "No frills",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Strip the offering to its core and sell it at a low price, charging for anything more.",
+      "requires": [],
+      "conflicts": [
+        "ultimate-luxury"
+      ],
+      "instances": [
+        {
+          "name": "Ryanair",
+          "note": "low fares for a basic flight",
+          "url": "https://businessmodelnavigator.com/pattern?id=31"
+        },
+        {
+          "name": "Aldi",
+          "note": "a narrow range at low prices in plain stores",
+          "url": "https://businessmodelnavigator.com/pattern?id=31"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=31"
+      }
+    },
+    {
+      "id": "open-business",
+      "name": "Open business",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Open the business to outside partners who contribute to the value it creates and share in it, instead of doing everything inside the firm.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=32"
+      }
+    },
+    {
+      "id": "open-source",
+      "name": "Open source",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Build a product, usually software, in the open with a community, give it away and earn from services, support or complements around it.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Mozilla",
+          "note": "develops the Firefox browser in the open",
+          "url": "https://businessmodelnavigator.com/pattern?id=33"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=33"
+      }
+    },
+    {
+      "id": "orchestrator",
+      "name": "Orchestrator",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Keep only the core competence in-house and coordinate a network of partners who carry out the other steps of the value chain.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Nike",
+          "note": "designs and markets while partners manufacture",
+          "url": "https://businessmodelnavigator.com/pattern?id=34"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=34"
+      }
+    },
+    {
+      "id": "pay-per-use",
+      "name": "Pay per use",
+      "slot": {
+        "submatrix": "business-model",
+        "aspect": "revenue"
+      },
+      "summary": "Meter actual use and charge for what was consumed, so each customer pays in proportion to how much they take.",
+      "requires": [],
+      "conflicts": [
+        "flat-rate"
+      ],
+      "instances": [],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=35"
+      }
+    },
+    {
+      "id": "pay-what-you-want",
+      "name": "Pay what you want",
+      "slot": {
+        "submatrix": "business-model",
+        "aspect": "revenue"
+      },
+      "summary": "Let each buyer choose what to pay, sometimes above a floor, relying on fairness and goodwill to cover the cost.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=36"
+      }
+    },
+    {
+      "id": "peer-to-peer",
+      "name": "Peer to peer",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Run a platform on which individuals trade, lend or share with each other, earning from the match rather than from owning the goods.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "eBay",
+          "note": "individuals sell to individuals",
+          "url": "https://businessmodelnavigator.com/pattern?id=37"
+        },
+        {
+          "name": "Craigslist",
+          "note": "individuals post and answer classified ads",
+          "url": "https://businessmodelnavigator.com/pattern?id=37"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=37"
+      }
+    },
+    {
+      "id": "performance-based-contracting",
+      "name": "Performance-based contracting",
+      "slot": {
+        "submatrix": "business-model",
+        "aspect": "revenue"
+      },
+      "summary": "Price the offering on the result it gives the customer, such as hours of operation or money saved, instead of on the product itself.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=38"
+      }
+    },
+    {
+      "id": "razor-and-blade",
+      "name": "Razor and blade",
+      "slot": {
+        "submatrix": "business-model",
+        "aspect": "revenue"
+      },
+      "summary": "Sell the base product cheaply, even at a loss, and earn on the consumables or follow-up items customers need to keep using it.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Gillette",
+          "note": "razors cheap, blades profitable",
+          "url": "https://businessmodelnavigator.com/pattern?id=39"
+        },
+        {
+          "name": "Nestlé Nespresso",
+          "note": "machines sold near cost, capsules carry the margin",
+          "url": "https://businessmodelnavigator.com/pattern?id=39"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=39"
+      }
+    },
+    {
+      "id": "rent-instead-of-buy",
+      "name": "Rent instead of buy",
+      "slot": {
+        "submatrix": "business-model",
+        "aspect": "revenue"
+      },
+      "summary": "Let customers rent a product for a period instead of buying it, lowering their upfront cost while the business keeps ownership.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Hilti",
+          "note": "rents tools to building firms through fleet management",
+          "url": "https://businessmodelnavigator.com/pattern?id=40"
+        },
+        {
+          "name": "Xerox",
+          "note": "leased copiers rather than selling them",
+          "url": "https://businessmodelnavigator.com/pattern?id=40"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=40"
+      }
+    },
+    {
+      "id": "revenue-sharing",
+      "name": "Revenue sharing",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Split revenue with partners who help make or sell the offering, so both sides gain as sales grow.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Apple",
+          "note": "splits app store sales with developers",
+          "url": "https://businessmodelnavigator.com/pattern?id=41"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=41"
+      }
+    },
+    {
+      "id": "reverse-engineering",
+      "name": "Reverse engineering",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Study a competitor's product closely and build a comparable one, usually cheaper, without bearing the cost of the original development.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Brilliance China Auto",
+          "note": "built cars modelled on established foreign designs",
+          "url": "https://businessmodelnavigator.com/pattern?id=42"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=42"
+      }
+    },
+    {
+      "id": "reverse-innovation",
+      "name": "Reverse innovation",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Develop simple, low-cost offerings for emerging markets first, then bring them to industrialised markets.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "General Electric",
+          "note": "built a low-cost portable ECG for India, later sold elsewhere",
+          "url": "https://businessmodelnavigator.com/pattern?id=43"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=43"
+      }
+    },
+    {
+      "id": "robin-hood",
+      "name": "Robin Hood",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Charge customers who can pay well the full price and use that margin to serve customers who cannot, cheaply or free.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Aravind Eye Care System",
+          "note": "paying patients fund free eye surgery for the poor",
+          "url": "https://businessmodelnavigator.com/pattern?id=44"
+        },
+        {
+          "name": "Warby Parker",
+          "note": "gives away a pair of glasses for each pair sold",
+          "url": "https://businessmodelnavigator.com/pattern?id=44"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=44"
+      }
+    },
+    {
+      "id": "self-service",
+      "name": "Self-service",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Hand part of the work, such as assembly or ordering, to the customer in return for a lower price or more convenience.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "IKEA",
+          "note": "customers pick up and assemble furniture themselves",
+          "url": "https://businessmodelnavigator.com/pattern?id=45"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=45"
+      }
+    },
+    {
+      "id": "shop-in-shop",
+      "name": "Shop in shop",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Run a store inside another company's store, so each gains from the customers the other brings.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Tchibo",
+          "note": "runs counters inside supermarkets",
+          "url": "https://businessmodelnavigator.com/pattern?id=46"
+        },
+        {
+          "name": "Deutsche Post",
+          "note": "runs postal counters inside shops",
+          "url": "https://businessmodelnavigator.com/pattern?id=46"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=46"
+      }
+    },
+    {
+      "id": "solution-provider",
+      "name": "Solution provider",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Sell a complete package of products and services that solves the customer's whole problem from one source.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=47"
+      }
+    },
+    {
+      "id": "subscription",
+      "name": "Subscription",
+      "slot": {
+        "submatrix": "business-model",
+        "aspect": "revenue"
+      },
+      "summary": "Charge a recurring fee for continued access to a product or service, so revenue repeats as long as the customer stays.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Dollar Shave Club",
+          "note": "razor blades delivered for a monthly fee",
+          "url": "https://businessmodelnavigator.com/pattern?id=48"
+        },
+        {
+          "name": "Salesforce",
+          "note": "software rented by the month per user",
+          "url": "https://businessmodelnavigator.com/pattern?id=48"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=48"
+      }
+    },
+    {
+      "id": "supermarket",
+      "name": "Supermarket",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Offer a very broad range of related products in one place at low prices, drawing customers by choice and convenience.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=49"
+      }
+    },
+    {
+      "id": "target-the-poor",
+      "name": "Target the poor",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Design the offering for customers at the bottom of the income pyramid, at a price they can pay, making up for thin margins with volume.",
+      "requires": [],
+      "conflicts": [
+        "ultimate-luxury"
+      ],
+      "instances": [
+        {
+          "name": "Renault",
+          "note": "the Logan was built as a low-cost car for emerging markets",
+          "url": "https://businessmodelnavigator.com/pattern?id=50"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=50"
+      }
+    },
+    {
+      "id": "trash-to-cash",
+      "name": "Trash to cash",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Take waste or used goods from customers or other firms and turn them into products or materials to sell.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=51"
+      }
+    },
+    {
+      "id": "two-sided-market",
+      "name": "Two-sided market",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Bring together two groups who need each other, such as buyers and sellers or users and advertisers, and earn from their interaction.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Google",
+          "note": "free search for users, paid ads for advertisers",
+          "url": "https://businessmodelnavigator.com/pattern?id=52"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=52"
+      }
+    },
+    {
+      "id": "ultimate-luxury",
+      "name": "Ultimate luxury",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Serve the wealthiest customers with an offering of the highest quality and exclusivity, at a price that sets it apart.",
+      "requires": [],
+      "conflicts": [
+        "no-frills",
+        "target-the-poor"
+      ],
+      "instances": [],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=53"
+      }
+    },
+    {
+      "id": "user-designed",
+      "name": "User designed",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Let customers design products, sell those designs and reward each designer when theirs sells.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Lego Factory",
+          "note": "let customers design sets and order them",
+          "url": "https://businessmodelnavigator.com/pattern?id=54"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=54"
+      }
+    },
+    {
+      "id": "white-label",
+      "name": "White label",
+      "slot": {
+        "submatrix": "business-model"
+      },
+      "summary": "Make products that other companies sell under their own brands.",
+      "requires": [],
+      "conflicts": [],
+      "instances": [
+        {
+          "name": "Foxconn",
+          "note": "makes devices sold under other companies' brands",
+          "url": "https://businessmodelnavigator.com/pattern?id=55"
+        },
+        {
+          "name": "Richelieu Foods",
+          "note": "makes pizzas sold under retailers' own labels",
+          "url": "https://businessmodelnavigator.com/pattern?id=55"
+        }
+      ],
+      "pointer": {
+        "ref": "gassmann-2014-business-model-navigator",
+        "url": "https://businessmodelnavigator.com/pattern?id=55"
+      }
+    }
+  ]
+}

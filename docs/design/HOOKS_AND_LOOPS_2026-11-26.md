@@ -208,8 +208,8 @@ stateDiagram-v2
   absent --> started: a record written
   absent --> operating: a transactional record written
   started --> operating: a run finished, or a transactional record written
-  started --> degraded: run failed, run overdue, record stale, or upstream down
-  operating --> degraded: run failed, run overdue, record stale, or upstream down
+  started --> degraded: run failed, run overdue, record stale, upstream down, or workflow blocked
+  operating --> degraded: run failed, run overdue, record stale, upstream down, or workflow blocked
   degraded --> degraded: another cause, or a cause cleared while others stay
   degraded --> started: the last cause cleared, left from started
   degraded --> operating: the last cause cleared, left from operating or after a run finished
@@ -219,19 +219,19 @@ stateDiagram-v2
   degraded --> retired: a person retires it
 ```
 
-`ElementState` is a tagged union. `degraded` carries its causes, never empty, sorted by key and unique, and `was`, the state it left. A cause is a failed run or an overdue run of a workflow, a stale record, or an upstream element that is absent, degraded or retired. `transition(state, event)` takes eight events:
+`ElementState` is a tagged union. `degraded` carries its causes, never empty, sorted by key and unique, and `was`, the state it left. A cause is a failed run or an overdue run of a workflow, a stale record, an upstream element that is absent, degraded or retired, or a workflow blocked on its prerequisites (EE-217, EE-272). `transition(state, event)` takes nine events:
 
 | Event | Effect |
 |---|---|
 | record-written (record, data category) | absent to started, or to operating when the record is transactional. Clears that record's staleness. A transactional record is evidence it operates. |
-| run-finished (workflow) | started to operating. Clears that workflow's failed and overdue causes. |
-| run-failed, run-overdue (workflow), record-stale (record), upstream-down (element, as) | started, operating or degraded to degraded with that cause added. No effect on absent. |
+| run-finished (workflow) | started to operating. Clears that workflow's failed, overdue and blocked causes. |
+| run-failed, run-overdue, workflow-blocked (workflow), record-stale (record), upstream-down (element, as) | started, operating or degraded to degraded with that cause added. No effect on absent. |
 | cleared (cause key) | Removes that cause. |
 | retire (by) | Any state to retired. |
 
 Retired is absorbing: every event leaves it retired. Absent leaves only on a record written or a retirement. When the last cause clears, degraded returns to `was`, which becomes operating once a run finished or a transactional record was written while degraded.
 
-An element's own state replays, from absent and in time order, the live lines of `provenance.jsonl` (write, accept, merge or rollback, never a draft) whose route resolves to one of its record types, with that record type's data category (EE-184); the done, failed and skipped runs of its workflows in `.naive/workflow-runs.jsonl` (a skipped run is a person settling the occurrence, so it clears that workflow's failed and overdue causes); and then, at now, `run-overdue` for each of its scheduled workflows that finished before and whose cadence has passed (`due()`), and `record-stale` for each of its records that `freshness()` finds stale or expired. An element's workflows are those with a step attached to it, and its record types are those the routes such steps write resolve to. A run counts for every element its workflow is attached to. No element is derived retired: retirement has no record yet.
+An element's own state replays, from absent and in time order, the live lines of `provenance.jsonl` (write, accept, merge or rollback, never a draft) whose route resolves to one of its record types, with that record type's data category (EE-184); the done, failed and skipped runs of its workflows in `.naive/workflow-runs.jsonl` (a skipped run is a person settling the occurrence, so it clears that workflow's failed and overdue causes); and then, at now, `run-overdue` for each of its scheduled workflows that finished before and whose cadence has passed (`due()`), `record-stale` for each of its records that `freshness()` finds stale or expired, and `workflow-blocked` for each of its workflows that `due()` reports blocked on its prerequisites (EE-272): a record, meeting or decision it waits on is missing, so the work the element does cannot start. An element's workflows are those with a step attached to it, and its record types are those the routes such steps write resolve to. A run counts for every element its workflow is attached to. No element is derived retired: retirement has no record yet.
 
 ### Quality
 
@@ -286,7 +286,7 @@ The Lean statements should take states, events and causes as inductive types, a 
 1. Totality: `transition s e` is defined for every state and event, and the result is a well-formed state (a degraded state has a non-empty, sorted, duplicate-free cause list and `was` in started or operating).
 2. Retired is absorbing: `transition retired e = retired` for every `e`, and `transition s (retire p) = retired` for every `s`.
 3. Absent leaves only on a record written or a retirement: `transition absent e = absent` for every other event.
-4. A cause-bringing event (run failed, run overdue, record stale, upstream down) on a started, operating or degraded state gives a degraded state whose causes contain that cause.
+4. A cause-bringing event (run failed, run overdue, record stale, upstream down, workflow blocked) on a started, operating or degraded state gives a degraded state whose causes contain that cause.
 5. Upstream down is inflationary: the causes before are a subset of the causes after, and a degraded state stays degraded.
 6. Clearing: degraded with causes `cs` and the event that clears the last of them returns `was`; clearing a key not in `cs` changes nothing.
 7. Propagation terminates: with `n` elements, each element's causes and roots range over subsets of the elements and its level over 0 to 5, rounds only add causes and roots and lower levels, so the number of rounds is at most `n * (2n + 6) + 1`.

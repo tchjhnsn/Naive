@@ -55,6 +55,8 @@ import { address } from "../store/connectors/contract.ts";
 import { decisionFile, holding, locked, undecidedFor } from "../engine/decisions.ts";
 // Goal ledger hook (EE-210): a goal's lifecycle is a person's (packages/naive/src/engine/goals.ts).
 import { goalSettles, goalWriteRefusal } from "../engine/goals.ts";
+// Version scope hook (EE-264): only a person commits what a version ships (packages/naive/src/engine/version-scopes.ts).
+import { versionScopeCommits } from "../engine/version-scopes.ts";
 import { workerWriteRefusal } from "../engine/agents/workers.ts";
 import { timeBoxSpan } from "../engine/time-box-span.ts";
 import { configOf, hold } from "../engine/gate.ts";
@@ -73,6 +75,7 @@ import { commitRawSource } from "./raw-source.ts";
 import { claimHandoff, handoffWriteRuleEffect } from "./handoff-claim.ts";
 import { preRegistrationWriteRuleEffect } from "./pre-registration.ts";
 import { betWriteRuleEffect } from "./bets.ts";
+import { targetWriteRuleEffect } from "./target.ts";
 import { briefPath, splitBrief } from "./handoff-brief.ts";
 import { LOCAL, attributeSources, connect, sourceFor } from "../store/connectors/index.ts";
 // Caching (packages/naive/src/engine/caching.ts): per-action memo, the record-level cache for command routes, and system/cache, system/judge, system/answer.
@@ -100,7 +103,8 @@ import { coreOf, statementsIn, withCore } from "../engine/venture-core.ts";
 import { telosView } from "../../../../frameworks/telos/adapter.ts";
 import { migrated, scale } from "../engine/canonical.ts";
 import { schemaNameOf } from "../records/index.ts";
-import type { Bet, DecisionRecord, Goal, PreRegistration, TeamPlan, Venture, Worker } from "../records/types/records.d.ts";
+import { looseningRefusal, workspaceOf } from "../engine/workspace-rules.ts";
+import type { Bet, TargetArchitecture, DecisionRecord, Goal, NaiveConfig, PreRegistration, TeamPlan, Venture, VersionScope, Worker } from "../records/types/records.d.ts";
 import type { RecordRoute, Route } from "../records/routes/routes.ts";
 import {
   ID_CHECKS, PHASES, allowed, deepItem, defaultWorkspace, files, gateOf, glob, groups, kits, load, repo, resolve, routes, skillsOf, ventureDir, ventures,
@@ -123,6 +127,8 @@ export type CallProvenance = {
 /** One router call: an action on a route for a venture. */
 export type CallArgs = {
   venture?: string; route: string; action: string; input?: unknown; actor?: string; actor_id?: string; workspace?: string; via?: string;
+  /** global addresses the workspace itself (EE-264), the folder holding naive-workspace.json at or above workspace, and serves only its decisions. */
+  scope?: "global";
   reads_as_of?: string | number | null; provenance?: CallProvenance; [PROJECTOR]?: boolean;
 };
 /**
@@ -272,7 +278,7 @@ export const call = (args: CallArgs): Promise<Answer> => actionScope(() => instr
   if (cut.ok && cut.cut !== null && !table) return { ok: false, error: `${c.route} is a package, group or venture route, which reads the venture live, so a call that reads as of a cut may not take it` };
   return around((d: CallArgs) => callInAction(d, isProjector(d)), c);
 }, ventureDir), ventureDir));
-async function callInAction({ venture, route, action, input, actor = "agent", actor_id = process.env.MENTURA_ACTOR_ID, workspace, via = "router", reads_as_of = null, provenance = {} }: CallArgs, projector = false): Promise<Answer> {
+async function callInAction({ venture, route, action, input, actor = "agent", actor_id = process.env.MENTURA_ACTOR_ID, workspace, via = "router", reads_as_of = null, provenance = {}, scope }: CallArgs, projector = false): Promise<Answer> {
   if (actor === "public" && action !== "read") return { ok: false, error: `the public reader only reads; ${action} needs a person or an agent` };
   const requested = route;
   const inp = isObj(input) ? input : undefined;
@@ -289,7 +295,11 @@ async function callInAction({ venture, route, action, input, actor = "agent", ac
   if (action === "template" && r.record === "research-program" && r.collection === "item" && params.id !== undefined && isFunction(params.id)) return { ok: true, result: readFileSync(join(repo, templateOf(params.id)), "utf8"), ...deprecated };
   // A route offers template only when it has one (records/routes/routes.ts).
   if (action === "template" && r.template) return { ok: true, result: readFileSync(join(repo, r.template), "utf8"), ...deprecated };
-  const dir = venture ? ventureDir(venture, workspace) : null;
+  // Workspace scope hook (EE-264, packages/naive/src/engine/workspace-rules.ts): the workspace keeps its own decisions in
+  // decisions/ beside naive-workspace.json, written here with the venture's gate and provenance, and no other record.
+  if (scope === "global" && r.record !== "decision-record") return { ok: false, error: `${route} is a venture route; the workspace scope serves only decisions and decisions/[id]` };
+  const dir = scope === "global" ? workspaceOf(workspace ?? defaultWorkspace()) : venture ? ventureDir(venture, workspace) : null;
+  if (scope === "global" && !dir) return { ok: false, error: `no workspace (naive-workspace.json) at or above ${workspace ?? defaultWorkspace()}` };
   if (action === "layout") { if (venture && !dir) return { ok: false, error: `no venture ${venture}` }; return { ok: true, result: layout(r, dir), ...deprecated }; }
   if (!dir) return { ok: false, error: `no venture ${venture}` };
   // As-of hook: the cut this read answers as of, or null for a live read (a refused cut never reaches here).
@@ -574,6 +584,12 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
     const why = workerWriteRefusal({ stored: storedWorker, input: inp as Worker, person: actor === "person" && !actingAgent(provenance.agent?.id), by: actor_id ?? provenance.agent?.id ?? null });
     if (why) return { ok: false, error: why, gate_rule: "worker-lifecycle", refused_by: "digital worker", ...deprecated };
   }
+  // Workspace rules hook (looseningRefusal in packages/naive/src/engine/workspace-rules.ts, EE-264): a venture's config may
+  // tighten a rule its workspace set in a decided decision, never loosen it, for a person as for an agent. Refused before the schema.
+  if (r.record === "naive-config" && inp && !remote) {
+    const why = looseningRefusal(dir, inp as NaiveConfig);
+    if (why) return { ok: false, error: why, refused_by: "workspace rule", ...deprecated };
+  }
   // Prerequisites hook (prerequisiteOfWrite in packages/naive/src/router/gate-hooks.ts, EE-217): a route that only
   // blocked function workflows write is refused, for an agent and for a person alike, until the records and meetings
   // those workflows wait on exist. A person's --override lets one write through and is kept on its provenance line.
@@ -629,6 +645,14 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
     if (!frozen.ok) return { ...frozen, ...deprecated };
     claimBase = frozen.base;
   }
+  // Target acceptance hook (packages/naive/src/router/target.ts, EE-266): only a person accepts a part of the target, so
+  // an agent's write that sets or changes a part's accepted_by or accepted_at, or changes a part a person accepted, is
+  // refused here, before the gate, naming naive target propose and naive target accept.
+  if (r.record === "target-architecture") {
+    const ruled = yield* targetWriteRuleEffect({ store, file, input: rec as Partial<TargetArchitecture>, person: actor === "person" && !actingAgent(provenance.agent?.id) });
+    if (!ruled.ok) return { ...ruled, ...deprecated };
+    claimBase = ruled.base;
+  }
   const base = r.view_of ? yield* fs.readText(ventureFile(dir, file)) : null;
   const whole = base && JSON.stringify(withCore(JSON.parse(base), rec), null, 2) + "\n";
   if (whole) {
@@ -679,8 +703,13 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
   // Only a person settles a goal either (EE-210): an agent's write that changes where a goal stands (its status,
   // who set it, its result or the goal that replaced it) is a draft whatever the goal's class, so a person
   // accepting the draft is the person's act. An agent proposing a goal is not settling one.
+  // Only a person commits what a version ships either (EE-264): an agent's write that commits, ships or supersedes a
+  // version scope is a draft whatever the record's class. An agent drafting or revising a proposed cut commits nothing.
+  const commitsVersion = r.record === "version-scope" && !remote
+    && versionScopeCommits((yield* fs.exists(ventureFile(dir, file))) ? (yield* readJson(ventureFile(dir, file))) as Partial<VersionScope> : null, rec as Partial<VersionScope>);
   const settles = (isDecision && (unsettles || rec.status === "decided" || rec.approved_by != null || (isObj(rec.provenance) && rec.provenance.approved_by != null)))
-    || (r.record === "goal" && !remote && goalSettles(storedGoal, rec as Goal));
+    || (r.record === "goal" && !remote && goalSettles(storedGoal, rec as Goal))
+    || commitsVersion;
   // Known gap A: a decided decision names who decided it, whoever writes it; a person's write without one is refused.
   if (isDecision && actor === "person" && rec.status === "decided" && !(isObj(rec.provenance) && rec.provenance.approved_by)) return { ok: false, error: `a decided decision names who decided it (provenance.approved_by); approve it with mentura decide ${rec.id ?? "<id>"} --by <name>` };
   // The projector's write to a projection record is never a draft: no one but the projector could accept it.
@@ -747,7 +776,7 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
     yield* writeItem(store, briefFile, briefText);
     briefOut = { brief: { written: briefFile, provenance: (yield* log(briefFile, provenance.activity ?? "write", { derived_from: [file] })).hash } };
   }
-  return { ok: true, result: { ...briefOut, written: held2 ? held2.written : file, draft, gate: gate?.class ?? null, provenance: entry.hash, note: draft ? (gate?.drafts ? `${r.record} is a ${gate.class} decision (${gate.level}, owner ${gate.owner}): written as a draft for a person to accept` : held ? `decision ${held.id} ${held.why}: written as a draft for a person to accept` : configured ? configured.why : "only a person settles a decision: written as a draft for a person to accept") : "written", ...(held ? { held_by: held.id } : {}), ...(configured ? { gate_rule: configured.rule, ...(configured.owner ? { owner: configured.owner } : {}) } : {}), ...(held2?.variants ? { variant: held2.variant, variants: held2.variants, decision: held2.decision } : {}), ...attributesOut, ...(detector ? { detector } : {}), ...(checked ? { write_check: checked.check } : {}) }, ...deprecated };
+  return { ok: true, result: { ...briefOut, written: held2 ? held2.written : file, draft, gate: gate?.class ?? null, provenance: entry.hash, note: draft ? (gate?.drafts ? `${r.record} is a ${gate.class} decision (${gate.level}, owner ${gate.owner}): written as a draft for a person to accept` : held ? `decision ${held.id} ${held.why}: written as a draft for a person to accept` : configured ? configured.why : commitsVersion ? "only a person commits what a version ships: written as a draft for a person to accept" : "only a person settles a decision: written as a draft for a person to accept") : "written", ...(held ? { held_by: held.id } : {}), ...(configured ? { gate_rule: configured.rule, ...(configured.owner ? { owner: configured.owner } : {}) } : {}), ...(held2?.variants ? { variant: held2.variant, variants: held2.variants, decision: held2.decision } : {}), ...attributesOut, ...(detector ? { detector } : {}), ...(checked ? { write_check: checked.check } : {}) }, ...deprecated };
 });
 
 // A write of prose or Markdown, whole: a research program (writer person in the data model, programs/<function>.md;

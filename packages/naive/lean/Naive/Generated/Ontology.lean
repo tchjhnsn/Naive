@@ -133,6 +133,11 @@ def «ventureTemplate» : Concept Placement := ⟨[
 def «product» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»))]⟩
 
+/-- [D] version scope (proposed). The cut of a product's vision that one version ships, as a record at product/versions/<id>.json: the version, the part of the vision it reaches, the capabilities and requirements it includes, and the ones it excludes with why and the version each is planned for. Release planning and the product vision stay apart: the vision names no version, and only a person commits a scope (EE-264). Standard: release scope (release planning; ISO/IEC/IEEE 24765:2017 release), versioned by Semantic Versioning 2.0.0. Fields: broader ["information artifact"]; handoff_type false. -/
+def «versionScope» : Concept Placement := ⟨[
+  ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»)),
+  ("function products", fun f => Decidable.decide (f.department = Option.some Department.«products»))]⟩
+
 /-- [D] market (new). Who a product serves: customer type, segment, geography, vertical or horizontal. Standard: Abell (customer groups). Fields: broader ["party"]; handoff_type false; references ["abell-1980-defining-the-business"]. -/
 def «market» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»))]⟩

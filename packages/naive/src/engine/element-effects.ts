@@ -17,6 +17,9 @@
 // and then, at now:
 //   run-overdue     one of its scheduled workflows that has finished before and whose cadence has passed (due.ts)
 //   record-stale    one of its records that freshness.ts finds stale or expired
+//   workflow-blocked  one of its workflows that `naive due` reports blocked on its prerequisites (EE-217, EE-272): a record,
+//                   meeting or decision it waits on is missing, so the work this element does cannot start. It
+//                   degrades a started or operating element and leaves an absent one absent.
 // Retirement has no record yet, so no element is derived retired (not built). A record written to a shared route
 // counts for every element whose steps write it, whether or not the venture lists that function.
 //
@@ -85,6 +88,8 @@ export interface VentureEvidence {
   readonly overdue: readonly string[],
   /** Record files that are stale or expired at now, with their record type. */
   readonly stale: readonly { readonly path: string, readonly record: string }[],
+  /** Workflows of the listed functions blocked on their prerequisites at now (EE-217). */
+  readonly blocked: readonly string[],
   /** The functions venture.json departments lists. */
   readonly listed: readonly string[],
 }
@@ -113,6 +118,7 @@ export function eventsOf(a: Attachment, v: VentureEvidence, now: string): Elemen
     ...timed.map((t) => t.e),
     ...v.overdue.filter((w) => a.workflows.includes(w)).map((workflow): ElementEvent => ({ kind: "run-overdue", workflow })),
     ...v.stale.filter((s) => a.records.includes(s.record)).map((s): ElementEvent => ({ kind: "record-stale", record: s.path })),
+    ...v.blocked.filter((w) => a.workflows.includes(w)).map((workflow): ElementEvent => ({ kind: "workflow-blocked", workflow })),
   ];
 }
 
@@ -156,10 +162,12 @@ export const evidenceOf = (dir: string, now: string): Effect.Effect<VentureEvide
     const r = resolve(e.route).r;
     return r && r.kind === "record" && r.record ? [{ path: e.entity, record: r.record, data: dataOf(r.record), at: e.at }] : [];
   });
-  const overdue = (yield* dueFor(dir, now)).filter((d) => d.trigger.kind === "schedule" && d.status === "due" && d.last_done !== null).map((d) => d.workflow);
+  const entries = yield* dueFor(dir, now);
+  const overdue = entries.filter((d) => d.trigger.kind === "schedule" && d.status === "due" && d.last_done !== null).map((d) => d.workflow);
+  const blocked = entries.filter((d) => d.status === "blocked").map((d) => d.workflow);
   const fresh = yield* Effect.tryPromise({ try: () => freshness(dir, { now, light: true }), catch: (cause) => new CannotRun({ message: `freshness could not be read: ${String(cause)}`, cause }) });
   const stale = fresh.items.filter((i) => i.state !== "fresh").map((i) => ({ path: i.path, record: i.record }));
-  return { writes, runs: yield* readRuns(dir), overdue, stale, listed: functionsOf(dir) };
+  return { writes, runs: yield* readRuns(dir), overdue, stale, blocked, listed: functionsOf(dir) };
 });
 
 const stateLabel = (e: Effective): string => (e.state.tag === "degraded" ? `degraded (${e.state.causes.map(causeKey).join(", ")})` : e.state.tag);
