@@ -65,7 +65,7 @@ try {
     && refsAt({ criteria: [{ serves: ["m1"] }, { serves: ["m2"] }] }, "criteria.serves").join() === "m1,m2"
     && refsAt({ parent: null }, "parent").length === 0
     && refsAt({}, "parent").length === 0);
-  t("a held draft stands at proposed whatever it says", stageOf(goal("end", { status: "active" }, )) === "open" && stageOf(spec("goal", { id: "end", status: "active" }, true)) === "proposed");
+  t("a held draft stands at proposed whatever it says", stageOf(goal("end", { status: "active" })) === "open" && stageOf(spec("goal", { id: "end", status: "active" }, true)) === "proposed");
   t("a record type with no status words of its own is always open", stageOf(need("r1", ["end"])) === "open" && stageOf(spec("requirement", { id: "r2", status: "dropped" })) === "open");
 
   // A sound chain.
@@ -75,17 +75,17 @@ try {
   t("a venture with no spec records has nothing to report", problems([]).errors.length === 0 && problems([]).warnings.length === 0);
 
   // missing: a parent this venture does not have.
-  t("a capability that meets a requirement the venture lacks fails",
-    /meets r9, which is no requirement of this venture/.test(errors([cap("changelog", { requirements: ["r9"] })])), errors([cap("changelog", { requirements: ["r9"] })]));
+  const noRequirement = errors([cap("changelog", { parent: null, requirements: ["r9"] })]);
+  t("a capability that meets a requirement the venture lacks fails", /meets r9, which is no requirement of this venture/.test(noRequirement), noRequirement);
   t("a capability that sits under a category the venture lacks fails",
     /sits under nope, which is no capability of this venture/.test(errors([cap("changelog", { parent: "nope" })])));
   t("a capability that serves a goal the venture lacks fails",
-    /serves gone-goal, which is no goal of this venture/.test(errors([cap("changelog", { goals: ["gone-goal"] })])));
+    /serves gone-goal, which is no goal of this venture/.test(errors([cap("changelog", { parent: null, goals: ["gone-goal"] })])));
 
   // gone: a parent dropped, superseded, refuted, withdrawn or retired under a child that is not.
   const dropped = errors([goal("end", { status: "dropped", status_by: "T" }), adopted("price", { kind: "function", parent: "end" })]);
   t("a goal that serves a dropped goal fails", /serves the goal end, which is dropped: nothing is left for it to serve/.test(dropped), dropped);
-  const superseded = errors([goal("end", { status: "superseded", status_by: "T", superseded_by: "end-2" }), adopted("end-2"), cap("changelog", { goals: ["end"] })]);
+  const superseded = errors([goal("end", { status: "superseded", status_by: "T", superseded_by: "end-2" }), adopted("end-2"), cap("changelog", { parent: null, goals: ["end"] })]);
   t("a capability that serves a superseded goal fails, naming the successor", /serves the goal end, which is superseded: point it at end-2 or drop it/.test(superseded), superseded);
   t("a retired capability under a retired category is no finding",
     problems([cap("releasing", { kind: "category", parent: null, status: "retired", goals: ["end"] }), adopted("end"), cap("changelog", { status: "retired", goals: ["end"] })]).errors.length === 0);
