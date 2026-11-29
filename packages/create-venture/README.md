@@ -15,7 +15,7 @@ Installed under `node_modules`, where Node does not strip types, it runs the fra
 | Path | Holds |
 |---|---|
 | [`index.mjs`](./index.mjs) | The generator. |
-| [`test.mjs`](./test.ts) | Its tests. |
+| [`test.ts`](./test.ts) | Its tests. |
 | [`package.json`](./package.json) | The package, with its `create-venture` bin. |
 
 `--describe "<words>"` asks Naive's one judge seam (EE-252) to pick the type: `NAIVE_JUDGE_CMD`, or the host's judge hook when hosted. Typing the words is the founder's consent to send them. With no judge it says so and the founder picks from the list.

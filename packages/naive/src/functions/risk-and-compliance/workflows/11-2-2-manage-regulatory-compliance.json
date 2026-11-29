@@ -74,15 +74,15 @@
     },
     {
       "id": "implement-stronger-controls",
-      "do": "Close the shortfalls you may close yourself, such as adding the duty with its dates or tightening an access control, and prepare every one that needs a signature, a fee or a published notice as a decision carrying the form, the figures and your recommendation.",
+      "do": "Close the shortfalls you may close yourself, such as adding the duty with its dates, open a handoff to the IT agent for every shortfall whose answer is an access control to tighten, naming the control and the duty it serves, and prepare every one that needs a signature, a fee or a published notice as a decision carrying the form, the figures and your recommendation.",
       "engine": "person",
       "skill": "manage-compliance",
       "activity": "11.2.2.5",
       "writes": [
-        "legal/obligations/[id]"
+        "legal/obligations/[id]",
+        "operations/handoff/[id]"
       ],
       "raises": [
-        "security-tightening",
         "legal-or-terms",
         "spend-money"
       ]
