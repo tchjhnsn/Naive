@@ -73,6 +73,8 @@
 //          [--where status=active|trial,phase=build] filters a read; --hierarchy shows how it resolved
 //          a package's own route (validation, packages/product) reads its state; (go-to-market) is a
 //          route group; venture read is the manifest, venture check runs every boundary
+//   mentura decisions/<id> read|write --scope workspace [--workspace <dir>] [--input <file>|-] [--as person]
+//                                                   the workspace's own decisions (EE-264), which flow down to its ventures
 //   mentura baseline --venture <id>                 adopt existing records into the provenance log
 //   mentura revalidate <tag:route|path:folder|package:name|route> --venture <id> [--pivot] [--reason <text>]
 //                                                   mark records stale on demand; a plain folder is refused for exact tags (Revalidating)
@@ -524,7 +526,10 @@ if (["revalidate", "verify", "phase", "freshness"].includes(cmd)) process.exit(a
 if (["navigate", "head"].includes(action) || cmd === "batch") { const { cli } = await import("../../router/context.ts"); process.exit(await cli(argv, { workspace })); }
 if (!action) usage();
 const venture = opt("venture");
-if (!venture && !["template", "layout"].includes(action)) usage();
+// Workspace scope (EE-264): --scope workspace reads and writes the workspace's own decisions/ instead of a venture's.
+if (opt("scope") !== undefined && opt("scope") !== "workspace") { console.error(`--scope takes workspace, not ${opt("scope")}`); process.exit(2); }
+const scope = opt("scope") === "workspace" ? "global" as const : undefined;
+if (!venture && !scope && !["template", "layout"].includes(action)) usage();
 const readJsonInput = (src: string): unknown => {
   const text = src === "-" ? readFileSync(0, "utf8") : readFileSync(src, "utf8");
   try {
@@ -555,7 +560,7 @@ if (flag("revert")) provenance.activity = "rollback";
 if (flag("override")) provenance.override = { by: opt("by") ?? process.env.MENTURA_PERSON, why: opt("why") };
 const as = opt("as");
 const actor = as === "person" || as === "public" ? as : "agent";
-let r = await call({ venture, route: cmd, action, input, actor, workspace, via: "cli", provenance });
+let r = await call({ venture, route: cmd, action, input, actor, workspace, via: "cli", provenance, scope });
 // Asks before running (EE-050): at a terminal, the person chooses; otherwise it prints both choices.
 if (r.ok && r.needs_input && !flag("json")) {
   // A run that needs the person first says what is missing and how to fill it in or run as is (packages/naive/src/router/context.ts).
@@ -567,7 +572,7 @@ if (r.ok && r.needs_input && !flag("json")) {
   const a = (await rl.question("Fill in (f) or run as is (r)? ")).trim().toLowerCase();
   rl.close();
   if (!a.startsWith("r")) { console.log(`Fill in: ${n.options[0].how}`); process.exit(0); }
-  r = await call({ venture, route: cmd, action, input: { ...(input ?? {}), as_is: true }, actor, workspace, via: "cli", provenance });
+  r = await call({ venture, route: cmd, action, input: { ...(input ?? {}), as_is: true }, actor, workspace, via: "cli", provenance, scope });
 }
 if (!r.ok) { console.error(r.error ?? JSON.stringify(r.result, null, 2)); process.exit(1); }
 if (r.deprecated) console.error(`note: ${r.deprecated}`);
