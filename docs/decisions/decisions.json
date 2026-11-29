@@ -5407,7 +5407,7 @@
     {
       "id": "EE-267",
       "date": "2026-11-29",
-      "status": "proposed",
+      "status": "in-force",
       "decision": "The baseline architecture (the thing as made) is computed on read and never stored. A part's baseline is the slot's value only when it cites evidence (a cell's evidence, a provenance-backed record, a repository path, an interview, telemetry); a value with no evidence counts as unknown. A linked record's baseline is its own status.",
       "why": "Decided with Torian on 2026-11-29 (docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md). A maker has an idea of the thing and the thing made often falls short of it; Naive is the means of course correction between the two.",
       "related": [
@@ -5445,7 +5445,7 @@
     {
       "id": "EE-269",
       "date": "2026-11-29",
-      "status": "proposed",
+      "status": "in-force",
       "decision": "Gap analysis (TOGAF 10) compares target and baseline part by part: met, open because it differs, or open because the baseline is unknown. An open gap blocks the phase change only when its slot reads a record type the current phase gate names as evidence. Each blocking gap gets one open decision, gap-<level>-<part>, with candidates change-the-thing and change-the-target (a reason required); only a person decides. Other gaps are reported only. The gap statechart is modelled in Lean with generated cases.",
       "why": "Decided with Torian on 2026-11-29 (docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md). A maker has an idea of the thing and the thing made often falls short of it; Naive is the means of course correction between the two.",
       "related": [
