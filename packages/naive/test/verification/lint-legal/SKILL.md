@@ -29,7 +29,7 @@ If `git diff <sync> -- packages/naive/src/checks/lint-legal.ts packages/naive/sr
 
 ## Run it
 
-1. Run `/statechart` on `packages/naive/test/verification/lint-legal/LegalLint.tla` with `LegalLint.cfg` and `view.mjs`.
+1. Run `/statechart` on `packages/naive/test/verification/lint-legal/LegalLint.tla` with `LegalLint.cfg` and `view.ts`.
 2. Replay on the real CLI: `node packages/naive/src/interfaces/tests/lint-legal-test.ts`.
 
 ## Real bug or model error?
