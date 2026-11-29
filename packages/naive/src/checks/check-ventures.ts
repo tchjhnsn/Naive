@@ -9,14 +9,20 @@
 // product's scope names its layer or tier. A product capability (EE-224) names one of the venture's products, sits
 // under a category of the same product, its categories form no loop, and nothing under a retired category is live or
 // building. A capability's goals and requirements name records of the venture (a goal/measure names a measure of
-// that goal), and a bug's capability names one of its capabilities (EE-228). Layer locations exist, relative to the venture
+// that goal), and a bug's capability names one of its capabilities (EE-228). A version scope (EE-264) names one of the
+// venture's products, its version is a Semantic Versioning 2.0.0 string, everything it includes or excludes is a
+// capability or a requirement of the venture, nothing is both included and excluded, one version of a product has at
+// most one committed or shipped scope, a shipped scope ships only live capabilities, and a scope past proposed names
+// the person who committed it. Layer locations exist, relative to the venture
 // folder; several markets mark one primary. Warns on a business model outside the vocabulary. Warns when a formalized venture
-// (a legal form, or other members) has no governance layer.
+// (a legal form, or other members) has no governance layer. Warns when a version scope names a vision record the
+// venture does not hold, or a measure that record lacks.
 
 import { ventureFile } from "../core/venture-paths.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { Account, Bug, Goal, Product, ProductCapability, Requirement, Venture } from "../records/types/records.d.ts";
+import { COMMITTED, isSemver, statusOf } from "../engine/version-scopes.ts";
+import type { Account, Bug, Goal, Product, ProductCapability, Requirement, Venture, VersionScope } from "../records/types/records.d.ts";
 
 const models = (() => {
   const b = JSON.parse(readFileSync(new URL("../records/vocab/business-models.json", import.meta.url), "utf8")) as { patterns: { id: string }[], extras: { id: string }[] };
@@ -33,7 +39,7 @@ const jsonIn = (d: string) => existsSync(d) ? readdirSync(d).filter((f) => f.end
 const accountsIn = (d: string) => existsSync(d) ? readdirSync(d).map((c) => join(d, c, "account.json")).filter(existsSync) : [];
 
 // Keyed by id as read; a parent of null finds nothing, as with any unknown id.
-type Loaded = { products: Product[], accounts: Account[], capabilities: ProductCapability[], goals: Goal[], requirements: Requirement[], bugs: Bug[] };
+type Loaded = { products: Product[], accounts: Account[], capabilities: ProductCapability[], goals: Goal[], requirements: Requirement[], bugs: Bug[], versions: VersionScope[], root: string };
 const ventures = new Map<string | null, Venture & Loaded>();
 const errors: string[] = [], warnings: string[] = [];
 for (const f of walk(dir)) {
@@ -45,7 +51,8 @@ for (const f of walk(dir)) {
   ventures.set(v.id, { ...v, products: productFiles.map((p) => load<Product>(p)), accounts: accountsIn(ventureFile(root, "accounts")).map((a) => load<Account>(a)),
     capabilities: jsonIn(ventureFile(root, "product/capabilities")).map((c) => load<ProductCapability>(c)),
     goals: jsonIn(ventureFile(root, "foundation/goals")).map((g) => load<Goal>(g)), requirements: jsonIn(ventureFile(root, "foundation/requirements")).map((r) => load<Requirement>(r)),
-    bugs: jsonIn(ventureFile(root, "product/bugs")).map((b) => load<Bug>(b)) });
+    bugs: jsonIn(ventureFile(root, "product/bugs")).map((b) => load<Bug>(b)),
+    versions: jsonIn(ventureFile(root, "product/versions")).map((s) => load<VersionScope>(s)), root });
 }
 if (!ventures.size) { console.error(`no venture.json found under ${dir}`); process.exit(1); }
 
@@ -109,6 +116,45 @@ for (const v of ventures.values()) {
     for (const r of c.requirements ?? []) if (!requirements.has(r)) errors.push(`${at}: meets requirement ${r}, which is not in foundation/requirements`);
   }
   for (const b of v.bugs) if (b.capability !== undefined && !caps.has(b.capability)) errors.push(`${v.id}/product/bugs/${b.id}: capability ${b.capability} is no capability of this venture`);
+  // Version scopes (EE-264): what one version ships. A cut whose lines name nothing real, or two cuts of one version
+  // that a person stands behind, would make the version promise nothing, so each is an error here.
+  const committedAt = new Map<string, string>();
+  for (const s of v.versions) {
+    const at = `${v.id}/product/versions/${s.id}`;
+    const status = statusOf(s);
+    if (!isSemver(s.version)) errors.push(`${at}: version ${s.version} is not a Semantic Versioning 2.0.0 version: major.minor.patch, with an optional prerelease and build`);
+    if (!ids.has(s.product)) errors.push(`${at}: product ${s.product} is not one of the venture's products`);
+    const named = (line: { kind: string, id: string }, where: string): boolean => {
+      const held = line.kind === "capability" ? caps.has(line.id) : requirements.has(line.id);
+      if (!held) errors.push(`${at}: ${where} ${line.kind} ${line.id}, which is ${line.kind === "capability" ? "no capability of this venture" : "not in foundation/requirements"}`);
+      return held;
+    };
+    for (const line of s.includes) named(line, "ships");
+    for (const line of s.excludes ?? []) {
+      named(line, "leaves out");
+      if (s.includes.some((i) => i.kind === line.kind && i.id === line.id)) errors.push(`${at}: ${line.kind} ${line.id} is both shipped and left out; a cut says one or the other`);
+    }
+    if (status === "shipped") for (const line of s.includes.filter((i) => i.kind === "capability")) {
+      const c = caps.get(line.id);
+      if (c && c.status !== "live") errors.push(`${at}: shipped, but the capability it ships, ${line.id}, is ${c.status}; a shipped version's capabilities are live`);
+    }
+    if (COMMITTED.includes(status)) {
+      const key = `${s.product} ${s.version}`, other = committedAt.get(key);
+      if (other) errors.push(`${at}: ${s.product} ${s.version} is already committed by ${other}; one version of a product has one cut a person stands behind`);
+      else committedAt.set(key, s.id);
+    }
+    if (status !== "proposed" && !s.committed_by) errors.push(`${at}: ${status} but names nobody who committed it (committed_by): only a person commits what a version ships`);
+    if (s.superseded_by !== undefined && !v.versions.some((o) => o.id === s.superseded_by)) errors.push(`${at}: superseded_by names ${s.superseded_by}, which is no version scope of this venture`);
+    // The vision is a trace, not a gate: a venture that has written no telos yet still cuts versions.
+    if (s.vision.record !== undefined) {
+      const file = ventureFile(v.root, `${s.vision.record}.json`);
+      if (!existsSync(file)) warnings.push(`${at}: cuts from ${s.vision.record}, which this venture does not hold`);
+      else {
+        const measures = (load<{ measures?: { id?: string }[] }>(file).measures ?? []).map((m) => m.id);
+        for (const m of s.vision.serves ?? []) if (!measures.includes(m)) warnings.push(`${at}: serves ${m}, which is no measure of ${s.vision.record}`);
+      }
+    }
+  }
   for (const c of v.accounts) for (const t of c.products ?? []) if (!ids.has(t)) errors.push(`${v.id}/accounts/${c.id}: buys or uses unknown product ${t}`);
   const formal = (v.form?.legal_form && v.form.legal_form !== "none") || (v.members?.length ?? 0) > 0;
   if (formal && !v.layers.governance) warnings.push(`${v.id}: formalized (legal form or members) but has no governance layer`);
