@@ -12,7 +12,7 @@ The legal, risk and compliance function (APQC 11.0, Manage Enterprise Risk, Comp
 |---|---|
 | [function.json](./function.json) | The function's manifest: purpose, intake workflow, measures and capability clusters |
 | [agent.md](./agent.md) | The risk and compliance agent's instructions |
-| [decisions.json](./decisions.json) | The decision matrix |
+| [decisions.json](./decisions.json) | The decision matrix. It has no `security-tightening` row: the connections (`it/connections/[id]`) are the IT function's to write and this function only reads them, so a control to tighten goes to the IT agent as a handoff naming the control and the duty or risk behind it, and IT decides it ([functions/it/decisions.json](../it/decisions.json)) |
 | [workflows/intake.json](./workflows/intake.json) | Workflow: learn the venture's legal duties and risks. Its steps for records need-now suggests only after Discovery, or never, are steps to consider that name the phase they start in (check-functions.ts). Its summarize step writes decisions, so the decision it raises is the evidence the run proof reads. |
 | [workflows/weekly-compliance-check.json](./workflows/weekly-compliance-check.json) | Workflow: check the compliance calendar each week |
 | [workflows/quarterly-risk-review.json](./workflows/quarterly-risk-review.json) | Workflow: review the risk register each quarter |

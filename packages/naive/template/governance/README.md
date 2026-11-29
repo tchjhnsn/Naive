@@ -1,59 +1,35 @@
----
-type: venture-template-readme
-ai-model: claude
-source: hybrid
-created: 2026-05-14
-last-reviewed: 2026-05-14
-authorship: hybrid
-authors: [the author, Claude]
-ip-sensitivity: normal
-scope: global
-scope-entity: "[[everything-ecosystem]]"
-tags: [venture-template, methodology, three-pillars, reference, 2026-05-14]
-related:
-  - "[[sad/SAD_SKILL_v3]]"
-  - "[[_ideas/build-roadmap-and-html-orchestration-2026-05-12]]"
-  - "[[sad/pipeline-canonical-view-2026-05-14]]"
----
+# governance
 
-# `venture-template/` — what this folder is
+Up: [template](../README.md)
 
-The **Company Template** is the reference description of what a company *is*. It is **outside the methodology** but the methodology references it.
+## What this is
 
-The methodology (the four-lane pipeline at `methodology/`) describes *how work moves*. The company template describes *what the work is building toward*. The two compose: the methodology brings the company template to life, version by version.
+The governance half of the venture template: the defaults a venture starts from and may tighten in its own `governance/` folder. The folder moved here from `governance/venture-template/` in EE-118 step 8, and `templatePath` in [`packages/naive/src/core/venture-paths.ts`](../../src/core/venture-paths.ts) still rewrites the old path, so a venture whose delegation extends the old one keeps working.
 
-## The three-layer formalization
+Three of its files are read as data by Naive's own code. Two are vault-era documents about what a company is, kept here because nothing else has replaced them.
 
-Per [[_ideas/build-roadmap-and-html-orchestration-2026-05-12|build-roadmap idea-dump §33]]:
+## Where things are
 
-1. **Layer 1 — The methodology** (`everything-ecosystem/methodology/`). The four-lane pipeline + rituals.
-2. **Layer 2 — The company template** (this folder). What a company is — three pillars + teams + roles + overlap zones.
-3. **Layer 3 — Deliverable templates** (`everything-ecosystem/deliverables/`, to be authored). Per-pillar, per-product-type, plus Tier 3 idea-discovered.
+| Path | Holds |
+|---|---|
+| [`decision-rights.json`](./decision-rights.json) | Who may decide what (EE-017): the decision classes and the level each sits at, after RAPID and DACI (decide, decide-inform, recommend-approve, escalate). A venture tightens a class in its own `governance/decision-rights.json` and loosens one only by an owner decision. Read by the route table ([`records/routes/routes.ts`](../../src/records/routes/routes.ts)), `check-team.ts` and `check-data-model.ts`, and named by every function's decision matrix. |
+| [`delegation.json`](./delegation.json) | The default delegation, checked by `node packages/naive/src/checks/check-delegation.ts`. See below. |
+| [`detectors/`](./detectors) | Naive's default detectors, one per yes or no line. See below. |
+| [`index.md`](./index.md) | What a company is: the three-pillar reference, written 2026-05-14. A vault-era document, with its wikilinks and its frontmatter unchanged. |
+| [`pillars/`](./pillars) | Its per-pillar expansions, [`product.md`](./pillars/product.md), [`brand.md`](./pillars/brand.md) and [`business.md`](./pillars/business.md), from the same day. |
+| [`COMPANY_VAULT_DEFINITION_2026-10-25.md`](./COMPANY_VAULT_DEFINITION_2026-10-25.md) | How a company's vault is laid out, 2026-10-25. Also vault-era, and about the vault rather than this repository. |
 
-Glue: skills (auto-running) + hooks (lifecycle events) + selective slash commands (often as buttons in the per-project orchestration HTML).
+Roles are not in this folder. Every role, agent or person, is one module in the role library at [`packages/naive/src/roles/`](../../src/roles/README.md) (EE-229), and a venture's own roles at `<venture>/governance/roles/<id>/role.json` overlay it. The role templates, the role registers and the vault-era role files that sat here are archived in `docs/archive/roles-2026-11/`.
 
-## Folder contents
+## The default delegation
 
-```
-venture-template/
-├── README.md                   ← This file
-├── index.md                    ← Master reference — what a company is
-├── pillars/
-│   ├── product.md              ← Product pillar reference
-│   ├── brand.md                ← Brand pillar reference
-│   └── business.md             ← Business pillar reference
-└── detectors/              ← Naive's default detectors, one per threshold (below)
-```
-
-Roles are not in this folder. Every role, agent or person, is one module in the role library at `packages/naive/src/roles/<id>/` (EE-229), and a venture's own roles at `<venture>/governance/roles/<id>/role.json` overlay it. The role templates, the role registers and the vault-era role files that sat here are archived in `docs/archive/roles-2026-11/`.
+`delegation.json` is the default delegation that `node packages/naive/src/checks/check-delegation.ts` checks. The spend register's classes, `spend-register-upkeep` and `cancel-or-downgrade`, go from the founder straight to the finance agent (`founder-to-finance-agent`, scope `finance/`), because both are never re-delegated (lead agents design, build item 2). The chief of staff grants each lead (growth-lead, product-lead, finance-lead, strategy-lead) `accept-verified-work` and `defer-or-route` over the venture, and `set-priorities`, a two-way door, over its own lead plan (scope `operations/leads/<lead>`) and over each folder where its portfolio's functions keep their records (`chief-of-staff-to-<lead>-priorities-<folder>`, for example `finance/` and `money/` for finance-lead), because the function matrices name the lead the approver of `set-priorities`; a folder another function's records share, such as `governance/` or `people/`, is not granted; for that the founder's grant to the chief of staff now includes `set-priorities` (lead agents build item 3, defaults 3 and 4). No lead holds a one-way door or a never-redelegated class.
 
 ## Default detectors
 
 `detectors/<id>.json` holds one detector record (`packages/naive/src/records/detector.schema.json`) for each yes or no threshold Naive already had, with today's constant as its line, `set_by: "default"`. A call site reads its line through `packages/naive/src/engine/detectors.ts`: the venture's own `governance/detectors/<id>.json` first, then the default here, then the constant in the code. A venture moves a line by keeping its own copy with the person who set it. `init-venture.ts` does not copy these files, so a venture without its own copy follows Naive's default.
 
 `detectors/triage-accept.json` is new with raw triage (build item 1, `docs/design/RAW_TRIAGE_2026-11-09.md`) rather than a moved constant: the line Jev's labels on a raw entry clear, 0.95 like `feedback-accept`. A label at or above it, or at or below one minus it, files; one between is held for the founder. Its score is Jev's certainty, max(p, 1 - p), with `yes_when: below`, so a yes call is a held label, as at the gate: a held label the founder answers as Jev guessed is a false alarm, and a filed label the founder changes is a miss.
-
-`delegation.json` is the default delegation that `node packages/naive/src/checks/check-delegation.ts` checks. The spend register's classes, `spend-register-upkeep` and `cancel-or-downgrade`, go from the founder straight to the finance agent (`founder-to-finance-agent`, scope `finance/`), because both are never re-delegated (lead agents design, build item 2). The chief of staff grants each lead (growth-lead, product-lead, finance-lead, strategy-lead) `accept-verified-work` and `defer-or-route` over the venture, and `set-priorities`, a two-way door, over its own lead plan (scope `operations/leads/<lead>`) and over each folder where its portfolio's functions keep their records (`chief-of-staff-to-<lead>-priorities-<folder>`, for example `finance/` and `money/` for finance-lead), because the function matrices name the lead the approver of `set-priorities`; a folder another function's records share, such as `governance/` or `people/`, is not granted; for that the founder's grant to the chief of staff now includes `set-priorities` (lead agents build item 3, defaults 3 and 4). No lead holds a one-way door or a never-redelegated class.
 
 | Detector | Line | yes when | Read at |
 |---|---|---|---|
@@ -95,25 +71,7 @@ Judge sites (EE-253): every judge site has a detector here, and its question fil
 
 Model steps have no detector here: each step's line is its own `threshold` in the step record, and a step's question is its own, so one detector cannot stand for them.
 
-## How the methodology references this template
+## Not built
 
-- **Articulate lane** populates the template per V[N]. The end of Articulate is "the company template is fully populated for this version" — every Tier 1 + Tier 2 deliverable in [[index]] has at least a draft.
-- **Build lane** translates the populated template into running reality — code (Product), assets shipped (Brand), operational surfaces online (Business).
-- **Ship lane** makes the template's commitments verifiable in production.
-- **Operate lane** maintains and evolves the template, amending the methodology when the template proves insufficient.
-
-## What this template is NOT
-
-- **Not a one-size-fits-all prescription.** Not every project needs every pillar; not every pillar needs every team. The template is reference material, not a compliance checklist.
-- **Not an org chart.** Roles describe *responsibilities*, not headcount. A solo operator may play multiple roles; an established company may split one role across many people.
-- **Not entity-class specific (yet).** The current template assumes a default modern tech company. Variants for other entity-classes (open-source-tool, hobby, content-company, service-company) are queued for authoring as those project shapes accumulate enough reference material to generalize from.
-- **Not the methodology.** The methodology lives at `methodology/`. This template is what the methodology *fills*.
-
-## Status
-
-- **2026-05-14:** Initial scaffold. index + 3 pillars + 1 role (CEO) authored. Other roles + product-type-specific variants queued.
-- **2026-11-28:** The roles moved to the role library, `packages/naive/src/roles/` (EE-229).
-
-## Where ideas about this template go
-
-Idea-dumps about the company template structure go to `vault/Torian/everything-ecosystem/_ideas/` with frontmatter `scope-entity: [[everything-ecosystem]]` and tag `venture-template`. The dump at [[_ideas/build-roadmap-and-html-orchestration-2026-05-12|build-roadmap]] §33–§34 currently holds the structural thinking that produced this folder.
+- There is no variant of the company template per entity class. `index.md` assumes a default modern technology company; an open-source tool, a service company or a content company has no variant, and none is built.
+- `node packages/naive/src/engine/init-venture.ts` copies no file from this folder: it copies `packages/naive/template/src` and `packages/naive/template/public` alone. Every default here is read where it is used, not copied into a new venture.

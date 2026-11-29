@@ -87,8 +87,8 @@ Read the entity's metrics framework deliverable (typically at `<entity>/business
 - What the cadence is
 - Where the current data lives
 
-If no metrics framework exists, surface the gap and enter backfill per
-`operations/skills/_patterns/gate-backfill.md`. Skill-specific notes:
+If no metrics framework exists, surface the gap and enter backfill. The shared
+pattern (`operations/skills/_patterns/gate-backfill.md`) is not built, so follow the notes below:
 
 ## Backfill / missing assets
 

@@ -6,6 +6,8 @@ Up: [src](../README.md)
 
 The role library (EE-229): every role Naive knows, agent or person, as one module. A role is a folder holding `role.json`, a record that [`role.schema.json`](../records/role.schema.json) governs, and a short SKILL.md that tells an agent how to act in the role or how to work with the person who holds it. `kind` says who may hold the role: `agent`, `person` or `either`. An agent or either role carries what delegation needs (its function, the decision classes it may be granted, its default tier, its lint suites, its verifier and its skill); a person role carries what governance needs (`person_kind`, `founder`, `owns_when_solo`). A role with a `portfolio` is a lead. The library replaced the role templates under the venture template and the two role registers, which are archived in [`docs/archive/roles-2026-11/`](../../../../docs/archive/roles-2026-11/README.md).
 
+One role deployed as a running agent is a digital worker, recorded in the venture at `operations/workers/<id>.json` and activated only by a person (EE-235). The library is the catalog; a worker is one deployment from it.
+
 A venture's own roles live at `<venture>/governance/roles/<id>/role.json` and overlay the library by id: a venture role with a library role's id replaces it, and any other id adds a role. Naive's own roles, the ones that build Naive itself, live at [`agents/<id>/`](../../../../agents/README.md) in the same shape and overlay the library for Naive alone (EE-238). A role in either overlay may name a library role in `extends` and leave out every field it inherits but its aliases, so what the two share has one source: Naive's product-manager extends `product-design-lead`, whose alias is product-manager.
 
 ## Where things are
@@ -35,6 +37,7 @@ Process group roles for human-capital (EE-245), one accountable for each of 7.3 
 Process group roles for it (EE-246), one accountable for each of 8.1 to 8.7: `computer-systems-analyst`, `information-security-analyst`, `database-architect`, `computer-systems-engineer`, `information-technology-project-manager` and `network-and-computer-systems-administrator` are agent roles; `computer-and-information-systems-manager` is either.
 
 Process group roles for assets (EE-248), one accountable for each of 10.1 to 10.4: `facilities-manager` (10.1), `construction-manager` (10.2), `first-line-supervisor-of-mechanics-installers-and-repairers` (10.3) and `appraiser-of-personal-and-business-property` (10.4). The construction manager and the first-line supervisor are agent roles; the facilities manager and the appraiser are either.
+
 Process group roles for finance (EE-247, roles plan step 11), each accountable for one APQC level 2 process group and named after its O*NET match: `budget-analyst`, `billing-and-posting-clerk`, `accountant`, `financial-analyst`, `payroll-clerk`, `bookkeeping-clerk`, `treasurer`, `auditor`, `tax-preparer`, `controller` and `customs-broker`.
 
 Process group roles for risk and compliance (EE-249, roles plan step 11), each accountable for one APQC level 2 process group and named after its O*NET match: `financial-risk-specialist`, `compliance-manager`, `compliance-officer` and `business-continuity-planner`.
@@ -102,7 +105,8 @@ Today the four leads are accountable for the categories in their portfolios, eac
 
 ## Not built
 
-- The fields later steps fill (`reads`, `artifacts`, `standards`, `research`, `level`) are in the schema and empty in every library role, except the `reads` and `artifacts` of the architect and the product and design lead (EE-237); Naive's own roles under `agents/` fill them (EE-238), and `check-roles.ts` checks each artifact, the kinds only one role makes (`made_by` in `documents.json`) and each standard. Linking roles to deployments is not built.
+- `reads`, `artifacts`, `standards`, `research` and `level` are filled for the process group roles (EE-239 to EE-251), the architect and the product and design lead (EE-237), and Naive's own roles under `agents/` (EE-238). Nineteen library roles leave all three empty: the four leads, `builder`, `chief-of-staff`, `domain-lead`, `finance-agent`, `marketing-lead`, `people-lead`, `validation-lead`, `counsel` and the seven person roles. `check-roles.ts` checks each artifact that is there, the kinds only one role makes (`made_by` in `documents.json`) and each standard.
+- A role is deployed as a digital worker (EE-235, `naive workers deploy <role> --sponsor <person>`), and only a person activates one. Deploying Naive's own roles against Naive's records is not built (`agents/README.md`).
 - Roles for APQC elements below level 2 are not built. The person roles link to no PCF element.
 - Setting a role program's own design rules (`reads-present`, a `role.ts` warning) off, warn or error is not built: they always warn. The artifact lint's design rules follow `artifact_lint.rules`, and a lint suite's findings follow that suite's own rule modes.
 - `recordsOf`, which a `role.ts` uses to read a record type's files, reads only paths whose folder has no wildcard.
