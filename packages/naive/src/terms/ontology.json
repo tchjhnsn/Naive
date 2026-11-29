@@ -1227,8 +1227,8 @@
     {
       "noun": "exit criterion",
       "level": "purpose",
-      "meaning": "What must be true for a venture to leave a phase, written in its telos and tied to a telos measure; it refines that phase's generic gate. Not an owner's exit (governance)",
-      "standard": "Stage-Gate exit criteria (Cooper)",
+      "meaning": "What must be true for a venture to leave a phase, written in its telos and tied to a telos measure; it refines that phase's generic gate. Also what must be true for a time box to close, written on the campaign or sprint and judged from the venture's records or by a person (EE-264). Not an owner's exit (governance)",
+      "standard": "Stage-Gate exit criteria (Cooper); success criteria of a project charter (PMBOK Guide)",
       "status": "new",
       "function": null,
       "handoff_type": false,

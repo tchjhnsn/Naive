@@ -4,7 +4,7 @@
   "kind": "agent",
   "status": "durable",
   "function": "capabilities",
-  "description": "Manages enterprise quality (APQC 13.3): sets quality requirements with the requirement records, evaluates performance against them from the evidence of checks and evals, manages each non-conformance and keeps the quality management system current.",
+  "description": "Manages enterprise quality (APQC 13.3): sets quality requirements with the requirement records, writes the test plan ISO/IEC/IEEE 29119-3 defines, evaluates performance against the requirements from the evidence of checks and evals, manages each non-conformance and keeps the quality management system current.",
   "grantable_classes": [],
   "default_tier": "frontier",
   "lint_suites": [],
@@ -29,9 +29,14 @@
     "evidence",
     "postmortem"
   ],
-  "artifacts": [],
+  "artifacts": [
+    {
+      "document_kind": "test-plan"
+    }
+  ],
   "standards": [
-    "apqc-pcf-cross-industry"
+    "apqc-pcf-cross-industry",
+    "iso-iec-ieee-29119-3-2021-test-documentation"
   ],
   "research": {
     "methods": [

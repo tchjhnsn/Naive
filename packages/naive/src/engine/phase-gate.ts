@@ -14,7 +14,15 @@
 //   count      the higher of the level its interviews reach (count_levels) and the record's own grade
 //   coverage   the share of the other items below high that a validation plan assumption (open or passed) names
 //   authority  high only when a person decided; otherwise pending
+//   ambiguity  the premise lint's ambiguity rate per record type against the lines the venture set; not set when
+//              it set none (EE-264)
 // A record that is missing, or has a required field empty, is very low whatever else it holds.
+//
+// The ambiguity item is the one measure Naive ships no number for. Its lines are per record type under
+// phase_gates.ambiguity in naive.config.json, with set_by naming the person who set them, and with no line, or a
+// line nobody set, the item is reported as not set: it is neither blocking nor an open risk, and it never passes.
+// The rate itself is read from the venture's own records through packages/naive/src/engine/premise-graph.ts, with no
+// judge and whatever premise_lint.rules say, so a rule set off does not lower it.
 //
 // The policy is a preset (default standard) from naive.config.json phase_gates.preset, with per-item overrides under
 // phase_gates.items.<phase>.<item>; phase_gates.count_levels replaces the interview counts per level and
@@ -31,6 +39,7 @@ import { ROOT } from "../phases/phases.ts";
 import { readDataModel, venturePaths } from "../records/index.ts";
 import { gradeRecord, LEVELS } from "./evidence-grade.ts";
 import { CONFIG } from "./naive-config.ts";
+import { ambiguityRates, cells, graph, RECORD_TYPES, type AmbiguityRate } from "./premise-graph.ts";
 import type { NaiveConfig, PhaseGatePolicies, PhaseGatePoliciesLevel } from "../records/types/records.d.ts";
 
 export type Level = PhaseGatePoliciesLevel;
@@ -47,12 +56,15 @@ export type Found = { file: string, value: Record<string, unknown> | null };
 /** What the gate reads of an interview file, which it does not validate. */
 export type Interview = { id?: string, icp?: string, consent?: { given?: boolean }, current_solutions?: unknown[] };
 export type Icp = { id?: string, primary?: boolean };
+/** What the gate reads for an ambiguity item: the rates, the lines the venture set, and who set them. */
+export type Ambiguity = { rates: readonly AmbiguityRate[], max: Readonly<Record<string, number>>, setBy: string | null };
 export type GateContext = {
   records: Record<string, Found>, interviews: Interview[], icps: Icp[], countLevels: Record<string, number>,
   decidedBy?: string | null, levels?: Record<string, Level>, items?: GateItem[], today?: Date, staleMonths?: number,
+  ambiguity?: Ambiguity,
 };
-export type Strength = { level: Level, missing: string[], why: string[], next: string | null, pending?: boolean, count?: number };
-export type GateRow = { id: string, label: string, record: string | null, file: string | null, level: Level, min: Level, boundary: Boundary, passed: boolean, missing: string[], why: string[], next: string | null };
+export type Strength = { level: Level, missing: string[], why: string[], next: string | null, pending?: boolean, unset?: boolean, count?: number };
+export type GateRow = { id: string, label: string, record: string | null, file: string | null, level: Level, min: Level, boundary: Boundary, passed: boolean, missing: string[], why: string[], next: string | null, unset?: boolean };
 export type GateOpts = { preset?: string, phase?: string, decidedBy?: string | null, root?: string, today?: Date };
 
 /** The policy file. */
@@ -96,6 +108,51 @@ export function countedInterviews(of: string | undefined, ctx: GateContext) {
 const countNoun = (of: string | undefined) => of === "interviews-with-primary-icp" ? "consenting interviews with someone who fits the primary ICP"
   : of === "interviews-with-current-solutions" ? "consenting interviews that record how the person copes today (current_solutions)" : "consenting interviews";
 
+/** The record types the premise lint rates, which are the record types an ambiguity line may name. */
+export const RATED: readonly string[] = Object.values(RECORD_TYPES);
+/** A rate as the gate prints it. */
+const rateText = (n: number) => n.toFixed(2);
+
+/**
+ * The strength of an ambiguity item (EE-264). Not set when the venture set no line, or set one nobody signed; not set
+ * too when no record type with a line has a record yet, because there is nothing to measure. Otherwise high while
+ * every measured record type is at or below its line, and very low as soon as one is over. Pure.
+ */
+export function ambiguityStrength(a: Ambiguity | undefined): Strength {
+  const unset = (why: string, next: string): Strength => ({ level: "very low", missing: [], why: [why], next, unset: true });
+  const setBy = a?.setBy?.trim();
+  const lines = Object.entries(a?.max ?? {});
+  const how = "phase_gates.ambiguity in naive.config.json";
+  if (!lines.length) return unset("not set: no ambiguity rate line, and Naive ships none", `a person sets the highest rate each record type may hold under ${how}, naming themselves in set_by`);
+  if (!setBy) return unset("not set: the ambiguity lines name nobody in set_by, so they are ignored", `the person who set the lines names themselves in set_by under ${how}`);
+  const read = lines.map(([type, max]) => ({ type, max, rate: a?.rates.find((r) => r.record_type === type)?.rate ?? null }));
+  const measured = read.filter((r) => r.rate !== null) as { type: string, max: number, rate: number }[];
+  const holes = read.filter((r) => r.rate === null).map((r) => r.type);
+  if (!measured.length) return unset(`not measured: the venture holds no ${holes.join(" or ")} record`, `write a ${holes[0]} record, or set a line for a record type the venture holds under ${how}`);
+  const why = [`set by ${setBy}`, ...measured.map((r) => `${r.type}: ${rateText(r.rate)} of its records read more than one way, line ${rateText(r.max)}`)];
+  if (holes.length) why.push(`not measured: no ${holes.join(" or ")} record`);
+  const over = measured.filter((r) => r.rate > r.max);
+  return over.length
+    ? { level: "very low", missing: [], why, next: `${over.map((r) => `${r.type} is ${rateText(r.rate)} against its line of ${rateText(r.max)}`).join(", ")}: name the undefined term or the conflict in each record (naive lint premises)` }
+    : { level: "high", missing: [], why, next: null };
+}
+
+/** What is wrong with the ambiguity lines under phase_gates in a venture's naive.config.json. Pure. */
+export function ambiguityLineProblems(a: NonNullable<GateConfig["phase_gates"]>["ambiguity"]): string[] {
+  if (!a || typeof a !== "object") return [];
+  const out: string[] = [];
+  const person = a.set_by?.person;
+  if (typeof person !== "string" || !person.trim()) out.push("phase_gates.ambiguity: set_by names no person, and only a person sets a line");
+  const max: unknown = a.max;
+  if (!max || typeof max !== "object" || Array.isArray(max)) { out.push(`phase_gates.ambiguity.max: no line; name a record type (${RATED.join(", ")})`); return out; }
+  for (const [type, line] of Object.entries(max as Record<string, unknown>)) {
+    if (!RATED.includes(type)) out.push(`phase_gates.ambiguity.max ${type}: the premise lint rates no such record type (${RATED.join(", ")})`);
+    if (typeof line !== "number" || !Number.isFinite(line) || line < 0 || line > 1) out.push(`phase_gates.ambiguity.max ${type}: ${JSON.stringify(line)} is no rate; it is a share of the records, 0 to 1`);
+  }
+  if (!Object.keys(max as object).length) out.push(`phase_gates.ambiguity.max: no line; name a record type (${RATED.join(", ")})`);
+  return out;
+}
+
 /**
  * The strength of one gate item. Pure: ctx holds the records already read. For a coverage item, ctx.levels holds the
  * other items' levels and ctx.items the phase's items.
@@ -108,6 +165,7 @@ export function itemStrength(item: GateItem, ctx: GateContext): Strength {
       ? { level: "high", missing: [], why: [`decided by ${who}`], next: null }
       : { level: "very low", missing: [], why: ["pending: no person has decided yet"], next: "a person weighs the evidence and decides (naive phase advance)", pending: true };
   }
+  if (kind === "ambiguity") return ambiguityStrength(ctx.ambiguity);
   const found = item.record ? ctx.records[item.record] : undefined;
   const rec = found?.value ?? null;
   if (!rec) return { level: "very low", missing: [...item.requires], why: [`no ${item.record} record${found?.file ? ` at ${found.file}` : ""}`], next: `write ${found?.file ?? `the ${item.record} record`}${item.requires.length ? ` with ${item.requires.join(", ")}` : ""}` };
@@ -136,7 +194,8 @@ export function itemStrength(item: GateItem, ctx: GateContext): Strength {
   // coverage: the other items below high, each named by an open or passed assumption.
   const assumptions = (Array.isArray(rec.assumptions) ? rec.assumptions : []) as { item?: string, status?: string }[];
   const named = new Set(assumptions.filter((a) => (a.status ?? "open") === "open" || a.status === "passed").map((a) => a.item));
-  const others = (ctx.items ?? []).filter((i) => i.id !== item.id && i.measure.kind !== "authority" && i.measure.kind !== "coverage" && rank(ctx.levels?.[i.id] ?? "very low") < 3);
+  // An ambiguity item is about the words of the records, not evidence about the market, so a plan does not cover it.
+  const others = (ctx.items ?? []).filter((i) => i.id !== item.id && !["authority", "coverage", "ambiguity"].includes(i.measure.kind) && rank(ctx.levels?.[i.id] ?? "very low") < 3);
   const unnamed = others.filter((i) => !named.has(i.id)).map((i) => i.id);
   const share = others.length ? (others.length - unnamed.length) / others.length : 1;
   const level = share >= 1 ? "high" : share >= 2 / 3 ? "moderate" : share >= 1 / 3 ? "low" : "very low";
@@ -191,13 +250,13 @@ export function scoreItems(items: GateItem[], policy: Policy, ctx: GateContext):
   return items.map((item) => {
     const s = strengths.get(item.id) as Strength;
     const p = policy.items[item.id];
-    const passed = item.measure.kind === "authority" ? !s.pending : rank(s.level) >= rank(p.min);
-    return { id: item.id, label: item.label, record: item.record, file: item.record ? ctx.records[item.record]?.file ?? null : null, level: s.level, min: p.min, boundary: p.boundary, passed, missing: s.missing, why: s.why, next: passed ? null : s.next };
+    const passed = item.measure.kind === "authority" ? !s.pending : !s.unset && rank(s.level) >= rank(p.min);
+    return { id: item.id, label: item.label, record: item.record, file: item.record ? ctx.records[item.record]?.file ?? null : null, level: s.level, min: p.min, boundary: p.boundary, passed, missing: s.missing, why: s.why, next: passed ? null : s.next, ...(s.unset ? { unset: true } : {}) };
   });
 }
 
-const sentence = (r: GateRow, preset: string) => r.why[0]?.startsWith("pending")
-  ? `${r.id} (${r.label}): ${r.why[0]}`
+const sentence = (r: GateRow, preset: string) => r.why[0]?.startsWith("pending") || r.unset
+  ? `${r.id} (${r.label}): ${r.why[0]}${r.unset && r.next ? `. Next: ${r.next}` : ""}`
   : `${r.id} (${r.label}) is ${r.level}; the ${preset} policy needs ${r.min}, ${r.boundary}${r.next ? `. Next: ${r.next}` : ""}`;
 
 /** Every venture file of a record type, as logical paths; a collection's glob is listed. */
@@ -215,6 +274,13 @@ export const filesFor = (dir: string, globs: string[]) => Effect.gen(function* (
 });
 
 /**
+ * The venture's ambiguity rate per record type, read from its own records: the same cells the premise lint reads
+ * (packages/naive/src/engine/premise-graph.ts), with no judge, so the gate calls no model and no rule level changes
+ * the number.
+ */
+export const rateOfRecords = (dir: string): AmbiguityRate[] => { const g = graph(dir); return ambiguityRates(g, cells(g)); };
+
+/**
  * Reads what the gate needs from a venture and returns the report. A phase with no gate policy returns policy null
  * and never blocks.
  */
@@ -227,7 +293,7 @@ export const phaseGateEffect = (dir: string, opts: GateOpts = {}) => Effect.gen(
   const cfgFile = ventureFile(dir, CONFIG);
   const config = ((yield* fs.exists(cfgFile)) ? yield* readJson(cfgFile) : {}) as GateConfig;
   const policy = policyFor(policies, phase, config, opts.preset);
-  if (!policy) return { venture: venture.id, phase, policy: null, preset: null, enforce: false, strictness: null, items: [], ready: true, passed: true, blocking: [], risks: [] };
+  if (!policy) return { venture: venture.id, phase, policy: null, preset: null, enforce: false, strictness: null, items: [], ready: true, passed: true, blocking: [] as string[], risks: [] as string[], not_set: [] as string[] };
   const def = policies.phases[phase];
 
   const model = readDataModel() as { records: { id: string, paths?: string[] }[] };
@@ -253,10 +319,17 @@ export const phaseGateEffect = (dir: string, opts: GateOpts = {}) => Effect.gen(
     records[t] = found[0] ?? { file: globsOf(t)[0] ?? t, value: null };
   }
 
-  const ctx: GateContext = { records, interviews: interviews.map((x) => x.value as Interview), icps: icps.map((x) => x.value as Icp), countLevels: { ...policies.count_levels, ...config.phase_gates?.count_levels }, staleMonths: config.phase_gates?.staleness_months, decidedBy: opts.decidedBy ?? null, today: opts.today };
+  // The ambiguity rate is read only for a phase whose gate has such an item and a venture that set a line: with no
+  // line the item is not set, so there is nothing to measure.
+  const lines = config.phase_gates?.ambiguity;
+  const ambiguity: Ambiguity | undefined = def.items.some((i) => i.measure.kind === "ambiguity") && lines?.max && Object.keys(lines.max).length
+    ? { rates: rateOfRecords(dir), max: lines.max, setBy: lines.set_by?.person ?? null }
+    : lines ? { rates: [], max: lines.max ?? {}, setBy: lines.set_by?.person ?? null } : undefined;
+
+  const ctx: GateContext = { records, interviews: interviews.map((x) => x.value as Interview), icps: icps.map((x) => x.value as Icp), countLevels: { ...policies.count_levels, ...config.phase_gates?.count_levels }, staleMonths: config.phase_gates?.staleness_months, decidedBy: opts.decidedBy ?? null, today: opts.today, ambiguity };
   const items = scoreItems(def.items, policy, ctx);
   const authority = new Set(def.items.filter((i) => i.measure.kind === "authority").map((i) => i.id));
-  const closed = items.filter((r) => r.boundary === "fail-closed" && !r.passed);
+  const closed = items.filter((r) => r.boundary === "fail-closed" && !r.passed && !r.unset);
   const ready = !closed.some((r) => !authority.has(r.id));
   return {
     venture: venture.id, phase, preset: policy.preset, enforce: config.phase_gates?.enforce === true,
@@ -264,8 +337,9 @@ export const phaseGateEffect = (dir: string, opts: GateOpts = {}) => Effect.gen(
     items, ready,
     passed: ready && items.every((r) => !authority.has(r.id) || r.passed || r.boundary === "fail-open"),
     blocking: closed.filter((r) => !authority.has(r.id)).map((r) => sentence(r, policy.preset)),
-    risks: items.filter((r) => r.boundary === "fail-open" && !r.passed).map((r) => sentence(r, policy.preset)),
+    risks: items.filter((r) => r.boundary === "fail-open" && !r.passed && !r.unset).map((r) => sentence(r, policy.preset)),
     pending: closed.filter((r) => authority.has(r.id)).map((r) => sentence(r, policy.preset)),
+    not_set: items.filter((r) => r.unset).map((r) => sentence(r, policy.preset)),
   };
 });
 
@@ -280,7 +354,8 @@ export function gateText(g: ReturnType<typeof phaseGate>) {
   if (!g.strictness) return `${g.venture}: ${g.phase} has no gate policy, so the gate never blocks.`;
   const lines = [`${g.venture}: the ${g.phase} gate under the ${g.preset} policy (strictness ${g.strictness.score} of 100, nearest ${g.strictness.label})${g.enforce ? ", enforced" : ", reported only"}`];
   for (const r of g.items) {
-    lines.push(`  ${r.passed ? "✓" : "○"} ${meter(r.level)} ${r.label}: ${r.level} / needs ${r.min}, ${r.boundary}`);
+    // An item the venture set no line for is neither passed nor failed, so it carries no meter and no verdict.
+    lines.push(r.unset ? `  - [ -- ] ${r.label}: ${r.why[0]}` : `  ${r.passed ? "✓" : "○"} ${meter(r.level)} ${r.label}: ${r.level} / needs ${r.min}, ${r.boundary}`);
     if (!r.passed && r.next) lines.push(`      next: ${r.next}`);
   }
   lines.push(g.ready ? (g.passed ? "Passed." : "Ready: the evidence is enough; a person decides.") : `Not ready: ${g.blocking.length} fail-closed item${g.blocking.length === 1 ? "" : "s"} short.`);
