@@ -19,7 +19,7 @@ const adr = artifactKind({ document_kind: "adr" }, shipped);
 t("a document kind in the catalog is a document kind, with its formats", adr.kind === "document-kind" && adr.formats.join() === "md" && adr.highest_rung === "reading-copy", adr);
 const framework = artifactKind({ record_type: "document-catalog" }, shipped);
 t("a framework record type counts too: a role of Naive's own may write the catalog", framework.kind === "record-type", framework);
-for (const id of ["adr", "release-note", "changelog-entry", "requirements-spec"]) {
+for (const id of ["adr", "release-note", "changelog-entry", "stakeholder-requirements-spec", "system-requirements-spec", "software-requirements-spec"]) {
   const r = artifactKind({ document_kind: id }, shipped);
   t(`the catalog has the kind ${id} that Naive's own roles make`, r.kind === "document-kind", r);
 }

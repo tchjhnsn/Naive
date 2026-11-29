@@ -1,6 +1,6 @@
 {
   "version": "0.1.0",
-  "note": "How strict each phase gate is (EE-156). Each gate item names what proves it and how its strength is measured on the evidence levels (adapted from GRADE: very low, low, moderate, high). A policy sets, per item, the minimum level and the boundary: fail-closed refuses the phase change, fail-open lets it pass and names the shortfall as an open risk. Three presets rank from lenient to strict; a venture picks one, and may tune items, under phase_gates in naive.config.json. Every threshold here is an unvalidated prior, ours.",
+  "note": "How strict each phase gate is (EE-156). Each gate item names what proves it and how its strength is measured on the evidence levels (adapted from GRADE: very low, low, moderate, high). A policy sets, per item, the minimum level and the boundary: fail-closed refuses the phase change, fail-open lets it pass and names the shortfall as an open risk. Three presets rank from lenient to strict; a venture picks one, and may tune items, under phase_gates in naive.config.json. Every threshold here is an unvalidated prior, ours. The unambiguous item is the one exception: Naive ships no line for it, and the item is reported as not set until the venture sets one under phase_gates.ambiguity in naive.config.json (EE-264). An item whose measure is ambiguity reads high or very low, so its minimum is high in every preset and only its boundary says what a shortfall does.",
   "levels": ["very low", "low", "moderate", "high"],
   "count_levels": { "low": 1, "moderate": 5, "high": 10 },
   "count_note": "Counted evidence (interviews) maps to a level by these minimum counts: about ten interviews is Blank's customer discovery guidance; five is the grader's minimum sample.",
@@ -14,6 +14,7 @@
         { "id": "channel", "label": "A way to reach them", "ask": "Has at least one channel produced conversations with them?", "record": "validation-go-to-market", "measure": { "kind": "grade" }, "requires": ["channels"] },
         { "id": "economic-signal", "label": "An economic signal", "ask": "Who would pay, and is there a sign that a budget exists?", "record": "validation-pricing", "measure": { "kind": "grade" }, "requires": ["buyer"] },
         { "id": "validation-plan", "label": "A validation plan", "ask": "Which assumptions are still open, and how will each be tested?", "record": "validation-plan", "measure": { "kind": "coverage" }, "requires": ["assumptions"] },
+        { "id": "unambiguous", "label": "Statements that read one way", "ask": "Does every statement read one way, or does a word with no threshold or an id two goals share leave two readings?", "record": null, "measure": { "kind": "ambiguity" }, "requires": [] },
         { "id": "decision", "label": "A decision", "ask": "Has a person weighed the evidence and chosen to go on?", "record": null, "measure": { "kind": "authority" }, "requires": [] }
       ],
       "presets": {
@@ -25,6 +26,7 @@
           "channel": { "min": "very low", "boundary": "fail-open" },
           "economic-signal": { "min": "very low", "boundary": "fail-open" },
           "validation-plan": { "min": "very low", "boundary": "fail-open" },
+          "unambiguous": { "min": "high", "boundary": "fail-open" },
           "decision": { "min": "high", "boundary": "fail-closed" }
         },
         "standard": {
@@ -35,6 +37,7 @@
           "channel": { "min": "low", "boundary": "fail-open" },
           "economic-signal": { "min": "low", "boundary": "fail-open" },
           "validation-plan": { "min": "low", "boundary": "fail-closed" },
+          "unambiguous": { "min": "high", "boundary": "fail-open" },
           "decision": { "min": "high", "boundary": "fail-closed" }
         },
         "strict": {
@@ -45,6 +48,7 @@
           "channel": { "min": "moderate", "boundary": "fail-closed" },
           "economic-signal": { "min": "moderate", "boundary": "fail-closed" },
           "validation-plan": { "min": "high", "boundary": "fail-closed" },
+          "unambiguous": { "min": "high", "boundary": "fail-closed" },
           "decision": { "min": "high", "boundary": "fail-closed" }
         }
       }

@@ -125,7 +125,7 @@ try {
   expect("an open decision on a spec record keeps 1B from being reached, and so do the questions still missing",
     before.stage === "specs-missing" && before.missing.some((m) => m.startsWith("1b decisions-settled")) && before.missing.some((m) => m.startsWith("1b design-written")), before.missing);
   put("governance/decisions/scope.decision.json", { id: "scope", question: "Narrow the goal?", status: "decided", answer: "no", applies_to: [{ file: "foundation/goals/ship.json", field: "statement" }] });
-  put("artifacts/spec.json", { id: "spec", kind: "document", title: "Spec", built_from: [], built_at: "2026-11-28T00:00:00Z", document_kind: "spec" });
+  put("artifacts/srs.json", { id: "srs", kind: "document", title: "Software requirements specification", built_from: [], built_at: "2026-11-28T00:00:00Z", document_kind: "software-requirements-spec" });
   const ready = runSync(status(dir));
   expect("with every question answered 1B is reached, the holes reported and the plan ready to draft",
     ready.stage === "ready-to-draft" && ready.gates.reached === "1b" && ready.gates.holes.join() === "0b/research-synthesized,1b/data-modelled", ready);
@@ -167,11 +167,11 @@ try {
 
   const decided = approve(dir, "staffing-plan", { by: PERSON, answer: "library-roles" });
   expect("a person decides the plan by choosing a candidate", decided.ok, decided);
-  rmSync(join(dir, "artifacts/spec.json"));
+  rmSync(join(dir, "artifacts/srs.json"));
   const regressed = refusal(() => runSync(apply(dir, { by: PERSON })));
   expect("apply when the specs no longer reach 1B is refused, and nothing is activated",
     regressed.rule === "staffing-gate" && /1b design-written/.test(regressed.message ?? "") && runSync(readWorkers(dir)).every((w) => w.status === "proposed"), regressed);
-  put("artifacts/spec.json", { id: "spec", kind: "document", title: "Spec", built_from: [], built_at: "2026-11-28T00:00:00Z", document_kind: "spec" });
+  put("artifacts/srs.json", { id: "srs", kind: "document", title: "Software requirements specification", built_from: [], built_at: "2026-11-28T00:00:00Z", document_kind: "software-requirements-spec" });
 
   const applied = runSync(apply(dir, { by: PERSON }));
   const after = runSync(readWorkers(dir));
