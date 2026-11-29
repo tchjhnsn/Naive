@@ -1,7 +1,7 @@
 // naive agent: list the roles, print a brief, and run a role on a task through NAIVE_AGENT_CMD (a stand-in harness here).
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -56,6 +56,33 @@ t("in hosted mode NAIVE_AGENT_CMD is ignored and the prompt is printed", () => {
   const r = naive(dir, ["agent", "run", "finance-lead", "Draft the pricing page"], { NAIVE_AGENT_CMD: `node ${harness}`, NAIVE_RUNTIME: "hosted" });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /^You are finance-lead/);
+});
+
+// Every brief declares the scope level the agent acts at (EE-264): project in a venture, global in a venture at the
+// root of its workspace, and local with no venture at all, in the JSON brief and in the prompt alike.
+t("a brief in a venture declares the project level, the venture, in the JSON and the prompt", () => {
+  const b = JSON.parse(naive(dir, ["agent", "brief", "finance-lead", "--json"]).stdout);
+  assert.deepEqual([b.scope.level, b.scope.name], ["project", "venture"]);
+  assert.match(b.scope.means, /never loosen/);
+  const r = naive(dir, ["agent", "run", "finance-agent", "Draft the pricing page"]);
+  assert.match(r.stdout, /^You are finance-agent.*\n\n## Scope\n\nYou act at the project scope level, the venture\. You act for one venture: .*never loosen/);
+});
+
+t("a brief in a venture at the root of its workspace declares the global level, the workspace", () => {
+  const ws = join(root, "atelier");
+  cpSync(dir, ws, { recursive: true });
+  writeFileSync(join(ws, "naive-workspace.json"), JSON.stringify({ schema: "everything-ecosystem", ventures: ["./"] }));
+  const b = JSON.parse(naive(ws, ["agent", "brief", "finance-agent", "--json"]).stdout);
+  assert.deepEqual([b.scope.level, b.scope.name], ["global", "workspace"]);
+  assert.match(naive(ws, ["agent", "brief", "finance-agent"]).stdout, /## Scope\n\nYou act at the global scope level, the workspace\. You act for the whole workspace: /);
+});
+
+t("a brief with no venture declares the local level, this working copy or session", () => {
+  const loose = join(root, "loose");
+  mkdirSync(loose);
+  const b = JSON.parse(naive(loose, ["agent", "brief", "finance-agent", "--json"]).stdout);
+  assert.deepEqual([b.scope.level, b.scope.name], ["local", "local"]);
+  assert.match(naive(loose, ["agent", "run", "finance-lead", "Draft the pricing page"]).stdout, /## Scope\n\nYou act at the local scope level\. You act for this working copy or session alone: /);
 });
 
 t("an unknown role fails and names the roles", () => {

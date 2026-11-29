@@ -65,6 +65,10 @@
       "writes": 5,
       "why": "Two scratch files in the OS temp folder, an append to the freshness log, and the frozen copy written to an output folder outside the venture"
     },
+    "packages/naive/src/engine/gap-cases.ts": {
+      "writes": 1,
+      "why": "A generated Lean file in this repository, like element-cases.ts"
+    },
     "packages/naive/src/engine/gate-drafts.ts": {
       "writes": 4,
       "why": "Held drafts under _drafts/ and their gate sidecars; a draft is not a live record, and the router logs it as a draft with fields this module does not have"
