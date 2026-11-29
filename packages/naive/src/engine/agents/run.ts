@@ -45,11 +45,12 @@ import { defaultSponsor, deploy, move, readWorkers } from "./workers.ts";
 const fence = (label: string, body: string): string => `### ${label}\n\n\`\`\`json\n${body}\n\`\`\``;
 const pretty = (v: unknown): string => JSON.stringify(v, null, 2);
 
-/** The prompt that staffs a role on one task: the brief's instructions, workflows, decision matrix and reach, then the task. */
+/** The prompt that staffs a role on one task: the scope level it acts at (EE-264), the brief's instructions, workflows, decision matrix and reach, then the task. */
 export function agentPrompt(brief: AgentBrief, task: string, venture: string | null): string {
   const writes = (brief.spec.writes as readonly string[] | undefined) ?? [];
   return [
     `You are ${brief.role}, one of Naive's ${brief.kind === "lead" ? "lead agents" : brief.kind === "worker" ? "digital workers" : "function agents"}${venture ? `, working in the venture at ${venture}` : ""}.`,
+    `## Scope\n\nYou act at the ${brief.scope.level} scope level${brief.scope.name === brief.scope.level ? "" : `, the ${brief.scope.name}`}. ${brief.scope.means}`,
     brief.how,
     `## Task\n\n${task}`,
     `## How to read and write records\n\nRun naive from the venture folder with MENTURA_ACTOR_ID=${brief.role} set, which this run already sets: \`naive <route> read\`, \`naive <route> write --input <file>\`, \`naive decisions\`. A write outside your reach is refused, and a write the gate holds waits as a draft for a person. Raise a decision instead of guessing on anything the decision matrix escalates.`,

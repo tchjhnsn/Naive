@@ -45,8 +45,13 @@ try {
   expect("finance-agent: acts under MENTURA_ACTOR_ID=finance-agent", b.env.MENTURA_ACTOR_ID === "finance-agent", b.env);
   expect("finance-agent: no absolute machine path anywhere in the brief", !fa.text.includes(repo) && b.spec.module === "packages/naive/src/functions/finance", b.spec.module);
 
-  const staffed = JSON.parse((await tool("mentura_agent_brief", { role: "finance-agent", venture: "relay" })).text) as { staffed?: boolean, team_plan_entry: { id: string } };
+  const staffed = JSON.parse((await tool("mentura_agent_brief", { role: "finance-agent", venture: "relay" })).text) as { staffed?: boolean, team_plan_entry: { id: string }, scope: { level: string, name: string } };
   expect("with a venture: staffed says the team plan has no finance agent, and the entry to add names it", staffed.staffed === false && staffed.team_plan_entry.id === "finance-agent", staffed);
+
+  // The scope level the agent acts at (EE-264): project in a venture, local with none (global is in naive-agent-test.ts).
+  expect("with a venture: the brief declares the project level, the venture", staffed.scope?.level === "project" && staffed.scope.name === "venture", staffed.scope);
+  const loose = JSON.parse(fa.text) as { scope?: { level: string, name: string, means: string } };
+  expect("with no venture: the brief declares the local level, with what it means", loose.scope?.level === "local" && loose.scope.name === "local" && /never loosen/.test(loose.scope.means), loose.scope);
 
   const lead = await tool("mentura_agent_brief", { role: "finance-lead" });
   const lb = JSON.parse(lead.text) as { kind: string, spec: { portfolio: string[] }, env: Record<string, string> };
