@@ -57,6 +57,10 @@ def «tooling» : Concept Placement := ⟨[
 def «workspace» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
 
+/-- [D] scope level (new). How far a setting, a rule or a record reaches, one of three: global, the workspace, which is the tenant; project, a venture, which is a resource in a resource hierarchy and may hold ventures; local, a working copy or a session. Settings flow down a level, and a lower level may tighten a rule but never loosen it (packages/naive/src/core/scope.ts). Standard: ISO/IEC 22123-1 (tenant); the cloud resource hierarchy (its project level); common software usage for a configuration scope (global, local). Fields: broader ["characteristic"]; handoff_type false; references ["iso-iec-22123-1-2023-cloud-computing-vocabulary","google-cloud-resource-hierarchy"]. -/
+def «scopeLevel» : Concept Placement := ⟨[
+  ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩
+
 /-- [D] layer (kept). One of the six: purpose, knowledge, operations, evidence, governance, interface (execution folded into operations, EE-038). A layer organizes the framework repository (its manifest is <layer>/layer.json). It is a property of a record type, not a venture folder (EE-071). Standard: ours. Fields: broader ["characteristic"]; handoff_type false. -/
 def «layer» : Concept Placement := ⟨[
   ("level system", fun f => Decidable.decide (f.level = Level.«system»))]⟩

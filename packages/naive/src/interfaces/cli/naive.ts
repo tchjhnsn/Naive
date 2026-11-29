@@ -148,7 +148,7 @@
 //                                                   cover each, how they score on visibility and ownership, and the
 //                                                   blind spots; --propose files one open decision per function for a
 //                                                   person (EE-222)
-//   naive graph [--function <id> | --element <id> | --role <id>] [--json] [--mermaid]
+//   naive graph [--venture <dir>] [--function <id> | --element <id> | --role <id>] [--json] [--mermaid]
 //                                                   the element graph: which APQC elements feed which through the
 //                                                   routes the function workflows write and read, and the routes
 //                                                   read that no workflow writes or written that none reads (EE-188);
@@ -339,7 +339,7 @@ async function dev(dir: string): Promise<void> {
 const CHECKS = ["check-ventures", "check-config", "check-people", "check-owners", "check-departments", "check-team", "check-roles", "check-delegation", "check-governance",
   "check-provenance", "check-traces", "check-sources", "check-records", "check-data-packages", "check-where-used", "check-private", "check-connections", "check-signals",
   "check-telos", "check-goals", "check-derivation", "check-runs", "check-problems", "check-validation", "check-pre-registration", "check-execution", "check-detectors", "check-documents",
-  "check-bets", "check-target", "check-reasons", "check-validation-study", "check-recipes", "check-assets", "check-brand", "check-publication", "check-citations",
+  "check-bets", "check-target", "check-reasons", "check-validation-study", "check-recipes", "check-assets", "check-brand", "check-publication", "check-citations", "check-authorship",
   "lint-investors", "lint-product", "lint-money", "lint-customers", "lint-validation", "lint-finance", "lint-legal", "lint-people", "lint-foundation"];
 function check(dir: string): number {
   let failed = 0;
@@ -589,7 +589,8 @@ else if (cmd === "build" || cmd === "start") {
   process.exit(run("packages/naive/src/engine/prerequisites.ts", [here(), ...args]));
 } else if (cmd === "graph") {
   // The element graph over the shipped function modules (packages/naive/src/engine/element-graph.ts, EE-188), with
-  // --function <id>, --element <id>, --json and --mermaid passed through. It needs no venture.
+  // --function <id>, --element <id>, --json and --mermaid passed through. It needs no venture; --venture <dir> narrows
+  // it to the functions the business lists in venture.json departments.
   process.exit(run("packages/naive/src/engine/element-graph.ts", rest));
 } else if (cmd === "effects") {
   // Each element's state, capability level and effects for the venture (packages/naive/src/engine/element-effects.ts,

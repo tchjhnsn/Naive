@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contributor.schema.json",
+  "title": "Contributor",
+  "description": "One contributor to a product or an artifact, and what they did, as the CRediT contributor roles taxonomy names it (ANSI/NISO Z39.104-2022, reference niso-2022-credit, EE-264). Credit says what each contributor did and never how much: CRediT has no degree of contribution, and Naive adds none. A person contributor is a person of the venture (people/people.json); an agent contributor is named by the role that ran it, because a digital worker is one role deployed (EE-235), so no agent is credited without a role answering for it. packages/naive/src/checks/check-authorship.ts fails an id that is neither.",
+  "type": "object",
+  "required": [
+    "id",
+    "kind",
+    "roles"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "Who contributed: with kind person, a person id in people/people.json; with kind agent, the role that ran it (a role in the role library, one of the venture's own roles at governance/roles/<id>/role.json, or a function agent such as products-agent)."
+    },
+    "kind": {
+      "enum": [
+        "person",
+        "agent"
+      ],
+      "description": "person: a person of the venture. agent: an agent, named by the role it ran as."
+    },
+    "roles": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "What this contributor did, as CRediT roles: conceptualization (the ideas), data-curation, formal-analysis, funding-acquisition, investigation, methodology, project-administration, resources, software, supervision, validation, visualization, writing-original-draft and writing-review-and-editing. At least one, each named once; several contributors may hold the same role.",
+      "items": {
+        "enum": [
+          "conceptualization",
+          "data-curation",
+          "formal-analysis",
+          "funding-acquisition",
+          "investigation",
+          "methodology",
+          "project-administration",
+          "resources",
+          "software",
+          "supervision",
+          "validation",
+          "visualization",
+          "writing-original-draft",
+          "writing-review-and-editing"
+        ]
+      }
+    }
+  }
+}
