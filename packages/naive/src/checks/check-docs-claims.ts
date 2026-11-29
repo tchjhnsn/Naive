@@ -8,24 +8,33 @@
 //   foundation/problem            a record route in the route table (packages/naive/src/records/routes/routes.ts routes())
 //   [text](../other/README.md)    a relative Markdown link, inline or reference-style, resolves to a file or folder
 //                                 next to the doc (HTML href and src are not checked)
+//   [text](../code.ts#L3-L9)      a pinned claim: the lines still hash as they did when someone confirmed the claim
+//                                 in doc-claims.lock.json (doc-pins.ts); the root AGENTS.md and CLAUDE.md are read too
 //
 // Venture-relative paths (k-base/, meta/, codebase/, artifacts/, ...) and placeholders (<id>) are allowed.
 // A line describing something not built says "not built", or carries <!-- claim-ok: reason -->.
 //
 //   node packages/naive/src/checks/check-docs-claims.ts [--root <dir>] [files...]
+//   node packages/naive/src/checks/check-docs-claims.ts --fix-pins [--by <who>]   records new pins, repins moved ones,
+//                                                         drops retracted ones
+//   node packages/naive/src/checks/check-docs-claims.ts --confirm <doc>[:<line>] --by <who>   the claim still holds for
+//                                                         its lines as they are now
 //   node packages/naive/src/checks/check-docs-claims.ts --scanned < paths   prints the repo-relative paths this linter scans
 //   node packages/naive/src/checks/check-docs-claims.ts --code < paths      prints the changed paths the docs-required check counts as code
 //   node packages/naive/src/checks/check-docs-claims.ts --readmes < paths   prints the README.md nearest each changed code file that
 //                                                         the change leaves untouched (docs next to the code)
 // Prints each failure as file:line: claim: why. Exit 1 if any.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { findPins, formatLock, hashLines, LOCK, matchEntries, repin, stateOf, type LockEntry, type Pin } from "./doc-pins.ts";
 
 const argv = process.argv.slice(2);
-const ri = argv.indexOf("--root");
-const repo = ri >= 0 ? argv[ri + 1] : new URL("../../../..", import.meta.url).pathname;
-const only = argv.filter((a, i) => a !== "--root" && argv[i - 1] !== "--root");
+const valued = ["--root", "--by", "--confirm", "--lock"];
+const opt = (k: string) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
+const repo = opt("--root") ?? new URL("../../../..", import.meta.url).pathname;
+const only = argv.filter((a, i) => !valued.includes(a) && !valued.includes(argv[i - 1]) && a !== "--fix-pins");
 const read = (p: string) => readFileSync(join(repo, p), "utf8");
 
 const walk = (d: string): string[] => !existsSync(d) ? [] : readdirSync(d, { withFileTypes: true }).flatMap((e) =>
@@ -161,6 +170,79 @@ for (const f of docs) {
   });
 }
 
+// --- Pinned claims (doc-pins.ts) ---
+// The scanned docs plus the root AGENTS.md and CLAUDE.md, whose claims are the ones agents act on.
+const pinDocs = [...new Set([...docs, ...(only.length ? [] : ["AGENTS.md", "CLAUDE.md"].map((d) => join(repo, d)).filter((d) => existsSync(d)))])];
+const lockFile = opt("--lock") ?? join(repo, LOCK);
+const lock: LockEntry[] = existsSync(lockFile) ? JSON.parse(readFileSync(lockFile, "utf8")) : [];
+const by = opt("--by") ?? "unknown";
+const confirmAt = opt("--confirm");
+const fixing = argv.includes("--fix-pins");
+const pins: Pin[] = [];
+const texts = new Map<string, string[]>();
+for (const f of pinDocs) {
+  const doc = relative(repo, f);
+  if (doc.startsWith("..")) continue;
+  const text = readFileSync(f, "utf8");
+  texts.set(doc, text.split("\n"));
+  pins.push(...findPins(doc, text));
+}
+const fileLines = (t: string) => existsSync(join(repo, t)) ? readFileSync(join(repo, t), "utf8").split("\n") : null;
+let commit: string | null = null;
+try { commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || null; } catch { commit = null; }
+const record = (p: Pin, file: string[], lines: [number, number]): LockEntry =>
+  ({ doc: p.doc, claim: p.claim, target: p.target, lines, sha256: hashLines(file.slice(lines[0] - 1, lines[1])), confirmed: { by, at: new Date().toISOString().replace(/\.\d+Z$/, "Z"), commit } });
+const matched = matchEntries(pins, lock);
+const next = new Map<LockEntry, LockEntry | null>(lock.map((e) => [e, e]));
+const added: LockEntry[] = [];
+const warnings: string[] = [];
+let fresh = 0;
+for (const p of pins) {
+  claims++;
+  const entry = matched.get(p);
+  const file = fileLines(p.target);
+  const at = `${p.doc}:${p.docLine}`;
+  const name = `${p.target}#L${p.lines[0]}-L${p.lines[1]}`;
+  if (confirmAt && (confirmAt === p.doc || confirmAt === at) && file && p.lines[1] <= file.length) {
+    const e = record(p, file, p.lines);
+    if (entry) next.set(entry, e); else added.push(e);
+    console.log(`confirmed ${at} -> ${name} (by ${by})`);
+    continue;
+  }
+  const st = stateOf(p, entry, file);
+  if (st.kind === "fresh") { fresh++; continue; }
+  if (st.kind === "moved") {
+    if (fixing && entry) {
+      const lines = texts.get(p.doc)!;
+      lines[p.docLine - 1] = repin(lines[p.docLine - 1], p, st.lines);
+      next.set(entry, { ...entry, claim: p.claim, lines: st.lines });
+      console.log(`repinned ${at} to ${p.target}#L${st.lines[0]}-L${st.lines[1]}`);
+    } else warnings.push(`${at}: moved ${name} is now at lines ${st.lines[0]}-${st.lines[1]}; run with --fix-pins`);
+    continue;
+  }
+  if (st.kind === "unlocked" && fixing && file && p.lines[1] <= file.length) {
+    added.push(record(p, file, p.lines));
+    console.log(`recorded ${at} -> ${name} (by ${by})`);
+    continue;
+  }
+  const why = st.kind === "stale" ? "the lines changed since the claim was confirmed; read them, then confirm (--confirm <doc>:<line> --by <you>), revise or retract the claim"
+    : st.kind === "broken" ? `${st.why}; revise or retract the claim`
+    : "the pin is not in doc-claims.lock.json; run with --fix-pins --by <you>";
+  fail(join(repo, p.doc), p.docLine, `${st.kind} ${name}`, why);
+}
+// A lock entry for a doc in scope that no pin answers to was retracted.
+const scope = new Set(texts.keys());
+const used = new Set(matched.values());
+for (const e of lock) if (scope.has(e.doc) && !used.has(e)) {
+  if (fixing) { next.set(e, null); console.log(`dropped ${e.doc}: it no longer pins ${e.target}#L${e.lines[0]}-L${e.lines[1]}`); }
+  else warnings.push(`${e.doc}: no longer pins ${e.target}#L${e.lines[0]}-L${e.lines[1]}; run with --fix-pins to drop its lock entry`);
+}
+if (fixing || confirmAt) {
+  for (const [doc, lines] of texts) { const f = join(repo, doc); const text = lines.join("\n"); if (text !== readFileSync(f, "utf8")) writeFileSync(f, text); }
+  writeFileSync(lockFile, formatLock([...[...next.values()].filter((e): e is LockEntry => e !== null), ...added]));
+}
+
+for (const x of warnings) console.log(`warn  ${x}`);
 for (const x of failures) console.log(x);
-console.log(`${failures.length ? "FAIL" : "pass"}  ${claims} claims in ${docs.length} docs checked against the code${failures.length ? `, ${failures.length} not built` : ""}`);
+console.log(`${failures.length ? "FAIL" : "pass"}  ${claims} claims in ${docs.length} docs checked against the code, ${pins.length} pinned to lines (${fresh} fresh)${failures.length ? `, ${failures.length} failing` : ""}`);
 process.exit(failures.length ? 1 : 0);

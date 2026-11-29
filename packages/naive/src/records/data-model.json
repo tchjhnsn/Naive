@@ -3849,7 +3849,7 @@
     },
     {
       "path": "doc-claims.lock.json",
-      "reason": "doc-claims' lock file: the hash of the lines each pinned doc claim cites, written by the doc-claims tool (https://github.com/tchjhnsn/doc-claims); repository tooling, not a record"
+      "reason": "the hash of the lines each pinned doc claim cites, written and read by packages/naive/src/checks/check-docs-claims.ts (doc-pins.ts); repository tooling, not a record"
     },
     {
       "path": "site/tsconfig.json",
