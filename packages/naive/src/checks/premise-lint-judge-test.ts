@@ -11,7 +11,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { requestErrors, type JudgeAnswer } from "../core/judge-protocol.ts";
-import { asked, decidePremises, graph, judgePremises, lint, NO_JUDGE, premiseRequest } from "./premise-lint.ts";
+import { decidePremises, judgePremises, lint, premiseRequest } from "./premise-lint.ts";
+import { asked, graph, NO_JUDGE } from "../engine/premise-graph.ts";
 
 let fails = 0;
 const ok = (name: string, cond: boolean, detail?: unknown) => { console.log(`${cond ? "pass" : "FAIL"}  ${name}`); if (!cond) { fails++; if (detail !== undefined) console.log(JSON.stringify(detail, null, 2)); } };

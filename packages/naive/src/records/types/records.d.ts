@@ -4586,6 +4586,18 @@ export type NaiveConfig = {
     };
     /** Evidence collected more than this many months ago drops one level when the gate grades it; default 18. packages/naive/src/engine/gate-calibration.ts proposes 9 for a fast industry or an emerging market (EE-157) */
     staleness_months?: number;
+    /** The highest ambiguity rate each record type may hold at a gate item whose measure is ambiguity (EE-264): the rate packages/naive/src/checks/premise-lint.ts reports, the share of a record type's records that hold a word with no threshold (ISO/IEC/IEEE 29148:2018 5.2.5 unambiguous) or a statement or id that disagrees with another (5.2.6 consistent). Naive ships no line: with none, and with a line whose set_by names nobody, the item is reported as not set and never passed or failed. Only a person sets one, so set_by is required. */
+    ambiguity?: {
+      /** The person who set these lines, and when. */
+      set_by: {
+        person: string;
+        at: string;
+      };
+      /** Per record type the premise lint rates (goal, requirement, bet, exit-criteria, constraints, decision-record): the share of its records that may hold an ambiguity, 0 to 1. A record type with no line is not measured by the item. */
+      max: {
+        [key: string]: number;
+      };
+    };
     /** Per phase, per gate item: the minimum evidence level and the boundary */
     items?: {
       [key: string]: {
@@ -5309,8 +5321,8 @@ export type PhaseGatePolicies = {
         /** The record type that proves it, or null when a person's act proves it */
         record: string | null;
         measure: {
-          /** count: counted evidence mapped by count_levels; grade: the GRADE level of the record's cited evidence; coverage: share of open items a plan names; authority: a person's act */
-          kind: "count" | "grade" | "coverage" | "authority";
+          /** count: counted evidence mapped by count_levels; grade: the GRADE level of the record's cited evidence; coverage: share of open items a plan names; authority: a person's act; ambiguity: the premise lint's ambiguity rate per record type against the lines the venture sets under phase_gates.ambiguity in naive.config.json, high when every lined record type is at or below its line and not set when the venture has set none (EE-264) */
+          kind: "count" | "grade" | "coverage" | "authority" | "ambiguity";
           /** What is counted, for kind count */
           of?: string;
         };

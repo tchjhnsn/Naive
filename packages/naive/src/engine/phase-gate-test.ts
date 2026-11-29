@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { itemStrength, levelFromCount, meter, phaseGate, policyFor, strictness } from "./phase-gate.ts";
+import { ambiguityLineProblems, ambiguityStrength, itemStrength, levelFromCount, meter, phaseGate, policyFor, rateOfRecords, strictness } from "./phase-gate.ts";
 import { advance, lifecycle } from "./lifecycle.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 
@@ -31,7 +31,7 @@ const put = (dir: string, rel: string, value: unknown): void => {
   writeFileSync(f, JSON.stringify(value, null, 2) + "\n");
 };
 
-type Policies = { count_levels: Record<string, number>, phases: Record<string, { items: { id: string, label: string, record: string | null, measure: { kind: "grade" | "count" | "coverage" | "authority", of?: string }, requires: string[] }[], presets: Record<string, Record<string, { min: "very low" | "low" | "moderate" | "high", boundary: "fail-open" | "fail-closed" }>> }> };
+type Policies = { count_levels: Record<string, number>, phases: Record<string, { items: { id: string, label: string, record: string | null, measure: { kind: "grade" | "count" | "coverage" | "authority" | "ambiguity", of?: string }, requires: string[] }[], presets: Record<string, Record<string, { min: "very low" | "low" | "moderate" | "high", boundary: "fail-open" | "fail-closed" }>> }> };
 const policies = JSON.parse(readFileSync(join(repo, "packages/naive/src/phases/gate-policies.json"), "utf8")) as Policies;
 const discovery = policies.phases.discovery;
 const item = (id: string) => {
@@ -86,6 +86,28 @@ expect("coverage counts open assumptions over the items below high (1 of 5: very
 const covAll = itemStrength(item("validation-plan"), ctxWith({ "validation-plan": { ...plan, assumptions: ["customer", "problem", "solution-fit", "channel"].map((i) => ({ id: i, statement: "s", item: i, test: "t", pass: "p", by: "2026-12-01", status: "passed" })) } }, { levels, items: discovery.items }));
 expect("four of five items below high named is moderate", covAll.level === "moderate", covAll);
 expect("authority is pending until a person decides", itemStrength(item("decision"), ctxWith({})).pending === true && itemStrength(item("decision"), ctxWith({}, { decidedBy: "maya" })).level === "high");
+// ---- The ambiguity rate (EE-264): Naive ships no line, so the item is not set until a person sets one ----
+const rates = (rate: number | null, record_type = "goal") => [{ record_type, kind: "goal" as const, linted: rate === null ? 0 : 2, ambiguous: 0, rate, aspects: [] }];
+const noLine = ambiguityStrength({ rates: rates(0.5), max: {}, setBy: "maya" });
+expect("with no ambiguity line the item is not set, and says Naive ships none", noLine.unset === true && /not set/.test(noLine.why[0]) && /ships none/.test(noLine.why[0]), noLine);
+expect("an item read through itemStrength with no line is not set", itemStrength(item("unambiguous"), ctxWith({})).unset === true);
+const unsigned = ambiguityStrength({ rates: rates(0.5), max: { goal: 0.2 }, setBy: " " });
+expect("a line nobody set is ignored, and the item is not set", unsigned.unset === true && /name nobody in set_by/.test(unsigned.why[0]), unsigned);
+const under = ambiguityStrength({ rates: rates(0.1), max: { goal: 0.2 }, setBy: "maya" });
+expect("a rate at or below its line passes at high, and names who set it", under.level === "high" && under.next === null && under.why[0] === "set by maya", under);
+const equal = ambiguityStrength({ rates: rates(0.2), max: { goal: 0.2 }, setBy: "maya" });
+expect("a rate on its line passes: the line is the highest rate allowed", equal.level === "high" && !equal.unset, equal);
+const overLine = ambiguityStrength({ rates: rates(0.5), max: { goal: 0.2 }, setBy: "maya" });
+expect("a rate over its line is very low and names the record type and the lint", overLine.level === "very low" && !overLine.unset && /goal is 0.50 against its line of 0.20/.test(overLine.next ?? "") && /naive lint premises/.test(overLine.next ?? ""), overLine);
+const partly = ambiguityStrength({ rates: rates(0.1), max: { goal: 0.2, bet: 0 }, setBy: "maya" });
+expect("a record type the venture has none of is not measured, and the rest still decide", partly.level === "high" && partly.why.some((w) => /not measured: no bet record/.test(w)), partly);
+const nothing = ambiguityStrength({ rates: rates(null), max: { goal: 0.2 }, setBy: "maya" });
+expect("with no record of any lined type there is nothing to measure, so the item is not set", nothing.unset === true && /not measured/.test(nothing.why[0]), nothing);
+expect("a line is refused when it names a record type the premise lint does not rate", ambiguityLineProblems({ set_by: { person: "maya", at: "2026-11-29" }, max: { goals: 0.2 } }).some((p) => /rates no such record type/.test(p)));
+expect("a line is refused when it is no share of the records", ambiguityLineProblems({ set_by: { person: "maya", at: "2026-11-29" }, max: { goal: 2 } }).some((p) => /is no rate/.test(p)));
+expect("a line with no person and no line at all are both refused", ambiguityLineProblems({ set_by: { person: " ", at: "x" }, max: {} }).length === 2 && ambiguityLineProblems(undefined).length === 0);
+expect("a well-formed line is accepted", ambiguityLineProblems({ set_by: { person: "maya", at: "2026-11-29" }, max: { goal: 0, "decision-record": 1 } }).length === 0);
+
 expect("the meter fills one cell per level", meter("very low") === "[#   ]" && meter("low") === "[##  ]" && meter("high") === "[####]");
 
 // ---- Presets and overrides ----
@@ -101,7 +123,8 @@ expect("a phase with no gate policy has no policy", policyFor(policies as never,
 const fresh = make("fresh");
 const g = phaseGate(fresh);
 expect("a fresh venture is not ready under the standard policy", g.preset === "standard" && !g.ready && !g.passed && g.blocking.length === 4 && g.risks.length === 3, { blocking: g.blocking, risks: g.risks });
-expect("every item reports its level, minimum, boundary and next step", g.items.length === 8 && g.items.every((r) => r.level && r.min && r.boundary && (r.passed || r.next)), g.items);
+expect("with no line the ambiguity item blocks nothing and is no open risk; it is listed as not set", g.not_set.length === 1 && /^unambiguous /.test(g.not_set[0]) && ![...g.blocking, ...g.risks].some((x: string) => x.startsWith("unambiguous")), g.not_set);
+expect("every item reports its level, minimum, boundary and next step", g.items.length === 9 && g.items.every((r) => r.level && r.min && r.boundary && (r.passed || r.next)), g.items);
 expect("lenient blocks less than standard", phaseGate(fresh, { preset: "lenient" }).blocking.length === 2);
 put(fresh, "naive.config.json", { phase_gates: { preset: "strict", items: { discovery: { channel: { boundary: "fail-open" } } } } });
 const strict = phaseGate(fresh);
@@ -127,7 +150,7 @@ const reported = make("reported");
 criteria(reported);
 const lr = lifecycle(reported);
 // Proof of work (EE-227) blocks on its own, tested in phase-proof-test.ts; only gate strength is report-only.
-expect("report-only: the gate is reported but does not block", lr.blocking.every((b: string) => b.startsWith("proof:")) && lr.phase_gate.items.length === 8 && !lr.phase_gate.ready && !lr.blocking.some((b: string) => b.startsWith("gate strength")), lr.blocking);
+expect("report-only: the gate is reported but does not block", lr.blocking.every((b: string) => b.startsWith("proof:")) && lr.phase_gate.items.length === 9 && !lr.phase_gate.ready && !lr.blocking.some((b: string) => b.startsWith("gate strength")), lr.blocking);
 const moved = advance(reported, "validation", { by: person, override: "the proof of work is tested elsewhere" });
 expect("report-only: advance goes on, with the gate's risks in the result", moved.ok && gateOf(moved)?.strength?.ready === false, moved.error);
 
@@ -137,10 +160,36 @@ expect("the CLI prints a meter per item and exits 0 for a report", cli.status ==
 const bad = node(["packages/naive/src/engine/phase-gate.ts", fresh, "--preset", "nope"]);
 expect("an unknown preset is a bad call (exit 2)", bad.status === 2, bad.stderr);
 expect("no venture is a bad call (exit 2)", node(["packages/naive/src/engine/phase-gate.ts"]).status === 2);
+// ---- The ambiguity item over a venture's own records (EE-264) ----
+const worded = make("worded");
+put(worded, "foundation/goals/good.json", { id: "good", statement: "Grow a good business.", kind: "venture", why: "Torian said so", owner: "maya", measures: [{ id: "customers", statement: "Paying customers", target: 10 }] });
+put(worded, "foundation/goals/clear.json", { id: "clear", statement: "Reach ten paying customers by March.", kind: "venture", why: "Torian said so", owner: "maya", measures: [{ id: "paid", statement: "Paying customers", target: 10 }] });
+const read = rateOfRecords(worded).find((r) => r.record_type === "goal");
+expect("the gate reads the ambiguity rate from the venture's own records", read?.linted === 2 && read?.ambiguous === 1 && read?.rate === 0.5, read);
+const line = (max: Record<string, number>, person = "maya", preset = "standard"): void => put(worded, "naive.config.json", { phase_gates: { preset, ambiguity: { set_by: { person, at: "2026-11-29" }, max } } });
+line({ goal: 0.2 });
+const short = phaseGate(worded);
+const shortRow = short.items.find((r) => r.id === "unambiguous");
+expect("over its line under the standard policy the item is an open risk and blocks nothing", !shortRow?.passed && !shortRow?.unset && short.risks.some((x: string) => x.startsWith("unambiguous")) && !short.blocking.some((x: string) => x.startsWith("unambiguous")), { row: shortRow, risks: short.risks });
+line({ goal: 0.2 }, "maya", "strict");
+expect("fail-closed under the strict policy, the shortfall blocks the phase change", phaseGate(worded).blocking.some((x: string) => x.startsWith("unambiguous")), phaseGate(worded).blocking);
+line({ goal: 0.5 }, "maya", "strict");
+expect("at the line the item passes", phaseGate(worded).items.find((r) => r.id === "unambiguous")?.passed === true);
+line({ goal: 0.5 }, "", "strict");
+expect("a line nobody set leaves the item not set, blocking nothing", phaseGate(worded).not_set.length === 1 && !phaseGate(worded).blocking.some((x: string) => x.startsWith("unambiguous")));
+line({ goal: 0.5 });
+const cfgLine = node(["packages/naive/src/checks/check-config.ts", worded]);
+expect("a well-formed ambiguity line passes the config check", cfgLine.status === 0, cfgLine.stdout + cfgLine.stderr);
+line({ goals: 0.5 });
+const cfgBad = node(["packages/naive/src/checks/check-config.ts", worded]);
+expect("the config check refuses a line naming a record type the premise lint does not rate", cfgBad.status === 1 && /rates no such record type/.test(cfgBad.stdout), cfgBad.stdout + cfgBad.stderr);
+const notSet = node(["packages/naive/src/engine/phase-gate.ts", fresh, "--preset", "standard"]);
+expect("the text report marks an item with no line as not set, with no meter", /- \[ -- \] Statements that read one way: not set/.test(notSet.stdout), notSet.stdout);
+
 const route = node(["packages/naive/src/interfaces/cli/mentura.ts", "system/phase-gate", "run", "--venture", "fresh"], { MENTURA_WORKSPACE: ws });
 let routed: { preset?: string, items?: unknown[] } = {};
 try { routed = JSON.parse(route.stdout); } catch { routed = {}; }
-expect("system/phase-gate runs the gate as a command route", route.status === 0 && routed.preset === "strict" && routed.items?.length === 8, route.stdout.slice(0, 300) || route.stderr);
+expect("system/phase-gate runs the gate as a command route", route.status === 0 && routed.preset === "strict" && routed.items?.length === 9, route.stdout.slice(0, 300) || route.stderr);
 
 rmSync(ws, { recursive: true, force: true });
 console.log(failed ? `\n${failed} failing` : "\nall passing");
