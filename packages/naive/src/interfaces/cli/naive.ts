@@ -590,7 +590,7 @@ else if (cmd === "build" || cmd === "start") {
   process.exit(run("packages/naive/src/engine/due.ts", [here(), ...args]));
 } else if (cmd === "runs") {
   // Proof of work (packages/naive/src/engine/run-proof.ts, EE-227): every run's package checked against the provenance
-  // log and the blob store, or one run by id. --workflow and --json pass through.
+  // log and the blob store, or one run by id, or the run log's hash chain (chain). --workflow and --json pass through.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   process.exit(run("packages/naive/src/engine/run-proof.ts", [here(), ...args]));
 } else if (cmd === "workflow") {

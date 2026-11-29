@@ -30,7 +30,11 @@
 //
 //   node packages/naive/src/engine/run-proof.ts <venture dir> [list] [--workflow <function>/<workflow>] [--json]
 //   node packages/naive/src/engine/run-proof.ts <venture dir> verify <run id> [--json]
-//   naive runs [list | verify <run id>]
+//   node packages/naive/src/engine/run-proof.ts <venture dir> chain [--json]
+//   naive runs [list | verify <run id> | chain]
+//
+// chain checks the run log's hash chain (packages/naive/src/engine/run-chain.ts) and prints where it breaks. It exits
+// 0 either way: packages/naive/src/checks/check-runs.ts is the check that fails on a break.
 //
 // The judge's review (EE-261): verify also asks, for each step with evidence, whether the records it wrote do what the
 // step's sentence says (a Noul whose criteria are built from the step's do, and a completeness Score 0 to 4, in one
@@ -56,6 +60,7 @@ import { criterionFor } from "./detectors.ts";
 import { LOG as ANSWER_LOG } from "./judge-answers.ts";
 import { functionOfAgent, functionWrites, within, workerOfAgent } from "./agents/reach.ts";
 import { readRuns, routeMatches, workflowsOf, type DueWorkflow, type WorkflowRun } from "./due.ts";
+import { chainText, checkRunChain } from "./run-chain.ts";
 import type { FunctionWorkflow } from "../records/types/records.d.ts";
 
 export type Step = FunctionWorkflow["steps"][number];
@@ -315,11 +320,16 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const [dir, cmd = "list", id] = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--workflow");
   const json = args.includes("--json");
   const flag = (k: string) => (args.includes(k) ? args[args.indexOf(k) + 1] : undefined);
-  if (!dir || !["list", "verify"].includes(cmd) || (cmd === "verify" && !id)) {
-    console.error("usage: node packages/naive/src/engine/run-proof.ts <venture dir> [list] [--workflow <function>/<workflow>] [--json]\n       node packages/naive/src/engine/run-proof.ts <venture dir> verify <run id> [--json]");
+  if (!dir || !["list", "verify", "chain"].includes(cmd) || (cmd === "verify" && !id)) {
+    console.error("usage: node packages/naive/src/engine/run-proof.ts <venture dir> [list] [--workflow <function>/<workflow>] [--json]\n       node packages/naive/src/engine/run-proof.ts <venture dir> verify <run id> [--json]\n       node packages/naive/src/engine/run-proof.ts <venture dir> chain [--json]");
     process.exit(2);
   }
   await runMain(Effect.gen(function* () {
+    if (cmd === "chain") {
+      const v = checkRunChain(yield* readRuns(dir));
+      console.log(json ? JSON.stringify(v, null, 2) : chainText(v));
+      return;
+    }
     if (cmd === "verify") {
       const checked = yield* verifyRunById(dir, id as string);
       const flow = (yield* workflowsOf(dir)).find((w) => `${w.function}/${w.id}` === checked.workflow);

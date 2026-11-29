@@ -350,6 +350,6 @@ flowchart LR
 - In step 7: a record of retirement (no element is derived retired), optional reads (every feed counts as a need), element measures for capability levels 4 and 5, FMEA severity, occurrence and detection ratings, and an overdue event workflow (only schedules become overdue).
 - The element graph covers the shipped function modules only. `naive graph --venture <dir>` narrows it to the functions a venture lists, but it does not read a venture's own workflows, or count reads and writes by people and record triggers that no workflow declares.
 - Retries with backoff inside one tick. A durable watch on `workflow/DurableClock`. Starting more than one workflow at once. A hosted starter: with `NAIVE_RUNTIME=hosted` there is no `NAIVE_AGENT_CMD`, so a start is blocked.
-- The run log is not synced (`naive sync` skips `.naive/`), no route serves it, and it has no hash chain.
+- The run log is not synced (`naive sync` skips `.naive/`). Its hash chain and the routes `system/runs` and `system/runs/chain` are built (`packages/naive/src/engine/run-chain.ts`).
 - A workflow step's `when` (EE-181) is still a sentence an agent reads.
 - Language choice: Naive is TypeScript on Effect, with Lean for proofs. The rubric for choosing a language for a system is built (EE-189, see Language choice above), and `naive languages` serves it as a command; a route that serves it, and worked examples beyond Naive's own two, are not built.
