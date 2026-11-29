@@ -30,6 +30,9 @@
 //   naive phase [<next phase>] [--meet <criterion> --evidence <text>] [--reason] [--override <why>]
 //                                                   the venture development lifecycle: where the venture is, its gate's exit
 //                                                   criteria, and moving to the next phase once a person has met them
+//   naive phase recycle <earlier phase> --by <person> --why <text> [--items <a,b>]
+//                                                   the gate's recycle outcome (EE-264): a person moves the venture back to an
+//                                                   earlier phase, recorded as a decided decision with its reason
 //   naive publish build <channel> | naive publish <channel> --by <person> [--as <role>] [--door] [--exposure] | naive publish rollback <channel> | naive publish status
 //                                                   compile public MDX into an artifact, then publish it through the one-way/two-way door gate
 //   naive port <folder> --venture <dir> [--to <path>]  plan moving a folder into the venture as it is (codebase/<name>)
@@ -136,7 +139,7 @@
 //                                                   cover each, how they score on visibility and ownership, and the
 //                                                   blind spots; --propose files one open decision per function for a
 //                                                   person (EE-222)
-//   naive graph [--function <id> | --element <id> | --role <id>] [--json] [--mermaid]
+//   naive graph [--venture <dir>] [--function <id> | --element <id> | --role <id>] [--json] [--mermaid]
 //                                                   the element graph: which APQC elements feed which through the
 //                                                   routes the function workflows write and read, and the routes
 //                                                   read that no workflow writes or written that none reads (EE-188);
@@ -154,6 +157,10 @@
 //                                                   tick now and again every 15 minutes, or every <duration>
 //   naive loop mode [<manual|ask|auto> [--function <id> | --workflow <function>/<workflow>] --by <person>]
 //                                                   show each workflow's mode, or set one as a person
+//   naive timebox [list] [--at <iso>] [--json]      every campaign and sprint with where it stands (waiting, open,
+//                                                   met, ended, closed or cancelled) and each exit criterion met,
+//                                                   unmet or unresolved (EE-264). One whose criteria are all met
+//                                                   covers no workflow, and a person closes the record
 //   naive workspace init [<dir>] [--name <name>] (--venture <name> | --port <folder> | --migrate <project>)
 //                                                   a workspace with its clock, its calendar and its first venture
 //   naive workspace rename <name>                   rename the workspace this runs in (logged in its meta/provenance.jsonl)
@@ -322,8 +329,8 @@ async function dev(dir: string): Promise<void> {
 // path in Naive (packages/naive/src/checks/check-telos.ts), as the router's check action honours them.
 const CHECKS = ["check-ventures", "check-config", "check-people", "check-owners", "check-departments", "check-team", "check-roles", "check-delegation", "check-governance",
   "check-provenance", "check-traces", "check-sources", "check-records", "check-data-packages", "check-where-used", "check-private", "check-connections", "check-signals",
-  "check-telos", "check-goals", "check-runs", "check-problems", "check-validation", "check-pre-registration", "check-execution", "check-detectors", "check-documents",
-  "check-bets", "check-reasons", "check-validation-study", "check-recipes", "check-assets", "check-brand", "check-publication", "check-citations",
+  "check-telos", "check-goals", "check-derivation", "check-runs", "check-problems", "check-validation", "check-pre-registration", "check-execution", "check-detectors", "check-documents",
+  "check-bets", "check-reasons", "check-validation-study", "check-recipes", "check-assets", "check-brand", "check-publication", "check-citations", "check-authorship",
   "lint-investors", "lint-product", "lint-money", "lint-customers", "lint-validation", "lint-finance", "lint-legal", "lint-people", "lint-foundation"];
 function check(dir: string): number {
   let failed = 0;
@@ -458,12 +465,16 @@ else if (cmd === "build" || cmd === "start") {
   if (rest[0] === "install") process.exit(run("packages/naive/src/engine/roadmaps.ts", ["install", here(), rest[1]]));
   process.exit(run("packages/naive/src/engine/roadmaps.ts", ["list"]));
 } else if (cmd === "phase") {
-  // The venture development lifecycle (packages/naive/src/engine/lifecycle.ts): where the venture is, its gate, and moving on.
+  // The venture development lifecycle (packages/naive/src/engine/lifecycle.ts): where the venture is, its gate, moving on, and going back.
   // naive phase | naive phase --meet <criterion> [--evidence <text>] | naive phase <next> [--reason] [--override]
-  const target = rest.find((a, i) => !a.startsWith("--") && !["--venture", "--meet", "--evidence", "--reason", "--override", "--by"].includes(rest[i - 1]));
-  const pass = ["evidence", "reason", "override", "by"].flatMap((k) => { const v = opt(k); return v !== undefined ? [`--${k}`, v] : []; });
+  // naive phase recycle <earlier phase> --by <person> --why <text> [--items <a,b>]   the gate's recycle outcome (EE-264)
+  const back = rest[0] === "recycle";
+  const args = back ? rest.slice(1) : rest;
+  const flags = ["--venture", "--meet", "--evidence", "--reason", "--override", "--by", "--why", "--items"];
+  const target = args.find((a, i) => !a.startsWith("--") && !flags.includes(args[i - 1]));
+  const pass = ["evidence", "reason", "override", "by", "why", "items"].flatMap((k) => { const v = opt(k); return v !== undefined ? [`--${k}`, v] : []; });
   const meet = opt("meet");
-  process.exit(run("packages/naive/src/engine/lifecycle.ts", [here(), ...(meet ? ["meet", meet] : target ? ["advance", target] : []), ...pass, ...(rest.includes("--json") ? ["--json"] : [])]));
+  process.exit(run("packages/naive/src/engine/lifecycle.ts", [here(), ...(back ? ["recycle", target ?? ""] : meet ? ["meet", meet] : target ? ["advance", target] : []), ...pass, ...(rest.includes("--json") ? ["--json"] : [])]));
 } else if (cmd === "setup") {
   // Setup in the model's harness (EE-083): the state, the artifact, and the founder confirming relayed answers.
   process.exit(run("packages/naive/src/router/orchestration/setup.ts", [here(), ...(rest.length ? rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture") : ["state"])]));
@@ -569,7 +580,8 @@ else if (cmd === "build" || cmd === "start") {
   process.exit(run("packages/naive/src/engine/prerequisites.ts", [here(), ...args]));
 } else if (cmd === "graph") {
   // The element graph over the shipped function modules (packages/naive/src/engine/element-graph.ts, EE-188), with
-  // --function <id>, --element <id>, --json and --mermaid passed through. It needs no venture.
+  // --function <id>, --element <id>, --json and --mermaid passed through. It needs no venture; --venture <dir> narrows
+  // it to the functions the business lists in venture.json departments.
   process.exit(run("packages/naive/src/engine/element-graph.ts", rest));
 } else if (cmd === "effects") {
   // Each element's state, capability level and effects for the venture (packages/naive/src/engine/element-effects.ts,
@@ -580,6 +592,13 @@ else if (cmd === "build" || cmd === "start") {
   // The loop that starts due workflows as far as the venture's mode allows (packages/naive/src/engine/loop.ts, EE-183).
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   process.exit(run("packages/naive/src/engine/loop.ts", [here(), ...args]));
+} else if (cmd === "timebox") {
+  // The venture's campaigns and sprints with the verdict on their exit criteria (packages/naive/src/engine/time-box-exit.ts,
+  // EE-264). --at and --json pass through. It reads only: a person closes a time box by writing the record.
+  const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
+  const [what = "list"] = args.filter((a) => !a.startsWith("--"));
+  if (what !== "list") { console.error("usage: naive timebox [list] [--at <iso>] [--json] [--venture <dir>]"); process.exit(2); }
+  process.exit(run("packages/naive/src/engine/time-box-exit.ts", [here(), ...args]));
 } else if (cmd === "tools") {
   // Tool recommendations for a goal or an activity, scored on the visibility rubric
   // (packages/naive/src/engine/tool-recommendations.ts, EE-222). --goal, --activity, --function, --json and --propose

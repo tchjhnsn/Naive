@@ -361,6 +361,10 @@ export type Artifact = {
   approved_by?: string;
   /** It has gone out to its audience; a person decides that */
   published?: boolean;
+  /** The licence this artifact is offered under, as an SPDX license expression (reference spdx-license-list, EE-264): an identifier (CC-BY-4.0), an identifier WITH an exception, identifiers joined by AND or OR with parentheses, or LicenseRef-<id> for a licence the SPDX list lacks. packages/naive/src/checks/check-authorship.ts parses it and fails an identifier the committed SPDX release does not hold. A published artifact carries the licence the reader gets it under, which may differ from the product's. */
+  license?: string;
+  /** Who contributed to this artifact and what each did, as CRediT roles (EE-264). role names the one role that made it, for the artifact lint; contributors says what every contributor did, so a reader can tell writing from review. */
+  contributors?: Contributor[];
   /**
    * @format date-time
    */
@@ -910,6 +914,16 @@ export type Constraints = {
   updated?: string;
 };
 
+/** One contributor to a product or an artifact, and what they did, as the CRediT contributor roles taxonomy names it (ANSI/NISO Z39.104-2022, reference niso-2022-credit, EE-264). Credit says what each contributor did and never how much: CRediT has no degree of contribution, and Naive adds none. A person contributor is a person of the venture (people/people.json); an agent contributor is named by the role that ran it, because a digital worker is one role deployed (EE-235), so no agent is credited without a role answering for it. packages/naive/src/checks/check-authorship.ts fails an id that is neither. */
+export type Contributor = {
+  /** Who contributed: with kind person, a person id in people/people.json; with kind agent, the role that ran it (a role in the role library, one of the venture's own roles at governance/roles/<id>/role.json, or a function agent such as products-agent). */
+  id: string;
+  /** person: a person of the venture. agent: an agent, named by the role it ran as. */
+  kind: "person" | "agent";
+  /** What this contributor did, as CRediT roles: conceptualization (the ideas), data-curation, formal-analysis, funding-acquisition, investigation, methodology, project-administration, resources, software, supervision, validation, visualization, writing-original-draft and writing-review-and-editing. At least one, each named once; several contributors may hold the same role. */
+  roles: ("conceptualization" | "data-curation" | "formal-analysis" | "funding-acquisition" | "investigation" | "methodology" | "project-administration" | "resources" | "software" | "supervision" | "validation" | "visualization" | "writing-original-draft" | "writing-review-and-editing")[];
+};
+
 /** Where a record came from in the founder's own words: the transcript file, the message's timestamp and the sha256 of the redacted message, as kept in raw/sources/conversations-<date>/messages.jsonl (naive diagnose) */
 export type ConversationRef = {
   /** The raw source holding the message: conversations-<date>[-n] */
@@ -1113,6 +1127,17 @@ export type DecisionRecord = {
   boundary?: "fail-closed" | "fail-open" | "inherit";
   /** The phase in which it must be made. One needed in a later phase than the venture's is speculative and held back (EE-057). */
   needed_in?: "discovery" | "validation" | "beachhead" | "scale" | "platform";
+  /** The lifecycle phase change this decision records (EE-264): the outcome of the stage gate the venture stood at, after Cooper's Stage-Gate gate outcomes (go, kill, hold, recycle). Only recycle is built, the move back to an earlier phase, written as a decided decision by naive phase recycle (packages/naive/src/engine/lifecycle.ts) because the person has made the move. Go is a plain advance and records no decision of its own; kill and hold are not built. Only a person writes it: an agent never moves a phase. */
+  phase_change?: {
+    /** recycle: the venture goes back to an earlier phase to redo the work that phase proves */
+    kind: "recycle";
+    /** The phase the venture was in */
+    from: "discovery" | "validation" | "beachhead" | "scale" | "platform";
+    /** The phase it went back to. Earlier than from for a recycle */
+    to: "discovery" | "validation" | "beachhead" | "scale" | "platform";
+    /** The gate items of the phase it left that motivated the move, by id: a phase gate item (packages/naive/src/phases/gate-policies.json) or an exit criterion of that phase (foundation/exit-criteria/<phase>.json). Absent when the person named none */
+    gate_items?: string[];
+  };
   /**
    * When it must be decided, for a decision with a real deadline (a launch, a hackathon, a filing). An open decision past its due time renders overdue; a due time overrides needed_in, so a dated decision is never held back as later.
    * @format date-time
@@ -4594,6 +4619,18 @@ export type NaiveConfig = {
     };
     /** Evidence collected more than this many months ago drops one level when the gate grades it; default 18. packages/naive/src/engine/gate-calibration.ts proposes 9 for a fast industry or an emerging market (EE-157) */
     staleness_months?: number;
+    /** The highest ambiguity rate each record type may hold at a gate item whose measure is ambiguity (EE-264): the rate packages/naive/src/checks/premise-lint.ts reports, the share of a record type's records that hold a word with no threshold (ISO/IEC/IEEE 29148:2018 5.2.5 unambiguous) or a statement or id that disagrees with another (5.2.6 consistent). Naive ships no line: with none, and with a line whose set_by names nobody, the item is reported as not set and never passed or failed. Only a person sets one, so set_by is required. */
+    ambiguity?: {
+      /** The person who set these lines, and when. */
+      set_by: {
+        person: string;
+        at: string;
+      };
+      /** Per record type the premise lint rates (goal, requirement, bet, exit-criteria, constraints, decision-record): the share of its records that may hold an ambiguity, 0 to 1. A record type with no line is not measured by the item. */
+      max: {
+        [key: string]: number;
+      };
+    };
     /** Per phase, per gate item: the minimum evidence level and the boundary */
     items?: {
       [key: string]: {
@@ -5317,8 +5354,8 @@ export type PhaseGatePolicies = {
         /** The record type that proves it, or null when a person's act proves it */
         record: string | null;
         measure: {
-          /** count: counted evidence mapped by count_levels; grade: the GRADE level of the record's cited evidence; coverage: share of open items a plan names; authority: a person's act */
-          kind: "count" | "grade" | "coverage" | "authority";
+          /** count: counted evidence mapped by count_levels; grade: the GRADE level of the record's cited evidence; coverage: share of open items a plan names; authority: a person's act; ambiguity: the premise lint's ambiguity rate per record type against the lines the venture sets under phase_gates.ambiguity in naive.config.json, high when every lined record type is at or below its line and not set when the venture has set none (EE-264) */
+          kind: "count" | "grade" | "coverage" | "authority" | "ambiguity";
           /** What is counted, for kind count */
           of?: string;
         };
@@ -5799,6 +5836,10 @@ export type Product = {
   }[];
   /** ICP profiles the product ultimately serves through those it is offered to, such as a partner's own customers (EE-064) */
   serves?: string[];
+  /** The licence the product is offered under, as an SPDX license expression (reference spdx-license-list, EE-264): an identifier (Apache-2.0), an identifier with a trailing + for 'or later', an identifier WITH an exception (GPL-2.0-only WITH Classpath-exception-2.0), identifiers joined by AND or OR with parentheses, or LicenseRef-<id> for a licence the SPDX list lacks. packages/naive/src/checks/check-authorship.ts parses it and fails an identifier the committed SPDX release does not hold. It says nothing about whether the code is published; a proprietary product names its own LicenseRef-. */
+  license?: string;
+  /** Who contributed to the product and what each did, as CRediT roles (EE-264). Optional, and never a substitute for ownership: who owns the venture is governance/ownership.json. */
+  contributors?: Contributor[];
 };
 
 /** The library of attributes a founder profile can add, each with the types its entries may take, and the templates that start a profile from a set of them. */
@@ -6933,6 +6974,26 @@ export type SitePresence = {
   [key: string]: unknown;
 };
 
+/** The identifiers of one release of the SPDX License List, at packages/naive/src/functions/spdx-licenses.json (EE-264): every license identifier, every license exception identifier (the right side of WITH), and the ones SPDX marks deprecated. It is what Naive needs to tell a licence a work is offered under from a typo, and nothing more: no license text, no license name, no URL and no other SPDX metadata. Written by scripts/import-spdx.ts from the JSON files SPDX publishes; an empty release (no licenses and no exceptions) is valid and means none was imported. */
+export type SpdxLicenses = {
+  /** The SPDX License List release the identifiers come from, such as 3.27.0. */
+  license_list_version: string;
+  /**
+   * The day SPDX released that version, from the releaseDate its files carry.
+   * @format date
+   */
+  released?: string;
+  /** A reference id in packages/naive/src/records/layers/<layer>/references/references.json. */
+  source: string;
+  note?: string;
+  /** Every license identifier of the release, sorted. */
+  licenses: string[];
+  /** The identifiers the release marks deprecated, a subset of licenses, sorted. A deprecated identifier is still an identifier, so an expression that names one parses; packages/naive/src/checks/check-authorship.ts warns on it and never fails it. */
+  deprecated?: string[];
+  /** Every license exception identifier of the release, sorted: what may stand on the right of WITH in a license expression. */
+  exceptions: string[];
+};
+
 /** The specification gates and the staffing gate (EE-236), packages/naive/src/phases/spec-gates.json. SAD's gate questions for its phases 0A, 0B, 0C, 1A and 1B, asked of Naive's own records and never of SAD's documents (EE-036 stands). Each gate is named by its question, and each question says which record type answers it, at which field, and what value counts; a question no record type can answer is a hole, named as not built, which is reported and never blocks. After the last gate passes, a lead drafts a staffing plan as one open decision whose candidates are sets of proposed digital workers (EE-211, EE-235), and only a person's decision and naive staffing apply make them active. packages/naive/src/engine/spec-gates.ts evaluates the gates; packages/naive/src/engine/staffing.ts drafts and applies the plan. */
 export type SpecGates = {
   version: string;
@@ -7387,7 +7448,7 @@ export type Telos = {
   };
 };
 
-/** One campaign or sprint (EE-186), at operations/time-boxes/<id>.json (route operations/time-box/[id]): a stretch of time a person sets for some of the business's work, with a goal, a start and an end. It is open from `starts` until `ends` unless a person closed or cancelled it first. While it is open, a function workflow whose trigger says `during` its kind is due when it lists the workflow or its function (packages/naive/src/engine/due.ts), and the loop takes `loop_mode` for the workflows it lists (packages/naive/src/engine/loop.ts). Only a person writes it (writer person), because it commits the business's time. */
+/** One campaign or sprint (EE-186), at operations/time-boxes/<id>.json (route operations/time-box/[id]): a stretch of time a person sets for some of the business's work, with a goal, a start and an end. It is open from `starts` until `ends` unless a person closed or cancelled it first, or every one of its `exit_criteria` is met (EE-264). While it is open, a function workflow whose trigger says `during` its kind is due when it lists the workflow or its function (packages/naive/src/engine/due.ts), and the loop takes `loop_mode` for the workflows it lists (packages/naive/src/engine/loop.ts). Only a person writes it (writer person), because it commits the business's time. */
 export type TimeBox = {
   /** The file name without .json */
   id: string;
@@ -7416,6 +7477,39 @@ export type TimeBox = {
   loop_mode?: "manual" | "ask" | "auto";
   /** The person who set loop_mode, and when */
   set_by?: {
+    person: string;
+    /**
+     * @format date-time
+     */
+    at: string;
+  };
+  /** What must be true for the time box to close, beyond its end date (EE-264): the success criteria of a project charter (PMBOK Guide), written for one campaign or sprint. Each is judged from the venture's own records, or by a person, and never by a model; the evaluator is packages/naive/src/engine/time-box-exit.ts, and it fails closed, so a criterion nothing can resolve is not met. Once every criterion is met the time box is reported as met and covers no workflow from then on, as an ended one does not; a person still closes the record, which is what writes `closed_by`. */
+  exit_criteria?: {
+    /** The criterion's id, unique within this time box */
+    id: string;
+    /** What must be true, in one plain sentence */
+    statement: string;
+    /** record: a record is live at `record`. measure: the goal measure `measure` reached `threshold`. person: a person confirmed it, which is what `confirmed_by` records */
+    judged_by: "record" | "measure" | "person";
+    /** The record route that must be live, as the route table serves it (`foundation/problem`, `operations/handoff/launch-review`). A draft the gate holds is not live. judged_by record only */
+    record?: string;
+    /** `<goal>/<measure>`: a measure of one of the venture's goals (foundation/goals/<goal>.json). judged_by measure only */
+    measure?: string;
+    /** The number the measure must reach. The observed value is the one a person recorded in that goal's result.measures (EE-210), and nothing else counts. judged_by measure only */
+    threshold?: number;
+    /** Whether the observed value must be at least or at most the threshold */
+    direction?: "at-least" | "at-most";
+    /** The person who confirmed the criterion, and when. judged_by person only, and never an agent: the record is a person's to write (writer person) */
+    confirmed_by?: {
+      person: string;
+      /**
+       * @format date-time
+       */
+      at: string;
+    };
+  }[];
+  /** The person who closed or cancelled it, and when (EE-264). A status of closed or cancelled requires it, so ending a time box always says who ended it; only a person ever does, because only a person writes this record */
+  closed_by?: {
     person: string;
     /**
      * @format date-time
@@ -8149,6 +8243,8 @@ export type VentureTypes = {
 export type Venture = {
   id: string;
   name: string;
+  /** The venture's scope level (EE-264, packages/naive/src/core/scope.ts): project, the middle level, whose Naive name is the venture. It is a resource in a resource hierarchy, so a venture inside a venture is a project inside a project, and a working copy or a session of it is local. It takes the workspace's settings and may tighten them, never loosen them. Optional, so a venture written before EE-264 is still valid; init writes it */
+  scope?: "project";
   /** venture: building a venture, whose root and strategic foundation fail closed. product: a product without a venture, which fails open (EE-054). */
   kind?: "venture" | "product";
   /** The venture type, an id from packages/naive/src/engine/venture-types.json: what kind of venture this is (a software startup, a VC fund), which decides its starting packages, first decisions, functions and roles (EE-082) */
@@ -8528,6 +8624,8 @@ export type Workspace = {
   schema: "everything-ecosystem";
   /** The version in packages/naive/src/records/VERSION that this workspace follows */
   schema_version: string;
+  /** The workspace's scope level (EE-264, packages/naive/src/core/scope.ts): global, the widest level, whose Naive name is the workspace. It is the tenant of ISO/IEC 22123-1 and the root of the resource hierarchy its ventures sit in. A setting here flows down to every venture, and a venture may tighten it but never loosen it. Optional, so a workspace written before EE-264 is still valid; naive workspace init writes it */
+  scope?: "global";
   /** The workspace's name, shown to the founder. A new workspace is named "Naive workspace"; the founder renames it with naive workspace rename */
   name?: string;
   /** Folders to search for venture.json files, relative to the workspace. Grouping folders inside them are for people to browse and carry no meaning; each venture.json is the truth. */
