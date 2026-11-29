@@ -11,18 +11,21 @@
 // under a category of the same product, its categories form no loop, and nothing under a retired category is live or
 // building. A capability's goals and requirements name records of the venture (a goal/measure names a measure of
 // that goal), and a bug's capability names one of its capabilities (EE-228). Layer locations exist, relative to the venture
-// folder; several markets mark one primary. Warns on a business model outside the vocabulary. Warns when a formalized venture
+// folder; several markets mark one primary. Warns on a business model outside the vocabulary (its extras and the
+// St. Gallen pattern catalog's block ids). Warns when a formalized venture
 // (a legal form, or other members) has no governance layer.
 
 import { ventureFile } from "../core/venture-paths.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { knownRoutes, measuresOf, namingProblems } from "../engine/time-box-exit.ts";
-import type { Account, Bug, Goal, Product, ProductCapability, Requirement, TimeBox, Venture } from "../records/types/records.d.ts";
+import type { Account, Bug, Goal, PatternCatalog, Product, ProductCapability, Requirement, TimeBox, Venture } from "../records/types/records.d.ts";
 
+// The St. Gallen 55 are the block ids of the pattern catalog the vocabulary names (EE-268); the extras stay in the vocabulary.
 const models = (() => {
-  const b = JSON.parse(readFileSync(new URL("../records/vocab/business-models.json", import.meta.url), "utf8")) as { patterns: { id: string }[], extras: { id: string }[] };
-  return new Set([...b.patterns, ...b.extras].map((m) => m.id));
+  const b = JSON.parse(readFileSync(new URL("../records/vocab/business-models.json", import.meta.url), "utf8")) as { catalog: string, extras: { id: string }[] };
+  const catalog = JSON.parse(readFileSync(new URL(`../../../../${b.catalog}`, import.meta.url), "utf8")) as PatternCatalog;
+  return new Set([...catalog.blocks, ...b.extras].map((m) => m.id));
 })();
 
 const dir = process.argv[2];
