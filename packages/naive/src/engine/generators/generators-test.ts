@@ -20,6 +20,7 @@ import * as pcf from "./pcf.ts";
 import * as onet from "./onet.ts";
 import * as toolCatalog from "./tool-catalog.ts";
 import * as patternCatalog from "./pattern-catalog.ts";
+import * as containerCatalog from "./container-catalog.ts";
 import * as targetArchitecture from "./target-architecture.ts";
 import * as languageRubric from "./language-rubric.ts";
 import * as questionFile from "./question-file.ts";
@@ -289,6 +290,12 @@ const patternDraft = patternCatalog.draft(pcBlock);
 t("pattern-catalog: a new block passes and lands in its catalog", patternDraft.ok && patternDraft.added === "usage-tiers" && patternDraft.file === "packages/naive/library/patterns/st-gallen-business-models.json");
 t("pattern-catalog: a block already in the catalog is refused", !patternCatalog.draft({ ...pcBlock, name: "Subscription" }).ok);
 t("pattern-catalog: a block with no pointer to its source is refused", !patternCatalog.draft({ ...pcBlock, pointer: undefined }).ok);
+
+const ccKind = { id: "Faq", landmark: "section" as const, layout: "split" as const, says: "Questions a reader asks before they act, each answered.", slots: [{ id: "answer", element: "p" as const, kinds: ["objection" as const], required: true }] };
+const containerDraft = containerCatalog.draft(ccKind);
+t("container-catalog: a new kind passes and lands in the layout role's catalog", containerDraft.ok && containerDraft.added === "Faq" && containerDraft.file === "packages/naive/src/roles/web-and-digital-interface-designer/containers.json");
+t("container-catalog: a kind already in the catalog is refused", !containerCatalog.draft({ ...ccKind, id: "Hero" }).ok);
+t("container-catalog: a slot taking a kind no message has is refused", !containerCatalog.draft({ ...ccKind, slots: [{ id: "answer", element: "p", kinds: ["paragraph" as never], required: true }] }).ok);
 
 const targetDraft = targetArchitecture.draft({ level: "product", product: "shop", parts: [{ id: "promise", slot: { product_anatomy: "promise_delivery" }, value: "Orders arrive the next day.", origin: { kind: "original" }, accepted_by: "Torian", accepted_at: "2026-11-29T00:00:00Z" }] });
 t("target-architecture: a product target passes, names its parent and drops the acceptance it was handed", targetDraft.ok && targetDraft.draft?.parent === "foundation/target" && targetDraft.draft?.parts[0].accepted_by === undefined && targetDraft.route === "foundation/target/products/shop");

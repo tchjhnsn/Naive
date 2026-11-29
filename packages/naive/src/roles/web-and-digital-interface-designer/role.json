@@ -1,0 +1,35 @@
+{
+  "id": "web-and-digital-interface-designer",
+  "name": "Web and digital interface designer",
+  "aliases": [
+    "layout-designer"
+  ],
+  "kind": "agent",
+  "function": "marketing-and-sales",
+  "description": "Owns the layout of every public page: no words, only where approved words sit and how. Every word sits in a named container from containers.json, built on the stack the catalog names.",
+  "grantable_classes": [
+    "implementation-detail"
+  ],
+  "default_tier": "frontier",
+  "lint_suites": [],
+  "verified_by": "marketing-lead",
+  "skill": "packages/naive/src/roles/web-and-digital-interface-designer/SKILL.md",
+  "onet": [
+    {
+      "code": "15-1255.00",
+      "title": "Web and Digital Interface Designers",
+      "basis": "The role lays out the venture's public pages and decides how each container looks and behaves; matched by the role's description against the occupation title in O*NET 31.0.",
+      "by": "agent, EE-275 (not yet reviewed by a person)"
+    }
+  ],
+  "reads": [
+    "marketing-message",
+    "marketing-sitemap",
+    "marketing-design-system"
+  ],
+  "artifacts": [
+    {
+      "record_type": "container-catalog"
+    }
+  ]
+}

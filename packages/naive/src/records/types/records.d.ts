@@ -914,6 +914,55 @@ export type Constraints = {
   updated?: string;
 };
 
+/** The containers a public page is built from, owned by the role that lays pages out (web-and-digital-interface-designer/containers.json). Every word on a page sits in a named container and never loose: a container's kind is the component a sitemap section names (Hero, ForWhom, CallToAction), and each kind fixes its landmark element, its layout and its slots, with the message kinds (marketing-message.schema.json) each slot takes. The chrome every page shows (Header, Footer) is a kind too, holding the matrix's chrome items. The stack says what a page is built with and which frameworks are forbidden. Read by layout.ts beside the catalog, which proves a page against it. Version 0.x, unevaluated. */
+export type ContainerCatalog = {
+  version: string;
+  note?: string;
+  /** What every container is built with. The stack is opinionated, so a page is never built on a second framework. */
+  stack: {
+    /** The application framework, such as Next.js App Router. */
+    framework: string;
+    /** The component library, such as shadcn/ui. */
+    components: string;
+    /** How a container is styled, such as Tailwind CSS utilities that read design tokens. */
+    styling: string;
+    /** CSS frameworks and component kits a container may not use, each with the module names and class names that give it away in source. */
+    forbidden: {
+      name: string;
+      /** Module names or prefixes: an import from one of them is the framework (bootstrap, @mui/). */
+      imports: string[];
+      /** Class names or prefixes only that framework uses (btn btn-, col-md-). */
+      classes: string[];
+    }[];
+  };
+  /** The fixed set of layouts a kind may take, each with one sentence saying how it places its slots. */
+  layouts: {
+    [key: string]: string;
+  };
+  kinds: {
+    /** The component name a sitemap section or the chrome names (Hero, Footer). */
+    id: string;
+    /** The HTML element the container renders as its outermost element. */
+    landmark: "section" | "header" | "footer";
+    layout: ContainerCatalogLayout;
+    /** What the container is for, in one sentence. */
+    says: string;
+    /** Only on the chrome: the chrome items of the marketing matrix this kind holds (tagline, footer). */
+    holds?: string[];
+    slots: {
+      id: string;
+      /** The element the slot's words render as. Only the Hero's headline is h1, and an a leads where its message's destination says. */
+      element: "h1" | "h2" | "p" | "a";
+      /** The message kinds this slot takes. */
+      kinds: MarketingMessageKind[];
+      /** Whether the container is incomplete without it. */
+      required: boolean;
+    }[];
+  }[];
+};
+
+export type ContainerCatalogLayout = "display" | "split" | "band" | "grid" | "bar";
+
 /** One contributor to a product or an artifact, and what they did, as the CRediT contributor roles taxonomy names it (ANSI/NISO Z39.104-2022, reference niso-2022-credit, EE-264). Credit says what each contributor did and never how much: CRediT has no degree of contribution, and Naive adds none. A person contributor is a person of the venture (people/people.json); an agent contributor is named by the role that ran it, because a digital worker is one role deployed (EE-235), so no agent is credited without a role answering for it. packages/naive/src/checks/check-authorship.ts fails an id that is neither. */
 export type Contributor = {
   /** Who contributed: with kind person, a person id in people/people.json; with kind agent, the role that ran it (a role in the role library, one of the venture's own roles at governance/roles/<id>/role.json, or a function agent such as products-agent). */
@@ -3985,8 +4034,7 @@ export type MarketingMessage = {
   venture?: string;
   /** The file's name without .json. The element of a sitemap section is <page>-<item>, as the gap report names it (home-what, about-team); an element of the site's chrome keeps the chrome item's id (tagline). */
   id: string;
-  /** Where the element sits in the messaging hierarchy. positioning is the one statement the rest agree with; a cta and the contact line carry a destination. */
-  kind: "positioning" | "tagline" | "headline" | "subhead" | "value-proposition" | "cta-primary" | "cta-secondary" | "proof-point" | "objection" | "body" | "footer" | "contact";
+  kind: MarketingMessageKind;
   /** The words themselves, as a reader sees them. One element holds one piece of text, so a person approves or rejects it on its own. */
   text: string;
   /** What to call this element when a person is asked about it (Name and tagline, What to do next). */
@@ -4016,6 +4064,9 @@ export type MarketingMessage = {
   /** Anything a person should know before approving these words, such as a claim that is not yet evidenced. */
   note?: string;
 };
+
+/** Where the element sits in the messaging hierarchy. positioning is the one statement the rest agree with; a cta and the contact line carry a destination. The layout's container catalog (container-catalog.schema.json) names these kinds for each slot. */
+export type MarketingMessageKind = "positioning" | "tagline" | "headline" | "subhead" | "value-proposition" | "cta-primary" | "cta-secondary" | "proof-point" | "objection" | "body" | "footer" | "contact";
 
 /** The planned public site (EE-064): which information is shown where, how (the MDX component), when and for whom, with the reasons, planned from the venture's records by packages/naive/src/functions/marketing-and-sales/marketing/site/plan.ts. A marketing record, part of the marketing package handed to engineering (EE-065). Version 0.x, unevaluated. */
 export type MarketingSitemap = {
