@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Venture, Workspace } from "../records/types/records.d.ts";
-import { SCOPE_LEVELS, SCOPE_NAME, scopeOf, WORKSPACE_FILE, type ScopeLevel } from "./scope.ts";
+import { SCOPE_LEVELS, SCOPE_NAME, scopeOf, WORKSPACE_FILE } from "./scope.ts";
 
 let failed = 0;
 const expect = (name: string, ok: unknown, detail: unknown = "") => {
@@ -26,18 +26,17 @@ const folder = (name: string, files: Record<string, unknown>): string => {
 };
 const workspace = { schema: "everything-ecosystem", schema_version: "0.1.0", ventures: [] };
 const venture = { id: "one", name: "one", parent: null, phase: "discovery", owner: "self", status: "active", layers: {} };
-const level = (dir: string): ScopeLevel => scopeOf(dir);
 
-expect("a folder declaring a workspace is global", level(folder("ws", { [WORKSPACE_FILE]: workspace })) === "global");
-expect("the earlier workspace.json counts when it says it is ours", level(folder("old-ws", { "workspace.json": workspace })) === "global");
-expect("another tool's workspace.json does not", level(folder("nx", { "workspace.json": { version: 2, projects: {} } })) === "local");
-expect("a folder holding a venture.json is project", level(folder("venture", { "venture.json": venture })) === "project");
-expect("a venture at the root of its workspace is global, the wider level", level(folder("both", { [WORKSPACE_FILE]: workspace, "venture.json": venture })) === "global");
-expect("a folder declaring neither is local", level(folder("plain", {})) === "local");
-expect("a folder that is not there is local", level(join(tmp, "missing")) === "local");
+expect("a folder declaring a workspace is global", scopeOf(folder("ws", { [WORKSPACE_FILE]: workspace })) === "global");
+expect("the earlier workspace.json counts when it says it is ours", scopeOf(folder("old-ws", { "workspace.json": workspace })) === "global");
+expect("another tool's workspace.json does not", scopeOf(folder("nx", { "workspace.json": { version: 2, projects: {} } })) === "local");
+expect("a folder holding a venture.json is project", scopeOf(folder("venture", { "venture.json": venture })) === "project");
+expect("a venture at the root of its workspace is global, the wider level", scopeOf(folder("both", { [WORKSPACE_FILE]: workspace, "venture.json": venture })) === "global");
+expect("a folder declaring neither is local", scopeOf(folder("plain", {})) === "local");
+expect("a folder that is not there is local", scopeOf(join(tmp, "missing")) === "local");
 const broken = folder("broken", {});
 writeFileSync(join(broken, "workspace.json"), "{ not json\n");
-expect("a workspace.json that does not parse is not read as ours", level(broken) === "local");
+expect("a workspace.json that does not parse is not read as ours", scopeOf(broken) === "local");
 
 expect("the levels are global, project and local, widest first", SCOPE_LEVELS.join(",") === "global,project,local", SCOPE_LEVELS);
 expect("every level has a Naive name", SCOPE_LEVELS.every((l) => SCOPE_NAME[l]), SCOPE_NAME);
