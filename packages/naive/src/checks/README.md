@@ -139,6 +139,21 @@ The checkers and lints. A checker reads a workspace, a venture or the repository
 - Called by: `test.ts`, the router's check actions and CI.
 - Calls: [`engine`](../engine/README.md), [`records`](../records/README.md), [`terms`](../terms/README.md), [`core`](../core/README.md).
 
+The derivation check (EE-264) reads one venture against the table in [`check-derivation.ts`](./check-derivation.ts), the chain each spec-level record traces up. A solid arrow is a link this check holds; a dashed arrow is one another checker holds, written down in the same table:
+
+```mermaid
+flowchart RL
+  R["requirement<br/>derives_from"] --> G["goal<br/>parent"]
+  G --> G
+  C["product-capability<br/>goals"] --> G
+  C2["product-capability<br/>requirements"] --> R
+  C3["product-capability<br/>parent"] --> C3
+  B["bet<br/>premises"] --> B
+  P["pre-registration<br/>tests"] -.-> B
+  E["exit-criteria<br/>criteria.serves"] -.-> G
+  T["telos (frameworks/telos)<br/>no link: not built"] -.-> G
+```
+
 The artifact lint (EE-231) reads one venture and appends to the log every lint shares:
 
 ```mermaid
