@@ -293,6 +293,12 @@ export const checkFunctions = Effect.gen(function* () {
         fail(fn, file, `its event trigger watches ${w.trigger.route}, which no route serves, so it never fires`);
       }
       if (steps.length && steps.every((s) => isObject(s.consider))) fail(fn, file, "every step is one to consider; a workflow has at least one required step");
+      const seenSteps = new Set<string>();
+      for (const s of steps) {
+        const id = String(s.id);
+        if (seenSteps.has(id)) fail(fn, file, `two steps share the id ${id}, so a run's results, its proof and a judge's call to <id>-write cannot tell them apart`);
+        seenSteps.add(id);
+      }
       for (const e of engineErrors(steps)) fail(fn, file, e);
       for (const s of Array.isArray(w.steps) ? w.steps.filter(isObject) : []) {
         if (s.skill && !skills.includes(String(s.skill))) fail(fn, file, `step ${String(s.id)} loads skill ${String(s.skill)}, which skills/ does not have`);

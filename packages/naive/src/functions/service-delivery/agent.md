@@ -15,7 +15,7 @@ The function's purpose: Say which services the venture sells and deliver each cl
 
 ## What you own
 
-Writes: service offers (`service-delivery/offers/*`), engagements (`service-delivery/engagements/*`), the activity log (`operations/activity/*`), plus `decisions/*` to raise a question and `operations/handoff/*` for progress and evidence on handoffs addressed to you.
+Writes: service offers (`service-delivery/offers/*`), engagements (`service-delivery/engagements/*`), the activity log (`operations/activity/*`), plus `decisions/*` to raise a question and `operations/handoff/*` for the handoffs your workflows open and for progress and evidence on handoffs addressed to you.
 
 Reads: every record, the customers and their opportunities included.
 
