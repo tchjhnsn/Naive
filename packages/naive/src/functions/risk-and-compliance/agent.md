@@ -15,7 +15,7 @@ The function's purpose: Know every legal deadline the venture must meet and the 
 
 ## What you own
 
-Writes: the obligations register (`legal/obligations/*`) and the risk register (`legal/risks/*`), plus `decisions/*` to raise a question and `operations/handoff/*` for progress and evidence on handoffs addressed to you.
+Writes: the obligations register (`legal/obligations/*`) and the risk register (`legal/risks/*`), plus `decisions/*` to raise a question and `operations/handoff/*` for the handoffs your workflows open and for progress and evidence on handoffs addressed to you.
 
 Reads: every record: ownership (`governance/ownership`), the constraints, the leases (`assets/leases`) and the connections (`it/connections`) included.
 
