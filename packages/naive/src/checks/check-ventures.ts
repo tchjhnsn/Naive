@@ -6,7 +6,8 @@
 // Rules: venture ids are unique; every parent exists; no venture is its own ancestor;
 // links point at known ventures; within a venture, product ids are unique, flows_to and
 // an account's products and a product's part_of name that venture's own products, and a
-// product's scope names its layer or tier. A product capability (EE-224) names one of the venture's products, sits
+// product's scope names its layer or tier. A time box's exit criteria (EE-264) have one id each and name only a
+// record route the router serves and a measure of one of the venture's goals. A product capability (EE-224) names one of the venture's products, sits
 // under a category of the same product, its categories form no loop, and nothing under a retired category is live or
 // building. A capability's goals and requirements name records of the venture (a goal/measure names a measure of
 // that goal), and a bug's capability names one of its capabilities (EE-228). Layer locations exist, relative to the venture
@@ -16,7 +17,8 @@
 import { ventureFile } from "../core/venture-paths.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { Account, Bug, Goal, Product, ProductCapability, Requirement, Venture } from "../records/types/records.d.ts";
+import { knownRoutes, measuresOf, namingProblems } from "../engine/time-box-exit.ts";
+import type { Account, Bug, Goal, Product, ProductCapability, Requirement, TimeBox, Venture } from "../records/types/records.d.ts";
 
 const models = (() => {
   const b = JSON.parse(readFileSync(new URL("../records/vocab/business-models.json", import.meta.url), "utf8")) as { patterns: { id: string }[], extras: { id: string }[] };
@@ -33,7 +35,7 @@ const jsonIn = (d: string) => existsSync(d) ? readdirSync(d).filter((f) => f.end
 const accountsIn = (d: string) => existsSync(d) ? readdirSync(d).map((c) => join(d, c, "account.json")).filter(existsSync) : [];
 
 // Keyed by id as read; a parent of null finds nothing, as with any unknown id.
-type Loaded = { products: Product[], accounts: Account[], capabilities: ProductCapability[], goals: Goal[], requirements: Requirement[], bugs: Bug[] };
+type Loaded = { products: Product[], accounts: Account[], capabilities: ProductCapability[], goals: Goal[], requirements: Requirement[], bugs: Bug[], timeBoxes: TimeBox[] };
 const ventures = new Map<string | null, Venture & Loaded>();
 const errors: string[] = [], warnings: string[] = [];
 for (const f of walk(dir)) {
@@ -45,7 +47,8 @@ for (const f of walk(dir)) {
   ventures.set(v.id, { ...v, products: productFiles.map((p) => load<Product>(p)), accounts: accountsIn(ventureFile(root, "accounts")).map((a) => load<Account>(a)),
     capabilities: jsonIn(ventureFile(root, "product/capabilities")).map((c) => load<ProductCapability>(c)),
     goals: jsonIn(ventureFile(root, "foundation/goals")).map((g) => load<Goal>(g)), requirements: jsonIn(ventureFile(root, "foundation/requirements")).map((r) => load<Requirement>(r)),
-    bugs: jsonIn(ventureFile(root, "product/bugs")).map((b) => load<Bug>(b)) });
+    bugs: jsonIn(ventureFile(root, "product/bugs")).map((b) => load<Bug>(b)),
+    timeBoxes: jsonIn(ventureFile(root, "operations/time-boxes")).map((t) => load<TimeBox>(t)) });
 }
 if (!ventures.size) { console.error(`no venture.json found under ${dir}`); process.exit(1); }
 
@@ -107,6 +110,19 @@ for (const v of ventures.values()) {
       else if (measure && !(g.measures ?? []).some((m) => m.id === measure)) errors.push(`${at}: serves ${ref}, but goal ${goal} has no measure ${measure}`);
     }
     for (const r of c.requirements ?? []) if (!requirements.has(r)) errors.push(`${at}: meets requirement ${r}, which is not in foundation/requirements`);
+  }
+  // A time box's exit criteria (EE-264) name only what this install and this venture have, and no two share an id.
+  // The verdict is the evaluator's (packages/naive/src/engine/time-box-exit.ts), which fails closed on a name it
+  // cannot resolve, so a criterion left unresolved here would hold its time box open for good: that is the error.
+  const measures = measuresOf(v.goals);
+  for (const t of v.timeBoxes) {
+    const at = `${v.id}/operations/time-boxes/${t.id}`;
+    const seen = new Set<string>();
+    for (const c of t.exit_criteria ?? []) {
+      if (seen.has(c.id)) errors.push(`${at}: two exit criteria are named ${c.id}`);
+      seen.add(c.id);
+    }
+    for (const p of namingProblems(t, { known: knownRoutes([t]), live: new Set(), measures })) errors.push(`${at}: exit criterion ${p.id}: ${p.why}`);
   }
   for (const b of v.bugs) if (b.capability !== undefined && !caps.has(b.capability)) errors.push(`${v.id}/product/bugs/${b.id}: capability ${b.capability} is no capability of this venture`);
   for (const c of v.accounts) for (const t of c.products ?? []) if (!ids.has(t)) errors.push(`${v.id}/accounts/${c.id}: buys or uses unknown product ${t}`);

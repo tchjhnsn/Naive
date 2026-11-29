@@ -159,7 +159,7 @@ export const render = (venture: string, kindId: string, want: string, { now = ne
 export const list = (): string[] => {
   const c = catalog();
   const out = [c.note ?? "", "", "Kinds:"];
-  for (const k of c.kinds) out.push(`  ${k.id.padEnd(14)} ${k.formats.join(", ").padEnd(18)} to ${k.highest_rung.padEnd(12)} ${k.purpose}`);
+  for (const k of c.kinds) out.push(`  ${k.id.padEnd(30)} ${k.formats.join(", ").padEnd(18)} to ${k.highest_rung.padEnd(12)} ${k.purpose}`);
   out.push("", "Rules:");
   for (const r of c.rules) out.push(`  ${r.when} -> ${r.then.join(", ")}${r.not?.length ? ` (not ${r.not.join(", ")})` : ""}`);
   out.push("", `Ladder: ${c.ladder.rungs.map((r) => r.id).join(" then ")}. ${c.ladder.note}`);

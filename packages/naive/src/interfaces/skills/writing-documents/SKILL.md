@@ -15,7 +15,9 @@ description: >
   for Claude Code.
   MANDATORY TRIGGERS: write a one-pager, write a memo, make a brief, meeting
   pack, board update, investor update, pitch deck, write a spec, site copy,
-  write an ADR, release note, changelog entry, requirements specification,
+  write an ADR, release note, changelog entry, stakeholder requirements
+  specification, system requirements specification, software requirements
+  specification, test plan,
   make a PDF, make a PowerPoint, make a deck, which format, build the page,
   build the website, print this, render this document.
 ---
