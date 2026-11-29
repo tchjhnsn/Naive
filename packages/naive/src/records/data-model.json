@@ -280,6 +280,52 @@
       ]
     },
     {
+      "id": "version-scope",
+      "layer": "purpose",
+      "function": "products",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/version-scope.schema.json",
+      "generator": "packages/naive/src/engine/generators/version-scope.ts",
+      "paths": [
+        "instance/**/product/versions/*.json",
+        "packages/naive/src/records/examples/**/product/versions/*.json"
+      ],
+      "note": "The cut of a product's vision that one version ships (EE-264): the version as Semantic Versioning 2.0.0 writes it, the product, the part of the vision it reaches, the capabilities and requirements it includes, the ones it excludes with why and the later version each is planned for, and its status. The product vision and release planning stay apart: the vision names no version, and a version scope says which part of it this one carries. Only a person commits it, so an agent's write that commits, ships or supersedes a scope is held as a draft (versionScopeCommits in packages/naive/src/engine/version-scopes.ts). Route product/versions/[id]",
+      "refs": [
+        {
+          "field": "product",
+          "to": "product",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        },
+        {
+          "field": "includes[].id",
+          "to": "product-capability",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        },
+        {
+          "field": "includes[].id",
+          "to": "requirement",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        },
+        {
+          "field": "excludes[].id",
+          "to": "product-capability",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        },
+        {
+          "field": "excludes[].id",
+          "to": "requirement",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        },
+        {
+          "field": "superseded_by",
+          "to": "version-scope",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        }
+      ]
+    },
+    {
       "id": "account",
       "layer": "purpose",
       "function": null,
@@ -441,6 +487,63 @@
         }
       ],
       "note": "One strategic claim the venture is betting on (EE-221): a requirement for strategy. Its kind says what sort of claim it is (empirical, forecast, causal, premise, selection-rule) and the claim's parts (population, measure, comparator, threshold, resolves_by) are fields, so a machine can check that the bet is verifiable without reading the sentence. A person registers it, or a pre-registration that tests it is registered, and from then on the claim never changes: a narrowed claim is a new bet that supersedes it. Only a person sets a probability or resolves one, and a forecast's prior is scored by Brier. Route foundation/bets/[id]",
+      "decision_class": "strategy-or-constitution"
+    },
+    {
+      "id": "target-architecture",
+      "layer": "purpose",
+      "function": "strategy",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/target-architecture.schema.json",
+      "generator": "packages/naive/src/engine/generators/target-architecture.ts",
+      "paths": [
+        "instance/**/foundation/target/business.json",
+        "instance/**/foundation/target/products/*.json"
+      ],
+      "refs": [
+        {
+          "field": "parts[].slot.anatomy",
+          "to": "venture-anatomy",
+          "checked_by": "packages/naive/src/checks/check-target.ts"
+        },
+        {
+          "field": "parts[].slot.record",
+          "to": "telos",
+          "checked_by": "packages/naive/src/checks/check-target.ts"
+        },
+        {
+          "field": "parts[].slot.record",
+          "to": "goal",
+          "checked_by": "packages/naive/src/checks/check-target.ts"
+        },
+        {
+          "field": "parts[].slot.record",
+          "to": "requirement",
+          "checked_by": "packages/naive/src/checks/check-target.ts"
+        },
+        {
+          "field": "parts[].slot.record",
+          "to": "bet",
+          "checked_by": "packages/naive/src/checks/check-target.ts"
+        },
+        {
+          "field": "parts[].origin.block",
+          "to": "pattern-catalog",
+          "checked_by": "packages/naive/src/checks/check-target.ts"
+        },
+        {
+          "field": "product",
+          "to": "product",
+          "checked_by": "packages/naive/src/checks/check-target.ts"
+        },
+        {
+          "field": "parent",
+          "to": "target-architecture",
+          "checked_by": "packages/naive/src/checks/check-target.ts"
+        }
+      ],
+      "note": "What the maker means the business or one product to be (EE-266), the target architecture of TOGAF 10 held as an ISO/IEC/IEEE 42010 architecture description. Each part fills one slot: a Venture Anatomy Matrix sub-matrix on the business target, a column of the product row of the Product Anatomy Matrix on a product target, or a linked telos, goal, requirement or bet named by route and never copied; its origin is original or a pattern library block adopted (EE-268). An agent proposes parts as candidates on an open decision; only a person accepts one, and the router refuses an agent write of accepted_by or accepted_at. Routes foundation/target and foundation/target/products/[id]. The baseline, the gap and phase gating are not built",
       "decision_class": "strategy-or-constitution"
     },
     {
@@ -1381,7 +1484,32 @@
       "paths": [
         "packages/naive/src/records/vocab/business-models.json"
       ],
-      "note": "Vocabulary: St. Gallen 55 plus named extras"
+      "note": "Vocabulary: named extras beside the St. Gallen 55, which are the block ids of the pattern catalog it names (EE-268)"
+    },
+    {
+      "id": "pattern-catalog",
+      "layer": "purpose",
+      "function": "strategy",
+      "level": "method",
+      "data": "reference",
+      "schema": "packages/naive/src/records/pattern-catalog.schema.json",
+      "generator": "packages/naive/src/engine/generators/pattern-catalog.ts",
+      "paths": [
+        "packages/naive/library/patterns/*.json"
+      ],
+      "refs": [
+        {
+          "field": "blocks[].slot.submatrix",
+          "to": "venture-anatomy",
+          "checked_by": "packages/naive/src/checks/check-patterns.ts"
+        },
+        {
+          "field": "source",
+          "to": "reference",
+          "checked_by": "packages/naive/src/checks/check-patterns.ts"
+        }
+      ],
+      "note": "One catalog of the pattern library (EE-268): reusable building blocks, TOGAF's architecture building blocks, each naming the Venture Anatomy Matrix slot it fills, a summary in Naive's own words, the blocks it requires and conflicts with, companies that use it as evidence and a pointer to the source's entry. The first is the St. Gallen Business Model Navigator's 55. Agents suggesting a block and a maker adopting one are not built"
     },
     {
       "id": "scaffold",

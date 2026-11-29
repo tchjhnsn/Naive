@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pattern-catalog.schema.json",
+  "title": "Pattern catalog",
+  "description": "One catalog of the pattern library (EE-268), packages/naive/library/patterns/<id>.json: reusable building blocks a business can adopt into one slot of its Venture Anatomy Matrix. TOGAF 10 calls the abstract block an architecture building block and a business's own adopted copy a solution building block. Each block names the slot it fills, a summary in Naive's own words (never the source's text), the blocks it requires and the blocks it conflicts with, companies that use it (kept as evidence, never as patterns) and a pointer to the source's own entry. packages/naive/src/checks/check-patterns.ts checks the catalog across files. Agents suggesting a block and a maker adopting one into a target are not built.",
+  "type": "object",
+  "required": ["id", "title", "standard", "source", "attribution", "blocks"],
+  "additionalProperties": false,
+  "$defs": {
+    "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "ref": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "A reference id in packages/naive/src/records/layers/<layer>/references/references.json" }
+  },
+  "properties": {
+    "id": { "$ref": "#/$defs/slug", "description": "The catalog's id, the name of its file without .json" },
+    "title": { "type": "string", "minLength": 1 },
+    "standard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["term", "ref"],
+      "description": "What the standard calls the blocks in this catalog",
+      "properties": {
+        "term": { "type": "string", "minLength": 1, "description": "The standard's own term, such as architecture building block" },
+        "ref": { "$ref": "#/$defs/ref" }
+      }
+    },
+    "source": { "$ref": "#/$defs/ref", "description": "The work the blocks come from, as a reference id" },
+    "attribution": { "type": "string", "minLength": 1, "description": "Who made the patterns and what in this file is theirs and what is Naive's" },
+    "blocks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "slot", "summary", "requires", "conflicts", "instances", "pointer"],
+        "properties": {
+          "id": { "$ref": "#/$defs/slug" },
+          "name": { "type": "string", "minLength": 1, "description": "The source's name for the pattern" },
+          "slot": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["submatrix"],
+            "description": "Where in the Venture Anatomy Matrix an adopted block sits",
+            "properties": {
+              "submatrix": { "$ref": "#/$defs/slug", "description": "A sub-matrix id in packages/naive/src/functions/strategy/venture-anatomy.json, such as business-model" },
+              "aspect": { "$ref": "#/$defs/slug", "description": "The part of the sub-matrix it settles, such as revenue, when it settles one part only" }
+            }
+          },
+          "summary": { "type": "string", "minLength": 1, "description": "One or two sentences in Naive's own words. Never the source's text or a close paraphrase of it" },
+          "requires": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/slug" }, "description": "Block ids in the same catalog that must be adopted with this one" },
+          "conflicts": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/slug" }, "description": "Block ids in the same catalog that cannot fill the same slot of the same offering with this one. Symmetric" },
+          "instances": {
+            "type": "array",
+            "maxItems": 3,
+            "description": "Companies that use the block, kept as evidence and never as patterns",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "note"],
+              "anyOf": [{ "required": ["url"] }, { "required": ["ref"] }],
+              "properties": {
+                "name": { "type": "string", "minLength": 1 },
+                "note": { "type": "string", "minLength": 1, "description": "How the company uses the block, in a few words" },
+                "url": { "type": "string", "format": "uri", "description": "Where the company is named as using it" },
+                "ref": { "$ref": "#/$defs/ref" }
+              }
+            }
+          },
+          "pointer": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ref"],
+            "description": "The source's own entry for the block",
+            "properties": {
+              "ref": { "$ref": "#/$defs/ref" },
+              "url": { "type": "string", "format": "uri", "description": "The source's page for this block, when it has one" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
