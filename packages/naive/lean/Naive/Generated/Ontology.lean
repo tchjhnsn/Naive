@@ -637,4 +637,36 @@ def «accessMatrix» : Concept Placement := ⟨[
 def «researchProgram» : Concept Placement := ⟨[
   ("level operations", fun f => Decidable.decide (f.level = Level.«operations»))]⟩
 
+/-- [D] maker (proposed). Anyone who likes making things and has an idea of a thing to make, whether or not they would call themselves a founder. Naive's audience. A founder is a maker who starts a business; the word sits beside founder and never replaces it (EE-265). Standard: ours (plain English: one who makes things), beside founder. Fields: broader ["role"]; handoff_type false. -/
+def «maker» : Concept Placement := ⟨[
+  ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
+
+/-- [D] target architecture (proposed). The idea of a business or product written down: what the maker means it to be, part by part, held as an architecture description. Agents draft its parts and only the maker accepts one. Business targets nest product targets (EE-266). Standard: The Open Group, TOGAF Standard, 10th Edition (2022): target architecture; held to ISO/IEC/IEEE 42010:2022. Fields: broader ["information artifact"]; handoff_type false. -/
+def «targetArchitecture» : Concept Placement := ⟨[
+  ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»)),
+  ("function strategy", fun f => Decidable.decide (f.department = Option.some Department.«strategy»))]⟩
+
+/-- [D] baseline architecture (proposed). The business or product as made, part by part, read only from cited evidence and never stored; a part with no evidence is unknown (EE-267). Standard: The Open Group, TOGAF Standard, 10th Edition (2022): baseline architecture. Fields: broader ["information artifact"]; handoff_type false. -/
+def «baselineArchitecture» : Concept Placement := ⟨[
+  ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»)),
+  ("function strategy", fun f => Decidable.decide (f.department = Option.some Department.«strategy»))]⟩
+
+/-- [D] gap (proposed). One part where the baseline architecture differs from the target architecture or is unknown, found by gap analysis. Where the phase gate looks, the maker settles it by changing the thing or changing the target with a reason (EE-269). Standard: The Open Group, TOGAF Standard, 10th Edition (2022): gap analysis. Fields: broader ["information artifact"]; handoff_type false. -/
+def «gap» : Concept Placement := ⟨[
+  ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»)),
+  ("function strategy", fun f => Decidable.decide (f.department = Option.some Department.«strategy»))]⟩
+
+/-- [D] building block (proposed). A reusable part a target can adopt instead of inventing, such as a business model pattern: its slot, what it requires, what it conflicts with, and the companies that use it as evidence. Companies are instances, never building blocks (EE-268). Standard: The Open Group, TOGAF Standard, 10th Edition (2022): architecture building block. Fields: broader ["information artifact"]; handoff_type false. -/
+def «buildingBlock» : Concept Placement := ⟨[
+  ("level knowledge", fun f => Decidable.decide (f.level = Level.«knowledge»))]⟩
+
+/-- [D] pattern catalog (proposed). A catalog of building blocks written in Naive's own words, each pointing to the source's own entry, such as the St. Gallen Business Model Navigator's 55 patterns (EE-268). Standard: The Open Group, TOGAF Standard, 10th Edition (2022): Architecture Repository, reference library. Fields: broader ["information artifact"]; handoff_type false. -/
+def «patternCatalog» : Concept Placement := ⟨[
+  ("level knowledge", fun f => Decidable.decide (f.level = Level.«knowledge»))]⟩
+
+/-- [D] concept of operations (proposed). What the maker means the thing to do for whom and how it will be used, the purpose half of a target architecture, linked from the telos, goals and requirements rather than copied (EE-266). Standard: ISO/IEC/IEEE 29148:2018: concept of operations (ConOps). Fields: broader ["information artifact"]; handoff_type false. -/
+def «conceptOfOperations» : Concept Placement := ⟨[
+  ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»)),
+  ("function strategy", fun f => Decidable.decide (f.department = Option.some Department.«strategy»))]⟩
+
 end Ontology
