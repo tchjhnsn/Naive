@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "spdx-licenses.schema.json",
+  "title": "SPDX license list",
+  "description": "The identifiers of one release of the SPDX License List, at packages/naive/src/functions/spdx-licenses.json (EE-264): every license identifier, every license exception identifier (the right side of WITH), and the ones SPDX marks deprecated. It is what Naive needs to tell a licence a work is offered under from a typo, and nothing more: no license text, no license name, no URL and no other SPDX metadata. Written by scripts/import-spdx.ts from the JSON files SPDX publishes; an empty release (no licenses and no exceptions) is valid and means none was imported.",
+  "type": "object",
+  "required": [
+    "license_list_version",
+    "source",
+    "licenses",
+    "exceptions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "license_list_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+(\\.\\d+)?$",
+      "description": "The SPDX License List release the identifiers come from, such as 3.27.0."
+    },
+    "released": {
+      "type": "string",
+      "format": "date",
+      "description": "The day SPDX released that version, from the releaseDate its files carry."
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "A reference id in packages/naive/src/records/layers/<layer>/references/references.json."
+    },
+    "note": {
+      "type": "string"
+    },
+    "licenses": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "Every license identifier of the release, sorted.",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+      }
+    },
+    "deprecated": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "The identifiers the release marks deprecated, a subset of licenses, sorted. A deprecated identifier is still an identifier, so an expression that names one parses; packages/naive/src/checks/check-authorship.ts warns on it and never fails it.",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+      }
+    },
+    "exceptions": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "Every license exception identifier of the release, sorted: what may stand on the right of WITH in a license expression.",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+      }
+    }
+  }
+}

@@ -62,6 +62,7 @@ import { artifactKind } from "./artifact-kind.ts";
 import type { ArtifactRef } from "./artifact-kind.ts";
 import { catalog as documentCatalog } from "./documents.ts";
 import { routeMatches } from "./due.ts";
+import { functionsOf } from "./research-programs.ts";
 
 /** The part of a function workflow the graph reads. */
 export type GraphWorkflow = Pick<FunctionWorkflow, "id" | "function" | "title" | "trigger" | "reads" | "steps">;
@@ -436,6 +437,24 @@ export const shippedInput = (): Effect.Effect<GraphInput, NaiveError, "naive/Ven
   return { elements, functions, workflows, records: resolveRecords(workflows), ...shippedRoles() };
 });
 
+/** The input narrowed to the functions a business lists: their categories, their workflows and the routes those name,
+ *  and the roles linked to an element under one of them, each keeping only those links. A role the library links to no
+ *  element is kept. Pure. */
+export function narrowTo(input: GraphInput, listed: readonly string[]): GraphInput {
+  const keep = new Set(listed);
+  const functions = input.functions.filter((f) => keep.has(f.id));
+  const categories = new Set(functions.map((f) => f.category));
+  const parent = new Map(input.elements.map((e) => [e.id, e.parent]));
+  const categoryOf = (id: string): string => { let at = id; for (let p = parent.get(at); p; p = parent.get(at)) at = p; return at; };
+  const workflows = input.workflows.filter((w) => keep.has(w.function));
+  const patterns = new Set(workflows.flatMap((w) => [...(w.reads ?? []), ...(w.trigger.route ? [w.trigger.route] : []), ...w.steps.flatMap((s) => s.writes ?? [])]));
+  const roles = input.roles?.flatMap((r) => {
+    const pcf = r.pcf.filter((p) => categories.has(categoryOf(p.id)));
+    return r.pcf.length && !pcf.length ? [] : [{ ...r, pcf }];
+  });
+  return { ...input, functions, workflows, records: Object.fromEntries(Object.entries(input.records).filter(([k]) => patterns.has(k))), ...(roles ? { roles } : {}) };
+}
+
 /** The role library as graph roles, each artifact resolved through artifactKind (an unknown one is left out, and
  *  check-roles.ts reports it), and each document kind's sources. */
 export function shippedRoles(): Pick<GraphInput, "roles" | "documents"> {
@@ -474,15 +493,19 @@ const label = (e: ElementNode): string => `${e.id}${e.level === 1 && e.function 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const flag = (name: string): string | undefined => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1]; };
-  const usage = "usage: node packages/naive/src/engine/element-graph.ts [--function <id> | --element <id> | --role <id>] [--json] [--mermaid]";
+  const usage = "usage: node packages/naive/src/engine/element-graph.ts [--venture <dir>] [--function <id> | --element <id> | --role <id>] [--json] [--mermaid]";
   const program: Effect.Effect<void, NaiveError, "naive/VentureFs"> = Effect.gen(function* () {
-    const valued = ["--function", "--element", "--role"];
+    const valued = ["--function", "--element", "--role", "--venture"];
     const known = new Set([...valued, "--json", "--mermaid"]);
     const stray = args.filter((a, i) => !known.has(a) && !valued.includes(args[i - 1]));
     const fn = flag("--function"), el = flag("--element"), ro = flag("--role");
     if (stray.length || valued.some((v) => args.includes(v) && !flag(v)) || (ro !== undefined && (fn !== undefined || el !== undefined))) return yield* new CannotRun({ message: usage });
     if (fn && !functionIds().includes(fn as never)) return yield* new CannotRun({ message: `no function ${fn}: one of ${functionIds().join(", ")}` });
-    const g = buildGraph(yield* shippedInput());
+    const venture = flag("--venture");
+    const listed = venture === undefined ? null : functionsOf(venture);
+    if (listed !== null && !listed.length) return yield* new CannotRun({ message: `${venture}/venture.json lists no function in departments` });
+    if (listed !== null && fn && !listed.includes(fn)) return yield* new CannotRun({ message: `the business does not list ${fn} in venture.json departments: it lists ${listed.join(", ")}` });
+    const g = buildGraph(listed === null ? yield* shippedInput() : narrowTo(yield* shippedInput(), listed));
     if (ro !== undefined) {
       const v = roleView(g, ro);
       if (!v) return yield* new CannotRun({ message: `no role ${ro} in the role library (packages/naive/src/roles/)` });
