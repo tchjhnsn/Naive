@@ -120,6 +120,6 @@ One item per pull request, in order, each on `claude/project-thread-krnwwh` afte
 3. `feat(library)`: the `pattern-catalog` record type, the St. Gallen catalog in our own words with pointers, `check-patterns.ts`, and `business-models.json` read from the catalog.
 4. `feat(strategy)`: the `target-architecture` record type, its routes, `naive target show|propose|accept`, and the router refusing an agent's acceptance.
 5. `feat(engine)`: the baseline and gap engine, `naive target gap`, gap decisions, and the Lean model with generated cases. Built.
-6. `feat(phases)`: gated gaps block the phase change.
+6. `feat(phases)`: gated gaps block the phase change. Built.
 7. `feat(strategy)`: idea resolution, the second-door workflow, and strategy plus products as the default start.
 8. `feat(engine)`: borrowed parts recommended from the original parts (section 7a).

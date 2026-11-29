@@ -29,6 +29,13 @@
 // phase_gates.staleness_months how old evidence may be before it drops a level (both proposed by gate-calibration.ts, EE-157). Scoring is pure; reading the venture is an Effect over VentureFs (EE-125), and
 // phaseGate runs it with runSync. Exit 0 for a report, 2 on a bad call.
 // A .mjs file because packages/naive/src/engine/lifecycle.ts imports it and the router runs it as a command route.
+//
+// Gaps (EE-269): the report also lists, under gaps, every gap between an accepted part of the venture's target
+// architecture and its baseline that holds this phase's gate back (gateGaps in packages/naive/src/engine/gap.ts: the
+// gap holds, and its slot reads a record type the phase module's gate names as evidence), each with its decision and
+// what clears it. Gaps are not gate strength: lifecycle.ts adds each to the blocking list whatever enforce says, and
+// ready and passed here stay about the items. The gaps are read by the same rules, with no judge, so the gate still
+// calls no model.
 
 import { Effect } from "effect";
 import { join } from "node:path";
@@ -38,6 +45,7 @@ import { ventureFile } from "../core/venture-paths.ts";
 import { ROOT } from "../phases/phases.ts";
 import { readDataModel, venturePaths } from "../records/index.ts";
 import { gradeRecord, LEVELS } from "./evidence-grade.ts";
+import { gapSentence, gateGaps } from "./gap.ts";
 import { CONFIG } from "./naive-config.ts";
 import { ambiguityRates, cells, graph, RECORD_TYPES, type AmbiguityRate } from "./premise-graph.ts";
 import type { NaiveConfig, PhaseGatePolicies, PhaseGatePoliciesLevel } from "../records/types/records.d.ts";
@@ -293,7 +301,10 @@ export const phaseGateEffect = (dir: string, opts: GateOpts = {}) => Effect.gen(
   const cfgFile = ventureFile(dir, CONFIG);
   const config = ((yield* fs.exists(cfgFile)) ? yield* readJson(cfgFile) : {}) as GateConfig;
   const policy = policyFor(policies, phase, config, opts.preset);
-  if (!policy) return { venture: venture.id, phase, policy: null, preset: null, enforce: false, strictness: null, items: [], ready: true, passed: true, blocking: [] as string[], risks: [] as string[], not_set: [] as string[] };
+  // The gaps that hold this phase back, whatever the policy: a phase with no gate policy still names evidence.
+  const held = yield* gateGaps(dir, phase);
+  const gaps = held.blocking.map((b) => ({ ...b, sentence: gapSentence(b, held.gate ?? phase) }));
+  if (!policy) return { venture: venture.id, phase, policy: null, preset: null, enforce: false, strictness: null, items: [], ready: true, passed: true, blocking: [] as string[], risks: [] as string[], not_set: [] as string[], gaps };
   const def = policies.phases[phase];
 
   const model = readDataModel() as { records: { id: string, paths?: string[] }[] };
@@ -340,6 +351,7 @@ export const phaseGateEffect = (dir: string, opts: GateOpts = {}) => Effect.gen(
     risks: items.filter((r) => r.boundary === "fail-open" && !r.passed && !r.unset).map((r) => sentence(r, policy.preset)),
     pending: closed.filter((r) => authority.has(r.id)).map((r) => sentence(r, policy.preset)),
     not_set: items.filter((r) => r.unset).map((r) => sentence(r, policy.preset)),
+    gaps,
   };
 });
 
@@ -351,7 +363,8 @@ export const meter = (level: string) => `[${"#".repeat(rank(level) + 1).padEnd(4
 
 /** The report as text, one meter per item. */
 export function gateText(g: ReturnType<typeof phaseGate>) {
-  if (!g.strictness) return `${g.venture}: ${g.phase} has no gate policy, so the gate never blocks.`;
+  const gaps = g.gaps.length ? [`Gaps that refuse the phase change until each clears or a person overrides: ${g.gaps.length}.`, ...g.gaps.map((x) => `  ○ ${x.sentence}`)] : [];
+  if (!g.strictness) return [`${g.venture}: ${g.phase} has no gate policy, so gate strength never blocks.`, ...gaps].join("\n");
   const lines = [`${g.venture}: the ${g.phase} gate under the ${g.preset} policy (strictness ${g.strictness.score} of 100, nearest ${g.strictness.label})${g.enforce ? ", enforced" : ", reported only"}`];
   for (const r of g.items) {
     // An item the venture set no line for is neither passed nor failed, so it carries no meter and no verdict.
@@ -360,6 +373,7 @@ export function gateText(g: ReturnType<typeof phaseGate>) {
   }
   lines.push(g.ready ? (g.passed ? "Passed." : "Ready: the evidence is enough; a person decides.") : `Not ready: ${g.blocking.length} fail-closed item${g.blocking.length === 1 ? "" : "s"} short.`);
   if (g.risks.length) lines.push(`Open risks: ${g.risks.length}.`);
+  lines.push(...gaps);
   return lines.join("\n");
 }
 
