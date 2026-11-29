@@ -75,6 +75,7 @@ import { commitRawSource } from "./raw-source.ts";
 import { claimHandoff, handoffWriteRuleEffect } from "./handoff-claim.ts";
 import { preRegistrationWriteRuleEffect } from "./pre-registration.ts";
 import { betWriteRuleEffect } from "./bets.ts";
+import { targetWriteRuleEffect } from "./target.ts";
 import { briefPath, splitBrief } from "./handoff-brief.ts";
 import { LOCAL, attributeSources, connect, sourceFor } from "../store/connectors/index.ts";
 // Caching (packages/naive/src/engine/caching.ts): per-action memo, the record-level cache for command routes, and system/cache, system/judge, system/answer.
@@ -103,7 +104,7 @@ import { telosView } from "../../../../frameworks/telos/adapter.ts";
 import { migrated, scale } from "../engine/canonical.ts";
 import { schemaNameOf } from "../records/index.ts";
 import { looseningRefusal, workspaceOf } from "../engine/workspace-rules.ts";
-import type { Bet, DecisionRecord, Goal, NaiveConfig, PreRegistration, TeamPlan, Venture, VersionScope, Worker } from "../records/types/records.d.ts";
+import type { Bet, TargetArchitecture, DecisionRecord, Goal, NaiveConfig, PreRegistration, TeamPlan, Venture, VersionScope, Worker } from "../records/types/records.d.ts";
 import type { RecordRoute, Route } from "../records/routes/routes.ts";
 import {
   ID_CHECKS, PHASES, allowed, deepItem, defaultWorkspace, files, gateOf, glob, groups, kits, load, repo, resolve, routes, skillsOf, ventureDir, ventures,
@@ -643,6 +644,14 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
     const frozen = yield* betWriteRuleEffect({ store, dir, file, input: rec as Partial<Bet>, person: actor === "person" && !actingAgent(provenance.agent?.id) });
     if (!frozen.ok) return { ...frozen, ...deprecated };
     claimBase = frozen.base;
+  }
+  // Target acceptance hook (packages/naive/src/router/target.ts, EE-266): only a person accepts a part of the target, so
+  // an agent's write that sets or changes a part's accepted_by or accepted_at, or changes a part a person accepted, is
+  // refused here, before the gate, naming naive target propose and naive target accept.
+  if (r.record === "target-architecture") {
+    const ruled = yield* targetWriteRuleEffect({ store, file, input: rec as Partial<TargetArchitecture>, person: actor === "person" && !actingAgent(provenance.agent?.id) });
+    if (!ruled.ok) return { ...ruled, ...deprecated };
+    claimBase = ruled.base;
   }
   const base = r.view_of ? yield* fs.readText(ventureFile(dir, file)) : null;
   const whole = base && JSON.stringify(withCore(JSON.parse(base), rec), null, 2) + "\n";

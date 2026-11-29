@@ -377,7 +377,7 @@
       ],
       "stance": {
         "is": "adapted",
-        "why": "The pattern library keeps reusable blocks as architecture building blocks, each filling a slot of the Venture Anatomy Matrix, and a business's adopted copy is a solution building block (EE-268). Adopting a block into a target architecture is not built."
+        "why": "The pattern library keeps reusable blocks as architecture building blocks, each filling a slot of the Venture Anatomy Matrix, and a business's adopted copy is a solution building block (EE-268). A part of a target architecture adopts a block by its id (EE-266)."
       }
     },
     {

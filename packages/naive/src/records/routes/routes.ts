@@ -131,6 +131,12 @@ const TEXT_ITEMS = new Set(["marketing-content"]);
 // the router: their route reads only, so no agent's write reach holds them. naive activity --write writes the activity
 // summary from the days (packages/naive/src/engine/activity.ts).
 const READ_ONLY = new Set(["activity-summary"]);
+// Record types whose files sit at two levels, each its own route (EE-266): the business target is one file,
+// foundation/target, and each product's target is an item of foundation/target/products. Every other record type's
+// files are one route, a collection or a whole record.
+const SPLIT: Readonly<Record<string, readonly { route: string; files: string[] }[]>> = {
+  "target-architecture": [{ route: "foundation/target", files: ["foundation/target/business.json"] }, { route: "foundation/target/products", files: ["foundation/target/products/*.json"] }],
+};
 const DEEP = /\/\*\*\/\*\.[a-z]+$/;
 /** Whether an item route's id may hold slashes: its files sit under a folder of any depth. */
 export const deepItem = (r: { collection?: string; files?: string[] }): boolean => r.collection === "item" && !!r.files?.length && r.files.every((f) => DEEP.test(f));
@@ -171,22 +177,25 @@ function buildRoutes(): Route[] {
       decision_class: r.decision_class ?? null, groups, note: r.note ?? "", ...(r.view_of ? { view_of: r.view_of } : {}), ...(r.writer && r.writer !== "any" ? { writer: r.writer } : {}),
       // writer function: the route carries the record type's function, so the gate knows the one agent role, <function>-agent, that may write it.
       ...(r.writer === "function" ? { function: r.function } : {}) } satisfies Omit<RecordRoute, "route" | "files" | "actions" | "collection">;
-    // A collection's one wildcard is a whole id at the start of a path segment (products/*.json, accounts/*/account.json).
-    const collection = filesOf.length >= 1 && filesOf.every((p) => (p.match(/\*/g) ?? []).length === 1 && /(^|\/)\*[./]/.test(p) && !p.includes("**"));
-    const concrete = filesOf.every((f) => !f.includes("*"));
     // A JSON record with a schema is written whole and checked against it. Prose a person owns (writer person, a
     // research program) is written whole as text; it has no schema, and only a person writes it (writerRule).
     const prose = r.writer === "person" && (form === "prose" || form === "markdown");
-    const writable = !READ_ONLY.has(r.id) && !!(((r.schema && form === "json") || prose) && (collection || concrete));
-    if (collection) {
-      out.push({ ...common, route: base, files: filesOf, collection: "list" as const, actions: ["read", "view", "layout", ...(checks.length ? ["check"] : []), ...(template ? ["template"] : [])] });
-      out.push({ ...common, route: `${base}/[id]`, files: filesOf, collection: "item" as const,
-        actions: ["read", "view", "layout", ...(writable ? ["write"] : []), ...(APPENDS.has(r.id) ? ["append"] : []), ...(CLAIMS.has(r.id) ? ["claim"] : []), ...(checks.length ? ["check"] : []), ...(template ? ["template"] : [])] });
-    } else {
-      out.push({ ...common, route: base, files: filesOf,
-        actions: ["read", "view", "layout", ...(writable && !filesOf[0]?.includes("*") ? ["write"] : []), ...(checks.length ? ["check"] : []), ...(template ? ["template"] : [])] });
-      if (TEXT_ITEMS.has(r.id) && filesOf.length && filesOf.every((f) => DEEP.test(f)))
-        out.push({ ...common, route: `${base}/[id]`, files: filesOf, collection: "item" as const, actions: ["read", "view", "layout", "write", ...(checks.length ? ["check"] : [])] });
+    for (const part of SPLIT[r.id] ?? [{ route: base, files: filesOf }]) {
+      const { route: base, files: filesOf } = part;
+      // A collection's one wildcard is a whole id at the start of a path segment (products/*.json, accounts/*/account.json).
+      const collection = filesOf.length >= 1 && filesOf.every((p) => (p.match(/\*/g) ?? []).length === 1 && /(^|\/)\*[./]/.test(p) && !p.includes("**"));
+      const concrete = filesOf.every((f) => !f.includes("*"));
+      const writable = !READ_ONLY.has(r.id) && !!(((r.schema && form === "json") || prose) && (collection || concrete));
+      if (collection) {
+        out.push({ ...common, route: base, files: filesOf, collection: "list" as const, actions: ["read", "view", "layout", ...(checks.length ? ["check"] : []), ...(template ? ["template"] : [])] });
+        out.push({ ...common, route: `${base}/[id]`, files: filesOf, collection: "item" as const,
+          actions: ["read", "view", "layout", ...(writable ? ["write"] : []), ...(APPENDS.has(r.id) ? ["append"] : []), ...(CLAIMS.has(r.id) ? ["claim"] : []), ...(checks.length ? ["check"] : []), ...(template ? ["template"] : [])] });
+      } else {
+        out.push({ ...common, route: base, files: filesOf,
+          actions: ["read", "view", "layout", ...(writable && !filesOf[0]?.includes("*") ? ["write"] : []), ...(checks.length ? ["check"] : []), ...(template ? ["template"] : [])] });
+        if (TEXT_ITEMS.has(r.id) && filesOf.length && filesOf.every((f) => DEEP.test(f)))
+          out.push({ ...common, route: `${base}/[id]`, files: filesOf, collection: "item" as const, actions: ["read", "view", "layout", "write", ...(checks.length ? ["check"] : [])] });
+      }
     }
   }
   // Recipe writes (autoresearch build plan item 6, everything-ecosystem docs/design/AUTORESEARCH_RECORDS_2026-11-06.md,
