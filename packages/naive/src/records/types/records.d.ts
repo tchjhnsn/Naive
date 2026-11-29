@@ -1113,6 +1113,17 @@ export type DecisionRecord = {
   boundary?: "fail-closed" | "fail-open" | "inherit";
   /** The phase in which it must be made. One needed in a later phase than the venture's is speculative and held back (EE-057). */
   needed_in?: "discovery" | "validation" | "beachhead" | "scale" | "platform";
+  /** The lifecycle phase change this decision records (EE-264): the outcome of the stage gate the venture stood at, after Cooper's Stage-Gate gate outcomes (go, kill, hold, recycle). Only recycle is built, the move back to an earlier phase, written as a decided decision by naive phase recycle (packages/naive/src/engine/lifecycle.ts) because the person has made the move. Go is a plain advance and records no decision of its own; kill and hold are not built. Only a person writes it: an agent never moves a phase. */
+  phase_change?: {
+    /** recycle: the venture goes back to an earlier phase to redo the work that phase proves */
+    kind: "recycle";
+    /** The phase the venture was in */
+    from: "discovery" | "validation" | "beachhead" | "scale" | "platform";
+    /** The phase it went back to. Earlier than from for a recycle */
+    to: "discovery" | "validation" | "beachhead" | "scale" | "platform";
+    /** The gate items of the phase it left that motivated the move, by id: a phase gate item (packages/naive/src/phases/gate-policies.json) or an exit criterion of that phase (foundation/exit-criteria/<phase>.json). Absent when the person named none */
+    gate_items?: string[];
+  };
   /**
    * When it must be decided, for a decision with a real deadline (a launch, a hackathon, a filing). An open decision past its due time renders overdue; a due time overrides needed_in, so a dated decision is never held back as later.
    * @format date-time

@@ -1,11 +1,13 @@
 // The venture development lifecycle (packages/naive/src/engine/lifecycle.ts): the gate between phases is the venture's own
-// exit criteria, met by a person; an agent can never move the phase.
+// exit criteria, met by a person; an agent can never move the phase. Going back is the gate's recycle
+// outcome (EE-264): a person's decision, recorded as a decided decision before the phase moves.
 
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { advance, lifecycle, meet } from "./lifecycle.ts";
+import { advance, lifecycle, meet, recycle } from "./lifecycle.ts";
+import type { DecisionRecord } from "../records/types/records.d.ts";
 
 const repo = new URL("../../../..", import.meta.url).pathname;
 const tmp = mkdtempSync(join(tmpdir(), "lifecycle-"));
@@ -39,9 +41,42 @@ expect("with every criterion met and the phase's work proven, the venture is rea
 r = advance(dir, "beachhead", { by: person });
 expect("the person moves the venture on, and the gate is recorded", r.ok && phaseOf() === "beachhead" && r.result !== undefined && "gate" in r.result && r.result.gate.passed === true, r.error);
 expect("the move is in provenance", readFileSync(join(dir, "provenance.jsonl"), "utf8").includes("validation -> beachhead"));
-expect("going back needs a reason", !advance(dir, "validation", { by: person }).ok && advance(dir, "validation", { reason: "retention fell", by: person }).ok);
+// Going back is the gate's recycle outcome, not an advance (EE-264).
+const back = advance(dir, "validation", { reason: "retention fell", by: person });
+expect("an advance refuses an earlier phase and names the recycle", !back.ok && /naive phase recycle validation/.test(back.error ?? "") && phaseOf() === "beachhead", back.error);
+expect("an agent cannot recycle", !recycle(dir, "validation", { why: "retention fell", by: { kind: "agent", via: "mcp", id: "strategy-agent" } }).ok && phaseOf() === "beachhead");
+expect("a recycle needs a reason", !recycle(dir, "validation", { by: person }).ok && phaseOf() === "beachhead");
+expect("a recycle needs the deciding person's name", !recycle(dir, "validation", { why: "retention fell", by: { kind: "person", via: "cli" } }).ok && phaseOf() === "beachhead");
+expect("a recycle goes back, never on or sideways", !recycle(dir, "scale", { why: "retention fell", by: person }).ok
+  && /not earlier than beachhead/.test(recycle(dir, "scale", { why: "retention fell", by: person }).error ?? "")
+  && !recycle(dir, "beachhead", { why: "retention fell", by: person }).ok
+  && !recycle(dir, "nowhere", { why: "retention fell", by: person }).ok && phaseOf() === "beachhead");
+expect("a recycle names only gate items the phase it leaves has", !recycle(dir, "validation", { why: "retention fell", items: ["made-up"], by: person }).ok
+  && /one-segment/.test(recycle(dir, "validation", { why: "retention fell", items: ["made-up"], by: person }).error ?? "") && phaseOf() === "beachhead");
+expect("nothing was recorded by a refused recycle", !existsSync(join(dir, "decisions")));
+const rc = recycle(dir, "validation", { why: "retention fell to 31 per cent", items: ["one-segment"], by: person });
+expect("a person moves the venture back, and the phase changes", rc.ok && phaseOf() === "validation", rc.error);
+const d: DecisionRecord = JSON.parse(readFileSync(join(dir, "decisions/recycle-1.decision.json"), "utf8"));
+expect("the recycle is a decided decision carrying the phases, the reason and the gate items",
+  d.status === "decided" && d.answer === "recycle to validation" && d.provenance?.approved_by === "maya" && d.provenance?.phase === "beachhead"
+  && d.class === "continue-or-stop" && d.provenance?.drafted_by?.kind === "framework" && JSON.stringify(d.phase_change) === JSON.stringify({ kind: "recycle", from: "beachhead", to: "validation", gate_items: ["one-segment"] })
+  && (d.provenance?.reasons ?? []).some((x) => x.claim === "retention fell to 31 per cent"), JSON.stringify(d));
+expect("the recycle is in provenance", readFileSync(join(dir, "provenance.jsonl"), "utf8").includes("recycled to validation: retention fell to 31 per cent (decision recycle-1)"));
+const second = recycle(dir, "discovery", { why: "the problem was wrong", by: person });
+expect("each recycle keeps its own decision, and the gate items are optional", second.ok && phaseOf() === "discovery"
+  && (JSON.parse(readFileSync(join(dir, "decisions/recycle-2.decision.json"), "utf8")) as DecisionRecord).phase_change?.gate_items === undefined, second.error);
+// A venture that has gone back once stood in a later phase, so its own decisions are no forgery.
+const matrix = spawnSync("node", [join(repo, "packages/naive/src/engine/decisions.ts"), dir], { encoding: "utf8" });
+expect("the decision matrix takes the phases a recycled venture has been in", matrix.status === 0 && /recycle-1/.test(matrix.stdout) && !/has not reached/.test(matrix.stdout + matrix.stderr), matrix.stderr + matrix.stdout);
+const cliBack = spawnSync("node", [join(repo, "packages/naive/src/engine/lifecycle.ts"), dir, "recycle", "discovery", "--by", "maya", "--why", "again"], { encoding: "utf8" });
+expect("the CLI refuses a recycle to the phase the venture is in", cliBack.status === 1 && /already in discovery/.test(cliBack.stderr), cliBack.stderr + cliBack.stdout);
 const cli = spawnSync("node", [join(repo, "packages/naive/src/engine/lifecycle.ts"), dir], { encoding: "utf8" });
-expect("the CLI shows where the venture is", cli.status === 0 && /phase 2 of 5/.test(cli.stdout), cli.stderr + cli.stdout);
+expect("the CLI shows where the venture is", cli.status === 0 && /phase 1 of 5/.test(cli.stdout), cli.stderr + cli.stdout);
+// The rule the recycle widened still catches a phase the venture has never been in.
+writeFileSync(join(dir, "decisions/forged.decision.json"), JSON.stringify({ id: "forged", question: "Was this approved in a phase the venture reached?", status: "decided", answer: "no",
+  provenance: { drafted_by: { kind: "person", id: "maya" }, approved_by: "maya", approved_at: "2026-11-29T00:00:00Z", phase: "platform" } }));
+const forged = spawnSync("node", [join(repo, "packages/naive/src/engine/decisions.ts"), dir], { encoding: "utf8" });
+expect("a decision approved in a phase the venture was never in still fails", forged.status === 1 && /approved in platform, a phase the venture has not reached/.test(forged.stdout + forged.stderr), forged.stderr + forged.stdout);
 rmSync(tmp, { recursive: true, force: true });
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

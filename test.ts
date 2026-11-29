@@ -184,6 +184,8 @@ const steps: Step[] = [
   ["goals check: parents, successors, results, active goals and requirements that derive from a goal no longer live; broken on venture folders made in the test (EE-210)", "node", ["packages/naive/src/checks/check-goals-test.ts"]],
   ["goal ledger through the router: an agent proposes and is held, its settling write is never live, a person's lands, rewording an adopted goal is refused (EE-210)", "node", ["packages/naive/src/interfaces/tests/goal-ledger-test.ts"]],
   ["version scopes through the router: an agent's proposed cut of the vision lands, its commit, ship or supersede is held as a draft, a person's commit lands, and check-ventures passes on what was written (EE-264)", "node", ["packages/naive/src/interfaces/tests/version-scope-test.ts"]],
+  ["derivation: the software example", "node", ["packages/naive/src/checks/check-derivation.ts", "packages/naive/src/records/examples/software"]],
+  ["derivation check: the declared chain of goals, requirements, capabilities, bets and plans; a missing, dropped, superseded or unadopted parent, a circle and an orphan, broken on venture folders made in the test (EE-264)", "node", ["packages/naive/src/checks/check-derivation-test.ts"]],
   ["publishing gate: field visibility, leak canaries, internal terms", "node", ["packages/naive/src/functions/marketing-and-sales/marketing/leaks-test.ts"]],
   ["field visibility: only a person sets public, the public reader, the publish check", "node", ["packages/naive/src/interfaces/tests/visibility-test.ts"]],
   ["internal terms: the founder-edited dictionary, its schema, warn and fail terms", "node", ["packages/naive/src/engine/internal-terms-test.ts"]],
