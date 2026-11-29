@@ -582,6 +582,16 @@
       },
       "why": "The claims the strategy rests on, each written so it can fail, before anything is built on them; an unvalidated prior (EE-221)"
     },
+    "target-architecture": {
+      "base": {
+        "discovery": 0.4,
+        "validation": 0.6,
+        "beachhead": 0.7,
+        "scale": 0.7,
+        "platform": 0.7
+      },
+      "why": "What the maker means the business and each product to be, part by part, once the foundation records it links exist; an unvalidated prior, and phase gating on it is not built (EE-266)"
+    },
     "goal": {
       "base": {
         "discovery": 0.7,
@@ -1359,6 +1369,17 @@
       },
       "when": [],
       "why": "Capabilities matter once a product does several things people can name, each with an owner who keeps its words and its pages current; before Validation a product is one job"
+    },
+    "version-scope": {
+      "base": {
+        "discovery": 0.05,
+        "validation": 0.3,
+        "beachhead": 0.7,
+        "scale": 0.8,
+        "platform": 0.8
+      },
+      "when": [],
+      "why": "A version scope is worth writing once a version goes out to people who are not the builder: before that the cut is remade every day, and nobody is promised anything. An unvalidated prior (EE-264)"
     },
     "lint-finding": {
       "base": {

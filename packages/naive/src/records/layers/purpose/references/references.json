@@ -361,6 +361,26 @@
       }
     },
     {
+      "id": "togaf-10-standard",
+      "title": "The TOGAF Standard, 10th Edition",
+      "authors": [
+        "The Open Group"
+      ],
+      "year": 2022,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "An enterprise architecture framework. A building block is a reusable package of function: an architecture building block describes the capability in the abstract, and a solution building block is a chosen realisation of it. Baseline and target architectures are described, and the gap between them is analysed.",
+      "url": "https://www.opengroup.org/togaf",
+      "informs": [
+        "field:pattern-catalog.standard",
+        "field:pattern-catalog.blocks"
+      ],
+      "stance": {
+        "is": "adapted",
+        "why": "The pattern library keeps reusable blocks as architecture building blocks, each filling a slot of the Venture Anatomy Matrix, and a business's adopted copy is a solution building block (EE-268). A part of a target architecture adopts a block by its id (EE-266)."
+      }
+    },
+    {
       "id": "sql-2011-temporal",
       "title": "ISO/IEC 9075-2:2011 (SQL:2011) temporal features: application-time and system-versioned tables",
       "authors": [

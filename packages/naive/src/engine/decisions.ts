@@ -44,6 +44,7 @@ import { grantBacked, layoutOf, liveGrant, logicalFiles, readDelegation, scopeWi
 import { readDataModel, schemaNameOf, venturePaths } from "../records/index.ts";
 import { validateFile } from "../records/validate.ts";
 import { writeRecord } from "../store/record-write.ts";
+import { applyTargetPatch } from "./target-parts.ts";
 import type { DataModel, DecisionRecord, DecisionRecordReason, DecisionRights, Delegation, People, StrategicFoundation, Venture } from "../records/types/records.d.ts";
 
 /** Where a decision in the matrix comes from: a root, a decision record, an unconfirmed foundation statement or an agent's draft. */
@@ -545,7 +546,13 @@ export function merge(dir: string, id: string, { by, role, via = "cli", note, to
   const recs = new Map<string, Fields>();
   const recordAt = (rel: string): Fields => { const f = ventureFile(dir, rel); return recs.get(rel) ?? (existsSync(f) ? load(f) : {}); };
   if (whole) recs.set(whole.file, whole.body as Fields);
-  else if (patch) for (const t of patch) { const rec = recordAt(t.file); setField(rec, t.field, t.value); recs.set(t.file, rec); }
+  // A target architecture's part (EE-266, packages/naive/src/engine/target-parts.ts) is added by its id and stamped
+  // accepted by the person who merges, never by a role: a person's decision is their acceptance.
+  else if (patch) for (const t of patch) {
+    const rec = recordAt(t.file);
+    const part = applyTargetPatch(recordOf(t.file), rec, t.field, t.value, { person: role ? null : by ?? null, at: new Date().toISOString().replace(/\.\d+Z$/, "Z") });
+    if (part) recs.set(t.file, part); else { setField(rec, t.field, t.value); recs.set(t.file, rec); }
+  }
   else if (sc) {
     const picked = chosenValue(d.answer, sc);
     if (!picked.ok) return { ok: false, error: `${id}: ${picked.error}` };

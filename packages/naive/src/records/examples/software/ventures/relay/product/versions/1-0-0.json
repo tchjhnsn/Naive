@@ -1,0 +1,26 @@
+{
+  "id": "1-0-0",
+  "version": "1.0.0",
+  "product": "cli",
+  "vision": {
+    "statement": "A release of the CLI installs the same way on every machine, in one step."
+  },
+  "includes": [
+    {
+      "kind": "capability",
+      "id": "releasing"
+    }
+  ],
+  "excludes": [
+    {
+      "kind": "capability",
+      "id": "changelog",
+      "why": "The commit history is not consistent enough to write a changelog from yet",
+      "planned_for": "1.1.0"
+    }
+  ],
+  "status": "committed",
+  "committed_by": "Ada",
+  "committed_at": "2026-11-10T09:00:00Z",
+  "summary": "The first release anyone outside the team installs: one install command, and the same result twice."
+}
