@@ -7,11 +7,15 @@
 //   agentBrief("finance-lead", dir)     // { kind: "lead", role, spec, skill: { path, text }, env, staffed, fix? }
 //   agentBrief("finance-worker-dunning", dir)  // { kind: "worker", role, spec (its deployment record and the reach it
 //                                       //   still has), instructions (its role's), skills, env, how } (EE-235)
+//   briefScope(dir)                     // { level, name, means }: the scope level the agent acts at (EE-264), from
+//                                       //   scopeOf(dir), and local when there is no folder. Every brief carries it as scope
 //   agentRoles()                        // every role a brief exists for: each <function>-agent, then each lead. A
 //                                       //   digital worker is not listed: it lives in one venture, not in Naive's data
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import type { ScopeLevel } from "../../core/scope.ts";
+import { SCOPE_NAME, scopeOf } from "../../core/scope.ts";
 import { roleOf } from "../access.ts";
 import type { AssignedActivity } from "./assignments.ts";
 import { assignedSteps, assignmentsFor } from "./assignments.ts";
@@ -26,9 +30,14 @@ export interface BriefFile { readonly path: string, readonly text: string }
 /** A JSON file the brief carries: its path from the Naive root and its parsed content. */
 export interface BriefJson { readonly path: string, readonly id: string, readonly content: unknown }
 
+/** The scope level an agent acts at (EE-264): the level id, Naive's name for it and one sentence on what it means. */
+export interface BriefScope { readonly level: ScopeLevel, readonly name: string, readonly means: string }
+
 export interface AgentBrief {
   readonly kind: "function-agent" | "lead" | "worker",
   readonly role: string,
+  /** The scope level the agent acts at, declared before anything else it does. */
+  readonly scope: BriefScope,
   /** The spec with every machine path made relative to the Naive root. */
   readonly spec: Record<string, unknown>,
   /** function agent: the module's agent.md. */
@@ -57,6 +66,19 @@ const rel = (p: string): string => relative(root, p);
 const text = (p: string | null): BriefFile | null => (p && existsSync(p) ? { path: rel(p), text: readFileSync(p, "utf8") } : null);
 const json = (p: string | null, id: string): BriefJson | null => (p && existsSync(p) ? { path: rel(p), id, content: JSON.parse(readFileSync(p, "utf8")) as unknown } : null);
 
+// One sentence per level: where the agent inherits from, what it may do to an inherited rule and how far its own settings reach.
+const SCOPE_MEANS: Readonly<Record<ScopeLevel, string>> = Object.freeze({
+  global: "You act for the whole workspace: what you set here flows down to every venture in it, and a venture may tighten it but never loosen it.",
+  project: "You act for one venture: it inherits the workspace's settings and rules, you may tighten them for this venture but never loosen them, and what you set flows down to the ventures it holds and to every working copy and session.",
+  local: "You act for this working copy or session alone: it inherits every setting and rule from the venture and the workspace above it, you may tighten one for this run but never loosen it, and what you set reaches no wider than this run.",
+});
+
+/** The scope level a brief built for dir declares (EE-264). With no folder the agent works in a session of its own, so local. */
+export function briefScope(dir: string | null): BriefScope {
+  const level: ScopeLevel = dir ? scopeOf(dir) : "local";
+  return { level, name: SCOPE_NAME[level], means: SCOPE_MEANS[level] };
+}
+
 /** Every role a brief exists for: each `<function>-agent` in departments.json order, then each lead. */
 export function agentRoles(): string[] {
   return [...functionIds().map((f) => `${f}-agent`), ...leadIds()];
@@ -74,6 +96,7 @@ const phaseOf = (dir: string | null): Phase => {
  */
 export function agentBrief(role: string, dir: string | null): AgentBrief | Error {
   const phase = phaseOf(dir);
+  const scope = briefScope(dir);
   const staffing = (r: string): { staffed?: boolean } => (dir ? { staffed: (roleOf(dir, r) as { occupant?: string } | null)?.occupant === "agent" } : {});
   const fn = /^(.+)-agent$/.exec(role)?.[1];
   if (fn && (functionIds() as string[]).includes(fn)) {
@@ -82,7 +105,7 @@ export function agentBrief(role: string, dir: string | null): AgentBrief | Error
     const workflows = s.workflows.map((w) => json(join(s.module, "workflows", `${w}.json`), w)).filter((w): w is BriefJson => !!w)
       .map((w) => (assigned ? { ...w, content: assignedSteps(w.content, assigned.record, assigned.activities) } : w));
     return {
-      kind: "function-agent", role: s.role,
+      kind: "function-agent", role: s.role, scope,
       spec: { ...s, module: rel(s.module), instructions: s.instructions ? rel(s.instructions) : null, decisions: s.decisions ? rel(s.decisions) : null },
       instructions: text(s.instructions), workflows, decisions: json(s.decisions, "decisions"),
       ...(assigned ? { assignments: assigned.activities } : {}),
@@ -104,7 +127,7 @@ export function agentBrief(role: string, dir: string | null): AgentBrief | Error
     const instructions = functionOfAgent(rec.role) && p ? text(p.instructions) : text(r?.skill ? naivePath(r.skill) : null);
     const task = rec.task?.trim();
     return {
-      kind: "worker", role: rec.id,
+      kind: "worker", role: rec.id, scope,
       spec: { ...rec, writes, ...(p ? { label: p.label, charter: p.charter, module: rel(p.module) } : {}), ...(gone ? { reach_gone: gone } : {}) },
       instructions, skills, env: { MENTURA_ACTOR_ID: rec.id }, ...staffing(rec.id),
       how: `Act as ${rec.id}, a digital worker deployed as ${rec.role} by ${rec.deployed_by}, sponsored by ${rec.sponsor}${task ? `, for one task: ${/[.!?]$/.test(task) ? task : `${task}.`} Do that task and nothing else` : ". Do the role's work"}, hand anything beyond it back to ${rec.deployed_by}, and write only the routes in spec.writes. ${gone ? `Your reach is gone because ${gone}, so every write is refused: tell ${rec.deployed_by}.` : rec.expires ? `Your reach ends at ${rec.expires}, after which every write is refused.` : "Your reach lasts until a person suspends or ends you."} It is never wider than ${rec.role}'s reach or ${rec.deployed_by}'s.`,
@@ -114,7 +137,7 @@ export function agentBrief(role: string, dir: string | null): AgentBrief | Error
     const l = leadAgent(role);
     const skillFile = l.skill ? join(l.skill, "SKILL.md") : null;
     return {
-      kind: "lead", role: l.role, spec: { ...l, skill: l.skill ? rel(l.skill) : null },
+      kind: "lead", role: l.role, scope, spec: { ...l, skill: l.skill ? rel(l.skill) : null },
       skill: text(skillFile), env: { MENTURA_ACTOR_ID: l.role }, team_plan_entry: leadTeamPlanEntry(l, phase), ...staffing(l.role),
       how: `Act as ${l.role}: read the skill, plan and verify cross-function work for ${l.portfolio.join(", ")} against the telos measures your lead plan binds, hand work to their function agents as handoffs (mentura_route_task says who takes a task), verify what comes back and never your own work, and write only the routes in spec.writes. A one-way door or a never-redelegated class is a person's, however your plan ranks it.`,
     };

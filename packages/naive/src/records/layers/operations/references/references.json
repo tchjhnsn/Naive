@@ -359,6 +359,26 @@
         "is": "adopted",
         "why": "The visibility rubric's consent-and-retention criterion is a gate because recording a person needs a lawful basis they were told about, a retention period and a way to erase. No URL is recorded here because none was checked in this change."
       }
+    },
+    {
+      "id": "itil-4-change-enablement",
+      "title": "ITIL 4 Practice Guide: Change Enablement",
+      "authors": [
+        "AXELOS"
+      ],
+      "year": 2020,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The ITIL 4 practice for maximising the number of successful service and product changes: assessing risk, authorising changes and managing the change schedule.",
+      "url": "https://www.axelos.com/certifications/itil-service-management/itil-4-practitioner-change-enablement",
+      "checked": "2026-11-29",
+      "informs": [
+        "field:role.standards"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "The library's change and release manager follows its scope: every change to a system the business runs on, built or bought, is assessed, authorised and scheduled."
+      }
     }
   ]
 }

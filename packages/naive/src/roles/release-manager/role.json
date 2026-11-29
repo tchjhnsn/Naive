@@ -1,0 +1,54 @@
+{
+  "id": "release-manager",
+  "name": "Change and release manager",
+  "aliases": [
+    "change-manager"
+  ],
+  "kind": "agent",
+  "status": "durable",
+  "function": "it",
+  "description": "Controls each change to the systems the business runs on, whether it builds them or buys them: what changes, its impact and risk, who authorised it, the order changes go out in, and a record of what each release holds and what happened.",
+  "grantable_classes": [],
+  "default_tier": "workhorse",
+  "lint_suites": [],
+  "verified_by": "information-technology-project-manager",
+  "skill": "packages/naive/src/roles/release-manager/SKILL.md",
+  "pcf": [
+    {
+      "id": "8.6.3",
+      "raci": "accountable"
+    },
+    {
+      "id": "8.6.5",
+      "raci": "responsible"
+    }
+  ],
+  "reads": [
+    "release",
+    "product-capability",
+    "bug",
+    "decision-record"
+  ],
+  "artifacts": [
+    {
+      "record_type": "release"
+    }
+  ],
+  "standards": [
+    "itil-4-change-enablement",
+    "iso-iec-ieee-12207-2017-software-life-cycle",
+    "google-sre-book"
+  ],
+  "research": {
+    "methods": [
+      "organizational",
+      "standards",
+      "practitioner"
+    ],
+    "questions": [
+      "What changes, what can it break, and who authorised it?",
+      "Is this change next in line, or does another one have to go out first?"
+    ]
+  },
+  "level": 5
+}
