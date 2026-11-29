@@ -2007,5 +2007,11 @@
       "engine",
       "interfaces"
     ]
+  },
+  "280": {
+    "title": "feat(site): the home page and footer render only approved copy records",
+    "areas": [
+      "site"
+    ]
   }
 }
