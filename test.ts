@@ -173,6 +173,7 @@ const steps: Step[] = [
   ["pcf-roles: packages/naive/src/functions/pcf-roles.json is what the role library's pcf fields generate, so the link between roles and PCF elements is held both ways (regenerate with node scripts/pcf-roles.ts) (EE-232)", "node", ["scripts/pcf-roles.ts", "--check"]],
   ["pcf-roles generator: links turned around, sorted, stale and unknown elements refused, on copies of the library (EE-232)", "node", ["packages/naive/src/engine/generators/pcf-roles-test.ts"]],
   ["role programs: the default checks from role.json, the architect's and product and design lead's role.ts over an in-memory VentureFs, findings logged with lint role, and naive role check (EE-237)", "node", ["packages/naive/src/checks/role-program-test.ts"]],
+  ["page layout: the container catalog holds against the marketing matrix, messages land in their containers in sitemap order, loose words, refused kinds, doubled slots and a second h1 are named, and a container source with a forbidden framework or a raw colour is refused (EE-275)", "node", ["packages/naive/src/roles/web-and-digital-interface-designer/layout-test.ts"]],
   ["every library role's program runs clean with no venture (EE-237)", "node", ["packages/naive/src/checks/role-check.ts", "--all"]],
   ["delegation: template (grants within the grantor's, chains reach the founder, no self-verification)", "node", ["packages/naive/src/checks/check-delegation.ts"]],
   ["delegation and the verification substrate (cases that must fail)", "node", ["packages/naive/src/interfaces/tests/delegation-test.ts"]],

@@ -12,6 +12,7 @@
 import { Effect } from "effect";
 import { readJson } from "../../core/effect/fs.ts";
 import { recordsOf, type RoleFinding, type RoleProgram } from "../../checks/role-program.ts";
+import { schemaFile } from "../../records/index.ts";
 import { catalogProblems, placeMessages, type Matrix, type Message, type Page, type ProblemCode } from "./layout.ts";
 import type { ContainerCatalog } from "../../records/types/records.d.ts";
 
@@ -57,7 +58,7 @@ const program: RoleProgram = {
       description: "The container catalog holds against the marketing matrix: every component and chrome item has a kind, slots are never ambiguous, one slot is the h1",
       run: () => Effect.gen(function* () {
         const matrix = (yield* readJson(here("../../functions/marketing-and-sales/marketing/site/matrix.json"))) as Matrix;
-        const schema = yield* readJson(here("../../records/marketing-message.schema.json"));
+        const schema = yield* readJson(schemaFile("marketing-message"));
         const kinds = isObject(schema) && isObject(schema.$defs) && isObject(schema.$defs.kind) && Array.isArray(schema.$defs.kind.enum) ? schema.$defs.kind.enum.map(String) : [];
         return catalogProblems(yield* catalog, matrix, kinds).map((m) => ({ ...finding("catalog-holds", "protocol", "error", `${CATALOG}: ${m}`), kind: "container-catalog" }));
       }),

@@ -6,6 +6,7 @@
 
 import { readFileSync } from "node:fs";
 import { catalogProblems, placeMessages, sourceProblems, type Matrix, type Message, type Page } from "./layout.ts";
+import { readSchema } from "../../records/index.ts";
 import type { ContainerCatalog } from "../../records/types/records.d.ts";
 
 let failed = 0;
@@ -14,7 +15,7 @@ const read = <T,>(rel: string): T => JSON.parse(readFileSync(new URL(rel, import
 
 const catalog = read<ContainerCatalog>("./containers.json");
 const matrix = read<Matrix>("../../functions/marketing-and-sales/marketing/site/matrix.json");
-const messageKinds = read<{ $defs: { kind: { enum: string[] } } }>("../../records/marketing-message.schema.json").$defs.kind.enum;
+const messageKinds = (readSchema("marketing-message") as { $defs: { kind: { enum: string[] } } }).$defs.kind.enum;
 const copy = (): ContainerCatalog => structuredClone(catalog);
 const has = (xs: readonly string[], ...words: string[]) => xs.some((x) => words.every((w) => x.includes(w)));
 
