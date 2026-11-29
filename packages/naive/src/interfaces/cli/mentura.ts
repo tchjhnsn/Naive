@@ -77,7 +77,8 @@
 //   mentura revalidate <tag:route|path:folder|package:name|route> --venture <id> [--pivot] [--reason <text>]
 //                                                   mark records stale on demand; a plain folder is refused for exact tags (Revalidating)
 //   mentura verify <route|folder> --venture <id>    checked and still right, unchanged: its age starts again
-//   mentura phase <phase> --venture <id> --as person   change phase; per-phase records go stale
+//   mentura phase <phase> --venture <id> --as person   move the venture on; per-phase records go stale. An earlier
+//                                                   phase is refused: going back is naive phase recycle (EE-264)
 //   mentura freshness --venture <id> [--freeze <out dir>]   what is fresh, stale, expired or a live hole
 //   mentura <route> navigate|head --venture <id> [--session <s>] [--task <text>] [--prefetch a,b | --no-prefetch] [--stream]
 //                                                   read a route header first, with layout once per session, template and prefetch

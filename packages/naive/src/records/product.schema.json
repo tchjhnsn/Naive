@@ -170,7 +170,7 @@
         "type": "string",
         "pattern": "^[a-z0-9-]+$"
       },
-      "description": "Pattern ids from packages/naive/src/records/vocab/business-models.json: the St. Gallen Business Model Navigator's 55 (subscription, freemium, add-on and so on) plus named extras such as open-core"
+      "description": "Pattern ids: the block ids of packages/naive/library/patterns/st-gallen-business-models.json, the St. Gallen Business Model Navigator's 55 (subscription, freemium, add-on and so on), plus the named extras in packages/naive/src/records/vocab/business-models.json such as open-core"
     },
     "allowed_from": {
       "enum": [
@@ -241,6 +241,20 @@
         "type": "string"
       },
       "description": "ICP profiles the product ultimately serves through those it is offered to, such as a partner's own customers (EE-064)"
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The licence the product is offered under, as an SPDX license expression (reference spdx-license-list, EE-264): an identifier (Apache-2.0), an identifier with a trailing + for 'or later', an identifier WITH an exception (GPL-2.0-only WITH Classpath-exception-2.0), identifiers joined by AND or OR with parentheses, or LicenseRef-<id> for a licence the SPDX list lacks. packages/naive/src/checks/check-authorship.ts parses it and fails an identifier the committed SPDX release does not hold. It says nothing about whether the code is published; a proprietary product names its own LicenseRef-."
+    },
+    "contributors": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Who contributed to the product and what each did, as CRediT roles (EE-264). Optional, and never a substitute for ownership: who owns the venture is governance/ownership.json.",
+      "items": {
+        "$ref": "contributor.schema.json"
+      }
     }
   },
   "additionalProperties": false

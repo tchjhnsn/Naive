@@ -29,7 +29,7 @@ import type { Venture, VentureLayer, VentureTypes } from "../records/types/recor
 type Defaults = { layers: Record<string, string[] | undefined>; formalized: string[]; pillars: { guides: string; stubs: Record<string, string> }; readme: Record<string, string> };
 // The venture.json being drafted, before the schema checks it: phase and legal form are the command line's strings until
 // then, a layer is keyed by its name, and a function's owner is null until create-venture or the founder names one.
-type Draft = Pick<Venture, "id" | "name" | "parent"> & Partial<Pick<Venture, "type" | "core" | "owner" | "status" | "profile" | "layout">> & {
+type Draft = Pick<Venture, "id" | "name" | "parent"> & Partial<Pick<Venture, "type" | "core" | "owner" | "status" | "profile" | "layout" | "scope">> & {
   phase: string; form?: { legal_form?: string; funding?: string }; layers?: Record<string, VentureLayer>; functions?: Record<string, { owner: string | null }>;
 };
 
@@ -61,7 +61,9 @@ mkdirSync(dir, { recursive: true });
 // Whoever runs init: the acting agent when the environment names one, else a person. Every record it creates is logged.
 // init copies templates: its lines are a program's, so no stub reads as a record a person confirmed.
 const agent = programWriter("naive-init");
-const venture: Draft = { id, name: id, ...(vtype ? { type: vtype.id } : {}), parent: parent ?? null, phase };
+// scope: the venture is the project scope level (EE-264, packages/naive/src/core/scope.ts). It takes the
+// workspace's settings and may tighten them, and a working copy or a session of it is local.
+const venture: Draft = { id, name: id, scope: "project", ...(vtype ? { type: vtype.id } : {}), parent: parent ?? null, phase };
 if (legalForm || vtype?.funding) venture.form = { ...(legalForm ? { legal_form: legalForm } : {}), ...(vtype?.funding ? { funding: vtype.funding } : {}) };
 if (phase !== "discovery") venture.core = { promise: "", promised_to: "", must_not: "", competence: "" };
 const ventureLayers: Record<string, VentureLayer> = {};

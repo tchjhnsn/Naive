@@ -12,7 +12,7 @@
 // Ids. Lean ids are natural numbers. Within each case, the workflow ids, the record ids and the element ids are each
 // numbered in string order, which keeps every cause key in the order the TypeScript sorts it (a key's kind decides
 // first, then its id). In a propagation case the elements are numbered in id order, which is `Fin n`. A cleared key
-// that names no cause kind is a key with rank 4, which no cause has. The person who retires is 0.
+// that names no cause kind is a key with rank 5, which no cause has. The person who retires is 0.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -25,6 +25,7 @@ type Space = "workflow" | "record" | "element";
 const KINDS: Record<string, { rank: number, space: Space }> = {
   "run-failed": { rank: 0, space: "workflow" }, "run-overdue": { rank: 1, space: "workflow" },
   "stale": { rank: 2, space: "record" }, "upstream": { rank: 3, space: "element" },
+  "workflow-blocked": { rank: 4, space: "workflow" },
 };
 
 const fail = (workflow: string): Cause => ({ kind: "run-failed", workflow });
@@ -34,6 +35,7 @@ export const STATES: ElementState[] = [
   { tag: "degraded", causes: [{ kind: "upstream", element: "2.0", upstream: "absent" }], was: "operating" },
   { tag: "degraded", causes: [fail("f/w"), { kind: "stale", record: "a.json" }], was: "operating" },
   { tag: "degraded", causes: [{ kind: "run-overdue", workflow: "f/w" }, { kind: "upstream", element: "3.0", upstream: "degraded" }], was: "started" },
+  { tag: "degraded", causes: [{ kind: "upstream", element: "2.0", upstream: "absent" }, { kind: "workflow-blocked", workflow: "f/w" }], was: "operating" },
   { tag: "retired" },
 ];
 export const EVENTS: ElementEvent[] = [
@@ -41,6 +43,7 @@ export const EVENTS: ElementEvent[] = [
   { kind: "run-finished", workflow: "f/w" }, { kind: "run-finished", workflow: "f/other" },
   { kind: "run-failed", workflow: "f/w" }, { kind: "run-failed", workflow: "e/w" }, { kind: "run-overdue", workflow: "f/w" }, { kind: "record-stale", record: "a.json" },
   { kind: "upstream-down", element: "2.0", upstream: "absent" }, { kind: "upstream-down", element: "3.0", upstream: "retired" },
+  { kind: "workflow-blocked", workflow: "f/w" }, { kind: "workflow-blocked", workflow: "e/w" }, { kind: "cleared", cause: "workflow-blocked:f/w" },
   { kind: "cleared", cause: "run-failed:f/w" }, { kind: "cleared", cause: "upstream:2.0" }, { kind: "cleared", cause: "nothing" },
   { kind: "retire", by: "person" },
 ];
@@ -65,7 +68,7 @@ const causeSpace = (c: Cause): [Space, string] => (c.kind === "upstream" ? ["ele
 const stateIds = (s: ElementState): [Space, string][] => (s.tag === "degraded" ? s.causes.map(causeSpace) : []);
 const eventIds = (e: ElementEvent): [Space, string][] => {
   if (e.kind === "record-written" || e.kind === "record-stale") return [["record", e.record]];
-  if (e.kind === "run-finished" || e.kind === "run-failed" || e.kind === "run-overdue") return [["workflow", e.workflow]];
+  if (e.kind === "run-finished" || e.kind === "run-failed" || e.kind === "run-overdue" || e.kind === "workflow-blocked") return [["workflow", e.workflow]];
   if (e.kind === "upstream-down") return [["element", e.element]];
   if (e.kind === "cleared") { const k = keyParts(e.cause); return k ? [[k.space, k.id]] : []; }
   return [];
@@ -86,7 +89,7 @@ const idOf = (ids: Ids, space: Space, id: string): number => {
 const leanCause = (ids: Ids, c: Cause): string =>
   c.kind === "upstream" ? `(.upstream ${idOf(ids, "element", c.element)} .${c.upstream})`
   : c.kind === "stale" ? `(.stale ${idOf(ids, "record", c.record)})`
-  : `(.${c.kind === "run-failed" ? "runFailed" : "runOverdue"} ${idOf(ids, "workflow", c.workflow)})`;
+  : `(.${c.kind === "run-failed" ? "runFailed" : c.kind === "run-overdue" ? "runOverdue" : "workflowBlocked"} ${idOf(ids, "workflow", c.workflow)})`;
 const leanState = (ids: Ids, s: ElementState): string =>
   s.tag === "degraded" ? `(.degraded [${s.causes.map((c) => leanCause(ids, c)).join(", ")}] .${s.was})` : `.${s.tag}`;
 const leanEvent = (ids: Ids, e: ElementEvent): string => {
@@ -97,7 +100,8 @@ const leanEvent = (ids: Ids, e: ElementEvent): string => {
     case "run-overdue": return `(.runOverdue ${idOf(ids, "workflow", e.workflow)})`;
     case "record-stale": return `(.recordStale ${idOf(ids, "record", e.record)})`;
     case "upstream-down": return `(.upstreamDown ${idOf(ids, "element", e.element)} .${e.upstream})`;
-    case "cleared": { const k = keyParts(e.cause); return k ? `(.cleared ⟨${k.rank}, ${idOf(ids, k.space, k.id)}⟩)` : "(.cleared ⟨4, 0⟩)"; }
+    case "workflow-blocked": return `(.workflowBlocked ${idOf(ids, "workflow", e.workflow)})`;
+    case "cleared": { const k = keyParts(e.cause); return k ? `(.cleared ⟨${k.rank}, ${idOf(ids, k.space, k.id)}⟩)` : "(.cleared ⟨5, 0⟩)"; }
     case "retire": return "(.retire 0)";
   }
 };

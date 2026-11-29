@@ -19,6 +19,7 @@
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { CODE_OVER_DOCS } from "../core/code-over-docs.ts";
+import { WORKSPACE_FILE } from "../core/scope.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { systemZone, validZone } from "./clock.ts";
 import { initCalendar } from "./calendar.ts";
@@ -33,7 +34,7 @@ export type Chunk = { id: string, text: string, source: string, scores: Record<s
 /** Replacements for the plain splitter and scorer (a model, say). */
 export type CaptureOpts = { split?: (_text: string) => string[], score?: (_chunk: string, _vocab: Set<string>) => number };
 
-export const WORKSPACE_FILE = "naive-workspace.json";
+export { WORKSPACE_FILE };
 const DEFAULTS = { cross_venture_reads: true, route_threshold: 0.8 };
 const repo = new URL("../../../..", import.meta.url).pathname;
 const now = () => new Date().toISOString();
@@ -196,6 +197,9 @@ export function ensureWorkspace(root: string, { name, timeZone, owner }: { name?
   const ws: Workspace = readWorkspaceFile(file) ?? { schema: "everything-ecosystem", schema_version: readFileSync(join(repo, "packages/naive/src/records/VERSION"), "utf8").trim(), name: name ?? DEFAULT_NAME, ventures: [], settings: { ...DEFAULTS } };
   if (created && name) ws.name = name;
   ws.name ??= DEFAULT_NAME;
+  // The workspace is the global scope level (EE-264, packages/naive/src/core/scope.ts): the widest level, whose
+  // settings flow down to every venture. An older workspace gets the field the next time this runs.
+  ws.scope ??= "global";
   // The clock starts with the workspace: its zone, the system's unless one is given.
   if (!ws.timeZone || (created && timeZone)) ws.timeZone = timeZone ?? systemZone();
   ws.calendar ??= "calendar/";

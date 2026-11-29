@@ -44,6 +44,7 @@ import { grantBacked, layoutOf, liveGrant, logicalFiles, readDelegation, scopeWi
 import { readDataModel, schemaNameOf, venturePaths } from "../records/index.ts";
 import { validateFile } from "../records/validate.ts";
 import { writeRecord } from "../store/record-write.ts";
+import { applyTargetPatch } from "./target-parts.ts";
 import type { DataModel, DecisionRecord, DecisionRecordReason, DecisionRights, Delegation, People, StrategicFoundation, Venture } from "../records/types/records.d.ts";
 
 /** Where a decision in the matrix comes from: a root, a decision record, an unconfirmed foundation statement or an agent's draft. */
@@ -200,7 +201,6 @@ function decisionsAt(dir: string, now = Date.parse(process.env.DECISIONS_NOW ?? 
     if (d.status === "decided" && !pv?.approved_by) errors.push(`${f}: decided, but names no one who decided`);
     else if (d.status === "decided" && pv && (!pv.approved_at || !pv.phase)) errors.push(`${f}: decided, but its provenance has no ${!pv.approved_at ? "approved_at" : "phase"}`);
     if (pv?.approved_by && d.decided_by && pv.approved_by !== d.decided_by) errors.push(`${f}: decided_by ${d.decided_by} differs from provenance.approved_by ${pv.approved_by}`);
-    if (pv?.phase && PHASES.indexOf(pv.phase) > phase) errors.push(`${f}: approved in ${pv.phase}, a phase the venture has not reached`);
     for (const o of d.outcomes ?? []) if (["met", "partly", "missed"].includes(o.result ?? "") && !o.actual) errors.push(`${f}: outcome ${o.id} is ${o.result} but records no actual outcome`);
     if (d.duplicate_of !== undefined && d.status !== "withdrawn") errors.push(`${f}: duplicate_of ${d.duplicate_of}, but it is ${d.status}; a duplicate is withdrawn`);
     if (d.duplicate_of === d.id) errors.push(`${f}: is a duplicate of itself`);
@@ -211,6 +211,10 @@ function decisionsAt(dir: string, now = Date.parse(process.env.DECISIONS_NOW ?? 
     list.push({ ...d, file: f, source: "file", decides: { record, path }, layer, boundary, parent, ...(d.statement ? { part_of: "foundation" } : {}) });
   }
   for (const d of list) if (d.duplicate_of && !list.some((x) => x.id === d.duplicate_of)) errors.push(`${d.file}: duplicate_of ${d.duplicate_of}, which is no decision here`);
+  // A decision may not claim a phase the venture never stood in. A venture that has gone back (EE-264)
+  // once stood in a later phase, so the furthest it has reached is the furthest any recorded recycle left.
+  const reached = Math.max(phase, ...list.map((d) => PHASES.indexOf(d.phase_change?.from ?? "")));
+  for (const d of list) if (d.provenance?.phase && PHASES.indexOf(d.provenance.phase) > reached) errors.push(`${d.file}: approved in ${d.provenance.phase}, a phase the venture has not reached`);
   const covered = new Set(list.map((d) => d.statement).filter(Boolean));
   // The roll-up counts only the statements still open after decision records stand in for some.
   list[1].question = `Settle the strategic foundation (${statements.filter((s) => !["confirmed", "planned"].includes(s.status) && !s.derived_from && !list.some((d) => d.statement === s.id && d.status === "decided")).length} statements open)`;
@@ -454,8 +458,11 @@ const AUTHORITY_FIELDS = ["class", "door", "boundary", "unlocks", "blocks", "app
   "decided_by", "decided_at", "withdrawn_by", "withdrawn_at", "reopened"] as const;
 
 /** An agent proposes a decision, or new wording for an open one. It stays open until a person
- *  approves it: an agent never decides (EE-058). at: the folder beside the record it decides. */
-export function propose(dir: string, input: ProposeInput | null | undefined, { agentId, via = "router", harness, model }: { agentId?: string; via?: string; harness?: string; model?: string } = {}): DoorResult<{ proposed: string; file: string; awaiting: "approval"; provenance: string }> {
+ *  approves it: an agent never decides (EE-058). at: the folder beside the record it decides.
+ *  framework: Naive asked the question itself, as a convention, so the wording is the framework's and
+ *  not an agent's; a person still answers it. The provenance log has no framework kind, so the write is
+ *  logged as an agent whose id names what asked. */
+export function propose(dir: string, input: ProposeInput | null | undefined, { agentId, via = "router", harness, model, framework = false }: { agentId?: string; via?: string; harness?: string; model?: string; framework?: boolean } = {}): DoorResult<{ proposed: string; file: string; awaiting: "approval"; provenance: string }> {
   // Version history, merge state and rollback lineage are written by approve/merge/rollback, never by an agent.
   const { at = "", name, version: _v, versions: _vs, merged: _m, rolled_back_from: _r, proposed: _p, ...rest }: ProposeInput = input ?? {};
   if (!rest.id || !rest.question) return { ok: false, error: "a decision needs an id and a question" };
@@ -466,7 +473,7 @@ export function propose(dir: string, input: ProposeInput | null | undefined, { a
   const outside = (rest.applies_to ?? []).find((t) => !inside(t?.file));
   if (outside) return { ok: false, error: `applies_to ${outside?.file} is not a path inside the venture` };
   const before: Partial<DecisionRecord> = existing ? load(ventureFile(dir, existing)) : {};
-  const drafted_by = { kind: "agent" as const, ...(agentId ? { id: agentId } : {}) };
+  const drafted_by = { kind: framework ? "framework" as const : "agent" as const, ...(agentId ? { id: agentId } : {}) };
   let d: Draft;
   if (before.status === "decided") {
     // An agent never un-decides (EE-058): the decided version stays current, and the new wording waits
@@ -539,7 +546,13 @@ export function merge(dir: string, id: string, { by, role, via = "cli", note, to
   const recs = new Map<string, Fields>();
   const recordAt = (rel: string): Fields => { const f = ventureFile(dir, rel); return recs.get(rel) ?? (existsSync(f) ? load(f) : {}); };
   if (whole) recs.set(whole.file, whole.body as Fields);
-  else if (patch) for (const t of patch) { const rec = recordAt(t.file); setField(rec, t.field, t.value); recs.set(t.file, rec); }
+  // A target architecture's part (EE-266, packages/naive/src/engine/target-parts.ts) is added by its id and stamped
+  // accepted by the person who merges, never by a role: a person's decision is their acceptance.
+  else if (patch) for (const t of patch) {
+    const rec = recordAt(t.file);
+    const part = applyTargetPatch(recordOf(t.file), rec, t.field, t.value, { person: role ? null : by ?? null, at: new Date().toISOString().replace(/\.\d+Z$/, "Z") });
+    if (part) recs.set(t.file, part); else { setField(rec, t.field, t.value); recs.set(t.file, rec); }
+  }
   else if (sc) {
     const picked = chosenValue(d.answer, sc);
     if (!picked.ok) return { ok: false, error: `${id}: ${picked.error}` };
