@@ -100,7 +100,8 @@ import { coreOf, statementsIn, withCore } from "../engine/venture-core.ts";
 import { telosView } from "../../../../frameworks/telos/adapter.ts";
 import { migrated, scale } from "../engine/canonical.ts";
 import { schemaNameOf } from "../records/index.ts";
-import type { Bet, DecisionRecord, Goal, PreRegistration, TeamPlan, Venture, Worker } from "../records/types/records.d.ts";
+import { looseningRefusal, workspaceOf } from "../engine/workspace-rules.ts";
+import type { Bet, DecisionRecord, Goal, NaiveConfig, PreRegistration, TeamPlan, Venture, Worker } from "../records/types/records.d.ts";
 import type { RecordRoute, Route } from "../records/routes/routes.ts";
 import {
   ID_CHECKS, PHASES, allowed, deepItem, defaultWorkspace, files, gateOf, glob, groups, kits, load, repo, resolve, routes, skillsOf, ventureDir, ventures,
@@ -123,6 +124,8 @@ export type CallProvenance = {
 /** One router call: an action on a route for a venture. */
 export type CallArgs = {
   venture?: string; route: string; action: string; input?: unknown; actor?: string; actor_id?: string; workspace?: string; via?: string;
+  /** global addresses the workspace itself (EE-264), the folder holding naive-workspace.json at or above workspace, and serves only its decisions. */
+  scope?: "global";
   reads_as_of?: string | number | null; provenance?: CallProvenance; [PROJECTOR]?: boolean;
 };
 /**
@@ -272,7 +275,7 @@ export const call = (args: CallArgs): Promise<Answer> => actionScope(() => instr
   if (cut.ok && cut.cut !== null && !table) return { ok: false, error: `${c.route} is a package, group or venture route, which reads the venture live, so a call that reads as of a cut may not take it` };
   return around((d: CallArgs) => callInAction(d, isProjector(d)), c);
 }, ventureDir), ventureDir));
-async function callInAction({ venture, route, action, input, actor = "agent", actor_id = process.env.MENTURA_ACTOR_ID, workspace, via = "router", reads_as_of = null, provenance = {} }: CallArgs, projector = false): Promise<Answer> {
+async function callInAction({ venture, route, action, input, actor = "agent", actor_id = process.env.MENTURA_ACTOR_ID, workspace, via = "router", reads_as_of = null, provenance = {}, scope }: CallArgs, projector = false): Promise<Answer> {
   if (actor === "public" && action !== "read") return { ok: false, error: `the public reader only reads; ${action} needs a person or an agent` };
   const requested = route;
   const inp = isObj(input) ? input : undefined;
@@ -289,7 +292,11 @@ async function callInAction({ venture, route, action, input, actor = "agent", ac
   if (action === "template" && r.record === "research-program" && r.collection === "item" && params.id !== undefined && isFunction(params.id)) return { ok: true, result: readFileSync(join(repo, templateOf(params.id)), "utf8"), ...deprecated };
   // A route offers template only when it has one (records/routes/routes.ts).
   if (action === "template" && r.template) return { ok: true, result: readFileSync(join(repo, r.template), "utf8"), ...deprecated };
-  const dir = venture ? ventureDir(venture, workspace) : null;
+  // Workspace scope hook (EE-264, packages/naive/src/engine/workspace-rules.ts): the workspace keeps its own decisions in
+  // decisions/ beside naive-workspace.json, written here with the venture's gate and provenance, and no other record.
+  if (scope === "global" && r.record !== "decision-record") return { ok: false, error: `${route} is a venture route; the workspace scope serves only decisions and decisions/[id]` };
+  const dir = scope === "global" ? workspaceOf(workspace ?? defaultWorkspace()) : venture ? ventureDir(venture, workspace) : null;
+  if (scope === "global" && !dir) return { ok: false, error: `no workspace (naive-workspace.json) at or above ${workspace ?? defaultWorkspace()}` };
   if (action === "layout") { if (venture && !dir) return { ok: false, error: `no venture ${venture}` }; return { ok: true, result: layout(r, dir), ...deprecated }; }
   if (!dir) return { ok: false, error: `no venture ${venture}` };
   // As-of hook: the cut this read answers as of, or null for a live read (a refused cut never reaches here).
@@ -573,6 +580,12 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
     const storedWorker = (yield* fs.exists(ventureFile(dir, file))) ? (yield* readJson(ventureFile(dir, file))) as Worker : null;
     const why = workerWriteRefusal({ stored: storedWorker, input: inp as Worker, person: actor === "person" && !actingAgent(provenance.agent?.id), by: actor_id ?? provenance.agent?.id ?? null });
     if (why) return { ok: false, error: why, gate_rule: "worker-lifecycle", refused_by: "digital worker", ...deprecated };
+  }
+  // Workspace rules hook (looseningRefusal in packages/naive/src/engine/workspace-rules.ts, EE-264): a venture's config may
+  // tighten a rule its workspace set in a decided decision, never loosen it, for a person as for an agent. Refused before the schema.
+  if (r.record === "naive-config" && inp && !remote) {
+    const why = looseningRefusal(dir, inp as NaiveConfig);
+    if (why) return { ok: false, error: why, refused_by: "workspace rule", ...deprecated };
   }
   // Prerequisites hook (prerequisiteOfWrite in packages/naive/src/router/gate-hooks.ts, EE-217): a route that only
   // blocked function workflows write is refused, for an agent and for a person alike, until the records and meetings
