@@ -30,9 +30,24 @@ import {
 
 type Place = FunctionId | "home";
 
+/** The rooms of a worker's office. Chat is docked beside every one of them. */
+type OfficeTab = "desk" | "inbox" | "catalog" | "notes" | "log";
+
+interface LogEntry {
+  id: string;
+  who: "worker" | "you";
+  text: string;
+  at: string;
+}
+
+interface Notes {
+  instructions: string;
+  preferences: string;
+}
+
 /** What the main pane shows. A worker's chat or catalog unless a file, view or tool is open. */
 type Main =
-  | { kind: "worker"; mode: "chat" | "catalog" }
+  | { kind: "worker"; tab: OfficeTab }
   | { kind: "file"; id: string }
   | { kind: "view"; phase: Phase }
   | { kind: "tool"; id: string }
@@ -58,12 +73,14 @@ interface Snapshot {
   place: Place;
   workerId: string;
   main: Main;
+  /** The file that was on a worker's desk, so undoing a worker's action puts it back. */
+  desk?: { workerId: string; fileId?: string };
 }
 
 /** Typed UI actions. The user's clicks and a worker's actions both go through these. */
 type Action =
   | { type: "goPlace"; place: Place }
-  | { type: "openWorker"; workerId: string; mode?: "chat" | "catalog" }
+  | { type: "openWorker"; workerId: string; tab?: OfficeTab }
   | { type: "openFile"; id: string }
   | { type: "openView"; phase: Phase }
   | { type: "openTool"; id: string }
@@ -104,7 +121,7 @@ export function Workspace() {
   const business = BUSINESSES.find((b) => b.id === businessId)!;
   const [place, setPlace] = useState<Place>("marketing");
   const [workerId, setWorkerId] = useState("web-designer");
-  const [main, setMain] = useState<Main>({ kind: "worker", mode: "chat" });
+  const [main, setMain] = useState<Main>({ kind: "worker", tab: "desk" });
   const [threads, setThreads] = useState<Record<string, Message[]>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [files, setFiles] = useState<FileItem[]>(FILES);
@@ -121,7 +138,18 @@ export function Workspace() {
   /** The latest page change a worker made, shown wherever you are so it can be undone. */
   const [toast, setToast] = useState<{ messageId: string; workerId: string; text: string; undo: Snapshot } | null>(null);
 
+  /** The file on each worker's desk. */
+  const [deskFile, setDeskFile] = useState<Record<string, string | undefined>>({ "brand-writer": "f5", "seo-analyst": "f6", "market-researcher": "f1", "product-manager": "f4", "account-researcher": "f8", "financial-analyst": "f9" });
+  /** The office whose desk you have taken. That worker is paused until you hand it back. */
+  const [takenBy, setTakenBy] = useState<string | null>(null);
+  const [takenBodies, setTakenBodies] = useState<Record<string, string>>({});
+  const [notes, setNotes] = useState<Record<string, Notes>>({});
+  const [logs, setLogs] = useState<Record<string, LogEntry[]>>({});
+
   const current = worker(workerId);
+  const notesOf = (w: Worker): Notes => notes[w.id] ?? { instructions: w.blurb, preferences: "" };
+  const log = (wid: string, who: LogEntry["who"], text: string) =>
+    setLogs((l) => ({ ...l, [wid]: [{ id: nid(), who, text, at: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) }, ...(l[wid] ?? [])] }));
   const snapshot = useCallback((): Snapshot => ({ place, workerId, main }), [place, workerId, main]);
 
   const act = useCallback(
@@ -130,7 +158,7 @@ export function Workspace() {
         case "goPlace":
           setPlace(a.place);
           setWorkerId(firstWorkerOf(a.place));
-          setMain({ kind: "worker", mode: "chat" });
+          setMain({ kind: "worker", tab: "desk" });
           return;
         case "openWorker": {
           const w = worker(a.workerId);
@@ -138,7 +166,7 @@ export function Workspace() {
           const inPlace = place === "home" ? w.kind === "executive" : workersIn(place).some((x) => x.id === w.id);
           if (!inPlace) setPlace(homeOf(w));
           setWorkerId(w.id);
-          setMain({ kind: "worker", mode: a.mode ?? "chat" });
+          setMain({ kind: "worker", tab: a.tab ?? "desk" });
           return;
         }
         case "openFile":
@@ -167,6 +195,7 @@ export function Workspace() {
     setPlace(s.place);
     setWorkerId(s.workerId);
     setMain(s.main);
+    if (s.desk) setDeskFile((d) => ({ ...d, [s.desk!.workerId]: s.desk!.fileId }));
   };
 
   const undoAction = (workerId_: string, messageId: string, s: Snapshot) => {
@@ -181,6 +210,13 @@ export function Workspace() {
     setFlash(id);
     window.setTimeout(() => setFlash((f) => (f === id ? null : f)), 1800);
   };
+
+  // A worker's action stays undoable from its chat; the toast itself leaves after a few seconds.
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 8000);
+    return () => window.clearTimeout(t);
+  }, [toast]);
 
   // Keyboard: Cmd/Ctrl+K opens worker search.
   useEffect(() => {
@@ -209,6 +245,10 @@ export function Workspace() {
     const before = snapshot();
 
     window.setTimeout(() => {
+      if (takenBy === w.id) {
+        push(w.id, { id: nid(), kind: "worker", text: `I'm paused while you have the desk. Hand it back when you're done and I'll pick up from your changes.` });
+        return;
+      }
       if (w.kind === "executive") {
         replyAsExecutive(w, trimmed);
         return;
@@ -232,15 +272,19 @@ export function Workspace() {
       push(w.id, {
         id: nid(),
         kind: "worker",
-        text: `Started on the ${hit.title.toLowerCase()}. I put a first draft in ${fnName(fn)} files and I'm opening it for you now.`,
+        text: `Started on the ${hit.title.toLowerCase()}. I put a first draft in ${fnName(fn)} files and I'm putting it on my desk so we can both work on it.`,
       });
       window.setTimeout(() => {
-        act({ type: "openFile", id: fileId });
+        const undo: Snapshot = { ...before, desk: { workerId: w.id, fileId: deskFile[w.id] } };
+        act({ type: "openWorker", workerId: w.id, tab: "desk" });
+        setDeskFile((d) => ({ ...d, [w.id]: fileId }));
         pulse(fileId);
-        const text = `${w.name} opened Files › ${fnName(fn)} › ${hit.fileName.replace(".md", "-draft.md")}`;
+        const name = hit.fileName.replace(".md", "-draft.md");
+        log(w.id, "worker", `Wrote ${name} and put it on the desk`);
+        const text = `${w.name} put ${name} on the desk`;
         const messageId = nid();
-        push(w.id, { id: messageId, kind: "action", text, undo: before });
-        setToast({ messageId, workerId: w.id, text, undo: before });
+        push(w.id, { id: messageId, kind: "action", text, undo });
+        setToast({ messageId, workerId: w.id, text, undo });
       }, 700);
     }, 450);
   };
@@ -284,10 +328,34 @@ export function Workspace() {
     setOfferDismissed((o) => ({ ...o, [toId]: true }));
   };
 
+  const takeDesk = (w: Worker) => {
+    if (takenBy && takenBy !== w.id) handBack(worker(takenBy));
+    setTakenBy(w.id);
+    setTakenBodies(Object.fromEntries(files.filter((f) => f.ownerId === w.id).map((f) => [f.id, f.body])));
+    log(w.id, "you", "Took the desk. Worker paused");
+    push(w.id, { id: nid(), kind: "worker", text: `You have the desk. I'm paused and I'll read what you change when you hand it back.` });
+  };
+
+  const handBack = (w: Worker) => {
+    const changed = files.filter((f) => f.ownerId === w.id && takenBodies[f.id] !== undefined && takenBodies[f.id] !== f.body);
+    setTakenBy(null);
+    setTakenBodies({});
+    log(w.id, "you", "Handed the desk back");
+    push(w.id, {
+      id: nid(),
+      kind: "worker",
+      text: changed.length
+        ? `Thanks. I read your changes to ${changed.map((f) => f.name).join(", ")} and I'll carry on from there.`
+        : `Thanks. You didn't change anything, so I'll carry on where I was.`,
+    });
+  };
+
+  const editFile = (id: string, body: string) => setFiles((fs) => fs.map((f) => (f.id === id ? { ...f, body, updated: "Just now" } : f)));
+
   const setTask = (id: string, status: Task["status"]) => setTasks((ts) => ts.map((t) => (t.id === id ? { ...t, status } : t)));
 
   const askFor = (w: Worker, d: Deliverable) => {
-    act({ type: "openWorker", workerId: w.id, mode: "chat" });
+    act({ type: "openWorker", workerId: w.id });
     setDrafts((x) => ({ ...x, [w.id]: `Make a ${d.title.toLowerCase()}.` }));
   };
 
@@ -406,6 +474,7 @@ export function Workspace() {
                 >
                   <Avatar w={w} size="xs" />
                   {w.name}
+                  {takenBy === w.id && <span className="rounded bg-amber-100 px-1 text-[10px] text-amber-800 dark:bg-amber-950 dark:text-amber-300">Paused</span>}
                   {w.kind === "executive" && place !== "home" && (
                     <span className="rounded bg-neutral-100 px-1 text-[10px] text-neutral-500 dark:bg-neutral-800">Approver</span>
                   )}
@@ -435,23 +504,35 @@ export function Workspace() {
 
         <main className="flex min-w-0 flex-1 flex-col">
           {main.kind === "worker" && (
-            <>
-              <div className="flex items-center gap-3 border-b border-neutral-200 px-5 py-3 dark:border-neutral-800">
-                <Avatar w={current} />
-                <div className="min-w-0">
-                  <div className="font-medium">{current.name}</div>
-                  <div className="truncate text-xs text-neutral-500">{current.blurb}</div>
-                </div>
-                <Segmented
-                  value={main.mode}
-                  onChange={(mode) => setMain({ kind: "worker", mode })}
-                  options={[
-                    { value: "chat", label: "Chat" },
-                    { value: "catalog", label: `Catalog (${current.catalog.length})` },
-                  ]}
+            <Office
+              w={current}
+              tab={main.tab}
+              setTab={(tab) => setMain({ kind: "worker", tab })}
+              files={files}
+              deskFile={files.find((f) => f.id === deskFile[current.id])}
+              putOnDesk={(id) => setDeskFile((d) => ({ ...d, [current.id]: id }))}
+              flash={flash}
+              tasks={tasks}
+              setTask={setTask}
+              contexts={(threads[current.id] ?? []).filter((m): m is Extract<Message, { kind: "context" }> => m.kind === "context")}
+              notes={notesOf(current)}
+              setNotes={(n) => setNotes((x) => ({ ...x, [current.id]: n }))}
+              log={logs[current.id] ?? []}
+              taken={takenBy === current.id}
+              takeDesk={() => takeDesk(current)}
+              handBack={() => handBack(current)}
+              editFile={editFile}
+              onEdited={(f) => log(current.id, "you", `Edited ${f.name}${takenBy === current.id ? "" : " side by side"}`)}
+              act={act}
+              catalog={
+                <Catalog
+                  w={current}
+                  selected={selectedDeliverable[current.id] ?? current.catalog[0]?.id}
+                  select={(id) => setSelectedDeliverable((s) => ({ ...s, [current.id]: id }))}
+                  ask={(d) => askFor(current, d)}
                 />
-              </div>
-              {main.mode === "chat" ? (
+              }
+              chat={
                 <Chat
                   w={current}
                   messages={threads[current.id] ?? []}
@@ -467,18 +548,11 @@ export function Workspace() {
                   restore={(m, s) => undoAction(current.id, m, s)}
                   pickSuggestion={(id) => {
                     setSelectedDeliverable((s) => ({ ...s, [current.id]: id }));
-                    setMain({ kind: "worker", mode: "catalog" });
+                    setMain({ kind: "worker", tab: "catalog" });
                   }}
                 />
-              ) : (
-                <Catalog
-                  w={current}
-                  selected={selectedDeliverable[current.id] ?? current.catalog[0]?.id}
-                  select={(id) => setSelectedDeliverable((s) => ({ ...s, [current.id]: id }))}
-                  ask={(d) => askFor(current, d)}
-                />
-              )}
-            </>
+              }
+            />
           )}
           {main.kind === "file" && <FileView file={files.find((f) => f.id === main.id)} flash={flash === main.id} act={act} />}
           {main.kind === "view" && <PhaseView phase={main.phase} files={files} act={act} />}
@@ -515,7 +589,7 @@ export function Workspace() {
             }}
             className="font-medium text-orange-600 dark:text-orange-400"
           >
-            Back to chat
+            Back to the office
           </button>
           <button onClick={() => setToast(null)} aria-label="Dismiss" className="text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200">
             ✕
@@ -635,6 +709,332 @@ function Sidebar({
         })}
       </Section>
     </aside>
+  );
+}
+
+/* ------------------------------------------------------------------- office */
+
+const TABS: { id: OfficeTab; label: string }[] = [
+  { id: "desk", label: "Desk" },
+  { id: "inbox", label: "Inbox" },
+  { id: "catalog", label: "Catalog" },
+  { id: "notes", label: "Notes" },
+  { id: "log", label: "Log" },
+];
+
+/** A worker's office: where it works, and where you can step in beside it or take its desk. */
+function Office({
+  w,
+  tab,
+  setTab,
+  files,
+  deskFile,
+  putOnDesk,
+  flash,
+  tasks,
+  setTask,
+  contexts,
+  notes,
+  setNotes,
+  log,
+  taken,
+  takeDesk,
+  handBack,
+  editFile,
+  onEdited,
+  act,
+  catalog,
+  chat,
+}: {
+  w: Worker;
+  tab: OfficeTab;
+  setTab: (t: OfficeTab) => void;
+  files: FileItem[];
+  deskFile?: FileItem;
+  putOnDesk: (id: string) => void;
+  flash: string | null;
+  tasks: Task[];
+  setTask: (id: string, s: Task["status"]) => void;
+  contexts: Extract<Message, { kind: "context" }>[];
+  notes: Notes;
+  setNotes: (n: Notes) => void;
+  log: LogEntry[];
+  taken: boolean;
+  takeDesk: () => void;
+  handBack: () => void;
+  editFile: (id: string, body: string) => void;
+  onEdited: (f: FileItem) => void;
+  act: (a: Action) => void;
+  catalog: React.ReactNode;
+  chat: React.ReactNode;
+}) {
+  const exec = w.kind === "executive";
+  const team = exec ? WORKERS.filter((x) => x.kind === "worker" && x.functions.some((f) => w.functions.includes(f))) : [];
+  const teamIds = new Set(team.map((x) => x.id));
+  const inbox = exec ? tasks.filter((t) => teamIds.has(t.workerId) && t.status === "Ready for review") : tasks.filter((t) => t.workerId === w.id && t.status !== "Approved");
+  const reach = files.filter((f) => w.functions.includes(f.fn));
+
+  return (
+    <div className="flex min-h-0 flex-1">
+      <section className="flex min-w-0 flex-1 flex-col">
+        <div className="flex items-center gap-3 border-b border-neutral-200 px-5 py-3 dark:border-neutral-800">
+          <Avatar w={w} />
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 font-medium">
+              {w.name}'s office
+              {taken ? (
+                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-normal text-amber-800 dark:bg-amber-950 dark:text-amber-300">Paused · you have the desk</span>
+              ) : (
+                <span className="flex items-center gap-1 text-[11px] font-normal text-green-700 dark:text-green-400">
+                  <span className="size-1.5 animate-pulse rounded-full bg-green-500" /> {exec ? "In" : "At the desk"}
+                </span>
+              )}
+            </div>
+            <div className="truncate text-xs text-neutral-500">{w.blurb}</div>
+          </div>
+          {!exec &&
+            (taken ? (
+              <button onClick={handBack} className="ml-auto rounded-lg bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white dark:bg-white dark:text-neutral-900">
+                Hand the desk back
+              </button>
+            ) : (
+              <button
+                onClick={() => {
+                  takeDesk();
+                  setTab("desk");
+                }}
+                className="ml-auto rounded-lg border border-neutral-200 px-3 py-1.5 text-sm hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900"
+                title={`${w.name} pauses while you work at the desk`}
+              >
+                Take the desk
+              </button>
+            ))}
+        </div>
+        <nav className={cx("flex gap-1 border-b border-neutral-200 px-4 dark:border-neutral-800", exec && "")} aria-label="Office">
+          {TABS.filter((t) => !(exec && t.id === "catalog" && w.catalog.length === 0)).map((t) => {
+            const count = t.id === "inbox" ? inbox.length : t.id === "catalog" ? w.catalog.length : t.id === "log" ? log.length : 0;
+            return (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                aria-current={tab === t.id ? "page" : undefined}
+                className={cx("border-b-2 px-3 py-2 text-sm", tab === t.id ? "border-neutral-900 font-medium dark:border-white" : "border-transparent text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100")}
+              >
+                {exec && t.id === "desk" ? "Team" : exec && t.id === "inbox" ? "Approvals" : t.label}
+                {count > 0 && <span className="ml-1.5 text-xs text-neutral-400">{count}</span>}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {tab === "desk" && !exec && (
+            <Desk w={w} file={deskFile} reach={reach} putOnDesk={putOnDesk} taken={taken} flash={flash} editFile={editFile} onEdited={onEdited} act={act} />
+          )}
+          {tab === "desk" && exec && <TeamBoard team={team} tasks={tasks} act={act} />}
+          {tab === "inbox" && (
+            <div className="p-6">
+              {contexts.length > 0 && (
+                <div className="mb-6">
+                  <div className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-400">Handoffs received</div>
+                  {contexts.map((c) => (
+                    <div key={c.id} className="mb-2 rounded-lg border border-neutral-200 p-3 text-sm dark:border-neutral-800">
+                      From {worker(c.fromId).name}: {c.summary}
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-400">{exec ? "Waiting for your approval" : "Work on this desk"}</div>
+              <ul className="divide-y divide-neutral-100 rounded-xl border border-neutral-200 dark:divide-neutral-900 dark:border-neutral-800">
+                {inbox.map((t) => (
+                  <TaskRow key={t.id} t={t} setTask={setTask} act={act} />
+                ))}
+              </ul>
+              {inbox.length === 0 && <p className="mt-2 text-sm text-neutral-500">Nothing here right now.</p>}
+            </div>
+          )}
+          {tab === "catalog" && catalog}
+          {tab === "notes" && (
+            <div className="max-w-2xl space-y-6 p-6">
+              <p className="rounded-md bg-neutral-50 px-3 py-2 text-xs text-neutral-600 dark:bg-neutral-900 dark:text-neutral-400">
+                Everything {w.name} works from is here, and you can change any of it. A worker keeps no notes you can't see.
+              </p>
+              <label className="block">
+                <span className="text-sm font-medium">Instructions</span>
+                <textarea
+                  value={notes.instructions}
+                  onChange={(e) => setNotes({ ...notes, instructions: e.target.value })}
+                  rows={3}
+                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-transparent p-2 text-sm dark:border-neutral-800"
+                />
+              </label>
+              <label className="block">
+                <span className="text-sm font-medium">Your preferences</span>
+                <textarea
+                  value={notes.preferences}
+                  onChange={(e) => setNotes({ ...notes, preferences: e.target.value })}
+                  rows={3}
+                  placeholder="For example: short sentences, no jargon, always cite the interview notes."
+                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-transparent p-2 text-sm dark:border-neutral-800"
+                />
+              </label>
+              <div>
+                <div className="text-sm font-medium">What it can reach</div>
+                <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+                  Files and tools of {w.functions.map(fnName).join(" and ")}: {TOOLS.filter((t) => w.functions.includes(t.fn)).map((t) => t.name).join(", ") || "no tools yet"}.
+                </p>
+              </div>
+              <div>
+                <div className="text-sm font-medium">Context it has received</div>
+                {contexts.length === 0 ? (
+                  <p className="mt-1 text-sm text-neutral-500">None yet.</p>
+                ) : (
+                  contexts.map((c) => (
+                    <p key={c.id} className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+                      From {worker(c.fromId).name}: {c.summary}
+                    </p>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+          {tab === "log" && (
+            <div className="p-6">
+              <ul className="max-w-2xl space-y-2">
+                {log.map((e) => (
+                  <li key={e.id} className="flex items-center gap-3 text-sm">
+                    <span className="w-16 shrink-0 text-xs text-neutral-400">{e.at}</span>
+                    <span className={cx("rounded px-1.5 py-0.5 text-[11px]", e.who === "you" ? "bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300" : "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400")}>
+                      {e.who === "you" ? "You" : w.name}
+                    </span>
+                    {e.text}
+                  </li>
+                ))}
+              </ul>
+              {log.length === 0 && <p className="text-sm text-neutral-500">Nothing has happened in this office yet. Every action, yours or {w.name}'s, shows here.</p>}
+            </div>
+          )}
+        </div>
+      </section>
+      <aside className="flex w-[400px] shrink-0 flex-col border-l border-neutral-200 dark:border-neutral-800">{chat}</aside>
+    </div>
+  );
+}
+
+function Desk({
+  w,
+  file,
+  reach,
+  putOnDesk,
+  taken,
+  flash,
+  editFile,
+  onEdited,
+  act,
+}: {
+  w: Worker;
+  file?: FileItem;
+  reach: FileItem[];
+  putOnDesk: (id: string) => void;
+  taken: boolean;
+  flash: string | null;
+  editFile: (id: string, body: string) => void;
+  onEdited: (f: FileItem) => void;
+  act: (a: Action) => void;
+}) {
+  const [focusBody, setFocusBody] = useState<string | null>(null);
+  if (!file) {
+    return (
+      <div className="p-6">
+        <p className="text-sm text-neutral-500">The desk is clear. Ask {w.name} for something in the chat, or put a file on the desk.</p>
+        <FilePicker reach={reach} putOnDesk={putOnDesk} />
+      </div>
+    );
+  }
+  return (
+    <div className={cx("p-6 transition-colors", flash === file.id && "bg-orange-50/60 dark:bg-orange-950/20")}>
+      <div className="flex items-center gap-2 text-xs text-neutral-500">
+        <span className="font-mono text-sm text-neutral-900 dark:text-neutral-100">{file.name}</span>
+        <button onClick={() => act({ type: "openView", phase: file.phase })} className="rounded bg-neutral-100 px-1.5 py-0.5 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700">
+          {file.phase}
+        </button>
+        <span>Updated {file.updated}</span>
+        <span className="ml-auto">
+          {taken ? (
+            <span className="text-amber-700 dark:text-amber-400">You're driving. {w.name} is paused.</span>
+          ) : (
+            <span className="flex items-center gap-1">
+              <Avatar w={w} size="xs" /> {w.name} is working here with you
+            </span>
+          )}
+        </span>
+      </div>
+      <textarea
+        value={file.body}
+        onFocus={() => setFocusBody(file.body)}
+        onBlur={() => {
+          if (focusBody !== null && focusBody !== file.body) onEdited(file);
+          setFocusBody(null);
+        }}
+        onChange={(e) => editFile(file.id, e.target.value)}
+        spellCheck={false}
+        className={cx(
+          "mt-3 h-80 w-full max-w-3xl resize-y rounded-lg border bg-transparent p-4 font-mono text-[13px] leading-6 outline-none",
+          taken ? "border-amber-300 dark:border-amber-800" : "border-neutral-200 focus:border-neutral-400 dark:border-neutral-800 dark:focus:border-neutral-600",
+        )}
+      />
+      <FilePicker reach={reach} putOnDesk={putOnDesk} current={file.id} />
+    </div>
+  );
+}
+
+function FilePicker({ reach, putOnDesk, current }: { reach: FileItem[]; putOnDesk: (id: string) => void; current?: string }) {
+  const others = reach.filter((f) => f.id !== current);
+  if (!others.length) return null;
+  return (
+    <div className="mt-4">
+      <div className="mb-1 text-xs text-neutral-400">{current ? "Put another file on the desk" : "Put a file on the desk"}</div>
+      <div className="flex flex-wrap gap-1.5">
+        {others.map((f) => (
+          <button key={f.id} onClick={() => putOnDesk(f.id)} className="rounded border border-neutral-200 px-2 py-0.5 font-mono text-[12px] hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900">
+            {f.name}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TeamBoard({ team, tasks, act }: { team: Worker[]; tasks: Task[]; act: (a: Action) => void }) {
+  return (
+    <div className="grid gap-3 p-6 lg:grid-cols-2">
+      {team.map((w) => {
+        const ts = tasks.filter((t) => t.workerId === w.id && t.status !== "Approved");
+        return (
+          <div key={w.id} className="rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
+            <div className="flex items-center gap-2">
+              <Avatar w={w} size="sm" />
+              <div>
+                <div className="text-sm font-medium">{w.name}</div>
+                <div className="text-xs text-neutral-500">{fnName(w.functions[0])}</div>
+              </div>
+              <button onClick={() => act({ type: "openWorker", workerId: w.id })} className="ml-auto text-xs font-medium text-orange-600 hover:underline dark:text-orange-400">
+                Visit office
+              </button>
+            </div>
+            <ul className="mt-3 space-y-1.5">
+              {ts.map((t) => (
+                <li key={t.id} className="flex items-center gap-2 text-sm">
+                  <Status s={t.status} />
+                  <span className="truncate">{t.title}</span>
+                </li>
+              ))}
+              {ts.length === 0 && <li className="text-sm text-neutral-500">Nothing open.</li>}
+            </ul>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
@@ -1236,22 +1636,6 @@ function SideItem({ active, flash, indent, onClick, children }: { active?: boole
     >
       {children}
     </button>
-  );
-}
-
-function Segmented<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
-  return (
-    <div className="ml-auto flex rounded-lg bg-neutral-100 p-0.5 text-sm dark:bg-neutral-900">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          onClick={() => onChange(o.value)}
-          className={cx("rounded-md px-3 py-1", value === o.value ? "bg-white font-medium shadow-sm dark:bg-neutral-800" : "text-neutral-500")}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
   );
 }
 
