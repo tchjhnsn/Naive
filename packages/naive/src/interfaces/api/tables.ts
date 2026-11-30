@@ -47,7 +47,7 @@ export function columnType(prop: Obj): { type: ColumnType; nullable: boolean; op
     const items = prop.items && typeof prop.items === "object" && !Array.isArray(prop.items) ? (prop.items as Obj) : {};
     return { type: items.type === "string" || Array.isArray(items.enum) ? "tags" : "list", nullable };
   }
-  if (t === "object" || prop.properties) return { type: "object", nullable };
+  if (t === "object" || prop.properties || typeof prop.$ref === "string" || Array.isArray(prop.oneOf) || Array.isArray(prop.anyOf)) return { type: "object", nullable };
   return { type: "text", nullable };
 }
 

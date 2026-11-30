@@ -40,6 +40,7 @@ await test("column types come from the schema", () => {
   assert.equal(columnType({ type: "array", items: { type: "string" } }).type, "tags");
   assert.equal(columnType({ type: "array", items: { type: "object" } }).type, "list");
   assert.equal(columnType({ type: "object" }).type, "object");
+  assert.equal(columnType({ $ref: "market.schema.json" }).type, "object", "a reference to another record schema is an object");
   assert.deepEqual(columnType({ type: ["string", "null"] }), { type: "text", nullable: true });
 });
 
