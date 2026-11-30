@@ -2019,5 +2019,16 @@
       "interfaces",
       "site"
     ]
+  },
+  "308": {
+    "title": "feat(records): NAICS 2022 reference for the idea generator",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "functions",
+      "checks",
+      "interfaces"
+    ]
   }
 }
