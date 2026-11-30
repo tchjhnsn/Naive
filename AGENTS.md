@@ -36,6 +36,14 @@ The Everything Ecosystem methodology, packaged as one private repo (EE-001). Pro
 | `docs/reference/` | Generated reference: `ROUTES.md`, every route a venture has |
 | `docs/design/` | The ecosystem's own domain and systems design |
 
+## Layers
+
+Naive is four layers (docs/design/TOP_DOWN_REORGANIZATION_2026-11-30.md, with the evidence in docs/design/LAYER_INVENTORY_2026-11-30.md, both in pull request #298 until it merges). A is the version-controlled record store platform: records, schemas, storage, history, the gate, sync and the HTTP API. B is the Naive framework: phases, the 13 functions, workflows, roles, decisions, terms and proofs. C is the harnesses: the CLI, the MCP server, the plugin, the site and the workspace. D is the agents. A imports only A, B imports A and B, and C and D import any layer.
+
+- `scripts/layers.json` gives every source file its layer. A folder names its layer, and a file inside a mixed folder (`engine`, `router`, `checks`, `core`, `records`, `interfaces`) overrides it, because the longest matching path wins. Tests, vendored code and repository tooling are left out, each with its reason. A new folder of code needs a line there.
+- `node scripts/layer-rules.ts` fails on an import that goes the wrong way and is not listed in `scripts/layer-rules.json`, on a listed import that is gone, on a source file with no layer, and on a path in `scripts/layers.json` that no longer exists. An import is what `scripts/dependency-rules.ts` counts, read with its parser, and one importing file with one imported file is one entry. The list held 112 when the check began, and it may only shrink. `--report` prints the wrong-way imports by layer pair. `node scripts/layer-rules-test.ts` breaks each rule on a copy.
+- To fix a wrong-way import, move the code to the layer it belongs in, or turn the call around: the lower layer offers a hook or a port and the higher layer registers with it. Never add an import to `scripts/layer-rules.json`. When a change removes a listed import, it removes the line in the same pull request. When a file moves, its line in `scripts/layers.json` moves with it.
+
 ## Build and test
 
 - `node test.ts` runs every test and check below and reports each one; CI runs it on every pull request that is not a draft, and a newer push cancels the run it makes stale (`.github/workflows/test.yml`). It needs Node 22.19 or later, the floor for Naive and every venture since Effect 4 requires it (EE-158), `npm install` at the root (one root `package-lock.json`), and, for one cross-check only, python3 with `jsonschema`: `node packages/naive/src/records/validate-test.ts` compares `packages/naive/src/records/validate.ts` with jsonschema and skips without it. Naive validates records in process with `validate.ts` and needs no Python.

@@ -3971,6 +3971,14 @@
       "reason": "The monorepo's known import cycles, read by scripts/dependency-rules.ts; repository tooling, not a record"
     },
     {
+      "path": "scripts/layers.json",
+      "reason": "The layer of every source file (A record store, B framework, C harnesses, D agents), read by scripts/layer-rules.ts; repository tooling, not a record"
+    },
+    {
+      "path": "scripts/layer-rules.json",
+      "reason": "The wrong-way imports between layers that the layer check accepts, a list that may only shrink, read by scripts/layer-rules.ts; repository tooling, not a record"
+    },
+    {
       "path": "site/package.json",
       "reason": "The developer-docs site's npm manifest (EE-034); not a record"
     },
