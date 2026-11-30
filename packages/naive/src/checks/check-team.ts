@@ -25,7 +25,7 @@ import { measures } from "../engine/canonical.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { AgentCapability, DecisionRights, LeadPlan, TeamPlan, Venture } from "../records/types/records.d.ts";
-import { isPersonRole, loadRoles } from "../engine/agents/roles.ts";
+import { isPersonRole, loadRoles } from "../roles/roles.ts";
 
 const dir = process.argv[2];
 if (!dir) { console.error("usage: node packages/naive/src/checks/check-team.ts <workspace or venture dir>"); process.exit(2); }

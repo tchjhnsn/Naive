@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import type { JudgeQuestion } from "../core/judge-protocol.ts";
 import { question, questionsBeside } from "../core/judge-questions.ts";
 import { judge, judgeAvailable, type Judged, JudgeWithheld } from "./caching.ts";
-import { loadRoles, type Role } from "./agents/roles.ts";
+import { loadRoles, type Role } from "../roles/roles.ts";
 import type { VentureTypes } from "../records/types/records.d.ts";
 
 type VentureType = VentureTypes["types"][number];

@@ -14,7 +14,7 @@ import { dirname, join } from "node:path";
 import { runSync } from "../core/effect/run.ts";
 import { validateValue } from "../records/validate.ts";
 import type { DecisionRecord, Role, SpecGates, Worker } from "../records/types/records.d.ts";
-import { loadRoles } from "./agents/roles.ts";
+import { loadRoles } from "../roles/roles.ts";
 import { readWorkers } from "./agents/workers.ts";
 import { approve, decisionFile } from "./decisions.ts";
 import { crossErrors } from "./generators/spec-gates.ts";

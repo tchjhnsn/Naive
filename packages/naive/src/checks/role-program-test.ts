@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import { MemoryFs, VentureFs } from "../core/effect/fs.ts";
 import { CannotRun } from "../core/effect/errors.ts";
-import { loadRoles, type Role } from "../engine/agents/roles.ts";
+import { loadRoles, type Role } from "../roles/roles.ts";
 import { catalog } from "../engine/documents.ts";
 import { adapters } from "../engine/adapters.ts";
 import { readDataModel } from "../records/index.ts";

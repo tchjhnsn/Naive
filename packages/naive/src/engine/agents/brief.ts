@@ -23,7 +23,7 @@ import type { Phase, TeamPlanRole } from "./function-spec.ts";
 import { functionAgent, functionIds, naivePath, teamPlanEntry } from "./function-spec.ts";
 import { leadAgent, leadIds, leadTeamPlanEntry } from "./lead-spec.ts";
 import { WORKERS, functionOfAgent, readWorker, workerOfAgent, workerReach } from "./reach.ts";
-import { loadRoles } from "./roles.ts";
+import { loadRoles } from "../../roles/roles.ts";
 
 /** A file the brief carries: its path from the Naive root and its whole text. */
 export interface BriefFile { readonly path: string, readonly text: string }

@@ -11,7 +11,7 @@
 
 import { Effect } from "effect";
 import { readJson } from "../../core/effect/fs.ts";
-import { recordsOf, type RoleFinding, type RoleProgram } from "../../checks/role-program.ts";
+import type { RoleContext, RoleFinding, RoleProgram } from "../../checks/role-program.ts";
 import { schemaFile } from "../../records/index.ts";
 import { catalogProblems, placeMessages, type Matrix, type Message, type Page, type ProblemCode } from "./layout.ts";
 import type { ContainerCatalog } from "../../records/types/records.d.ts";
@@ -23,12 +23,12 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 const catalog = readJson(here("./containers.json")).pipe(Effect.map((c) => c as ContainerCatalog));
 
 /** The venture's pages and messages placed into containers, or null when it plans no page. */
-const placement = (venture: string) => Effect.gen(function* () {
-  const maps = yield* recordsOf(venture, "marketing-sitemap");
+const placement = (ctx: RoleContext, venture: string) => Effect.gen(function* () {
+  const maps = yield* ctx.recordsOf(venture, "marketing-sitemap");
   const map = maps.find((m) => isObject(m.body) && Array.isArray(m.body.pages));
   if (!map || !isObject(map.body)) return null;
   const pages = map.body.pages as Page[];
-  const messages = (yield* recordsOf(venture, "marketing-message")).flatMap((m) => (isObject(m.body) && typeof m.body.id === "string" && typeof m.body.kind === "string" ? [m.body as Message] : []));
+  const messages = (yield* ctx.recordsOf(venture, "marketing-message")).flatMap((m) => (isObject(m.body) && typeof m.body.id === "string" && typeof m.body.kind === "string" ? [m.body as Message] : []));
   return placeMessages(yield* catalog, pages, messages);
 });
 
@@ -44,9 +44,9 @@ const RULES: Record<ProblemCode, { check: "words" | "filled"; family: RoleFindin
   "leads-nowhere": { check: "filled", family: "design", severity: "warn" },
 };
 
-const placed = (check: "words" | "filled") => (ctx: { venture: string | null }) => Effect.gen(function* () {
+const placed = (check: "words" | "filled") => (ctx: RoleContext) => Effect.gen(function* () {
   if (!ctx.venture) return [];
-  const p = yield* placement(ctx.venture);
+  const p = yield* placement(ctx, ctx.venture);
   return (p?.problems ?? []).filter((x) => RULES[x.code].check === check).map((x) => finding(x.code, RULES[x.code].family, RULES[x.code].severity, x.message));
 });
 

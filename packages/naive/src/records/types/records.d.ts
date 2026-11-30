@@ -6693,7 +6693,7 @@ export type Role = {
   name: string;
   /** Other names for this role (such as cto for architect); the id is canonical. No alias is another role's id or alias */
   aliases?: string[];
-  /** Optional, in Naive's own roles (agents/<id>/role.json) and a venture's overlay: the library role this one specializes, by id. Every field this file leaves out is read from that role, except aliases, which stay with the library role; packages/naive/src/engine/agents/roles.ts merges them and packages/naive/src/checks/check-roles.ts validates the merged role (EE-238) */
+  /** Optional, in Naive's own roles (agents/<id>/role.json) and a venture's overlay: the library role this one specializes, by id. Every field this file leaves out is read from that role, except aliases, which stay with the library role; packages/naive/src/roles/roles.ts merges them and packages/naive/src/checks/check-roles.ts validates the merged role (EE-238) */
   extends?: string;
   /** Who holds the role: a person, an agent or either. A person role is never deployed as an agent, and its default_tier, when it has one, is person */
   kind: "person" | "agent" | "either";

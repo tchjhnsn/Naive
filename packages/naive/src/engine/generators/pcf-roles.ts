@@ -8,7 +8,7 @@
 // packages/naive/src/checks/check-roles.ts reports it with the role's file.
 import { join } from "node:path";
 import { cli, readJson, repo, validate } from "./generate.ts";
-import { loadRoles } from "../agents/roles.ts";
+import { loadRoles } from "../../roles/roles.ts";
 import { byHierarchy } from "./pcf.ts";
 import type { Pcf, PcfRoles } from "../../records/types/records.d.ts";
 

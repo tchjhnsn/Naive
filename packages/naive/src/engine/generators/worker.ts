@@ -7,7 +7,7 @@
 import { cli, questions, schemaOf, validate } from "./generate.ts";
 import { functionAgent } from "../agents/function-spec.ts";
 import { deployerReach, functionOfAgent, portfolioOf, roleReach } from "../agents/reach.ts";
-import { loadRoles } from "../agents/roles.ts";
+import { loadRoles } from "../../roles/roles.ts";
 import { deployPlan, shipped } from "../agents/workers.ts";
 import type { Worker } from "../../records/types/records.d.ts";
 

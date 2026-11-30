@@ -185,6 +185,8 @@ const steps: Step[] = [
   ["transcript diagnosis (human words only, redacted first, one raw draft per run)", "node", ["scripts/diagnose-transcripts-test.ts"]],
   ["dependency rules (no new cycle between units, one version per shared dependency)", "node", ["scripts/dependency-rules.ts"]],
   ["dependency rules break on copies that violate them", "node", ["scripts/dependency-rules-test.ts"]],
+  ["layer rules (every source file has a layer in scripts/layers.json, and no import goes the wrong way between layers beyond the list in scripts/layer-rules.json, which may only shrink)", "node", ["scripts/layer-rules.ts"]],
+  ["layer rules break on copies that violate them", "node", ["scripts/layer-rules-test.ts"]],
   ["vendored repositories match their pins (repos/effect is the installed effect version)", "node", ["scripts/vendored.ts"]],
   ["vendored check breaks on copies", "node", ["scripts/vendored-test.ts"]],
   ["to-ts: references to a converted module are rewritten, others left", "node", ["scripts/to-ts-test.ts"]],
