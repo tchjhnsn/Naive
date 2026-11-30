@@ -40,14 +40,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const { latest, older } = latestRuns(all);
     const failing = latest.filter((r) => r.verdict !== "verified");
     const chain = checkRunChain(lines);
-    if (args.includes("--json")) console.log(JSON.stringify({ ok: !failing.length && chain.ok, latest, older: older.map((r) => ({ run: r.run, workflow: r.workflow, verdict: r.verdict })), chain }, null, 2));
+    if (args.includes("--json")) console.log(JSON.stringify({ ok: !failing.length && chain.ok, latest, older: older.map((r) => ({ run: r.run, workflow: r.workflow, ...(r.for ? { for: r.for } : {}), verdict: r.verdict })), chain }, null, 2));
     else {
       if (!chain.ok || chain.chained || chain.before_chain) console.log(chainText(chain));
       for (const r of failing) console.log(runText(r));
       const stale = older.filter((r) => r.verdict !== "verified").length;
       console.log(failing.length
-        ? `${failing.length} of ${latest.length} workflows' latest runs do not prove what they claim`
-        : `${latest.length} workflows' latest runs prove what they claim${stale ? ` (${stale} older runs do not, and later runs replaced them)` : ""}`);
+        ? `${failing.length} of ${latest.length} latest runs do not prove what they claim`
+        : `${latest.length} latest runs prove what they claim${stale ? ` (${stale} older runs do not, and later runs replaced them)` : ""}`);
     }
     if (failing.length || !chain.ok) process.exitCode = 1;
   }));

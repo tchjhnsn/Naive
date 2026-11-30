@@ -183,7 +183,7 @@ export function verifyStep(step: Step, result: StepResult | undefined, run: { ru
 
 /** The verdict on one run against its workflow. Pure. */
 export function verifyRun(run: WorkflowRun, workflow: DueWorkflow | undefined, facts: ProofFacts): RunCheck {
-  const id = run.run ?? `${run.workflow}@${run.at}`;
+  const id = run.run ?? `${run.workflow}${run.for ? `#${run.for}` : ""}@${run.at}`;
   const base = { run: id, workflow: run.workflow, ...(run.for ? { for: run.for } : {}), at: run.at, by: run.by, observed: run.observed === true };
   if (run.outcome !== "done") return { ...base, verdict: "not-finished", steps: [], problems: [`the run ${run.outcome === "failed" ? "failed" : "was skipped by a person"}, so it claims no step`], counts: zero() };
   if (!workflow) return { ...base, verdict: "unverified", steps: [], problems: [`${run.workflow} is not a workflow of this venture's functions`], counts: zero() };
