@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "worker-memory.schema.json",
+  "title": "Worker memory",
+  "description": "One digital worker's own memory (EE-277), at <venture>/operations/workers/<id>/memory.json beside its deployment record (route operations/worker-memory/[id]): dated entries of what it learned that its team's work will need again, each citing where it came from. Only the worker itself, while it is active, and a person write it; the router refuses every other agent, another worker included (rule worker-memory in packages/naive/src/engine/agents/reach.ts). The worker's brief carries its own memory and no other worker's.",
+  "type": "object",
+  "required": ["worker", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "worker": { "type": "string", "pattern": "^[a-z][a-z0-9-]*-(worker|specialist)-[a-z0-9-]+$", "description": "The worker whose memory this is: its id, which is the folder name" },
+    "entries": {
+      "type": "array",
+      "description": "Oldest first",
+      "items": {
+        "type": "object",
+        "required": ["at", "by", "text", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "at": { "type": "string", "format": "date-time", "description": "When it was written" },
+          "by": { "type": "string", "minLength": 1, "description": "Who wrote it: the worker, or a person" },
+          "text": { "type": "string", "minLength": 1, "description": "What to remember, in a sentence or two" },
+          "source": { "type": "string", "minLength": 1, "description": "Where it came from: a route, a record path, a decision id or a URL, so it can be checked" }
+        }
+      }
+    }
+  }
+}

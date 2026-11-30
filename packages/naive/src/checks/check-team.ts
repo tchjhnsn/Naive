@@ -22,6 +22,8 @@
 // seat and a lead role is a known role; a person is in people/people.json; a seat's worker exists and holds the seat's
 // role; what a team owns exists, and a record type or a route is owned by one team at most; an interaction names
 // another team, never itself, and two teams that name each other name the same mode; every reference resolves.
+// Workers on teams (EE-277): workerTeamErrors in the same file. A worker's team exists and seats it, a seat's worker
+// names that team, no worker sits on two teams, and each operations/workers/<id>/memory.json names its own worker.
 //
 //   node packages/naive/src/checks/check-team.ts <workspace or venture dir>
 
@@ -29,9 +31,9 @@ import { ventureFile } from "../core/venture-paths.ts";
 import { measures } from "../engine/canonical.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import type { AgentCapability, DecisionRights, LeadPlan, TeamPlan, Venture, Worker } from "../records/types/records.d.ts";
+import type { AgentCapability, DecisionRights, LeadPlan, TeamPlan, Venture, Worker, WorkerMemory } from "../records/types/records.d.ts";
 import { isPersonRole, loadRoles } from "../roles/roles.ts";
-import { readTeams, teamErrors } from "../engine/agents/teams.ts";
+import { readTeams, teamErrors, workerTeamErrors } from "../engine/agents/teams.ts";
 import { catalog } from "../engine/departments.ts";
 import { readDataModel } from "../records/index.ts";
 
@@ -82,11 +84,14 @@ let checked = 0, teamCount = 0;
 for (const root of walk(dir)) {
   const v = load<Venture>(ventureFile(root, "venture.json"));
   const teams = readTeams(root);
+  const workersDir = ventureFile(root, "operations/workers");
+  const workers = new Map(jsonIn(workersDir).map((f) => load<Worker>(join(workersDir, f))).map((w) => [w.id, w]));
+  const memories = existsSync(workersDir) ? readdirSync(workersDir, { withFileTypes: true }).filter((e) => e.isDirectory() && existsSync(join(workersDir, e.name, "memory.json")))
+    .map((e) => ({ folder: e.name, worker: load<WorkerMemory>(join(workersDir, e.name, "memory.json")).worker })) : [];
+  for (const e of workerTeamErrors(teams.map((t) => t.team), workers, memories)) errors.push(`${v.id}/${e}`);
   if (teams.length) {
     teamCount += teams.length;
     const peopleFile = ventureFile(root, "people/people.json");
-    const workersDir = ventureFile(root, "operations/workers");
-    const workers = new Map(jsonIn(workersDir).map((f) => load<Worker>(join(workersDir, f))).map((w) => [w.id, w]));
     for (const e of teamErrors(teams, {
       roles: new Set(loadRoles(root).keys()), people: existsSync(peopleFile) ? new Set(load<{ people: { id: string }[] }>(peopleFile).people.map((x) => x.id)) : null,
       workers, functions: functionIds, recordTypes, reachesRoute, references,

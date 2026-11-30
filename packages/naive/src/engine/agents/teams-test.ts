@@ -1,9 +1,10 @@
 // Tests the team rules (EE-276, teamErrors in teams.ts) one by one on the relay example's two teams: they pass as
-// shipped, and each change below breaks exactly the rule it names.
+// shipped, and each change below breaks exactly the rule it names. Then the seat and worker rules (EE-277):
+// vacantSeat and workerTeamErrors.
 //
 //   node packages/naive/src/engine/agents/teams-test.ts
 
-import { readTeams, teamErrors } from "./teams.ts";
+import { readTeams, teamErrors, vacantSeat, workerTeamErrors } from "./teams.ts";
 import type { TeamContext } from "./teams.ts";
 import type { Team, Worker } from "../../records/types/records.d.ts";
 
@@ -63,6 +64,24 @@ expect("an interaction with a team the venture does not have fails", only(broken
 expect("naming one team twice fails", only(broken((t) => { store(t).interactions?.push({ team: "cli", mode: "x-as-a-service" }); }), /names cli twice/));
 expect("two teams that name each other in different modes fail, once", (() => { const e = broken((t) => { (cli(t).interactions as { mode: string }[])[0].mode = "collaboration"; }); return e.length === 1 && /two teams interact in one mode/.test(e[0]); })());
 expect("a reference no layer holds fails", only(broken((t) => { cli(t).references = ["made-up-2099"]; }), /reference made-up-2099 is not a reference id/));
+
+// Workers on teams (EE-277).
+const seated = (): Team[] => shipped.map(({ team }) => structuredClone(team));
+const da = { ...worker("database-architect-worker-records", "database-architect"), team: "record-store" };
+const withSeat = (t: Team[]): Team[] => { store(t).members[0].worker = da.id; return t; };
+expect("a seat no one holds is vacant, and one an ended worker held is vacant again",
+  vacantSeat(store(seated()), "database-architect", new Set()) === 0 && vacantSeat(store(withSeat(seated())), "database-architect", new Set()) === -1
+  && vacantSeat(store(withSeat(seated())), "database-architect", new Set([da.id])) === 0 && vacantSeat(store(seated()), "release-manager", new Set()) === -1);
+expect("a worker on its team's seat, naming that team, breaks no rule", workerTeamErrors(withSeat(seated()), new Map([[da.id, da]]), []).length === 0);
+expect("a worker naming a team that does not seat it fails, unless it has ended",
+  only(workerTeamErrors(seated(), new Map([[da.id, da]]), []), /names team record-store, but holds no seat on it/) && workerTeamErrors(seated(), new Map([[da.id, { ...da, status: "ended", ended_at: "2026-11-30T01:00:00.000Z" }]]), []).length === 0);
+expect("a worker naming a team the venture lacks fails", only(workerTeamErrors(seated(), new Map([[da.id, { ...da, team: "growth" }]]), []), /team growth is not a team of the venture/));
+expect("a seat whose worker names no team, or another, fails", only(workerTeamErrors(withSeat(seated()), new Map([[da.id, { ...da, team: undefined }]]), []), /seats worker .* whose record names no team/));
+expect("a worker on seats of two teams fails", workerTeamErrors(((t) => { cli(t).members.push({ seat: "database-architect", worker: da.id }); return t; })(withSeat(seated())), new Map([[da.id, da]]), []).some((e) => /holds seats on cli and record-store/.test(e)));
+expect("a memory sits in its worker's folder, names it, and the worker exists",
+  workerTeamErrors([], new Map([[da.id, { ...da, team: undefined }]]), [{ folder: da.id, worker: da.id }]).length === 0
+  && only(workerTeamErrors([], new Map([[da.id, { ...da, team: undefined }]]), [{ folder: da.id, worker: "other-worker-x" }]), /names worker other-worker-x/)
+  && only(workerTeamErrors([], new Map(), [{ folder: "ghost-worker-x", worker: "ghost-worker-x" }]), /there is no worker ghost-worker-x/));
 
 console.log(failed ? `\n${failed} failed` : "\nteams: all passed");
 process.exit(failed ? 1 : 0);
