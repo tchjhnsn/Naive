@@ -76,9 +76,6 @@
     "packages/naive/src/engine/use-model.ts": "A",
     "packages/naive/src/engine/workspace.ts": "A",
     "packages/naive/src/engine/adapters.ts": "C",
-    "packages/naive/src/engine/telemetry.ts": "C",
-    "packages/naive/src/engine/transcripts.ts": "C",
-    "packages/naive/src/engine/venture-program.ts": "C",
 
     "packages/naive/src/router": "B",
     "packages/naive/src/router/acting.ts": "A",
