@@ -109,4 +109,4 @@ Today the four leads are accountable for the categories in their portfolios, eac
 - A role is deployed as a digital worker (EE-235, `naive workers deploy <role> --sponsor <person>`), and only a person activates one. Deploying Naive's own roles against Naive's records is not built (`agents/README.md`).
 - Roles for APQC elements below level 2 are not built. The person roles link to no PCF element.
 - Setting a role program's own design rules (`reads-present`, a `role.ts` warning) off, warn or error is not built: they always warn. The artifact lint's design rules follow `artifact_lint.rules`, and a lint suite's findings follow that suite's own rule modes.
-- `recordsOf`, which a `role.ts` uses to read a record type's files, reads only paths whose folder has no wildcard.
+- `ctx.recordsOf`, which a `role.ts` uses to read a record type's files, reads only paths whose folder has no wildcard.

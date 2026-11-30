@@ -62,6 +62,8 @@ export type RoleContext = {
   readonly artifacts: readonly LintInput[];
   /** Runs one lint suite on the venture. */
   readonly runSuite: (suite: string, dir: string) => Effect.Effect<readonly SuiteFinding[], NaiveError>;
+  /** A venture's records of one type, so a role's own role.ts reads them without importing this module. */
+  readonly recordsOf: typeof recordsOf;
 };
 
 /** One deterministic check of a role's artifacts: an Effect over VentureFs that fails only with Naive's tagged errors. */
@@ -228,7 +230,7 @@ export type RunInput = { venture: string | null; lint: LintContext; levels: Reco
 export const runProgram = (program: RoleProgram, r: Role, input: RunInput, at: string) => Effect.gen(function* () {
   const kinds = new Set((r.artifacts ?? []).flatMap((a) => ("document_kind" in a ? [a.document_kind] : [])));
   const ctx: RoleContext = {
-    role: r, venture: input.venture, lint: input.lint, levels: input.levels, runSuite: input.runSuite ?? runSuite,
+    role: r, venture: input.venture, lint: input.lint, levels: input.levels, runSuite: input.runSuite ?? runSuite, recordsOf,
     artifacts: input.artifacts.filter((a) => a.ref.document_kind !== undefined && kinds.has(a.ref.document_kind) && (a.role === undefined || a.role === r.id)),
   };
   const lines: LintFinding[] = [];
