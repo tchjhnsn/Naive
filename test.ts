@@ -51,6 +51,7 @@ const steps: Step[] = [
   ["check-records: one business's records against their schemas, the done criterion records-valid", "node", ["packages/naive/src/checks/check-records-test.ts"]],
   ["a person withdraws a decision as a duplicate of another (EE-185)", "node", ["packages/naive/src/interfaces/tests/decision-withdraw-test.ts"]],
   ["one CLI: naive new, and every record command through naive", "node", ["packages/naive/src/interfaces/tests/naive-cli-test.ts"]],
+  ["naive api: the HTTP API started as a harness keeps the beta gate's route lock", "node", ["packages/naive/src/interfaces/tests/naive-api-test.ts"]],
   ["naive agent: list, brief and run an agent from the terminal", "node", ["packages/naive/src/interfaces/tests/naive-agent-test.ts"]],
   ["skill suggestion for an agent's brief: a Choice over skill groups, then over the group's skills, the brief narrowed to them, and the full list kept with why when there is no judge, no consent or no confident pick (EE-263)", "node", ["packages/naive/src/engine/agents/skill-suggest-test.ts"]],
   ["the setup page (people, sources of truth, the docket, a discovery goal)", "node", ["packages/naive/src/interfaces/dev/test.ts"]],

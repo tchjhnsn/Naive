@@ -15,6 +15,7 @@
 //   naive start                                     serve the latest release read-only (I-17)
 //   naive check                                     run every check that reads a venture, less the ones its config turns off (I-9)
 //   naive info                                      versions, the venture, and which agents are connected (I-6)
+//   naive api [--port 4330]                         serve the router over HTTP on 127.0.0.1, with the beta gate
 //   naive mcp                                       serve the venture to an agent over MCP (stdio)
 //   naive types                                     the venture types, each with its roles, packages and first decisions (EE-082)
 //   naive setup [state|artifact|answer|point|confirm]  set the venture up: the state, an artifact of it, and
@@ -435,7 +436,10 @@ else if (cmd === "types") {
   const R = new Map(roles().map((r) => [r.id, r.name]));
   console.log(JSON.stringify((types() as VentureTypes["types"]).map((t) => ({ id: t.id, label: t.label, description: t.description, examples: t.examples, roles: t.roles.map((r) => ({ id: r, name: R.get(r) })), default_role: t.default_role, first_decisions: t.decisions })), null, 2));
 }
-else if (cmd === "mcp") {
+else if (cmd === "api") {
+  // The local HTTP API with the beta gate's route lock registered (packages/naive/src/interfaces/cli/api.ts).
+  process.exit(run("packages/naive/src/interfaces/cli/api.ts", rest));
+} else if (cmd === "mcp") {
   // The MCP server, on the venture this runs in: `claude mcp add naive -- npx naive mcp`. Outside a
   // venture (a plugin starts it in every project), the current folder is the workspace, so a venture
   // created here is found at once.

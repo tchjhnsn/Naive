@@ -57,10 +57,9 @@ export async function route(method: string | undefined, url: string | undefined,
   return [status(r), r];
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const i = process.argv.indexOf("--port");
-  const port = i >= 0 ? Number(process.argv[i + 1]) : 4330;
-  createServer((req, res) => {
+/** Serves route() over HTTP on 127.0.0.1. A harness that wants route locks (the beta gate) registers them before calling this. */
+export function listen(port = 4330) {
+  return createServer((req, res) => {
     let raw = "";
     req.on("data", (c: Buffer) => { raw += c; if (raw.length > 1e6) req.destroy(); });
     req.on("end", async () => {
@@ -71,4 +70,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       res.end(JSON.stringify(out, null, 2));
     });
   }).listen(port, "127.0.0.1", () => console.log(`mentura API on http://127.0.0.1:${port}`));
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const i = process.argv.indexOf("--port");
+  listen(i >= 0 ? Number(process.argv[i + 1]) : 4330);
 }
