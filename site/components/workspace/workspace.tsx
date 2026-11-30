@@ -26,6 +26,7 @@ import {
 import {
   BUSINESSES,
   CMS_PAGES,
+  PEOPLE,
   EPICS,
   FEATURES,
   FILES,
@@ -57,6 +58,7 @@ import {
 } from "./data";
 import {
   BudgetPage,
+  PeoplePage,
   FunctionBudget,
   FunctionList,
   OrgOverview,
@@ -150,6 +152,7 @@ export const HOME_TABS = [
   ["overview", "Overview"],
   ["functions", "Functions"],
   ["people", "People"],
+  ["workers", "Digital workers"],
   ["teams", "Teams"],
   ["portfolio", "Portfolio"],
   ["approvals", "Approvals"],
@@ -159,7 +162,7 @@ export const HOME_TABS = [
 
 export const FN_TABS = [
   ["overview", "Overview"],
-  ["workers", "Workers"],
+  ["workers", "Digital workers"],
   ["work", "Work"],
   ["files", "Files"],
   ["tools", "Tools"],
@@ -189,7 +192,7 @@ function parseRoute(pathname: string): Route {
 
 /** The worker a route is about, if any: `.../workers/<id>` or `.../people/<id>`. */
 function routeWorker(r: Route): string | undefined {
-  if ((r.tab === "workers" || r.tab === "people") && r.rest[0] && WORKERS.some((w) => w.id === r.rest[0])) return r.rest[0];
+  if (r.tab === "workers" && r.rest[0] && WORKERS.some((w) => w.id === r.rest[0])) return r.rest[0];
   return undefined;
 }
 
@@ -248,7 +251,7 @@ export function Workspace() {
   const workerBase = useCallback(
     (w: Worker): string => {
       if (place !== "home" && w.functions.includes(place)) return P(place, "workers", w.id);
-      if (w.kind === "executive" || (place === "home" && tab === "people")) return P("home", "people", w.id);
+      if (w.kind === "executive" || (place === "home" && tab === "workers")) return P("home", "workers", w.id);
       return P(w.functions[0], "workers", w.id);
     },
     [place, tab, P],
@@ -509,7 +512,8 @@ export function Workspace() {
   const tabs = place === "home" ? HOME_TABS : FN_TABS;
   const counts: Record<string, number> = {
     workers: fnWorkers.length,
-    people: WORKERS.length,
+    people: PEOPLE.length,
+    ...(place === "home" ? { workers: WORKERS.length } : {}),
     functions: turnedOn.length,
     work: fnStories.filter((s) => s.status !== "Done").length,
     approvals: pendingApprovals.length,
@@ -522,9 +526,9 @@ export function Workspace() {
 
   function renderSidebar(): React.ReactNode {
     const here = place;
-    if (tab === "workers" || tab === "people") {
+    if (tab === "workers") {
       return (
-        <Section title={tab === "people" ? "People" : "Workers"}>
+        <Section title="Digital workers">
           {fnWorkers.map((w, i) => {
             const prev = fnWorkers[i - 1];
             const divider = (here !== "home" && w.kind === "executive" && prev?.kind === "worker") || (here === "home" && prev && prev.functions[0] !== w.functions[0] && w.kind === "worker");
@@ -649,6 +653,7 @@ export function Workspace() {
           go={go}
           fnPath={(fn) => P(fn)}
           peoplePath={P("home", "people")}
+          workersPath={P("home", "workers")}
         />
       ) : (
         <RepoOverview fn={place} business={business.name} stories={fnStories} files={files} tasks={tasks} spent={spent} act={act} go={go} base={P(place)} turnedOn={turnedOn.includes(place)} turnOn={() => toggleFunction(place as FunctionId)} />
@@ -657,8 +662,9 @@ export function Workspace() {
     if (tab === "functions") {
       return <FunctionList turnedOn={turnedOn} toggle={toggleFunction} stories={stories} files={files} spent={spent} fnPath={(fn) => P(fn)} go={go} />;
     }
-    if (tab === "workers" || tab === "people") {
-      if (!current) return <WorkerGrid workers={fnWorkers} spent={spent} extra={extra} stories={stories} open={(id) => go(P(place, tab, id))} title={tab === "people" ? "People" : "Workers"} />;
+    if (tab === "people") return <PeoplePage approvals={pendingApprovals.length} act={act} />;
+    if (tab === "workers") {
+      if (!current) return <WorkerGrid workers={fnWorkers} spent={spent} extra={extra} stories={stories} open={(id) => go(P(place, tab, id))} title="Digital workers" />;
       if (!inOffice) {
         return (
           <WorkerProfile
