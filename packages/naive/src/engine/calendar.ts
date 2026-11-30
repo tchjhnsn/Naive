@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The workspace calendar (Torian, 2026-10-30): created the moment a workspace is initiated, beside its
-// clock (packages/naive/src/engine/clock.ts). Events are JSCalendar-shaped records (RFC 8984), one per file, in
+// clock (packages/naive/src/platform/clock.ts). Events are JSCalendar-shaped records (RFC 8984), one per file, in
 // <workspace>/calendar/events/<uid>.json; each names its calendar, and calendar/calendars/<id>.json
 // names that calendar's owner, members and visibility. The default calendar is "default" (named Venture).
 //
@@ -16,7 +16,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
-import { localDate, localDateTime, now, toInstant, zoneOf } from "./clock.ts";
+import { localDate, localDateTime, now, toInstant, zoneOf } from "../platform/clock.ts";
 import type { Calendar, CalendarEvent, Venture, Workspace } from "../records/types/records.d.ts";
 
 /** An event the calendar lists: a stored one, or one derived from a record, which names where it came from. */

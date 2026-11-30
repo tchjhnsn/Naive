@@ -4,7 +4,7 @@ Up: [naive](../README.md)
 
 ## What this is
 
-Naive's code in units (EE-118 step 5). Each unit imports only the units below it: core, then records, then terms and store, then engine, then checks, then router, then interfaces. functions holds the 13 function modules (step 7), and phases the five phase modules (EE-126), which import only core. roles holds the role library, whose `role.ts` programs import core and checks (EE-237). `node scripts/dependency-rules.ts` enforces the order and fails on a new import cycle between units.
+Naive's code in units (EE-118 step 5). Each unit imports only the units below it: core, then records, then terms and store, then platform, then engine, then checks, then router, then interfaces. functions holds the 13 function modules (step 7), and phases the five phase modules (EE-126), which import only core. roles holds the role library, whose `role.ts` programs import core and checks (EE-237). `node scripts/dependency-rules.ts` enforces the order and fails on a new import cycle between units.
 
 ## Where things are
 
@@ -15,6 +15,7 @@ Naive's code in units (EE-118 step 5). Each unit imports only the units below it
 | [`engine/`](./engine/README.md) | What a venture's records mean and do: init-venture, need-now, decisions, upgrades and migrations. |
 | [`functions/`](./functions/README.md) | One module per function of a venture, the 13 in `functions/departments.json` (EE-047, EE-115). |
 | [`interfaces/`](./interfaces/README.md) | The CLI, MCP server and local API over the router, the skills, harness adapters and the operator console. |
+| [`platform/`](./platform/README.md) | The record store, layer A: offline sync's merge, access, the clock, redaction and the store integrity checks. It imports only core, records and store. |
 | [`phases/`](./phases/README.md) | One module per lifecycle phase: its stage gate, exit evidence, active workflows and function weights (EE-126). |
 | [`records/`](./records/README.md) | The record types, the data model, the resolver and the route table. |
 | [`roles/`](./roles/README.md) | The role library: one role per entry, person or agent, with its skill and its check program (EE-229, EE-237). |
@@ -30,6 +31,8 @@ flowchart BT
   records --> terms
   records --> store
   terms --> engine
+  store --> platform
+  platform --> engine
   store --> engine
   engine --> checks
   checks --> router

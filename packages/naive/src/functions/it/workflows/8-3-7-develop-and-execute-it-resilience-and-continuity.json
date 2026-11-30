@@ -19,7 +19,7 @@
     { "id": "feed-decisions-write", "do": "Record the exercise and each provider answer as evidence on the decision it bears on, propose the order of remaining resilience work to the product lead, and raise for the founder any second provider, paid plan or set of terms the plan needs.", "engine": "person", "skill": "develop-and-manage-it-resilience-and-risk", "writes": ["decisions/*"], "raises": ["set-priorities", "spend-money", "legal-or-terms", "new-dependency-free"] }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "connections-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-connections.ts \"$NAIVE_VENTURE\"" },
     { "id": "plan-exercised", "kind": "review", "check": "Is the continuity plan readable without the systems it covers, was a restore exercised with its date and timing recorded, and does every change to a live system in this run name the rule or the decision that allowed it?", "reviewer": "product-lead" }
   ]

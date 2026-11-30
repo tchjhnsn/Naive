@@ -23,9 +23,9 @@
 //   later (needed in a later phase; checked before waiting), waiting, stale, deferred, done, withdrawn.
 // Exit 1 on a duplicate id, an unknown parent, a cycle, or an id that takes a reserved root name.
 
-import { pathText } from "./merge.ts";
+import { pathText } from "../platform/merge.ts";
 import { brief, type Candidate, type CandidateBrief, candidateFor, liveCandidates, optionsOf, proposesOf, withdrawnCandidate, writeOf } from "./decision-candidates.ts";
-import { applySyncConflict, chosenValue, type SyncConflict } from "./sync-apply.ts";
+import { applySyncConflict, chosenValue, type SyncConflict } from "../platform/sync-apply.ts";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

@@ -9,7 +9,7 @@
 //     process that has not flushed yet); an agent's provenance line with no span, in a venture with traces on.
 // The schema of each line is checked by packages/naive/src/records/validate.ts.
 //
-//   node packages/naive/src/checks/check-traces.ts <workspace or venture dir>
+//   node packages/naive/src/platform/check-traces.ts <workspace or venture dir>
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -72,7 +72,7 @@ const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).fl
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.argv[2];
-  if (!dir) { console.error("usage: node packages/naive/src/checks/check-traces.ts <workspace or venture dir>"); process.exit(2); }
+  if (!dir) { console.error("usage: node packages/naive/src/platform/check-traces.ts <workspace or venture dir>"); process.exit(2); }
   let files = 0, count = 0;
   const errors: string[] = [], warnings: string[] = [];
   for (const root of walk(dir)) {

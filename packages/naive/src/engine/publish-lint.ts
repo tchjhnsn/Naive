@@ -43,7 +43,7 @@ import { noulCall } from "../core/judge-protocol.ts";
 import { lineOf as lineOfQuestions, question, questionsBeside } from "../core/judge-questions.ts";
 import { judge, JudgeWithheld } from "./caching.ts";
 import { fieldText, supportCheck, type Verdict } from "./citations.ts";
-import { redact } from "./redact.ts";
+import { redact } from "../platform/redact.ts";
 import { runSync } from "../core/effect/run.ts";
 import { withWorkspace } from "./workspace-rules.ts";
 import type { NaiveConfig, PublishTerms } from "../records/types/records.d.ts";

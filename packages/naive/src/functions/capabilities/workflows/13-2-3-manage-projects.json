@@ -93,7 +93,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "judged-by-its-own-measures", "kind": "review", "check": "Is the project reported against the measures its own scope named, and does its close leave an owned process record for the recurring work it created?", "reviewer": "strategy-lead" }
   ]
 }

@@ -71,7 +71,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "duties-cited-not-assumed", "kind": "review", "check": "Does every duty in the list cite the obligation, contract or lease it comes from, with the guessed ones marked as guesses for counsel?", "reviewer": "strategy-lead" }
   ]
 }

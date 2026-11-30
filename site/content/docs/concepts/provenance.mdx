@@ -17,7 +17,7 @@ Provenance answers who wrote a record, from what, and under which decision.
 Each line carries the hash of the line before it, so editing, removing or reordering a line breaks the chain. Check a venture with:
 
 ```sh
-node packages/naive/src/checks/check-provenance.ts <venture dir>
+node packages/naive/src/platform/check-provenance.ts <venture dir>
 ```
 
 A file that changed outside the router since its last line is reported as a warning.

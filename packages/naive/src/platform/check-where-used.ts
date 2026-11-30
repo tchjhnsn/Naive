@@ -4,7 +4,7 @@
 // a source that is not on the file system are listed as not checked here: reading them needs the
 // network, which is the platform's.
 //
-//   node packages/naive/src/checks/check-where-used.ts <workspace or venture dir> [--json]
+//   node packages/naive/src/platform/check-where-used.ts <workspace or venture dir> [--json]
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,7 +14,7 @@ import { ventureFile } from "../core/venture-paths.ts";
 import type { WhereUsed } from "../records/types/records.d.ts";
 
 const dir = process.argv[2];
-if (!dir) { console.error("usage: node packages/naive/src/checks/check-where-used.ts <workspace or venture dir> [--json]"); process.exit(2); }
+if (!dir) { console.error("usage: node packages/naive/src/platform/check-where-used.ts <workspace or venture dir> [--json]"); process.exit(2); }
 const FILE = "knowledge/where-used.json";
 const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.name === "node_modules" || e.name.startsWith(".") ? []
   : e.isDirectory() ? walk(join(d, e.name)) : e.name === "venture.json" ? [d] : []);

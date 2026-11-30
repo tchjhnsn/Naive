@@ -68,7 +68,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "terms-abstracted-before-signing", "kind": "review", "check": "Is every space on the shortlist costed over the same period including the cost to exit, and is every set of offered terms a lease record with status proposed, its notice days and any personal guarantee named, before the founder is asked to sign?", "reviewer": "finance-lead" }
   ]
 }

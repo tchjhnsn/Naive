@@ -3,10 +3,10 @@
 //   node scripts/dependency-rules-test.ts
 
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { check, checkCycles, checkLeaves, checkPrivate, checkVersions, cycles, graph } from "./dependency-rules.ts";
+import { check, checkCycles, checkImportsOnly, checkLeaves, checkPrivate, checkVersions, cycles, graph } from "./dependency-rules.ts";
 
 const root = new URL("..", import.meta.url).pathname;
 let passed = 0;
@@ -86,6 +86,28 @@ test("leaf: a leaf folder that imports only itself and Node passes; one with no 
   const r = repo({ "packages/naive/src/records/index.ts": `import "./part.mjs";\nimport { join } from "node:path";`, "packages/naive/src/records/part.mjs": "export {};" });
   assert.deepEqual(checkLeaves(r.dir, { "packages/naive/src/records": "imports nothing" }, r.paths), []);
   assert.match(checkLeaves(r.dir, { "packages/gone": "imports nothing" }, r.paths)[0].detail, /packages\/gone holds no code/);
+});
+
+const PLATFORM = { "packages/naive/src/platform": { units: ["packages/naive/src/core", "packages/naive/src/records", "packages/naive/src/store"], why: "layer A" } };
+
+test("imports only: a bounded folder that imports a unit it does not name fails, naming the import", () => {
+  const r = repo({
+    "packages/naive/src/platform/sync.ts": `import "./merge.ts";\nimport "../core/x.ts";\nimport "../store/w.ts";\nimport { d } from "../engine/decisions.ts";`,
+    "packages/naive/src/platform/merge.ts": "export {};",
+    "packages/naive/src/core/x.ts": "export {};",
+    "packages/naive/src/store/w.ts": "export {};",
+    "packages/naive/src/engine/decisions.ts": "export const d = 1;",
+  });
+  assert.deepEqual(checkImportsOnly(r.dir, PLATFORM, r.paths).map((f) => f.detail), [
+    "packages/naive/src/platform/sync.ts imports packages/naive/src/engine/decisions.ts, but packages/naive/src/platform imports only packages/naive/src/core, packages/naive/src/records, packages/naive/src/store (layer A)",
+  ]);
+});
+
+test("imports only: the repository's platform imports only core, records and store; one with no code must leave the list", () => {
+  const rules = JSON.parse(readFileSync(join(root, "scripts/dependency-rules.json"), "utf8"));
+  assert.deepEqual(Object.keys(rules.imports_only), ["packages/naive/src/platform"]);
+  assert.deepEqual(checkImportsOnly(root, rules.imports_only), []);
+  assert.match(checkImportsOnly(root, { "packages/gone": { units: [], why: "x" } })[0].detail, /packages\/gone holds no code; remove it from imports_only/);
 });
 
 test("one version: two workspaces asking for different versions fail", () => {

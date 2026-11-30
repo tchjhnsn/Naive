@@ -64,7 +64,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "one-owner-and-one-rule", "kind": "review", "check": "Does the catalog have one written rule for changing a process record, and does every active process record name exactly one owner the founder confirmed?", "reviewer": "strategy-lead" }
   ]
 }

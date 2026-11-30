@@ -11,7 +11,7 @@ import { runCriterion } from "../engine/run-handoff.ts";
 const repo = new URL("../../../..", import.meta.url).pathname;
 let failed = 0;
 const expect = (name: string, ok: unknown, detail: unknown = ""): void => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${String(detail)}`}`); if (!ok) failed++; };
-const check = (dir: string) => spawnSync("node", [join(repo, "packages/naive/src/checks/check-records.ts"), dir], { encoding: "utf8" });
+const check = (dir: string) => spawnSync("node", [join(repo, "packages/naive/src/platform/check-records.ts"), dir], { encoding: "utf8" });
 const ws = mkdtempSync(join(tmpdir(), "check-records-"));
 
 try {
@@ -21,7 +21,7 @@ try {
   const fresh = check(dir);
   expect("a new business's records are all valid", fresh.status === 0 && /all valid/.test(fresh.stdout), fresh.stdout + fresh.stderr);
 
-  const criterion = { id: "records-valid", kind: "conformance" as const, check: "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" };
+  const criterion = { id: "records-valid", kind: "conformance" as const, check: "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" };
   const good = await runCriterion(dir, criterion, undefined);
   expect("records-valid passes on the valid business it names", good.passed, good.output);
 

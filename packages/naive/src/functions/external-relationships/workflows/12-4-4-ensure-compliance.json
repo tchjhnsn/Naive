@@ -15,7 +15,7 @@
     {"id": "feed-decisions-write","do":"Name the open decision each gap bears on and add it there as evidence, and propose to the strategy lead which obligation to close first, nearest due date and worst penalty first.", "engine": "generate","skill":"manage-legal-and-ethical-issues","writes":["decisions/*"],"raises":["set-priorities"]}
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "every-due-obligation-proven", "kind": "review", "check": "Does every obligation due this quarter either carry evidence it was met or a gap handed to its owner with a due date?", "reviewer": "strategy-lead" }
   ]
 }

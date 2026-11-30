@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { emit, sessions, span, spans, withSpan } from "../../core/instrumentation.ts";
 import { entries, record } from "../../core/provenance.ts";
-import { checkVenture } from "../../checks/check-traces.ts";
+import { checkVenture } from "../../platform/check-traces.ts";
 import { append, tree } from "../cli/trace-cli.ts";
 
 const repo = fileURLToPath(new URL("../../../../..", import.meta.url));
@@ -121,7 +121,7 @@ delete process.env.NAIVE_TRACES; delete process.env.MENTURA_TRACE_ID; delete pro
 
   const cli = spawnSync("node", [join(repo, "packages/naive/src/interfaces/cli/naive.ts"), "trace", "show", "grok-1", "--venture", dir], { encoding: "utf8" });
   ok("naive trace show prints a session as a tree", cli.status === 0 && cli.stdout.includes("agent") && cli.stdout.includes("  tool"), cli.stderr);
-  const check = spawnSync("node", [join(repo, "packages/naive/src/checks/check-traces.ts"), dir], { encoding: "utf8" });
+  const check = spawnSync("node", [join(repo, "packages/naive/src/platform/check-traces.ts"), dir], { encoding: "utf8" });
   ok("check-traces passes from the command line", check.status === 0, check.stderr);
 }
 

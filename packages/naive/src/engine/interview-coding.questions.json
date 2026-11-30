@@ -10,7 +10,7 @@
   "state": {
     "leaves_machine": true,
     "consent": "The venture's judge.send with judge.set_by naming a person, and the interview's own consent.given; with no consent given nothing is asked.",
-    "redaction": "The transcript passes packages/naive/src/engine/redact.ts first, which removes what looks like a secret; the interviewee's name, the interviewer and the ICP are never sent."
+    "redaction": "The transcript passes packages/naive/src/platform/redact.ts first, which removes what looks like a secret; the interviewee's name, the interviewer and the ICP are never sent."
   },
   "fills": {
     "options": "the forms under the current problem, each with its statement, and none or this one"

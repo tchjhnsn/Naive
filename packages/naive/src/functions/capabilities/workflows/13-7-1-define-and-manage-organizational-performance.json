@@ -49,7 +49,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "one-definition-each", "kind": "review", "check": "Does every measure have one definition naming the records it is computed from and the goal it serves, with any changed definition dated and its old series kept separate?", "reviewer": "strategy-lead" }
   ]
 }

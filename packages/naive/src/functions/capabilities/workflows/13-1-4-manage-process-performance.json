@@ -59,7 +59,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "measures-cited", "kind": "review", "check": "Does every measure written in this run name the handoffs it was counted from and the date it is as of, with no number carried over unchanged from an earlier window?", "reviewer": "strategy-lead" }
   ]
 }

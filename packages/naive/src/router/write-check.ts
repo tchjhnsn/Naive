@@ -7,7 +7,7 @@
 //   - the record is not marked private or sensitive.
 //
 // It asks the two Nouls in write-check.questions.json beside this module over the record, every string redacted with
-// engine/redact.ts first, and sets confidence to the lower of p(satisfies) and 1 - p(unsupported), with confidence_by
+// platform/redact.ts first, and sets confidence to the lower of p(satisfies) and 1 - p(unsupported), with confidence_by
 // judge. The agent's own number is kept as agent_confidence and never wins over the judge's. With no judge, a judge
 // that leaves a question unanswered or a judge that fails, the agent's number stands, marked confidence_by agent, and
 // the answer says why. The gate (engine/gate.ts) never calls a model: it reads the number this step left on the write.
@@ -19,7 +19,7 @@ import { ventureFile } from "../core/venture-paths.ts";
 import { judge, judgeConsented, JudgeWithheld } from "../engine/caching.ts";
 import { confidenceCall } from "../engine/gate.ts";
 import { configFor } from "../engine/naive-config.ts";
-import { redact } from "../engine/redact.ts";
+import { redact } from "../platform/redact.ts";
 import { readSchema, schemaNameOf } from "../records/index.ts";
 import type { CallProvenance } from "./router.ts";
 

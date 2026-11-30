@@ -75,7 +75,7 @@ Every command below is dispatched from [`cli/naive.ts`](./cli/naive.ts) or [`cli
 - `naive run <file>` runs a venture program on the venture runtime ([`venture-program.ts`](../engine/venture-program.ts), EE-161).
 - `naive sync link <business>`, `naive sync pull`, `naive sync push` and `naive sync status` run [`sync.ts`](../engine/sync.ts) on the venture: the device sign-in, the store's changes merged into the files, this copy's changes sent with their base versions, and where the copy stands with no network (EE-178).
 - `naive dev` starts each server before it prints or uses its address, so no other process takes a port between a probe and the listen.
-- `naive check` also checks the venture's Effect pin and that it resolves the same version of Effect as Naive ([`effect-pin.ts`](../engine/effect-pin.ts), EE-161).
+- `naive check` also checks the venture's Effect pin and that it resolves the same version of Effect as Naive ([`effect-pin.ts`](../platform/effect-pin.ts), EE-161).
 - `naive activities defaults [--function <id>] [--json]` lists the activities a person performs by default for their kind (EE-179).
 - `naive activities briefing [--venture <dir>] [--function <id>] [--json]` prints what each function's APQC process groups need from a person (EE-180), and `mentura operations/activity-briefing run --venture <id>` returns the same as JSON through the router, with one route per function (`operations/activity-briefing/<function>`). Both CLIs call `blockingStdio()` from [`core/stdio.ts`](../core/stdio.ts) first, so output to a pipe is whole before the process exits. The CLI parses a route action's `--input` file once, before the route runs. When the file is not JSON, the command exits 2 with one line naming the file and the parse error. The command writes no provenance line.
 - `naive check` also runs `check-citations`, which judges every APQC citation in `departments.json` and `ontology.json` (EE-199).
@@ -105,7 +105,7 @@ Before it proposes the decisions, migrate checks each plan item's sentence-like 
 
 ## Writes from the interfaces
 
-The discovery harness (`harness/run.ts`, `harness/site.ts`) and `cli/naive.ts` write a venture's records through `packages/naive/src/store/record-write.ts`, which checks each against its schema and logs it. What they still write directly (the agent's MCP config, the run trace, generated type files) is listed with its reason in `packages/naive/src/checks/direct-writes.json`.
+The discovery harness (`harness/run.ts`, `harness/site.ts`) and `cli/naive.ts` write a venture's records through `packages/naive/src/store/record-write.ts`, which checks each against its schema and logs it. What they still write directly (the agent's MCP config, the run trace, generated type files) is listed with its reason in `packages/naive/src/platform/direct-writes.json`.
 
 ## naive check
 
@@ -113,7 +113,7 @@ The discovery harness (`harness/run.ts`, `harness/site.ts`) and `cli/naive.ts` w
 
 `naive check` runs `check-derivation` (EE-264) beside `check-goals`: the one checker that holds the whole spec chain, from the goals through the requirements to the product capabilities, with the bets and the pre-registrations beside it ([`../checks/check-derivation.ts`](../checks/check-derivation.ts)).
 
-`naive runs [verify <run> | chain]` and `naive workflow run <function>/<workflow>` (EE-227) are dispatched from `cli/naive.ts` to [`run-proof.ts`](../engine/run-proof.ts) and [`workflow-run.ts`](../engine/workflow-run.ts): every run's package checked against the provenance log and the blob store, the run log's hash chain ([`run-chain.ts`](../engine/run-chain.ts)), and a workflow run step by step with each step's evidence gathered by its session. `naive check` runs `check-runs`. The lead skill ([`skills/lead/SKILL.md`](./skills/lead/SKILL.md)) verifies run packages, never an agent's say-so.
+`naive runs [verify <run> | chain]` and `naive workflow run <function>/<workflow>` (EE-227) are dispatched from `cli/naive.ts` to [`run-proof.ts`](../engine/run-proof.ts) and [`workflow-run.ts`](../engine/workflow-run.ts): every run's package checked against the provenance log and the blob store, the run log's hash chain ([`run-chain.ts`](../platform/run-chain.ts)), and a workflow run step by step with each step's evidence gathered by its session. `naive check` runs `check-runs`. The lead skill ([`skills/lead/SKILL.md`](./skills/lead/SKILL.md)) verifies run packages, never an agent's say-so.
 
 ## The citation hook (EE-260)
 

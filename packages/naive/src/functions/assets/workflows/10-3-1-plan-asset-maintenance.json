@@ -88,7 +88,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "every-class-has-an-approach", "kind": "review", "check": "Does every class of asset on the register have a stated maintenance approach with a reason, and does every item the plan services carry its next service date in its record?", "reviewer": "finance-lead" }
   ]
 }

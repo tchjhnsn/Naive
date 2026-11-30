@@ -16,7 +16,7 @@
     {"id": "feed-decisions-write","do":"Name the open decision each prevented dispute bears on and add it there as evidence, and propose to the strategy lead which habit to start this month, worst cost first.", "engine": "generate","skill":"manage-legal-and-ethical-issues","writes":["decisions/*"],"raises":["set-priorities"]}
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "each-risk-has-one-habit", "kind": "review", "check": "Does every place a dispute would start carry one habit that prevents it and one function that owns that habit?", "reviewer": "strategy-lead" }
   ]
 }

@@ -52,7 +52,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "assumptions-tested-by-a-person", "kind": "review", "check": "Did the person who asked the question see every assumption in plain words, and is each of their objections recorded against the part of the model it touches?", "reviewer": "strategy-lead" }
   ]
 }

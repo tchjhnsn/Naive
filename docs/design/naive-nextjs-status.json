@@ -1028,7 +1028,7 @@
    "chapter": "Chapter 5: Server and Client Components",
    "status": "built",
    "evidence": [
-    "packages/naive/src/checks/check-private.ts",
+    "packages/naive/src/platform/check-private.ts",
     "packages/naive/src/checks/check-data-model.ts"
    ],
    "page": "get-started/agents-and-people"
@@ -1050,7 +1050,7 @@
    "chapter": "Chapter 5: Server and Client Components",
    "status": "built",
    "evidence": [
-    "packages/naive/src/checks/check-private.ts",
+    "packages/naive/src/platform/check-private.ts",
     "packages/naive/src/checks/check-data-model.ts"
    ],
    "page": "get-started/agents-and-people"
@@ -1207,7 +1207,7 @@
    "chapter": "Chapter 5: Server and Client Components",
    "status": "built",
    "evidence": [
-    "packages/naive/src/checks/check-private.ts"
+    "packages/naive/src/platform/check-private.ts"
    ],
    "page": "get-started/agents-and-people"
   },
@@ -1283,7 +1283,7 @@
    "chapter": "Chapter 6: Fetching Data",
    "status": "built",
    "evidence": [
-    "packages/naive/src/engine/access.ts",
+    "packages/naive/src/platform/access.ts",
     "packages/naive/src/router/acting.ts",
     "packages/naive/src/router/router.ts",
     "packages/naive/src/interfaces/mcp/server.ts",
@@ -1379,7 +1379,7 @@
    "chapter": "Chapter 6: Fetching Data",
    "status": "built",
    "evidence": [
-    "packages/naive/src/checks/check-private.ts"
+    "packages/naive/src/platform/check-private.ts"
    ],
    "page": "get-started/routes-and-records"
   },
@@ -1580,7 +1580,7 @@
    "evidence": [
     "packages/naive/src/router/acting.ts",
     "packages/naive/src/router/router.ts",
-    "packages/naive/src/engine/access.ts",
+    "packages/naive/src/platform/access.ts",
     "packages/naive/src/interfaces/tests/gate-test.ts"
    ],
    "page": "get-started/the-gate",
@@ -1846,7 +1846,7 @@
    "chapter": "Chapter 9: Revalidating",
    "status": "built",
    "evidence": [
-    "packages/naive/src/checks/check-where-used.ts",
+    "packages/naive/src/platform/check-where-used.ts",
     "packages/naive/src/engine/decisions.ts"
    ],
    "page": "get-started/writing-records"
@@ -1868,7 +1868,7 @@
    "chapter": "Chapter 9: Revalidating",
    "status": "built",
    "evidence": [
-    "packages/naive/src/checks/check-where-used.ts",
+    "packages/naive/src/platform/check-where-used.ts",
     "packages/naive/src/engine/decisions.ts"
    ],
    "page": "get-started/writing-records"
@@ -2356,7 +2356,7 @@
    "status": "built",
    "evidence": [
     "packages/naive/src/engine/gate.ts",
-    "packages/naive/src/engine/access.ts",
+    "packages/naive/src/platform/access.ts",
     "packages/naive/src/engine/naive-config.ts",
     "packages/naive/src/router/gate-hooks.ts",
     "packages/naive/src/interfaces/tests/gate-test.ts"
