@@ -43,7 +43,7 @@ Each viewpoint frames some of those concerns, has one model kind, and is governe
 | Information | Records as the system of record, their shape and their home | Record types, routes, connectors | `packages/naive/src/records/data-model.json`, `packages/naive/src/checks/check-data-model.ts` |
 | Behaviour, write | Who may write what, and what is refused, held or recorded | Ordered write path | `packages/naive/src/router/router.ts`, `packages/naive/src/interfaces/tests/gate-test.ts` |
 | Behaviour, judgement | Where a classifier answers, and who allowed it | Request and answer sequence | `packages/naive/src/engine/caching.ts`, `packages/naive/src/checks/check-judges.ts` |
-| Allocation | Which role does which work, and what a running agent may touch | Roles, reach, workers | `packages/naive/src/engine/agents/roles.ts`, `packages/naive/src/checks/check-roles.ts` |
+| Allocation | Which role does which work, and what a running agent may touch | Roles, reach, workers | `packages/naive/src/roles/roles.ts`, `packages/naive/src/checks/check-roles.ts` |
 | Process | How work runs and how a run is proved | Workflow, step, run package | `packages/naive/src/engine/workflow-run.ts`, `packages/naive/src/engine/run-proof.ts` |
 | Control | What may start, when, and on whose word | Triggers, locks, loop modes | `packages/naive/src/engine/due.ts`, `packages/naive/src/engine/prerequisites.ts`, `packages/naive/src/engine/loop.ts` |
 | Deployment | What ships, where it runs, and what the host owns | Package and runtime | `scripts/build.ts`, `packages/naive/src/core/runtime.ts`, `packages/naive/src/checks/check-boundary.ts` |
@@ -84,7 +84,8 @@ flowchart BT
   checks --> terms
   functions --> engine
   functions --> terms
-  roles --> checks
+  engine --> roles
+  checks --> roles
   router --> engine
   router --> checks
   router --> functions
@@ -107,6 +108,8 @@ The measured edge counts, importer to imported, from the same command:
 | `packages/naive/src/checks` | core 146, engine 97, records 61, store 9, terms 6, phases 2, frameworks 1 |
 | `packages/naive/src/functions` | engine 24, core 14, records 5, terms 4, store 2, phases 1 |
 | `packages/naive/src/roles` | core 2, checks 1 |
+
+The table is the measurement of 2026-11-28. Since then the role library's loader has moved from `engine/agents/` to `packages/naive/src/roles/roles.ts` (TOP_DOWN_REORGANIZATION R2), so `engine` and `checks` import `roles`, and `roles` imports only `core`.
 | `packages/naive/src/router` | engine 91, core 73, records 17, store 9, checks 1, functions 1, terms 1, frameworks 1 |
 | `packages/naive/src/interfaces` | engine 117, router 95, core 78, store 14, functions 13, records 10, checks 8, frameworks 1 |
 
@@ -115,7 +118,7 @@ Four things in that table are easy to get wrong, so they are stated plainly.
 - `engine` does not import `terms`. The term engine is read by `checks`, `functions` and one dynamic import in `router/raw-source.ts`.
 - `phases` sits directly above `core` and is imported by `engine`, `checks` and `functions`. A phase's name, question and gate are defined in `packages/naive/src/phases/<id>/phase.json` and read only through `packages/naive/src/phases/phases.ts`.
 - `frameworks` is a top-level unit, not part of `packages/naive/src`. It holds the swappable frameworks for thinking, and `packages/naive/src/engine/canonical.ts` reads a venture's telos through its adapter.
-- `roles` imports `checks`, because a library role may ship a role program beside its `role.json`. `packages/naive/src/roles/product-design-lead/role.ts` imports `recordsOf` from `packages/naive/src/checks/role-program.ts`, which puts `roles` above `checks`.
+- `checks` imports `roles`, not the other way round. A library role may ship a role program beside its `role.json`, and that `role.ts` imports only types from `packages/naive/src/checks/role-program.ts`; it reads records through `ctx.recordsOf`, which the program runner passes in.
 
 Two rules beyond the cycle rule are in `scripts/dependency-rules.json`. `packages/naive/src/records/index.ts` is a leaf, so the resolver every unit reads imports nothing outside itself. `packages/naive/src/engine/signals` is private, so only its own files and `packages/naive/src/engine/signals.ts` may import it. The fourth rule holds every dependency to one version across the root manifest and its workspaces; the root declares no `workspaces`, so today it covers the root alone.
 
@@ -238,7 +241,7 @@ Judgement elsewhere follows the same shape without a workflow step. The guardrai
 
 ## View 5. Roles, agents and workers
 
-A role is a module, read in one place. `packages/naive/src/engine/agents/roles.ts` reads the library at `packages/naive/src/roles/<id>/role.json` beside the role's SKILL.md, a venture's own roles at `<venture>/governance/roles/<id>/role.json`, which overlay the library role of the same id whole, and Naive's own roles at `agents/<id>/role.json`, a scope of their own that no venture sees. The library has 88 roles at this commit and Naive's own scope has 7. The function agents, `<function>-agent` and `<function>-researcher`, are derived from the 13 functions and are in no file.
+A role is a module, read in one place. `packages/naive/src/roles/roles.ts` reads the library at `packages/naive/src/roles/<id>/role.json` beside the role's SKILL.md, a venture's own roles at `<venture>/governance/roles/<id>/role.json`, which overlay the library role of the same id whole, and Naive's own roles at `agents/<id>/role.json`, a scope of their own that no venture sees. The library has 88 roles at this commit and Naive's own scope has 7. The function agents, `<function>-agent` and `<function>-researcher`, are derived from the 13 functions and are in no file.
 
 ```mermaid
 flowchart TD
