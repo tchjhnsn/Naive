@@ -85,6 +85,12 @@ const cycle = new Map<string, Flow>([
 ]);
 expect("two workflows waiting on each other is a cycle, which would lock both for good", requireProblems(cycle, ok).some((p) => /requires is a cycle/.test(p.error)), requireProblems(cycle, ok));
 expect("a workflow that requires a record it writes itself is not a cycle", requireProblems(new Map([flow("a/x", { requires: { records: ["foundation/problem"] }, steps: [{ id: "s", writes: ["foundation/problem"] }] })]), ok).length === 0);
+// Two workflows that each write the record and each stand on it: neither waits on the other, so neither is locked.
+const bothWrite = new Map<string, Flow>([
+  flow("a/x", { steps: [{ id: "s", writes: ["foundation/problem"], requires: { records: ["foundation/problem"] } }] }),
+  flow("a/y", { steps: [{ id: "s", writes: ["foundation/problem"], requires: { records: ["foundation/problem"] } }] }),
+]);
+expect("two workflows that each write a record they stand on are not a cycle, however many write it", requireProblems(bothWrite, ok).length === 0, requireProblems(bothWrite, ok));
 
 expect("a collection route and its item route are one place", routeKey("foundation/goals/[id]") === "foundation/goals" && routeKey("product/*") === "product" && routeKey("foundation/problem") === "foundation/problem");
 
