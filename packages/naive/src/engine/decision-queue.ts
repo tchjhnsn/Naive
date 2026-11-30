@@ -22,7 +22,7 @@ import { ventureFile } from "../core/venture-paths.ts";
 import { phaseGateRecords, phaseWeights, ROOT } from "../phases/phases.ts";
 import { readDataModel } from "../records/index.ts";
 import { recordOf } from "./decisions.ts";
-import { loadRoles } from "./agents/roles.ts";
+import { loadRoles } from "../roles/roles.ts";
 import type { NaiveError } from "../core/effect/errors.ts";
 import type { DataModel } from "../records/types/records.d.ts";
 

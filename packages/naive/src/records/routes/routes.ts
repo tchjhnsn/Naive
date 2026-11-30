@@ -267,6 +267,10 @@ function buildRoutes(): Route[] {
     cmd("system/signals", "packages/naive/src/router/orchestration/signals.ts", "Pull signals: render what new signals in the venture's libraries say into records through its listeners, write each new or changed record as the signal projector, verify an unchanged one, propose decisions and mark records stale; a pull after a pull writes nothing", { args: ["pull"] }),
     cmd("system/signals/replay", "packages/naive/src/router/orchestration/signals.ts", "Render every projected record again from the signals it cites and report drift; writes nothing", { args: ["replay"] }),
     cmd("system/signals/explain", "packages/naive/src/router/orchestration/signals.ts", "One signal at every listener: salient or noise, and every failed predicate; input value is the signal id", { value_flag: "--explain" }),
+    // The run log (EE-227, EE-182): packages/naive/src/engine/run-proof.ts over .naive/workflow-runs.jsonl, hash-chained by
+    // packages/naive/src/engine/run-chain.ts.
+    cmd("system/runs", "packages/naive/src/engine/run-proof.ts", "The run log: every recorded workflow run with its proof verdict (verified, not verified, not finished) and each step's verdict, checked against the provenance log and the blob store; reads only", { args: ["list"] }),
+    cmd("system/runs/chain", "packages/naive/src/engine/run-proof.ts", "The run log's hash chain: how many run lines are chained, how many were written before the chain, and each line where it breaks (rewritten, removed or put in between after it was written); reads only", { args: ["chain"] }),
     cmd("system/revalidate", "packages/naive/src/engine/freshness.ts", "Mark records stale on demand: input value tag:<route> (the record and what depends on it), path:<folder>, package:<name>, or pivot (the validation package); a plain folder is refused in favour of exact tags", { value_flag: "--revalidate" }),
   );
   out.push(...cacheRoutes(cmd)); // Caching hook: system/cache, system/judge, system/answer (packages/naive/src/engine/caching.ts).

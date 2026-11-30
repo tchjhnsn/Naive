@@ -49,7 +49,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { runPromise } from "../core/effect/run.ts";
 import { ventureFile } from "../core/venture-paths.ts";
-import { extendRole, LIBRARY, loadRoles, NAIVE_ROLES, naiveRoles, roleFiles, VENTURE_ROLES, type Role, type RoleFile } from "../engine/agents/roles.ts";
+import { extendRole, LIBRARY, loadRoles, NAIVE_ROLES, naiveRoles, roleFiles, VENTURE_ROLES, type Role, type RoleFile } from "../roles/roles.ts";
 import { artifactKind, type ArtifactTypes } from "../engine/artifact-kind.ts";
 import { functionsOf } from "../engine/research-programs.ts";
 import { elementTexts, occupationIndex, suggestOccupations, type Suggestion } from "../engine/onet-match.ts";

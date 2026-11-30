@@ -23,7 +23,7 @@ import { PLANS, routeGlob } from "../access.ts";
 import { catalog } from "../departments.ts";
 import { ventureFile } from "../../core/venture-paths.ts";
 import { reachOf } from "./worker-state.ts";
-import { isPersonRole, loadRoles } from "./roles.ts";
+import { isPersonRole, loadRoles } from "../../roles/roles.ts";
 import type { DataModel, Worker } from "../../records/types/records.d.ts";
 
 const cache = new Map<string, string[]>();

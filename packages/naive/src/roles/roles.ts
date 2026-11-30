@@ -14,18 +14,19 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ventureFile } from "../../core/venture-paths.ts";
-import { catalog } from "../departments.ts";
-import type { Role } from "../../records/types/records.d.ts";
+import { ventureFile } from "../core/venture-paths.ts";
+import type { DepartmentCatalog, Role } from "../records/types/records.d.ts";
 
 export type { Role };
-const REPO = new URL("../../../../..", import.meta.url).pathname;
+const REPO = new URL("../../../..", import.meta.url).pathname;
 /** The role library, from the repository root. */
 export const LIBRARY = "packages/naive/src/roles";
 /** A venture's own roles, from the venture root. */
 export const VENTURE_ROLES = "governance/roles";
 /** Naive's own roles, from the repository root (EE-238). Not shipped in the package, so only this repository reads them. */
 export const NAIVE_ROLES = "agents";
+/** The 13 functions, from the repository root. Read here rather than through engine/departments.ts, so the role library imports nothing from engine. */
+const FUNCTIONS = "packages/naive/src/functions/departments.json";
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const parse = (f: string): unknown => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
@@ -83,7 +84,8 @@ export const isPersonRole = (r: Role | undefined): boolean => r?.kind === "perso
 
 /** Every role id a venture may name: the library's and the venture's roles, and the function agents and researchers. */
 export function knownRoles(dir?: string): Set<string> {
-  const functions = catalog().map((d) => d.id);
+  const catalog = JSON.parse(readFileSync(join(REPO, FUNCTIONS), "utf8")) as DepartmentCatalog;
+  const functions = catalog.departments.map((d) => d.id);
   return new Set([
     ...loadRoles(dir).keys(),
     ...functions.map((f) => `${f}-agent`),

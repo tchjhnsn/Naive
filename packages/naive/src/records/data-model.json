@@ -543,7 +543,7 @@
           "checked_by": "packages/naive/src/checks/check-target.ts"
         }
       ],
-      "note": "What the maker means the business or one product to be (EE-266), the target architecture of TOGAF 10 held as an ISO/IEC/IEEE 42010 architecture description. Each part fills one slot: a Venture Anatomy Matrix sub-matrix on the business target, a column of the product row of the Product Anatomy Matrix on a product target, or a linked telos, goal, requirement or bet named by route and never copied; its origin is original or a pattern library block adopted (EE-268). An agent proposes parts as candidates on an open decision; only a person accepts one, and the router refuses an agent write of accepted_by or accepted_at. Routes foundation/target and foundation/target/products/[id]. The baseline and the gap are read by packages/naive/src/engine/gap.ts, and a gap whose slot the current phase gate reads holds the phase change; recommendations are not built",
+      "note": "What the maker means the business or one product to be (EE-266), the target architecture of TOGAF 10 held as an ISO/IEC/IEEE 42010 architecture description. Each part fills one slot: a Venture Anatomy Matrix sub-matrix on the business target, a column of the product row of the Product Anatomy Matrix on a product target, or a linked telos, goal, requirement or bet named by route and never copied; its origin is original or a pattern library block adopted (EE-268). An agent proposes parts as candidates on an open decision; only a person accepts one, and the router refuses an agent write of accepted_by or accepted_at. Routes foundation/target and foundation/target/products/[id]. The baseline and the gap are read by packages/naive/src/engine/gap.ts, and a gap whose slot the current phase gate reads holds the phase change. naive target recommend (packages/naive/src/engine/borrowed-parts.ts) recommends building blocks for an empty slot of the business target as candidates on an open decision, target-borrow-<slot>, and adopts none",
       "decision_class": "strategy-or-constitution"
     },
     {
@@ -1509,7 +1509,7 @@
           "checked_by": "packages/naive/src/checks/check-patterns.ts"
         }
       ],
-      "note": "One catalog of the pattern library (EE-268): reusable building blocks, TOGAF's architecture building blocks, each naming the Venture Anatomy Matrix slot it fills, a summary in Naive's own words, the blocks it requires and conflicts with, companies that use it as evidence and a pointer to the source's entry. The first is the St. Gallen Business Model Navigator's 55. Agents suggesting a block and a maker adopting one are not built"
+      "note": "One catalog of the pattern library (EE-268): reusable building blocks, TOGAF's architecture building blocks, each naming the Venture Anatomy Matrix slot it fills, a summary in Naive's own words, the blocks it requires and conflicts with, companies that use it as evidence and a pointer to the source's entry. The first is the St. Gallen Business Model Navigator's 55. A maker adopts a block into a target as a part whose origin is adopted, and naive target recommend recommends blocks for an empty slot of the business target, as candidates only a person adopts"
     },
     {
       "id": "scaffold",
@@ -3969,6 +3969,14 @@
     {
       "path": "scripts/dependency-rules.json",
       "reason": "The monorepo's known import cycles, read by scripts/dependency-rules.ts; repository tooling, not a record"
+    },
+    {
+      "path": "scripts/layers.json",
+      "reason": "The layer of every source file (A record store, B framework, C harnesses, D agents), read by scripts/layer-rules.ts; repository tooling, not a record"
+    },
+    {
+      "path": "scripts/layer-rules.json",
+      "reason": "The wrong-way imports between layers that the layer check accepts, a list that may only shrink, read by scripts/layer-rules.ts; repository tooling, not a record"
     },
     {
       "path": "site/package.json",

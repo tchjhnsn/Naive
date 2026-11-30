@@ -18,7 +18,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { SdlcCatalog } from "../records/types/records.d.ts";
-import { loadRoles } from "../engine/agents/roles.ts";
+import { loadRoles } from "../roles/roles.ts";
 
 const root = fileURLToPath(new URL("../../../..", import.meta.url));
 const read = (rel: string): unknown => JSON.parse(readFileSync(join(root, rel), "utf8"));
