@@ -194,14 +194,15 @@ const alwaysOpen = (route: string, table?: string): boolean =>
 /** `prerequisites` in naive.config.json. The schema requires `set_by`, so a venture loosens nothing without a person. */
 export type PrerequisiteConfig = { set_by?: { person?: string; at?: string }; workflows?: Record<string, RequireList & { off?: readonly string[] }> };
 
-/** The venture's `prerequisites`, or undefined. A block with no person in `set_by` is ignored: only a person loosens a lock. */
-export const prerequisiteConfig = (dir: string): Effect.Effect<PrerequisiteConfig | undefined, CannotRun> => Effect.try({
-  try: () => {
-    const p = (readConfig(dir) as { prerequisites?: PrerequisiteConfig }).prerequisites;
-    return p?.set_by?.person?.trim() ? p : undefined;
-  },
-  catch: (cause) => new CannotRun({ message: cause instanceof Error ? cause.message : String(cause), cause }),
-});
+/**
+ * The venture's `prerequisites`, or undefined. A block with no person in `set_by` is ignored: only a person loosens a
+ * lock. A naive.config.json that cannot be read loosens nothing either, as a venture.json that cannot be read does
+ * (isMakerStart below): the shipped chain stands, and the gate still refuses or holds the write, naming the config.
+ */
+export const prerequisiteConfig = (dir: string): Effect.Effect<PrerequisiteConfig | undefined> => Effect.orElseSucceed(Effect.try(() => {
+  const p = (readConfig(dir) as { prerequisites?: PrerequisiteConfig }).prerequisites;
+  return p?.set_by?.person?.trim() ? p : undefined;
+}), () => undefined);
 
 /** The entries the maker start turns off, per `<function>/<workflow>`, as `<kind> <ref>` (scaffold/defaults.json). */
 export type StartOff = Readonly<Record<string, readonly string[]>>;
