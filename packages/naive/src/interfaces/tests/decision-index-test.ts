@@ -141,4 +141,28 @@ try {
     expect("it says why", (ds.find((x) => x.id === "who-owns")?.why ?? []).some((w) => /one-way door/.test(w)));
   } finally { rmSync(w2, { recursive: true, force: true }); }
 }
+// The score itself, measured: a deleted requirement constrains nothing, so deleting one must never raise
+// the score of a decision that names it, and such a decision scores exactly as if it named no requirement.
+{
+  const w3 = mkdtempSync(join(tmpdir(), "dindex-deleted-"));
+  const d3 = join(w3, "cut");
+  try {
+    mkdirSync(join(d3, "foundation/requirements"), { recursive: true });
+    writeFileSync(join(d3, "venture.json"), JSON.stringify({ id: "cut", name: "Cut", type: "software-startup", parent: null, phase: "discovery", owner: "self", status: "active", layers: { purpose: true, knowledge: true, operations: false, evidence: false, governance: true, interface: false } }));
+    const req = { id: "one-vendor", statement: "Use one vendor", owner: "Torian", derives_from: ["focus"], constrains: ["product"] };
+    const reqFile = join(d3, "foundation/requirements/one-vendor.json");
+    const putReq = (r: object): void => writeFileSync(reqFile, JSON.stringify(r, null, 2) + "\n");
+    putReq(req);
+    propose(d3, { at: "product", id: "vendor", question: "Which vendor?", answer: "one vendor, chosen on price", requirements: [{ id: "one-vendor", relation: "constrains" }] }, { agentId: "cos" });
+    const live = entryOf(rebuild(d3), "vendor").score;
+    putReq({ ...req, status: "deleted", deleted: { by: "Torian", at: "2026-11-19T05:00:00Z", why: "No goal needs it." } });
+    const gone = entryOf(rebuild(d3), "vendor");
+    const file = join(d3, "product/decisions/vendor.decision.json");
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), requirements: [] }, null, 2) + "\n");
+    const none = entryOf(rebuild(d3), "vendor").score;
+    expect("deleting a requirement never raises the score of a decision that names it", gone.score <= live, { live, deleted: gone.score });
+    expect("a decision naming a deleted requirement scores as if it named none", gone.score === none, { deleted: gone.score, names_none: none });
+    expect("the reader is still told who deleted it and why", gone.flags.length === 1 && gone.flags[0].deleted?.by === "Torian" && /Torian deleted/.test(gone.flags[0].why), gone.flags);
+  } finally { rmSync(w3, { recursive: true, force: true }); }
+}
 if (failed) { console.log(`\n${failed} failing`); process.exit(1); }
