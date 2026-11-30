@@ -7,6 +7,7 @@ import Naive.Founder
 import Naive.Gaps
 import Naive.Generated.ElementCases
 import Naive.Generated.GapCases
+import Naive.Generated.SubphaseCases
 import Naive.Generated.WorkerCases
 import Naive.Generated.Ontology
 import Naive.Labels
@@ -14,6 +15,7 @@ import Naive.Layer
 import Naive.Recipes
 import Naive.Signals
 import Naive.Sources
+import Naive.Subphases
 import Naive.Terms
 import Naive.Upper
 import Naive.Workers

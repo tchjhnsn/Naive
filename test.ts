@@ -366,6 +366,7 @@ const cheap: Step[] = [
   ["packages/naive/lean/Naive/Generated/ElementCases.lean matches packages/naive/src/engine/element-state.ts (regenerate with node packages/naive/src/engine/element-cases.ts; lake build checks the Lean model against it, EE-190)", "node", ["packages/naive/src/engine/element-cases.ts", "--check"]],
   ["packages/naive/lean/Naive/Generated/WorkerCases.lean matches packages/naive/src/engine/agents/worker-state.ts (regenerate with node packages/naive/src/engine/agents/worker-cases.ts; lake build checks the Lean model against it, EE-235)", "node", ["packages/naive/src/engine/agents/worker-cases.ts", "--check"]],
   ["packages/naive/lean/Naive/Generated/GapCases.lean matches packages/naive/src/engine/gap-state.ts (regenerate with node packages/naive/src/engine/gap-cases.ts; lake build checks the Lean model against it, EE-269)", "node", ["packages/naive/src/engine/gap-cases.ts", "--check"]],
+  ["packages/naive/lean/Naive/Generated/SubphaseCases.lean matches packages/naive/src/engine/position.ts and the phase modules (regenerate with node packages/naive/src/engine/subphase-cases.ts; lake build checks the Lean model against it, P3 of the subphases build plan)", "node", ["packages/naive/src/engine/subphase-cases.ts", "--check"]],
   ["packages/naive/lean/Naive/Generated/Ontology.lean matches packages/naive/src/terms/ontology.json (regenerate with node packages/naive/src/terms/gen-concepts.ts)", "node", ["packages/naive/src/terms/gen-concepts.ts", "--check"]],
 ];
 
