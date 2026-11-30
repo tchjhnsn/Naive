@@ -5,7 +5,7 @@
 // it lists. The venture, its provenance log and the map itself stay in the venture folder, so they
 // cannot be mapped away. It does not connect to any source: the connector evals do that.
 //
-//   node packages/naive/src/checks/check-sources.ts <workspace or venture dir>
+//   node packages/naive/src/platform/check-sources.ts <workspace or venture dir>
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -19,7 +19,7 @@ import type { DataModel, KnowledgeSources, SystemsCatalog, Venture } from "../re
 type Rule = NonNullable<KnowledgeSources["rules"]>[number];
 
 const dir = process.argv[2];
-if (!dir) { console.error("usage: node packages/naive/src/checks/check-sources.ts <workspace or venture dir>"); process.exit(2); }
+if (!dir) { console.error("usage: node packages/naive/src/platform/check-sources.ts <workspace or venture dir>"); process.exit(2); }
 const root = new URL("../../../..", import.meta.url).pathname;
 const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.name === "node_modules" || e.name.startsWith(".") ? []
   : e.isDirectory() ? walk(join(d, e.name)) : e.name === "venture.json" ? [d] : []);

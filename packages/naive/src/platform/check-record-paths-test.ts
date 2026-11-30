@@ -1,7 +1,7 @@
 // Tests the record types' resolver (packages/naive/src/records/index.ts) and the check that every record path goes through
-// it (packages/naive/src/checks/check-record-paths.ts). Each rule of the check fails on a copy that breaks it.
+// it (packages/naive/src/platform/check-record-paths.ts). Each rule of the check fails on a copy that breaks it.
 //
-//   node packages/naive/src/checks/check-record-paths-test.ts
+//   node packages/naive/src/platform/check-record-paths-test.ts
 
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

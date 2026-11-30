@@ -53,7 +53,7 @@
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { PLANS } from "../engine/access.ts";
+import { PLANS } from "../platform/access.ts";
 import { loadRoles } from "../roles/roles.ts";
 import { Effect } from "effect";
 import { CannotRun } from "../core/effect/errors.ts";

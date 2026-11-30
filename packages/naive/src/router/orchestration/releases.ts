@@ -417,7 +417,7 @@ export function cardOf(dir: string, m: Manifest): Card {
 
 function checks(dir: string): Check[] {
   const fails: Check[] = [];
-  for (const c of ["packages/naive/src/checks/check-provenance.ts", "packages/naive/src/checks/check-private.ts"]) {
+  for (const c of ["packages/naive/src/platform/check-provenance.ts", "packages/naive/src/platform/check-private.ts"]) {
     const p = spawnSync("node", [join(repo, c), dir], { encoding: "utf8" });
     if (p.status !== 0) fails.push({ check: c, output: (p.stderr || p.stdout).trim().split("\n").slice(0, 5).join("\n") });
   }

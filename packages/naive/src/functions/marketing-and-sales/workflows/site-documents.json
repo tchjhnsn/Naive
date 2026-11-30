@@ -46,7 +46,7 @@
   ],
   "done_criteria": [
     { "id": "documents-climb-in-order", "kind": "conformance", "check": "node packages/naive/src/checks/check-documents.ts \"$NAIVE_VENTURE\"" },
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "every-claim-cited", "kind": "review", "check": "Does every sentence in the reading copy trace to a record it cites, with no fact the records do not hold?", "reviewer": "growth-lead" }
   ]
 }

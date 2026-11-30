@@ -80,7 +80,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "outcome-not-activity", "kind": "review", "check": "Does the program report say what has been proved toward the shared outcome, rather than listing work performed, with each claim cited to a handoff or evidence record?", "reviewer": "strategy-lead" }
   ]
 }

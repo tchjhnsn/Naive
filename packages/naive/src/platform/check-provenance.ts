@@ -12,8 +12,8 @@
 //     wrote it, which is older than the store lines before it, so it is not time going backwards.
 // The schema of each line is checked by packages/naive/src/records/validate.ts.
 //
-//   node packages/naive/src/checks/check-provenance.ts <workspace or venture dir>
-//   node packages/naive/src/checks/check-provenance.ts --package <handoff.json>
+//   node packages/naive/src/platform/check-provenance.ts <workspace or venture dir>
+//   node packages/naive/src/platform/check-provenance.ts --package <handoff.json>
 //
 // --package checks the membership-gate sidecar <id>.provenance.jsonl beside that file.
 // A gate line is about the package body's sha256, not about its position, so any gate may be
@@ -64,7 +64,7 @@ function checkSidecar(packageFile: string) {
 const packageFlag = process.argv.indexOf("--package");
 if (packageFlag !== -1) {
   const file = process.argv[packageFlag + 1];
-  if (!file) { console.error("usage: node packages/naive/src/checks/check-provenance.ts --package <handoff.json>"); process.exit(2); }
+  if (!file) { console.error("usage: node packages/naive/src/platform/check-provenance.ts --package <handoff.json>"); process.exit(2); }
   const abs = resolve(file);
   if (!abs.endsWith(".json")) { console.error("a handoff package is a .json file"); process.exit(2); }
   if (!existsSync(gateSidecar(abs))) { console.error(`no sidecar beside ${abs}`); process.exit(1); }
@@ -76,7 +76,7 @@ if (packageFlag !== -1) {
 }
 
 const dir = process.argv[2];
-if (!dir) { console.error("usage: node packages/naive/src/checks/check-provenance.ts <workspace or venture dir>"); process.exit(2); }
+if (!dir) { console.error("usage: node packages/naive/src/platform/check-provenance.ts <workspace or venture dir>"); process.exit(2); }
 const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.name === "node_modules" || e.name.startsWith(".") ? []
   : e.isDirectory() ? walk(join(d, e.name)) : e.name === "venture.json" ? [d] : []);
 const sidecars = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.name === "node_modules" || e.name.startsWith(".") ? []

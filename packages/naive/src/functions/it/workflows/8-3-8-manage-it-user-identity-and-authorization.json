@@ -21,7 +21,7 @@
     { "id": "feed-decisions-write", "do": "Record every removal, every rotation and every disagreement found as evidence on the decision it bears on, propose the order of access fixes to the product lead, and raise every widening for the founder with what it would reach.", "engine": "generate", "skill": "access-review", "writes": ["decisions/*"], "raises": ["set-priorities", "security-loosening", "domain-fact"] }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "connections-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-connections.ts \"$NAIVE_VENTURE\"" },
     { "id": "least-privilege-held", "kind": "review", "check": "Does every person and agent role hold its own identity with no scope its work did not use, is a second factor on or open as a decision for every account that can move money, change DNS, push code or read customer data, and was every widening approved by the founder?", "reviewer": "product-lead" }
   ]

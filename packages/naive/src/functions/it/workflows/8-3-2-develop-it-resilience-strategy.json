@@ -17,7 +17,7 @@
     { "id": "feed-decisions-write", "do": "Record the order the founder set and each mitigation as evidence on the decision it settles, and name on the handoff every accepted risk with the date it was accepted so it is revisited rather than forgotten.", "engine": "generate", "skill": "develop-and-manage-it-resilience-and-risk", "writes": ["decisions/*"], "raises": ["domain-fact"] }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "connections-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-connections.ts \"$NAIVE_VENTURE\"" },
     { "id": "critical-risks-ordered", "kind": "review", "check": "Does every system say how long the venture could work without it, did the founder order the critical risks and name the ones it accepts, and does every top risk have a mitigation with an owner and a date?", "reviewer": "product-lead" }
   ]

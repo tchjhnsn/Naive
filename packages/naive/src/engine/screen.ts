@@ -3,7 +3,7 @@
 // a folder (router/orchestration/signals.ts), the text a sync pull brings down (engine/sync.ts), site pages a site
 // reader passes in (interfaces/harness/site.ts) and a migrated project's files (router/orchestration/migrate-venture.ts).
 //
-//   1. Code first: secret-shaped content (findSecrets in engine/redact.ts, less email addresses and long hex or base64
+//   1. Code first: secret-shaped content (findSecrets in platform/redact.ts, less email addresses and long hex or base64
 //      strings, which are personal data or hashes rather than credentials) quarantines the text, and it is never sent.
 //   2. Then, with a person's judge consent (judge.send and judge.set_by), each chunk of the text, redacted, goes through
 //      the judge seam with the three Nouls of packages/naive/src/core/guardrails.questions.json, one request per chunk.
@@ -14,7 +14,7 @@
 
 import { SITE, readScreen, screenRequest } from "../core/guardrails.ts";
 import { judge, JudgeWithheld } from "./caching.ts";
-import { findSecrets, redact } from "./redact.ts";
+import { findSecrets, redact } from "../platform/redact.ts";
 
 /** What the screen found in one text. by says who screened it: code alone, or code and the judge. */
 export type Screen = { quarantined: boolean; reasons: string[]; unsure: string[]; by: "code" | "judge"; note?: string };

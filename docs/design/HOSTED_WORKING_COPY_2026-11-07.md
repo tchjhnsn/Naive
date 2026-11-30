@@ -86,7 +86,7 @@ Five things. Each is small, and each is checkable.
 
 A host commits the venture folder and throws away everything else. So any state Naive keeps outside it would be lost between requests, and any write outside it could reach another tenant. Naive guarantees that it writes only under the venture folder, plus scratch space under the OS temp dir that it removes itself.
 
-`node packages/naive/src/checks/check-write-scope.ts` runs the test suite with a preload that wraps `node:fs` write calls and fails on any path outside the venture under test or the temp dir. Today's exceptions are named in the check, and the hosted mode (point 4) turns them off.
+`node packages/naive/src/platform/check-write-scope.ts` runs the test suite with a preload that wraps `node:fs` write calls and fails on any path outside the venture under test or the temp dir. Today's exceptions are named in the check, and the hosted mode (point 4) turns them off.
 
 ### 2. Each path says what kind of file it is
 

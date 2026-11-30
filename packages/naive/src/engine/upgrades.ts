@@ -31,7 +31,7 @@ import { git as runGit, isHosted, refusedBy } from "../core/runtime.ts";
 import { schemaNameOf } from "../records/index.ts";
 import { validateFile } from "../records/validate.ts";
 import type { NaiveConfig, UpgradeRegistry } from "../records/types/records.d.ts";
-import { alignPin } from "./effect-pin.ts";
+import { alignPin } from "../platform/effect-pin.ts";
 import { writeRecord } from "../store/record-write.ts";
 
 export type Registry = UpgradeRegistry;
@@ -199,7 +199,7 @@ export async function upgrade(dir: string, { reg = registry(), dry = false, git 
     const programs = seedPrograms(dir, { dry });
     if (!dry) for (const x of programs) record(dir, ({ entity: x.path, activity: "write", agent, derived_from: [x.template], note: `starter research program for ${x.function}, copied because it was missing; the venture's copy is the founder's from now on` }) as Parameters<typeof record>[1]);
     // One Effect, shared (EE-161): the venture's effect pin moves with the framework on every upgrade, not only the
-    // one that crosses 0.4.0 (packages/naive/src/engine/effect-pin.ts).
+    // one that crosses 0.4.0 (packages/naive/src/platform/effect-pin.ts).
     // alignPin writes package.json through the shared record writer, which logs it as this agent.
     const effect = alignPin(dir, { dry, agent });
     // Pins (U-1, U-4): the framework, the channel, and every package the venture uses.
@@ -341,7 +341,7 @@ export async function stage(dir: string, { reg = registry(), by = "naive" }: { r
 
 // The checks a staged upgrade must pass before it lands: the venture-wide checkers, every routed JSON
 // record against its schema, and nothing left to upgrade.
-export const CHECKS = ["packages/naive/src/checks/check-ventures.ts", "packages/naive/src/checks/check-provenance.ts", "packages/naive/src/engine/decisions.ts", "packages/naive/src/checks/check-data-packages.ts", "packages/naive/src/checks/check-private.ts", "packages/naive/src/checks/check-sources.ts", "packages/naive/src/checks/check-where-used.ts", "packages/naive/src/checks/check-governance.ts"];
+export const CHECKS = ["packages/naive/src/checks/check-ventures.ts", "packages/naive/src/platform/check-provenance.ts", "packages/naive/src/engine/decisions.ts", "packages/naive/src/checks/check-data-packages.ts", "packages/naive/src/platform/check-private.ts", "packages/naive/src/platform/check-sources.ts", "packages/naive/src/platform/check-where-used.ts", "packages/naive/src/checks/check-governance.ts"];
 
 /** Runs the checks on any venture folder: [{ check, passed, output }]. */
 export function runChecks(vdir: string, { reg = registry() }: { reg?: Registry } = {}): CheckResult[] {

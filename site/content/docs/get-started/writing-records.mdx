@@ -175,7 +175,7 @@ Every write, draft, accept and decision is a line in `provenance.jsonl`, with wh
 
 ```sh
 tail -n 1 ~/ventures/wr-writes/provenance.jsonl
-node packages/naive/src/checks/check-provenance.ts ~/ventures/wr-writes
+node packages/naive/src/platform/check-provenance.ts ~/ventures/wr-writes
 ```
 
 `check-provenance` fails if any line was edited after it was written. Pass `--derived-from a,b`, `--decision <id>` and `--note <text>` to a write to record where it came from.

@@ -127,7 +127,7 @@
     {
       "id": "records-valid",
       "kind": "conformance",
-      "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\""
+      "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\""
     },
     {
       "id": "every-activity-has-an-owner-on-purpose",

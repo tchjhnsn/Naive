@@ -27,7 +27,7 @@ Rho is connected: Naive reads accounts, transactions and a summary through Rho's
 ```sh
 node packages/create-venture/index.mjs ~/ventures/acme --type software-startup --name "Pat Doe" --source products=local-repo:../acme-app,github:acme/app,vercel:acme/web --source finance=rho --rho-fixture --yes --skip-install
 cat ~/ventures/acme/meta/sources.json
-node packages/naive/src/checks/check-sources.ts ~/ventures/acme
+node packages/naive/src/platform/check-sources.ts ~/ventures/acme
 ```
 
 The transactions Rho returns are sensitive, so the venture's `.gitignore` keeps every stream's activity out of git and versions only its `stream.json` and `summary.md`.

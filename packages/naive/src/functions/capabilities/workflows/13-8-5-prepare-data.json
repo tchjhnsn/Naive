@@ -50,7 +50,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "rebuildable", "kind": "review", "check": "Could the prepared set be rebuilt from the named sources using only the recorded steps, and is every dropped row counted with its reason?", "reviewer": "strategy-lead" }
   ]
 }

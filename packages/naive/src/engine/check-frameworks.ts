@@ -30,8 +30,8 @@ export function check(root: string) {
     for (const p of [f.template, f.playbook, f.skill, f.adapter, ...(f.checks ?? [])].filter((p): p is string => Boolean(p))) if (!existsSync(join(root, p))) errors.push(`${dir}: ${p} not found`);
     for (const c of f.checks ?? []) allowed.add(c);
   }
-  // The units that held schema/ before EE-118 step 5, the folder this check read.
-  const units = ["records", "terms", "engine", "checks"].map((u) => `packages/naive/src/${u}`);
+  // The units that held schema/ before EE-118 step 5, the folder this check read, and platform, where some of their files moved.
+  const units = ["records", "terms", "platform", "engine", "checks"].map((u) => `packages/naive/src/${u}`);
   const core = units.flatMap((u) => (existsSync(join(root, u)) ? readdirSync(join(root, u)) : []).filter((n) => /\.(mjs|ts)$/.test(n)).map((n) => `${u}/${n}`)).filter((p) => !/-test\.(mjs|ts)$|\/test\.(mjs|ts)$|-eval\.(mjs|ts)$/.test(p));
   for (const p of core) {
     if (allowed.has(p)) continue;

@@ -1096,12 +1096,12 @@
         {
           "field": "sources[].connector",
           "to": "integration",
-          "checked_by": "packages/naive/src/checks/check-sources.ts"
+          "checked_by": "packages/naive/src/platform/check-sources.ts"
         },
         {
           "field": "records",
           "to": "(record types)",
-          "checked_by": "packages/naive/src/checks/check-sources.ts"
+          "checked_by": "packages/naive/src/platform/check-sources.ts"
         }
       ],
       "note": "Which source each record type lives in: the venture's own folder by default, or a connected source such as a GitHub repository (EE-037); its rules are the source-of-truth matrix: a system of record and owner per record type, attribute and context (EE-042)"
@@ -1121,12 +1121,12 @@
         {
           "field": "facts[].parent.route",
           "to": "(record routes)",
-          "checked_by": "packages/naive/src/checks/check-where-used.ts"
+          "checked_by": "packages/naive/src/platform/check-where-used.ts"
         },
         {
           "field": "facts[].children[].source",
           "to": "knowledge-sources",
-          "checked_by": "packages/naive/src/checks/check-where-used.ts"
+          "checked_by": "packages/naive/src/platform/check-where-used.ts"
         }
       ],
       "note": "For each fact kept once in its system of record, every place that repeats it; live children must show the parent's value (EE-042)"
@@ -2392,7 +2392,7 @@
         {
           "field": "entity",
           "to": "(venture file)",
-          "checked_by": "packages/naive/src/checks/check-provenance.ts"
+          "checked_by": "packages/naive/src/platform/check-provenance.ts"
         }
       ],
       "note": "Who or what wrote each record, how, from what and under which decision: one append-only line per write, hash-chained, after W3C PROV (EE-031). A handoff package's membership gate writes <id>.provenance.jsonl beside the package; the line's sha256 is the package body's, so gates need not run in order, and the same gate on the same body is written once"
@@ -2415,7 +2415,7 @@
         {
           "field": "parent_span_id",
           "to": "trace-span",
-          "checked_by": "packages/naive/src/checks/check-traces.ts"
+          "checked_by": "packages/naive/src/platform/check-traces.ts"
         }
       ],
       "note": "One step of an agent run (an agent or subagent, a model call, a tool call, a router call, a judgment or a trigger), one line per span in traces/<session>.jsonl, after the OpenTelemetry GenAI semantic conventions; hash-chained like provenance. A provenance line made inside a span names it, so what changed points to the step that changed it. Holds names, routes, sizes, times and tokens; inputs and outputs only when the venture turns on traces.content"
@@ -3980,8 +3980,8 @@
       "reason": "Claude Code project settings for the builder (EE-111): the cursor/plugins marketplace and pstack only. Not a record"
     },
     {
-      "path": "packages/naive/src/checks/direct-writes.json",
-      "reason": "The files outside the router that still write to disk without the shared record writer, each with its reason, read by packages/naive/src/checks/check-direct-writes.ts; repository tooling, not a record"
+      "path": "packages/naive/src/platform/direct-writes.json",
+      "reason": "The files outside the router that still write to disk without the shared record writer, each with its reason, read by packages/naive/src/platform/check-direct-writes.ts; repository tooling, not a record"
     },
     {
       "path": "scripts/dependency-rules.json",

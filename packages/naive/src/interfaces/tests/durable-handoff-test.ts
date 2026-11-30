@@ -65,7 +65,7 @@ ok("the evidence holds every criterion, passed", !!ev && ev.passed && ev.results
 // Through the router: every write is a provenance line, and the chain holds.
 const log = readFileSync(join(dir, "provenance.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l) as { entity?: string, activity?: string });
 ok("the evidence and the handoff were written through the router, with provenance", log.some((e) => e.entity?.endsWith(`evidence/results/${files[0]}`)) && log.some((e) => e.entity?.endsWith("operations/handoffs/h1.json")), JSON.stringify(log.map((e) => e.entity)));
-const chain = spawnSync("node", [join(repo, "packages/naive/src/checks/check-provenance.ts"), dir], { encoding: "utf8" });
+const chain = spawnSync("node", [join(repo, "packages/naive/src/platform/check-provenance.ts"), dir], { encoding: "utf8" });
 ok("the provenance chain holds", chain.status === 0, chain.stdout + chain.stderr);
 
 const third = naive("handoff", "run", "h1");

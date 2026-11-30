@@ -17,7 +17,7 @@
     {"id": "feed-decisions-write","do":"Name the open decision each piece of coverage bears on and add it there as evidence, and propose to the strategy lead whether press is worth the founder's hours this quarter.", "engine": "generate","skill":"manage-public-relations-program","writes":["decisions/*"],"raises":["set-priorities"]}
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "press-answers-ready", "kind": "review", "check": "Does every journalist in the list name what they last wrote and the date it was read, and did every approach and reply wait on the founder?", "reviewer": "strategy-lead" }
   ]
 }

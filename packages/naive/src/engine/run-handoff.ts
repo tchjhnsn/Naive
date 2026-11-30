@@ -62,7 +62,7 @@ export async function runCriterion(dir: string, c: Criterion, sandbox = hostHook
     return { criterion: c.id, kind: c.kind, passed: passes(result), command: c.check, output: trim(outputOf(result)) };
   }
   // A criterion checks the business, not Naive: NAIVE_VENTURE names the business folder, as in
-  // `node packages/naive/src/checks/check-records.ts "$NAIVE_VENTURE"`.
+  // `node packages/naive/src/platform/check-records.ts "$NAIVE_VENTURE"`.
   const env = { NAIVE_VENTURE: resolve(dir) };
   const run = sandbox ? await sandbox(c.check, { cwd: root, env }) : spawnSync("/bin/bash", ["-c", c.check], { cwd: root, encoding: "utf8", env: { ...process.env, ...env } });
   return { criterion: c.id, kind: c.kind, passed: run.status === 0, command: c.check, output: trim(`${run.stdout}${run.stderr}`) };

@@ -1,4 +1,4 @@
-// Tests the run log's hash chain (packages/naive/src/engine/run-chain.ts): recordRun chains each line to the one before
+// Tests the run log's hash chain (packages/naive/src/platform/run-chain.ts): recordRun chains each line to the one before
 // it, the chain holds, and a line rewritten, removed or put in between breaks it; lines written before the chain are
 // counted and pass, and a line with no hash after the chain began is a break. Then the commands that read it:
 // `naive runs chain`, check-runs failing on a break, and the routes system/runs and system/runs/chain.
@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runSync } from "../core/effect/run.ts";
 import { readRuns, recordRun, RUNS } from "./due.ts";
-import { chainLine, chainText, chainTip, checkRunChain, type RunLine } from "./run-chain.ts";
+import { chainLine, chainText, chainTip, checkRunChain, type RunLine } from "../platform/run-chain.ts";
 
 let failed = 0;
 const expect = (name: string, ok: boolean, detail: unknown = "") => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${JSON.stringify(detail).slice(0, 800)}`}`); if (!ok) failed++; };

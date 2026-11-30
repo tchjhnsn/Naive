@@ -37,7 +37,7 @@ import { dirname } from "node:path";
 import { readBlob, writeBlob } from "../core/blobs.ts";
 import { tracing, withSpan } from "../core/instrumentation.ts";
 import { actingAgent, agentFromEnv, entries, record as prov } from "../core/provenance.ts";
-import { now } from "../engine/clock.ts";
+import { now } from "../platform/clock.ts";
 import { decisionFile, propose } from "../engine/decisions.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { validateValue } from "../records/validate.ts";
