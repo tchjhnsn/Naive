@@ -19,6 +19,8 @@ import {
   type BudgetRules,
 } from "./budget";
 import {
+  PEOPLE,
+  type Person,
   EPICS,
   FEATURES,
   FUNCTIONS as FUNCTIONS_LIST,
@@ -124,6 +126,7 @@ export function OrgOverview({
   go,
   fnPath,
   peoplePath,
+  workersPath,
 }: {
   business: string;
   turnedOn: FunctionId[];
@@ -137,6 +140,7 @@ export function OrgOverview({
   go: (path: string) => void;
   fnPath: (fn: FunctionId) => string;
   peoplePath: string;
+  workersPath: string;
 }) {
   const used = Object.values(spent).reduce((a, b) => a + b, 0);
   const done = stories.filter((s) => s.status === "Done").length;
@@ -148,7 +152,7 @@ export function OrgOverview({
         <div>
           <h2 className="text-2xl font-semibold">{business}</h2>
           <p className="text-sm text-neutral-500">
-            {turnedOn.length} functions · {WORKERS.length} people · {epics.filter((e) => e.state !== "Done").length} open epics
+            {turnedOn.length} functions · {PEOPLE.length} people · {WORKERS.length} digital workers · {epics.filter((e) => e.state !== "Done").length} open epics
           </p>
         </div>
       </div>
@@ -172,7 +176,7 @@ export function OrgOverview({
                         <span className={cx("size-2 rounded-full", FN_DOT[fn])} />
                         {f.apqc.split(" ")[0]}
                       </span>
-                      <span>{st.ws.length} people</span>
+                      <span>{st.ws.length} digital workers</span>
                       <span>{st.open} open stories</span>
                       <span>{fmt(st.used)} tokens</span>
                     </div>
@@ -221,6 +225,17 @@ export function OrgOverview({
             </div>
           </Card>
           <Card title="People" action={<LinkButton onClick={() => go(peoplePath)}>View all</LinkButton>}>
+            <ul className="space-y-1 text-sm">
+              {PEOPLE.map((p) => (
+                <li key={p.id} className="flex items-center gap-2">
+                  <PersonAvatar p={p} />
+                  {p.name}
+                  <span className="ml-auto text-xs text-neutral-500">{p.access}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <Card title="Digital workers" action={<LinkButton onClick={() => go(workersPath)}>View all</LinkButton>}>
             <div className="flex flex-wrap gap-1.5">
               {WORKERS.map((w) => (
                 <button key={w.id} onClick={() => act({ type: "openProfile", workerId: w.id })} title={w.name}>
@@ -288,7 +303,7 @@ export function FunctionList({
                     {f.apqc}
                   </span>
                   {st.lead && <span>Led by {st.lead.name}</span>}
-                  <span>{st.ws.length} people</span>
+                  <span>{st.ws.length} digital workers</span>
                   {on && <span>{st.open} open stories</span>}
                   {on && <span>Updated {st.updated}</span>}
                 </div>
@@ -1066,3 +1081,44 @@ export function ToolsSettings({ fn, enabled, toggle }: { fn: FunctionId; enabled
   );
 }
 
+
+function PersonAvatar({ p }: { p: Person }) {
+  return (
+    <span className="grid size-6 shrink-0 place-items-center rounded-full border border-neutral-300 bg-white text-[10px] font-semibold text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300">
+      {p.name
+        .split(" ")
+        .map((x) => x[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase()}
+    </span>
+  );
+}
+
+/** The humans in the business. Digital workers have their own tab beside this one. */
+export function PeoplePage({ approvals, act }: { approvals: number; act: Act }) {
+  return (
+    <Page title="People" lede="The people in this business. Digital workers fill roles beside them and are listed on their own tab; they are never counted as people.">
+      <ul className="max-w-3xl divide-y divide-neutral-100 rounded-xl border border-neutral-200 dark:divide-neutral-900 dark:border-neutral-800">
+        {PEOPLE.map((p) => (
+          <li key={p.id} className="flex items-center gap-3 px-4 py-3 text-sm">
+            <PersonAvatar p={p} />
+            <div className="min-w-0 flex-1">
+              <div className="font-medium">{p.name}</div>
+              <div className="text-xs text-neutral-500">
+                {p.title} · {p.functions.map(fnName).join(", ")}
+              </div>
+            </div>
+            <span className="rounded-full border border-neutral-200 px-2 py-0.5 text-xs dark:border-neutral-800">{p.access}</span>
+            {p.access === "Owner" && (
+              <button onClick={() => act({ type: "openApprovals" })} className="text-xs font-medium text-orange-600 hover:underline dark:text-orange-400">
+                {approvals} approvals
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 max-w-3xl text-xs text-neutral-500">Inviting a person is not built in this prototype.</p>
+    </Page>
+  );
+}

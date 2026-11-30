@@ -480,3 +480,21 @@ export function responsibilitiesOf(id: string): Responsibilities {
 export function teamsOf(id: string): Team[] {
   return TEAMS.filter((t) => t.leadId === id || t.memberIds.includes(id));
 }
+
+// ---------------------------------------------------------------------------
+// People are the humans in the business. Digital workers are not people: they fill roles and
+// are listed beside people, never among them.
+
+export interface Person {
+  id: string;
+  name: string;
+  title: string;
+  /** What the person holds in the business: ownership, approval, or a role they fill themselves. */
+  access: "Owner" | "Approver" | "Member" | "Invited";
+  functions: FunctionId[];
+}
+
+export const PEOPLE: Person[] = [
+  { id: "you", name: "You", title: "Founder", access: "Owner", functions: ["strategy", "product", "marketing", "sales", "finance"] },
+  { id: "accountant", name: "Outside accountant", title: "Reviews the books monthly", access: "Invited", functions: ["finance"] },
+];
