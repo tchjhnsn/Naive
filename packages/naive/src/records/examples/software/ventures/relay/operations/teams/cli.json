@@ -1,0 +1,40 @@
+{
+  "id": "cli",
+  "name": "CLI",
+  "topology": "stream-aligned",
+  "mission": "Ship the relay command-line tool and its recipes so a small team installs and updates it in one step, the same way on every machine.",
+  "owns": {
+    "functions": [
+      "products"
+    ],
+    "record_types": [
+      "product",
+      "product-capability",
+      "bug",
+      "version-scope"
+    ]
+  },
+  "lead": {
+    "role": "architect"
+  },
+  "members": [
+    {
+      "seat": "architect",
+      "why": "designs the CLI's structure"
+    },
+    {
+      "seat": "builder",
+      "why": "implements ready handoffs to their done criteria"
+    }
+  ],
+  "interactions": [
+    {
+      "team": "record-store",
+      "mode": "x-as-a-service",
+      "why": "Uses the record store as a service"
+    }
+  ],
+  "references": [
+    "skelton-pais-team-topologies"
+  ]
+}

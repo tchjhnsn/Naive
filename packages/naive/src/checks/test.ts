@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { readDataModel, recordsIn } from "../records/index.ts";
 import { naiveScript } from "../core/scripts.ts";
-import type { Board, DataModel, DecisionRights, Department, DepartmentCatalog, Evidence, Exit, FounderAgreement, Goal, Handoff, Integration, KnowledgeSources, Layer, LeadPlan, Ownership, Product, ProductCapability, PublicationPolicy, TeamPlan, Telos, ValidationProblem, ValidationProductMarketFit, Venture, VersionScope, WhereUsed } from "../records/types/records.d.ts";
+import type { Board, DataModel, DecisionRights, Department, DepartmentCatalog, Evidence, Exit, FounderAgreement, Goal, Handoff, Integration, KnowledgeSources, Layer, LeadPlan, Ownership, Product, ProductCapability, PublicationPolicy, TeamPlan, Team, Telos, ValidationProblem, ValidationProductMarketFit, Venture, VersionScope, WhereUsed } from "../records/types/records.d.ts";
 
 // A library package's package.json has no schema: the fields these tests change.
 type PackageManifest = { department?: string, use_model?: { step: string, inputs: string[] }[] };
@@ -277,6 +277,11 @@ teamBroken("a human loop that is not a person role fails", (d) => edit(planOf(d)
 teamBroken("a task citing an unknown capability fails", (d) => edit(planOf(d), (p: TeamPlan) => { must(p.roles[2].tasks)[0].capability = "telepathy"; }), /unknown capability telepathy/);
 teamBroken("an open person role needed now with no recruiting entry fails", (d) => edit(planOf(d), (p: TeamPlan) => { p.roles.push({ id: "sales-lead", name: "Sales lead", occupant: "person", needed_by: "discovery", status: "open" }); }), /needed now and open, but has no recruiting entry/);
 teamBroken("an agent in a person's registry role fails", (d) => edit(planOf(d), (p: TeamPlan) => { p.roles[0].occupant = "agent"; }), /an agent cannot occupy it/);
+// check-team on teams (EE-276): relay's record store and CLI teams pass above; the run fails a broken one.
+const teamOf = (d: string, id: string) => join(d, `operations/teams/${id}.json`);
+teamBroken("a team whose topology Team Topologies does not name fails", (d) => edit(teamOf(d, "record-store"), (t: Team) => { (t as { topology: string }).topology = "squad"; }), /relay\/operations\/teams\/record-store\.json: topology squad/);
+teamBroken("a team that interacts with itself fails", (d) => edit(teamOf(d, "cli"), (t: Team) => { t.interactions = [{ team: "cli", mode: "collaboration" }]; }), /cli\.json: interacts with itself/);
+teamBroken("a record type two teams own fails", (d) => edit(teamOf(d, "cli"), (t: Team) => { t.owns.record_types = ["connection"]; }), /owns record type connection, which (cli|record-store) owns too/);
 
 // check-team on leads (lead agents build item 3): a copy with telos measures, a growth-lead plan and the lead in its team plan passes;
 // a lead that reaches a function's records, lists no write routes, or is bound to no telos measure fails.

@@ -1,0 +1,46 @@
+{
+  "id": "record-store",
+  "name": "Record store",
+  "topology": "platform",
+  "mission": "Run the store that holds Relay's records, and the connections that feed it, as a service the other teams use without asking: each record type defined once, its data kept clean, and the store safe and available.",
+  "owns": {
+    "functions": [
+      "it"
+    ],
+    "record_types": [
+      "connection"
+    ],
+    "routes": [
+      "it/connections/*"
+    ]
+  },
+  "lead": {
+    "role": "product-lead"
+  },
+  "members": [
+    {
+      "seat": "database-architect",
+      "why": "architect: designs how the records are structured and which system is authoritative for each field"
+    },
+    {
+      "seat": "computer-systems-engineer",
+      "why": "engineer: builds and maintains the store and its connections"
+    },
+    {
+      "seat": "information-security-analyst",
+      "why": "verifier: checks the store's work for access, privacy and resilience before it ships"
+    }
+  ],
+  "interactions": [
+    {
+      "team": "cli",
+      "mode": "x-as-a-service",
+      "why": "The CLI team reads and writes records through the store and does not need to know how it is run"
+    }
+  ],
+  "references": [
+    "skelton-pais-team-topologies",
+    "evans-2003-domain-driven-design",
+    "lewis-fowler-2014-microservices"
+  ]
+}
