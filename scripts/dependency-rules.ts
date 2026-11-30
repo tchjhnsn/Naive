@@ -35,14 +35,14 @@ export type Rules = { readonly known_cycles: readonly (readonly string[])[]; rea
 export type Graph = ReadonlyMap<string, ReadonlyMap<string, number>>;
 export type Finding = { readonly rule: "acyclic" | "one-version" | "leaf" | "private"; readonly detail: string };
 
-const CODE = /\.(mjs|cjs|js|ts|tsx)$/;
+export const CODE = /\.(mjs|cjs|js|ts|tsx)$/;
 const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|\bimport\s+)["'](\.{1,2}\/[^"']+)["']/g;
 const TYPE_ONLY = /\b(?:import|export)\s+type\s+[^;]*?\bfrom\s*["'][^"']+["']/g;
 
 /** The relative specifiers a file's text imports at run time: SPECIFIER matches less type-only imports and exports. */
 export const specifiers = (text: string): IterableIterator<RegExpMatchArray> => text.replace(TYPE_ONLY, "").matchAll(SPECIFIER);
 
-function tracked(root: string): string[] {
+export function tracked(root: string): string[] {
   const out = spawnSync("git", ["ls-files"], { cwd: root, encoding: "utf8" });
   if (out.status !== 0) throw new Error(`git ls-files failed: ${out.stderr}`);
   return out.stdout.split("\n").filter(Boolean);

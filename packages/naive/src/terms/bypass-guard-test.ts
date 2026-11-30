@@ -43,7 +43,7 @@ const symbolic: Entry = { kind: "symbolic" };
 const plain = (reason: string): Entry => ({ kind: "not-symbolic", reason });
 
 export const REGISTRY: Registry = {
-  "packages/naive/src/engine/beta-gate.ts": plain("unlocks beta capabilities in order from feedback records; it decides access, not a term"),
+  "packages/naive/src/interfaces/beta-gate.ts": plain("unlocks beta capabilities in order from feedback records; it decides access, not a term"),
   "packages/naive/src/engine/phase-gate.ts": plain("gate strength (EE-156): grades each gate item's evidence by GRADE arithmetic, counts consenting interviews, compares levels with a policy's minimums and checks required fields are filled; it decides no term"),
   "packages/naive/src/engine/phase-gate-test.ts": plain("tests the gate strength ladders, policies and lifecycle enforcement on temp ventures"),
   "packages/naive/src/engine/spec-gates.ts": plain("SAD's 0A to 1B gate questions (EE-236): checks that named record fields are filled, listed values are present, counts meet a minimum and open decisions touch no listed path; it compares fields and decides no term"),
@@ -72,7 +72,7 @@ export const REGISTRY: Registry = {
   "packages/naive/src/checks/check-connections.ts": plain("the capability cluster catalog and connection records: schema shape, unique ids, references to departments, gap kinds, clusters, integrations and decision classes, a fixed map from action kind to approval class, and source map resolution by resolve.ts; it does not decide what a thing is"),
   "packages/naive/src/checks/check-functions.ts": plain("the function modules: schema shape, ids that match folders, references to decision classes, capability clusters, workflows, skills and owned routes, and a fixed rule that one-way doors and never-redelegated classes are escalate"),
   "packages/naive/src/checks/check-functions-test.ts": plain("proves the function modules check breaks on each rule on copies"),
-  "packages/naive/src/checks/check-phases.ts": plain("the phase modules: schema shape, ids and steps that match the phase list, references to function workflows, record types and departments, weights that sum to 1, need-now priors present for each phase, and that a gate name is defined once; it compares ids and adds numbers, it does not decide what a thing is"),
+  "packages/naive/src/checks/check-phases.ts": plain("the phase modules: schema shape, ids and steps that match the phase list, references to function workflows, record routes, record types and departments, subphase ids that are unique, parallel groups whose regions sit together and are joined in order, one gate subphase last per phase, weights that sum to 1, need-now priors present for each phase, and that a gate name is defined once; it compares ids and adds numbers, it does not decide what a thing is"),
   "packages/naive/src/checks/check-phases-test.ts": plain("proves the phase modules check breaks on each rule on copies, and tests the phase loader and generator"),
   "packages/naive/src/checks/check-connections-test.ts": plain("proves the connections check breaks on each rule on copies"),
   "packages/naive/src/checks/check-tools.ts": plain("the tool catalog: schema shape, unique ids and titles, process group ids that start with their function's APQC number, references to departments, process groups, data model record types and capability clusters, and coverage of every function and group; it compares ids, it does not decide what a thing is"),

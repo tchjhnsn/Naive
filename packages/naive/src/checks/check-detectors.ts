@@ -49,7 +49,7 @@ import { CannotRun } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { runMain, runSync } from "../core/effect/run.ts";
 import { lineHash } from "../core/provenance.ts";
-import { knownRoles } from "../engine/agents/roles.ts";
+import { knownRoles } from "../roles/roles.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { ROOT, readDataModel } from "../records/index.ts";
 import { validateValue } from "../records/validate.ts";

@@ -38,9 +38,13 @@
 // clears the block when the person gave a reason (mentura decide <id> --answer change-the-target --reason <text>),
 // and a decided change-the-thing clears it once the evidence matches.
 //
-// The phase change does not refuse on a blocking gap: that is build plan item 6, not built. A gap that was met and
-// later differs under the same decided change-the-thing stays changing_thing, because the engine keeps no history of
-// readings, and a part whose target changed is not given a fresh gap decision (both not built).
+// The phase change refuses on a blocking gap (build plan item 6): gateGaps gives the phase gate
+// (packages/naive/src/engine/phase-gate.ts) every blocking gap with its decision and what clears it, and
+// packages/naive/src/engine/lifecycle.ts adds each to the blocking list, so `naive phase <next>` refuses until the gap
+// clears or a person passes --override with a reason. A venture with no target, or with no accepted part, does no
+// gap work there and is never held. A gap that was met and later differs under the same decided change-the-thing
+// stays changing_thing, because the engine keeps no history of readings, and a part whose target changed is not
+// given a fresh gap decision (both not built).
 //
 // Reading is an Effect over VentureFs (EE-125). The rules are pure (baselineOf, gateOf and the statechart), and the
 // decision doors in packages/naive/src/engine/decisions.ts write the decisions.
@@ -271,10 +275,10 @@ const targetGap = (ctx: Ctx, level: Level, gate: ReadonlySet<string>) => Effect.
   return out;
 });
 
-/** The gap report for a venture: every target, or one product's with product. */
-export const gapReport = (dir: string, opts: Level = {}): Effect.Effect<GapReport, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+/** The gap report for a venture: every target, or one product's with product, against its current phase's gate or the phase named. */
+export const gapReport = (dir: string, opts: Level & { phase?: string } = {}): Effect.Effect<GapReport, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
   const venture = yield* readRecord(dir, "venture.json");
-  const phase = isObject(venture) && typeof venture.phase === "string" ? venture.phase : "discovery";
+  const phase = opts.phase ?? (isObject(venture) && typeof venture.phase === "string" ? venture.phase : "discovery");
   const mod = yield* loadPhase(phase);
   const reads = [...new Set(mod.gate.evidence.map((e) => e.source))];
   const ctx: Ctx = { dir, lines: yield* Effect.orElseSucceed(entriesEffect(dir), (): Entry[] => []), def: yield* definitionEffect };
@@ -287,6 +291,54 @@ export const gapReport = (dir: string, opts: Level = {}): Effect.Effect<GapRepor
     counts: { met: all.filter((p) => p.reading === "matches").length, differs: all.filter((p) => p.reading === "differs").length, unknown: all.filter((p) => p.reading === "unknown").length, blocking: all.filter((p) => p.blocking).length },
     proposed: [],
   };
+});
+
+// ---- The phase gate (build plan item 6) ----
+
+/** One gap that holds the phase back: the part, the gated record types its slot reads, its decision and what clears it. */
+export type GapBlock = {
+  target: string; product: string | null; part: string; slot: string; gated: string[];
+  reading: Reading; state: GapState; decision: string; status: string | null; answer: string | null; clears: string;
+};
+
+/** What clears one blocking gap, from its state and its decision. Pure. */
+export function clearsOf(g: PartGap, id: string): string {
+  const decide = `mentura decide ${id} --by <person> --answer change-the-target --reason "<why>" clears it, or --answer change-the-thing holds it until a record cites evidence that matches`;
+  if (g.state === "changing_thing") return `a person chose change-the-thing in ${id}; it clears once a record cites evidence that matches ${JSON.stringify(g.target)} (now: ${g.why})`;
+  if (!g.decision) return `no decision is filed yet: naive target gap --propose files ${id}, then a person decides it (${decide})`;
+  if (g.decision.status === "open") return `${id} is open: a person decides it (${decide})`;
+  if (g.decision.status === "decided") return `${id} is decided ${g.decision.answer ?? "with no answer"}, which leaves the gap open (change-the-target needs the person's reason): a person reopens it with mentura reopen ${id} --by <person> and decides again`;
+  return `${id} is ${g.decision.status}: a person reopens it with mentura reopen ${id} --by <person> and decides it`;
+}
+
+/** Every blocking gap of a report, each with its decision and what clears it. Pure. */
+export function blockingGaps(r: GapReport): GapBlock[] {
+  const gate = new Set(r.gate.reads);
+  return r.targets.flatMap((t) => t.parts.filter((p) => p.blocking).map((p): GapBlock => {
+    const id = gapId(t.product ? { product: t.product } : {}, p.part);
+    return {
+      target: t.target, product: t.product, part: p.part, slot: p.slot, gated: p.reads.filter((x) => gate.has(x)),
+      reading: p.reading, state: p.state, decision: id, status: p.decision?.status ?? null, answer: p.decision?.answer ?? null, clears: clearsOf(p, id),
+    };
+  }));
+}
+
+/** A blocking gap as one line of the phase gate's blocking list. Pure. */
+export const gapSentence = (b: GapBlock, gate: string): string =>
+  `part ${b.part} of ${b.target} is ${b.state === "changing_thing" ? "changing the thing" : b.reading === "differs" ? "open (the baseline differs)" : "open (the baseline is unknown)"} and the ${gate} gate reads ${b.gated.join(", ")}: ${b.clears}`;
+
+/** Whether any target of the venture holds an accepted part, so a venture with none does no gap work at the gate. */
+const anyAccepted = (dir: string) => Effect.gen(function* () {
+  for (const level of [{}, ...(yield* productTargets(dir)).map((product) => ({ product }))] as Level[])
+    if ([...partsById(yield* readTarget(dir, level)).values()].some(isAccepted)) return true;
+  return false;
+});
+
+/** The gaps that block a phase's gate (the venture's current phase unless named), with the gate's name. None when no target holds an accepted part. */
+export const gateGaps = (dir: string, phase?: string): Effect.Effect<{ gate: string | null; blocking: GapBlock[] }, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+  if (!(yield* anyAccepted(dir))) return { gate: null, blocking: [] };
+  const r = yield* gapReport(dir, { phase });
+  return { gate: r.gate.name, blocking: blockingGaps(r) };
 });
 
 /** The change-the-target candidate: a patch to the evidenced baseline value when it differs, else a label. Pure. */
@@ -355,7 +407,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       if (t.unaccepted.length) console.log(`  not accepted, so no gap yet: ${t.unaccepted.join(", ")}`);
     }
     for (const x of r.proposed) console.log(x.filed ? `filed ${x.decision}: a person decides with mentura decide ${x.decision} --by <person> --answer change-the-thing, or --answer change-the-target --reason <why>` : `not filed: ${x.why}`);
-    console.log(`\n${r.counts.met} met, ${r.counts.differs} open (differs), ${r.counts.unknown} open (unknown); ${r.counts.blocking} block the ${r.gate.name} gate. Nothing refuses the phase change on a gap yet (not built).`);
+    console.log(`\n${r.counts.met} met, ${r.counts.differs} open (differs), ${r.counts.unknown} open (unknown); ${r.counts.blocking} block the ${r.gate.name} gate${r.counts.blocking ? `, so naive phase refuses to move on until each clears or a person passes --override` : ""}.`);
   });
   await runMain(program);
 }

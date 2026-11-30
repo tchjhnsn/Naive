@@ -35,6 +35,24 @@
   "formalized": [
     "governance"
   ],
+  "departments_note": "The functions a venture created with no type lists in venture.json departments (EE-270): strategy and products only. The others join when need-now suggests them and the maker adds them (EE-048). A typed venture lists its type's departments instead (packages/naive/src/engine/venture-types.json).",
+  "departments": [
+    "strategy",
+    "products"
+  ],
+  "prerequisites_off_note": "The maker start (a venture created with no type, EE-270, EE-274): its product work does not wait on the strategy intake. Each entry names a workflow of a function listed above and the entries of its shipped requires that do not block it in such a venture, as `<kind> <ref>`, the form of `off` under prerequisites in naive.config.json. packages/naive/src/engine/prerequisites.ts reads it, and check-functions.ts fails on an entry that is not one of the workflow's own or a workflow outside these functions. Every other entry, and every other function's chain, still fails closed; a typed venture reads none of it.",
+  "prerequisites_off": {
+    "products/intake": [
+      "record foundation/problem",
+      "record foundation/icp",
+      "record foundation/goals",
+      "meeting strategy/intake"
+    ],
+    "strategy/competitor-review": [
+      "record foundation/problem",
+      "record foundation/icp"
+    ]
+  },
   "pillars": {
     "guides": "packages/naive/template/governance/pillars/",
     "stubs": {

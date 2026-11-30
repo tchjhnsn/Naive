@@ -527,7 +527,7 @@ export type Bet = {
   conversation?: ConversationRef[];
 };
 
-/** The plugin beta's capabilities in the order they unlock, at beta/capabilities.json. Core capabilities start unlocked. Every other capability unlocks once the tester has given the checkpoint feedback of the one before it (packages/naive/src/engine/beta-gate.ts). */
+/** The plugin beta's capabilities in the order they unlock, at beta/capabilities.json. Core capabilities start unlocked. Every other capability unlocks once the tester has given the checkpoint feedback of the one before it (packages/naive/src/interfaces/beta-gate.ts). */
 export type BetaCapabilities = {
   $schema?: string;
   version: string;
@@ -2251,7 +2251,30 @@ export type FounderIdea = {
     via: FounderIdeaAttachment;
   };
   note?: string;
+  /** The moment the idea became a business (EE-271): the business, when and who. Only a person sets it, with naive capture resolve <idea> --venture <dir> --by <person>, and an idea already resolved is resolved again only with --override, which keeps the earlier resolution in replaces. Every resolution is logged in the workspace's meta/provenance.jsonl */
+  resolved?: {
+    venture: FounderIdeaBusiness;
+    /**
+     * When a person resolved it
+     * @format date-time
+     */
+    at: string;
+    /** The person who resolved it, a person of that business */
+    by: string;
+    /** The resolution this one overrode with --override */
+    replaces?: {
+      venture: FounderIdeaBusiness;
+      /**
+       * @format date-time
+       */
+      at: string;
+      by: string;
+    };
+  };
 };
+
+/** The business the idea became: its folder, relative to the workspace */
+export type FounderIdeaBusiness = string;
 
 /** How this idea relates to the one it names: broader, narrower and related (SKOS), part-of and derived-from (preserved PR 157), builds-on (the idea graph), supports and contradicts (AIF, IBIS). The idea relations in packages/naive/src/terms/relations.ts, which packages/naive/src/functions/strategy/frameworks/idea-map/test.ts keeps equal to this list */
 export type FounderIdeaRelation = "broader" | "narrower" | "related" | "part-of" | "derived-from" | "builds-on" | "supports" | "contradicts";
@@ -4322,7 +4345,7 @@ export type NaiveConfig = {
     spans?: boolean;
     content?: boolean;
   };
-  /** The plugin beta's gate (packages/naive/src/engine/beta-gate.ts): capabilities in beta/capabilities.json unlock in order, each after checkpoint feedback. Off by default. */
+  /** The plugin beta's gate (packages/naive/src/interfaces/beta-gate.ts): capabilities in beta/capabilities.json unlock in order, each after checkpoint feedback. Off by default. */
   beta?: {
     enabled?: boolean;
     /** Opt-in for routing feedback through the judge (packages/naive/src/engine/feedback-route.ts): send lets feedback text leave the machine, and requires set_by naming the person who turned it on. A judge alone sends nothing; judge.send also lets feedback through. */
@@ -5247,7 +5270,7 @@ export type Ownership = {
   }[];
 };
 
-/** One catalog of the pattern library (EE-268), packages/naive/library/patterns/<id>.json: reusable building blocks a business can adopt into one slot of its Venture Anatomy Matrix. TOGAF 10 calls the abstract block an architecture building block and a business's own adopted copy a solution building block. Each block names the slot it fills, a summary in Naive's own words (never the source's text), the blocks it requires and the blocks it conflicts with, companies that use it (kept as evidence, never as patterns) and a pointer to the source's own entry. packages/naive/src/checks/check-patterns.ts checks the catalog across files. Agents suggesting a block and a maker adopting one into a target are not built. */
+/** One catalog of the pattern library (EE-268), packages/naive/library/patterns/<id>.json: reusable building blocks a business can adopt into one slot of its Venture Anatomy Matrix. TOGAF 10 calls the abstract block an architecture building block and a business's own adopted copy a solution building block. Each block names the slot it fills, a summary in Naive's own words (never the source's text), the blocks it requires and the blocks it conflicts with, companies that use it (kept as evidence, never as patterns) and a pointer to the source's own entry. packages/naive/src/checks/check-patterns.ts checks the catalog across files. A maker adopts a block into a target architecture as a part whose origin is adopted (packages/naive/src/engine/target.ts), and packages/naive/src/engine/borrowed-parts.ts recommends blocks for an empty slot of the business target, as candidates only a person adopts. */
 export type PatternCatalog = {
   /** The catalog's id, the name of its file without .json */
   id: PatternCatalogSlug;
@@ -5429,7 +5452,7 @@ export type PhaseGatePoliciesLevel = "very low" | "low" | "moderate" | "high";
 
 export type PhaseGatePoliciesId = string;
 
-/** The manifest of one lifecycle phase as a module (EE-126), at packages/naive/src/phases/<id>/phase.json: the phase's question, its stage gate (what the gate asks, after Cooper's stage-gate) and the exit evidence the gate requires, the function workflows active in the phase and the weights that rank decisions across the 13 functions. A phase module has no agent and owns no records. It is the one place a phase's name, question and gate are defined: packages/naive/src/engine/lifecycle.ts, the route table and Product Anatomy read them from here. Its need-now priors are not held here: packages/naive/src/phases/phases.ts derives them from packages/naive/src/engine/need-now.json and packages/naive/src/functions/departments.json. packages/naive/src/checks/check-phases.ts checks every module. */
+/** The manifest of one lifecycle phase as a module (EE-126), at packages/naive/src/phases/<id>/phase.json: the phase's question, its subphases with their entry and exit checkpoints, its stage gate (what the gate asks, after Cooper's stage-gate) and the exit evidence the gate requires, the function workflows active in the phase and the weights that rank decisions across the 13 functions. A phase module has no agent and owns no records. It is the one place a phase's name, question, subphases and gate are defined: packages/naive/src/engine/lifecycle.ts, the route table and Product Anatomy read them from here. Its need-now priors are not held here: packages/naive/src/phases/phases.ts derives them from packages/naive/src/engine/need-now.json and packages/naive/src/functions/departments.json. packages/naive/src/checks/check-phases.ts checks every module. */
 export type PhaseModule = {
   /** The phase (EE-012), the same as the folder's name. */
   id: "discovery" | "validation" | "beachhead" | "scale" | "platform";
@@ -5442,6 +5465,26 @@ export type PhaseModule = {
   binding_constraint?: string;
   /** Source ids in packages/naive/src/records/layers/purpose/references/references.json. */
   references: string[];
+  /** The phase's subphases, in the order they are walked (docs/design/PHASES_SUBPHASES_AND_PLAYBOOKS_2026-11-30.md). A phase is a compound state after Harel's statecharts and W3C SCXML: a subphase either runs in order, starting when the one before it has exited, or is a region of a parallel group whose regions start together and must all exit before the next in-order subphase, which is the group's join. Each subphase names an exit checkpoint, an entry checkpoint when it needs more than the structure gives it, and the capability ids its exit unlocks. The last subphase of a phase is its gate, whose exit is the phase gate above, settled by a person, so no subphase repeats it. */
+  subphases: {
+    /** The subphase's id, unique across every phase module, such as d2-customer. */
+    id: string;
+    title: string;
+    /** In order (a sequential substate) or in parallel (an orthogonal region of the named group). */
+    runs: "in-order" | {
+      /** The region group's id. Its regions sit together in this list, and the in-order subphase after them is its join. */
+      parallel: string;
+    };
+    /** What the subphase needs beyond the structure before it starts. Left out when the subphase before it exiting is the whole entry. */
+    entry?: PhaseModuleCheckpoint;
+    /** What shows the subphase is done. Required on every subphase but the gate, whose exit is the phase gate. */
+    exit?: PhaseModuleCheckpoint;
+    /** This subphase is the phase gate: its exit is the gate above, a person's go, recycle or stop decision, so it carries no exit of its own. Exactly one subphase per phase has it, and it is the last one, in order. */
+    gate?: true;
+    /** The capability ids this subphase's exit unlocks, such as site-build, site-publish, booking, outreach or payments. Plain strings until the capability registry registers them and the router enforces them. Empty on a gate subphase: moving on is the gate's decision, not a capability. */
+    unlocks: string[];
+    note?: string;
+  }[];
   /** The stage gate at the end of the phase: its name, the questions a person answers at the gate, and the exit evidence the gate requires whatever lifecycle playbook the venture follows. A playbook may rename the gate and add the evidence its own ordering needs. */
   gate: {
     /** The gate's name, such as Problem-solution fit. */
@@ -5469,6 +5512,13 @@ export type PhaseModule = {
       };
     };
   };
+  note?: string;
+};
+
+/** A milestone inside a phase: what must exist for it to be met. Its `requires` is the shape the EE-217 prerequisites lock already reads, so a checkpoint and a workflow's ground are read by one piece of code. */
+export type PhaseModuleCheckpoint = {
+  requires: FunctionWorkflowRequires;
+  /** What the `requires` shape cannot say, such as a count a pre-registration sets or a field a record must carry. */
   note?: string;
 };
 
@@ -6619,7 +6669,7 @@ export type Role = {
   name: string;
   /** Other names for this role (such as cto for architect); the id is canonical. No alias is another role's id or alias */
   aliases?: string[];
-  /** Optional, in Naive's own roles (agents/<id>/role.json) and a venture's overlay: the library role this one specializes, by id. Every field this file leaves out is read from that role, except aliases, which stay with the library role; packages/naive/src/engine/agents/roles.ts merges them and packages/naive/src/checks/check-roles.ts validates the merged role (EE-238) */
+  /** Optional, in Naive's own roles (agents/<id>/role.json) and a venture's overlay: the library role this one specializes, by id. Every field this file leaves out is read from that role, except aliases, which stay with the library role; packages/naive/src/roles/roles.ts merges them and packages/naive/src/checks/check-roles.ts validates the merged role (EE-238) */
   extends?: string;
   /** Who holds the role: a person, an agent or either. A person role is never deployed as an agent, and its default_tier, when it has one, is person */
   kind: "person" | "agent" | "either";
@@ -7380,7 +7430,7 @@ export type SystemsCatalog = {
   functions: { [K in "strategy" | "products" | "marketing-and-sales" | "supply-chain" | "service-delivery" | "customer-service" | "human-capital" | "it" | "finance" | "assets" | "risk-and-compliance" | "external-relationships" | "capabilities" | "legal"]?: string[] };
 };
 
-/** What the maker means the business or one of its products to be (EE-266), the target architecture of TOGAF 10's Architecture Development Method held as an ISO/IEC/IEEE 42010 architecture description: foundation/target/business.json for the business, foundation/target/products/<product>.json for each product. Each part fills one slot: a sub-matrix (and optionally a cell) of the Venture Anatomy Matrix on the business target, a column of the product's row of the Product Anatomy Matrix on a product target, or a linked telos, goal, requirement or bet, named by its route and never copied. An agent proposes a part as a candidate on an open decision (EE-211); only a person accepts one, and the router refuses an agent's write that sets or changes a part's accepted_by or accepted_at. packages/naive/src/checks/check-target.ts checks it across files. The baseline and the gap are read by packages/naive/src/engine/gap.ts (EE-267, EE-269); phase gating and recommendations are not built. */
+/** What the maker means the business or one of its products to be (EE-266), the target architecture of TOGAF 10's Architecture Development Method held as an ISO/IEC/IEEE 42010 architecture description: foundation/target/business.json for the business, foundation/target/products/<product>.json for each product. Each part fills one slot: a sub-matrix (and optionally a cell) of the Venture Anatomy Matrix on the business target, a column of the product's row of the Product Anatomy Matrix on a product target, or a linked telos, goal, requirement or bet, named by its route and never copied. An agent proposes a part as a candidate on an open decision (EE-211); only a person accepts one, and the router refuses an agent's write that sets or changes a part's accepted_by or accepted_at. packages/naive/src/checks/check-target.ts checks it across files. The baseline and the gap are read by packages/naive/src/engine/gap.ts (EE-267, EE-269), and a gap whose slot the current phase gate reads holds the phase change. packages/naive/src/engine/borrowed-parts.ts (naive target recommend) recommends building blocks for an empty slot of the business target as candidates on an open decision, target-borrow-<slot>, and adopts none. */
 export type TargetArchitecture = {
   /** business for foundation/target/business.json, product for foundation/target/products/<product>.json */
   level: "business" | "product";
@@ -7879,7 +7929,7 @@ export type ValidationEvidence = {
   form?: string;
 };
 
-/** One tester's answers at one beta checkpoint, at <venture>/validation/feedback/<id>.json. The beta gate (packages/naive/src/engine/beta-gate.ts) unlocks the next capability only once this record exists for the previous one. routed_to is where the feedback went and routing how that was decided. */
+/** One tester's answers at one beta checkpoint, at <venture>/validation/feedback/<id>.json. The beta gate (packages/naive/src/interfaces/beta-gate.ts) unlocks the next capability only once this record exists for the previous one. routed_to is where the feedback went and routing how that was decided. */
 export type ValidationFeedback = {
   id: string;
   venture?: string;

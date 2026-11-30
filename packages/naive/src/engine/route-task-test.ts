@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { accountableLead, routeTask, type Context, type LeadTemplate } from "./route-task.ts";
-import { loadRoles } from "./agents/roles.ts";
+import { loadRoles } from "../roles/roles.ts";
 
 const repo = new URL("../../../..", import.meta.url).pathname;
 const load = (p: string): unknown => JSON.parse(readFileSync(join(repo, p), "utf8"));

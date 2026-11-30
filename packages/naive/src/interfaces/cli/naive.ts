@@ -15,6 +15,7 @@
 //   naive start                                     serve the latest release read-only (I-17)
 //   naive check                                     run every check that reads a venture, less the ones its config turns off (I-9)
 //   naive info                                      versions, the venture, and which agents are connected (I-6)
+//   naive api [--port 4330]                         serve the router over HTTP on 127.0.0.1, with the beta gate
 //   naive mcp                                       serve the venture to an agent over MCP (stdio)
 //   naive types                                     the venture types, each with its roles, packages and first decisions (EE-082)
 //   naive setup [state|artifact|answer|point|confirm]  set the venture up: the state, an artifact of it, and
@@ -45,6 +46,8 @@
 //   naive publish check --report                    the rules most often waived and leaks found after publish
 //   naive capture "<text>"                          keep the text in the workspace's raw/, and file each chunk in the
 //                                                   venture it fits, or in the workspace inbox when unsure
+//   naive capture resolve <idea> --venture <dir> --by <person> [--override --why <text>]
+//                                                   mark the moment an idea became that business (EE-271), a person's
 //   naive inbox [list | assign <chunk> <venture>]   the chunks waiting for the founder, and choosing their venture
 //   naive read <venture> <path>                     read another venture's published artifact, if the workspace allows
 //   naive framework list | new <id> | check [<id>] | publish <id> --dry-run
@@ -124,6 +127,10 @@
 //                                                   each accepted part met, open (differs) or open (unknown) against
 //                                                   its baseline read from cited evidence, and whether it blocks the
 //                                                   phase gate; --propose files one gap decision per blocking gap
+//   naive target recommend [--json] [--propose]    building blocks for each empty slot of the business target that
+//                                                   fit its accepted original parts: code short-lists, the judge
+//                                                   ranks; --propose files one open decision per slot,
+//                                                   target-borrow-<slot>. Nothing is adopted until a person does
 //   naive prereg [show [<id>]] [--json]             the venture's pre-registrations: the thesis, the measures with the
 //                                                   thresholds and dates they are judged by, what does not count as
 //                                                   evidence, and what it said it would do on a pass and a fail (EE-220)
@@ -152,6 +159,9 @@
 //                                                   cover each, how they score on visibility and ownership, and the
 //                                                   blind spots; --propose files one open decision per function for a
 //                                                   person (EE-222)
+//   naive languages [criteria | score <file.json>] [--json]
+//                                                   the language rubric's criteria, or a ranking of a system's
+//                                                   candidates on it; a person decides (EE-189)
 //   naive graph [--venture <dir>] [--function <id> | --element <id> | --role <id>] [--json] [--mermaid]
 //                                                   the element graph: which APQC elements feed which through the
 //                                                   routes the function workflows write and read, and the routes
@@ -426,7 +436,10 @@ else if (cmd === "types") {
   const R = new Map(roles().map((r) => [r.id, r.name]));
   console.log(JSON.stringify((types() as VentureTypes["types"]).map((t) => ({ id: t.id, label: t.label, description: t.description, examples: t.examples, roles: t.roles.map((r) => ({ id: r, name: R.get(r) })), default_role: t.default_role, first_decisions: t.decisions })), null, 2));
 }
-else if (cmd === "mcp") {
+else if (cmd === "api") {
+  // The local HTTP API with the beta gate's route lock registered (packages/naive/src/interfaces/cli/api.ts).
+  process.exit(run("packages/naive/src/interfaces/cli/api.ts", rest));
+} else if (cmd === "mcp") {
   // The MCP server, on the venture this runs in: `claude mcp add naive -- npx naive mcp`. Outside a
   // venture (a plugin starts it in every project), the current folder is the workspace, so a venture
   // created here is found at once.
@@ -437,8 +450,8 @@ else if (cmd === "mcp") {
 }
 else if (cmd === "info") { const named = opt("venture"); info(findVenture() ?? (named && existsSync(join(resolve(named), "venture.json")) ? resolve(named) : null)); }
 else if (cmd === "build" || cmd === "start") {
-  // The release itself is written and served by packages/naive/src/router/orchestration/build-release.ts and packages/naive/src/engine/start-release.ts.
-  const script = cmd === "build" ? "packages/naive/src/router/orchestration/build-release.ts" : "packages/naive/src/engine/start-release.ts";
+  // The release itself is written and served by packages/naive/src/router/orchestration/build-release.ts and packages/naive/src/interfaces/cli/start-release.ts.
+  const script = cmd === "build" ? "packages/naive/src/router/orchestration/build-release.ts" : "packages/naive/src/interfaces/cli/start-release.ts";
   if (!existsSync(join(repo, script))) { console.error(`naive ${cmd} runs ${script}, which this version of Naive does not have yet`); process.exit(1); }
   process.exit(run(script, [here(), ...rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture")]));
 } else if (cmd === "upgrade") {
@@ -511,6 +524,11 @@ else if (cmd === "build" || cmd === "start") {
   const ws = findWorkspace(venture ?? process.cwd());
   if (!ws) { console.error("no naive-workspace.json here or above"); process.exit(1); }
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
+  // naive capture resolve: the moment an idea becomes a business, marked on the idea by a person (EE-271).
+  if (cmd === "capture" && args[0] === "resolve") {
+    if (!venture) { console.error("usage: naive capture resolve <idea> --venture <dir> --by <person> [--override --why <text>] [--json]"); process.exit(2); }
+    process.exit(run("packages/naive/src/engine/idea-resolve.ts", [ws, ...args.slice(1), "--venture", venture]));
+  }
   // naive read names the venture this session is in as the one reading.
   const from = venture ? JSON.parse(readFileSync(join(venture, "venture.json"), "utf8")).id ?? basename(venture) : "";
   process.exit(run("packages/naive/src/engine/workspace.ts", cmd === "read" ? ["read", ws, from, ...args] : [cmd, ws, ...args]));
@@ -543,9 +561,9 @@ else if (cmd === "build" || cmd === "start") {
   const [sub = "list", ...args] = rest[0] && !rest[0].startsWith("--") ? rest : ["list", ...rest];
   process.exit(run("packages/naive/src/engine/calendar.ts", [sub, ws, ...args.filter((a, i) => a !== "--workspace" && args[i - 1] !== "--workspace")]));
 } else if (cmd === "beta" || cmd === "bugs") {
-  // The plugin beta's gate (packages/naive/src/engine/beta-gate.ts) and the bug summary (packages/naive/src/engine/bugs.ts).
+  // The plugin beta's gate (packages/naive/src/interfaces/beta-gate.ts) and the bug summary (packages/naive/src/engine/bugs.ts).
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
-  process.exit(run(cmd === "beta" ? "packages/naive/src/engine/beta-gate.ts" : "packages/naive/src/engine/bugs.ts", [here(), ...(cmd === "beta" && !args.length ? ["status"] : args)]));
+  process.exit(run(cmd === "beta" ? "packages/naive/src/interfaces/beta-gate.ts" : "packages/naive/src/engine/bugs.ts", [here(), ...(cmd === "beta" && !args.length ? ["status"] : args)]));
 } else if (cmd === "handoff") {
   // A handoff's done-criteria: a durable workflow when durable.engine is sqlite or postgres, else run-handoff.ts (EE-161).
   const [what, id, ...args] = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
@@ -559,9 +577,9 @@ else if (cmd === "build" || cmd === "start") {
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   process.exit(run("packages/naive/src/engine/venture-program.ts", [...args, "--venture", here()]));
 } else if (cmd === "trace") {
-  // Traces in the venture's files (packages/naive/src/engine/trace-cli.ts, EE-121).
+  // Traces in the venture's files (packages/naive/src/interfaces/cli/trace-cli.ts, EE-121).
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
-  process.exit(run("packages/naive/src/engine/trace-cli.ts", [here(), ...(args.length ? args : ["show"])]));
+  process.exit(run("packages/naive/src/interfaces/cli/trace-cli.ts", [here(), ...(args.length ? args : ["show"])]));
 } else if (cmd === "goals") {
   // The goal ledger (packages/naive/src/engine/goals.ts, EE-210): the tree, one goal, its history, and a person
   // settling it. Not `naive goal`, and not the discovery goal of the setup page, which is a decision.
@@ -576,7 +594,7 @@ else if (cmd === "build" || cmd === "start") {
   process.exit(run("packages/naive/src/engine/due.ts", [here(), ...args]));
 } else if (cmd === "runs") {
   // Proof of work (packages/naive/src/engine/run-proof.ts, EE-227): every run's package checked against the provenance
-  // log and the blob store, or one run by id. --workflow and --json pass through.
+  // log and the blob store, or one run by id, or the run log's hash chain (chain). --workflow and --json pass through.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   process.exit(run("packages/naive/src/engine/run-proof.ts", [here(), ...args]));
 } else if (cmd === "workflow") {
@@ -621,6 +639,10 @@ else if (cmd === "build" || cmd === "start") {
   const [what, ...more] = args;
   if (what !== "recommend") { console.error("usage: naive tools recommend [--goal <id>] [--activity <id>] [--function <id>] [--json] [--propose] [--venture <dir>]"); process.exit(2); }
   process.exit(run("packages/naive/src/engine/tool-recommendations.ts", [here(), ...more]));
+} else if (cmd === "languages") {
+  // The language rubric as a command (packages/naive/src/engine/languages.ts, EE-189): its criteria, or a ranking of a
+  // system's candidates from a score file. It needs no venture and writes nothing.
+  process.exit(run("packages/naive/src/engine/languages.ts", rest));
 } else if (cmd === "memory") {
   // Simple memory for meetings (packages/naive/src/engine/meeting-memory.ts, EE-263). --send and --json pass through.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
@@ -659,11 +681,13 @@ else if (cmd === "build" || cmd === "start") {
 } else if (cmd === "target") {
   // The target architecture (EE-266, packages/naive/src/engine/target.ts). show reads only; propose files a candidate
   // on the target's open decision; accept is a person's. gap compares each accepted part with its baseline
-  // (EE-267, EE-269, packages/naive/src/engine/gap.ts), and its --propose files the gap decisions.
+  // (EE-267, EE-269, packages/naive/src/engine/gap.ts), and its --propose files the gap decisions. recommend ranks
+  // building blocks for the empty slots (EE-268, packages/naive/src/engine/borrowed-parts.ts) and adopts nothing.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   const [said] = args.filter((a, i) => !a.startsWith("--") && !["--part", "--product", "--by"].includes(args[i - 1]));
-  if (said !== undefined && !["show", "propose", "accept", "gap"].includes(said)) { console.error("usage: naive target [show] [--product <id>] | propose --part <file.json> [--product <id>] [--by <person>] | accept <part> --by <person> [--product <id>] | gap [--product <id>] [--propose] [--venture <dir>] [--json]"); process.exit(2); }
+  if (said !== undefined && !["show", "propose", "accept", "gap", "recommend"].includes(said)) { console.error("usage: naive target [show] [--product <id>] | propose --part <file.json> [--product <id>] [--by <person>] | accept <part> --by <person> [--product <id>] | gap [--product <id>] [--propose] [--venture <dir>] [--json] | recommend [--propose] [--venture <dir>] [--json]"); process.exit(2); }
   if (said === "gap") process.exit(run("packages/naive/src/engine/gap.ts", [here(), ...args.filter((_, i) => i !== args.indexOf("gap"))]));
+  if (said === "recommend") process.exit(run("packages/naive/src/engine/borrowed-parts.ts", [here(), ...args.filter((_, i) => i !== args.indexOf("recommend"))]));
   process.exit(run("packages/naive/src/engine/target.ts", [here(), ...(said === undefined ? ["show"] : []), ...args]));
 } else if (cmd === "prereg") {
   // Pre-registrations: the plan for a test, fixed before it runs (EE-220,

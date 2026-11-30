@@ -3150,7 +3150,7 @@
       "id": "EE-214",
       "date": "2026-11-26",
       "status": "in-force",
-      "decision": "Every word a venture publishes passes the publishing gate wherever it is held. The publish lint reads the copy a record holds as well as a page's prose: a marketing sitemap section's draft_copy, and every string under a field the visibility sidecar calls public. A sitemap section takes no field the schema does not name, so copy written into an invented field is refused by name instead of shipping unlinted. A mark is matched case-insensitively and on word boundaries, and a name the venture marks private is an error whatever its rule's severity; severities stay unvalidated priors the venture sets under publish_lint.rules in naive.config.json. The marketing and sales function writes its own marks in marketing/publish-terms.json, which holds names only and never severities or waivers, so the role that owns the words can tighten the gate and never loosen it. Code that reads a venture's config as a file resolves it through configFile in packages/naive/src/core/venture-paths.ts, so a structured venture's meta/naive.config.json is the copy that counts. A decision's unlock still holds an agent's edit of a live record: the lock fails closed, and a stale card is corrected by a person or by deciding. A handoff's inputs are looked for in the venture first, its roles are the one register in packages/naive/src/engine/agents/roles.ts (function agents and researchers included), and the check action of an item route gives a check in ID_CHECKS the item's id.",
+      "decision": "Every word a venture publishes passes the publishing gate wherever it is held. The publish lint reads the copy a record holds as well as a page's prose: a marketing sitemap section's draft_copy, and every string under a field the visibility sidecar calls public. A sitemap section takes no field the schema does not name, so copy written into an invented field is refused by name instead of shipping unlinted. A mark is matched case-insensitively and on word boundaries, and a name the venture marks private is an error whatever its rule's severity; severities stay unvalidated priors the venture sets under publish_lint.rules in naive.config.json. The marketing and sales function writes its own marks in marketing/publish-terms.json, which holds names only and never severities or waivers, so the role that owns the words can tighten the gate and never loosen it. Code that reads a venture's config as a file resolves it through configFile in packages/naive/src/core/venture-paths.ts, so a structured venture's meta/naive.config.json is the copy that counts. A decision's unlock still holds an agent's edit of a live record: the lock fails closed, and a stale card is corrected by a person or by deciding. A handoff's inputs are looked for in the venture first, its roles are the one register in packages/naive/src/roles/roles.ts (function agents and researchers included), and the check action of an item route gives a check in ID_CHECKS the item's id.",
       "why": "Torian decided on 2026-11-26 that every word on the site must come from records and pass Naive's publishing gates and lint. A session publishing Mentura's marketing copy through Naive found each of these gaps open: copy in a record was never linted, a private name scored zero errors, a config written through the route was ignored, the role that owns the words could not set its own terms, and a writer-to-builder handoff could not pass its ready check.",
       "related": [
         "EE-058",
@@ -3178,7 +3178,7 @@
         },
         {
           "kind": "path",
-          "target": "packages/naive/src/engine/agents/roles.ts",
+          "target": "packages/naive/src/roles/roles.ts",
           "root": "repo",
           "expect": "exists"
         }
@@ -3624,7 +3624,7 @@
       "id": "EE-229",
       "date": "2026-11-28",
       "status": "in-force",
-      "decision": "Naive has one role record and one role library. packages/naive/src/records/role.schema.json replaces role-template.schema.json and venture-role.schema.json: a role has an id, a name, a kind (person, agent or either) and a description; an agent or either role also carries its function, grantable classes, default tier, lint suites, verifier and skill; a person role carries person_kind, founder and owns_when_solo; and the fields later steps fill are optional (status, merged_from, onet, pcf, reads, artifacts, standards, research, level). Every role is a module at packages/naive/src/roles/<id>/, a role.json and a SKILL.md, and a venture's own roles at <venture>/governance/roles/<id>/role.json overlay the library by id. The 14 role templates moved into the library; domain-lead joined it from the agent capability register because decision rights name it; business-lead is superseded by the four leads and operations-finance-lead by finance-agent (EE-123), whose classes it held; the person roles from the venture role register joined it with kind person. The registers, their rendered page and script, and the vault-era role files are archived in docs/archive/roles-2026-11/. loadRoles and knownRoles in packages/naive/src/engine/agents/roles.ts are the one loader every reader uses, and packages/naive/src/checks/check-roles.ts checks every role file: it validates, its id matches its folder, its verifiers are known roles and never itself, ids and aliases are unique, and a person role grants no agent tier. This is step 1 of the roles as agents plan (docs/design/ROLES_AS_AGENTS_2026-11-28.md), whose later steps are EE-230 to EE-239.",
+      "decision": "Naive has one role record and one role library. packages/naive/src/records/role.schema.json replaces role-template.schema.json and venture-role.schema.json: a role has an id, a name, a kind (person, agent or either) and a description; an agent or either role also carries its function, grantable classes, default tier, lint suites, verifier and skill; a person role carries person_kind, founder and owns_when_solo; and the fields later steps fill are optional (status, merged_from, onet, pcf, reads, artifacts, standards, research, level). Every role is a module at packages/naive/src/roles/<id>/, a role.json and a SKILL.md, and a venture's own roles at <venture>/governance/roles/<id>/role.json overlay the library by id. The 14 role templates moved into the library; domain-lead joined it from the agent capability register because decision rights name it; business-lead is superseded by the four leads and operations-finance-lead by finance-agent (EE-123), whose classes it held; the person roles from the venture role register joined it with kind person. The registers, their rendered page and script, and the vault-era role files are archived in docs/archive/roles-2026-11/. loadRoles and knownRoles in packages/naive/src/roles/roles.ts are the one loader every reader uses, and packages/naive/src/checks/check-roles.ts checks every role file: it validates, its id matches its folder, its verifiers are known roles and never itself, ids and aliases are unique, and a person role grants no agent tier. This is step 1 of the roles as agents plan (docs/design/ROLES_AS_AGENTS_2026-11-28.md), whose later steps are EE-230 to EE-239.",
       "why": "Torian on 2026-11-28 decided that every role in Naive and in a business is a role module in one role library, callable by a lead agent or a person, with person roles as modules that are never deployed as agents, and that roles link to PCF elements, artifacts and deployments. Before this, roles lived in three shapes that no one check read together: role templates with a schema, an agent capability register and a venture role register with none of their own fields checked, and vault-era Markdown files no code read. Ten readers scanned those folders separately, and decision rights named owners no check knew.",
       "related": [
         "EE-082",
@@ -3862,7 +3862,7 @@
       "id": "EE-238",
       "date": "2026-11-28",
       "status": "in-force",
-      "decision": "Naive's own roles live at agents/<id>/ in this repository, beside agents/chief-of-staff/, each a role.json against role.schema.json and a SKILL.md: product-manager, architect, requirements-engineer, release-manager, technical-writer and instruction-steward. They are a scope of their own: naiveRoles() in packages/naive/src/engine/agents/roles.ts overlays the library with them for Naive, ventures never see them, and packages/naive/src/checks/check-roles.ts checks them when no venture is given. A role in an overlay may name a library role in extends and leave out every field it inherits but its aliases, so product-manager extends product-design-lead and architect extends the library's architect, and the other four stand alone. A folder under agents/ with an AGENTS.md and no role.json is a shipped agent of a library role. check-roles.ts checks that each role's artifacts are record types or document kinds and its standards reference ids. The document catalog gains docs-page, a page of the docs site read from capability and decision records with holes where none exist and styled from the brand, and a kind's made_by names the one role that may list it: docs-page, release-note and changelog-entry are technical-writer's, and the release manager holds the release record they read. The instruction steward is memoryless, reads only the codebase and may propose deleting a stale instruction but never deletes one without a person; whether stale instructions may be deleted is not decided. pcf-roles.json keeps the library's links only. This is step 10 of the roles as agents plan (docs/design/ROLES_AS_AGENTS_2026-11-28.md).",
+      "decision": "Naive's own roles live at agents/<id>/ in this repository, beside agents/chief-of-staff/, each a role.json against role.schema.json and a SKILL.md: product-manager, architect, requirements-engineer, release-manager, technical-writer and instruction-steward. They are a scope of their own: naiveRoles() in packages/naive/src/roles/roles.ts overlays the library with them for Naive, ventures never see them, and packages/naive/src/checks/check-roles.ts checks them when no venture is given. A role in an overlay may name a library role in extends and leave out every field it inherits but its aliases, so product-manager extends product-design-lead and architect extends the library's architect, and the other four stand alone. A folder under agents/ with an AGENTS.md and no role.json is a shipped agent of a library role. check-roles.ts checks that each role's artifacts are record types or document kinds and its standards reference ids. The document catalog gains docs-page, a page of the docs site read from capability and decision records with holes where none exist and styled from the brand, and a kind's made_by names the one role that may list it: docs-page, release-note and changelog-entry are technical-writer's, and the release manager holds the release record they read. The instruction steward is memoryless, reads only the codebase and may propose deleting a stale instruction but never deletes one without a person; whether stale instructions may be deleted is not decided. pcf-roles.json keeps the library's links only. This is step 10 of the roles as agents plan (docs/design/ROLES_AS_AGENTS_2026-11-28.md).",
       "why": "Torian on 2026-11-28 decided that Naive's own roles live at agents/<role>/ in the shape of a role module and are built before business rows. Copying a library role's fields into a Naive role would give one role two sources, so a role extends the library role it specializes. A page kind made by two roles has no one answerable for it, so the catalog names its maker and the check holds every role to it.",
       "related": [
         "EE-229",
@@ -5386,7 +5386,7 @@
     {
       "id": "EE-266",
       "date": "2026-11-29",
-      "status": "proposed",
+      "status": "in-force",
       "decision": "The idea of a business is its target architecture (TOGAF 10), held to ISO/IEC/IEEE 42010:2022: record type target-architecture at foundation/target/business.json, with one product target per product at foundation/target/products/<product>.json whose parts are the Product Anatomy Matrix's rows. Each part names its slot (an anatomy cell or a linked record), its value, its origin (original, or adopted from a building block) and who accepted it. Telos, goals, requirements and bets are linked parts, never copied. Agents propose parts as decision candidates (EE-211) and only a person accepts one; the router refuses an agent's write of accepted_by. The purpose half follows ISO/IEC/IEEE 29148:2018 (concept of operations, stakeholder requirements).",
       "why": "Decided with Torian on 2026-11-29 (docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md). A maker has an idea of the thing and the thing made often falls short of it; Naive is the means of course correction between the two.",
       "related": [
@@ -5426,7 +5426,7 @@
     {
       "id": "EE-268",
       "date": "2026-11-29",
-      "status": "proposed",
+      "status": "in-force",
       "decision": "The pattern library: building blocks (TOGAF architecture building blocks) in packages/naive/library/patterns/<catalog>.json, record type pattern-catalog. Each block has a slot, a summary in Naive's own words, requires, conflicts, instances kept as evidence and never as patterns, and a pointer to the source's own entry. The first catalog is the St. Gallen Business Model Navigator's 55 patterns, which replaces the bare slugs in vocab/business-models.json. Agents suggest blocks; only the maker adopts one, and the target marks the part adopted. Standards that cannot be copied are encoded as Naive's own records with pointers.",
       "why": "Decided with Torian on 2026-11-29 (docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md). A maker has an idea of the thing and the thing made often falls short of it; Naive is the means of course correction between the two.",
       "related": [
@@ -5465,7 +5465,7 @@
     {
       "id": "EE-270",
       "date": "2026-11-29",
-      "status": "proposed",
+      "status": "in-force",
       "decision": "Functions are opt-in for makers: a business created with no type starts with strategy and products only, and other functions join when need-now suggests them and the maker adds them.",
       "why": "Decided with Torian on 2026-11-29 (docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md). A maker has an idea of the thing and the thing made often falls short of it; Naive is the means of course correction between the two.",
       "related": [
@@ -5485,7 +5485,7 @@
     {
       "id": "EE-271",
       "date": "2026-11-29",
-      "status": "proposed",
+      "status": "in-force",
       "decision": "Two doors in. The first: a captured idea becomes a business, and that moment is marked on the idea (founder-idea resolved: the business, when, who), set by naive capture resolve. The second, for a maker who has already made something: strategy/second-door asks 'what did you have in mind?' first, drafts the target from the answer, then reads the baseline and shows the gap.",
       "why": "Decided with Torian on 2026-11-29 (docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md). A maker has an idea of the thing and the thing made often falls short of it; Naive is the means of course correction between the two.",
       "related": [
@@ -5523,6 +5523,90 @@
         {
           "kind": "path",
           "target": "packages/naive/lean/Naive/Elements.lean",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-273",
+      "date": "2026-11-29",
+      "status": "in-force",
+      "decision": "The role library gains the change and release manager (packages/naive/src/roles/release-manager/, alias change-manager, function it): accountable for APQC 8.6.3 Manage change deployment control and responsible for 8.6.5 Perform service and solution rollout, for any business, whether it builds the systems it runs on or buys them, after ITIL 4 change enablement. It records each change with its impact, its way back and who authorised it, sends changes out one at a time in an order it sets, and keeps the release record. Naive's own release manager (agents/release-manager/) extends it by the same id and inherits its PCF links and its release record. In a business that keeps code, a change is a pull request: parallel pull requests stay drafts, one is made ready when it is next, main is brought into it once, and it merges on green. A code-only digital worker of this role that runs that merge train, under its own GitHub App, is the next step and is not built.",
+      "why": "Decided with Torian on 2026-11-29. Ten parallel pull requests on shared files each re-ran CI after every merge to main, and he asked that this work be one agent's responsibility, tied into the roles, even as a dedicated GitHub bot. The release manager already answered for 8.6.3, but only for Naive; the work under it is cross-industry, so the general role belongs in the library and Naive's role extends it.",
+      "related": [
+        "EE-229",
+        "EE-235",
+        "EE-238",
+        "EE-254"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/release-manager/role.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-274",
+      "date": "2026-11-29",
+      "status": "in-force",
+      "decision": "In the maker start, a business created with no type (EE-270), product work does not wait on the strategy intake. A framework default, data in packages/naive/src/engine/scaffold/defaults.json (prerequisites_off), turns off the products intake's entries for the strategy foundation and the strategy meeting and the competitor review's entries for the problem and the customer profile, named as a venture's own off is named; packages/naive/src/engine/prerequisites.ts reads it only for a venture whose venture.json names no type. Every other entry still fails closed: the products process workflows wait on the products intake's meeting, the rest of the strategy chain on the strategy intake, and sales and every later function keep their whole chain. check-functions.ts fails an entry the workflow does not ship and a workflow of a function the maker start does not list. A typed business reads none of it. The proof a phase change asks for (EE-227) is unchanged.",
+      "why": "Proposed by Torian on 2026-11-29 through a decision card: loosen it for makers. Listing strategy and products in the maker start brought the EE-217 chain with it, so a maker could not write a product card, or the product target the second door (EE-271) needs, before holding the strategy intake. That cut against the design's rule that making and the business model do not block each other (docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md, section 7a). A person's loosening under prerequisites in naive.config.json needs a person in set_by, and a framework default is not a person, so the loosening is framework data scoped to the maker start and held by a check, rather than a change to the shipped chain every typed business reads.",
+      "related": [
+        "EE-217",
+        "EE-227",
+        "EE-270",
+        "EE-271"
+      ],
+      "affects": [
+        {
+          "kind": "decision",
+          "target": "EE-217",
+          "expect": "narrowed"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/scaffold/defaults.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/prerequisites.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/checks/check-functions.ts",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-278",
+      "date": "2026-11-30",
+      "status": "in-force",
+      "decision": "The idea generator walks a person from an industry to a specific business in fourteen components, eleven asked and three derived, filled in any order, as designed in docs/design/IDEA_GENERATOR_2026-11-30.md. Industry is NAICS 2022 at any level from 2 to 6 digits, not GICS; offerings are NAPCS 2022; place is ISO 3166-2, Census CBSA and FIPS; a practice or method (such as regenerative) is its own component, not an industry code. The generator suggests options at each step from public data with source and year, never a single score, and only a person picks. The answers sit in a new idea-profile record beside the person's idea. An idea is ready to start once an industry at any level, a place at country level or finer, and either one offering or a problem are picked. On naive capture resolve, every slot the person picked becomes an accepted target-architecture part (EE-266) and every derived value stays an estimate. Rules and risk in the first version come from agent research with checked citations (EE-260), shown as estimates.",
+      "why": "Torian proposed the idea generator on 2026-11-30, agreed the component list the same day (\"I like your suggestions for all of these\"), and accepted the three proposals in the design's open questions (\"Let's go with your recommendations on the questions\"). Standards first (EE-014) chose NAICS, which venture.json already uses, over GICS, which classifies public companies.",
+      "related": [
+        "EE-014",
+        "EE-050",
+        "EE-114",
+        "EE-157",
+        "EE-260",
+        "EE-266",
+        "EE-268",
+        "EE-271"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "docs/design/IDEA_GENERATOR_2026-11-30.md",
           "root": "repo",
           "expect": "exists"
         }

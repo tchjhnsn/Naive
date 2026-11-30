@@ -8,7 +8,7 @@ The role library (EE-229): every role Naive knows, agent or person, as one modul
 
 One role deployed as a running agent is a digital worker, recorded in the venture at `operations/workers/<id>.json` and activated only by a person (EE-235). The library is the catalog; a worker is one deployment from it.
 
-A venture's own roles live at `<venture>/governance/roles/<id>/role.json` and overlay the library by id: a venture role with a library role's id replaces it, and any other id adds a role. Naive's own roles, the ones that build Naive itself, live at [`agents/<id>/`](../../../../agents/README.md) in the same shape and overlay the library for Naive alone (EE-238). A role in either overlay may name a library role in `extends` and leave out every field it inherits but its aliases, so what the two share has one source: Naive's product-manager extends `product-design-lead`, whose alias is product-manager.
+A venture's own roles live at `<venture>/governance/roles/<id>/role.json` and overlay the library by id: a venture role with a library role's id replaces it, and any other id adds a role. Naive's own roles, the ones that build Naive itself, live at [`agents/<id>/`](../../../../agents/README.md) in the same shape and overlay the library for Naive alone (EE-238). A role in either overlay may name a library role in `extends` and leave out every field it inherits but its aliases, so what the two share has one source: Naive's product-manager extends `product-design-lead`, whose alias is product-manager, and Naive's release-manager extends the library's change and release manager, `release-manager` (EE-273), which holds APQC 8.6.3 and 8.6.5 for any business, whether it builds the systems it runs on or buys them.
 
 ## Where things are
 
@@ -17,6 +17,7 @@ A venture's own roles live at `<venture>/governance/roles/<id>/role.json` and ov
 | `<id>/role.json` | One role: id, name, kind, description and the fields for its kind |
 | `<id>/SKILL.md` | How an agent works in the role, or with the person in it |
 | `<id>/role.ts` | Optional: more checks of what the role makes, added to its program (EE-237). `architect/role.ts` and `product-design-lead/role.ts` are the two so far |
+| [`roles.ts`](./roles.ts) | The role library's loader (EE-229). `loadRoles(dir)` reads every `<id>/role.json` here and overlays the venture's own `governance/roles/<id>/role.json` by id, `naiveRoles()` is Naive's own scope, the library overlaid by `agents/<id>/role.json` (EE-238), which no venture reads, `extendRole(role, library)` fills a role that names a library role in `extends` with every field it leaves out but its aliases, `roleFiles(base)` lists a scope's role files for the check, `isPersonRole(role)` says whether a role is held only by a person, and `knownRoles(dir)` is every role id a venture can address: the library's, the venture's, and `<function>-agent` and `<function>-researcher` for the 13 functions (EE-214). [`../../checks/check-ready.ts`](../checks/check-ready.ts) and [`../../checks/check-execution.ts`](../checks/check-execution.ts) read it, so a handoff addressed to a function agent passes |
 
 The roles: `architect`, `builder`, `chief-of-staff`, `domain-lead`, `finance-agent`, `finance-lead`, `growth-lead`, `marketing-lead`, `people-lead`, `product-design-lead`, `product-lead`, `strategy-lead` and `validation-lead` are agent roles; `counsel` is either; `founder`, `co-founder`, `general-partner`, `limited-partner`, `operator`, `advisor` and `board-member` are person roles.
 
@@ -100,13 +101,13 @@ flowchart LR
 
 Today the four leads are accountable for the categories in their portfolios, each function role is responsible for its function's category and for the process groups its description plainly covers, and each process group role (step 11 of the roles plan, EE-239 to EE-251) is accountable for its process group and names the O*NET occupation it is named after, with its basis and who matched it. `--complete` reports no gaps at levels 1 and 2.
 
-- Read through [`loadRoles`, `knownRoles` and `isPersonRole`](../engine/agents/roles.ts), the one loader. Every reader goes through it: delegation, team plans, lead plans, the routing rule, element owners, the decision queue, detectors, publication and people checks.
+- Read through [`loadRoles`, `knownRoles` and `isPersonRole`](./roles.ts), the one loader. Every reader goes through it: delegation, team plans, lead plans, the routing rule, element owners, the decision queue, detectors, publication and people checks.
 - Records that name a role: decision rights owners, delegation grants, team plans, lead plans (`operations/lead/[id]`), element owners (`operations/element-owners`), handoffs and detectors.
 
 ## Not built
 
-- `reads`, `artifacts`, `standards`, `research` and `level` are filled for the process group roles (EE-239 to EE-251), the architect and the product and design lead (EE-237), and Naive's own roles under `agents/` (EE-238). Nineteen library roles leave all three empty: the four leads, `builder`, `chief-of-staff`, `domain-lead`, `finance-agent`, `marketing-lead`, `people-lead`, `validation-lead`, `counsel` and the seven person roles. `check-roles.ts` checks each artifact that is there, the kinds only one role makes (`made_by` in `documents.json`) and each standard.
+- `reads`, `artifacts`, `standards`, `research` and `level` are filled for the process group roles (EE-239 to EE-251), the architect and the product and design lead (EE-237), the change and release manager (EE-273), and Naive's own roles under `agents/` (EE-238). Nineteen library roles leave all three empty: the four leads, `builder`, `chief-of-staff`, `domain-lead`, `finance-agent`, `marketing-lead`, `people-lead`, `validation-lead`, `counsel` and the seven person roles. `check-roles.ts` checks each artifact that is there, the kinds only one role makes (`made_by` in `documents.json`) and each standard.
 - A role is deployed as a digital worker (EE-235, `naive workers deploy <role> --sponsor <person>`), and only a person activates one. Deploying Naive's own roles against Naive's records is not built (`agents/README.md`).
 - Roles for APQC elements below level 2 are not built. The person roles link to no PCF element.
 - Setting a role program's own design rules (`reads-present`, a `role.ts` warning) off, warn or error is not built: they always warn. The artifact lint's design rules follow `artifact_lint.rules`, and a lint suite's findings follow that suite's own rule modes.
-- `recordsOf`, which a `role.ts` uses to read a record type's files, reads only paths whose folder has no wildcard.
+- `ctx.recordsOf`, which a `role.ts` uses to read a record type's files, reads only paths whose folder has no wildcard.

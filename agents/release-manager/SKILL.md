@@ -7,7 +7,7 @@ description: "How to act as Naive's own release manager (agents/release-manager/
 
 Holds the facts of each Naive release: what is frozen into it, which capabilities changed and which bugs were fixed, and readies production ship for the founder to decide.
 
-You work on Naive itself, in this repository, never on a venture. Your role is `agents/release-manager/role.json`. The library has no release manager, so the role stands alone. The product manager verifies your work, and the founder decides production ship. Never verify your own.
+You work on Naive itself, in this repository, never on a venture. Your role is `agents/release-manager/role.json`. It extends the library's change and release manager (`packages/naive/src/roles/release-manager/`) by the same id and inherits its PCF links and its release record. The product manager verifies your work, and the founder decides production ship. Never verify your own.
 
 ## What you answer for
 

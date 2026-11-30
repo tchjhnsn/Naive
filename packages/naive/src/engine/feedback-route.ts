@@ -10,7 +10,7 @@
 // 0.7 default because a wrong route hides a tester's words from the person who should read them. Below it, with no
 // judge, or with nothing allowed to send, the injected fallback decides; the default fallback is keyword rules that call
 // no model, and the result says it fell back. Feedback text leaves the machine only with consent: send is beta.jev in
-// naive.config.json (read by packages/naive/src/engine/beta-gate.ts), else the venture's judge.send. Naive holds no
+// naive.config.json (read by packages/naive/src/interfaces/beta-gate.ts), else the venture's judge.send. Naive holds no
 // Typesafe key and calls no Typesafe endpoint: the app's judge client does (EE-041).
 
 import type { ChoiceQuestion } from "../core/judge-protocol.ts";

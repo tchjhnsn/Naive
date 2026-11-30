@@ -54,7 +54,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { PLANS } from "../engine/access.ts";
-import { loadRoles } from "../engine/agents/roles.ts";
+import { loadRoles } from "../roles/roles.ts";
 import { Effect } from "effect";
 import { CannotRun } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
@@ -64,7 +64,7 @@ import type { Delegation } from "../records/types/records.d.ts";
 import { recordsIn, venturePaths } from "../records/index.ts";
 import { PHASES, resolve, routes } from "../records/routes/routes.ts";
 import { startOf, type Prior } from "../engine/need-now.ts";
-import { requireProblems } from "../engine/prerequisites.ts";
+import { makerStart, requireProblems, startOffProblems } from "../engine/prerequisites.ts";
 import type { Flow } from "../engine/prerequisites.ts";
 import { validateValue } from "../records/validate.ts";
 import { kindOf, type Kind } from "../engine/activity-kinds.ts";
@@ -382,6 +382,8 @@ export const checkFunctions = Effect.gen(function* () {
     recordRoute: (ref) => resolve(ref).r?.kind === "record",
     hasWorkflow: (id) => everyFlow.has(id),
   })) fail(p.workflow.split("/")[0], `packages/naive/src/functions/${p.workflow.split("/")[0]}/workflows/${p.workflow.split("/")[1]}.json`, p.error);
+  // The maker start's loosening (EE-274) names only entries its own functions' workflows ship.
+  for (const p of startOffProblems(makerStart(), everyFlow)) fail(p.workflow.split("/")[0], "packages/naive/src/engine/scaffold/defaults.json", p.error);
 
   return { departments, findings };
 });

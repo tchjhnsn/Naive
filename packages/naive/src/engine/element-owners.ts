@@ -35,7 +35,7 @@ import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { describe, runMain } from "../core/effect/run.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { kindOf } from "./activity-kinds.ts";
-import { isPersonRole, loadRoles, type Role } from "./agents/roles.ts";
+import { isPersonRole, loadRoles, type Role } from "../roles/roles.ts";
 import { readCatalog, readPcf } from "./activity-proposals.ts";
 import { assignmentOf, readAssignments } from "./agents/assignments.ts";
 import { functionsOf } from "./research-programs.ts";

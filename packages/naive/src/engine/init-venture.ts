@@ -7,7 +7,8 @@
 //
 // --type (packages/naive/src/engine/venture-types.json, EE-082) decides the package folders, the functions venture.json
 // imports and the first decisions: a software startup answers the product questions, a VC fund its
-// thesis and terms. Without it, every package folder is made and the product questions are asked.
+// thesis and terms. Without it, every package folder is made, the product questions are asked, and venture.json lists
+// two departments, strategy and products (EE-270); need-now suggests the others and the maker adds them.
 //
 // --layers turns on only the layers named, for a builder adopting part of the system (EE-030);
 // without it the phase's defaults apply.
@@ -26,7 +27,7 @@ import { writeRecord, programWriter } from "../store/record-write.ts";
 import type { Venture, VentureLayer, VentureTypes } from "../records/types/records.d.ts";
 
 // scaffold/defaults.json has no schema (record type scaffold): its shape is the one this script reads.
-type Defaults = { layers: Record<string, string[] | undefined>; formalized: string[]; pillars: { guides: string; stubs: Record<string, string> }; readme: Record<string, string> };
+type Defaults = { layers: Record<string, string[] | undefined>; formalized: string[]; departments: string[]; pillars: { guides: string; stubs: Record<string, string> }; readme: Record<string, string> };
 // The venture.json being drafted, before the schema checks it: phase and legal form are the command line's strings until
 // then, a layer is keyed by its name, and a function's owner is null until create-venture or the founder names one.
 type Draft = Pick<Venture, "id" | "name" | "parent"> & Partial<Pick<Venture, "type" | "core" | "owner" | "status" | "profile" | "layout" | "scope">> & {
@@ -35,7 +36,7 @@ type Draft = Pick<Venture, "id" | "name" | "parent"> & Partial<Pick<Venture, "ty
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "../../../..");
-const { layers, formalized, pillars, readme }: Defaults = JSON.parse(readFileSync(join(here, "scaffold/defaults.json"), "utf8"));
+const { layers, formalized, departments, pillars, readme }: Defaults = JSON.parse(readFileSync(join(here, "scaffold/defaults.json"), "utf8"));
 const args = process.argv.slice(2);
 const flag = (name: string): string | null => { const i = args.indexOf(`--${name}`); return i < 0 ? null : args.splice(i, 2)[1]; };
 const phase = flag("phase") ?? "discovery", parent = flag("parent"), legalForm = flag("legal-form"), only = flag("layers"), typeId = flag("type");
@@ -190,8 +191,10 @@ for (const [file, rec] of [["industries/primary.json", anatomy.industry], ["mark
   writeRecord(dir, file, rec, { agent, note: `the primary ${file.startsWith("markets/") ? "market" : "industry"}, every cell unknown` });
 }
 // The type's functions are imported like any department (EE-047): listed in venture.json, with their folders.
-// In the structured layout the org chart is venture.json's functions; the flat layout imports departments.
-if (vtype && !structured) for (const d of vtype.departments) {
+// A venture with no type starts with strategy and products only (EE-270, scaffold/defaults.json departments); the
+// rest join when need-now suggests them and the maker adds them. In the structured layout the org chart is
+// venture.json's functions; the flat and src layouts import departments.
+if (!structured) for (const d of vtype ? vtype.departments : departments) {
   const r = spawnSync("node", [join(here, "add-department.ts"), dir, d], { encoding: "utf8" });
   if (r.status !== 0) { console.error((r.stderr || r.stdout).trim()); process.exit(1); }
 }

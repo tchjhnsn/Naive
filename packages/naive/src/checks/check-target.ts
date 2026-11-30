@@ -18,7 +18,7 @@
 //     the delegation's founders when the venture names people).
 // The rules are packages/naive/src/engine/target.ts, which naive target propose and accept apply before they write.
 // The gap is read on each call by packages/naive/src/engine/gap.ts and stored nowhere, so nothing here checks it;
-// phase gating and recommendations are not built.
+// the phase change refusing on a gated gap is lifecycle.ts, and the recommendations for an empty slot are borrowed-parts.ts.
 // Findings exit 1; a venture whose files cannot be read exits 2. --json prints { ok, errors, checked }.
 
 import { Effect } from "effect";

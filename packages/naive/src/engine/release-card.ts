@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Draws a release card (P-25, O-7). The card's data is assembled by code from the release's records
 // (packages/naive/src/router/orchestration/releases.ts cardOf, written to <venture>/.release/card.json). The picture
-// lives here and never in the release. It sits beside release-read.ts so that start-release.ts can
-// draw it without importing the interface (router inversion, step 4). It is a 1200 by 630 SVG, the size link
-// previews use, with the venture's name, phase, headline numbers with their dates, and who confirmed them.
+// lives here and never in the release. It sits beside release-read.ts so that naive start
+// (packages/naive/src/interfaces/cli/start-release.ts) can draw it without importing the router (router
+// inversion, step 4). It is a 1200 by 630 SVG, the size link previews use, with the venture's name, phase,
+// headline numbers with their dates, and who confirmed them.
 //
 //   node packages/naive/src/engine/release-card.ts <venture dir>     prints the SVG
 
