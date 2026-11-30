@@ -24,6 +24,29 @@
       }
     },
     {
+      "id": "bland-osterwalder-2019-testing-business-ideas",
+      "title": "Testing Business Ideas",
+      "authors": [
+        "David J. Bland",
+        "Alexander Osterwalder"
+      ],
+      "year": 2019,
+      "kind": "book",
+      "method": "practitioner",
+      "summary": "A library of 44 experiments for testing a business idea, split into discovery experiments and validation experiments, each scored on cost, setup time, run time and evidence strength and placed against desirability, feasibility and viability. The Test Card fixes a hypothesis, its test, its metric and its success criterion before the test runs.",
+      "informs": [
+        "phase:discovery",
+        "phase:validation",
+        "field:experiment-catalog.experiments",
+        "field:experiment-catalog.scales",
+        "field:experiment-catalog.themes"
+      ],
+      "stance": {
+        "is": "adapted",
+        "why": "The experiment catalog (packages/naive/src/functions/strategy/experiments.json) takes the book's split into discovery and validation, its four scores and its three themes, and writes every description in Naive's own words. Titles and scores are marked unconfirmed until a person checks them against the book, and each experiment's pre-registration template carries Naive's own pre-registration record (EE-220) rather than the Test Card, with every threshold an example the venture replaces."
+      }
+    },
+    {
       "id": "moore-1991-crossing-the-chasm",
       "title": "Crossing the Chasm",
       "authors": [
