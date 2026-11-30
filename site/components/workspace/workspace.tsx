@@ -58,8 +58,9 @@ import {
 import {
   BudgetPage,
   FunctionBudget,
-  FunctionOverview,
-  HomeOverview,
+  FunctionList,
+  OrgOverview,
+  RepoOverview,
   Insights,
   RolesSettings,
   TeamPage,
@@ -67,7 +68,7 @@ import {
   WorkerGrid,
   WorkerProfile,
 } from "./pages";
-import { Avatar, Empty, Menu, MenuItem, RailTab, Section, SideItem, cx } from "./ui";
+import { Avatar, Empty, Menu, MenuItem, Section, SideItem, cx } from "./ui";
 
 export type Place = FunctionId | "home";
 
@@ -144,9 +145,11 @@ function matchDeliverable(w: Worker, text: string): Deliverable | undefined {
 
 const BASE = "/workspace";
 
+/** The business is the organization. Its tabs follow a GitHub organization's: overview, repositories (here, functions), people, teams, projects (here, the portfolio), settings. */
 export const HOME_TABS = [
   ["overview", "Overview"],
-  ["executives", "Executives"],
+  ["functions", "Functions"],
+  ["people", "People"],
   ["teams", "Teams"],
   ["portfolio", "Portfolio"],
   ["approvals", "Approvals"],
@@ -174,16 +177,19 @@ interface Route {
 function parseRoute(pathname: string): Route {
   const parts = pathname.replace(/^\/workspace\/?/, "").split("/").filter(Boolean);
   const biz = BUSINESSES.some((b) => b.id === parts[0]) ? parts[0] : BUSINESSES[0].id;
-  const placeRaw = parts[1] ?? "home";
-  const place: Place = placeRaw === "home" || FUNCTIONS.some((f) => f.id === placeRaw) ? (placeRaw as Place) : "home";
-  const tabs = place === "home" ? HOME_TABS : FN_TABS;
-  const tab = tabs.some(([id]) => id === parts[2]) ? parts[2] : "overview";
-  return { biz, place, tab, rest: parts.slice(3) };
+  // A function is a repository under the business: /workspace/<business>/<function>/<tab>.
+  // Anything else is one of the business's own tabs: /workspace/<business>/<tab>.
+  if (parts[1] && FUNCTIONS.some((f) => f.id === parts[1])) {
+    const tab = FN_TABS.some(([id]) => id === parts[2]) ? parts[2] : "overview";
+    return { biz, place: parts[1] as FunctionId, tab, rest: parts.slice(3) };
+  }
+  const tab = HOME_TABS.some(([id]) => id === parts[1]) ? parts[1] : "overview";
+  return { biz, place: "home", tab, rest: parts.slice(2) };
 }
 
-/** The worker a route is about, if any: `.../workers/<id>` or `.../executives/<id>`. */
+/** The worker a route is about, if any: `.../workers/<id>` or `.../people/<id>`. */
 function routeWorker(r: Route): string | undefined {
-  if ((r.tab === "workers" || r.tab === "executives") && r.rest[0] && WORKERS.some((w) => w.id === r.rest[0])) return r.rest[0];
+  if ((r.tab === "workers" || r.tab === "people") && r.rest[0] && WORKERS.some((w) => w.id === r.rest[0])) return r.rest[0];
   return undefined;
 }
 
@@ -195,7 +201,10 @@ export function Workspace() {
   const route = parseRoute(pathname);
   const { biz: businessId, place, tab } = route;
   const business = BUSINESSES.find((b) => b.id === businessId)!;
-  const P = useCallback((pl: Place, t?: string, ...more: string[]) => [BASE, businessId, pl, t, ...more].filter(Boolean).join("/"), [businessId]);
+  const P = useCallback(
+    (pl: Place, t?: string, ...more: string[]) => (pl === "home" ? [BASE, businessId, t, ...more] : [BASE, businessId, pl, t, ...more]).filter(Boolean).join("/"),
+    [businessId],
+  );
   const go = useCallback((path: string) => router.push(path), [router]);
 
   const selectedId = routeWorker(route);
@@ -210,7 +219,6 @@ export function Workspace() {
   const [pages, setPages] = useState<CmsPage[]>(CMS_PAGES);
   const [selectedDeliverable, setSelectedDeliverable] = useState<Record<string, string>>({});
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
   const [bizOpen, setBizOpen] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
   const [lastTalked, setLastTalked] = useState<string | null>(null);
@@ -227,6 +235,8 @@ export function Workspace() {
   const [extra, setExtra] = useState<Record<string, number>>({});
   const [reserveLeft, setReserveLeft] = useState<Record<string, number>>(Object.fromEntries(Object.entries(CONTINGENCY).map(([k, v]) => [k, v.reserve])));
   const [rules, setRules] = useState<BudgetRules>(DEFAULT_RULES);
+  const [enabledFns, setEnabledFns] = useState<Record<string, FunctionId[]>>({});
+  const [fnOpen, setFnOpen] = useState(false);
   const [enabledTools, setEnabledTools] = useState<Record<string, boolean>>({});
 
   const notesOf = (w: Worker): Notes => notes[w.id] ?? { instructions: w.blurb, preferences: "" };
@@ -238,10 +248,10 @@ export function Workspace() {
   const workerBase = useCallback(
     (w: Worker): string => {
       if (place !== "home" && w.functions.includes(place)) return P(place, "workers", w.id);
-      if (w.kind === "executive") return P("home", "executives", w.id);
+      if (w.kind === "executive" || (place === "home" && tab === "people")) return P("home", "people", w.id);
       return P(w.functions[0], "workers", w.id);
     },
-    [place, P],
+    [place, tab, P],
   );
 
   const act = useCallback(
@@ -310,7 +320,7 @@ export function Workspace() {
       }
       if (e.key === "Escape") {
         setPaletteOpen(false);
-        setMoreOpen(false);
+        setFnOpen(false);
         setBizOpen(false);
       }
     };
@@ -482,10 +492,15 @@ export function Workspace() {
     setDrafts((x) => ({ ...x, [w.id]: `Make a ${d.title.toLowerCase()}.` }));
   };
 
-  const enabled = FUNCTIONS.filter((f) => business.enabled.includes(f.id));
-  const more = FUNCTIONS.filter((f) => !business.enabled.includes(f.id));
+  const turnedOn = enabledFns[businessId] ?? business.enabled;
+  const toggleFunction = (id: FunctionId) =>
+    setEnabledFns((e) => {
+      const cur = e[businessId] ?? business.enabled;
+      return { ...e, [businessId]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] };
+    });
   const pendingApprovals = tasks.filter((t) => t.status === "Ready for review");
-  const fnWorkers = place === "home" ? executives() : workersIn(place);
+  // At the business level, People lists every role: executives first, then each function's workers.
+  const fnWorkers = place === "home" ? [...executives(), ...WORKERS.filter((w) => w.kind === "worker")] : workersIn(place);
   const fnStories = place === "home" ? stories : stories.filter((s) => worker(s.assigneeId).functions.includes(place));
 
   const offerFrom =
@@ -494,7 +509,8 @@ export function Workspace() {
   const tabs = place === "home" ? HOME_TABS : FN_TABS;
   const counts: Record<string, number> = {
     workers: fnWorkers.length,
-    executives: executives().length,
+    people: WORKERS.length,
+    functions: turnedOn.length,
     work: fnStories.filter((s) => s.status !== "Done").length,
     approvals: pendingApprovals.length,
     teams: TEAMS.length,
@@ -506,15 +522,15 @@ export function Workspace() {
 
   function renderSidebar(): React.ReactNode {
     const here = place;
-    if (tab === "workers" || tab === "executives") {
+    if (tab === "workers" || tab === "people") {
       return (
-        <Section title={tab === "executives" ? "Executives" : "Workers"}>
+        <Section title={tab === "people" ? "People" : "Workers"}>
           {fnWorkers.map((w, i) => {
             const prev = fnWorkers[i - 1];
-            const divider = here !== "home" && w.kind === "executive" && prev?.kind === "worker";
+            const divider = (here !== "home" && w.kind === "executive" && prev?.kind === "worker") || (here === "home" && prev && prev.functions[0] !== w.functions[0] && w.kind === "worker");
             return (
               <div key={w.id}>
-                {divider && <div className="mx-2 my-1 border-t border-neutral-200 dark:border-neutral-800" />}
+                {divider && (here === "home" ? <div className="px-2 pb-0.5 pt-2 text-[11px] text-neutral-400">{fnName(w.functions[0])}</div> : <div className="mx-2 my-1 border-t border-neutral-200 dark:border-neutral-800" />)}
                 <SideItem active={selectedId === w.id} onClick={() => go(P(here, tab, w.id))}>
                   <Avatar w={w} size="xs" />
                   <span className="truncate">{w.name}</span>
@@ -620,13 +636,29 @@ export function Workspace() {
     const r0 = route.rest[0];
     if (tab === "overview") {
       return place === "home" ? (
-        <HomeOverview epics={epics} stories={stories} approvals={pendingApprovals.length} spent={businessSpent} cap={rules.cap} act={act} />
+        <OrgOverview
+          business={business.name}
+          turnedOn={turnedOn}
+          epics={epics}
+          stories={stories}
+          files={files}
+          approvals={pendingApprovals.length}
+          spent={spent}
+          cap={rules.cap}
+          act={act}
+          go={go}
+          fnPath={(fn) => P(fn)}
+          peoplePath={P("home", "people")}
+        />
       ) : (
-        <FunctionOverview fn={place} stories={fnStories} files={files} tasks={tasks} spent={spent} extra={extra} act={act} go={go} base={P(place)} />
+        <RepoOverview fn={place} business={business.name} stories={fnStories} files={files} tasks={tasks} spent={spent} act={act} go={go} base={P(place)} turnedOn={turnedOn.includes(place)} turnOn={() => toggleFunction(place as FunctionId)} />
       );
     }
-    if (tab === "workers" || tab === "executives") {
-      if (!current) return <WorkerGrid workers={fnWorkers} spent={spent} extra={extra} stories={stories} open={(id) => go(P(place, tab, id))} />;
+    if (tab === "functions") {
+      return <FunctionList turnedOn={turnedOn} toggle={toggleFunction} stories={stories} files={files} spent={spent} fnPath={(fn) => P(fn)} go={go} />;
+    }
+    if (tab === "workers" || tab === "people") {
+      if (!current) return <WorkerGrid workers={fnWorkers} spent={spent} extra={extra} stories={stories} open={(id) => go(P(place, tab, id))} title={tab === "people" ? "People" : "Workers"} />;
       if (!inOffice) {
         return (
           <WorkerProfile
@@ -766,7 +798,7 @@ export function Workspace() {
         <div className="flex h-12 items-center gap-2 px-3">
           <div className="relative">
             <button
-              onClick={() => setBizOpen((o) => !o)}
+              onClick={() => (place === "home" ? setBizOpen((o) => !o) : go(P("home")))}
               className="flex items-center gap-2 rounded-md px-2 py-1 text-sm font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-900"
               aria-haspopup="menu"
               aria-expanded={bizOpen}
@@ -783,7 +815,7 @@ export function Workspace() {
                     active={b.id === businessId}
                     onClick={() => {
                       setBizOpen(false);
-                      go([BASE, b.id, "home"].join("/"));
+                      go([BASE, b.id].join("/"));
                     }}
                   >
                     {b.name}
@@ -792,45 +824,46 @@ export function Workspace() {
               </Menu>
             )}
           </div>
-          <span className="text-neutral-300 dark:text-neutral-700">/</span>
-          <nav className="flex min-w-0 items-center gap-1 overflow-x-auto" aria-label="Functions">
-            <RailTab active={place === "home"} onClick={() => go(P("home"))}>
-              Home
-              {pendingApprovals.length > 0 && <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold text-white">{pendingApprovals.length}</span>}
-            </RailTab>
-            {enabled.map((f) => (
-              <RailTab key={f.id} active={place === f.id} onClick={() => go(P(f.id))}>
-                {f.name}
-              </RailTab>
-            ))}
-            {more.some((f) => f.id === place) && (
-              <RailTab active onClick={() => go(P(place))}>
-                {fnName(place as FunctionId)}
-              </RailTab>
-            )}
-            <div className="relative">
-              <RailTab active={false} onClick={() => setMoreOpen((o) => !o)}>
-                More ▾
-              </RailTab>
-              {moreOpen && (
-                <Menu onClose={() => setMoreOpen(false)}>
-                  <div className="px-3 pb-1 pt-2 text-[11px] uppercase tracking-wide text-neutral-400">Not turned on yet</div>
-                  {more.map((f) => (
+          {place !== "home" && (
+            <>
+              <span className="text-neutral-300 dark:text-neutral-700">/</span>
+              <div className="relative">
+                <button
+                  onClick={() => setFnOpen((o) => !o)}
+                  className="flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-900"
+                  aria-haspopup="menu"
+                  aria-expanded={fnOpen}
+                >
+                  {fnName(place)}
+                  <span className="text-neutral-400">▾</span>
+                </button>
+                {fnOpen && (
+                  <Menu onClose={() => setFnOpen(false)}>
+                    {FUNCTIONS.filter((f) => turnedOn.includes(f.id)).map((f) => (
+                      <MenuItem
+                        key={f.id}
+                        active={f.id === place}
+                        onClick={() => {
+                          setFnOpen(false);
+                          go(P(f.id, tab === "overview" ? undefined : tab));
+                        }}
+                      >
+                        {f.name}
+                      </MenuItem>
+                    ))}
                     <MenuItem
-                      key={f.id}
                       onClick={() => {
-                        setMoreOpen(false);
-                        go(P(f.id));
+                        setFnOpen(false);
+                        go(P("home", "functions"));
                       }}
                     >
-                      {f.name}
-                      <span className="ml-2 text-xs text-neutral-400">{workersIn(f.id).length} workers</span>
+                      <span className="text-neutral-500">All functions</span>
                     </MenuItem>
-                  ))}
-                </Menu>
-              )}
-            </div>
-          </nav>
+                  </Menu>
+                )}
+              </div>
+            </>
+          )}
           <button
             onClick={() => act({ type: "openBudget" })}
             className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1 text-xs text-neutral-500 hover:bg-neutral-50 dark:hover:bg-neutral-900"
@@ -858,7 +891,7 @@ export function Workspace() {
         </div>
 
         {/* Rail 2: the place's tabs */}
-        <nav className="flex h-10 items-end gap-1 overflow-x-auto px-3" aria-label={place === "home" ? "Home" : fnName(place)}>
+        <nav className="flex h-10 items-end gap-1 overflow-x-auto px-3" aria-label={place === "home" ? business.name : fnName(place)}>
           {tabs.map(([id, label]) => (
             <button
               key={id}
