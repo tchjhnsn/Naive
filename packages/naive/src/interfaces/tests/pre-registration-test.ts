@@ -95,6 +95,9 @@ try {
   const got = await result(dir, "price", { measures: [{ measure: "paid-pilots", value: "1" }], evidence: ["validation/interviews/acme"], by: "Torian" });
   expect("a result against the registered threshold is a fail, computed and not judged",
     got.ok && (got.result as { results?: { verdict?: string }[] }).results?.[0].verdict === "fail" && live().results!.length === 1, got);
+  const noValue = await result(dir, "price", { measures: [{ measure: "paid-pilots", value: "" }], by: "Torian" });
+  expect("a measure named with nothing observed is refused, rather than read as zero against the line",
+    !noValue.ok && /says what was observed/.test(noValue.error ?? "") && live().results!.length === 1, noValue);
   const unknown = await result(dir, "price", { measures: [{ measure: "signups", value: "400" }], by: "Torian" });
   expect("a result for a measure the record does not have is refused", !unknown.ok && /has no measure signups/.test(unknown.error ?? ""), unknown);
   const shrink = await write({ ...live(), results: [] });

@@ -113,6 +113,7 @@ export async function result(dir: string, id: string, o: { measures?: readonly {
   const at = o.now ?? new Date().toISOString();
   const entries: { measure: string; observed: number | string; verdict: "pass" | "fail"; at: string }[] = [];
   for (const { measure, value } of asked) {
+    if (value.trim() === "") return { ok: false, error: `a result says what was observed: --measure ${measure}=<value>` };
     const m = (rec.measures ?? []).find((x) => x.id === measure);
     if (!m) return { ok: false, error: `${id} has no measure ${measure}: it measures ${(rec.measures ?? []).map((x) => x.id).join(", ") || "nothing"}` };
     const n = Number(value);
