@@ -60,7 +60,7 @@ try {
   // The draft through the router.
   const first = await write(draft());
   expect("a person writes the draft", first.ok && (first.result as { draft?: boolean }).draft === false, first);
-  const early = await result(dir, "price", { measure: "paid-pilots", value: "4", by: "Torian" });
+  const early = await result(dir, "price", { measures: [{ measure: "paid-pilots", value: "4" }], by: "Torian" });
   expect("a result before registration is refused", !early.ok && /only after it is registered|is draft/.test(early.error ?? ""), early);
 
   // Registration is a person's.
@@ -92,10 +92,10 @@ try {
   const edit = await write({ ...live(), deviations: [{ at: "2026-12-01T00:00:00.000Z", what: "every one of the ten was cold", why: "it reads better", by: "Torian" }] });
   expect("editing a deviation already written is refused: the list is append-only", !edit.ok && /append-only/.test(edit.error ?? ""), edit);
 
-  const got = await result(dir, "price", { measure: "paid-pilots", value: "1", evidence: ["validation/interviews/acme"], by: "Torian" });
+  const got = await result(dir, "price", { measures: [{ measure: "paid-pilots", value: "1" }], evidence: ["validation/interviews/acme"], by: "Torian" });
   expect("a result against the registered threshold is a fail, computed and not judged",
-    got.ok && (got.result as { verdict?: string }).verdict === "fail" && live().results!.length === 1, got);
-  const unknown = await result(dir, "price", { measure: "signups", value: "400", by: "Torian" });
+    got.ok && (got.result as { results?: { verdict?: string }[] }).results?.[0].verdict === "fail" && live().results!.length === 1, got);
+  const unknown = await result(dir, "price", { measures: [{ measure: "signups", value: "400" }], by: "Torian" });
   expect("a result for a measure the record does not have is refused", !unknown.ok && /has no measure signups/.test(unknown.error ?? ""), unknown);
   const shrink = await write({ ...live(), results: [] });
   expect("dropping a result already written is refused", !shrink.ok && /append-only/.test(shrink.error ?? ""), shrink);
