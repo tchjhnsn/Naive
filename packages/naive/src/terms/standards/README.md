@@ -23,8 +23,8 @@ The catalog of outside standards the Everything Ecosystem uses, maps to, has con
 
 ## Run and test
 
-- `node packages/naive/src/terms/standards-test.ts` checks that each id is its file name, that every noun and record type named exists, that an adopted or mapped standard names a user, and that an unconfirmed one says why. `node test.mjs` runs it.
-- `node packages/naive/src/records/validate.mjs` checks each record against its schema.
+- `node packages/naive/src/terms/standards-test.ts` checks that each id is its file name, that every noun and record type named exists, that an adopted or mapped standard names a user, and that an unconfirmed one says why. `node test.ts` runs it.
+- `node packages/naive/src/records/validate.ts` checks each record against its schema.
 
 ## How it connects
 

@@ -4,7 +4,7 @@
 //   node packages/naive/src/terms/standards-test.ts               fixture cases, then the repository
 //   node packages/naive/src/terms/standards-test.ts --root <dir>  one tree only, exit 1 on any problem
 //
-// The schema (packages/naive/src/records/standard.schema.json) is checked by packages/naive/src/records/validate.mjs.
+// The schema (packages/naive/src/records/standard.schema.json) is checked by packages/naive/src/records/validate.ts.
 // This checks what crosses files:
 //   S1 every file parses and its id is its file name;
 //   S2 every noun it names is a noun in packages/naive/src/terms/ontology.json that is not retired;

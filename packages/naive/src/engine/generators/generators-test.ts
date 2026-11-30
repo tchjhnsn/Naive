@@ -184,6 +184,8 @@ const st = standard.draft({ name: "Unified Modeling Language", issuer: "Object M
 t("standard: a new standard is drafted as its own file and passes the schema", st.ok && st.file === "packages/naive/src/terms/standards/unified-modeling-language.json" && st.draft?.checked === "2026-11-19" && st.draft?.gaps.length === 0);
 t("standard: a standard already in the catalog is refused", !standard.draft({ id: "bfo", name: "BFO", issuer: "ISO", url: "https://basic-formal-ontology.org/", status: "adopted", copyright: "restricted", uses: "x", checked: "2026-11-19" }).ok);
 t("standard: an unconfirmed standard with no note is refused", !standard.draft({ name: "Some standard", issuer: "X", url: "https://example.org/", status: "considered", copyright: "open", uses: "x" }).ok);
+t("standard: an adopted standard that names no user is refused (S4)", !standard.draft({ name: "Some standard", issuer: "X", url: "https://example.org/", status: "adopted", copyright: "open", uses: "x", checked: "2026-11-30" }).ok);
+t("standard: a mapped standard that names a noun is drafted", standard.draft({ name: "Some standard", issuer: "X", url: "https://example.org/", status: "mapped", copyright: "open", uses: "x", checked: "2026-11-30", used_by: { nouns: ["product"], record_types: [] } }).ok);
 const lrCandidate = { id: "go", language: "Go", scores: { "runtime-fit": 4 }, why: { "runtime-fit": "a fixture" } };
 const lrRated = { by: "generators-test", on: "2026-11-26", basis: "a fixture" };
 const lr = languageRubric.draft({ system: "A webhook relay", target: "server", candidates: [lrCandidate], chosen: "go", decided_by: ["EE-189"], rated: lrRated });

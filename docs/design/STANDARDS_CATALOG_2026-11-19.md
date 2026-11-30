@@ -34,7 +34,7 @@ flowchart LR
   test["terms/standards-test.ts<br/>S1 to S5"] --> rec
   test --> onto
   test --> dm
-  suite["test.mjs"] --> test
+  suite["test.ts"] --> test
 ```
 
 A standard's status is a closed set, because each value means something different for the records:
@@ -51,7 +51,7 @@ A standard's status is a closed set, because each value means something differen
 - Model the domain: status is an enum with a meaning per value, and S4 makes adopted and mapped carry a user, so a status cannot claim use that does not exist. This is why DDD is listed as considered, not adopted: it names the shared kernel, but no noun or record type uses it yet.
 - Laziness protocol: a noun's `standard` field in `ontology.json` stays free text for now. Turning it into a catalog id touches 149 nouns and is its own pull request.
 - Build the lever: a generator (`standard.ts`) drafts a valid record and refuses an existing id, so adding a standard is one command instead of hand-written JSON.
-- Prove it works: the test breaks each rule on a temporary copy before it checks the repository, and `node test.mjs` runs it on every pull request.
+- Prove it works: the test breaks each rule on a temporary copy before it checks the repository, and `node test.ts` runs it on every pull request.
 
 ## What the catalog holds now
 
