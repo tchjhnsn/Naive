@@ -2015,7 +2015,7 @@ export type Evidence = {
     artifact?: string;
     /** For review results: the role that judged it, which must be the criterion's reviewer and not the handoff's holder */
     by?: string;
-    /** The values this result measured. A result cannot pass with a value outside its limit (packages/naive/src/checks/check-execution.mjs) */
+    /** The values this result measured. A result cannot pass with a value outside its limit (packages/naive/src/checks/check-execution.ts) */
     measured?: EvidenceMeasurement[];
   }[];
   /** True only when every result passed */
