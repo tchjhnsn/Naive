@@ -32,7 +32,7 @@ import { ventureFile } from "../core/venture-paths.ts";
 import { choiceCall } from "./alignment.ts";
 import { judge, JudgeWithheld } from "./caching.ts";
 import { problemInputs, type Node } from "./problems.ts";
-import { redact } from "./redact.ts";
+import { redact } from "../platform/redact.ts";
 import type { ValidationInterview } from "../records/types/records.d.ts";
 
 const QUESTIONS = questionsBeside(import.meta.url, "interview-coding");

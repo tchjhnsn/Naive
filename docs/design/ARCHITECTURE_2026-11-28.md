@@ -194,16 +194,16 @@ What each step does, and where it is.
 - The schema. `schemaFailureEffect` validates the whole record before anything reaches any source, so a record that does not match its schema is never written anywhere.
 - The freezes. Once a person registers a pre-registration, its thesis, method, measures, thresholds and decision rules never change, for a person too, and a bet's claim freezes the same way. `packages/naive/src/router/pre-registration.ts` and `packages/naive/src/router/bets.ts` hold the rules, and they are refusals rather than drafts, so there is nothing for anyone to accept.
 - The independent write check. With a person's judge consent, and only when a gate rule with `confidence_below` covers the write, `packages/naive/src/router/write-check.ts` asks the judge about the redacted record and sets `confidence` to the lower of its two readings, with `confidence_by` judge. The agent's own number is kept as `agent_confidence` and never wins. With no judge the agent's number stands and the answer says why.
-- The gate. `evaluate` in `packages/naive/src/engine/gate.ts` reads `naive.config.json`, the package rules and the record's decision class, and answers refuse, hold or pass. It imports `node:fs`, `node:path`, `packages/naive/src/engine/access.ts` and `packages/naive/src/engine/naive-config.ts` and nothing else, so it calls no model. It reads the number the step before it left.
+- The gate. `evaluate` in `packages/naive/src/engine/gate.ts` reads `naive.config.json`, the package rules and the record's decision class, and answers refuse, hold or pass. It imports `node:fs`, `node:path`, `packages/naive/src/platform/access.ts` and `packages/naive/src/engine/naive-config.ts` and nothing else, so it calls no model. It reads the number the step before it left.
 - Settling. An agent's write that marks a decision decided, names who approved it, or moves a goal's status is held as a draft whatever the class, so a person accepting the draft is the person's act.
 - The write. A held draft goes to `_drafts/`. A write to another source goes through that source's connector, and a pull-request source opens a draft pull request, which merging accepts. An attribute mastered elsewhere (EE-042) is written to its own system of record as its own object, and the record keeps the rest.
 - The record. One provenance line per file written, with the bytes in the blob store, and a trial appended to the detection ledger when the venture keeps the gate's detector.
 
-Everything above runs inside the Effect program, so a failure is a tagged error from `packages/naive/src/core/effect/errors.ts` and not a thrown string, and a test provides `MemoryFs` instead of touching a disk. `packages/naive/src/checks/check-write-scope.ts` runs the router and engine tests with a preload that fails on any write outside the venture under test.
+Everything above runs inside the Effect program, so a failure is a tagged error from `packages/naive/src/core/effect/errors.ts` and not a thrown string, and a test provides `MemoryFs` instead of touching a disk. `packages/naive/src/platform/check-write-scope.ts` runs the router and engine tests with a preload that fails on any write outside the venture under test.
 
 The router addresses a venture by default. A call with `scope: "global"` (`mentura decisions/<id> write --scope workspace`) addresses the workspace instead, the folder at or above it that holds `naive-workspace.json`, and serves only `decisions` and `decisions/[id]`, so a workspace decision meets the same write path and lands in `decisions/` beside the workspace file with its provenance line. A decided workspace decision that sets fields of `naive.config.json` flows down: `configFor` and the premise, artifact and publish lints read each venture's config with those settings over it (EE-264).
 
-Code outside the router writes a record only through `writeRecord` in `packages/naive/src/store/record-write.ts`, which checks the schema and appends the provenance line but runs no gate. `packages/naive/src/checks/check-direct-writes.ts` fails on any other direct write that is not named with its reason in `packages/naive/src/checks/direct-writes.json`, a list that only shrinks.
+Code outside the router writes a record only through `writeRecord` in `packages/naive/src/store/record-write.ts`, which checks the schema and appends the provenance line but runs no gate. `packages/naive/src/platform/check-direct-writes.ts` fails on any other direct write that is not named with its reason in `packages/naive/src/platform/direct-writes.json`, a list that only shrinks.
 
 ## View 4. The judge seam
 
@@ -362,7 +362,7 @@ ISO/IEC/IEEE 42010 asks an architecture description to say how its parts corresp
 | Concern | View | What fails when it drifts |
 | --- | --- | --- |
 | Change isolation between units | 1 | `node scripts/dependency-rules.ts` |
-| A record's shape, home and writer | 2 | `node packages/naive/src/checks/check-data-model.ts`, `node packages/naive/src/checks/check-records.ts` |
+| A record's shape, home and writer | 2 | `node packages/naive/src/checks/check-data-model.ts`, `node packages/naive/src/platform/check-records.ts` |
 | Nobody writes what is not theirs | 3 | `node packages/naive/src/interfaces/tests/gate-test.ts`, `node packages/naive/src/interfaces/tests/agent-reach-test.ts`, `node packages/naive/src/interfaces/tests/workers-test.ts` |
 | Nothing is sent to a judge without consent | 4 | `node packages/naive/src/checks/check-judges.ts`, `node packages/naive/src/interfaces/tests/write-check-test.ts` |
 | A role's links and what it makes | 5 | `node packages/naive/src/checks/check-roles.ts`, `node packages/naive/src/checks/role-check.ts` |

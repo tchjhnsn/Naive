@@ -57,7 +57,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "routes-sourced-and-used", "kind": "review", "check": "Does each recorded take-back route cite its source and the date it was read, and does every item sent through one carry its certificate or receipt as disposal evidence?", "reviewer": "finance-lead" }
   ]
 }

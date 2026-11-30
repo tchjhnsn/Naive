@@ -47,7 +47,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "crossings-named", "kind": "review", "check": "Does every process that more than one function works name each of those functions and the step where work passes between them?", "reviewer": "strategy-lead" }
   ]
 }

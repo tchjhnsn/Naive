@@ -17,7 +17,7 @@
     { "id": "feed-decisions-write", "do": "Record the published principles and each needed exception as evidence on the decision it bears on, and raise for the founder any adoption that costs money, accepts terms or drops a system's data.", "engine": "person", "skill": "develop-and-manage-it-business-strategy", "writes": ["decisions/*"], "raises": ["new-dependency-free", "spend-money", "legal-or-terms", "irreversible-data-change"] }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "connections-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-connections.ts \"$NAIVE_VENTURE\"" },
     { "id": "one-system-of-record", "kind": "review", "check": "Did the founder publish the principles, and does every fact the venture keeps name exactly one system as authoritative for it, with each departure recorded as an approved exception?", "reviewer": "product-lead" }
   ]

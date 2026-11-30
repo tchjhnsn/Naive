@@ -16,7 +16,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import type { ScopeLevel } from "../../core/scope.ts";
 import { SCOPE_NAME, scopeOf } from "../../core/scope.ts";
-import { roleOf } from "../access.ts";
+import { roleOf } from "../../platform/access.ts";
 import type { AssignedActivity } from "./assignments.ts";
 import { assignedSteps, assignmentsFor } from "./assignments.ts";
 import type { Phase, TeamPlanRole } from "./function-spec.ts";

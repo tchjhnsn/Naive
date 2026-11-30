@@ -3,14 +3,14 @@
 // Fails when a private target is named in a package use_model step's inputs, or when
 // a private record sits in a release that a package with use_model would read.
 //
-//   node packages/naive/src/checks/check-private.ts <venture dir>
+//   node packages/naive/src/platform/check-private.ts <venture dir>
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { ventureFile } from "../core/venture-paths.ts";
 
 const dir = process.argv[2];
-if (!dir) { console.error("usage: node packages/naive/src/checks/check-private.ts <venture dir>"); process.exit(2); }
+if (!dir) { console.error("usage: node packages/naive/src/platform/check-private.ts <venture dir>"); process.exit(2); }
 const repo = process.env.EE_ROOT?.replace(/\/?$/, "/") ?? new URL("../../../..", import.meta.url).pathname;
 const load = (p: string): unknown => JSON.parse(readFileSync(p, "utf8"));
 

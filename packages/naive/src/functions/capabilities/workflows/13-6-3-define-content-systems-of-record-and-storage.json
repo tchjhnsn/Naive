@@ -50,7 +50,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "retention-cited", "kind": "review", "check": "Does every retention period that a contract or regulation fixes cite the obligation it comes from, and does every kind of content name one place that counts?", "reviewer": "strategy-lead" }
   ]
 }

@@ -17,7 +17,7 @@
     {"id": "feed-decisions-write","do":"Add the answer to the decision it unblocks as evidence, and propose to the strategy lead which open legal question is worth paying to settle.", "engine": "generate","skill":"manage-legal-and-ethical-issues","writes":["decisions/*"],"raises":["set-priorities"]}
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "every-answer-quoted", "kind": "review", "check": "Does every part of the answer quote the clause or rule it rests on with the date read, and is the part that needs legal judgment marked and handed to the founder?", "reviewer": "strategy-lead" }
   ]
 }

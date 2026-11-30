@@ -5,7 +5,7 @@
 // considered or reasoned where the step allows it. An older run that does not verify is reported and does not fail,
 // because a later run has replaced it. A venture with no run log passes.
 //
-// It also checks the run log's hash chain (packages/naive/src/engine/run-chain.ts): a run line rewritten, removed or put
+// It also checks the run log's hash chain (packages/naive/src/platform/run-chain.ts): a run line rewritten, removed or put
 // in between after it was written fails the check, wherever it sits. Lines written before the chain began are counted
 // and pass.
 //
@@ -16,7 +16,7 @@
 import { Effect } from "effect";
 import { runMain } from "../core/effect/run.ts";
 import { readRuns } from "../engine/due.ts";
-import { chainText, checkRunChain } from "../engine/run-chain.ts";
+import { chainText, checkRunChain } from "../platform/run-chain.ts";
 import { runText, verifyRuns, type RunCheck } from "../engine/run-proof.ts";
 
 /** The latest finished run of each workflow, and the older ones. Pure. */

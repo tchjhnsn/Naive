@@ -17,7 +17,7 @@
     {"id": "feed-decisions-write","do":"Name the open decision each shareholder question and each metric that moved bears on and add it there as evidence, and propose to the strategy lead which shareholder conversation the founder should have next.", "engine": "generate","skill":"build-investor-relationships","writes":["decisions/*"],"raises":["set-priorities"]}
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "every-holder-heard", "kind": "review", "check": "Does every holder of shares, a SAFE or a note have a record naming what the venture owes them in information, and was the update marked sent only after the founder sent it?", "reviewer": "strategy-lead" }
   ]
 }

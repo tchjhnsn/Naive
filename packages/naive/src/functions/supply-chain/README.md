@@ -54,7 +54,7 @@ Every level 3 process of APQC category 4.0 (Manage Supply Chain for Physical Pro
 | 4.4.4 | Operate outbound transportation | [4-4-4-operate-outbound-transportation.json](./workflows/4-4-4-operate-outbound-transportation.json) | manage-logistics-and-warehousing |
 | 4.4.5 | Deliver last mile delivery services | [4-4-5-deliver-last-mile-delivery-services.json](./workflows/4-4-5-deliver-last-mile-delivery-services.json) | manage-logistics-and-warehousing |
 
-Each workflow's done criterion `records-valid` runs `node packages/naive/src/checks/check-records.ts "$NAIVE_VENTURE"`: it validates the business's records, the folder the handoff runner names in `NAIVE_VENTURE`, not Naive's own.
+Each workflow's done criterion `records-valid` runs `node packages/naive/src/platform/check-records.ts "$NAIVE_VENTURE"`: it validates the business's records, the folder the handoff runner names in `NAIVE_VENTURE`, not Naive's own.
 
 ## Engines (EE-254)
 

@@ -37,7 +37,7 @@ import { looseningMessage, withWorkspace } from "../engine/workspace-rules.ts";
 import { workflowsOf } from "../engine/due.ts";
 import { functionsOf } from "../engine/research-programs.ts";
 import { runSync } from "../core/effect/run.ts";
-import { teamPlan } from "../engine/access.ts";
+import { teamPlan } from "../platform/access.ts";
 import { gateOf, repo, resolve, routes } from "../records/routes/routes.ts";
 import { agentFromEnv } from "../core/provenance.ts";
 import { writeRecord } from "../store/record-write.ts";

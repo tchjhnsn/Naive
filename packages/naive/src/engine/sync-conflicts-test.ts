@@ -7,8 +7,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { approve, merge } from "./decisions.ts";
-import { mergeRecord, type Json } from "./merge.ts";
-import { applySyncConflict, chosenValue } from "./sync-apply.ts";
+import { mergeRecord, type Json } from "../platform/merge.ts";
+import { applySyncConflict, chosenValue } from "../platform/sync-apply.ts";
 import { conflictDecision, fileConflicts } from "./sync-conflicts.ts";
 
 let failed = 0;

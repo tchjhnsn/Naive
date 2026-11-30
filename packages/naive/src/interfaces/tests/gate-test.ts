@@ -190,7 +190,7 @@ const validRecord = (file: string, schema: string) => spawnSync(process.execPath
 
 // X-4: the gate is fast and never calls a model; confidence routing reads a score already computed.
 {
-  for (const f of ["packages/naive/src/engine/gate.ts", "packages/naive/src/engine/access.ts", "packages/naive/src/engine/naive-config.ts"]) {
+  for (const f of ["packages/naive/src/engine/gate.ts", "packages/naive/src/platform/access.ts", "packages/naive/src/engine/naive-config.ts"]) {
     const src = readFileSync(join(repo, f), "utf8");
     expect(`X-4: ${f} has no network, process or model call`, !/\bfetch\s*\(|https?:\/\/|child_process|node:http|node:https|node:net|use-model|spawn/.test(src));
   }

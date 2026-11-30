@@ -7,7 +7,7 @@
   "state": {
     "leaves_machine": true,
     "consent": "The venture's judge.send with judge.set_by naming a person.",
-    "redaction": "Only the slot's id and the accepted original parts' ids, slots and values are sent, each value redacted (packages/naive/src/engine/redact.ts); who accepted a part and when, its why, unaccepted parts and every other record are kept out. The block summaries are Naive's own catalog."
+    "redaction": "Only the slot's id and the accepted original parts' ids, slots and values are sent, each value redacted (packages/naive/src/platform/redact.ts); who accepted a part and when, its why, unaccepted parts and every other record are kept out. The block summaries are Naive's own catalog."
   },
   "fills": {
     "blocks": "the building blocks short-listed for the slot, each its <catalog>/<block> id with its name and summary, and none",

@@ -106,7 +106,7 @@ delete process.env.NAIVE_JUDGE_CMD;
 const nj = await write("no judge here", { provenance: { confidence: 0.4 } });
 expect("no judge: the agent's number stands, marked confidence_by agent, and the answer says why", nj.ok && nj.result.draft && nj.result.write_check?.by === "agent" && /NAIVE_JUDGE_CMD/.test(nj.result.write_check?.why ?? "") && lastLine().confidence_by === "agent" && lastLine().confidence === 0.4, JSON.stringify(nj));
 
-const check = spawnSync("node", [join(repo, "packages/naive/src/checks/check-provenance.ts"), dir], { encoding: "utf8" });
+const check = spawnSync("node", [join(repo, "packages/naive/src/platform/check-provenance.ts"), dir], { encoding: "utf8" });
 expect("the provenance log with confidence fields still checks", check.status === 0, check.stdout + check.stderr);
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");
