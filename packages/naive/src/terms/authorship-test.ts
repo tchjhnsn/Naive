@@ -134,7 +134,7 @@ try {
     expect("the new lines name torian", added.length > 0 && added.every((l) => l.agent?.kind === "person" && l.agent?.id === "torian"), added.map((l) => l.agent));
   }
 
-  const check = (args: string[]) => spawnSync(process.execPath, [join(repo, "packages/naive/src/checks/check-authorship.ts"), ...args], { encoding: "utf8" });
+  const check = (args: string[]) => spawnSync(process.execPath, [join(repo, "packages/naive/src/checks/check-faithful-author.ts"), ...args], { encoding: "utf8" });
   expect("the check passes a matching agent", check(["--process", "agent", "--written", "agent"]).status === 0);
   expect("the check fails a copied subject", check(["--process", "agent", "--written", "agent", "--subject-copied"]).status === 1);
   expect("the check fails an unconfirmed write", check(["--process", "person", "--written", "person", "--unconfirmed"]).status === 1);

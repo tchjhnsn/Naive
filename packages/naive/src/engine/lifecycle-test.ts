@@ -68,7 +68,8 @@ expect("each recycle keeps its own decision, and the gate items are optional", s
 // A venture that has gone back once stood in a later phase, so its own decisions are no forgery.
 const matrix = spawnSync("node", [join(repo, "packages/naive/src/engine/decisions.ts"), dir], { encoding: "utf8" });
 expect("the decision matrix takes the phases a recycled venture has been in", matrix.status === 0 && /recycle-1/.test(matrix.stdout) && !/has not reached/.test(matrix.stdout + matrix.stderr), matrix.stderr + matrix.stdout);
-const cliBack = spawnSync("node", [join(repo, "packages/naive/src/engine/lifecycle.ts"), dir, "recycle", "discovery", "--by", "maya", "--why", "again"], { encoding: "utf8" });
+// A recycle is a phase change, so the process has to be the person (EE-193): --by alone is a claim.
+const cliBack = spawnSync("node", [join(repo, "packages/naive/src/engine/lifecycle.ts"), dir, "recycle", "discovery", "--by", "maya", "--why", "again"], { encoding: "utf8", env: { ...process.env, MENTURA_ACTOR: "person" } });
 expect("the CLI refuses a recycle to the phase the venture is in", cliBack.status === 1 && /already in discovery/.test(cliBack.stderr), cliBack.stderr + cliBack.stdout);
 const cli = spawnSync("node", [join(repo, "packages/naive/src/engine/lifecycle.ts"), dir], { encoding: "utf8" });
 expect("the CLI shows where the venture is", cli.status === 0 && /phase 1 of 5/.test(cli.stdout), cli.stderr + cli.stdout);
