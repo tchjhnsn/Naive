@@ -445,6 +445,10 @@ The role library today fills `pcf` and no role's `reads` or `artifacts` (steps 1
 
 The function and lead agent specs live in [`agents/`](./agents/README.md) (EE-124).
 
+## Drafting a saved view
+
+[`view-draft.ts`](./view-draft.ts) drafts a saved view from a person's words, behind `POST /ventures/<venture>/views/draft`. `draftPrompt` is pure and gives the model only the viewed record type's columns (`columnsOf` in [`../records/tables.ts`](../records/README.md)), the saved-view schema and the request, never a record, so no record's value can reach it; a record type that is private as a whole is refused. `askHarness` is the one call out, to `NAIVE_AGENT_CMD`, ignored in hosted mode, and with no harness the answer carries the prompt instead of a view, so the caller can run it elsewhere. `parseDraft` reads the outermost JSON object of the reply, and `checkDraft` stamps the view with its record type, its layout, the acting actor as owner and `drafted_by` as the agent with the request, then checks it against `saved-view.schema.json` and `viewProblems`. Nothing is written here: saving is a PUT to `views/<id>`, which meets the gate.
+
 ## Fail closed on what is not there
 
 - `publish-lint.ts check <path>` reports a path that does not exist as a `missing-path` error and exits 1. A mistyped path never reads as a clean pass.
