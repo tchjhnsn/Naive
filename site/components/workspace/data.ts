@@ -5,11 +5,15 @@
 export const PHASES = ["Discovery", "Validation", "Beachhead", "Platform", "Scale"] as const;
 export type Phase = (typeof PHASES)[number];
 
-export type FunctionId = "strategy" | "product" | "marketing" | "sales" | "finance" | "operations" | "people" | "legal";
+export type FunctionId = "strategy" | "product" | "marketing" | "sales" | "finance" | "operations" | "human-capital" | "legal";
 
 export interface BusinessFunction {
   id: FunctionId;
   name: string;
+  /** One line on what the function does for the business, like a repository's description. */
+  description: string;
+  /** The APQC Process Classification Framework level 1 category it maps to. */
+  apqc: string;
 }
 
 export interface Deliverable {
@@ -58,18 +62,18 @@ export interface Business {
 
 export const BUSINESSES: Business[] = [
   { id: "harbor", name: "Harbor Coffee Co.", enabled: ["strategy", "product", "marketing", "sales", "finance"] },
-  { id: "ledgerly", name: "Ledgerly", enabled: ["strategy", "product", "marketing", "finance", "people"] },
+  { id: "ledgerly", name: "Ledgerly", enabled: ["strategy", "product", "marketing", "finance", "human-capital"] },
 ];
 
 export const FUNCTIONS: BusinessFunction[] = [
-  { id: "strategy", name: "Strategy" },
-  { id: "product", name: "Product" },
-  { id: "marketing", name: "Marketing" },
-  { id: "sales", name: "Sales" },
-  { id: "finance", name: "Finance" },
-  { id: "operations", name: "Operations" },
-  { id: "people", name: "People" },
-  { id: "legal", name: "Legal" },
+  { id: "strategy", name: "Strategy", description: "Who the customer is, what problem we solve, and the plan for the quarter.", apqc: "1.0 Develop Vision and Strategy" },
+  { id: "product", name: "Product", description: "What we sell and how it works, from spec to signup flow.", apqc: "2.0 Develop and Manage Products and Services" },
+  { id: "marketing", name: "Marketing", description: "The words, pages and campaigns that bring customers in.", apqc: "3.0 Market and Sell Products and Services" },
+  { id: "sales", name: "Sales", description: "Finding the right offices and turning them into accounts.", apqc: "3.0 Market and Sell Products and Services" },
+  { id: "finance", name: "Finance", description: "The books, the model, pricing and the token budget.", apqc: "9.0 Manage Financial Resources" },
+  { id: "operations", name: "Operations", description: "Roasting, packing and Monday deliveries.", apqc: "5.0 Deliver Services" },
+  { id: "human-capital", name: "Human capital", description: "Hiring and supporting the people who work here.", apqc: "7.0 Develop and Manage Human Capital" },
+  { id: "legal", name: "Legal", description: "Contracts, terms and compliance.", apqc: "11.0 Manage Enterprise Risk, Compliance, Remediation, and Resiliency" },
 ];
 
 const d = (
@@ -226,12 +230,23 @@ export const WORKERS: Worker[] = [
       d("bk-close", "Month-end close", "Reconciled accounts and a profit and loss for the month.", "Platform", "month-end.md", ["books", "close", "p&l", "invoice"], "November P&L\nRevenue $5,940 | COGS $2,310 | Gross profit $3,630"),
     ],
   },
+  {
+    id: "budget-allocator",
+    name: "Budget allocator",
+    kind: "worker",
+    functions: ["finance"],
+    blurb: "Splits the monthly token budget across functions and epics, and forecasts what each iteration and epic will need.",
+    catalog: [
+      d("ba-allocation", "Monthly allocation", "A proposed split of next month's token cap across functions and epics, with the factors behind each line.", "Platform", "token-allocation.md", ["allocation", "allocate", "token budget", "split"], "Marketing 1.5M (phase weight 0.30, epic WSJF 8.4)\nProduct 0.9M (phase weight 0.20)\nContingency: CMO 300k, CFO 150k, CEO 200k"),
+      d("ba-forecast", "Epic forecast", "How many tokens an epic or iteration will need before it starts, from the stories in it and what similar stories used.", "Platform", "epic-forecast.md", ["forecast", "predict", "estimate", "tokens"], "Launch the office subscription\n7 stories x 150k average = 1.05M\nAllocated 1.2M. On track."),
+    ],
+  },
   // People (no executive: managed directly)
   {
     id: "recruiter",
     name: "Recruiter",
     kind: "worker",
-    functions: ["people"],
+    functions: ["human-capital"],
     blurb: "Writes job posts and screens candidates.",
     catalog: [
       d("rc-post", "Job post", "A post for one role with what the person will do in their first 90 days.", "Platform", "job-post.md", ["job", "hire", "hiring", "role"], "Delivery lead: own Monday routes for 60 offices"),
@@ -259,7 +274,7 @@ export const TOOLS: Tool[] = [
   { id: "ledger", name: "Ledger", fn: "finance", description: "Transactions, invoices and bank feeds." },
   { id: "board", name: "Decision log", fn: "strategy", description: "Every decision the business made, and why." },
   { id: "issues", name: "Issue tracker", fn: "product", description: "Bugs and requests, linked to the spec." },
-  { id: "ats", name: "Applicant tracker", fn: "people", description: "Open roles and candidates." },
+  { id: "ats", name: "Applicant tracker", fn: "human-capital", description: "Open roles and candidates." },
 ];
 
 export interface CmsPage {
