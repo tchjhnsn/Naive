@@ -4,7 +4,7 @@
 // docs/design/PHASES_SUBPHASES_AND_PLAYBOOKS_2026-11-30.md): the subject rules, the workflow as check-functions holds
 // it, and one non-public experiment run end to end on a copy of the software example venture with a stand-in agent.
 //
-//   node packages/naive/src/engine/run-experiment-test.ts
+//   node packages/naive/src/interfaces/tests/run-experiment-test.ts
 //
 // The run is in two passes with the founder's work between them, which is what the workflow says: an agent drafts the
 // plan, a person accepts it, sets every line and every date and registers it, and only then is the method run and the
@@ -17,19 +17,19 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { latestRuns } from "../checks/check-runs.ts";
-import { runSync } from "../core/effect/run.ts";
-import { readCatalog, experimentById, planFrom } from "./experiments.ts";
-import { phaseProofSync } from "./phase-proof.ts";
-import { verifyRuns, type RunCheck, type StepCheck } from "./run-proof.ts";
-import { readRuns } from "./due.ts";
-import { runWorkflow } from "./workflow-run.ts";
-import { listProblem, subjectItems, subjectKey, subjectLine, subjectRefusal, type Subject } from "./workflow-subject.ts";
-import { register, result } from "../router/orchestration/pre-registration.ts";
-import { call } from "../router/router.ts";
-import type { FunctionWorkflow, PreRegistration } from "../records/types/records.d.ts";
+import { latestRuns } from "../../checks/check-runs.ts";
+import { runSync } from "../../core/effect/run.ts";
+import { readCatalog, experimentById, planFrom } from "../../engine/experiments.ts";
+import { phaseProofSync } from "../../engine/phase-proof.ts";
+import { verifyRuns, type RunCheck, type StepCheck } from "../../engine/run-proof.ts";
+import { readRuns } from "../../engine/due.ts";
+import { runWorkflow } from "../../engine/workflow-run.ts";
+import { listProblem, subjectItems, subjectKey, subjectLine, subjectRefusal, type Subject } from "../../engine/workflow-subject.ts";
+import { register, result } from "../../router/orchestration/pre-registration.ts";
+import { call } from "../../router/router.ts";
+import type { FunctionWorkflow, PreRegistration } from "../../records/types/records.d.ts";
 
-const repo = new URL("../../../..", import.meta.url).pathname;
+const repo = new URL("../../../../..", import.meta.url).pathname;
 const FILE = "packages/naive/src/functions/strategy/workflows/run-experiment.json";
 const EXPERIMENT = "customer-interview";
 const PLAN = "interest-in-triage";
