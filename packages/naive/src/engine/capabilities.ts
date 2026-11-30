@@ -75,10 +75,10 @@ let opens: Map<string, string[]> | undefined;
  * read once per process. check-capabilities.ts holds this set and the registry's to each other.
  */
 export function unlockedBy(m = registry()): Map<string, string[]> {
-  if (opens) return opens;
+  if (opens && m === registry()) return opens;
   const out = new Map<string, string[]>(m.capabilities.map((c) => [c.id, []]));
   for (const p of runSync(loadPhases())) for (const s of p.subphases) for (const c of s.unlocks) out.set(c, [...(out.get(c) ?? []), `${p.id} ${s.id}`]);
-  opens = out;
+  if (m === registry()) opens = out;
   return out;
 }
 
@@ -125,12 +125,12 @@ export function capabilityStates(dir: string): CapabilityState[] {
       const checkpoint = passed ? [] : [...(here?.entry && !here.entry.met ? here.entry.needs : []), ...(here?.exit && !here.exit.met ? here.exit.needs : [])];
       const own = passed ? ownNeeds(dir, c) : [];
       const needs = [...checkpoint, ...own];
-      const opens = at.length ? at.join(" or ") : "nothing";
+      const openedBy = at.length ? at.join(" or ") : "nothing";
       return {
         id: c.id, title: c.title, what: c.what, open: passed && !own.length, unlocked_by: at,
-        why: !passed ? `it opens when ${opens} exits${here ? `, which is ${here.state}` : `, and the venture is in ${p.phase}`}`
-          : own.length ? `${opens} has exited, and it also needs ${own.map((n) => n.ref).join(", ")}`
-          : `${opens} has exited`,
+        why: !passed ? `it opens when ${openedBy} exits${here ? `, which is ${here.state}` : `, and the venture is in ${p.phase}`}`
+          : own.length ? `${openedBy} has exited, and it also needs ${own.map((n) => n.ref).join(", ")}`
+          : `${openedBy} has exited`,
         needs, routes: c.routes ?? [], workflows: c.workflows ?? [],
       };
     });
@@ -165,7 +165,7 @@ export function refusal(dir: string, route: string, table: string, ctx: { readon
     const why = String((e as { message?: string }).message ?? e);
     const cap = caps[0];
     return { ok: false, error: `${route} needs the capability ${cap.id}, and where the venture stands cannot be worked out, so it is refused: ${why}`, capability_locked: cap.id,
-      fix: { capability: cap.id, unlocked_by: [], needs: [], command: `naive position`, then: "fix what the message names, then retry this call" } };
+      fix: { capability: cap.id, unlocked_by: [], needs: [], command: "naive position", then: "fix what the message names, then retry this call" } };
   }
   const shut = states.find((s) => !s.open);
   if (!shut) return null;
