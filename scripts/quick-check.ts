@@ -51,7 +51,8 @@ const names = (script: string, f: string) => {
   const text = cache.get(script) ?? "";
   let rel = relative(dirname(script), f);
   if (!rel.startsWith(".")) rel = `./${rel}`;
-  const forms = [f, rel, rel.replace(/\.ts$/, ".mjs"), rel.replace(/\.mjs$/, ".ts")];
+  // A root file named alone ("test.ts") is too common a string to count; its path from the script still counts.
+  const forms = [...(f.includes("/") ? [f] : []), rel, rel.replace(/\.ts$/, ".mjs"), rel.replace(/\.mjs$/, ".ts")];
   return forms.some((form) => text.includes(`"${form}"`) || text.includes(`'${form}'`) || text.includes(`\`${form}\``));
 };
 
@@ -59,7 +60,7 @@ const names = (script: string, f: string) => {
 const touches = ([, , stepArgs]: Step, prefix = "") => {
   const paths = stepArgs.filter((a) => !a.startsWith("-")).map((a) => prefix + a);
   const script = paths.find((p) => code(p));
-  return changed.some((f) => paths.some((p) => p === f || (isDir(p) && under(f, p))) || (script !== undefined && code(f) && names(script, f)));
+  return changed.some((f) => paths.some((p) => p === f || (isDir(p) && under(f, p))) || (script !== undefined && names(script, f)));
 };
 
 const plan: { name: string, step: Step, cwd: string }[] = [];

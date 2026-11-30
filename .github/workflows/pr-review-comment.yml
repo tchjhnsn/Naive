@@ -16,8 +16,8 @@ permissions:
 
 jobs:
   comment:
-    # `preview` runs only on workflow_dispatch, so an artifact from any other run can only be forged.
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_dispatch'
+    # `preview` runs only when started by hand, never on pull_request, so an artifact from a pull_request run can only be forged.
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/github-script@v7
