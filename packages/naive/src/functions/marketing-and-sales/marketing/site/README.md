@@ -93,3 +93,7 @@ Next work, logged in EE-062:
 - draft missing marketing records from what the site already says.
 
 `plan.ts --write` and `presence.ts score --venture` write their records (`operations/marketing/sitemap.json`, `operations/marketing/site-presence.json`) through the shared record writer, `packages/naive/src/store/record-write.ts`. It checks each against its schema and logs it as written by the program (`naive-planner`, `naive-site-presence`), or by the acting agent when the environment names one, and never by a person.
+
+## Time
+
+Code here reads business time from the one clock, `packages/naive/src/platform/clock.ts` (`now`, `nowMs`, `nowIso`), so `NAIVE_NOW` pins it for a simulation or a test, and reads `wallClock()` only for elapsed time, timeouts, lock staleness and unique names (EE-279). `node packages/naive/src/checks/check-clock.ts` fails on a direct read of the system clock.

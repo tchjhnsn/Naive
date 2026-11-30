@@ -21,7 +21,7 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { CODE_OVER_DOCS } from "../core/code-over-docs.ts";
 import { WORKSPACE_FILE } from "../core/scope.ts";
 import { ventureFile } from "../core/venture-paths.ts";
-import { systemZone, validZone } from "../platform/clock.ts";
+import { systemZone, validZone, now as clockNow } from "../platform/clock.ts";
 import { initCalendar } from "./calendar.ts";
 import { goals } from "./canonical.ts";
 import { validateFile } from "../records/validate.ts";
@@ -37,7 +37,7 @@ export type CaptureOpts = { split?: (_text: string) => string[], score?: (_chunk
 export { WORKSPACE_FILE };
 const DEFAULTS = { cross_venture_reads: true, route_threshold: 0.8 };
 const repo = new URL("../../../..", import.meta.url).pathname;
-const now = () => new Date().toISOString();
+const now = () => clockNow().toISOString();
 const read = (f: string) => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
 
 // Other tools also use the name workspace.json (Nx, for one), so that file counts only when it says it is ours.

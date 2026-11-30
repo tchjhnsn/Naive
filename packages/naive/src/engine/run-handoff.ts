@@ -26,6 +26,7 @@ import type { Evidence, Handoff } from "../records/types/records.d.ts";
 import { outputOf, passes, runProgram } from "./venture-program.ts";
 import { agentFromEnv } from "../core/provenance.ts";
 import { writeRecord } from "../store/record-write.ts";
+import { now } from "../platform/clock.ts";
 
 const root = new URL("../../../..", import.meta.url).pathname;
 const trim = (s: string) => s.trim().split("\n").slice(-12).join("\n");
@@ -103,7 +104,7 @@ export async function runHandoff(dir: string, id: string, { runner = "local", re
     log(`${r.passed ? "pass" : "FAIL"} ${c.id}`);
   }
 
-  const at = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+  const at = now().toISOString().replace(/\.\d+Z$/, "Z");
   const ev = evidenceOf(h, results, { at, runner, version });
   const eid = ev.id;
   // The runner wrote the evidence: a program, named by its runner id, so the line says agent and never a person.

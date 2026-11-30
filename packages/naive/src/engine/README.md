@@ -456,3 +456,7 @@ The function and lead agent specs live in [`agents/`](./agents/README.md) (EE-12
 ## Writing records
 
 Engine code writes a venture's record with `writeRecord` or `writeRecordEffect` from [`../store/record-write.ts`](../store/README.md): the record is checked against its schema, written, and logged with its bytes. A record a program makes (a template from `init-venture.ts`, a rendered document, a computed day of activity) is logged with `programWriter`, as an agent named for the program and never a person, so a release does not freeze it as confirmed. `node packages/naive/src/platform/check-direct-writes.ts` fails on any other write. The files that still write directly, and why, are in `packages/naive/src/platform/direct-writes.json`. The gate, the one-writer rule and agent reach are not run here: only the router runs them.
+
+## Time
+
+Code here reads business time from the one clock, `packages/naive/src/platform/clock.ts` (`now`, `nowMs`, `nowIso`), so `NAIVE_NOW` pins it for a simulation or a test, and reads `wallClock()` only for elapsed time, timeouts, lock staleness and unique names (EE-279). `node packages/naive/src/checks/check-clock.ts` fails on a direct read of the system clock.

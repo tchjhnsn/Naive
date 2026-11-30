@@ -29,6 +29,7 @@ import { CATALOG, experimentById, planFrom, readCatalog } from "../../engine/exp
 import { measureVerdict, registrationGaps } from "../../engine/pre-registration.ts";
 import { call } from "../router.ts";
 import type { PreRegistration } from "../../records/types/records.d.ts";
+import { nowIso } from "../../platform/clock.ts";
 
 /** What one command answers with. ok false carries why; a write carries the route it landed on. */
 export type PreRegAnswer = { ok: boolean; error?: string; errors?: string[]; result?: unknown };
@@ -94,7 +95,7 @@ export async function register(dir: string, id: string, o: { by?: string; now?: 
   if (rec.status !== "draft") return { ok: false, error: `${id} is ${rec.status}, and only a draft is registered` };
   const gaps = registrationGaps(rec);
   if (gaps.length) return { ok: false, error: `${id} is not ready to register`, errors: gaps };
-  const at = o.now ?? new Date().toISOString();
+  const at = o.now ?? nowIso();
   const next = { ...rec, status: "registered", registered_at: at, registered_by: o.by };
   const answer = await call({ venture: idOf(dir), workspace: dir, route: route(id), action: "write", actor: "person", input: next,
     provenance: { note: `naive prereg register: ${o.by} fixed the plan for ${id}` } });
@@ -110,7 +111,7 @@ export async function result(dir: string, id: string, o: { measures?: readonly {
   if (!asked.length) return { ok: false, error: "a result names a measure and what was observed: --measure <measure id>=<value>, once per measure" };
   const rec = await read(dir, id);
   if (!rec) return { ok: false, error: `no pre-registration ${id} in ${ROUTE}` };
-  const at = o.now ?? new Date().toISOString();
+  const at = o.now ?? nowIso();
   const entries: { measure: string; observed: number | string; verdict: "pass" | "fail"; at: string }[] = [];
   for (const { measure, value } of asked) {
     if (value.trim() === "") return { ok: false, error: `a result says what was observed: --measure ${measure}=<value>` };

@@ -128,6 +128,8 @@ export const REGISTRY: Registry = {
   "packages/naive/src/checks/check-publication.ts": plain("publication policy references, channels and approvals"),
   "packages/naive/src/engine/check-publications.ts": plain("manifest entries match built outputs by sha256 and carry a person as approver"),
   "packages/naive/src/checks/check-ready.ts": plain("a handoff's definition of ready: objective fields present"),
+  "packages/naive/src/checks/check-clock-test.ts": plain("proves the one clock pins every reader and the clock check catches a direct read"),
+  "packages/naive/src/checks/check-clock.ts": plain("business time comes from platform/clock.ts; it matches code text for direct system clock reads"),
   "packages/naive/src/checks/check-reasons.ts": plain("cited files still match the hash frozen at approval"),
   "packages/naive/src/checks/check-recipes.ts": plain("recipes across files: schema shape, sha addresses, hash chains, window order, budget counts, references to plans, recipes, record types and library signals, and that the sandbox renders the same record again, with and without each noise signal; it compares canonical JSON and checks the projector's labels by ablation, it does not decide what a thing is"),
   "packages/naive/src/checks/check-recipes-test.ts": plain("proves the recipes check breaks on each rule on copies of the example venture"),

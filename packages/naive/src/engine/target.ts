@@ -43,6 +43,7 @@ import { writeRecordEffect } from "../store/record-write.ts";
 import { addCandidate, approve, decisionFile, decisionFiles, merge, notVenturePerson, propose, refusedPerson } from "./decisions.ts";
 import { BORROW_PREFIX, BUSINESS_FILE, BUSINESS_ROUTE, CONOPS_FIELD, CONOPS_ID, isAccepted, partsById, productFile, productRoute, samePart, slotKind, slotText, unaccepted, type Part } from "./target-parts.ts";
 import type { DecisionRecord, PatternCatalog, TargetArchitecture } from "../records/types/records.d.ts";
+import { now as clockNow } from "../platform/clock.ts";
 
 // EE_ROOT points the module at another copy of the repository (used by the checks' tests).
 const root = (): string => process.env.EE_ROOT?.replace(/\/?$/, "/") ?? new URL("../../../..", import.meta.url).pathname;
@@ -60,7 +61,7 @@ export type Known = { submatrices: Set<string>; columns: Set<string>; blocks: Ma
 export type Level = { product?: string };
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const now = (): string => new Date().toISOString().replace(/\.\d+Z$/, "Z");
+const now = (): string => clockNow().toISOString().replace(/\.\d+Z$/, "Z");
 const schemaErrors = (value: unknown): string[] => {
   const v = validateValue("target-architecture.schema.json", value);
   return v.status === 0 ? [] : (v.stdout + v.stderr).trim().split("\n").filter((l: string) => l && !/checked against/.test(l));

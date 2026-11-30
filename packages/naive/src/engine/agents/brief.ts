@@ -24,6 +24,7 @@ import { functionAgent, functionIds, naivePath, teamPlanEntry } from "./function
 import { leadAgent, leadIds, leadTeamPlanEntry } from "./lead-spec.ts";
 import { WORKERS, functionOfAgent, readWorker, workerOfAgent, workerReach } from "./reach.ts";
 import { loadRoles } from "../../roles/roles.ts";
+import { nowIso } from "../../platform/clock.ts";
 
 /** A file the brief carries: its path from the Naive root and its whole text. */
 export interface BriefFile { readonly path: string, readonly text: string }
@@ -121,7 +122,7 @@ export function agentBrief(role: string, dir: string | null): AgentBrief | Error
     const r = loadRoles(dir ?? undefined).get(rec.role);
     const wfn = functionOfAgent(rec.role) ?? (r?.function && (functionIds() as string[]).includes(r.function) ? r.function : null);
     const p = wfn ? functionAgent(wfn) : null;
-    const { writes, gone } = workerReach(rec, dir, new Date().toISOString());
+    const { writes, gone } = workerReach(rec, dir, nowIso());
     const named = new Set(rec.skills ?? []);
     const skills = p ? p.skills.filter((s) => named.has(s.name)).map((s) => text(join(p.module, `${s.path.replace("/function/", "")}SKILL.md`))).filter((f): f is BriefFile => !!f) : [];
     const instructions = functionOfAgent(rec.role) && p ? text(p.instructions) : text(r?.skill ? naivePath(r.skill) : null);
