@@ -5452,7 +5452,7 @@ export type PhaseGatePoliciesLevel = "very low" | "low" | "moderate" | "high";
 
 export type PhaseGatePoliciesId = string;
 
-/** The manifest of one lifecycle phase as a module (EE-126), at packages/naive/src/phases/<id>/phase.json: the phase's question, its stage gate (what the gate asks, after Cooper's stage-gate) and the exit evidence the gate requires, the function workflows active in the phase and the weights that rank decisions across the 13 functions. A phase module has no agent and owns no records. It is the one place a phase's name, question and gate are defined: packages/naive/src/engine/lifecycle.ts, the route table and Product Anatomy read them from here. Its need-now priors are not held here: packages/naive/src/phases/phases.ts derives them from packages/naive/src/engine/need-now.json and packages/naive/src/functions/departments.json. packages/naive/src/checks/check-phases.ts checks every module. */
+/** The manifest of one lifecycle phase as a module (EE-126), at packages/naive/src/phases/<id>/phase.json: the phase's question, its subphases with their entry and exit checkpoints, its stage gate (what the gate asks, after Cooper's stage-gate) and the exit evidence the gate requires, the function workflows active in the phase and the weights that rank decisions across the 13 functions. A phase module has no agent and owns no records. It is the one place a phase's name, question, subphases and gate are defined: packages/naive/src/engine/lifecycle.ts, the route table and Product Anatomy read them from here. Its need-now priors are not held here: packages/naive/src/phases/phases.ts derives them from packages/naive/src/engine/need-now.json and packages/naive/src/functions/departments.json. packages/naive/src/checks/check-phases.ts checks every module. */
 export type PhaseModule = {
   /** The phase (EE-012), the same as the folder's name. */
   id: "discovery" | "validation" | "beachhead" | "scale" | "platform";
@@ -5465,6 +5465,26 @@ export type PhaseModule = {
   binding_constraint?: string;
   /** Source ids in packages/naive/src/records/layers/purpose/references/references.json. */
   references: string[];
+  /** The phase's subphases, in the order they are walked (docs/design/PHASES_SUBPHASES_AND_PLAYBOOKS_2026-11-30.md). A phase is a compound state after Harel's statecharts and W3C SCXML: a subphase either runs in order, starting when the one before it has exited, or is a region of a parallel group whose regions start together and must all exit before the next in-order subphase, which is the group's join. Each subphase names an exit checkpoint, an entry checkpoint when it needs more than the structure gives it, and the capability ids its exit unlocks. The last subphase of a phase is its gate, whose exit is the phase gate above, settled by a person, so no subphase repeats it. */
+  subphases: {
+    /** The subphase's id, unique across every phase module, such as d2-customer. */
+    id: string;
+    title: string;
+    /** In order (a sequential substate) or in parallel (an orthogonal region of the named group). */
+    runs: "in-order" | {
+      /** The region group's id. Its regions sit together in this list, and the in-order subphase after them is its join. */
+      parallel: string;
+    };
+    /** What the subphase needs beyond the structure before it starts. Left out when the subphase before it exiting is the whole entry. */
+    entry?: PhaseModuleCheckpoint;
+    /** What shows the subphase is done. Required on every subphase but the gate, whose exit is the phase gate. */
+    exit?: PhaseModuleCheckpoint;
+    /** This subphase is the phase gate: its exit is the gate above, a person's go, recycle or stop decision, so it carries no exit of its own. Exactly one subphase per phase has it, and it is the last one, in order. */
+    gate?: true;
+    /** The capability ids this subphase's exit unlocks, such as site-build, site-publish, booking, outreach or payments. Plain strings until the capability registry registers them and the router enforces them. Empty on a gate subphase: moving on is the gate's decision, not a capability. */
+    unlocks: string[];
+    note?: string;
+  }[];
   /** The stage gate at the end of the phase: its name, the questions a person answers at the gate, and the exit evidence the gate requires whatever lifecycle playbook the venture follows. A playbook may rename the gate and add the evidence its own ordering needs. */
   gate: {
     /** The gate's name, such as Problem-solution fit. */
@@ -5492,6 +5512,13 @@ export type PhaseModule = {
       };
     };
   };
+  note?: string;
+};
+
+/** A milestone inside a phase: what must exist for it to be met. Its `requires` is the shape the EE-217 prerequisites lock already reads, so a checkpoint and a workflow's ground are read by one piece of code. */
+export type PhaseModuleCheckpoint = {
+  requires: FunctionWorkflowRequires;
+  /** What the `requires` shape cannot say, such as a count a pre-registration sets or a field a record must carry. */
   note?: string;
 };
 

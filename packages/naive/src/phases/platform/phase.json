@@ -8,6 +8,50 @@
     "baghai-coley-white-1999-alchemy-of-growth",
     "google-2026-six-phase-model"
   ],
+  "subphases": [
+    {
+      "id": "p1-interfaces",
+      "title": "Open interfaces and partners",
+      "runs": "in-order",
+      "exit": {
+        "requires": {
+          "records": [
+            "it/connections",
+            "product/capabilities"
+          ],
+          "meetings": [
+            "external-relationships/intake"
+          ]
+        },
+        "note": "The connections others build through and the capabilities they reach, with the partners named in the external relationships intake."
+      },
+      "unlocks": []
+    },
+    {
+      "id": "p2-ecosystem",
+      "title": "Ecosystem and risk",
+      "runs": { "parallel": "p2-open" },
+      "exit": {
+        "requires": {
+          "records": [
+            "investor-relations/updates",
+            "legal/risks"
+          ]
+        },
+        "note": "Updates to the partners and backers who depend on the venture, and a risk register covering what they depend on."
+      },
+      "unlocks": [],
+      "note": "The design pairs the ecosystem and the risk it carries in one parallel subphase. The first pass keeps them together and leaves splitting them to its refinement."
+    },
+    {
+      "id": "p3-decide",
+      "title": "Decide",
+      "runs": "in-order",
+      "gate": true,
+      "unlocks": [],
+      "note": "The join of p2-open and the phase gate: a person decides whether others really build on it."
+    }
+  ],
   "gate": {
     "name": "Others build on it",
     "asks": [

@@ -7,6 +7,50 @@
   "references": [
     "moore-1995-inside-the-tornado"
   ],
+  "subphases": [
+    {
+      "id": "s1-plan",
+      "title": "Plan and budget",
+      "runs": "in-order",
+      "exit": {
+        "requires": {
+          "records": [
+            "finance/budget",
+            "people/team-plan"
+          ],
+          "meetings": [
+            "finance/intake"
+          ]
+        },
+        "note": "A budget to run to and a team plan to staff it, drafted in the finance intake."
+      },
+      "unlocks": []
+    },
+    {
+      "id": "s2-scale-functions",
+      "title": "Scale each function",
+      "runs": { "parallel": "s2-functions" },
+      "exit": {
+        "requires": {
+          "records": [
+            "capabilities/processes",
+            "validation/operations-readiness"
+          ]
+        },
+        "note": "Each scaling function's work written down as processes, and an operations readiness record for volume."
+      },
+      "unlocks": [],
+      "note": "One region per function scaling, named when the venture picks them. The first pass keeps the subphase and leaves its regions to the design's refinement."
+    },
+    {
+      "id": "s3-decide",
+      "title": "Decide",
+      "runs": "in-order",
+      "gate": true,
+      "unlocks": [],
+      "note": "The join of s2-functions and the phase gate: a person decides on leadership and margin."
+    }
+  ],
   "gate": {
     "name": "Market leadership with healthy margins",
     "asks": [
