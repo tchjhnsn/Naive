@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { check, checkCycles, checkLeaves, checkPrivate, checkVersions, cycles, graph } from "./dependency-rules.ts";
+import { check, checkCycles, checkImportsOnly, checkLeaves, checkPrivate, checkVersions, cycles, graph } from "./dependency-rules.ts";
 
 const root = new URL("..", import.meta.url).pathname;
 let passed = 0;
@@ -86,6 +86,21 @@ test("leaf: a leaf folder that imports only itself and Node passes; one with no 
   const r = repo({ "packages/naive/src/records/index.ts": `import "./part.mjs";\nimport { join } from "node:path";`, "packages/naive/src/records/part.mjs": "export {};" });
   assert.deepEqual(checkLeaves(r.dir, { "packages/naive/src/records": "imports nothing" }, r.paths), []);
   assert.match(checkLeaves(r.dir, { "packages/gone": "imports nothing" }, r.paths)[0].detail, /packages\/gone holds no code/);
+});
+
+const PLATFORM = { "packages/naive/src/platform": { units: ["packages/naive/src/core", "packages/naive/src/records", "packages/naive/src/store"], why: "layer A" } };
+
+test("imports only: a bounded folder that imports a unit it does not name fails, naming the import", () => {
+  const r = repo({
+    "packages/naive/src/platform/sync.ts": `import "./merge.ts";\nimport "../core/x.ts";\nimport "../store/w.ts";\nimport { d } from "../engine/decisions.ts";`,
+    "packages/naive/src/platform/merge.ts": "export {};",
+    "packages/naive/src/core/x.ts": "export {};",
+    "packages/naive/src/store/w.ts": "export {};",
+    "packages/naive/src/engine/decisions.ts": "export const d = 1;",
+  });
+  assert.deepEqual(checkImportsOnly(r.dir, PLATFORM, r.paths).map((f) => f.detail), [
+    "packages/naive/src/platform/sync.ts imports packages/naive/src/engine/decisions.ts, but packages/naive/src/platform imports only packages/naive/src/core, packages/naive/src/records, packages/naive/src/store (layer A)",
+  ]);
 });
 
 test("one version: two workspaces asking for different versions fail", () => {
