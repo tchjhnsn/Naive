@@ -1,4 +1,4 @@
-// Tests records as tables (packages/naive/src/interfaces/api/tables.ts) and the API endpoints over them
+// Tests records as tables (packages/naive/src/records/tables.ts) and the API endpoints over them
 // (GET /types/<record type>/schema and GET /ventures/<venture>/<collection>/rows): columns from a JSON Schema,
 // the query parser, filters, search, sorting with empty values last, paging, and both endpoints against a copy
 // of the example software workspace.
@@ -11,7 +11,7 @@ import { cpSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ROOT } from "../../records/index.ts";
-import { columnsOf, columnType, parseRowQuery, queryRows, type RowQuery } from "../api/tables.ts";
+import { columnsOf, columnType, parseRowQuery, queryRows, type RowQuery } from "../../records/tables.ts";
 
 let failures = 0;
 const test = async (name: string, fn: () => void | Promise<void>) => {

@@ -1,6 +1,7 @@
 // Records as tables for the HTTP API (docs/design/WORKSPACE_KNOWLEDGE_REPOSITORIES_2026-11-30.md, step 2).
 // A record type's JSON Schema gives the table's columns, so no table is designed by hand, and a collection's
-// records become rows that can be filtered, sorted, searched and paged. Pure: no file is read here.
+// records become rows that can be filtered, sorted, searched and paged. Pure: no file is read here, and it imports
+// nothing, so the HTTP API (packages/naive/src/interfaces/api/server.ts) and the checkers both read it.
 
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 type Obj = { [k: string]: Json };

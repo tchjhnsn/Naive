@@ -9,13 +9,13 @@
 //
 //   GET  /openapi.json                              this API's contract, OpenAPI 3.1 (openapi.ts)
 //   GET  /routes, /groups                           the route table; route groups by phase
-//   GET  /types/<record type>/schema                the record type's JSON Schema and the table columns it gives (tables.ts)
+//   GET  /types/<record type>/schema                the record type's JSON Schema and the table columns it gives (packages/naive/src/records/tables.ts)
 //   GET  /ventures                                  ventures in the workspace
 //   GET  /templates/<route>                         a record's template
 //   GET  /ventures/<venture>                        the venture overview (system/overview)
 //   GET  /ventures/<venture>/<route>                read a record (a collection item: <route>/<id>)
 //   GET  /ventures/<venture>/<route>/rows           a collection as rows: ?filter=field:op:value (repeatable), sort=a,-b,
-//        q, page, per_page (tables.ts)
+//        q, page, per_page (packages/naive/src/records/tables.ts)
 //   GET  /ventures/<venture>/<route>/view           the route as a Markdown page
 //   GET  /ventures/<venture>/<route>/layout         the layout an agent gets before acting
 //   PUT  /ventures/<venture>/<route>                write a record (JSON body); provenance from the
@@ -31,7 +31,7 @@ import { createServer, type IncomingHttpHeaders } from "node:http";
 import { call, groups, resolve, routes, ventureDir, ventures } from "../../router/router.ts";
 import { readDataModel, readSchema } from "../../records/index.ts";
 import { componentName, openapiDocument } from "./openapi.ts";
-import { columnsOf, parseRowQuery, queryRows } from "./tables.ts";
+import { columnsOf, parseRowQuery, queryRows } from "../../records/tables.ts";
 
 const status = (r: { ok: boolean, error?: string }): number => r.ok ? 200 : /^no (route|venture)/.test(r.error ?? "") ? 404 : /has no action/.test(r.error ?? "") ? 405 : / may not /.test(r.error ?? "") ? 403 : 422;
 const VERBS: Record<string, string> = { check: "POST", run: "POST", view: "GET", layout: "GET", rows: "GET" };
@@ -70,7 +70,7 @@ export async function route(method: string | undefined, url: string | undefined,
   const action = verb ?? (method === "GET" ? "read" : method === "PUT" ? "write" : null);
   if (!action || (verb && VERBS[verb] !== method)) return [405, { ok: false, error: `${method} is not allowed on ${path}` }];
   if (verb === "rows") {
-    // A collection as rows for a table: the read, then filtered, searched, sorted and paged in tables.ts.
+    // A collection as rows for a table: the read, then filtered, searched, sorted and paged in packages/naive/src/records/tables.ts.
     if ((resolve(rt).r as { collection?: string } | null)?.collection !== "list") return [405, { ok: false, error: `${rt} is not a collection` }];
     const query = parseRowQuery(parsed.searchParams);
     if ("error" in query) return [422, { ok: false, error: query.error }];
