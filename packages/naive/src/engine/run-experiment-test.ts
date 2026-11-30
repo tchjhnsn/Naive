@@ -21,13 +21,13 @@ import { latestRuns } from "../checks/check-runs.ts";
 import { runSync } from "../core/effect/run.ts";
 import { readCatalog, experimentById, planFrom } from "./experiments.ts";
 import { phaseProofSync } from "./phase-proof.ts";
-import { verifyRuns } from "./run-proof.ts";
+import { verifyRuns, type RunCheck, type StepCheck } from "./run-proof.ts";
 import { readRuns } from "./due.ts";
 import { runWorkflow } from "./workflow-run.ts";
 import { listProblem, subjectItems, subjectKey, subjectLine, subjectRefusal, type Subject } from "./workflow-subject.ts";
 import { register, result } from "../router/orchestration/pre-registration.ts";
 import { call } from "../router/router.ts";
-import type { FunctionWorkflow, PreRegistration, RunCheck } from "../records/types/records.d.ts";
+import type { FunctionWorkflow, PreRegistration } from "../records/types/records.d.ts";
 
 const repo = new URL("../../../..", import.meta.url).pathname;
 const FILE = "packages/naive/src/functions/strategy/workflows/run-experiment.json";
@@ -173,7 +173,7 @@ else if (step === "run-the-method") {
   const options = { harness: `${process.execPath} ${harness}`, log: () => {} };
   // Pass one: the agent drafts the plan from the catalog and stops at what only the founder can do.
   const first = await runWorkflow(dir, "strategy/run-experiment", { ...options, for: EXPERIMENT });
-  const byStep = (r: RunCheck) => new Map(r.steps.map((s) => [s.step, s]));
+  const byStep = (r: RunCheck): Map<string, StepCheck> => new Map(r.steps.map((s): [string, StepCheck] => [s.step, s]));
   const one = byStep(first.check);
   expect("the run is recorded about the experiment it was run for, with one result per step",
     first.run.for === EXPERIMENT && first.run.results?.length === flow.steps.length && first.run.observed === true, { for: first.run.for, results: first.run.results?.length });
