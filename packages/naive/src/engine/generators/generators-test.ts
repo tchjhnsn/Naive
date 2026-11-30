@@ -21,6 +21,7 @@ import * as pcf from "./pcf.ts";
 import * as onet from "./onet.ts";
 import * as toolCatalog from "./tool-catalog.ts";
 import * as patternCatalog from "./pattern-catalog.ts";
+import * as capabilityRegistry from "./capability-registry.ts";
 import * as experimentCatalog from "./experiment-catalog.ts";
 import * as targetArchitecture from "./target-architecture.ts";
 import * as languageRubric from "./language-rubric.ts";
@@ -321,6 +322,12 @@ t("experiment-catalog: a type the catalog does not list is refused", !experiment
 t("experiment-catalog: a 45th experiment from the source book is refused, but one from another book is not",
   !experimentCatalog.draft({ ...ecExperiment, title: "Another poster experiment", sources: [{ ref: "bland-osterwalder-2019-testing-business-ideas", name: "Another", match: "same-name" as const }] }).ok && ec.ok);
 t("experiment-catalog: an experiment with no scores fails the schema", !experimentCatalog.draft({ ...ecExperiment, cost: undefined }).ok);
+
+const cr = capabilityRegistry.draft({ title: "Newsletter", what: "Send a newsletter to people who asked for it.", routes: [], workflows: ["marketing-and-sales/campaign-daily-review"] });
+t("capability-registry: a new capability takes a slug of its title and lands with what it covers", cr.ok && cr.added === "newsletter" && cr.draft?.capabilities.at(-1)?.workflows.join() === "marketing-and-sales/campaign-daily-review");
+t("capability-registry: a capability already in the registry is refused", !capabilityRegistry.draft({ id: "site-build", title: "Build the website", what: "again" }).ok);
+t("capability-registry: one with no sentence of its own is refused", !capabilityRegistry.draft({ title: "Newsletter" }).ok);
+t("capability-registry: one that covers nothing and says nothing is refused", !capabilityRegistry.draft({ title: "Newsletter", what: "Send a newsletter." }).ok);
 
 const targetDraft = targetArchitecture.draft({ level: "product", product: "shop", parts: [{ id: "promise", slot: { product_anatomy: "promise_delivery" }, value: "Orders arrive the next day.", origin: { kind: "original" }, accepted_by: "Torian", accepted_at: "2026-11-29T00:00:00Z" }] });
 t("target-architecture: a product target passes, names its parent and drops the acceptance it was handed", targetDraft.ok && targetDraft.draft?.parent === "foundation/target" && targetDraft.draft?.parts[0].accepted_by === undefined && targetDraft.route === "foundation/target/products/shop");

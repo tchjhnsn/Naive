@@ -718,6 +718,28 @@ export type CapabilityCluster = {
   }[];
 };
 
+/** What each capability a subphase's exit unlocks covers (P6 of docs/design/PHASES_SUBPHASES_BUILD_PLAN_2026-11-30.md), at packages/naive/src/engine/capabilities.json: the routes and the function workflows it covers, and anything it requires beyond its checkpoint. Which checkpoint unlocks a capability is not here: that is each subphase's `unlocks` in packages/naive/src/phases/<id>/phase.json, the one source, and packages/naive/src/checks/check-capabilities.ts holds the two lists to each other, both ways. packages/naive/src/engine/capabilities.ts refuses a write, an append, a claim or a run on a covered route while the capability is locked, through the router's route lock (lockRoutes), beside the plugin beta's gate. */
+export type CapabilityRegistry = {
+  $schema?: string;
+  version: string;
+  note?: string;
+  /** Every capability some subphase unlocks, in unlock order. A capability missing here, or one here that no subphase unlocks, fails the check: the registry and the phase modules name the same set. */
+  capabilities: {
+    /** The capability id, as a subphase's `unlocks` names it, such as site-build. */
+    id: string;
+    title: string;
+    /** What the venture may do once it is open, in one sentence a founder reads in a refusal. */
+    what: string;
+    /** The routes it covers, as route patterns the router's gate patterns use (`marketing/message/**` covers the collection and its items). Each must match a route the router serves, and no two capabilities may claim one route. Empty means the capability locks nothing yet, and its note says what it waits for. */
+    routes: string[];
+    /** The function workflows it covers, `<function>/<workflow>`, so a reader sees which work the checkpoint opens. Each must be a workflow a function module ships, and no two capabilities may claim one. A workflow's steps are held by the routes they write, not by this list. */
+    workflows: string[];
+    /** What it needs beyond its checkpoint, in the shape the EE-217 prerequisites lock reads, so one piece of code judges it. The offer statement (`marketing/message`) is required this way by the capabilities that show the venture's words to people outside, and not by the subphase, so a founder running only private experiments is not held by public words. */
+    requires?: FunctionWorkflowRequires;
+    note?: string;
+  }[];
+};
+
 /** What signals say about one competitor, at <venture>/competitors/<id>/signals.json, rendered by the signal projector from the signals salient for it (everything-ecosystem docs/design/SIGNAL_LIBRARY_2026-11-06.md). Only the projector writes it (writer projection in the data model); a person corrects what a signal says by emitting a superseding signal into the venture's local library, and corrects anything else in the master record competitors/<id>.json. Each field is filled by a fold a signal type's projects names, so a type may add fields. Every entry names the signal it came from and whether that signal still stands. Neither the projector nor the rule that refuses other writers is built yet. */
 export type CompetitorSignals = {
   $schema?: string;

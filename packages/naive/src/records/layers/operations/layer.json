@@ -333,6 +333,7 @@
     "research-program",
     "function-module",
     "phase-module",
+    "capability-registry",
     "phase-gate-policies",
     "spec-gates",
     "gate-calibration",
