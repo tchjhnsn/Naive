@@ -8,8 +8,8 @@
 //   naive openapi > openapi.json
 //
 // It covers what `server.ts` serves and nothing more: the fixed endpoints, and per route the verbs its
-// actions allow (read GET, write PUT, view and layout GET, check and run POST), a list collection's rows, and a saved
-// view's rows.
+// actions allow (read GET, write PUT, view and layout GET, check and run POST), a list collection's rows, a saved
+// view's rows, and drafting a saved view.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -221,6 +221,25 @@ export function openapiDocument(): Obj {
             description: "The collection as rows, each with its id: filtered, searched, sorted and paged.",
             parameters: rowParams,
             responses: { "200": answer({ $ref: `${COMPONENT}RowPage` }), ...failures },
+          },
+        };
+      if (r.record === SAVED_VIEW && r.collection === "list")
+        paths[`${base}/draft`] = {
+          parameters,
+          post: {
+            operationId: opId("draft"),
+            tags: [tag],
+            summary: "Draft a saved view from a person's words",
+            description: "The record type's columns (key, title, type, options, description), the saved-view schema and the request go to the person's harness (NAIVE_AGENT_CMD), never a record. The answer comes back stamped drafted_by an agent with the request as its prompt and checked against the saved-view schema and viewProblems; problems is empty when it passes. With no harness, view is null and prompt holds the prompt to run elsewhere. It writes nothing: saving is a PUT to the view's route.",
+            requestBody: {
+              required: true,
+              content: { "application/json": { schema: { type: "object", required: ["record", "request"], properties: { record: { type: "string" }, request: { type: "string", minLength: 1 }, layout: { $ref: `${COMPONENT}saved-view/properties/layout` } } } } },
+            },
+            responses: {
+              "200": answer({ type: "object", properties: { view: { anyOf: [{ $ref: `${COMPONENT}saved-view` }, { type: "null" }] }, prompt: { type: "string" }, problems: { type: "array", items: { anyOf: [{ $ref: `${COMPONENT}ViewProblem` }, { type: "string" }] } } } }),
+              ...failures,
+              "502": { description: "The harness did not start, failed, or answered no JSON object.", content: { "application/json": { schema: { $ref: `${COMPONENT}Answer` } } } },
+            },
           },
         };
       if (r.record === SAVED_VIEW && r.collection === "item" && actions.has("read"))
