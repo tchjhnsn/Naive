@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "experiment-catalog.schema.json",
+  "title": "Experiment catalog",
+  "description": "The catalog of experiments at packages/naive/src/functions/strategy/experiments.json. An experiment is one way to test a business idea. The structure is Bland and Osterwalder, Testing Business Ideas (Wiley, 2019), whose Experiment Library splits 44 experiments into discovery and validation, groups each under a type, scores each on cost, setup time, run time and evidence strength from one to five, and marks which of desirability, feasibility and viability it tests. The Real Startup Book (Tristan Kromer ed., Kromatic) is the second source, and an experiment names which books hold it in sources. Naive stores names, links, scores and its own descriptions only: no text from either book is reproduced here. Each experiment carries a pre-registration template in the shape of pre-registration.schema.json (EE-220) whose thresholds are examples, since Naive ships no threshold. Every object allows only the properties listed. packages/naive/src/checks/check-experiments.ts checks it across files.",
+  "type": "object",
+  "required": ["version", "source", "book_experiments", "scales", "themes", "types", "experiments"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "note": { "type": "string" },
+    "source": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The reference id of the book the catalog's structure comes from, in packages/naive/src/records/layers/<layer>/references/references.json. Its Experiment Library is what book_experiments counts and what a confirmed title and an unestimated score are checked against." },
+    "book_experiments": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many experiments that book holds. Only experiments naming it in sources count against this, so an experiment from another book does not use up the budget, and a catalog that claimed more of them than the book has would mean one was invented rather than read."
+    },
+    "scales": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The scales every experiment is scored on. Each scale's id is the name of the field that carries its score on an experiment, so a new scale is one entry here and one field there.",
+      "items": {
+        "type": "object",
+        "required": ["id", "range", "means"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "enum": ["cost", "setup_time", "run_time", "evidence_strength"] },
+          "range": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "integer" },
+            "description": "The lowest and highest score, inclusive. The Experiment Library draws five dots, so the range is 1 to 5."
+          },
+          "means": { "type": "string", "minLength": 1, "description": "What the scale measures, and what its ends mean." }
+        }
+      }
+    },
+    "themes": {
+      "type": "array",
+      "minItems": 1,
+      "description": "What an experiment can test. An experiment names one or more.",
+      "items": {
+        "type": "object",
+        "required": ["id", "means"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "means": { "type": "string", "minLength": 1, "description": "The question the theme asks." }
+        }
+      }
+    },
+    "types": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The groups the Experiment Library files its experiments under, each inside one phase. An experiment names the type it is filed under, and its phase must be that type's phase.",
+      "items": {
+        "type": "object",
+        "required": ["id", "phase", "means"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "phase": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "A phase module id in packages/naive/src/phases/<id>/phase.json." },
+          "means": { "type": "string", "minLength": 1, "description": "What the experiments under this type have in common, in Naive's own words." }
+        }
+      }
+    },
+    "experiments": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "title_confirmed", "sources", "phase", "type", "themes", "cost", "setup_time", "run_time", "evidence_strength", "scores_estimated", "about", "public", "page_kind", "writes", "pre_registration"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "title": { "type": "string", "minLength": 1, "description": "What the experiment is called, as the source that names it calls it. A title is a name, not a quotation of the source's text." },
+          "title_confirmed": {
+            "type": "boolean",
+            "description": "True once a person has found this title in a source and recorded where. A confirmed title needs a source carrying a locator."
+          },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "description": "Which books hold this experiment. A source records only the name it goes by there, where to find it and how closely it matches, never any of the source's own words.",
+            "items": {
+              "type": "object",
+              "required": ["ref", "name", "match"],
+              "additionalProperties": false,
+              "properties": {
+                "ref": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "A reference id in packages/naive/src/records/layers/<layer>/references/references.json." },
+                "name": { "type": "string", "minLength": 1, "description": "What this source calls the experiment." },
+                "match": {
+                  "enum": ["same-name", "same-method"],
+                  "description": "same-name: the source calls it by this catalog's title, give or take a trailing Test or Testing or a parenthetical. same-method: the source describes the same method under a different name, which is a reader's judgment and is why it is recorded."
+                },
+                "locator": { "type": "string", "minLength": 1, "description": "Where in the source it is, such as the page or the part of a poster it sits in. What makes a title confirmed." },
+                "url": { "type": "string", "format": "uri", "description": "The source's own page for it, where one exists." }
+              }
+            }
+          },
+          "phase": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "The lifecycle phase the experiment belongs to: a phase module id in packages/naive/src/phases/<id>/phase.json, and the phase of the type it is filed under." },
+          "type": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "The type id the experiment is filed under, from types above." },
+          "themes": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+            "description": "The themes this experiment tests, each a theme id the catalog lists."
+          },
+          "cost": { "type": "integer", "description": "What it costs to run, on the cost scale." },
+          "setup_time": { "type": "integer", "description": "How long it takes to set up, on the setup_time scale." },
+          "run_time": { "type": "integer", "description": "How long it takes to run, on the run_time scale." },
+          "evidence_strength": { "type": "integer", "description": "How strong the evidence it produces is, on the evidence_strength scale." },
+          "scores_estimated": {
+            "type": "boolean",
+            "description": "True while the four scores are Naive's own estimates. False once they are read off the Experiment Library, which needs a source for that book carrying a locator."
+          },
+          "about": { "type": "string", "minLength": 1, "description": "What the experiment does, in Naive's own words. Never a quotation from a source." },
+          "public": {
+            "type": "boolean",
+            "description": "True when the experiment shows the venture's offer to people outside it. A public experiment waits for the checkpoint that unlocks outside-facing work."
+          },
+          "page_kind": {
+            "type": ["string", "null"],
+            "description": "The kind of page the experiment needs on the venture's own site, from the page kinds in packages/naive/src/functions/marketing-and-sales/marketing/site/matrix.json, or null when it needs no page of the venture's own. Only a public experiment needs a page."
+          },
+          "writes": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+            "description": "The record types a run of this experiment writes, each an id in packages/naive/src/records/data-model.json. Every experiment writes its results onto its pre-registration, so pre-registration is always among them."
+          },
+          "pre_registration": { "$ref": "#/$defs/template" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "template": {
+      "type": "object",
+      "required": ["thesis", "assumptions", "method", "measures", "exclusions", "on_pass", "on_fail"],
+      "additionalProperties": false,
+      "description": "A starting point for the pre-registration this experiment needs, in the shape pre-registration.schema.json requires of a registered plan (EE-220). An agent fills it with the venture's own words and a person registers it. The thresholds here are examples and nothing reads them as values. packages/naive/src/checks/check-experiments.ts turns each template into that record, with every example_threshold becoming a threshold and the envelope a venture fills in supplied, and validates it, so the shape is checked and not merely claimed.",
+      "properties": {
+        "thesis": {
+          "type": "object",
+          "required": ["statement", "falsified_if"],
+          "additionalProperties": false,
+          "description": "The claim this experiment can fail, written as a pattern for the venture to fill in.",
+          "properties": {
+            "statement": { "type": "string", "minLength": 1 },
+            "falsified_if": { "type": "string", "minLength": 1 }
+          }
+        },
+        "assumptions": {
+          "type": "array",
+          "minItems": 1,
+          "description": "What the thesis rests on when this experiment is the test. criticality and uncertainty are required on every assumption of a pre-registration in any status, so a template without them could not become the record it is a template for.",
+          "items": {
+            "type": "object",
+            "required": ["id", "statement", "criticality", "uncertainty"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+              "statement": { "type": "string", "minLength": 1 },
+              "criticality": { "enum": ["high", "medium", "low"], "description": "How far the thesis falls if the assumption is false. The values pre-registration.schema.json allows." },
+              "uncertainty": { "enum": ["high", "medium", "low"], "description": "How little is known about it before the run. The values pre-registration.schema.json allows." }
+            }
+          }
+        },
+        "method": {
+          "type": "object",
+          "required": ["who", "recruitment", "asked_or_observed"],
+          "additionalProperties": false,
+          "description": "How this experiment runs, in the three fields a registered plan must carry.",
+          "properties": {
+            "who": { "type": "string", "minLength": 1 },
+            "recruitment": { "type": "string", "minLength": 1 },
+            "asked_or_observed": { "type": "string", "minLength": 1 }
+          }
+        },
+        "measures": {
+          "type": "array",
+          "minItems": 1,
+          "description": "What this experiment counts. Each measure carries an example threshold and never a threshold: the venture's own line is settled by a person on its pre-registration.",
+          "items": {
+            "type": "object",
+            "required": ["id", "statement", "example_threshold"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+              "statement": { "type": "string", "minLength": 1 },
+              "example_threshold": {
+                "type": "object",
+                "required": ["operator", "value", "example"],
+                "additionalProperties": false,
+                "description": "An example of the line this measure could be held to, and nothing more. Naive ships no threshold: the field is named example_threshold so no reader and no code mistakes it for the venture's own.",
+                "properties": {
+                  "operator": { "type": "string", "description": "One of the operators pre-registration.schema.json allows on a threshold." },
+                  "value": { "type": ["number", "string"] },
+                  "unit": { "type": "string" },
+                  "example": { "const": true, "description": "Always true. The value above is an example a person replaces before registering the plan." }
+                }
+              }
+            }
+          }
+        },
+        "exclusions": {
+          "type": "array",
+          "minItems": 1,
+          "description": "What does not count as evidence from this experiment, fixed before it runs.",
+          "items": {
+            "type": "object",
+            "required": ["statement"],
+            "additionalProperties": false,
+            "properties": {
+              "statement": { "type": "string", "minLength": 1 },
+              "why": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "on_pass": { "$ref": "#/$defs/action" },
+        "on_fail": { "$ref": "#/$defs/action" }
+      }
+    },
+    "action": {
+      "type": "object",
+      "required": ["action", "what"],
+      "additionalProperties": false,
+      "description": "What the venture does with this result, in the shape pre-registration.schema.json requires: one of the actions it allows, and what that means here.",
+      "properties": {
+        "action": { "type": "string", "description": "One of the actions pre-registration.schema.json allows on on_pass and on_fail." },
+        "what": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}
