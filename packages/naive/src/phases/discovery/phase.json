@@ -87,11 +87,10 @@
       "entry": {
         "requires": {
           "records": [
-            "marketing/message",
             "foundation/pre-registration"
           ]
         },
-        "note": "An offer statement, which is a marketing message element (EE-216), and a registered pre-registration. The design asks for the offer statement for a public experiment; this file holds one checkpoint for the subphase, so whether a given experiment is public is the capability registry's question, not this one's."
+        "note": "A registered pre-registration, which every experiment has, public or not."
       },
       "exit": {
         "requires": { "records": ["evidence"] },
@@ -102,7 +101,7 @@
         "ads",
         "waitlist-form"
       ],
-      "note": "One region per experiment the founder chose, named when the experiment is registered, so this list holds the subphase and not its regions."
+      "note": "One region per experiment the founder chose, named when the experiment is registered, so this list holds the subphase and not its regions. The offer statement the design asks for is required by the public capabilities, site-publish and outreach, where the capability registry holds it, and not by this subphase: a founder running only non-public experiments is not gated on public words."
     },
     {
       "id": "d5-decide",
