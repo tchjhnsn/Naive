@@ -6,7 +6,7 @@ created: 2026-11-19T05:20:00Z
 ai-model: claude
 authority: advisory
 status: DRAFT
-tags: [naive, terms, ontology, bfo, roles, ee-125]
+tags: [naive, terms, ontology, bfo, roles, ee-151]
 description: "The upper ontology gains material object and place, and product becomes a role a thing bears, so one thing can be a product and a supply at once (EE-151)."
 ---
 
