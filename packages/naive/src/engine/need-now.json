@@ -824,6 +824,16 @@
       },
       "why": "Master data once a named customer exists. Never a completion gate (EE-070)."
     },
+    "party": {
+      "base": {
+        "discovery": 0.2,
+        "validation": 0.2,
+        "beachhead": 0.2,
+        "scale": 0.2,
+        "platform": 0.2
+      },
+      "why": "Master data once a relationship record names the organization or person behind it. Never a completion gate."
+    },
     "investor": {
       "base": {
         "discovery": 0.2,

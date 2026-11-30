@@ -341,9 +341,35 @@
           "field": "products",
           "to": "product",
           "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        },
+        {
+          "field": "party",
+          "to": "party",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
         }
       ],
-      "note": "A named party the venture keeps a record for: client, customer, user, member or partner (EE-021). Optional"
+      "note": "A named party the venture keeps a record for: client, customer, user, member or partner (EE-021). Optional. Its party field names the shared party record it is a relationship with"
+    },
+    {
+      "id": "party",
+      "layer": "purpose",
+      "function": null,
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/party.schema.json",
+      "generator": "packages/naive/src/engine/generators/party.ts",
+      "paths": [
+        "instance/**/parties/*.json",
+        "packages/naive/src/records/examples/**/parties/*.json"
+      ],
+      "refs": [
+        {
+          "field": "member_of",
+          "to": "party",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        }
+      ],
+      "note": "One organization or person the business deals with, named once: the master record each function's relationship record (account, customer, investor, supplier) points to with its party field (DAMA-DMBOK party master data; W3C ORG memberOf for a person's organizations). Names only, no contact details. Route parties/[id]"
     },
     {
       "id": "telos",
@@ -2715,6 +2741,13 @@
         "instance/**/customers/*.json",
         "packages/naive/src/records/examples/**/customers/*.json"
       ],
+      "refs": [
+        {
+          "field": "party",
+          "to": "party",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        }
+      ],
       "note": "A customer master record. Activity is an append-only stream. The package is never complete (EE-070)."
     },
     {
@@ -2787,6 +2820,13 @@
       "paths": [
         "instance/**/investors/*.json",
         "packages/naive/src/records/examples/**/investors/*.json"
+      ],
+      "refs": [
+        {
+          "field": "party",
+          "to": "party",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        }
       ],
       "note": "An investor master record. Activity is an append-only stream. The package is never complete (EE-070)."
     },
@@ -2900,7 +2940,13 @@
         "instance/**/supply-chain/suppliers/*.json",
         "packages/naive/src/records/examples/**/supply-chain/suppliers/*.json"
       ],
-      "refs": [],
+      "refs": [
+        {
+          "field": "party",
+          "to": "party",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        }
+      ],
       "note": "One approved supplier list entry (ISO 9001:2015 clause 8.4; APQC PCF 4.2.2): what the supplier may supply, its status, who approved it, its Kraljic risk class and whether it is a single source. Owned by the supply-chain function; only the supply-chain agent (supply-chain-agent) or a person writes it (writer function). Approval is a person's"
     },
     {

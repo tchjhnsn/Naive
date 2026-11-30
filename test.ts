@@ -25,6 +25,8 @@ const steps: Step[] = [
   ["RecordValidator and record views: every example record decodes, a broken one fails with the validator lines, an unknown schema cannot run, another registry", "node", ["packages/naive/src/records/record-validator-test.ts"]],
   ["checker tests (with cases that must fail)", "node", ["packages/naive/src/checks/test.ts"]],
   ["ventures: examples", "node", ["packages/naive/src/checks/check-ventures.ts", "packages/naive/src/records/examples/workspace"]],
+  ["ventures: the software example", "node", ["packages/naive/src/checks/check-ventures.ts", "packages/naive/src/records/examples/software"]],
+  ["parties: the schema takes an organization and a person and refuses what each kind forbids; check-ventures fails a relationship record naming an unknown party and a person who is a member of anything but an organization", "node", ["packages/naive/src/checks/parties-test.ts"]],
   ["nouns", "node", ["packages/naive/src/checks/check-nouns.ts"]],
   ["ontology membership gate", "node", ["packages/naive/src/terms/ontology-gate-test.ts"]],
   ["ontology metamodel: packages/naive/src/terms/ontology.json validates, change lines with an unknown key or a wrong kind are rejected, SKOS and OWL mappings", "node", ["packages/naive/src/terms/ontology-metamodel-test.ts"]],

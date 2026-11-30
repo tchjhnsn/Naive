@@ -4,6 +4,8 @@
 export type Account = {
   id: string;
   name: string;
+  /** The shared party record it is a relationship with: a party id in parties/ (party.schema.json) */
+  party?: string;
   /** How the venture stands to this party (EE-021). client: served under a professional relationship; customer: buys; user: uses, may not pay; member: belongs (a club, community or cooperative); partner: works with the venture; other: say which in the note */
   relationship: "client" | "customer" | "user" | "member" | "partner" | "other";
   status: "prospect" | "active" | "paused" | "closed";
@@ -938,6 +940,8 @@ export type DataMaster = {
   id: string;
   name?: string;
   summary?: string;
+  /** The shared party record it is a relationship with: a party id in parties/ (party.schema.json) */
+  party?: string;
   [key: string]: unknown;
 };
 
@@ -5431,6 +5435,31 @@ export type Ownership = {
   }[];
 };
 
+/** One organization or person the business deals with, at parties/<id>.json (route parties/[id]): the master record that each function's relationship record points to with its party field (an account, a customer, an investor, a supplier), so one party is named once however many functions deal with it. It follows master data management's party model (DAMA-DMBOK) and the W3C Organization Ontology for membership (org:memberOf). A person's member_of names organizations only, and every party a record names is one of the venture's parties (node packages/naive/src/checks/check-ventures.ts). Names only: no email, phone or address, as people.json keeps no personal details. */
+export type Party = {
+  /** The party's id, the file name without .json */
+  id: string;
+  /** An organization (a company, a fund, a public body) or a person */
+  kind: "organization" | "person";
+  /** The name the business uses for it */
+  name: string;
+  /** An organization's registered name, where it differs from name */
+  legal_name?: string;
+  /** An organization's website */
+  website?: string;
+  /** A person's organizations, each a party id of kind organization (W3C ORG memberOf) */
+  member_of?: string[];
+  /** Where it is based, as an ISO 3166-1 alpha-2 code */
+  country?: string;
+  /** Identifiers other registers give it, such as an LEI (ISO 17442), a DUNS number or a VAT number */
+  identifiers?: {
+    /** The register, for example LEI, DUNS or VAT */
+    scheme: string;
+    value: string;
+  }[];
+  note?: string;
+};
+
 /** One catalog of the pattern library (EE-268), packages/naive/library/patterns/<id>.json: reusable building blocks a business can adopt into one slot of its Venture Anatomy Matrix. TOGAF 10 calls the abstract block an architecture building block and a business's own adopted copy a solution building block. Each block names the slot it fills, a summary in Naive's own words (never the source's text), the blocks it requires and the blocks it conflicts with, companies that use it (kept as evidence, never as patterns) and a pointer to the source's own entry. packages/naive/src/checks/check-patterns.ts checks the catalog across files. A maker adopts a block into a target architecture as a part whose origin is adopted (packages/naive/src/engine/target.ts), and packages/naive/src/engine/borrowed-parts.ts recommends blocks for an empty slot of the business target, as candidates only a person adopts. */
 export type PatternCatalog = {
   /** The catalog's id, the name of its file without .json */
@@ -7477,6 +7506,8 @@ export type Supplier = {
   id: string;
   /** The supplier's trading name */
   name: string;
+  /** The shared party record it is a relationship with: a party id in parties/ (party.schema.json) */
+  party?: string;
   /** What the supplier may supply: parts, materials, assembly, packaging, freight, warehousing */
   supplies: string[];
   /** What sort of supplier it is; a third-party logistics provider (3PL) is warehouse or logistics */

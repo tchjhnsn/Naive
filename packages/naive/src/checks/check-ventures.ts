@@ -14,7 +14,8 @@
 // venture's products, its version is a Semantic Versioning 2.0.0 string, everything it includes or excludes is a
 // capability or a requirement of the venture, nothing is both included and excluded, one version of a product has at
 // most one committed or shipped scope, a shipped scope ships only live capabilities, and a scope past proposed names
-// the person who committed it. Layer locations exist, relative to the venture
+// the person who committed it. Party ids are unique within a venture, every party an account, customer, investor or
+// supplier names is one of the venture's parties, and a person's member_of names only organizations among them. Layer locations exist, relative to the venture
 // folder; several markets mark one primary. Warns on a business model outside the vocabulary (its extras and the
 // St. Gallen pattern catalog's block ids). Warns when a formalized venture
 // (a legal form, or other members) has no governance layer. Warns when a version scope names a vision record the
@@ -25,7 +26,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { COMMITTED, isSemver, statusOf } from "../engine/version-scopes.ts";
 import { knownRoutes, measuresOf, namingProblems } from "../engine/time-box-exit.ts";
-import type { Account, Bug, Goal, PatternCatalog, Product, ProductCapability, Requirement, TimeBox, Venture, VersionScope } from "../records/types/records.d.ts";
+import type { Account, Bug, Goal, Party, PatternCatalog, Product, ProductCapability, Requirement, Supplier, TimeBox, Venture, VersionScope } from "../records/types/records.d.ts";
 
 // The St. Gallen 55 are the block ids of the pattern catalog the vocabulary names (EE-268); the extras stay in the vocabulary.
 const models = (() => {
@@ -42,9 +43,15 @@ const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).fl
   : e.isDirectory() ? walk(join(d, e.name)) : e.name === "venture.json" ? [join(d, e.name)] : []);
 const jsonIn = (d: string) => existsSync(d) ? readdirSync(d).filter((f) => f.endsWith(".json")).map((f) => join(d, f)) : [];
 const accountsIn = (d: string) => existsSync(d) ? readdirSync(d).map((c) => join(d, c, "account.json")).filter(existsSync) : [];
+// The relationship records that may name a party: accounts, customers, investors and suppliers, each with where it is.
+const relationshipsIn = (root: string, id: string): { at: string, party?: string }[] => [
+  ...accountsIn(ventureFile(root, "accounts")).map((f) => load<Account>(f)).map((a) => ({ at: `${id}/accounts/${a.id}`, party: a.party })),
+  ...(["customers", "investors"] as const).flatMap((k) => jsonIn(ventureFile(root, k)).map((f) => load<{ id: string, party?: string }>(f)).map((r) => ({ at: `${id}/${k}/${r.id}`, party: r.party }))),
+  ...jsonIn(ventureFile(root, "supply-chain/suppliers")).map((f) => load<Supplier>(f)).map((s) => ({ at: `${id}/supply-chain/suppliers/${s.id}`, party: s.party })),
+];
 
 // Keyed by id as read; a parent of null finds nothing, as with any unknown id.
-type Loaded = { products: Product[], accounts: Account[], capabilities: ProductCapability[], goals: Goal[], requirements: Requirement[], bugs: Bug[], versions: VersionScope[], timeBoxes: TimeBox[], root: string };
+type Loaded = { products: Product[], accounts: Account[], parties: Party[], related: { at: string, party?: string }[], capabilities: ProductCapability[], goals: Goal[], requirements: Requirement[], bugs: Bug[], versions: VersionScope[], timeBoxes: TimeBox[], root: string };
 const ventures = new Map<string | null, Venture & Loaded>();
 const errors: string[] = [], warnings: string[] = [];
 for (const f of walk(dir)) {
@@ -58,7 +65,8 @@ for (const f of walk(dir)) {
     goals: jsonIn(ventureFile(root, "foundation/goals")).map((g) => load<Goal>(g)), requirements: jsonIn(ventureFile(root, "foundation/requirements")).map((r) => load<Requirement>(r)),
     bugs: jsonIn(ventureFile(root, "product/bugs")).map((b) => load<Bug>(b)),
     timeBoxes: jsonIn(ventureFile(root, "operations/time-boxes")).map((t) => load<TimeBox>(t)),
-    versions: jsonIn(ventureFile(root, "product/versions")).map((s) => load<VersionScope>(s)), root });
+    versions: jsonIn(ventureFile(root, "product/versions")).map((s) => load<VersionScope>(s)),
+    parties: jsonIn(ventureFile(root, "parties")).map((p) => load<Party>(p)), related: relationshipsIn(root, v.id), root });
 }
 if (!ventures.size) { console.error(`no venture.json found under ${dir}`); process.exit(1); }
 
@@ -175,6 +183,18 @@ for (const v of ventures.values()) {
     }
   }
   for (const c of v.accounts) for (const t of c.products ?? []) if (!ids.has(t)) errors.push(`${v.id}/accounts/${c.id}: buys or uses unknown product ${t}`);
+  // Parties: the master record each function's relationship record points to. A person belongs to organizations only.
+  const parties = new Map<string, Party>();
+  for (const p of v.parties) {
+    if (parties.has(p.id)) errors.push(`${v.id}/parties/${p.id}: duplicate party id`);
+    parties.set(p.id, p);
+  }
+  for (const p of v.parties) for (const o of p.member_of ?? []) {
+    const org = parties.get(o);
+    if (!org) errors.push(`${v.id}/parties/${p.id}: member of ${o}, which is no party of this venture`);
+    else if (org.kind !== "organization") errors.push(`${v.id}/parties/${p.id}: member of ${o}, which is a ${org.kind}; a person is a member of organizations only`);
+  }
+  for (const r of v.related) if (r.party !== undefined && !parties.has(r.party)) errors.push(`${r.at}: party ${r.party} is no party of this venture`);
   const formal = (v.form?.legal_form && v.form.legal_form !== "none") || (v.members?.length ?? 0) > 0;
   if (formal && !v.layers.governance) warnings.push(`${v.id}: formalized (legal form or members) but has no governance layer`);
 }
