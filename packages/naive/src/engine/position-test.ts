@@ -196,7 +196,7 @@ expect("and it carries the note the requires shape cannot say, the count the pre
 const cli = node([join(repo, "packages/naive/src/engine/position.ts"), dir, "--json"]);
 expect("the command answers the same as the function", cli.status === 0 && JSON.stringify(JSON.parse(cli.stdout)) === JSON.stringify(at()), cli.out.slice(0, 300));
 const text = node([join(repo, "packages/naive/src/engine/position.ts"), dir]);
-expect("the text names the phase, the active subphase and what is next", text.status === 0 && /acme: Discovery \(phase 1 of 5\)/.test(text.stdout) && /Running now: d3-talk/.test(text.stdout) && /Next: d3-talk's exit/.test(text.stdout), text.out.slice(0, 400));
+expect("the text names the phase, the active subphase and what is next", text.status === 0 && /acme: Discovery \(phase 1 of 5\)/.test(text.stdout) && /Running now: d3-talk/.test(text.stdout) && /Next: d3-talk exit \(1 to go, unlocks site-build, site-publish, booking\)\./.test(text.stdout), text.out.slice(0, 400));
 expect("the text marks each subphase's state", /✓ d1-frame/.test(text.stdout) && /● d3-talk/.test(text.stdout) && /○ d5-decide/.test(text.stdout), text.stdout);
 expect("positionText says so when nothing is unlocked", /Unlocked so far: nothing\./.test(positionText({ ...at(), unlocked: [] })));
 expect("the command refuses with usage and exit 2 when no venture is named", node([join(repo, "packages/naive/src/engine/position.ts")]).status === 2);

@@ -43,12 +43,12 @@ flowchart LR
 
 ## How it connects
 
-- Called by: [`lifecycle.ts`](../engine/lifecycle.ts), [`need-now.ts`](../engine/need-now.ts), [`anatomy.ts`](../functions/products/frameworks/product-anatomy/anatomy.ts) and [`check-phases.ts`](../checks/check-phases.ts). The lifecycle holds a phase on its gate's evidence twice: [`phase-proof.ts`](../engine/phase-proof.ts) until each record type it names is recorded, and [`gap.ts`](../engine/gap.ts) while a gap on an accepted part of the target architecture whose slot reads one of those record types holds (EE-269). [`routes.ts`](../records/routes/routes.ts) reads the `phase.json` files as data, because the records unit comes before this one.
+- Called by: [`lifecycle.ts`](../engine/lifecycle.ts), [`position.ts`](../engine/position.ts) (which walks a phase's subphases for one venture), [`need-now.ts`](../engine/need-now.ts), [`anatomy.ts`](../functions/products/frameworks/product-anatomy/anatomy.ts) and [`check-phases.ts`](../checks/check-phases.ts). The lifecycle holds a phase on its gate's evidence twice: [`phase-proof.ts`](../engine/phase-proof.ts) until each record type it names is recorded, and [`gap.ts`](../engine/gap.ts) while a gap on an accepted part of the target architecture whose slot reads one of those record types holds (EE-269). [`routes.ts`](../records/routes/routes.ts) reads the `phase.json` files as data, because the records unit comes before this one.
 - Calls: [`core/effect`](../core/effect/README.md) only. It checks each file's shape itself, so it never depends on the record validator, which a host or a test may replace.
 
 ## Not built
 
 - Gate policies cover discovery only; the later phases have no gate items yet.
-- Nothing reads the subphases yet: `positionOf(venture)`, which works out where a business is from its records, and the capability registry the router enforces are the next two changes in the build plan (`docs/design/PHASES_SUBPHASES_BUILD_PLAN_2026-11-30.md`). <!-- claim-ok: the build plan is in pull request #304 until it merges -->
+- The capability registry the router enforces is not built: a subphase's `unlocks` are plain strings, and the next change in the build plan registers them (`docs/design/PHASES_SUBPHASES_BUILD_PLAN_2026-11-30.md`). The subphases themselves are read by [`position.ts`](../engine/position.ts), which walks them for one venture.
 - The Beachhead, Scale and Platform subphases are a first pass, and Scale's one parallel region stands for one per function scaling.
 - A checkpoint's `requires` says only that a record is live, so a result's verdict or a count a pre-registration set is named in the checkpoint's `note` and read by what comes next, not by the lock.

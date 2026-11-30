@@ -292,7 +292,7 @@ export function positionText(p: Position): string {
   lines.push(p.active.length ? `Running now: ${p.active.join(", ")}.` : p.at_gate ? "Running now: nothing; the venture stands at its gate." : "Running now: nothing.");
   lines.push(p.at_gate
     ? `Next: the ${p.gate} gate. A person decides go, recycle or stop (naive phase <next>, naive phase recycle <earlier>).`
-    : p.next.length ? `Next: ${p.next.map((n) => `${n.subphase}'s ${n.kind} (${n.needs.length} to go${n.unlocks.length ? `, unlocks ${n.unlocks.join(", ")}` : ""})`).join("; ")}.`
+    : p.next.length ? `Next: ${p.next.map((n) => `${n.subphase} ${n.kind} (${n.needs.length} to go${n.unlocks.length ? `, unlocks ${n.unlocks.join(", ")}` : ""})`).join("; ")}.`
     : "Next: nothing is unmet, and no subphase is running.");
   lines.push(`Unlocked so far: ${p.unlocked.length ? p.unlocked.join(", ") : "nothing"}.`);
   return lines.join("\n");
