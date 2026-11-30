@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // The HTTP API over the router (EE-030). Local by default: it binds to 127.0.0.1 and has no
 // authentication, so it is for one builder's machine, not the internet. Every caller is treated as
-// an agent, so gated records are written as drafts for a person to accept.
+// an agent, so gated records are written as drafts for a person to accept. It is the record store's (layer A), so it
+// registers no harness's route lock: the plugin beta's gate (packages/naive/src/interfaces/beta-gate.ts) holds on the
+// CLI and the MCP server, and on this API only in a process where one of them registered it.
 //
 //   node packages/naive/src/interfaces/api/server.ts [--port 4330]
 //
