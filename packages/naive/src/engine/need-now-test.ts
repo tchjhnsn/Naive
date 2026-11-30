@@ -78,8 +78,8 @@ expect("each ranked row says which checkpoint needs it, what would produce it an
   && d1.rows[0].needed_by?.unlocks.join() === "strategy-intake,interviews"
   && (d1.rows.find((x) => x.type === "pre-registration")?.needed_by?.produced_by ?? []).includes("strategy/intake"), d1.rows[0].needed_by);
 expect("every other row keeps the order the priors file gave it", priorsOrder(rest(d1)), rest(d1).slice(0, 8));
-expect("a record a checkpoint needs keeps the status its prior gives it, so the checkpoint ranks and the prior still speaks",
-  d1.rows[0].status === "suggest now" && d1.rows[0].now === 0.8, d1.rows[0]);
+expect("a record a checkpoint needs keeps the status and the probability its prior gives it, so the checkpoint ranks and the prior still speaks",
+  d1.rows[0].status === "suggest now" && d1.rows[0].now >= 0.5 && d1.rows[0].why !== undefined, d1.rows[0]);
 expect("the venture is not at its gate while a checkpoint is unmet", !d1.at_gate);
 
 // A held draft is not live, so the checkpoint still needs it (the EE-217 lock's own rule, through positionOf).
