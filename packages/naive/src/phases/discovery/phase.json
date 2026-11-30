@@ -26,7 +26,7 @@
         "strategy-intake",
         "interviews"
       ],
-      "note": "The phase's first subphase, so entering the phase is the whole entry: a venture.json is all it needs."
+      "note": "The phase's first subphase, so entering the phase is the whole entry: a venture.json is all it needs. The strategy intake's first steps write what this subphase exits on, and strategy-intake unlocks the rest of it, so the two are not circular."
     },
     {
       "id": "d2-customer",
