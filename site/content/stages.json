@@ -311,6 +311,10 @@
       "maturity": "stable",
       "since": "2026-11-05"
     },
+    "naive position": {
+      "maturity": "preview",
+      "since": "2026-11-30"
+    },
     "naive prereg": {
       "maturity": "preview",
       "since": "2026-11-26"
