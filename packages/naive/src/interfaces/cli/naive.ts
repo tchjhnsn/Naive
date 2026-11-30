@@ -139,6 +139,10 @@
 //   naive prereg [show [<id>]] [--json]             the venture's pre-registrations: the thesis, the measures with the
 //                                                   thresholds and dates they are judged by, what does not count as
 //                                                   evidence, and what it said it would do on a pass and a fail (EE-220)
+//   naive prereg draft <id> --experiment <catalog id>
+//                                                   the plan one experiment of the catalog is a template for: its
+//                                                   words, and every measure with no line and no date, because the
+//                                                   catalog ships examples and the line is the venture's own
 //   naive prereg register <id> --by <person>        a person fixes the plan: from then on its thesis, assumptions,
 //                                                   method, measures, thresholds, dates, exclusions and decision rules
 //                                                   never change, and a change is a deviation or a new version
@@ -605,10 +609,11 @@ else if (cmd === "build" || cmd === "start") {
   process.exit(run("packages/naive/src/engine/run-proof.ts", [here(), ...args]));
 } else if (cmd === "workflow") {
   // Running a workflow step by step, observed (packages/naive/src/engine/workflow-run.ts, EE-227): each step an Effect
-  // workflow activity, its evidence gathered from the provenance log by session. --as, --print and --json pass through.
+  // workflow activity, its evidence gathered from the provenance log by session. A workflow that runs once per thing
+  // is run about one subject (--for). --for, --as, --print and --json pass through.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   const [what, ...more] = args;
-  if (what !== "run" || !more.length) { console.error("usage: naive workflow run <function>/<workflow> [--as <role>] [--print] [--json] [--venture <dir>]"); process.exit(2); }
+  if (what !== "run" || !more.length) { console.error("usage: naive workflow run <function>/<workflow> [--for <subject>] [--as <role>] [--print] [--json] [--venture <dir>]"); process.exit(2); }
   process.exit(run("packages/naive/src/engine/workflow-run.ts", [here(), ...more]));
 } else if (cmd === "position") {
   // Where the business is (packages/naive/src/engine/position.ts, P2 of the subphases build plan): the phase, the

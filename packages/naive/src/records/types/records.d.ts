@@ -5774,6 +5774,8 @@ export type PreRegistration = {
     /** What would show the claim is wrong. A claim with no such state is not a thesis */
     falsified_if?: string;
   };
+  /** The experiment of the catalog this plan was drafted from, by its id in packages/naive/src/functions/strategy/experiments.json (record type experiment-catalog), when it came from one. It is one of the registered fields, so a registered plan cannot be pointed at a different experiment afterwards, and it is how the subphase that runs several experiments at once tells each plan's result and verdict from the next (docs/design/PHASES_SUBPHASES_AND_PLAYBOOKS_2026-11-30.md). A plan a venture wrote for a test the catalog does not hold names none */
+  experiment?: string;
   /** The bets this plan tests, by id (foundation/bets/<id>.json, EE-221). It is one of the registered fields, so a registered plan cannot be pointed at a different claim afterwards, and registering the plan fixes each named bet's claim as the plan was written against it. A plan may name none, for a thesis the venture has not written as a bet */
   tests?: string[];
   /** What the thesis rests on, after discovery-driven planning's assumption checklist. The ones that are critical and uncertain are the ones to test first */

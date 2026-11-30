@@ -5,8 +5,13 @@
 // command registered is in the blob store for packages/naive/src/checks/check-pre-registration.ts to compare with.
 //
 //   node packages/naive/src/router/orchestration/pre-registration.ts <venture dir> show [<id>] [--json]
+//   node packages/naive/src/router/orchestration/pre-registration.ts <venture dir> draft <id> --experiment <catalog id>
 //   node packages/naive/src/router/orchestration/pre-registration.ts <venture dir> register <id> --by <person>
 //   node packages/naive/src/router/orchestration/pre-registration.ts <venture dir> result <id> --measure <m>=<value> [--evidence <ref>]... [--by <person>]
+//
+// draft writes the plan one experiment of the catalog is a template for (packages/naive/src/engine/experiments.ts),
+// with no threshold and no date on any measure: the catalog's numbers are examples, named as examples in the record's
+// note, and the line and the date are the venture's own.
 //
 // register is a person's: it refuses an acting agent, and it refuses a record with a hole in it (a measure with no
 // threshold or no date, no exclusion, a missing action), because those are what a registration fixes. It never
@@ -18,6 +23,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { actingAgent } from "../../core/provenance.ts";
+import { runSync } from "../../core/effect/run.ts";
+import { CATALOG, experimentById, planFrom, readCatalog } from "../../engine/experiments.ts";
 import { measureVerdict, registrationGaps } from "../../engine/pre-registration.ts";
 import { call } from "../router.ts";
 import type { PreRegistration } from "../../records/types/records.d.ts";
@@ -47,6 +54,29 @@ export async function show(dir: string, id?: string): Promise<PreRegList> {
 async function read(dir: string, id: string): Promise<PreRegistration | null> {
   const answer = await call({ venture: idOf(dir), workspace: dir, route: route(id), action: "read" });
   return answer.ok && answer.result ? answer.result as PreRegistration : null;
+}
+
+/**
+ * Drafts a pre-registration from one experiment of the catalog (packages/naive/src/engine/experiments.ts): the
+ * template's thesis, assumptions, method, exclusions and two actions, and every measure with its statement alone. No
+ * threshold and no date come across, because the catalog ships examples and not lines; they are named as examples in
+ * the record's note. An agent may draft one, as it may draft any pre-registration; a person sets each line and each
+ * date and registers it. Drafting again over a draft of the same experiment rewrites it, so a step that runs twice
+ * converges; a draft of another experiment, or a plan already registered, is refused.
+ */
+export async function draft(dir: string, id: string, o: { experiment?: string; by?: string; root?: string } = {}): Promise<PreRegAnswer> {
+  if (!id || !/^[a-z0-9-]+$/.test(id)) return { ok: false, error: "a draft names the pre-registration it writes: naive prereg draft <id> --experiment <catalog id>" };
+  if (!o.experiment) return { ok: false, error: `a draft from the catalog names the experiment it comes from: --experiment <catalog id>, one of the experiments in ${CATALOG}` };
+  const catalog = runSync(readCatalog(o.root));
+  const experiment = experimentById(catalog, o.experiment);
+  if (!experiment) return { ok: false, error: `${o.experiment} is no experiment in ${CATALOG}`, errors: [`the catalog holds ${catalog.experiments.length}, ${catalog.experiments.slice(0, 6).map((e) => e.id).join(", ")} among them`] };
+  const stored = await read(dir, id);
+  if (stored && stored.status !== "draft") return { ok: false, error: `${id} is ${stored.status}, and a registered plan is never redrafted: draft a new id, which supersedes this one with a reason` };
+  if (stored && stored.experiment && stored.experiment !== experiment.id) return { ok: false, error: `${id} is a draft of the ${stored.experiment} experiment, so drafting the ${experiment.id} experiment over it would lose that plan: name another id` };
+  const input = planFrom(experiment, id);
+  const answer = await call({ venture: idOf(dir), workspace: dir, route: route(id), action: "write", ...(o.by ? { actor: "person" as const } : {}), input,
+    provenance: { note: `naive prereg draft: ${id} from the ${experiment.id} experiment, with no threshold and no date, which are the venture's own` } });
+  return answer.ok ? { ok: true, result: { drafted: route(id), experiment: experiment.id, measures: (input.measures ?? []).map((m) => m.id), draft: (answer.result as { draft?: boolean } | undefined)?.draft } } : { ok: false, error: errorOf(answer) };
 }
 
 /**
@@ -117,6 +147,7 @@ function print(what: string, a: PreRegAnswer): void {
     return;
   }
   const r = a.result as Record<string, unknown>;
+  if (what === "draft") console.log(`drafted ${String(r.drafted)} from the ${String(r.experiment)} experiment${r.draft ? " (held as a draft for a person to accept)" : ""}: its measures are ${(r.measures as string[]).join(", ")}, each with no line and no date, which a person sets before registering it`);
   if (what === "register") console.log(`registered ${String(r.registered)} at ${String(r.at)} by ${String(r.by)}: its thesis, assumptions, method, measures, thresholds, dates, exclusions and decision rules are now fixed`);
   if (what === "result") console.log(`${String(r.measure)}: observed ${String(r.observed)}, a ${String(r.verdict)} against its registered threshold${r.draft ? " (held as a draft for a person to accept)" : ""}`);
 }
@@ -126,12 +157,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const opt = (n: string) => { const i = a.indexOf(`--${n}`); return i >= 0 ? a[i + 1] : undefined; };
   const all = (n: string) => a.flatMap((x, i) => (x === `--${n}` ? [a[i + 1]] : []));
   const json = a.includes("--json");
-  const usage = "usage: node packages/naive/src/router/orchestration/pre-registration.ts <venture dir> show [<id>] | register <id> --by <person> | result <id> --measure <measure>=<value> [--evidence <ref>] [--by <person>]";
+  const usage = "usage: node packages/naive/src/router/orchestration/pre-registration.ts <venture dir> show [<id>] | draft <id> --experiment <catalog id> | register <id> --by <person> | result <id> --measure <measure>=<value> [--evidence <ref>] [--by <person>]";
   if (!dir || !existsSync(join(dir, "venture.json"))) { console.error(usage); process.exit(2); }
   const [what = "show", id] = a.filter((x, i) => !x.startsWith("--") && !a[i - 1]?.startsWith("--"));
   const now = opt("now");
   let r: PreRegAnswer;
   if (what === "show") r = await show(dir, id);
+  else if (what === "draft") { if (!id) { console.error(usage); process.exit(2); } r = await draft(dir, id, { experiment: opt("experiment"), by: opt("by"), root: opt("root") }); }
   else if (what === "register") { if (!id) { console.error(usage); process.exit(2); } r = await register(dir, id, { by: opt("by"), now }); }
   else if (what === "result") {
     if (!id) { console.error(usage); process.exit(2); }

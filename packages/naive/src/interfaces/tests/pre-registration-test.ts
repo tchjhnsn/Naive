@@ -4,7 +4,9 @@
 // thresholds, dates, exclusions and decision rules do not change, for a person either. The two ways on both work: a
 // deviation appended beside it, and a new version that supersedes it. Results are append-only, a measure's pass or
 // fail is arithmetic against its registered threshold, and the check reads the registered version out of the blob
-// store the write put it in.
+// store the write put it in. It also covers a draft from the experiment catalog (naive prereg draft --experiment,
+// packages/naive/src/engine/experiments.ts): the template's words come across, no example threshold becomes a line,
+// and the experiment the plan came from is frozen with the rest of it.
 //
 //   node packages/naive/src/interfaces/tests/pre-registration-test.ts
 
@@ -13,7 +15,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { preRegistrationRefusal, registrationGaps } from "../../engine/pre-registration.ts";
-import { register, result, show } from "../../router/orchestration/pre-registration.ts";
+import { draft as draftFromCatalog, register, result, show } from "../../router/orchestration/pre-registration.ts";
 import { call } from "../../router/router.ts";
 import type { PreRegistration } from "../../records/types/records.d.ts";
 
@@ -102,6 +104,31 @@ try {
   expect("a person writes the verdict and the action it said it would take", verdict.ok && live().verdict!.outcome === "fail", verdict);
   const rejudge = await write({ ...live(), verdict: { outcome: "pass", action_taken: "persevere", at: "2026-12-22T00:00:00.000Z", by: "Torian" } });
   expect("a verdict is written once", !rejudge.ok && /written once/.test(rejudge.error ?? ""), rejudge);
+
+  // A draft from the experiment catalog: the template's words, and not one of its example numbers as a line.
+  const held = await draftFromCatalog(dir, "held", { experiment: "customer-interview" });
+  expect("an agent's draft from the catalog is held for a person by the gate, as any write of the plan is", held.ok && (held.result as { draft?: boolean }).draft === true, held);
+  const fromCatalog = await draftFromCatalog(dir, "interview", { experiment: "customer-interview", by: "Torian" });
+  const plan = (): PreRegistration => JSON.parse(readFileSync(join(dir, "foundation/pre-registration/interview.json"), "utf8"));
+  expect("a draft from the catalog is written, naming the experiment it came from, with the template's thesis and assumptions",
+    fromCatalog.ok && plan().experiment === "customer-interview" && !!plan().thesis.falsified_if && (plan().assumptions ?? []).length > 0, fromCatalog);
+  expect("no measure of it carries a line or a date: the catalog's numbers are examples, and the line is the venture's own",
+    (plan().measures ?? []).length > 0 && (plan().measures ?? []).every((m) => m.threshold === undefined && m.judged_by === undefined), plan().measures);
+  expect("the catalog's examples are in the record's note, named as examples", /nothing reads as a threshold/.test(plan().note ?? ""), plan().note);
+  const tooSoon = await register(dir, "interview", { by: "Torian" });
+  expect("registering it is refused while its measures have no line and no date, naming each gap",
+    !tooSoon.ok && /not ready to register/.test(tooSoon.error ?? "") && (tooSoon.errors ?? []).some((g) => /has no threshold/.test(g)) && (tooSoon.errors ?? []).some((g) => /no date it is judged by/.test(g)), tooSoon);
+  const other = await draftFromCatalog(dir, "interview", { experiment: "search-trend-analysis", by: "Torian" });
+  expect("drafting another experiment over that draft is refused, so no plan is lost", !other.ok && /is a draft of the customer-interview experiment/.test(other.error ?? ""), other);
+  const again = await draftFromCatalog(dir, "interview", { experiment: "customer-interview", by: "Torian" });
+  expect("drafting the same experiment again rewrites the draft, so a step that runs twice converges", again.ok, again);
+  const noSuch = await draftFromCatalog(dir, "nowhere", { experiment: "no-such-experiment", by: "Torian" });
+  expect("an experiment the catalog does not hold is refused, saying how many it holds", !noSuch.ok && /is no experiment in/.test(noSuch.error ?? ""), noSuch);
+  expect("the experiment a registered plan came from is frozen with the rest of the plan",
+    /so experiment does not change/.test(preRegistrationRefusal({
+      stored: draft({ status: "registered", registered_at: "2026-11-26T10:00:00.000Z", registered_by: "Torian", experiment: "customer-interview" }),
+      input: draft({ status: "registered", registered_at: "2026-11-26T10:00:00.000Z", registered_by: "Torian", experiment: "search-trend-analysis" }),
+    }) ?? ""));
 
   // A real change is a new version that supersedes this one, with a reason.
   const next = await write(draft({ id: "price-v2", status: "draft", supersedes: "price", supersede_reason: "the buyer was wrong, so the whole plan is new", measures: [{ id: "paid-pilots", statement: "teams that start a paid pilot", threshold: { operator: ">=", value: 2, unit: "teams" }, judged_by: "2027-02-01" }] }), { route: "foundation/pre-registration/price-v2" });
