@@ -274,7 +274,7 @@ export function Workspace() {
           return go(P(place === "home" ? "strategy" : place, "files", "view", a.phase));
         case "openTool": {
           const t = TOOLS.find((x) => x.id === a.id);
-          return go(P(t?.fn ?? "marketing", "tools", a.id));
+          return go(P(t?.fn ?? "marketing-and-sales", "tools", a.id));
         }
         case "openApprovals":
           return go(P("home", "approvals"));
