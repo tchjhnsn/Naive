@@ -3,7 +3,7 @@
 // (packages/naive/src/roles/<lead>/role.json) unless one is given, starts with no bets and a monthly review,
 // and refuses a role that has no portfolio, since only a lead has a plan. The draft goes to the write chain for
 // operations/leads/<lead>.json (route operations/lead/[id]).
-import { loadRoles } from "../agents/roles.ts";
+import { loadRoles } from "../../roles/roles.ts";
 import { cli, drop, questions, schemaOf, slug, validate } from "./generate.ts";
 import type { LeadPlan } from "../../records/types/records.d.ts";
 

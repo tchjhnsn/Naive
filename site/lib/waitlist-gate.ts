@@ -25,6 +25,13 @@ export const gatedMatchers = [
   "/og/docs/:path*",
 ] as const;
 
+// Vercel previews skip the gate, so a person reviewing a branch can read its docs (Torian chose this
+// on 2026-11-29, knowing a preview URL opens without a sign-in). Production and every other
+// environment keep it.
+export function gateOpenFor(env: { VERCEL_ENV?: string }): boolean {
+  return env.VERCEL_ENV === "preview";
+}
+
 export function isGatedPath(pathname: string): boolean {
   const cut = pathname.split(/[?#]/)[0] ?? pathname;
   const path = cut.length > 1 && cut.endsWith("/") ? cut.slice(0, -1) : cut;
