@@ -91,15 +91,18 @@ t("each names the poster as a source, with where on it, and so is confirmed and 
     return !!s?.locator && e.title_confirmed && !e.scores_estimated;
   }));
 
-// The design names these for Discovery D4 and Validation V2a
-// (docs/design/PHASES_SUBPHASES_AND_PLAYBOOKS_2026-11-30.md). Its "paid pilot or trial run" and its
-// "landing page that shows the price" are in neither book, so the catalog does not carry them.
-const NAMED = ["customer-interview", "search-trend-analysis", "explainer-video", "simple-landing-page", "paper-prototype",
-  "boomerang", "discussion-forums", "presale", "mock-sale", "letter-of-intent", "crowdfunding", "concierge",
-  "wizard-of-oz", "single-feature-mvp", "demo-pitch"];
-t("every experiment the design names that a book holds is in the catalog",
-  NAMED.every((id) => original.experiments.some((e) => e.id === id)),
-  NAMED.filter((id) => !original.experiments.some((e) => e.id === id)));
+// The design names the experiments that fit Discovery D4 and Validation V2a by title and id. Reading
+// the ids back out of it rather than copying them here is what keeps the two documents from drifting,
+// which is how the design came to name two experiments neither source book holds.
+const DESIGN = "docs/design/PHASES_SUBPHASES_AND_PLAYBOOKS_2026-11-30.md";
+const design = readFileSync(join(repo, DESIGN), "utf8");
+const named = [...design.matchAll(/^Experiments from the catalog[^\n]*$/gm)]
+  .flatMap((m) => [...m[0].matchAll(/`([a-z0-9-]+)`/g)].map((x) => x[1]))
+  .filter((id) => id !== "packages/naive/src/functions/strategy/experiments.json");
+t(`every experiment ${DESIGN} names for D4 and V2a is in the catalog`,
+  named.length >= 15 && named.every((id) => original.experiments.some((e) => e.id === id)),
+  { named, missing: named.filter((id) => !original.experiments.some((e) => e.id === id)) });
+
 t("the one experiment no book scores keeps its scores marked as estimates",
   original.experiments.filter((e) => !e.sources.some((s) => s.ref === TBI)).every((e) => e.scores_estimated && e.sources.some((s) => s.ref === RSB)));
 t("every template carries the criticality and uncertainty a pre-registration assumption requires",

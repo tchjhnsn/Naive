@@ -4617,7 +4617,7 @@
         {
           "ref": "kromer-2026-real-startup-book",
           "name": "Demo Pitch",
-          "match": "same-method",
+          "match": "same-name",
           "locator": "Generative Product Research",
           "url": "https://kromatic.com/real-startup-book/3-generative-product-research/demo-pitch/"
         }
@@ -4625,84 +4625,86 @@
       "phase": "validation",
       "type": "generative-product-research",
       "themes": [
-        "desirability"
+        "desirability",
+        "viability"
       ],
       "cost": 2,
       "setup_time": 2,
       "run_time": 2,
       "evidence_strength": 3,
       "scores_estimated": true,
-      "about": "Show the working thing to one person, give them a task on it and write down where they stop. It fits in a booked call, and what people do on it is worth more than what they say about it. The Experiment Library does not hold this one, so its scores are Naive's own estimates.",
+      "about": "Demonstrate the solution live to a real prospect and end by asking them to commit: to buy, to sign, to put a date on it. The demonstration is only the setup; the ask is the experiment, and what the prospect does with it is the result. The Experiment Library does not hold this one, so its scores are Naive's own estimates.",
       "public": false,
       "page_kind": null,
       "writes": [
         "pre-registration",
         "meeting",
-        "validation-feedback"
+        "opportunity",
+        "validation-pricing"
       ],
       "pre_registration": {
         "thesis": {
-          "statement": "People in the segment finish the task on the working thing without being told how.",
-          "falsified_if": "They need the steps explained, or stop at the same place each time."
+          "statement": "Prospects who see the solution demonstrated will commit to buying it when they are asked outright.",
+          "falsified_if": "They praise the demonstration and will not commit to anything when asked."
         },
         "assumptions": [
           {
-            "id": "task-is-real",
-            "statement": "The task is one the person would do in their own week.",
+            "id": "prospect-can-commit",
+            "statement": "The person in the room can commit the budget, or can name who does.",
             "criticality": "high",
             "uncertainty": "medium"
           },
           {
-            "id": "thing-works",
-            "statement": "The thing works well enough that a stall is the design and not a fault.",
+            "id": "ask-is-made",
+            "statement": "Every demonstration ends in the same explicit ask, not a vague offer to follow up.",
             "criticality": "high",
             "uncertainty": "low"
           }
         ],
         "method": {
-          "who": "People in the segment who have not seen it before, as a population.",
-          "recruitment": "How each was booked, said plainly.",
-          "asked_or_observed": "The person is given the task and left to it. Where they stop, what they try, and what they ask for afterwards."
+          "who": "People in the segment who could buy, as a population, not a list of friendly names.",
+          "recruitment": "How each prospect was found and what they were told the meeting was for.",
+          "asked_or_observed": "What is demonstrated, the ask made at the end in the same words every time, and the answer given."
         },
         "measures": [
           {
-            "id": "finished-unaided",
-            "statement": "The share of people who finish the task with no help.",
+            "id": "committed",
+            "statement": "The share of prospects who commit when asked.",
             "example_threshold": {
               "operator": ">=",
-              "value": 0.7,
-              "unit": "share of people",
+              "value": 0.3,
+              "unit": "share of prospects",
               "example": true
             }
           },
           {
-            "id": "asked-for-access",
-            "statement": "The share of people who ask to use it for their own work.",
+            "id": "pitches",
+            "statement": "How many prospects saw the demonstration and were asked.",
             "example_threshold": {
               "operator": ">=",
-              "value": 0.4,
-              "unit": "share of people",
+              "value": 10,
+              "unit": "prospects",
               "example": true
             }
           }
         ],
         "exclusions": [
           {
-            "statement": "Praise for the demo.",
-            "why": "People are kind to someone who just showed them their work."
+            "statement": "Praise for the demonstration.",
+            "why": "People are kind to someone who just showed them their work, and kindness is not a commitment."
           },
           {
-            "statement": "Sessions where the task was explained first.",
-            "why": "The explanation is what finished the task."
+            "statement": "Meetings that ended without the ask being made.",
+            "why": "The ask is the experiment; a meeting without it tested nothing."
           }
         ],
         "on_pass": {
           "action": "persevere",
-          "what": "Give the people who asked real access and measure whether they keep using it."
+          "what": "Write the opportunities from the commitments and take them to a presale or a letter of intent."
         },
         "on_fail": {
           "action": "pivot",
-          "what": "Change the step people stopped at and run the same task again."
+          "what": "Find out from the refusals what the offer is missing, change it, and pitch again."
         }
       }
     }
