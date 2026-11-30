@@ -56,7 +56,7 @@
     },
     {
       "id": "build-the-page",
-      "do": "For an experiment the catalog marks public, hand the page it needs to marketing-and-sales/site-copy with the page kind the catalog names, and wait: that workflow has the founder approve every word the page shows, and the capabilities site-build and site-publish open the site writes, which the router refuses until the checkpoint that unlocks them is met. Build nothing yourself and publish nothing.",
+      "do": "For an experiment the catalog marks public, hand the page it needs to marketing-and-sales/site-copy with the page kind the catalog names, and wait: that workflow has the founder approve every word the page shows, which is the gate on a public run today. The capabilities site-build and site-publish are what a checkpoint unlocks, and the capability registry that refuses the write at the router is a later change, so until it lands the founder's approval is the only thing between a draft and the public. Build nothing yourself and publish nothing.",
       "engine": "generate",
       "skill": "run-experiment",
       "writes": [
