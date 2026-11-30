@@ -21,6 +21,7 @@ import {
 import {
   EPICS,
   FEATURES,
+  FUNCTIONS as FUNCTIONS_LIST,
   ITERATION,
   PORTFOLIO_STATES,
   TEAMS,
@@ -43,6 +44,7 @@ import { Avatar, cx } from "./ui";
 import type { Action, OfficeTab, Task } from "./workspace";
 
 type Act = (a: Action) => void;
+const FUNCTIONS_BY_ID = Object.fromEntries(FUNCTIONS_LIST.map((f) => [f.id, f])) as Record<FunctionId, (typeof FUNCTIONS_LIST)[number]>;
 type LogLine = { id: string; who: "worker" | "you"; text: string; at: string };
 
 function Card({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
@@ -87,122 +89,408 @@ function Page({ title, kicker, lede, children }: { title: string; kicker?: strin
 
 /* ---------------------------------------------------------------- overviews */
 
-export function HomeOverview({ epics, stories, approvals, spent, cap, act }: { epics: Epic[]; stories: Story[]; approvals: number; spent: number; cap: number; act: Act }) {
+const FN_DOT: Record<string, string> = {
+  strategy: "bg-violet-500",
+  product: "bg-sky-500",
+  marketing: "bg-orange-500",
+  sales: "bg-emerald-500",
+  finance: "bg-amber-500",
+  operations: "bg-teal-500",
+  "human-capital": "bg-rose-500",
+  legal: "bg-neutral-500",
+};
+
+function fnStats(fn: FunctionId, stories: Story[], files: FileItem[], spent: Record<string, number>) {
+  const ws = workersIn(fn);
+  const ids = new Set(ws.map((w) => w.id));
+  const open = stories.filter((s) => ids.has(s.assigneeId) && s.status !== "Done").length;
+  const used = ws.filter((w) => w.kind === "worker").reduce((n, w) => n + (spent[w.id] ?? 0), 0);
+  const fnFiles = files.filter((f) => f.fn === fn);
+  const lead = ws.find((w) => w.kind === "executive");
+  return { ws, open, used, files: fnFiles, lead, updated: fnFiles.at(-1)?.updated ?? "Not yet" };
+}
+
+/** The business's front page, like a GitHub organization's overview: pinned functions, activity, people. */
+export function OrgOverview({
+  business,
+  turnedOn,
+  epics,
+  stories,
+  files,
+  approvals,
+  spent,
+  cap,
+  act,
+  go,
+  fnPath,
+  peoplePath,
+}: {
+  business: string;
+  turnedOn: FunctionId[];
+  epics: Epic[];
+  stories: Story[];
+  files: FileItem[];
+  approvals: number;
+  spent: Record<string, number>;
+  cap: number;
+  act: Act;
+  go: (path: string) => void;
+  fnPath: (fn: FunctionId) => string;
+  peoplePath: string;
+}) {
+  const used = Object.values(spent).reduce((a, b) => a + b, 0);
   const done = stories.filter((s) => s.status === "Done").length;
+  const recent = [...files].reverse().slice(0, 6);
   return (
-    <Page title="Overview" lede="The whole business at a glance.">
-      <div className="grid max-w-5xl gap-4 md:grid-cols-2">
-        <Card title={`Token budget, ${BUDGET.month}`} action={<LinkButton onClick={() => act({ type: "openBudget" })}>Open budget</LinkButton>}>
-          <Meter used={spent} total={cap} />
-          <div className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
-            {fmt(spent)} of {fmt(cap)} used
-          </div>
-        </Card>
-        <Card title="Approvals" action={<LinkButton onClick={() => act({ type: "openApprovals" })}>Open approvals</LinkButton>}>
-          <div className="text-3xl font-semibold">{approvals}</div>
-          <div className="text-sm text-neutral-500">waiting for you</div>
-        </Card>
-        <Card title={`Iteration ${ITERATION.number} of ${ITERATION.of}`} action={<LinkButton onClick={() => act({ type: "openIteration" })}>Open board</LinkButton>}>
-          <Meter used={done} total={stories.length} warnAt={2} />
-          <div className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
-            {done} of {stories.length} stories done · {ITERATION.daysLeft} days left
-          </div>
-        </Card>
-        <Card title="Portfolio" action={<LinkButton onClick={() => act({ type: "openPortfolio" })}>Open Kanban</LinkButton>}>
-          <div className="flex flex-wrap gap-2 text-xs">
-            {PORTFOLIO_STATES.map((st) => (
-              <span key={st} className="rounded bg-neutral-100 px-2 py-1 dark:bg-neutral-800">
-                {st} {epics.filter((e) => e.state === st).length}
-              </span>
-            ))}
-          </div>
-        </Card>
-        <Card title="Executives">
-          <div className="flex flex-wrap gap-2">
-            {executives().map((w) => (
-              <button key={w.id} onClick={() => act({ type: "openProfile", workerId: w.id })} className="flex items-center gap-2 rounded-lg border border-neutral-200 px-2 py-1 text-sm hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900">
-                <Avatar w={w} size="sm" /> {w.name}
-                <span className="text-xs text-neutral-400">{w.functions.map(fnName).join(", ")}</span>
-              </button>
-            ))}
-          </div>
-        </Card>
+    <div className="p-8">
+      <div className="flex items-center gap-4">
+        <span className="grid size-16 place-items-center rounded-xl bg-neutral-900 text-2xl font-semibold text-white dark:bg-white dark:text-neutral-900">{business[0]}</span>
+        <div>
+          <h2 className="text-2xl font-semibold">{business}</h2>
+          <p className="text-sm text-neutral-500">
+            {turnedOn.length} functions · {WORKERS.length} people · {epics.filter((e) => e.state !== "Done").length} open epics
+          </p>
+        </div>
       </div>
-    </Page>
+
+      <div className="mt-8 grid max-w-6xl gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          <div>
+            <div className="mb-2 flex items-center">
+              <h3 className="text-sm font-medium">Functions</h3>
+            </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              {turnedOn.map((fn) => {
+                const f = FUNCTIONS_BY_ID[fn];
+                const st = fnStats(fn, stories, files, spent);
+                return (
+                  <button key={fn} onClick={() => go(fnPath(fn))} className="rounded-xl border border-neutral-200 p-4 text-left hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900">
+                    <div className="font-medium text-orange-600 dark:text-orange-400">{f.name}</div>
+                    <p className="mt-1 line-clamp-2 text-xs text-neutral-500">{f.description}</p>
+                    <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-neutral-500">
+                      <span className="flex items-center gap-1">
+                        <span className={cx("size-2 rounded-full", FN_DOT[fn])} />
+                        {f.apqc.split(" ")[0]}
+                      </span>
+                      <span>{st.ws.length} people</span>
+                      <span>{st.open} open stories</span>
+                      <span>{fmt(st.used)} tokens</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div>
+            <h3 className="mb-2 text-sm font-medium">Recent activity</h3>
+            <ul className="divide-y divide-neutral-100 rounded-xl border border-neutral-200 dark:divide-neutral-900 dark:border-neutral-800">
+              {recent.map((f) => (
+                <li key={f.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                  <Avatar w={worker(f.ownerId)} size="xs" />
+                  <span>
+                    <button onClick={() => act({ type: "openProfile", workerId: f.ownerId })} className="font-medium hover:underline">
+                      {worker(f.ownerId).name}
+                    </button>{" "}
+                    updated{" "}
+                    <button onClick={() => act({ type: "openFile", id: f.id })} className="font-mono text-[13px] hover:underline">
+                      {f.name}
+                    </button>{" "}
+                    in {fnName(f.fn)}
+                  </span>
+                  <span className="ml-auto text-xs text-neutral-400">{f.updated}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <div className="space-y-4">
+          <Card title="Approvals" action={<LinkButton onClick={() => act({ type: "openApprovals" })}>Open</LinkButton>}>
+            <div className="text-3xl font-semibold">{approvals}</div>
+            <div className="text-sm text-neutral-500">waiting for you</div>
+          </Card>
+          <Card title={`Token budget, ${BUDGET.month}`} action={<LinkButton onClick={() => act({ type: "openBudget" })}>Open</LinkButton>}>
+            <Meter used={used} total={cap} />
+            <div className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+              {fmt(used)} of {fmt(cap)}
+            </div>
+          </Card>
+          <Card title={`Iteration ${ITERATION.number} of ${ITERATION.of}`} action={<LinkButton onClick={() => act({ type: "openIteration" })}>Open</LinkButton>}>
+            <Meter used={done} total={stories.length} warnAt={2} />
+            <div className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+              {done} of {stories.length} stories · {ITERATION.daysLeft} days left
+            </div>
+          </Card>
+          <Card title="People" action={<LinkButton onClick={() => go(peoplePath)}>View all</LinkButton>}>
+            <div className="flex flex-wrap gap-1.5">
+              {WORKERS.map((w) => (
+                <button key={w.id} onClick={() => act({ type: "openProfile", workerId: w.id })} title={w.name}>
+                  <Avatar w={w} size="md" />
+                </button>
+              ))}
+            </div>
+          </Card>
+        </div>
+      </div>
+    </div>
   );
 }
 
-export function FunctionOverview({
+/** Every function, like an organization's repository list. Turned-off functions can be turned on here. */
+export function FunctionList({
+  turnedOn,
+  toggle,
+  stories,
+  files,
+  spent,
+  fnPath,
+  go,
+}: {
+  turnedOn: FunctionId[];
+  toggle: (fn: FunctionId) => void;
+  go: (path: string) => void;
+  stories: Story[];
+  files: FileItem[];
+  spent: Record<string, number>;
+  fnPath: (fn: FunctionId) => string;
+}) {
+  const [q, setQ] = useState("");
+  const [show, setShow] = useState<"all" | "on" | "off">("all");
+  const rows = FUNCTIONS_LIST.filter((f) => (show === "all" ? true : show === "on" ? turnedOn.includes(f.id) : !turnedOn.includes(f.id))).filter(
+    (f) => !q.trim() || `${f.name} ${f.description} ${f.apqc}`.toLowerCase().includes(q.trim().toLowerCase()),
+  );
+  return (
+    <div className="p-8">
+      <div className="flex max-w-5xl items-center gap-2">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a function" className="flex-1 rounded-lg border border-neutral-200 bg-transparent px-3 py-1.5 text-sm dark:border-neutral-800" />
+        <select value={show} onChange={(e) => setShow(e.target.value as typeof show)} className="rounded-lg border border-neutral-200 bg-transparent px-2 py-1.5 text-sm dark:border-neutral-800">
+          <option value="all">All</option>
+          <option value="on">Turned on</option>
+          <option value="off">Not turned on</option>
+        </select>
+      </div>
+      <ul className="mt-4 max-w-5xl divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
+        {rows.map((f) => {
+          const on = turnedOn.includes(f.id);
+          const st = fnStats(f.id, stories, files, spent);
+          return (
+            <li key={f.id} className="flex items-start gap-4 py-4">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <button onClick={() => go(fnPath(f.id))} className="text-lg font-semibold text-orange-600 hover:underline dark:text-orange-400">
+                    {f.name}
+                  </button>
+                  {!on && <span className="rounded-full border border-neutral-300 px-2 text-[11px] text-neutral-500 dark:border-neutral-700">Not turned on</span>}
+                </div>
+                <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">{f.description}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-neutral-500">
+                  <span className="flex items-center gap-1">
+                    <span className={cx("size-2.5 rounded-full", FN_DOT[f.id])} />
+                    {f.apqc}
+                  </span>
+                  {st.lead && <span>Led by {st.lead.name}</span>}
+                  <span>{st.ws.length} people</span>
+                  {on && <span>{st.open} open stories</span>}
+                  {on && <span>Updated {st.updated}</span>}
+                </div>
+              </div>
+              <button onClick={() => toggle(f.id)} className="shrink-0 rounded-lg border border-neutral-200 px-3 py-1 text-sm hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900">
+                {on ? "Turn off" : "Turn on"}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {rows.length === 0 && <p className="mt-4 text-sm text-neutral-500">No function matches.</p>}
+    </div>
+  );
+}
+
+/** A function's front page, like a repository's Code tab: its files on the left, a README, and an About panel. */
+export function RepoOverview({
   fn,
+  business,
   stories,
   files,
   tasks,
   spent,
-  extra,
   act,
   go,
   base,
+  turnedOn,
+  turnOn,
 }: {
   fn: FunctionId;
+  business: string;
   stories: Story[];
   files: FileItem[];
   tasks: Task[];
   spent: Record<string, number>;
-  extra: Record<string, number>;
   act: Act;
   go: (path: string) => void;
   base: string;
+  turnedOn: boolean;
+  turnOn: () => void;
 }) {
-  const ws = workersIn(fn);
-  const ids = new Set(ws.map((w) => w.id));
-  const used = ws.reduce((n, w) => n + (spent[w.id] ?? 0), 0);
-  const alloc = FUNCTION_ALLOCATION[fn] ?? 0;
-  const done = stories.filter((s) => s.status === "Done").length;
+  const f = FUNCTIONS_BY_ID[fn];
+  const st = fnStats(fn, stories, files, spent);
+  const ids = new Set(st.ws.map((w) => w.id));
   const waiting = tasks.filter((t) => ids.has(t.workerId) && t.status === "Ready for review").length;
-  const recent = files.filter((f) => f.fn === fn).slice(-4).reverse();
+  const done = stories.filter((s) => s.status === "Done").length;
+  const alloc = FUNCTION_ALLOCATION[fn] ?? 0;
+  const tools = TOOLS.filter((t) => t.fn === fn);
+  const teams = TEAMS.filter((t) => t.memberIds.some((id) => ids.has(id)));
+  const r = st.ws.flatMap((w) => responsibilitiesOf(w.id).raci.filter((x) => x.part === "R").map((x) => x.process));
   return (
-    <Page title={fnName(fn)} lede={`Everything happening in ${fnName(fn)}.`}>
-      <div className="grid max-w-5xl gap-4 md:grid-cols-2">
-        <Card title="Workers" action={<LinkButton onClick={() => go(`${base}/workers`)}>All workers</LinkButton>}>
-          <div className="flex flex-wrap gap-2">
-            {ws.map((w) => (
-              <button key={w.id} onClick={() => act({ type: "openProfile", workerId: w.id })} className="flex items-center gap-1.5 rounded-full border border-neutral-200 px-2 py-0.5 text-sm hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900">
-                <Avatar w={w} size="xs" /> {w.name}
+    <div className="p-8">
+      {!turnedOn && (
+        <div className="mb-6 flex max-w-6xl items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+          {business} hasn&apos;t turned on {f.name} yet. Its workers are ready when you are.
+          <button onClick={turnOn} className="ml-auto rounded bg-amber-600 px-3 py-1 text-xs font-medium text-white">
+            Turn on {f.name}
+          </button>
+        </div>
+      )}
+      <div className="grid max-w-6xl gap-6 lg:grid-cols-4">
+        <div className="space-y-4 lg:col-span-3">
+          <div className="overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-800">
+            <div className="flex items-center gap-3 border-b border-neutral-200 bg-neutral-50 px-4 py-2.5 text-sm dark:border-neutral-800 dark:bg-neutral-900">
+              {st.files.at(-1) ? (
+                <>
+                  <Avatar w={worker(st.files.at(-1)!.ownerId)} size="xs" />
+                  <span className="font-medium">{worker(st.files.at(-1)!.ownerId).name}</span>
+                  <span className="truncate text-neutral-500">updated {st.files.at(-1)!.name}</span>
+                  <span className="ml-auto shrink-0 text-xs text-neutral-500">
+                    {st.files.length} files · {st.updated}
+                  </span>
+                </>
+              ) : (
+                <span className="text-neutral-500">No files yet.</span>
+              )}
+            </div>
+            <ul className="divide-y divide-neutral-100 dark:divide-neutral-900">
+              {st.files.map((file) => (
+                <li key={file.id} className="flex items-center gap-3 px-4 py-2 text-sm">
+                  <span className="text-neutral-400" aria-hidden>
+                    ▤
+                  </span>
+                  <button onClick={() => act({ type: "openFile", id: file.id })} className="font-mono text-[13px] hover:underline">
+                    {file.name}
+                  </button>
+                  <span className="truncate text-xs text-neutral-500">
+                    {file.phase} · by {worker(file.ownerId).name}
+                  </span>
+                  <span className="ml-auto shrink-0 text-xs text-neutral-400">{file.updated}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800">
+            <div className="border-b border-neutral-200 px-4 py-2.5 text-sm font-medium dark:border-neutral-800">README</div>
+            <div className="space-y-4 p-6 text-sm">
+              <h3 className="text-xl font-semibold">{f.name}</h3>
+              <p className="text-neutral-600 dark:text-neutral-400">{f.description}</p>
+              <div>
+                <div className="font-medium">What this function is responsible for</div>
+                <ul className="mt-1 list-disc pl-5 text-neutral-600 dark:text-neutral-400">
+                  {[...new Set(r)].map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                  {r.length === 0 && <li>Processes are mapped once its roles are set up.</li>}
+                </ul>
+              </div>
+              <div>
+                <div className="font-medium">Who works here</div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {st.ws.map((w) => (
+                    <button key={w.id} onClick={() => act({ type: "openProfile", workerId: w.id })} className="flex items-center gap-1.5 rounded-full border border-neutral-200 px-2 py-0.5 hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900">
+                      <Avatar w={w} size="xs" /> {w.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <div className="font-medium">How to get something done</div>
+                <p className="mt-1 text-neutral-600 dark:text-neutral-400">
+                  Go straight to the worker who makes it. Search with ⌘K, or open{" "}
+                  <button onClick={() => go(`${base}/workers`)} className="text-orange-600 hover:underline dark:text-orange-400">
+                    Workers
+                  </button>{" "}
+                  and enter their office.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside className="space-y-5 text-sm">
+          <div>
+            <div className="font-medium">About</div>
+            <p className="mt-1 text-neutral-600 dark:text-neutral-400">{f.description}</p>
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-neutral-500">
+              <span className={cx("size-2.5 rounded-full", FN_DOT[fn])} />
+              {f.apqc}
+            </div>
+          </div>
+          <div>
+            <div className="font-medium">Executive</div>
+            {st.lead ? (
+              <button onClick={() => act({ type: "openProfile", workerId: st.lead!.id })} className="mt-1 flex items-center gap-2 hover:underline">
+                <Avatar w={st.lead} size="xs" /> {st.lead.name}
               </button>
-            ))}
+            ) : (
+              <p className="mt-1 text-neutral-500">None. You manage these workers directly.</p>
+            )}
           </div>
-        </Card>
-        <Card title={`This iteration`} action={<LinkButton onClick={() => go(`${base}/work/iteration`)}>Open iteration</LinkButton>}>
-          <Meter used={done} total={stories.length || 1} warnAt={2} />
-          <div className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
-            {done} of {stories.length} stories done
+          <div>
+            <div className="font-medium">This iteration</div>
+            <div className="mt-1">
+              <Meter used={done} total={stories.length || 1} warnAt={2} />
+            </div>
+            <button onClick={() => go(`${base}/work/iteration`)} className="mt-1 text-xs text-neutral-500 hover:underline">
+              {done} of {stories.length} stories done
+            </button>
           </div>
-        </Card>
-        <Card title="Token budget" action={<LinkButton onClick={() => go(`${base}/settings/budget`)}>Budget detail</LinkButton>}>
-          <Meter used={used} total={alloc + EPIC_SHARE(fn) || 1} />
-          <div className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
-            {fmt(used)} used of {fmt(alloc)} for the function{EPIC_SHARE(fn) ? ` plus ${fmt(EPIC_SHARE(fn))} from epics` : ""}
+          <div>
+            <div className="font-medium">Token budget</div>
+            <div className="mt-1">
+              <Meter used={st.used} total={(alloc + EPIC_SHARE(fn)) || 1} />
+            </div>
+            <button onClick={() => go(`${base}/settings/budget`)} className="mt-1 text-xs text-neutral-500 hover:underline">
+              {fmt(st.used)} of {fmt(alloc + EPIC_SHARE(fn))}
+            </button>
           </div>
-        </Card>
-        <Card title="Approvals" action={<LinkButton onClick={() => go(`${base}/work/approvals`)}>Open</LinkButton>}>
-          <div className="text-3xl font-semibold">{waiting}</div>
-          <div className="text-sm text-neutral-500">waiting for review</div>
-        </Card>
-        <Card title="Recent files" action={<LinkButton onClick={() => go(`${base}/files`)}>All files</LinkButton>}>
-          <ul className="space-y-1">
-            {recent.map((f) => (
-              <li key={f.id}>
-                <button onClick={() => act({ type: "openFile", id: f.id })} className="font-mono text-[13px] hover:underline">
-                  {f.name}
-                </button>
-                <span className="ml-2 text-xs text-neutral-400">{f.updated}</span>
-              </li>
-            ))}
-            {recent.length === 0 && <li className="text-sm text-neutral-500">No files yet.</li>}
-          </ul>
-        </Card>
+          <div>
+            <div className="font-medium">Approvals</div>
+            <button onClick={() => go(`${base}/work/approvals`)} className="mt-1 text-xs text-neutral-500 hover:underline">
+              {waiting} waiting for review
+            </button>
+          </div>
+          {teams.length > 0 && (
+            <div>
+              <div className="font-medium">Teams</div>
+              <ul className="mt-1 space-y-0.5 text-xs text-neutral-500">
+                {teams.map((t) => (
+                  <li key={t.id}>{t.name}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {tools.length > 0 && (
+            <div>
+              <div className="font-medium">Tools</div>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {tools.map((t) => (
+                  <button key={t.id} onClick={() => act({ type: "openTool", id: t.id })} className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700">
+                    {t.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </aside>
       </div>
-    </Page>
+    </div>
   );
 }
 
@@ -215,9 +503,9 @@ function EPIC_SHARE(fn: FunctionId): number {
 
 /* ------------------------------------------------------------------ workers */
 
-export function WorkerGrid({ workers, spent, extra, stories, open }: { workers: Worker[]; spent: Record<string, number>; extra: Record<string, number>; stories: Story[]; open: (id: string) => void }) {
+export function WorkerGrid({ workers, spent, extra, stories, open, title = "Workers" }: { workers: Worker[]; spent: Record<string, number>; extra: Record<string, number>; stories: Story[]; open: (id: string) => void; title?: string }) {
   return (
-    <Page title="Workers" lede="Pick a worker to see its profile. Its office is one level deeper.">
+    <Page title={title} lede="Pick a worker to see its profile. Its office is one level deeper.">
       <div className="grid max-w-5xl gap-3 md:grid-cols-2 lg:grid-cols-3">
         {workers.map((w) => {
           const total = allocationOf(w, stories).total + (extra[w.id] ?? 0);
