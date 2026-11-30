@@ -207,11 +207,11 @@ jobs:
           plugins: "pstack@cursor-plugins"
           claude_args: "--max-turns 60"
           prompt: |
-            You are the ship steward. Read .claude/skills/ship-loop/SKILL.md first and follow its "Learn one lesson per run" section.
+            You are the ship steward. Read .claude/skills/self-improve/SKILL.md and .claude/skills/ship-loop/SKILL.md first. Run the self-improve loop for shipping and CI cost, following ship-loop's "Learn one lesson per run" section.
             1. Run `bash scripts/ship/cycle-times.sh ${{ github.repository }} $(date -u -d '7 days ago' +%Y-%m-%d)`.
             2. Compare it with the newest line under Lessons in the skill. Say whether the last lesson moved its number.
             3. Name the single slowest stage, with its number, and the one change that removes it. Prefer a script, check or CI change over more prose.
-            4. Make that change on a new branch `ship-loop/lesson-$(date -u +%Y%m%d)`. Add one dated line to Lessons with the number before and the change. Open a PR ready for review whose body leads with the numbers.
+            4. Make that change on a new branch `ship-loop/lesson-$(date -u +%Y%m%d)`. Add one dated line to ship-loop's Lessons and to self-improve's Ledger, with the number before, the change and the metric to watch. Fill in the result on earlier ledger lines whose metric you can now read. Open a PR ready for review whose body leads with the numbers.
             If the change must edit .github/workflows, you cannot push it: put the exact proposed diff in the PR body, change only the skill, and say a person must apply it.
             If nothing is slower than last time and no stage stands out, open no PR, and print the measurement.
             Never merge.
