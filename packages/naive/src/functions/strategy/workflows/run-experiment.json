@@ -114,7 +114,7 @@
     },
     {
       "id": "record-the-results",
-      "do": "Record what was observed for each measure with naive prereg result <id> --measure <measure>=<value> --evidence <ref>, which reads each observation against the line the founder registered and writes its pass or fail. Record only what the registered method says counts, and argue no number across its line.",
+      "do": "Record what was observed for each measure in one command, naive prereg result <id> --measure <measure>=<value> once per measure with --evidence <ref>, which reads each observation against the line the founder registered and writes its pass or fail. One command, because a write of the plan waits for the founder and a second write would not see the first. Record only what the registered method says counts, and argue no number across its line.",
       "engine": "code",
       "skill": "run-experiment",
       "writes": [
