@@ -14,12 +14,13 @@
 // work done and marked held.
 
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { latestRuns } from "../checks/check-runs.ts";
 import { runSync } from "../core/effect/run.ts";
 import { readCatalog, experimentById, planFrom } from "./experiments.ts";
+import { phaseProofSync } from "./phase-proof.ts";
 import { verifyRuns } from "./run-proof.ts";
 import { readRuns } from "./due.ts";
 import { runWorkflow } from "./workflow-run.ts";
@@ -82,7 +83,7 @@ expect("the lines and the dates are a person's step, asked of them, through the 
   step("ask-the-lines")?.engine === "person" && step("ask-the-lines")?.ask === true && step("ask-the-lines")?.skill === "pre-registration", step("ask-the-lines"));
 expect("the page is a step to consider, for a public experiment, and it writes only a handoff",
   !!step("build-the-page")?.consider && /public/.test(step("build-the-page")?.consider?.when ?? "") && JSON.stringify(step("build-the-page")?.writes) === JSON.stringify(["operations/handoff/[id]"]), step("build-the-page"));
-expect("the page step names the capabilities the router enforces rather than building or publishing anything",
+expect("the page step hands the page to the site workflow and names the capabilities by id, building and publishing nothing",
   /site-build/.test(step("build-the-page")?.do ?? "") && /site-publish/.test(step("build-the-page")?.do ?? "") && /marketing-and-sales\/site-copy/.test(step("build-the-page")?.do ?? ""), step("build-the-page")?.do);
 expect("the verdict is a person's step and raises continue-or-stop, the class a verdict is",
   step("bring-the-verdict")?.engine === "person" && (step("bring-the-verdict")?.raises ?? []).includes("continue-or-stop"), step("bring-the-verdict"));
@@ -93,12 +94,14 @@ expect("every step names its engine and every step but two is required",
   const d = mkdtempSync(join(tmpdir(), "run-experiment-check-"));
   try {
     for (const p of ["packages/naive/src/functions", "packages/naive/src/records", "packages/naive/src/roles", "packages/naive/template/governance", "packages/naive/src/engine/need-now.json"]) cpSync(join(repo, p), join(d, p), { recursive: true });
+    // The question files a judge step names, so the copy carries no finding of its own.
+    for (const f of readdirSync(join(repo, "packages/naive/src/engine")).filter((x) => x.endsWith(".questions.json"))) cpSync(join(repo, "packages/naive/src/engine", f), join(d, "packages/naive/src/engine", f));
     const copy = JSON.parse(readFileSync(join(d, FILE), "utf8")) as FunctionWorkflow;
     copy.steps[copy.steps.length - 1].engine = "generate";
     writeFileSync(join(d, FILE), JSON.stringify(copy, null, 2) + "\n");
     const broken = checkFunctions(d);
-    expect("a verdict step handed to an agent would fail: continue-or-stop is a one-way door",
-      broken.status === 1 && broken.findings.some((f) => f.file === FILE && /raises continue-or-stop, a one-way door/.test(f.error)), broken.findings);
+    expect("a verdict step handed to an agent would fail: continue-or-stop is a one-way door, and nothing else on the copy fails",
+      broken.status === 1 && broken.findings.length === 1 && /raises continue-or-stop, a one-way door/.test(broken.findings[0].error) && broken.findings[0].file === FILE, broken.findings);
   } finally { rmSync(d, { recursive: true, force: true }); }
 }
 
@@ -123,10 +126,13 @@ try {
   // state allows and says why when it does not: no method is run before the founder has registered the plan.
   writeFileSync(harness, `
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { draft, result } from ${JSON.stringify(join(repo, "packages/naive/src/router/orchestration/pre-registration.ts"))};
 import { call } from ${JSON.stringify(join(repo, "packages/naive/src/router/router.ts"))};
 const dir = ${JSON.stringify(dir)};
-const planFile = ${JSON.stringify(planFile)};
+const subject = process.env.NAIVE_SUBJECT;
+const plan = subject === ${JSON.stringify(EXPERIMENT)} ? ${JSON.stringify(PLAN)} : "plan-" + subject;
+const planFile = join(dir, "foundation/pre-registration", plan + ".json");
 const step = process.env.NAIVE_STEP;
 const say = (r) => writeFileSync(process.env.NAIVE_STEP_RESULT, JSON.stringify(r));
 const write = (route, input) => call({ workspace: ${JSON.stringify(ws)}, venture: "relay", route, action: "write", actor: "agent", actor_id: process.env.MENTURA_ACTOR_ID, input });
@@ -135,8 +141,8 @@ const registered = !!stored && ["registered", "judged"].includes(stored.status);
 if (step === "read-the-experiment") say({ status: "done" });
 else if (step === "draft-the-plan") {
   if (stored) say({ status: "skipped", why: "the plan is written already, and a registered plan is never redrafted" });
-  else { const a = await draft(dir, ${JSON.stringify(PLAN)}, { experiment: ${JSON.stringify(EXPERIMENT)} }); if (!a.ok) { console.error(a.error); process.exit(3); } say({ status: "done" }); }
-} else if (step === "build-the-page") say({ status: "not-needed", why: "the catalog marks ${EXPERIMENT} not public, so it needs no page and no site capability" });
+  else { const a = await draft(dir, plan, { experiment: subject }); if (!a.ok) { console.error(a.error); process.exit(3); } say({ status: "done" }); }
+} else if (step === "build-the-page") say({ status: "not-needed", why: "the catalog marks " + subject + " not public, so it needs no page and no site capability" });
 else if (step === "run-the-method") {
   if (!registered) say({ status: "skipped", why: "the plan is not registered, and the method is run as registered or not at all" });
   else say({ status: "done" });
@@ -150,14 +156,14 @@ else if (step === "run-the-method") {
 } else if (step === "hand-off-the-rest") {
   if (!registered) say({ status: "not-needed", why: "nothing has been observed yet, so no record another function owns exists" });
   else {
-    const a = await write("operations/handoff/interview-sources", { id: "interview-sources", title: "File the ${EXPERIMENT} recordings and notes as raw sources", venture: "relay", role: "builder", brief: "interview-sources.md", decision_classes: ["implementation-detail"], status: "draft", attempts: 0, max_attempts: 3, run_cap: "2h", done_criteria: [{ id: "sources-filed", kind: "conformance", check: "node packages/naive/src/platform/check-records.ts \\"$NAIVE_VENTURE\\"" }] });
+    const a = await write("operations/handoff/interview-sources", { id: "interview-sources", title: "File the " + subject + " recordings and notes as raw sources", venture: "relay", role: "builder", brief: "interview-sources.md", decision_classes: ["implementation-detail"], status: "draft", attempts: 0, max_attempts: 3, run_cap: "2h", done_criteria: [{ id: "sources-filed", kind: "conformance", check: "node packages/naive/src/platform/check-records.ts \\"$NAIVE_VENTURE\\"" }] });
     if (!a.ok) { console.error(a.error); process.exit(3); }
     say({ status: "done" });
   }
 } else if (step === "record-the-results") {
   if (!registered) say({ status: "skipped", why: "a result is read against a registered line, and there is none yet" });
   else {
-    const a = await result(dir, ${JSON.stringify(PLAN)}, { measures: [{ measure: "raised-unprompted", value: "0.7" }, { measure: "interviews-coded", value: "18" }] });
+    const a = await result(dir, plan, { measures: [{ measure: "raised-unprompted", value: "0.7" }, { measure: "interviews-coded", value: "18" }] });
     if (!a.ok) { console.error(a.error); process.exit(3); }
     say({ status: "done" });
   }
@@ -224,8 +230,15 @@ else if (step === "run-the-method") {
 
   // Several experiments at once: another experiment's run is its own, and each subject's latest run stands alone.
   const other = await runWorkflow(dir, "strategy/run-experiment", { ...options, for: "search-trend-analysis" });
-  expect("a second experiment runs beside the first, with its own run and its own plan",
-    other.run.for === "search-trend-analysis" && runSync(readRuns(dir)).filter((r) => r.workflow === "strategy/run-experiment").length === 3, runSync(readRuns(dir)).map((r) => [r.workflow, r.for]));
+  const otherPlan = join(dir, "foundation/pre-registration/plan-search-trend-analysis.json");
+  expect("a second experiment runs beside the first, with its own run and its own plan from its own template",
+    other.run.for === "search-trend-analysis" && runSync(readRuns(dir)).filter((r) => r.workflow === "strategy/run-experiment").length === 3
+    && accept("foundation/pre-registration/plan-search-trend-analysis").status === 0
+    && (JSON.parse(readFileSync(otherPlan, "utf8")) as PreRegistration).experiment === "search-trend-analysis"
+    && plan().experiment === EXPERIMENT, { for: other.run.for, runs: runSync(readRuns(dir)).map((r) => [r.workflow, r.for]) });
+  const phase = phaseProofSync(dir, "discovery").work.filter((w) => w.workflow === "strategy/run-experiment");
+  expect("the phase is proven per experiment: one row each, naming its own run and how to run that one again",
+    phase.length === 2 && new Set(phase.map((w) => w.subject)).size === 2 && phase.every((w) => !w.why.includes("--for") || w.why.includes(`--for ${w.subject}`)), phase.map((w) => [w.subject, w.verdict]));
   const checked = runSync(verifyRuns(dir));
   const { latest } = latestRuns(checked);
   expect("each experiment's latest run is counted on its own, so one never stands for another",
