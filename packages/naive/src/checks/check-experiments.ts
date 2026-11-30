@@ -2,24 +2,30 @@
 //
 //   node packages/naive/src/checks/check-experiments.ts [--json]
 //
-// An experiment is one way to test a business idea, taken from the structure of Bland and Osterwalder, Testing
-// Business Ideas (Wiley, 2019). It fails when:
+// An experiment is one way to test a business idea. The structure is Bland and Osterwalder, Testing Business Ideas
+// (Wiley, 2019); The Real Startup Book is the second source, and each experiment's sources say which books hold it.
+// It fails when:
 //   - the catalog does not match experiment-catalog.schema.json;
 //   - the catalog's source is not a reference id in packages/naive/src/records/layers/<layer>/references/references.json;
-//   - a scale, theme or experiment id is listed twice, or a scale's range does not run from a lower to a higher score;
-//   - the catalog holds more experiments than book_experiments, which means one was invented rather than read;
-//   - a theme the catalog lists is tested by no experiment;
-//   - an experiment names a phase that is not a phase module in packages/naive/src/phases/<id>/phase.json;
+//   - a scale, theme, type or experiment id is listed twice, or a scale's range does not run from a lower to a
+//     higher score;
+//   - more experiments name the catalog's source than that book has experiments, which would mean one was invented
+//     rather than read. An experiment from another book does not count against it;
+//   - a theme or a type is listed but no experiment uses it;
+//   - a type names a phase that is not a phase module in packages/naive/src/phases/<id>/phase.json;
+//   - an experiment names a type the catalog does not list, or a phase that is not its type's phase;
 //   - an experiment names a theme the catalog does not list;
 //   - a score sits outside its scale's range;
 //   - an experiment names a page kind the site does not have (the page kinds in
 //     packages/naive/src/functions/marketing-and-sales/marketing/site/matrix.json), or names a page while not public;
 //   - an experiment writes a record type the data model lacks, or leaves pre-registration out of what it writes;
-//   - a confirmed title names no locator in the book, or scores are called confirmed while the title is not;
+//   - a source names a ref that is not a reference id, or the same ref twice;
+//   - a confirmed title has no source carrying a locator, or scores are called read-from-the-book without a located
+//     source for the book the scores come from;
 //   - an assumption or measure id is listed twice in one pre-registration template;
 //   - an example threshold's operator, or an on_pass or on_fail action, is not one pre-registration.schema.json
 //     allows, so a template could not become the record it is a template for.
-// --json prints the number of experiments per phase and per theme with the findings.
+// --json prints the number of experiments per phase, type, theme and source with the findings.
 //
 // It reads files through VentureFs (EE-125). Findings exit 1; a file that cannot be read exits 2.
 
@@ -61,15 +67,16 @@ const schemaErrors = (value: unknown): string[] => {
   return v.status === 0 ? [] : (v.stdout + v.stderr).trim().split("\n").filter((l: string) => l && !/checked against/.test(l));
 };
 
+const twice = (out: string[], what: string, ids: string[]) => {
+  const seen = new Set<string>();
+  for (const id of ids) { if (seen.has(id)) out.push(`${what} ${id} is listed twice`); seen.add(id); }
+};
+
 /** Findings for one pre-registration template: its ids unique, and its operators and actions ones EE-220 allows. */
 function templateErrors(at: string, t: Template, known: Known): string[] {
   const out: string[] = [];
-  const twice = (what: string, ids: string[]) => {
-    const seen = new Set<string>();
-    for (const id of ids) { if (seen.has(id)) out.push(`${at} ${what} ${id} is listed twice`); seen.add(id); }
-  };
-  twice("assumption", t.assumptions.map((a) => a.id));
-  twice("measure", t.measures.map((m) => m.id));
+  twice(out, `${at} assumption`, t.assumptions.map((a) => a.id));
+  twice(out, `${at} measure`, t.measures.map((m) => m.id));
   for (const m of t.measures) {
     const op = m.example_threshold.operator;
     if (!known.operators.has(op)) out.push(`${at} measure ${m.id} compares with "${op}", which is not an operator ${PRE_REGISTRATION} allows on a threshold`);
@@ -83,15 +90,17 @@ function templateErrors(at: string, t: Template, known: Known): string[] {
 /** Every finding for a catalog that already matches its schema. Pure, so the test can call it on copies. */
 export function catalogErrors(cat: ExperimentCatalog, known: Known): string[] {
   const out: string[] = [];
-  const twice = (what: string, ids: string[]) => {
-    const seen = new Set<string>();
-    for (const id of ids) { if (seen.has(id)) out.push(`${what} ${id} is listed twice`); seen.add(id); }
-  };
   if (!known.references.has(cat.source)) out.push(`source ${cat.source} is not a reference id in ${LAYERS}/<layer>/references/references.json`);
-  twice("scale", cat.scales.map((s) => s.id));
-  twice("theme", cat.themes.map((t) => t.id));
-  twice("experiment", cat.experiments.map((e) => e.id));
-  if (cat.experiments.length > cat.book_experiments) out.push(`the catalog holds ${cat.experiments.length} experiments, more than the ${cat.book_experiments} the book has: one of them was invented rather than read`);
+  twice(out, "scale", cat.scales.map((s) => s.id));
+  twice(out, "theme", cat.themes.map((t) => t.id));
+  twice(out, "type", cat.types.map((t) => t.id));
+  twice(out, "experiment", cat.experiments.map((e) => e.id));
+
+  // The budget is the source book's own count, so only experiments drawn from it spend it.
+  const fromSource = cat.experiments.filter((e) => e.sources.some((s) => s.ref === cat.source));
+  if (fromSource.length > cat.book_experiments) {
+    out.push(`${fromSource.length} experiments name ${cat.source}, more than the ${cat.book_experiments} that book has: one of them was invented rather than read`);
+  }
 
   for (const s of cat.scales) {
     const [low, high] = s.range;
@@ -102,9 +111,18 @@ export function catalogErrors(cat: ExperimentCatalog, known: Known): string[] {
   const tested = new Set(cat.experiments.flatMap((e) => e.themes));
   for (const id of themes) if (!tested.has(id)) out.push(`theme ${id} is listed but no experiment tests it`);
 
+  const types = new Map(cat.types.map((t) => [t.id, t]));
+  const filed = new Set(cat.experiments.map((e) => e.type));
+  for (const t of cat.types) {
+    if (!known.phases.has(t.phase)) out.push(`type ${t.id} is in phase ${t.phase}, which is not a phase module in ${PHASES}/<id>/phase.json`);
+    if (!filed.has(t.id)) out.push(`type ${t.id} is listed but no experiment is filed under it`);
+  }
+
   for (const e of cat.experiments) {
     const at = `experiment ${e.id}`;
-    if (!known.phases.has(e.phase)) out.push(`${at} is in phase ${e.phase}, which is not a phase module in ${PHASES}/<id>/phase.json`);
+    const type = types.get(e.type);
+    if (!type) out.push(`${at} is filed under ${e.type}, which is not a type the catalog lists`);
+    else if (type.phase !== e.phase) out.push(`${at} is in phase ${e.phase} but is filed under ${e.type}, which is a ${type.phase} type`);
     for (const t of e.themes) if (!themes.has(t)) out.push(`${at} tests ${t}, which is not a theme the catalog lists`);
     for (const s of cat.scales) {
       const [low, high] = s.range, score = e[s.id];
@@ -116,17 +134,27 @@ export function catalogErrors(cat: ExperimentCatalog, known: Known): string[] {
     }
     for (const w of e.writes) if (!known.recordTypes.has(w)) out.push(`${at} writes ${w}, which is not a record type in ${DATA_MODEL}`);
     if (!e.writes.includes(ALWAYS_WRITES)) out.push(`${at} does not write ${ALWAYS_WRITES}: a run writes its results onto the plan it was registered as`);
-    if (e.title_confirmed && e.locator === undefined) out.push(`${at} has a confirmed title but names no locator: a title confirmed against the book says where in it`);
-    if (!e.scores_estimated && !e.title_confirmed) out.push(`${at} calls its scores confirmed while its title is not: the book's scores sit with the experiment the title names`);
+
+    twice(out, `${at} source`, e.sources.map((s) => s.ref));
+    for (const s of e.sources) if (!known.references.has(s.ref)) out.push(`${at} cites ${s.ref}, which is not a reference id in ${LAYERS}/<layer>/references/references.json`);
+    if (e.title_confirmed && !e.sources.some((s) => s.locator !== undefined)) {
+      out.push(`${at} has a confirmed title but no source says where: a title confirmed against a book names the locator in it`);
+    }
+    // The scores are the source book's own dots, so saying they are not estimates means having read them there.
+    if (!e.scores_estimated && !e.sources.some((s) => s.ref === cat.source && s.locator !== undefined)) {
+      out.push(`${at} says its scores are not estimates, but it has no located ${cat.source} source to have read them from`);
+    }
     out.push(...templateErrors(`${at} pre_registration`, e.pre_registration, known));
   }
   return out;
 }
 
-/** How many experiments sit in each phase and test each theme, in the catalog's own order. */
+/** How the catalog is spread across phases, types, themes and sources. */
 export const coverage = (cat: ExperimentCatalog) => ({
   phases: [...new Set(cat.experiments.map((e) => e.phase))].map((phase) => ({ phase, experiments: cat.experiments.filter((e) => e.phase === phase).length })),
+  types: cat.types.map((t) => ({ type: t.id, experiments: cat.experiments.filter((e) => e.type === t.id).length })),
   themes: cat.themes.map((t) => ({ theme: t.id, experiments: cat.experiments.filter((e) => e.themes.includes(t.id)).length })),
+  sources: [...new Set(cat.experiments.flatMap((e) => e.sources.map((s) => s.ref)))].map((ref) => ({ ref, experiments: cat.experiments.filter((e) => e.sources.some((s) => s.ref === ref)).length })),
 });
 
 const read = (file: string) => readJson(join(root, file)).pipe(Effect.mapError((e) => new CannotRun({ message: `${file}: ${describe(e)}`, cause: e })));
@@ -168,8 +196,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (json && catalog) console.log(JSON.stringify({ ok: !errors.length, errors, coverage: coverage(catalog) }, null, 2));
     if (errors.length) { if (!json) for (const e of errors) console.error(`FAIL  ${e}`); process.exitCode = 1; return; }
     if (json || !catalog) return;
+    const fromSource = catalog.experiments.filter((e) => e.sources.some((s) => s.ref === catalog.source)).length;
     const unconfirmed = catalog.experiments.filter((e) => !e.title_confirmed).length;
     const phases = coverage(catalog).phases.map((p) => `${p.experiments} ${p.phase}`).join(", ");
-    console.log(`${catalog.experiments.length} of the book's ${catalog.book_experiments} experiments (${phases}); ${unconfirmed} titles still to confirm against the book.`);
+    console.log(`${catalog.experiments.length} experiments (${phases}) in ${catalog.types.length} types; ${fromSource} of the ${catalog.book_experiments} in ${catalog.source}, ${unconfirmed} titles unconfirmed.`);
   }));
 }

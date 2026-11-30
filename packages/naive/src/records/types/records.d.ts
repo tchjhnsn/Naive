@@ -2055,18 +2055,18 @@ export type Exit = {
   }[];
 };
 
-/** The catalog of experiments at packages/naive/src/functions/strategy/experiments.json. An experiment is one way to test a business idea, taken from the structure of Bland and Osterwalder, Testing Business Ideas (Wiley, 2019): the book splits 44 experiments into discovery and validation, scores each on cost, setup time, run time and evidence strength, and places each against desirability, feasibility and viability. Naive keeps that structure and writes every description in its own words. A title is unconfirmed until a person checks it against the book, and a score is an estimate until the same person reads the book's own. Each experiment carries a pre-registration template in the shape of pre-registration.schema.json (EE-220) whose thresholds are examples: Naive ships no threshold, so a venture replaces every example with its own, settled by a person. Every object allows only the properties listed. packages/naive/src/checks/check-experiments.ts checks it across files. */
+/** The catalog of experiments at packages/naive/src/functions/strategy/experiments.json. An experiment is one way to test a business idea. The structure is Bland and Osterwalder, Testing Business Ideas (Wiley, 2019), whose Experiment Library splits 44 experiments into discovery and validation, groups each under a type, scores each on cost, setup time, run time and evidence strength from one to five, and marks which of desirability, feasibility and viability it tests. The Real Startup Book (Tristan Kromer ed., Kromatic) is the second source, and an experiment names which books hold it in sources. Naive stores names, links, scores and its own descriptions only: no text from either book is reproduced here. Each experiment carries a pre-registration template in the shape of pre-registration.schema.json (EE-220) whose thresholds are examples, since Naive ships no threshold. Every object allows only the properties listed. packages/naive/src/checks/check-experiments.ts checks it across files. */
 export type ExperimentCatalog = {
   version: string;
   note?: string;
-  /** The reference id of the book the catalog is drawn from, in packages/naive/src/records/layers/<layer>/references/references.json. */
+  /** The reference id of the book the catalog's structure comes from, in packages/naive/src/records/layers/<layer>/references/references.json. Its Experiment Library is what book_experiments counts and what a confirmed title and an unestimated score are checked against. */
   source: string;
-  /** How many experiments the book holds. The catalog may hold fewer while it is being filled in, and never more: a longer catalog means an experiment was invented rather than read. */
+  /** How many experiments that book holds. Only experiments naming it in sources count against this, so an experiment from another book does not use up the budget, and a catalog that claimed more of them than the book has would mean one was invented rather than read. */
   book_experiments: number;
   /** The scales every experiment is scored on. Each scale's id is the name of the field that carries its score on an experiment, so a new scale is one entry here and one field there. */
   scales: {
     id: "cost" | "setup_time" | "run_time" | "evidence_strength";
-    /** The lowest and highest score, inclusive. The book draws five steps, so the range is 1 to 5. */
+    /** The lowest and highest score, inclusive. The Experiment Library draws five dots, so the range is 1 to 5. */
     range: number[];
     /** What the scale measures, and what its ends mean. */
     means: string;
@@ -2077,16 +2077,40 @@ export type ExperimentCatalog = {
     /** The question the theme asks. */
     means: string;
   }[];
+  /** The groups the Experiment Library files its experiments under, each inside one phase. An experiment names the type it is filed under, and its phase must be that type's phase. */
+  types: {
+    id: string;
+    /** A phase module id in packages/naive/src/phases/<id>/phase.json. */
+    phase: string;
+    /** What the experiments under this type have in common, in Naive's own words. */
+    means: string;
+  }[];
   experiments: {
     id: string;
-    /** What the experiment is called. Unconfirmed titles are Naive's own working names, not quotations. */
+    /** What the experiment is called, as the source that names it calls it. A title is a name, not a quotation of the source's text. */
     title: string;
-    /** True only once a person has read the book and found this title in it. A confirmed title must name where in the book it was found, in locator. */
+    /** True once a person has found this title in a source and recorded where. A confirmed title needs a source carrying a locator. */
     title_confirmed: boolean;
-    /** Where in the book the experiment is, such as a page. Required once title_confirmed is true. */
-    locator?: string;
-    /** The lifecycle phase the experiment belongs to: a phase module id in packages/naive/src/phases/<id>/phase.json. The book's discovery experiments are Naive's discovery phase and its validation experiments Naive's validation phase. */
+    /** Which books hold this experiment. A source records only the name it goes by there, where to find it and how closely it matches, never any of the source's own words. */
+    sources: {
+      /** A reference id in packages/naive/src/records/layers/<layer>/references/references.json. */
+      ref: string;
+      /** What this source calls the experiment. */
+      name: string;
+      /** same-name: the source calls it by this catalog's title, give or take a trailing Test or Testing or a parenthetical. same-method: the source describes the same method under a different name, which is a reader's judgment and is why it is recorded. */
+      match: "same-name" | "same-method";
+      /** Where in the source it is, such as the page or the part of a poster it sits in. What makes a title confirmed. */
+      locator?: string;
+      /**
+       * The source's own page for it, where one exists.
+       * @format uri
+       */
+      url?: string;
+    }[];
+    /** The lifecycle phase the experiment belongs to: a phase module id in packages/naive/src/phases/<id>/phase.json, and the phase of the type it is filed under. */
     phase: string;
+    /** The type id the experiment is filed under, from types above. */
+    type: string;
     /** The themes this experiment tests, each a theme id the catalog lists. */
     themes: string[];
     /** What it costs to run, on the cost scale. */
@@ -2097,9 +2121,9 @@ export type ExperimentCatalog = {
     run_time: number;
     /** How strong the evidence it produces is, on the evidence_strength scale. */
     evidence_strength: number;
-    /** True while the four scores are Naive's estimates. False only once a person has read the book's own scores for this experiment, which means its title is confirmed too. */
+    /** True while the four scores are Naive's own estimates. False once they are read off the Experiment Library, which needs a source for that book carrying a locator. */
     scores_estimated: boolean;
-    /** What the experiment does, in Naive's own words. Never a quotation from the book. */
+    /** What the experiment does, in Naive's own words. Never a quotation from a source. */
     about: string;
     /** True when the experiment shows the venture's offer to people outside it. A public experiment waits for the checkpoint that unlocks outside-facing work. */
     public: boolean;
