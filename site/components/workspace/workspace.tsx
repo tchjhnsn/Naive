@@ -70,7 +70,8 @@ import {
   WorkerGrid,
   WorkerProfile,
 } from "./pages";
-import { ApiMissing, DataTable, useCollections } from "./table";
+import { ApiMissing, useCollections } from "./table";
+import { DataPane, useSavedViews } from "./views";
 import { Avatar, Empty, Menu, MenuItem, Section, SideItem, cx } from "./ui";
 
 export type Place = FunctionId | "home";
@@ -525,8 +526,13 @@ export function Workspace() {
   const budgetShare = businessSpent / rules.cap;
 
   const data = useCollections(place === "home" ? "strategy" : place);
-  const dataRoute = route.rest.join("/");
+  // A table is .../data/<route>, and one of its saved views is .../data/<route>/view/<id>.
+  const viewAt = route.rest.indexOf("view");
+  const dataRoute = (viewAt < 0 ? route.rest : route.rest.slice(0, viewAt)).join("/");
+  const viewId = viewAt < 0 ? undefined : route.rest[viewAt + 1];
   const collection = data.collections.find((c) => c.route === dataRoute) ?? data.collections[0];
+  const savedViews = useSavedViews(data.venture?.id, collection?.record);
+  const dataPath = (id?: string) => (collection ? P(place, "data", ...collection.route.split("/"), ...(id ? ["view", id] : [])) : P(place, "data"));
 
   const sidebar = renderSidebar();
 
@@ -571,9 +577,22 @@ export function Workspace() {
         <Section title="Tables">
           {data.loading && <p className="px-2 text-xs text-neutral-400">Loading…</p>}
           {data.collections.map((c) => (
-            <SideItem key={c.route} active={collection?.route === c.route} onClick={() => go(P(here, "data", ...c.route.split("/")))}>
-              <span className="truncate">{c.record}</span>
-            </SideItem>
+            <div key={c.route} className="flex flex-col">
+              <SideItem active={collection?.route === c.route && !viewId} onClick={() => go(P(here, "data", ...c.route.split("/")))}>
+                <span className="truncate">{c.record}</span>
+              </SideItem>
+              {collection?.route === c.route && savedViews.views.length > 0 && (
+                <>
+                  <p className="pl-6 pt-1 text-[11px] text-neutral-400">{savedViews.status === "example" ? "Example views" : "Saved views"}</p>
+                  {savedViews.views.map((v) => (
+                    <SideItem key={v.id} indent active={viewId === v.id} onClick={() => go(dataPath(v.id))}>
+                      <span className="truncate">{v.title}</span>
+                      <span className="ml-auto text-[10px] text-neutral-400">{v.layout}</span>
+                    </SideItem>
+                  ))}
+                </>
+              )}
+            </div>
           ))}
           {!data.loading && !data.error && data.collections.length === 0 && <p className="px-2 text-xs text-neutral-400">This function has no record collections yet.</p>}
           {data.venture && <p className="px-2 pt-3 text-[11px] text-neutral-400">Real records from {data.venture.name}, Naive&apos;s example business, through the local API.</p>}
@@ -783,7 +802,7 @@ export function Workspace() {
       if (data.loading) return <Empty text="Loading tables…" />;
       if (data.error) return <ApiMissing error={data.error} />;
       if (!collection || !data.venture) return <Empty text="This function has no record collections yet." />;
-      return <DataTable venture={data.venture.id} collection={collection} />;
+      return <DataPane key={collection.route} venture={data.venture.id} collection={collection} views={savedViews} viewId={viewId} openView={(id) => go(dataPath(id))} />;
     }
     if (tab === "files") {
       if (r0 === "view" && PHASES.includes(route.rest[1] as Phase)) return <PhaseView phase={route.rest[1] as Phase} files={files} act={act} />;
