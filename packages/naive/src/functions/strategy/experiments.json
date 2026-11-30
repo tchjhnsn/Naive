@@ -173,10 +173,10 @@
       "run_time": 2,
       "evidence_strength": 2,
       "scores_estimated": true,
-      "about": "One page that states the offer and asks for one thing, usually an address for a waitlist. Traffic comes from a named channel and the page is the whole product. It needs the site, so it waits for the checkpoint that unlocks publishing.",
+      "about": "One page that states the offer and asks for one thing, usually an address for a waitlist. Traffic comes from a named channel and the page is the whole product. It needs the site, so it waits for the checkpoint that unlocks publishing. There is no waitlist record type yet, so the addresses land as a raw source and the rate is read on the pre-registration.",
       "public": true,
       "page_kind": "home",
-      "writes": ["pre-registration", "marketing-content", "account"],
+      "writes": ["pre-registration", "marketing-content", "raw-source"],
       "pre_registration": {
         "thesis": {
           "statement": "People who read the offer give an address to be told when it exists.",
