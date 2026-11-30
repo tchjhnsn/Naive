@@ -9,8 +9,8 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { call, resolve } from "../../router/router.ts";
-import { blocked, giveFeedback, manifest, status, unlock } from "../../engine/beta-gate.ts";
+import { call, lockRoutes, resolve } from "../../router/router.ts";
+import { blocked, giveFeedback, manifest, refusal, status, unlock } from "../beta-gate.ts";
 import { route } from "../../engine/feedback-route.ts";
 import { events, flush, record, refuse, ventureHash } from "../../engine/telemetry.ts";
 import { summary } from "../../engine/bugs.ts";
@@ -120,6 +120,13 @@ const cfg = (c: unknown) => writeFileSync(join(dir, "naive.config.json"), json(c
   const m = manifest();
   expect("the manifest: core is venture, docket and foundation, in order", m.capabilities.filter((c: { core?: boolean }) => c.core).map((c: { id: string }) => c.id).join() === "venture,docket,foundation" && m.capabilities.findIndex((c: { core?: boolean }) => !c.core) === 3);
   expect("the gate is off by default: a non-core route is not blocked", blocked(dir, "validation/solution", { tester: "t1" }) === null);
+  // The router imports no harness: until one registers the gate, as the CLI and the MCP server do, no
+  // route is locked, even with the gate on.
+  cfg({ beta: { enabled: true } });
+  const bare = await call({ venture: "vs", route: "ideas/map", action: "read", workspace: ws });
+  expect("with no lock registered, the router locks no route", bare.beta_locked === undefined, JSON.stringify(bare).slice(0, 200));
+  cfg({ telemetry: { enabled: true, send: true, set_by: { person: "Torian", at: "2026-10-30T10:00:00Z" } } });
+  lockRoutes(refusal);
   const off = await call({ venture: "vs", route: "ideas/map", action: "read", workspace: ws });
   expect("off, the router behaves as before", !off.beta_locked, JSON.stringify(off).slice(0, 200));
   cfg({ beta: { enabled: true } });

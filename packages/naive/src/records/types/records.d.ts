@@ -527,7 +527,7 @@ export type Bet = {
   conversation?: ConversationRef[];
 };
 
-/** The plugin beta's capabilities in the order they unlock, at beta/capabilities.json. Core capabilities start unlocked. Every other capability unlocks once the tester has given the checkpoint feedback of the one before it (packages/naive/src/engine/beta-gate.ts). */
+/** The plugin beta's capabilities in the order they unlock, at beta/capabilities.json. Core capabilities start unlocked. Every other capability unlocks once the tester has given the checkpoint feedback of the one before it (packages/naive/src/interfaces/beta-gate.ts). */
 export type BetaCapabilities = {
   $schema?: string;
   version: string;
@@ -4345,7 +4345,7 @@ export type NaiveConfig = {
     spans?: boolean;
     content?: boolean;
   };
-  /** The plugin beta's gate (packages/naive/src/engine/beta-gate.ts): capabilities in beta/capabilities.json unlock in order, each after checkpoint feedback. Off by default. */
+  /** The plugin beta's gate (packages/naive/src/interfaces/beta-gate.ts): capabilities in beta/capabilities.json unlock in order, each after checkpoint feedback. Off by default. */
   beta?: {
     enabled?: boolean;
     /** Opt-in for routing feedback through the judge (packages/naive/src/engine/feedback-route.ts): send lets feedback text leave the machine, and requires set_by naming the person who turned it on. A judge alone sends nothing; judge.send also lets feedback through. */
@@ -7929,7 +7929,7 @@ export type ValidationEvidence = {
   form?: string;
 };
 
-/** One tester's answers at one beta checkpoint, at <venture>/validation/feedback/<id>.json. The beta gate (packages/naive/src/engine/beta-gate.ts) unlocks the next capability only once this record exists for the previous one. routed_to is where the feedback went and routing how that was decided. */
+/** One tester's answers at one beta checkpoint, at <venture>/validation/feedback/<id>.json. The beta gate (packages/naive/src/interfaces/beta-gate.ts) unlocks the next capability only once this record exists for the previous one. routed_to is where the feedback went and routing how that was decided. */
 export type ValidationFeedback = {
   id: string;
   venture?: string;

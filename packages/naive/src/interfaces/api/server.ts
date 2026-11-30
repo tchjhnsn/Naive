@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // The HTTP API over the router (EE-030). Local by default: it binds to 127.0.0.1 and has no
 // authentication, so it is for one builder's machine, not the internet. Every caller is treated as
-// an agent, so gated records are written as drafts for a person to accept.
+// an agent, so gated records are written as drafts for a person to accept. It is the record store's (layer A), so it
+// registers no harness's route lock: the plugin beta's gate (packages/naive/src/interfaces/beta-gate.ts) holds on the
+// CLI and the MCP server, and on this API only in a process where one of them registered it.
 //
 //   node packages/naive/src/interfaces/api/server.ts [--port 4330]
 //
@@ -55,10 +57,9 @@ export async function route(method: string | undefined, url: string | undefined,
   return [status(r), r];
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const i = process.argv.indexOf("--port");
-  const port = i >= 0 ? Number(process.argv[i + 1]) : 4330;
-  createServer((req, res) => {
+/** Serves route() over HTTP on 127.0.0.1. A harness that wants route locks (the beta gate) registers them before calling this. */
+export function listen(port = 4330) {
+  return createServer((req, res) => {
     let raw = "";
     req.on("data", (c: Buffer) => { raw += c; if (raw.length > 1e6) req.destroy(); });
     req.on("end", async () => {
@@ -69,4 +70,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       res.end(JSON.stringify(out, null, 2));
     });
   }).listen(port, "127.0.0.1", () => console.log(`mentura API on http://127.0.0.1:${port}`));
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const i = process.argv.indexOf("--port");
+  listen(i >= 0 ? Number(process.argv[i + 1]) : 4330);
 }

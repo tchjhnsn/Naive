@@ -15,7 +15,7 @@ A release is the venture's static shell. Every record a person confirmed is froz
 | --- | --- |
 | `next build` prerenders a static shell and fails on a route that cannot produce one | `node packages/naive/src/router/orchestration/build-release.ts` freezes the confirmed records and refuses when an open package holds an unconfirmed record |
 | Holes that stream in at request time | Live holes, each named with where to read it live |
-| `next start`, or a CDN serving the shell | `node packages/naive/src/engine/start-release.ts` serves the release read-only, without the router |
+| `next start`, or a CDN serving the shell | `node packages/naive/src/interfaces/cli/start-release.ts` serves the release read-only, without the router |
 | Incremental Static Regeneration | `--add` puts one new item into the release without rebuilding the rest |
 | `output: "export"` | `--export` writes plain Markdown and JSON with no holes and every number dated |
 | `opengraph-image` | The release card: numbers with their dates and who confirmed them |
@@ -98,8 +98,8 @@ Holes sit as deep as they can. One open decision is one hole, not its whole pack
 `start-release.mjs` serves the release on `127.0.0.1` and reads only `.release/`. Changing the venture's records does not change what it serves. `--get` answers one path and exits, which is handy for scripts:
 
 ```sh
-node packages/naive/src/engine/start-release.ts ~/ventures/release-demo --get /foundation/problem
-node packages/naive/src/engine/start-release.ts ~/ventures/release-demo --get /decisions/founding-team
+node packages/naive/src/interfaces/cli/start-release.ts ~/ventures/release-demo --get /foundation/problem
+node packages/naive/src/interfaces/cli/start-release.ts ~/ventures/release-demo --get /decisions/founding-team
 ```
 
 ```json
@@ -130,7 +130,7 @@ node packages/naive/src/engine/start-release.ts ~/ventures/release-demo --get /d
 To serve it, run this and open the address it prints:
 
 ```text
-node packages/naive/src/engine/start-release.ts ~/ventures/release-demo --port 4330
+node packages/naive/src/interfaces/cli/start-release.ts ~/ventures/release-demo --port 4330
 serving release babb6aca572dc2ba of release-demo read-only at http://127.0.0.1:4330/
 ```
 
@@ -152,9 +152,9 @@ cat > ~/release-kettle.json <<'JSON'
 { "id": "kettle", "name": "Kettle", "description": "A cafe kettle that boils in a minute" }
 JSON
 node packages/naive/src/interfaces/cli/mentura.ts product/kettle write --venture release-demo --input ~/release-kettle.json --as person
-node packages/naive/src/engine/start-release.ts ~/ventures/release-demo --get /product/kettle # exits 1
+node packages/naive/src/interfaces/cli/start-release.ts ~/ventures/release-demo --get /product/kettle # exits 1
 node packages/naive/src/router/orchestration/build-release.ts ~/ventures/release-demo --add product/kettle
-node packages/naive/src/engine/start-release.ts ~/ventures/release-demo --get /product/kettle
+node packages/naive/src/interfaces/cli/start-release.ts ~/ventures/release-demo --get /product/kettle
 ```
 
 ```text
@@ -168,7 +168,7 @@ The manifest's `incremental` list records each item added and the release it was
 The card is what someone sees first when you share a release with an investor or a partner. Code assembles it from the release's records: the venture's name and phase, headline numbers each with its date, and who confirmed them. `packages/naive/src/engine/release-card.ts` draws it as an SVG:
 
 ```sh
-node packages/naive/src/engine/start-release.ts ~/ventures/release-demo --get /card.json
+node packages/naive/src/interfaces/cli/start-release.ts ~/ventures/release-demo --get /card.json
 node packages/naive/src/engine/release-card.ts ~/ventures/release-demo > ~/release-demo-card.svg
 ```
 

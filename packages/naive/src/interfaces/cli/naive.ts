@@ -15,6 +15,7 @@
 //   naive start                                     serve the latest release read-only (I-17)
 //   naive check                                     run every check that reads a venture, less the ones its config turns off (I-9)
 //   naive info                                      versions, the venture, and which agents are connected (I-6)
+//   naive api [--port 4330]                         serve the router over HTTP on 127.0.0.1, with the beta gate
 //   naive mcp                                       serve the venture to an agent over MCP (stdio)
 //   naive types                                     the venture types, each with its roles, packages and first decisions (EE-082)
 //   naive setup [state|artifact|answer|point|confirm]  set the venture up: the state, an artifact of it, and
@@ -435,7 +436,10 @@ else if (cmd === "types") {
   const R = new Map(roles().map((r) => [r.id, r.name]));
   console.log(JSON.stringify((types() as VentureTypes["types"]).map((t) => ({ id: t.id, label: t.label, description: t.description, examples: t.examples, roles: t.roles.map((r) => ({ id: r, name: R.get(r) })), default_role: t.default_role, first_decisions: t.decisions })), null, 2));
 }
-else if (cmd === "mcp") {
+else if (cmd === "api") {
+  // The local HTTP API with the beta gate's route lock registered (packages/naive/src/interfaces/cli/api.ts).
+  process.exit(run("packages/naive/src/interfaces/cli/api.ts", rest));
+} else if (cmd === "mcp") {
   // The MCP server, on the venture this runs in: `claude mcp add naive -- npx naive mcp`. Outside a
   // venture (a plugin starts it in every project), the current folder is the workspace, so a venture
   // created here is found at once.
@@ -446,8 +450,8 @@ else if (cmd === "mcp") {
 }
 else if (cmd === "info") { const named = opt("venture"); info(findVenture() ?? (named && existsSync(join(resolve(named), "venture.json")) ? resolve(named) : null)); }
 else if (cmd === "build" || cmd === "start") {
-  // The release itself is written and served by packages/naive/src/router/orchestration/build-release.ts and packages/naive/src/engine/start-release.ts.
-  const script = cmd === "build" ? "packages/naive/src/router/orchestration/build-release.ts" : "packages/naive/src/engine/start-release.ts";
+  // The release itself is written and served by packages/naive/src/router/orchestration/build-release.ts and packages/naive/src/interfaces/cli/start-release.ts.
+  const script = cmd === "build" ? "packages/naive/src/router/orchestration/build-release.ts" : "packages/naive/src/interfaces/cli/start-release.ts";
   if (!existsSync(join(repo, script))) { console.error(`naive ${cmd} runs ${script}, which this version of Naive does not have yet`); process.exit(1); }
   process.exit(run(script, [here(), ...rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture")]));
 } else if (cmd === "upgrade") {
@@ -557,9 +561,9 @@ else if (cmd === "build" || cmd === "start") {
   const [sub = "list", ...args] = rest[0] && !rest[0].startsWith("--") ? rest : ["list", ...rest];
   process.exit(run("packages/naive/src/engine/calendar.ts", [sub, ws, ...args.filter((a, i) => a !== "--workspace" && args[i - 1] !== "--workspace")]));
 } else if (cmd === "beta" || cmd === "bugs") {
-  // The plugin beta's gate (packages/naive/src/engine/beta-gate.ts) and the bug summary (packages/naive/src/engine/bugs.ts).
+  // The plugin beta's gate (packages/naive/src/interfaces/beta-gate.ts) and the bug summary (packages/naive/src/engine/bugs.ts).
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
-  process.exit(run(cmd === "beta" ? "packages/naive/src/engine/beta-gate.ts" : "packages/naive/src/engine/bugs.ts", [here(), ...(cmd === "beta" && !args.length ? ["status"] : args)]));
+  process.exit(run(cmd === "beta" ? "packages/naive/src/interfaces/beta-gate.ts" : "packages/naive/src/engine/bugs.ts", [here(), ...(cmd === "beta" && !args.length ? ["status"] : args)]));
 } else if (cmd === "handoff") {
   // A handoff's done-criteria: a durable workflow when durable.engine is sqlite or postgres, else run-handoff.ts (EE-161).
   const [what, id, ...args] = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
@@ -573,9 +577,9 @@ else if (cmd === "build" || cmd === "start") {
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   process.exit(run("packages/naive/src/engine/venture-program.ts", [...args, "--venture", here()]));
 } else if (cmd === "trace") {
-  // Traces in the venture's files (packages/naive/src/engine/trace-cli.ts, EE-121).
+  // Traces in the venture's files (packages/naive/src/interfaces/cli/trace-cli.ts, EE-121).
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
-  process.exit(run("packages/naive/src/engine/trace-cli.ts", [here(), ...(args.length ? args : ["show"])]));
+  process.exit(run("packages/naive/src/interfaces/cli/trace-cli.ts", [here(), ...(args.length ? args : ["show"])]));
 } else if (cmd === "goals") {
   // The goal ledger (packages/naive/src/engine/goals.ts, EE-210): the tree, one goal, its history, and a person
   // settling it. Not `naive goal`, and not the discovery goal of the setup page, which is a decision.

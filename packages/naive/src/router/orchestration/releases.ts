@@ -2,7 +2,7 @@
 // venture's static shell (C-11): every record a person confirmed, frozen in as it was confirmed,
 // with named holes for what must stay live (open decisions, streams, money, attributes another
 // system of record masters, and answers computed per call). It is written to <venture>/.release/
-// and read without the router (packages/naive/src/engine/release-read.ts, packages/naive/src/engine/start-release.ts).
+// and read without the router (packages/naive/src/engine/release-read.ts, packages/naive/src/interfaces/cli/start-release.ts).
 //
 //   build(dir, { now })        check every open package can be released and write the release
 //   add(dir, route, { now })   add one new item to the release without rebuilding the rest (C-18)
