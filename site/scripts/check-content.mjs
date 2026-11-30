@@ -2,12 +2,15 @@
 //
 // Checks frontmatter, no import/export, the component allowlist, no body H1, heading levels,
 // a language on every code fence, alt text on every image, every page listed in a meta.json,
-// and internal links and anchors.
+// internal links and anchors, a stage for every docs page and every named command
+// (content/stages.json), and a rank and an area for every changelog entry.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parse } from "yaml";
 import { z } from "zod";
+import { RANKS } from "../lib/areas.ts";
+import { STAGES, daysSince } from "../lib/stages.ts";
 
 const root = new URL("../content/", import.meta.url).pathname;
 const status = z.enum(["draft", "beta", "stable", "deprecated"]);
@@ -28,7 +31,7 @@ const allow = new Set([
   "Callout", "Cards", "Card", "Steps", "Step", "Tabs", "Tab", "Accordions", "Accordion",
   "Files", "Folder", "File", "TypeTable", "RouteTable", "Groups", "Glossary", "Kits",
   "Decisions", "Hero", "Statement", "Section", "Features", "Feature", "Closing", "CTA", "Fact",
-  "FactList", "Lifecycle", "WaitlistForm",
+  "FactList", "Lifecycle", "WaitlistForm", "Changelog", "Day", "Entry", "Stage", "Stages",
 ]);
 const extraRoutes = new Set(["/llms.txt", "/llms-full.txt"]);
 const errors = [];
@@ -206,6 +209,60 @@ for (const page of pages) {
   if (!contributorsOf(page.rel)) fail(page.rel, "no contributors in owners.json");
 }
 
+// Stages (content/stages.json): every docs page has one, every entry is a known stage, a since date
+// is a date, a deprecated entry names its replacement and removal date, every <Stage id> names a
+// command the file lists, and a Preview older than preview_warn_days warns.
+const warnings = [];
+const stageEntry = z.object({
+  maturity: z.enum(STAGES),
+  since: reviewed.optional(),
+  replaced_by: z.string().min(1).optional(),
+  removal: reviewed.optional(),
+}).strict().refine((e) => e.maturity !== "deprecated" || (e.replaced_by && e.removal), "a deprecated entry names replaced_by and removal");
+const stagesFile = JSON.parse(readFileSync(join(root, "stages.json"), "utf8"));
+const stageFile = z.object({
+  $comment: z.string().optional(),
+  new_days: z.number().int().positive(),
+  preview_warn_days: z.number().int().positive(),
+  pages: z.record(z.string(), stageEntry),
+  commands: z.record(z.string().regex(/^naive [a-z-]+( [a-z-]+)?$/), stageEntry.refine((e) => e.since, "a command has a since date")),
+}).strict().safeParse(stagesFile);
+if (!stageFile.success) fail("stages.json", stageFile.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
+const now = new Date();
+for (const page of pages.filter((p) => p.collection === "docs")) {
+  if (!stagesFile.pages?.[page.inside]) fail(page.rel, `no stage in stages.json (pages.${page.inside})`);
+  for (const match of page.body.matchAll(/<Stage\s+id="([^"]+)"/g)) {
+    if (!stagesFile.commands?.[match[1]]) fail(page.rel, `<Stage id="${match[1]}"> names no command in stages.json`);
+  }
+}
+for (const key of Object.keys(stagesFile.pages ?? {})) {
+  if (!pages.some((p) => p.collection === "docs" && p.inside === key)) fail("stages.json", `pages.${key} is not a docs page`);
+}
+for (const [kind, map] of [["pages", stagesFile.pages ?? {}], ["commands", stagesFile.commands ?? {}]]) {
+  for (const [key, entry] of Object.entries(map)) {
+    if (entry.maturity === "preview" && entry.since && daysSince(entry.since, now) > stagesFile.preview_warn_days) {
+      warnings.push(`stages.json: ${kind}.${key} has been Preview since ${entry.since}; make it Stable or Deprecated`);
+    }
+  }
+}
+
+// Changelog entries: every <Entry> has a known rank and pull requests whose areas
+// content/changelog-areas.json holds (node scripts/changelog-areas.mjs fills it).
+const areasFile = JSON.parse(readFileSync(join(root, "changelog-areas.json"), "utf8"));
+const changelog = pages.find((p) => p.rel === join("docs", "changelog.mdx"));
+if (changelog) {
+  for (const match of changelog.body.matchAll(/<Entry\b([^>]*)>/g)) {
+    const rank = match[1].match(/\brank="([^"]+)"/)?.[1];
+    const pr = match[1].match(/\bpr=(?:\{(\d+)\}|"([\d ,]+)")/);
+    if (!rank || !RANKS.includes(rank)) fail(changelog.rel, `entry has no known rank: <Entry${match[1]}>`);
+    if (!pr) { fail(changelog.rel, `entry names no pull request: <Entry${match[1]}>`); continue; }
+    for (const n of (pr[1] ?? pr[2]).split(/[\s,]+/).filter(Boolean)) {
+      if (!areasFile[n]) fail(changelog.rel, `#${n} is not in changelog-areas.json; run node scripts/changelog-areas.mjs`);
+    }
+  }
+}
+
+if (warnings.length) console.warn(warnings.join("\n"));
 if (errors.length) {
   console.error(errors.join("\n"));
   process.exit(1);

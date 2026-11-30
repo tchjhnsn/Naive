@@ -126,6 +126,10 @@
 //                                                   each accepted part met, open (differs) or open (unknown) against
 //                                                   its baseline read from cited evidence, and whether it blocks the
 //                                                   phase gate; --propose files one gap decision per blocking gap
+//   naive target recommend [--json] [--propose]    building blocks for each empty slot of the business target that
+//                                                   fit its accepted original parts: code short-lists, the judge
+//                                                   ranks; --propose files one open decision per slot,
+//                                                   target-borrow-<slot>. Nothing is adopted until a person does
 //   naive prereg [show [<id>]] [--json]             the venture's pre-registrations: the thesis, the measures with the
 //                                                   thresholds and dates they are judged by, what does not count as
 //                                                   evidence, and what it said it would do on a pass and a fail (EE-220)
@@ -154,6 +158,9 @@
 //                                                   cover each, how they score on visibility and ownership, and the
 //                                                   blind spots; --propose files one open decision per function for a
 //                                                   person (EE-222)
+//   naive languages [criteria | score <file.json>] [--json]
+//                                                   the language rubric's criteria, or a ranking of a system's
+//                                                   candidates on it; a person decides (EE-189)
 //   naive graph [--venture <dir>] [--function <id> | --element <id> | --role <id>] [--json] [--mermaid]
 //                                                   the element graph: which APQC elements feed which through the
 //                                                   routes the function workflows write and read, and the routes
@@ -583,7 +590,7 @@ else if (cmd === "build" || cmd === "start") {
   process.exit(run("packages/naive/src/engine/due.ts", [here(), ...args]));
 } else if (cmd === "runs") {
   // Proof of work (packages/naive/src/engine/run-proof.ts, EE-227): every run's package checked against the provenance
-  // log and the blob store, or one run by id. --workflow and --json pass through.
+  // log and the blob store, or one run by id, or the run log's hash chain (chain). --workflow and --json pass through.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   process.exit(run("packages/naive/src/engine/run-proof.ts", [here(), ...args]));
 } else if (cmd === "workflow") {
@@ -628,6 +635,10 @@ else if (cmd === "build" || cmd === "start") {
   const [what, ...more] = args;
   if (what !== "recommend") { console.error("usage: naive tools recommend [--goal <id>] [--activity <id>] [--function <id>] [--json] [--propose] [--venture <dir>]"); process.exit(2); }
   process.exit(run("packages/naive/src/engine/tool-recommendations.ts", [here(), ...more]));
+} else if (cmd === "languages") {
+  // The language rubric as a command (packages/naive/src/engine/languages.ts, EE-189): its criteria, or a ranking of a
+  // system's candidates from a score file. It needs no venture and writes nothing.
+  process.exit(run("packages/naive/src/engine/languages.ts", rest));
 } else if (cmd === "memory") {
   // Simple memory for meetings (packages/naive/src/engine/meeting-memory.ts, EE-263). --send and --json pass through.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
@@ -666,11 +677,13 @@ else if (cmd === "build" || cmd === "start") {
 } else if (cmd === "target") {
   // The target architecture (EE-266, packages/naive/src/engine/target.ts). show reads only; propose files a candidate
   // on the target's open decision; accept is a person's. gap compares each accepted part with its baseline
-  // (EE-267, EE-269, packages/naive/src/engine/gap.ts), and its --propose files the gap decisions.
+  // (EE-267, EE-269, packages/naive/src/engine/gap.ts), and its --propose files the gap decisions. recommend ranks
+  // building blocks for the empty slots (EE-268, packages/naive/src/engine/borrowed-parts.ts) and adopts nothing.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   const [said] = args.filter((a, i) => !a.startsWith("--") && !["--part", "--product", "--by"].includes(args[i - 1]));
-  if (said !== undefined && !["show", "propose", "accept", "gap"].includes(said)) { console.error("usage: naive target [show] [--product <id>] | propose --part <file.json> [--product <id>] [--by <person>] | accept <part> --by <person> [--product <id>] | gap [--product <id>] [--propose] [--venture <dir>] [--json]"); process.exit(2); }
+  if (said !== undefined && !["show", "propose", "accept", "gap", "recommend"].includes(said)) { console.error("usage: naive target [show] [--product <id>] | propose --part <file.json> [--product <id>] [--by <person>] | accept <part> --by <person> [--product <id>] | gap [--product <id>] [--propose] [--venture <dir>] [--json] | recommend [--propose] [--venture <dir>] [--json]"); process.exit(2); }
   if (said === "gap") process.exit(run("packages/naive/src/engine/gap.ts", [here(), ...args.filter((_, i) => i !== args.indexOf("gap"))]));
+  if (said === "recommend") process.exit(run("packages/naive/src/engine/borrowed-parts.ts", [here(), ...args.filter((_, i) => i !== args.indexOf("recommend"))]));
   process.exit(run("packages/naive/src/engine/target.ts", [here(), ...(said === undefined ? ["show"] : []), ...args]));
 } else if (cmd === "prereg") {
   // Pre-registrations: the plan for a test, fixed before it runs (EE-220,

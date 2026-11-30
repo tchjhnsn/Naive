@@ -66,3 +66,9 @@ node packages/naive/src/interfaces/cli/mentura.ts routes --group discovery
 node packages/naive/src/interfaces/cli/mentura.ts groups
 node packages/naive/src/interfaces/cli/mentura.ts ventures
 ```
+
+## Command stages
+
+Each `naive` command has a stage. Preview means the command is built and usable, but its name or shape may still change. Stable means it changes only with a Breaking entry in the [changelog](../changelog). Deprecated means it still works but is being replaced. New marks a command that shipped in the last 30 days. Stable commands carry no badge.
+
+<Stages />

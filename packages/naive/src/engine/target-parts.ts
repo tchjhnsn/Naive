@@ -28,6 +28,11 @@ export const productRoute = (product: string): string => `foundation/target/prod
 /** The field that holds the concept of operations (ISO/IEC/IEEE 29148), and the id its part carries. */
 export const CONOPS_FIELD = "concept_of_operations";
 export const CONOPS_ID = "concept-of-operations";
+/** The open decision that carries the borrowed parts recommended for one empty slot of the business target (EE-268,
+ *  packages/naive/src/engine/borrowed-parts.ts), and the file name it takes beside the target's own decisions. */
+export const BORROW_PREFIX = "target-borrow-";
+export const borrowId = (slot: string): string => `${BORROW_PREFIX}${slot}`;
+export const borrowName = (slot: string): string => `business.borrow-${slot}`;
 
 /** Which kind of slot a part fills. */
 export const slotKind = (slot: Slot): "anatomy" | "product_anatomy" | "record" =>
