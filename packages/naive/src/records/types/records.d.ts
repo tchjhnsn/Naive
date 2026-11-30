@@ -2717,7 +2717,7 @@ export type FunctionModule = {
   note?: string;
 };
 
-/** One recurring piece of a function's work, at packages/naive/src/functions/<id>/workflows/<workflow id>.json: what the run is for (goal) and which telos measure kinds it moves (measures), what starts it, the steps the function's agent takes, the records each step writes through the router, the decision classes a step may raise, the activity a step performs, whether a step is required or one to consider, and the done criteria in the handoff's form (handoff.schema.json done_criteria), so a workflow run can be handed off and verified like any other work. Every route a step writes must be in the function's write reach, and every class it raises must have a row in the function's decisions.json and every activity a step names must be an APQC activity or a catalog activity under the function's APQC category, every measure must be one of the function's in function.json, and every workflow has a goal, a done criterion and at least one required step (packages/naive/src/checks/check-functions.ts). */
+/** One recurring piece of a function's work, at packages/naive/src/functions/<id>/workflows/<workflow id>.json: what the run is for (goal) and which telos measure kinds it moves (measures), what one run is about when the workflow runs once per thing (subject), what starts it, the steps the function's agent takes, the records each step writes through the router, the decision classes a step may raise, the activity a step performs, whether a step is required or one to consider, and the done criteria in the handoff's form (handoff.schema.json done_criteria), so a workflow run can be handed off and verified like any other work. Every route a step writes must be in the function's write reach, and every class it raises must have a row in the function's decisions.json and every activity a step names must be an APQC activity or a catalog activity under the function's APQC category, every measure must be one of the function's in function.json, and every workflow has a goal, a done criterion and at least one required step (packages/naive/src/checks/check-functions.ts). */
 export type FunctionWorkflow = {
   /** The file's name without .json. */
   id: string;
@@ -2727,6 +2727,17 @@ export type FunctionWorkflow = {
   process?: string;
   /** What one run is for, in one plain sentence: the state the venture's records are in when the run is done. The title names the work; the goal names the outcome, so an agent can tell a finished run from a performed one. */
   goal: string;
+  /** What one run is about, for a workflow that runs once per thing rather than once for the venture. A run names the subject by id (naive workflow run <function>/<workflow> --for <id>), the runner refuses an id the list does not hold, every step's task names it, and the run log line carries it as `for`, so several runs of one workflow are open at once, one per subject, each with its own proof (packages/naive/src/engine/workflow-subject.ts). check-functions.ts requires the list to resolve to ids in this repository. */
+  subject?: {
+    /** What the subject is, such as experiment. */
+    kind: string;
+    /** The file in this repository whose list holds the subjects, by its path from the repository root, such as packages/naive/src/functions/strategy/experiments.json. */
+    from: string;
+    /** The array in that file whose items' ids are the subjects, such as experiments. */
+    list: string;
+    /** What naming a subject means for the run, in one plain sentence. */
+    means: string;
+  };
   /** The telos measure kinds this workflow moves (foundation/telos measures[].kind), each one of its function's measures in function.json. This is how an agent says which of the venture's goals its work serves: a goal binds a measure, and a lead weighs the workflow by it. */
   measures: string[];
   trigger: {

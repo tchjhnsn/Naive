@@ -22,7 +22,9 @@ const copy = (): string => {
 type Row = { class: string, level: string, approver?: string, examples: string[] };
 type Step = { id?: string, do?: string, engine?: string, judge?: { questions: unknown, detector?: string }, reads?: string[], writes?: string[], raises?: string[], skill?: string, activity?: string, consider?: { why?: string, when?: string } };
 type Trigger = { kind: string, cadence?: string, route?: string };
-type Doc = { rows: Row[], steps: Step[], reads?: string[], intake?: string, clusters?: string[], grants: { id: string }[], measures?: string[], trigger?: Trigger };
+type Subject = { kind?: string, from?: string, list?: string, means?: string };
+type Doc = { rows: Row[], steps: Step[], reads?: string[], intake?: string, clusters?: string[], grants: { id: string }[], measures?: string[], trigger?: Trigger, subject?: Subject };
+const SUBJECT: Subject = { kind: "experiment", from: "packages/naive/src/functions/strategy/experiments.json", list: "experiments", means: "The run tests the idea with that one experiment." };
 const edit = (root: string, rel: string, f: (j: Doc) => void) => { const p = join(root, rel); const j = JSON.parse(readFileSync(p, "utf8")) as Doc; f(j); writeFileSync(p, JSON.stringify(j, null, 2) + "\n"); };
 const editText = (root: string, rel: string, f: (t: string) => string) => { const p = join(root, rel); writeFileSync(p, f(readFileSync(p, "utf8"))); };
 const CATALOG_ACTIVITY = (JSON.parse(readFileSync(join(repo, "packages/naive/src/functions/activities.json"), "utf8")) as { activities: { id: string, process_group: string }[] }).activities.find((x) => x.process_group.startsWith("3."))?.id ?? "";
@@ -69,6 +71,11 @@ const cases: [string, (d: string) => void, RegExp][] = [
   ["an agent.md with no Writes line fails", (d) => editText(d, `${FIN}/agent.md`, (t) => t.replace("\nWrites: ", "\nIt writes ")), /has no "Writes: " line/],
   ["an agent.md that never names a skill the module ships fails", (d) => editText(d, `${FIN}/agent.md`, (t) => t.replaceAll("`exit-planning`", "exit planning")), /never names skill exit-planning, which the module ships/],
   ["an agent.md naming a lead whose portfolio does not hold the function fails", (d) => editText(d, `${FIN}/agent.md`, (t) => t.replace("lead: finance-lead", "lead: growth-lead")), /names lead growth-lead, but finance-lead is the lead whose portfolio holds finance/],
+  // A workflow that runs once per thing: the list its subjects come from must resolve.
+  ["a subject naming a file this repository does not have fails", (d) => edit(d, `${FIN}/workflows/intake.json`, (j) => { j.subject = { ...SUBJECT, from: "packages/naive/src/functions/strategy/no-such.json" }; }), /its subject names packages\/naive\/src\/functions\/strategy\/no-such\.json, which this repository does not have/],
+  ["a subject naming a list the file has not fails", (d) => edit(d, `${FIN}/workflows/intake.json`, (j) => { j.subject = { ...SUBJECT, list: "trials" }; }), /its subject names the list trials in packages\/naive\/src\/functions\/strategy\/experiments\.json, which has no such array/],
+  ["a subject naming a path outside this repository fails", (d) => edit(d, `${FIN}/workflows/intake.json`, (j) => { j.subject = { ...SUBJECT, from: "../elsewhere/list.json" }; }), /its subject names \.\.\/elsewhere\/list\.json, which is not a path inside this repository/],
+  ["a subject that does not say what naming one means fails the schema", (d) => edit(d, `${FIN}/workflows/intake.json`, (j) => { j.subject = { kind: SUBJECT.kind, from: SUBJECT.from, list: SUBJECT.list }; }), /means|subject/],
   // EE-254: the engine of every step.
   ["a step with no engine fails the schema", (d) => edit(d, `${FIN}/workflows/intake.json`, (j) => { delete j.steps[0].engine; }), /engine/],
   ["a judge step with no detector fails the schema", (d) => edit(d, `${FIN}/workflows/intake.json`, (j) => { j.steps[0].engine = "judge"; j.steps[0].judge = { questions: [{ id: "q", type: "Noul", criteria: "Is it a tool?" }] }; }), /detector|judge/],
