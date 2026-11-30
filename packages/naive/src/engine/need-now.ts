@@ -195,7 +195,7 @@ export function needNow(dir: string) {
 
 /**
  * What the checkpoints in the way need, as text: one block per checkpoint, in position's order, each entry with the
- * route it is live at, the workflows that would produce it and what the checkpoint unlocks. Pure.
+ * route it belongs at, the workflows that would produce it and what the checkpoint unlocks. Pure.
  */
 export function needsText(needs: readonly CheckpointNeed[], atGate = false): string {
   if (!needs.length) return `\nNo checkpoint stands in the way${atGate ? ": the venture stands at its phase gate, where a person decides go, recycle or stop" : ""}.`;
