@@ -79,7 +79,6 @@
     "packages/naive/src/engine/release-read.ts": "C",
     "packages/naive/src/engine/start-release.ts": "C",
     "packages/naive/src/engine/telemetry.ts": "C",
-    "packages/naive/src/engine/trace-cli.ts": "C",
     "packages/naive/src/engine/transcripts.ts": "C",
     "packages/naive/src/engine/venture-program.ts": "C",
 

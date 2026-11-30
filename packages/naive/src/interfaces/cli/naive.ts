@@ -573,9 +573,9 @@ else if (cmd === "build" || cmd === "start") {
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   process.exit(run("packages/naive/src/engine/venture-program.ts", [...args, "--venture", here()]));
 } else if (cmd === "trace") {
-  // Traces in the venture's files (packages/naive/src/engine/trace-cli.ts, EE-121).
+  // Traces in the venture's files (packages/naive/src/interfaces/cli/trace-cli.ts, EE-121).
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
-  process.exit(run("packages/naive/src/engine/trace-cli.ts", [here(), ...(args.length ? args : ["show"])]));
+  process.exit(run("packages/naive/src/interfaces/cli/trace-cli.ts", [here(), ...(args.length ? args : ["show"])]));
 } else if (cmd === "goals") {
   // The goal ledger (packages/naive/src/engine/goals.ts, EE-210): the tree, one goal, its history, and a person
   // settling it. Not `naive goal`, and not the discovery goal of the setup page, which is a decision.
