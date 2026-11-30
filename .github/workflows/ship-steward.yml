@@ -1,0 +1,217 @@
+# The ship steward (.claude/skills/ship-loop/SKILL.md). It moves PRs to main and learns from each run, so that
+# PRs ship faster and use fewer Actions minutes. Its four jobs run only on events, never on a poll:
+#   merge     When the test workflow finishes, or someone comments PASS, it squash-merges a PR that has every check
+#             green and a PASS from the repo owner newer than its head commit. This is plain script, with no model.
+#   retarget  When a PR merges, open PRs whose base was that PR's branch move their base to main, so a stack never
+#             closes when a base branch is deleted. Plain script.
+#   fix       When the test workflow fails on a PR, Claude reads the failing log, makes the smallest fix and pushes it,
+#             at most twice per PR (labels steward-fix-1 and steward-fix-2). It never merges.
+#   learn     Once a day, Claude measures cycle time and CI minutes with scripts/ship/cycle-times.sh and opens one PR
+#             that removes the slowest stage, following the skill's "Learn one lesson per run".
+# Limits: it acts only on PRs from this repository by an author in STEWARD_AUTHORS. It never merges a PR that changes
+# .github/workflows, or one labelled hold. A merge made with GITHUB_TOKEN starts no workflow on main, so main is not
+# tested twice.
+# fix runs the PR's own code with secrets (workflow_run runs this file from main). That is acceptable only because
+# the author allowlist and the same-repository check keep out anyone else's code. Keep both guards.
+name: ship-steward
+
+on:
+  workflow_run:
+    workflows: [test]
+    types: [completed]
+  issue_comment:
+    types: [created]
+  pull_request:
+    types: [closed]
+  schedule:
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+
+env:
+  STEWARD_AUTHORS: "tchjhnsn,claude[bot],claude"
+
+concurrency:
+  group: ship-steward-${{ github.event.workflow_run.head_sha || github.event.issue.number || github.event.pull_request.number || github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+        && github.event.workflow_run.event == 'pull_request')
+      || (github.event_name == 'issue_comment' && github.event.issue.pull_request
+        && github.event.comment.author_association == 'OWNER'
+        && startsWith(github.event.comment.body, 'PASS'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      checks: read
+      statuses: read
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const authors = process.env.STEWARD_AUTHORS.split(",");
+            const own = new Set(["merge", "retarget", "fix", "learn"]);
+            const numbers = context.eventName === "issue_comment"
+              ? [context.payload.issue.number]
+              : (context.payload.workflow_run.pull_requests ?? []).map((p) => p.number);
+            for (const pull_number of numbers) {
+              const why = await blocker(pull_number);
+              if (why) { core.notice(`#${pull_number} not merged: ${why}`); continue; }
+              await github.rest.pulls.merge({ ...context.repo, pull_number, merge_method: "squash" });
+              await github.rest.issues.createComment({ ...context.repo, issue_number: pull_number,
+                body: "Merged by the ship steward: verifier PASS and every check green." });
+              core.notice(`#${pull_number} merged`);
+            }
+
+            async function blocker(pull_number) {
+              const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number });
+              if (pr.state !== "open") return "not open";
+              if (pr.draft) return "draft";
+              if (pr.base.ref !== "main") return `base is ${pr.base.ref}`;
+              if (pr.head.repo?.full_name !== `${context.repo.owner}/${context.repo.repo}`) return "from another repository";
+              if (!authors.includes(pr.user.login)) return `author ${pr.user.login} is not in STEWARD_AUTHORS`;
+              if (pr.labels.some((l) => l.name === "hold")) return "labelled hold";
+              if (pr.mergeable === false) return "conflicts with main";
+              const files = await github.paginate(github.rest.pulls.listFiles, { ...context.repo, pull_number });
+              if (files.some((f) => f.filename.startsWith(".github/workflows/"))) return "changes .github/workflows, which a person merges";
+
+              const sha = pr.head.sha;
+              const runs = (await github.paginate(github.rest.checks.listForRef, { ...context.repo, ref: sha }))
+                .filter((r) => !own.has(r.name));
+              const bad = runs.filter((r) => r.status !== "completed" || !["success", "skipped", "neutral"].includes(r.conclusion));
+              if (bad.length) return `checks not green: ${bad.map((r) => `${r.name}=${r.conclusion ?? r.status}`).join(", ")}`;
+              if (!runs.some((r) => r.name === "test" && r.conclusion === "success")) return "no passing test check on the head";
+              const { data: status } = await github.rest.repos.getCombinedStatusForRef({ ...context.repo, ref: sha });
+              if (status.statuses.some((s) => s.state !== "success")) return "a commit status is not success";
+
+              const { data: commit } = await github.rest.repos.getCommit({ ...context.repo, ref: sha });
+              const since = new Date(commit.commit.committer.date);
+              const comments = await github.paginate(github.rest.issues.listComments, { ...context.repo, issue_number: pull_number });
+              const pass = comments.some((c) => c.author_association === "OWNER" && /^\s*(\*\*)?PASS/.test(c.body ?? "")
+                && new Date(c.created_at) >= since);
+              if (!pass) return "no PASS from the owner newer than the head commit";
+              return null;
+            }
+
+  retarget:
+    if: github.event_name == 'pull_request' && github.event.pull_request.merged
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const merged = context.payload.pull_request;
+            const children = await github.paginate(github.rest.pulls.list,
+              { ...context.repo, state: "open", base: merged.head.ref });
+            for (const child of children) {
+              await github.rest.pulls.update({ ...context.repo, pull_number: child.number, base: merged.base.ref });
+              await github.rest.issues.createComment({ ...context.repo, issue_number: child.number,
+                body: `The ship steward moved this PR's base to ${merged.base.ref}, because #${merged.number} merged.` });
+              core.notice(`#${child.number} retargeted to ${merged.base.ref}`);
+            }
+
+  fix:
+    if: >-
+      github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure'
+      && github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: read
+      checks: read
+      id-token: write
+    steps:
+      - name: Find the PR and check the guards
+        id: pr
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const authors = process.env.STEWARD_AUTHORS.split(",");
+            const run = context.payload.workflow_run;
+            const number = run.pull_requests?.[0]?.number;
+            if (!number) { core.notice("No PR for this run."); return; }
+            const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: number });
+            if (pr.state !== "open" || pr.head.sha !== run.head_sha) { core.notice("The PR moved on; nothing to fix."); return; }
+            if (!authors.includes(pr.user.login)) { core.notice(`author ${pr.user.login} is not allowed`); return; }
+            const labels = pr.labels.map((l) => l.name);
+            if (labels.includes("hold")) { core.notice("labelled hold"); return; }
+            const tries = labels.filter((l) => /^steward-fix-\d$/.test(l)).length;
+            if (tries >= 2) {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: number,
+                body: "The ship steward has tried to fix CI twice on this PR and is stopping. A person or the thread that owns it needs to look." });
+              return;
+            }
+            await github.rest.issues.addLabels({ ...context.repo, issue_number: number, labels: [`steward-fix-${tries + 1}`] });
+            core.setOutput("number", String(number));
+            core.setOutput("branch", pr.head.ref);
+            core.setOutput("run", String(run.id));
+      - uses: actions/checkout@v6
+        if: steps.pr.outputs.number
+        with:
+          ref: ${{ steps.pr.outputs.branch }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        if: steps.pr.outputs.number
+        with:
+          node-version: "22.19"
+          cache: npm
+      - run: npm ci
+        if: steps.pr.outputs.number
+      - name: Claude fixes the failure
+        if: steps.pr.outputs.number
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          plugin_marketplaces: "https://github.com/cursor/plugins.git"
+          plugins: "pstack@cursor-plugins"
+          claude_args: "--max-turns 60"
+          prompt: |
+            You are the ship steward. Read .claude/skills/ship-loop/SKILL.md first and follow it.
+            The test workflow failed on PR #${{ steps.pr.outputs.number }} (branch ${{ steps.pr.outputs.branch }}), run ${{ steps.pr.outputs.run }}.
+            1. Read only the failing output: `gh run view ${{ steps.pr.outputs.run }} --log-failed`.
+            2. If this PR did not cause the failure (a flaky test or a runner problem), run `gh run rerun ${{ steps.pr.outputs.run }} --failed` once, comment on the PR saying why, and stop.
+            3. Otherwise make the smallest correct fix. Run only the failing tests and the checks for the files you changed, plus the type gate. Never run the full `node test.ts`.
+            4. Commit with a conventional message, push to ${{ steps.pr.outputs.branch }}, and comment on the PR with the cause and the fix in two or three sentences.
+            Never merge, never force-push, never edit .github/workflows, never weaken or delete a test to make it pass. If the fix needs a design decision, comment what you found and stop.
+
+  learn:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+      checks: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Claude measures and learns one lesson
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          plugin_marketplaces: "https://github.com/cursor/plugins.git"
+          plugins: "pstack@cursor-plugins"
+          claude_args: "--max-turns 60"
+          prompt: |
+            You are the ship steward. Read .claude/skills/ship-loop/SKILL.md first and follow its "Learn one lesson per run" section.
+            1. Run `bash scripts/ship/cycle-times.sh ${{ github.repository }} $(date -u -d '7 days ago' +%Y-%m-%d)`.
+            2. Compare it with the newest line under Lessons in the skill. Say whether the last lesson moved its number.
+            3. Name the single slowest stage, with its number, and the one change that removes it. Prefer a script, check or CI change over more prose.
+            4. Make that change on a new branch `ship-loop/lesson-$(date -u +%Y%m%d)`. Add one dated line to Lessons with the number before and the change. Open a PR ready for review whose body leads with the numbers.
+            If the change must edit .github/workflows, you cannot push it: put the exact proposed diff in the PR body, change only the skill, and say a person must apply it.
+            If nothing is slower than last time and no stage stands out, open no PR, and print the measurement.
+            Never merge.

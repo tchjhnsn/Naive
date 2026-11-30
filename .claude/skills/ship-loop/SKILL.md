@@ -1,0 +1,80 @@
+---
+name: ship-loop
+description: Ship quality code fast and get faster each run. Use whenever a run opens, verifies, rebases or merges PRs, whenever several workers build in parallel, when Torian asks why shipping is slow, and at the end of every multi-PR run to measure cycle time and learn one lesson. Works beside pstack, and does not replace it. Triggers include ship, merge, backlog, open PRs, CI is slow, speed, cycle time, verify, stacked PRs and "why is this taking so long".
+---
+
+# Ship loop
+
+pstack says how to build each unit well. This skill covers how units flow to main: one path for every PR, a measure for each run, and one lesson taken from each run. Quality is guaranteed by the gates that actually catch bugs. Speed comes from never running a gate twice and never waiting when a background watch can do the waiting.
+
+## What guarantees quality (keep all of these)
+
+On 2026-11-30 these were the gates that caught real defects:
+
+1. **The independent verifier.** It found the P4 templates missing fields, the R3 README overclaim, and seven issues in P5.
+2. **CI's full suite, once.** It caught the registries and generated files that workers missed locally: direct-writes.json, a stale LAYERS_AND_KITS file, and one wrong case in a new test.
+3. **Typed and structural checks:** the type gate, the layer and dependency rules, and check-docs-claims.
+
+Nothing else is a quality gate. Running the full suite locally, re-running it after a rebase that touched no code, and running CI again on main after a squash merge add time and catch nothing new.
+
+## One path per PR
+
+1. **Before push (minutes, not an hour):** run the tests for the changed files, the type gate, the layer check, and the pre-push list below. Never run the full `node test.ts` locally.
+2. **Push after every verified commit.** A network drop on 2026-11-30 cost three workers' unpushed work.
+3. **Open the PR ready for review,** then hand back. Workers never sleep-poll CI.
+4. **The verifier and CI run at the same time.** Start the verifier the moment the PR exists. It reads the diff and runs only the targeted tests, aiming for under 20 minutes.
+5. **The orchestrator watches CI** with one background `gh pr checks <n> --watch` per PR, never a loop inside a worker.
+6. **Merge on PASS plus green CI,** immediately, without a further review round.
+
+## Pre-push list (the repeat CI failures)
+
+These caused most of the red CI runs and the stuck stacks. Check each one before pushing:
+
+- docs-required: a README beside every changed code folder, or a `No docs change: <reason>` line in the PR body when that is honestly true.
+- Registries a new file must join: `test.ts`, `platform/direct-writes.json` (any `writeFileSync`), the EE-095 bypass guard REGISTRY (`check-*` and gate files), and the naive-cli-test `notVenture` set.
+- Generated files: run each generator's `--check` (record types, LAYERS_AND_KITS, Lean cases, terms/admitted.json).
+- Decision ids: the EE id you add must be free on current main.
+
+When one item causes a second failure, encode it as a script or check (pstack: Encode Lessons in Structure) and remove it from this list.
+
+## Merging
+
+- **Get approval once, at the start.** In auto mode, merging PRs nobody named is blocked. At the start of a multi-PR run, name the PRs and ask Torian once: "merge each on verifier PASS and green CI?" His yes covers the run.
+- **Stacks:** never squash a stack's parent with `--delete-branch`. Deleting the base branch closes every child PR (#282 on 2026-11-30). Instead, land the stack as one PR: `git rebase --onto origin/main <parent head sha> <top branch>`, push it as one branch, and merge it once CI is green. Or merge bottom-up, retargeting each child to main before you delete anything.
+- **Avoid deep stacks.** Branch each unit off main when it does not need its predecessor's code. A stack deeper than three is a planning smell.
+- **WIP limit:** a thread keeps at most about five PRs open. Merge before you start more work. A PR open longer than 24 hours is backlog: triage it in the same session, and close it, land it or name its blocker.
+
+## The ship steward (GitHub Actions)
+
+`.github/workflows/ship-steward.yml` does the merging and learning on GitHub, so no session has to watch CI:
+
+- **merge** (script, no model): when the test workflow finishes green, or the owner comments PASS, it squash-merges a PR that has every check green and an owner PASS newer than its head. The verifier's PASS comment is the trigger, so a session's job ends at posting PASS.
+- **retarget** (script): when a PR merges, its children move to main, so a stack never closes.
+- **fix** (Claude): when the test workflow fails on a PR, Claude fixes it, at most twice per PR, and never merges.
+- **learn** (Claude, daily): runs this skill's "Learn one lesson per run" against `scripts/ship/cycle-times.sh` and opens one PR.
+
+It never merges a PR that changes `.github/workflows` or carries the `hold` label. A merge made with GITHUB_TOKEN starts no workflow on main. To keep a PR out of its hands, label it `hold`.
+
+## Measure every run
+
+At the end of any run that merged or opened PRs, run:
+
+```
+scripts/ship/cycle-times.sh <owner/repo> <since YYYY-MM-DD>
+```
+
+It reports the median and p90 hours from open to merge, the open PRs oldest first, and each CI workflow's median minutes with failure and cancellation counts. Read it from GitHub every time, and never log by hand.
+
+## Learn one lesson per run (the recursive part)
+
+1. From the measurement, name the single slowest stage, with its number. For example: "the test job's median is 32m, max 101m, and it runs serially."
+2. Name the one change that removes that stage. Prefer a structural fix (shard a job, add a check, script a step) over more prose here.
+3. Make the change if it is in scope and reversible. If not, propose it to Torian with the number.
+4. Add one line to Lessons below, with the date, the number before, and the change. At the next run, check whether the number moved. If it didn't, the lesson was wrong: replace it.
+5. Remove lessons that a script or check now enforces.
+
+For a deeper pass over a whole transcript, Torian can run pstack's `/reflect`. This skill does the per-run step automatically.
+
+## Lessons
+
+- 2026-11-30. Baseline: 48 PRs merged since 11-29, median 1.6h and p90 20.8h from open to merge. The `test` job had a median of 32m and a max of 101m, with 29 of 108 runs cancelled by later pushes, and about 41 PRs were open, 16 of them over a day old. Causes: the full suite ran locally and in CI, workers sleep-polled CI, merges went one at a time, a deleted stack base closed its children, and old PRs were never triaged. Changes: the one-path flow above, CI decluttered in its own thread, and the backlog triaged. Next: shard `node test.ts` across a CI matrix so the test job finishes in about 10 minutes.
