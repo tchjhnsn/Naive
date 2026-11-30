@@ -31,9 +31,9 @@
       "id": "site-build",
       "title": "Build the website",
       "what": "Plan the site and write the words each page shows.",
-      "routes": ["marketing/sitemap", "marketing/message/**", "marketing/content/**"],
+      "routes": ["marketing/message/**", "marketing/content/**"],
       "workflows": ["marketing-and-sales/site-copy"],
-      "note": "The public test page opens at the D3 checkpoint, on the default theme: a brand is never required. The words are records before the page (EE-216), so this covers the sitemap, the message records and the public variants."
+      "note": "The public test page opens at the D3 checkpoint, on the default theme: a brand is never required. The words are records before the page (EE-216), so this covers the message records and the public variants, which are what a page shows. The sitemap stays open, because it is the plan the site planner writes from the venture's records and not the site itself, and the copy gate (naive copy check) already refuses a build while any element the plan names has no message record a person stands behind."
     },
     {
       "id": "site-publish",

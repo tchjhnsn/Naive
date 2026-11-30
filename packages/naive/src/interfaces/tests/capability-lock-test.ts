@@ -54,8 +54,9 @@ expect("each capability is unlocked by the subphase the phase module says", unlo
 expect("a route pattern covers the collection and its items, by the concrete route and by the table route",
   covering("marketing/message/offer").map((c) => c.id).join() === "site-build"
   && covering("marketing/message/offer", "marketing/message/[id]").map((c) => c.id).join() === "site-build"
-  && covering("marketing/sitemap").map((c) => c.id).join() === "site-build", covering("marketing/message/offer"));
-expect("a route no capability covers is covered by nothing", covering("foundation/problem").length === 0 && covering("decisions/d-1", "decisions/[id]").length === 0);
+  && covering("marketing/content/home/what").map((c) => c.id).join() === "site-build", covering("marketing/message/offer"));
+expect("a route no capability covers is covered by nothing, the site's plan among them",
+  covering("foundation/problem").length === 0 && covering("decisions/d-1", "decisions/[id]").length === 0 && covering("marketing/sitemap").length === 0);
 expect("a workflow names the capability that opens it", coveringWorkflow("marketing-and-sales/site-copy").map((c) => c.id).join() === "site-build"
   && coveringWorkflow("marketing-and-sales/site-documents").map((c) => c.id).join() === "site-publish");
 expect("every claimed route pattern matches a route the router serves", registry().capabilities.flatMap((c) => c.routes).every((p) => patternRoutes(p).length > 0),
@@ -80,8 +81,8 @@ expect("the refusal says what is still needed and what to run", /not open yet/.t
 expect("a read of the same route is not refused: a capability is the doing", refusal(dir, "marketing/message/offer", "marketing/message/[id]", READ) === null);
 expect("a route no capability covers is never refused", refusal(dir, "foundation/problem", "foundation/problem", WRITE) === null);
 expect("every effecting action is held, and every reading one is not",
-  ["write", "append", "claim", "run"].every((action) => refusal(dir, "marketing/sitemap", "marketing/sitemap", { ...WRITE, action }) !== null)
-  && ["read", "view", "layout", "check", "template"].every((action) => refusal(dir, "marketing/sitemap", "marketing/sitemap", { ...WRITE, action }) === null));
+  ["write", "append", "claim", "run"].every((action) => refusal(dir, "marketing/content/home/what", "marketing/content/[id]", { ...WRITE, action }) !== null)
+  && ["read", "view", "layout", "check", "template"].every((action) => refusal(dir, "marketing/content/home/what", "marketing/content/[id]", { ...WRITE, action }) === null));
 
 lockRoutes(betaRefusal, refusal);
 const refused = await put("marketing/message/offer", message);
