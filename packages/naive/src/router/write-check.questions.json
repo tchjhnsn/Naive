@@ -10,7 +10,7 @@
   "state": {
     "leaves_machine": true,
     "consent": "The venture's judge.send with judge.set_by naming a person. A person's write is never checked.",
-    "redaction": "Every string in the record passes through engine/redact.ts before it is sent, so a secret-shaped value or an email address never leaves the machine; a record marked private or sensitive is not sent at all."
+    "redaction": "Every string in the record passes through platform/redact.ts before it is sent, so a secret-shaped value or an email address never leaves the machine; a record marked private or sensitive is not sent at all."
   },
   "fills": {
     "record": "the record type's name in the data model",

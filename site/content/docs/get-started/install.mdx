@@ -137,7 +137,7 @@ Naive is tested with these agents:
 | Claude Code | MCP server, `.mcp.json` |
 | Cursor | MCP server, `.cursor/mcp.json` |
 | Any MCP client | `packages/naive/src/interfaces/mcp/server.ts` over stdio |
-| Anything that speaks HTTP | `packages/naive/src/interfaces/api/server.ts` on `127.0.0.1:4330` |
+| Anything that speaks HTTP | `naive api` on `127.0.0.1:4330` |
 
 `naive info` shows which of these a venture is connected to. [Connect your agent](#connect-your-agent) below sets them up.
 
@@ -311,7 +311,7 @@ claude mcp add naive --env MENTURA_HARNESS="Claude Code" -- npx naive mcp
   </Tab>
   <Tab>
 ```text
-node packages/naive/src/interfaces/api/server.ts
+naive api
 ```
 
 The HTTP API listens on `127.0.0.1:4330` and has no authentication. Keep it on your own machine. Stop it with Ctrl-C.

@@ -8,6 +8,82 @@
     "moore-1991-crossing-the-chasm",
     "zook-allen-2012-repeatability"
   ],
+  "subphases": [
+    {
+      "id": "b1-segment",
+      "title": "Choose the segment and go-to-market",
+      "runs": "in-order",
+      "exit": {
+        "requires": {
+          "records": [
+            "validation/go-to-market"
+          ],
+          "meetings": [
+            "marketing-and-sales/intake"
+          ]
+        },
+        "note": "A go-to-market record for the chosen segment, drafted in the marketing and sales intake."
+      },
+      "unlocks": []
+    },
+    {
+      "id": "b2-acquisition",
+      "title": "Repeatable acquisition",
+      "runs": { "parallel": "b2-repeat" },
+      "exit": {
+        "requires": {
+          "records": [
+            "sales/opportunities",
+            "purpose/account"
+          ]
+        },
+        "note": "Opportunities worked the same way and accounts won in the segment."
+      },
+      "unlocks": [
+        "marketing-site"
+      ]
+    },
+    {
+      "id": "b3-delivery",
+      "title": "Repeatable delivery and support",
+      "runs": { "parallel": "b2-repeat" },
+      "exit": {
+        "requires": {
+          "records": [
+            "service-delivery/engagements",
+            "support/policy",
+            "capabilities/processes"
+          ]
+        },
+        "note": "Engagements delivered, a support policy, and the motion written down as processes."
+      },
+      "unlocks": []
+    },
+    {
+      "id": "b4-unit-economics",
+      "title": "Unit economics",
+      "runs": "in-order",
+      "exit": {
+        "requires": {
+          "records": [
+            "purpose/money/summary",
+            "finance/budget"
+          ]
+        },
+        "note": "What an account costs to win and to serve, against what it brings in."
+      },
+      "unlocks": [],
+      "note": "The join of b2-repeat: acquisition and delivery have both exited, so there are real numbers on both sides."
+    },
+    {
+      "id": "b5-decide",
+      "title": "Decide",
+      "runs": "in-order",
+      "gate": true,
+      "unlocks": [],
+      "note": "The phase gate: a person decides whether the motion repeats."
+    }
+  ],
   "gate": {
     "name": "Repeatability",
     "asks": [

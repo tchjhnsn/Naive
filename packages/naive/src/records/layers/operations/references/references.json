@@ -114,6 +114,26 @@
       "method": "standards"
     },
     {
+      "id": "census-naics-2022-codes",
+      "title": "2022 NAICS: 2-6 digit codes",
+      "authors": [
+        "US Census Bureau"
+      ],
+      "year": 2022,
+      "kind": "dataset",
+      "summary": "The US Census Bureau's list of every 2022 NAICS code from two to six digits with its title, published as one spreadsheet (2-6 digit_2022_Codes.xlsx, one sheet with columns Seq. No., 2022 NAICS US Code and 2022 NAICS US Title): 2,125 codes, 20 sectors, 96 subsectors, 308 industry groups, 689 NAICS industries and 1,012 national industries. Three sectors are listed as a range of two-digit codes (31-33, 44-45, 48-49). A work of the US government and in the public domain.",
+      "url": "https://www.census.gov/naics/2022NAICS/2-6%20digit_2022_Codes.xlsx",
+      "checked": "2026-11-30",
+      "informs": [
+        "field:naics.codes"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "NAICS is Naive's industry classification (naics-2022), and this file is the published list of its codes and titles: scripts/import-naics.ts reads it as published, so a later item can fill a code's ancestors and list its children (EE-278)."
+      },
+      "method": "standards"
+    },
+    {
       "id": "parshall-lopez-luzuriaga-2026-cdr",
       "title": "Measuring AI's Economic Reach: A Multi-Dimensional Task Taxonomy",
       "authors": [

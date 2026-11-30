@@ -60,7 +60,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "every-piece-has-a-goal", "kind": "review", "check": "Does every piece of work in flight name the live goal and measure it serves, and is each piece that names none proposed for stopping?", "reviewer": "strategy-lead" }
   ]
 }

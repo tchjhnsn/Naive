@@ -52,6 +52,8 @@ flowchart LR
   decision -->|a person accepts: naive workers promote| durable["durable role"]
 ```
 
+The function and lead specs, `brief.ts` and `reach.ts` read the team plan's roles and route globs from the record store's [`access.ts`](../../platform/access.ts).
+
 ## Run and test
 
 - `node packages/naive/src/engine/agents/agents-test.ts`, `node packages/naive/src/engine/agents/assignments-test.ts`, `node packages/naive/src/engine/agents/worker-state-test.ts` and `node packages/naive/src/interfaces/tests/workers-test.ts`; `node packages/naive/src/engine/agents/worker-cases.ts --check` checks the generated Lean cases. `node test.ts` runs them all. The MCP tools are tested in [`mcp-agent-brief-test.ts`](../../interfaces/tests/mcp-agent-brief-test.ts).

@@ -2,19 +2,19 @@
 // out unless turned on; check-traces catches an edited line and a dangling link; naive trace append and
 // show work from the command line; router calls become spans; traces off writes nothing.
 //
-//   node packages/naive/src/checks/traces-test.ts
+//   node packages/naive/src/interfaces/tests/traces-test.ts
 
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { emit, sessions, span, spans, withSpan } from "../core/instrumentation.ts";
-import { entries, record } from "../core/provenance.ts";
-import { checkVenture } from "./check-traces.ts";
-import { append, tree } from "../engine/trace-cli.ts";
+import { emit, sessions, span, spans, withSpan } from "../../core/instrumentation.ts";
+import { entries, record } from "../../core/provenance.ts";
+import { checkVenture } from "../../platform/check-traces.ts";
+import { append, tree } from "../cli/trace-cli.ts";
 
-const repo = fileURLToPath(new URL("../../../..", import.meta.url));
+const repo = fileURLToPath(new URL("../../../../..", import.meta.url));
 let failed = 0;
 const ok = (name: string, cond: boolean, detail = "") => { console.log(`${cond ? "ok  " : "FAIL"}  ${name}${cond || !detail ? "" : `: ${detail}`}`); if (!cond) failed++; };
 
@@ -121,7 +121,7 @@ delete process.env.NAIVE_TRACES; delete process.env.MENTURA_TRACE_ID; delete pro
 
   const cli = spawnSync("node", [join(repo, "packages/naive/src/interfaces/cli/naive.ts"), "trace", "show", "grok-1", "--venture", dir], { encoding: "utf8" });
   ok("naive trace show prints a session as a tree", cli.status === 0 && cli.stdout.includes("agent") && cli.stdout.includes("  tool"), cli.stderr);
-  const check = spawnSync("node", [join(repo, "packages/naive/src/checks/check-traces.ts"), dir], { encoding: "utf8" });
+  const check = spawnSync("node", [join(repo, "packages/naive/src/platform/check-traces.ts"), dir], { encoding: "utf8" });
   ok("check-traces passes from the command line", check.status === 0, check.stderr);
 }
 

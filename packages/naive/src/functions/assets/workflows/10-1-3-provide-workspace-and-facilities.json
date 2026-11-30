@@ -49,7 +49,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "every-space-is-a-record", "kind": "review", "check": "Does every place and membership the venture pays for have a live lease record with its notice days, its auto-renewal and whether a founder guarantees it, each cited to a clause of the signed document?", "reviewer": "finance-lead" }
   ]
 }

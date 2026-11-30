@@ -46,7 +46,7 @@ import type { ChoiceAnswer, JudgeAnswer, JudgeQuestion, NoulAnswer } from "../co
 import { lineOf, question, questionsBeside } from "../core/judge-questions.ts";
 import { judge } from "./caching.ts";
 import { addCandidate, decisionFile, propose } from "./decisions.ts";
-import { redact } from "./redact.ts";
+import { redact } from "../platform/redact.ts";
 import { withheldWhy } from "./step-judge.ts";
 import { catalogsEffect, patchFor, readTarget, where } from "./target.ts";
 import { borrowId, borrowName, isAccepted, partsById, slotText, type Part } from "./target-parts.ts";

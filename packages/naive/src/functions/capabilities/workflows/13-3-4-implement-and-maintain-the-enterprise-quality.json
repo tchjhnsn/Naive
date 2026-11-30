@@ -91,7 +91,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "scope-honest", "kind": "review", "check": "Does the account say plainly which processes the quality system does not cover, and does every covered process name one control point and one measure?", "reviewer": "strategy-lead" }
   ]
 }

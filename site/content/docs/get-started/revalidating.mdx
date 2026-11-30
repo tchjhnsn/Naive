@@ -201,7 +201,7 @@ The same report and marks are routes, so the MCP server and the API have them to
 node packages/naive/src/interfaces/cli/mentura.ts system/freshness run --venture revalidating
 node packages/naive/src/interfaces/cli/mentura.ts system/revalidate run --venture revalidating --value tag:product/booking
 tail -n 1 ~/ventures/revalidating/knowledge/freshness.jsonl
-node packages/naive/src/checks/check-provenance.ts ~/ventures
+node packages/naive/src/platform/check-provenance.ts ~/ventures
 ```
 
 Every revalidate, verify and phase change is a line in `knowledge/freshness.jsonl` (route `knowledge/freshness-log`) and in the provenance log.

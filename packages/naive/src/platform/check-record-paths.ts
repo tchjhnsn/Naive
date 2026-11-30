@@ -3,7 +3,7 @@
 // asks packages/naive/src/records/index.ts where it is, so the record types can move in one change. This check fails when
 // code outside the resolver builds such a path from the folder name.
 //
-//   node packages/naive/src/checks/check-record-paths.ts     check the tracked code, exit 1 on a finding
+//   node packages/naive/src/platform/check-record-paths.ts     check the tracked code, exit 1 on a finding
 //
 // What counts as building a record path (comment lines are skipped):
 //   folder argument   the folder name as its own argument next to a schema name: join(root, "schema", name)
@@ -30,7 +30,7 @@ export const RESOLVER = "packages/naive/src/records/index.ts";
 
 /** Files that name the folder on purpose, each with its reason. A fixture or a venture's own file belongs here. */
 export const ALLOW: Readonly<Record<string, string>> = {
-  "packages/naive/src/checks/check-record-paths-test.ts": "the check's test: it writes copies whose code builds record paths, to prove the check fails on them",
+  "packages/naive/src/platform/check-record-paths-test.ts": "the check's test: it writes copies whose code builds record paths, to prove the check fails on them",
   "packages/naive/src/checks/docs-claims-test.ts": "a test of the docs-claims checker: it passes packages/naive/src/records/playbook.schema.json as a changed file name, not to read it",
 };
 
@@ -85,7 +85,7 @@ export function staleAllow(root: string, files: readonly string[] = tracked(root
 export function check(root: string, files: readonly string[] = tracked(root)): string[] {
   return [
     ...scan(root, files).map((f) => `${f.file}:${f.line}: builds a record path from the folder name (${f.kind}); use ${RESOLVER}: ${f.text}`),
-    ...staleAllow(root, files).map((f) => `${f}: is allowlisted in packages/naive/src/checks/check-record-paths.ts but is not tracked; remove its entry`),
+    ...staleAllow(root, files).map((f) => `${f}: is allowlisted in packages/naive/src/platform/check-record-paths.ts but is not tracked; remove its entry`),
   ];
 }
 

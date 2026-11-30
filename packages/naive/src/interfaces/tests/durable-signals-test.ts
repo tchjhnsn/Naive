@@ -71,7 +71,7 @@ try {
   ok("it reports both records written, from the plan the first run made", r2?.written.join() === records.join(), JSON.stringify(r2?.written));
   ok("every projected record is written once: one provenance line each", records.every((f) => projected(f) === 1), records.map((f) => `${f}:${projected(f)}`).join(" "));
   ok("the proposal is made once", r2?.proposed.join() === "rival-raised-acme-robotics" && log().filter((e) => e.entity === "decisions/rival-raised-acme-robotics.decision.json").length === 1, JSON.stringify(r2?.proposed));
-  const chain = node("packages/naive/src/checks/check-provenance.ts", [dir]);
+  const chain = node("packages/naive/src/platform/check-provenance.ts", [dir]);
   ok("the provenance chain holds", chain.status === 0, chain.stdout + chain.stderr);
   ok("the cursor moved", existsSync(join(dir, CURSOR)) && (read(join(dir, CURSOR)) as { pulled_at?: string }).pulled_at === NOW);
   ok("the run is closed", !existsSync(join(dir, ".naive/durable-runs/signals-pull.json")));

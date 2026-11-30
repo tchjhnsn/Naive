@@ -17,7 +17,7 @@
     {"id": "feed-decisions-write","do":"Name the open decision each lender finding bears on and add it there as evidence, and propose to the strategy lead which lender conversation to have first, nearest covenant test first.", "engine": "generate","skill":"build-investor-relationships","writes":["decisions/*"],"raises":["set-priorities"]}
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "lender-records-true", "kind": "review", "check": "Does every lender record name the principal outstanding, its covenant and the next report due, and does every figure in the lender packet name the record it came from?", "reviewer": "strategy-lead" }
   ]
 }

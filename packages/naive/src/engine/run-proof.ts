@@ -33,7 +33,7 @@
 //   node packages/naive/src/engine/run-proof.ts <venture dir> chain [--json]
 //   naive runs [list | verify <run id> | chain]
 //
-// chain checks the run log's hash chain (packages/naive/src/engine/run-chain.ts) and prints where it breaks. It exits
+// chain checks the run log's hash chain (packages/naive/src/platform/run-chain.ts) and prints where it breaks. It exits
 // 0 either way: packages/naive/src/checks/check-runs.ts is the check that fails on a break.
 //
 // The judge's review (EE-261): verify also asks, for each step with evidence, whether the records it wrote do what the
@@ -60,7 +60,7 @@ import { criterionFor } from "./detectors.ts";
 import { LOG as ANSWER_LOG } from "./judge-answers.ts";
 import { functionOfAgent, functionWrites, within, workerOfAgent } from "./agents/reach.ts";
 import { readRuns, routeMatches, workflowsOf, type DueWorkflow, type WorkflowRun } from "./due.ts";
-import { chainText, checkRunChain } from "./run-chain.ts";
+import { chainText, checkRunChain } from "../platform/run-chain.ts";
 import type { FunctionWorkflow } from "../records/types/records.d.ts";
 
 export type Step = FunctionWorkflow["steps"][number];

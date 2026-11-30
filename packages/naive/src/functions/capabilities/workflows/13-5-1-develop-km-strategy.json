@@ -133,7 +133,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "serves-a-decision", "kind": "review", "check": "Does every kind of knowledge the strategy keeps name the live goal or decision it serves, and is each capture step placed inside a process the venture already runs?", "reviewer": "strategy-lead" }
   ]
 }

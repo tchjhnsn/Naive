@@ -52,7 +52,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "parts-list-matches-reality", "kind": "review", "check": "Does the parts list name what each part fits, how many there are and where they are kept, and is every part that fits nothing the venture still owns flagged?", "reviewer": "finance-lead" }
   ]
 }

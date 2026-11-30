@@ -117,7 +117,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "reversible-and-owned", "kind": "review", "check": "Is the change broken into handoffs that can be undone one at a time, and does every step after the change have exactly one owner?", "reviewer": "strategy-lead" }
   ]
 }

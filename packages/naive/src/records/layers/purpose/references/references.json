@@ -24,6 +24,52 @@
       }
     },
     {
+      "id": "bland-osterwalder-2019-testing-business-ideas",
+      "title": "Testing Business Ideas",
+      "authors": [
+        "David J. Bland",
+        "Alexander Osterwalder"
+      ],
+      "year": 2019,
+      "kind": "book",
+      "method": "practitioner",
+      "url": "https://www.strategyzer.com/library/experiment-library",
+      "summary": "A library of 44 experiments for testing a business idea, split into discovery experiments and validation experiments, each scored on cost, setup time, run time and evidence strength and placed against desirability, feasibility and viability. The Test Card fixes a hypothesis, its test, its metric and its success criterion before the test runs.",
+      "informs": [
+        "phase:discovery",
+        "phase:validation",
+        "field:experiment-catalog.experiments",
+        "field:experiment-catalog.scales",
+        "field:experiment-catalog.themes"
+      ],
+      "stance": {
+        "is": "adapted",
+        "why": "The experiment catalog (packages/naive/src/functions/strategy/experiments.json) takes the book's split into discovery and validation, its types, its four scores and its three themes. Every title and score is read off the published Experiment Library poster and each experiment records where; every description is written in Naive's own words and nothing from the book is reproduced. Each experiment's pre-registration template carries Naive's own pre-registration record (EE-220) rather than the Test Card, with every threshold an example the venture replaces."
+      }
+    },
+    {
+      "id": "kromer-2026-real-startup-book",
+      "title": "The Real Startup Book",
+      "authors": [
+        "Tristan Kromer"
+      ],
+      "year": 2026,
+      "kind": "book",
+      "method": "practitioner",
+      "summary": "A free, openly licensed library of experiments and research methods for testing a business idea, edited by Tristan Kromer and sponsored by Kromatic, in five parts: generative and evaluative market work, generative and evaluative product work, and a handful that sit outside them. The second edition lists 66 methods.",
+      "url": "https://kromatic.com/real-startup-book/",
+      "checked": "2026-11-30",
+      "informs": [
+        "phase:discovery",
+        "phase:validation",
+        "field:experiment-catalog.experiments"
+      ],
+      "stance": {
+        "is": "adapted",
+        "why": "The experiment catalog names it as a second source on each experiment it holds, with that book's own name for the method, the section it sits in and a link. It is licensed CC BY-SA 4.0, so the catalog stores names, links and Naive's own descriptions and never the book's text, and the ShareAlike term reaches nothing in Naive."
+      }
+    },
+    {
       "id": "moore-1991-crossing-the-chasm",
       "title": "Crossing the Chasm",
       "authors": [

@@ -9,9 +9,13 @@
 //   MENTURA_WORKSPACE=<dir> sets the workspace; the default is the current directory.
 
 import { createInterface } from "node:readline";
-import { call, routes, routesMd, ventureDir, ventures, type CallArgs } from "../../router/router.ts";
+import { call, lockRoutes, routes, routesMd, ventureDir, ventures, type CallArgs } from "../../router/router.ts";
 import { runStreaming } from "../../router/context.ts";
 import { propose, type ProposeInput } from "../../engine/decisions.ts";
+import { refusal as betaRefusal } from "../beta-gate.ts";
+
+// The plugin beta's gate locks routes through the router's hook (off unless beta.enabled in naive.config.json).
+lockRoutes(betaRefusal);
 
 const PROTOCOL = "2025-06-18";
 const venture = { type: "string", description: "The venture's id, or its folder path for a nested venture (see mentura_ventures)" };

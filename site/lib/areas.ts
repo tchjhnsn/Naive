@@ -3,7 +3,7 @@
 
 // Naive's units in import order, foundation first (the root AGENTS.md): each imports only the
 // units before it, so a change low in the stack reaches everything above it.
-export const STACK = ["core", "records", "phases", "terms", "store", "engine", "functions", "checks", "roles", "router", "interfaces"] as const;
+export const STACK = ["core", "records", "phases", "terms", "store", "platform", "engine", "functions", "checks", "roles", "router", "interfaces"] as const;
 
 // Parts that sit beside the stack rather than in it.
 export const BESIDE = ["frameworks", "proofs", "template", "site"] as const;

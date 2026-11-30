@@ -14,8 +14,10 @@ Start the API when a script on your machine needs the same routes as the command
 In one terminal, from the repository root:
 
 ```sh
-node packages/naive/src/interfaces/api/server.ts
+naive api
 ```
+
+`naive api --port <n>` picks another port. `naive api` registers the beta gate's route lock, so a beta venture's locked routes are refused here as they are on the command line. Running `node packages/naive/src/interfaces/api/server.ts` directly starts the same API without that lock.
 
 In another:
 

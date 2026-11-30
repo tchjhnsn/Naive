@@ -54,7 +54,7 @@ import { boxState, readTimeBoxes } from "./time-box-exit.ts";
 import type { TimeBoxExit } from "./time-box-exit.ts";
 import type { FunctionWorkflow, TimeBox } from "../records/types/records.d.ts";
 import type { StepResult } from "./run-proof.ts";
-import { chainLine, chainTip } from "./run-chain.ts";
+import { chainLine, chainTip } from "../platform/run-chain.ts";
 
 export const RUNS = ".naive/workflow-runs.jsonl";
 /** The provenance activities that put a record's content live. A draft is not one: it waits for a person. */
@@ -73,7 +73,7 @@ export type DueWorkflow = { id: string; function: string; title: string; trigger
 export type WorkflowRun = {
   workflow: string; at: string; outcome: "done" | "failed" | "skipped"; by: string; steps?: readonly string[];
   run?: string; started?: string; results?: readonly StepResult[]; observed?: boolean;
-  /** Its place in the run log's hash chain (packages/naive/src/engine/run-chain.ts), set by recordRun. */
+  /** Its place in the run log's hash chain (packages/naive/src/platform/run-chain.ts), set by recordRun. */
   prev?: string; hash?: string;
 };
 /** A write the provenance log holds: the route written and when. */

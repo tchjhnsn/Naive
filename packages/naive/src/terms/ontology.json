@@ -2,7 +2,7 @@
   "version": "0.7.0",
   "note": "The system's nouns (EE-014). Standards first: a noun uses an established term with its standard meaning, and is coined only when none exists ('ours'). Each noun names its function (one id from packages/naive/src/functions/departments.json, or null when the word is shared). A null noun may appear in any package and never decides the package's type. handoff_type is true when the noun can type a handoff package. A function is a noun at level function, and its capabilities are the nouns it owns. Retired nouns list what replaced them; packages/naive/src/checks/check-nouns.ts fails when one reappears in the checked files. References are ids in <layer>/references/references.json. Each noun names what it is a kind of in broader (SKOS broader): another noun, or one of the top_categories, each of which is mapped to a class of BFO (ISO/IEC 21838-2). Every noun reaches exactly one top category (N-049); node packages/naive/src/terms/upper-test.ts checks it.",
   "check": [
-    "packages/naive/src/core/", "packages/naive/src/records/", "packages/naive/src/terms/", "packages/naive/src/store/", "packages/naive/src/engine/", "packages/naive/src/checks/", "packages/naive/src/router/", "packages/naive/src/interfaces/",
+    "packages/naive/src/core/", "packages/naive/src/records/", "packages/naive/src/terms/", "packages/naive/src/store/", "packages/naive/src/platform/", "packages/naive/src/engine/", "packages/naive/src/checks/", "packages/naive/src/router/", "packages/naive/src/interfaces/",
     "packages/naive/src/terms/ontology.md",
     "docs/design/VENTURES_2026-10-27.md",
     "packages/naive/src/functions/products/frameworks/product-anatomy/",

@@ -1,16 +1,17 @@
 // The plugin beta's gate: capabilities unlock in order, each after the tester gives feedback on the one before.
 //
-//   node packages/naive/src/engine/beta-gate.ts <venture dir> status [--json]
-//   node packages/naive/src/engine/beta-gate.ts <venture dir> feedback <capability> --answer <question>=<answer>...
-//   node packages/naive/src/engine/beta-gate.ts <venture dir> unlock
+//   node packages/naive/src/interfaces/beta-gate.ts <venture dir> status [--json]
+//   node packages/naive/src/interfaces/beta-gate.ts <venture dir> feedback <capability> --answer <question>=<answer>...
+//   node packages/naive/src/interfaces/beta-gate.ts <venture dir> unlock
 //   (naive beta status | feedback <capability> | unlock)
 //
 // The manifest is beta/capabilities.json. Core capabilities (creating the venture, the docket, the foundation
 // records) start unlocked. A later capability unlocks only once a feedback record (validation/feedback/<id>.json)
 // exists for the capability before it, from the same tester. Unlock state lives in the venture's
 // .naive/beta.json, per tester. The gate is on only when naive.config.json has beta.enabled true; off, it
-// changes nothing. The router asks blocked() before every action and refuses a locked capability's routes,
-// naming the feedback to give.
+// changes nothing. The CLI and the MCP server register refusal() with the router's lockRoutes, so the
+// router asks it before every action and refuses a locked capability's routes, naming the feedback to give. The
+// router imports nothing from here: a process that loads no harness locks no route.
 //
 // The tester is one id for the CLI and the router: NAIVE_BETA_TESTER, default "tester". An agent's role is
 // not the tester. The id is anonymous (TESTER) because it lands in a committed file name. Feedback reaches
@@ -19,10 +20,10 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { namedPerson, rawConfig } from "./naive-config.ts";
-import { patternRe } from "./gate.ts";
+import { namedPerson, rawConfig } from "../engine/naive-config.ts";
+import { patternRe } from "../engine/gate.ts";
 import { ventureFile } from "../core/venture-paths.ts";
-import { route as routeFeedback } from "./feedback-route.ts";
+import { route as routeFeedback } from "../engine/feedback-route.ts";
 import type { BetaCapabilities, ValidationFeedback } from "../records/types/records.d.ts";
 import { writeRecord, writerFromEnv } from "../store/record-write.ts";
 
@@ -105,6 +106,16 @@ export function blocked(dir: string, route: string, { tester, table, m: given_m 
   return { capability: cap.id, needs: { capability: prev?.id ?? null, checkpoint: prev?.checkpoint.id ?? null, given: !!has }, message };
 }
 
+/**
+ * The router's answer for a route the gate keeps closed, or null: the route lock each harness registers with
+ * lockRoutes (packages/naive/src/router/router.ts). The tester is NAIVE_BETA_TESTER, the same id as naive beta,
+ * never the acting role.
+ */
+export function refusal(dir: string, route: string, table: string) {
+  const b = blocked(dir, route, { table });
+  return b && { ok: false, error: b.message, beta_locked: b.capability, fix: { feedback: b.needs, command: b.needs.capability ? `naive beta feedback ${b.needs.capability}` : null, then: "naive beta unlock, then retry this call" } };
+}
+
 /** The next capability to unlock and whether its prerequisite feedback exists. */
 export function next(dir: string, tester: string | undefined, m = manifest()): Next {
   const open = unlocked(dir, tester, m);
@@ -171,7 +182,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const [dir, sub = "status", ...rest] = process.argv.slice(2);
   const opt = (n: string) => { const i = rest.indexOf(`--${n}`); return i >= 0 ? rest[i + 1] : undefined; };
   const json = rest.includes("--json");
-  if (!dir) { console.error("usage: node packages/naive/src/engine/beta-gate.ts <venture dir> status|feedback <capability>|unlock"); process.exit(2); }
+  if (!dir) { console.error("usage: node packages/naive/src/interfaces/beta-gate.ts <venture dir> status|feedback <capability>|unlock"); process.exit(2); }
   if (rest.includes("--tester")) { console.error("set the tester with NAIVE_BETA_TESTER, so the CLI and the router agree"); process.exit(2); }
   const tester = undefined;
   const say = (o: unknown, text: string | undefined) => { console.log(json ? JSON.stringify(o, null, 2) : text); };

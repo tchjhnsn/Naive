@@ -36,6 +36,7 @@ export const shapeErrors = (v: unknown): string[] => {
   const errors: string[] = [];
   for (const k of ["id", "name", "question"]) if (typeof v[k] !== "string") errors.push(`${k} is not a string`);
   if (typeof v.step !== "number") errors.push("step is not a number");
+  if (!Array.isArray(v.subphases) || !v.subphases.length) errors.push("subphases is not a list with at least one subphase");
   if (!isObject(v.gate) || typeof v.gate.name !== "string" || !Array.isArray(v.gate.asks) || !Array.isArray(v.gate.evidence)) errors.push("gate needs a name, asks and evidence");
   if (!Array.isArray(v.workflows)) errors.push("workflows is not a list");
   if (!isObject(v.weights) || !isObject(v.weights.functions)) errors.push("weights needs functions");

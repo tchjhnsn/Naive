@@ -75,7 +75,7 @@ const list = sessions(dir).flatMap((s: string) => spans(dir, s)) as { kind: stri
 const tool = list.find((s) => s.kind === "tool" && s.name === "execute_tool naive_read");
 ok("a read is a tool span", !!tool);
 ok("the router's call span is under the tool span", list.some((s) => s.kind === "call" && s.parent_span_id === tool?.span_id));
-const check = spawnSync("node", [join(repo, "packages/naive/src/checks/check-traces.ts"), dir], { encoding: "utf8" });
+const check = spawnSync("node", [join(repo, "packages/naive/src/platform/check-traces.ts"), dir], { encoding: "utf8" });
 ok("check-traces passes the venture", check.status === 0, check.stderr);
 
 if (failed) { console.error(`${failed} failed`); process.exit(1); }

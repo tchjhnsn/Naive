@@ -34,11 +34,11 @@ The old path `schema/venture-paths.mjs` re-exports `venture-paths.ts` for one re
 
 ## Run and test
 
-- `node packages/naive/src/checks/check-provenance.ts <dir>` checks a venture's provenance chain.
+- `node packages/naive/src/platform/check-provenance.ts <dir>` checks a venture's provenance chain.
 - `node packages/naive/src/interfaces/tests/as-of-test.ts` tests the blob store and as-of reads through the router.
 - `node packages/naive/src/core/provenance-effect-test.ts` tests the provenance and blob Effects on a memory file system: the lock released however the work ends, the gate chain, and blobs stored and refused by hash.
 - `node packages/naive/src/core/rechain-test.ts` tests re-chaining: what a re-chained line keeps, that its original hash is recomputable from the line alone, what `rechain` refuses, and that `check-provenance.ts` passes on a store chain holding re-chained lines and refuses a tampered original hash, a prev that no longer names the line before, a block with no working copy and a line edited after the push.
-- `node packages/naive/src/checks/check-traces.ts <dir>` checks a venture's trace files and the spans its provenance names.
+- `node packages/naive/src/platform/check-traces.ts <dir>` checks a venture's trace files and the spans its provenance names.
 - `node packages/naive/src/core/scope-test.ts` tests the scope levels: which level a folder is (a workspace, the earlier `workspace.json` when it says it is ours, another tool's file, a venture, both, neither, a folder that is not there), that every level has a Naive name, and that `workspace.schema.json` and `venture.schema.json` still fix the level each record is.
 - `node packages/naive/src/core/judge-protocol-test.ts` tests the judge protocol (EE-252): the four question types a request may carry, each answer read against its question, the Noul lines and the tokens a response reports.
 - `node packages/naive/src/interfaces/test.ts` and `node packages/naive/src/interfaces/context-test.ts` cover these modules through the router. `node test.ts` runs both.

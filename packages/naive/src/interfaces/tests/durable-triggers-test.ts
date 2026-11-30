@@ -53,7 +53,7 @@ ok("the run is recorded as ran, once", runs.length === 1 && runs[0].outcome === 
 
 const third = node("packages/naive/src/router/orchestration/triggers.ts", [dir, "--fire"]);
 ok("a later run with no new event runs nothing", third.status === 0 && calls().length === 1 && state().runs.filter((r) => r.trigger === "icp").length === 1);
-const chain = node("packages/naive/src/checks/check-provenance.ts", [dir]);
+const chain = node("packages/naive/src/platform/check-provenance.ts", [dir]);
 ok("the provenance chain holds", chain.status === 0, chain.stdout + chain.stderr);
 
 rmSync(ws, { recursive: true, force: true });

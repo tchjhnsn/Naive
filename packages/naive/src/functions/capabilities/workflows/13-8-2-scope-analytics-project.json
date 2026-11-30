@@ -52,7 +52,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "answerable-from-the-records", "kind": "review", "check": "Does the scope name the records the answer will come from and say plainly which part of the question they cannot answer?", "reviewer": "strategy-lead" }
   ]
 }

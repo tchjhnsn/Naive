@@ -54,7 +54,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "parent-closed-and-parts-named", "kind": "review", "check": "Is every dismantled item's record closed with its disposal and the parts kept from it named, and was each part that holds data or is hazardous handled before anything else came out?", "reviewer": "finance-lead" }
   ]
 }

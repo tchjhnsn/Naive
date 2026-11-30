@@ -10,7 +10,7 @@
 //
 // The hosted mode (point 4 of the design, not built) will turn the exceptions off.
 //
-//   node packages/naive/src/checks/check-write-scope.ts [--root <repo>] [--json] [test file ...]
+//   node packages/naive/src/platform/check-write-scope.ts [--root <repo>] [--json] [test file ...]
 //
 // With test files, it runs those instead of TESTS. --root runs them in another copy of the repository.
 
@@ -33,7 +33,7 @@ export const TESTS = [
   "packages/naive/src/engine/lifecycle-test.ts",
   "packages/naive/src/engine/decision-versions-test.ts",
   "packages/naive/src/engine/upgrades-test.ts",
-  "packages/naive/src/checks/traces-test.ts",
+  "packages/naive/src/interfaces/tests/traces-test.ts",
   "packages/naive/src/interfaces/tests/as-of-test.ts",
   "packages/naive/src/interfaces/tests/reads-as-of-test.ts",
   "packages/naive/src/interfaces/tests/research-programs-test.ts",
@@ -57,7 +57,7 @@ export async function checkWriteScope(root: string, tests = TESTS): Promise<Resu
   const roots = [...new Set([tmpdir(), realpathSync(tmpdir())])];
   const exceptions = EXCEPTIONS.map((e) => resolve(repo, e.path));
   const scope = JSON.stringify({ log, repo, roots, exceptions });
-  const preload = pathToFileURL(join(root, "packages/naive/src/checks/write-scope-preload.ts")).href;
+  const preload = pathToFileURL(join(root, "packages/naive/src/platform/write-scope-preload.ts")).href;
   const env = { ...process.env, NAIVE_WRITE_SCOPE: scope, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import ${preload}`.trim(), GIT_OPTIONAL_LOCKS: "0" };
 
   const results: Result["tests"] = [];

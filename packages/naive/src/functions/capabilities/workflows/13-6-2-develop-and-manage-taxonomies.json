@@ -56,7 +56,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "findable-by-name", "kind": "review", "check": "Were three existing pieces of content found using the naming and tagging rule alone, by someone who did not write them?", "reviewer": "strategy-lead" }
   ]
 }
