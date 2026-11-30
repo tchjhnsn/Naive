@@ -146,11 +146,15 @@
         "assumptions": [
           {
             "id": "problem-is-felt",
-            "statement": "The problem happens often enough that people remember the last time."
+            "statement": "The problem happens often enough that people remember the last time.",
+            "criticality": "high",
+            "uncertainty": "high"
           },
           {
             "id": "segment-is-reachable",
-            "statement": "People in the segment will take a call without being paid."
+            "statement": "People in the segment will take a call without being paid.",
+            "criticality": "high",
+            "uncertainty": "medium"
           }
         ],
         "method": {
@@ -246,11 +250,15 @@
         "assumptions": [
           {
             "id": "experts-are-current",
-            "statement": "The experts have worked in the field recently enough to know what is true now."
+            "statement": "The experts have worked in the field recently enough to know what is true now.",
+            "criticality": "medium",
+            "uncertainty": "medium"
           },
           {
             "id": "obstacle-is-stable",
-            "statement": "The obstacle is a feature of the field and not of one company's situation."
+            "statement": "The obstacle is a feature of the field and not of one company's situation.",
+            "criticality": "high",
+            "uncertainty": "high"
           }
         ],
         "method": {
@@ -340,11 +348,15 @@
         "assumptions": [
           {
             "id": "partners-exist",
-            "statement": "There are enough partners or suppliers that the venture is not captive to one."
+            "statement": "There are enough partners or suppliers that the venture is not captive to one.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "terms-are-knowable",
-            "statement": "They will quote terms to a venture at this stage."
+            "statement": "They will quote terms to a venture at this stage.",
+            "criticality": "medium",
+            "uncertainty": "medium"
           }
         ],
         "method": {
@@ -439,11 +451,15 @@
         "assumptions": [
           {
             "id": "day-is-typical",
-            "statement": "The day watched is an ordinary one and not a crisis or a quiet spell."
+            "statement": "The day watched is an ordinary one and not a crisis or a quiet spell.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "watching-is-allowed",
-            "statement": "People will let an outsider sit with them while they work."
+            "statement": "People will let an outsider sit with them while they work.",
+            "criticality": "medium",
+            "uncertainty": "medium"
           }
         ],
         "method": {
@@ -538,11 +554,15 @@
         "assumptions": [
           {
             "id": "audience-is-the-segment",
-            "statement": "The list the survey goes to is the segment and not a general audience."
+            "statement": "The list the survey goes to is the segment and not a general audience.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "questions-are-open",
-            "statement": "The questions do not name the problem or the solution."
+            "statement": "The questions do not name the problem or the solution.",
+            "criticality": "medium",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -638,11 +658,15 @@
         "assumptions": [
           {
             "id": "people-search-for-it",
-            "statement": "People look for an answer to this problem online rather than asking someone they know."
+            "statement": "People look for an answer to this problem online rather than asking someone they know.",
+            "criticality": "high",
+            "uncertainty": "high"
           },
           {
             "id": "terms-are-right",
-            "statement": "The terms searched are the ones the segment actually uses."
+            "statement": "The terms searched are the ones the segment actually uses.",
+            "criticality": "high",
+            "uncertainty": "high"
           }
         ],
         "method": {
@@ -738,11 +762,15 @@
         "assumptions": [
           {
             "id": "traffic-is-enough",
-            "statement": "The site has enough visitors for a difference between pages to be readable."
+            "statement": "The site has enough visitors for a difference between pages to be readable.",
+            "criticality": "high",
+            "uncertainty": "low"
           },
           {
             "id": "measurement-is-honest",
-            "statement": "The venture's own visits and bots are excluded from the counts."
+            "statement": "The venture's own visits and bots are excluded from the counts.",
+            "criticality": "medium",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -830,11 +858,15 @@
         "assumptions": [
           {
             "id": "the-segment-is-there",
-            "statement": "The forums chosen are where the segment actually talks."
+            "statement": "The forums chosen are where the segment actually talks.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "threads-are-recent",
-            "statement": "What was written is recent enough to be current."
+            "statement": "What was written is recent enough to be current.",
+            "criticality": "medium",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -922,11 +954,15 @@
         "assumptions": [
           {
             "id": "sellers-have-volume",
-            "statement": "The team speaks to enough buyers for a pattern to be real."
+            "statement": "The team speaks to enough buyers for a pattern to be real.",
+            "criticality": "high",
+            "uncertainty": "low"
           },
           {
             "id": "sellers-are-candid",
-            "statement": "Nothing about how they are paid makes one answer safer to give."
+            "statement": "Nothing about how they are paid makes one answer safer to give.",
+            "criticality": "high",
+            "uncertainty": "medium"
           }
         ],
         "method": {
@@ -1021,11 +1057,15 @@
         "assumptions": [
           {
             "id": "queue-is-representative",
-            "statement": "People in the segment do raise tickets rather than give up silently."
+            "statement": "People in the segment do raise tickets rather than give up silently.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "coding-is-blind",
-            "statement": "Whoever codes the tickets does not know which answer the venture is hoping for."
+            "statement": "Whoever codes the tickets does not know which answer the venture is hoping for.",
+            "criticality": "medium",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -1120,11 +1160,15 @@
         "assumptions": [
           {
             "id": "terms-reach-the-segment",
-            "statement": "The terms bought are the ones the segment searches."
+            "statement": "The terms bought are the ones the segment searches.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "budget-buys-a-reading",
-            "statement": "The budget buys enough impressions for the rate to mean something."
+            "statement": "The budget buys enough impressions for the rate to mean something.",
+            "criticality": "medium",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -1211,11 +1255,15 @@
         "assumptions": [
           {
             "id": "channels-are-separable",
-            "statement": "Each channel can carry its own link."
+            "statement": "Each channel can carry its own link.",
+            "criticality": "medium",
+            "uncertainty": "low"
           },
           {
             "id": "volume-is-enough",
-            "statement": "Each channel sends enough visitors for a difference to be readable."
+            "statement": "Each channel sends enough visitors for a difference to be readable.",
+            "criticality": "high",
+            "uncertainty": "medium"
           }
         ],
         "method": {
@@ -1302,11 +1350,15 @@
         "assumptions": [
           {
             "id": "link-is-visible",
-            "statement": "The link sits where the segment will actually see it."
+            "statement": "The link sits where the segment will actually see it.",
+            "criticality": "high",
+            "uncertainty": "low"
           },
           {
             "id": "page-is-honest",
-            "statement": "The page the link reaches says plainly that the thing is not built yet."
+            "statement": "The page the link reaches says plainly that the thing is not built yet.",
+            "criticality": "medium",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -1401,11 +1453,15 @@
         "assumptions": [
           {
             "id": "button-is-findable",
-            "statement": "The button sits in the path of the job it belongs to."
+            "statement": "The button sits in the path of the job it belongs to.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "users-are-working",
-            "statement": "The people who see it are using the product for real work."
+            "statement": "The people who see it are using the product for real work.",
+            "criticality": "high",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -1494,11 +1550,15 @@
         "assumptions": [
           {
             "id": "list-is-the-segment",
-            "statement": "The list is people in the segment and not an audience bought in bulk."
+            "statement": "The list is people in the segment and not an audience bought in bulk.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "consent-holds",
-            "statement": "Everyone on the list agreed to be written to."
+            "statement": "Everyone on the list agreed to be written to.",
+            "criticality": "medium",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -1594,11 +1654,15 @@
         "assumptions": [
           {
             "id": "segment-is-on-the-platform",
-            "statement": "The segment uses the platform chosen."
+            "statement": "The segment uses the platform chosen.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "account-is-credible",
-            "statement": "The account posting is not brand new and empty."
+            "statement": "The account posting is not brand new and empty.",
+            "criticality": "medium",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -1694,11 +1758,15 @@
         "assumptions": [
           {
             "id": "there-are-users",
-            "statement": "Enough people already have the offer for referrals to be possible."
+            "statement": "Enough people already have the offer for referrals to be possible.",
+            "criticality": "high",
+            "uncertainty": "low"
           },
           {
             "id": "asking-is-easy",
-            "statement": "Referring takes one step and does not require explaining the product."
+            "statement": "Referring takes one step and does not require explaining the product.",
+            "criticality": "medium",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -1794,11 +1862,15 @@
         "assumptions": [
           {
             "id": "form-carries-the-idea",
-            "statement": "What matters about the object can be felt in a print rather than only used."
+            "statement": "What matters about the object can be felt in a print rather than only used.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "print-is-close-enough",
-            "statement": "The print is near enough the real size and weight to be judged."
+            "statement": "The print is near enough the real size and weight to be judged.",
+            "criticality": "medium",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -1894,11 +1966,15 @@
         "assumptions": [
           {
             "id": "task-is-the-right-one",
-            "statement": "The task on paper is one the segment actually has to do."
+            "statement": "The task on paper is one the segment actually has to do.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "paper-is-enough",
-            "statement": "The idea does not need motion or data to be understood."
+            "statement": "The idea does not need motion or data to be understood.",
+            "criticality": "medium",
+            "uncertainty": "medium"
           }
         ],
         "method": {
@@ -1993,11 +2069,15 @@
         "assumptions": [
           {
             "id": "story-is-ordinary",
-            "statement": "The day drawn is a common one, not the worst case."
+            "statement": "The day drawn is a common one, not the worst case.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "frames-are-neutral",
-            "statement": "The frames do not flatter the offer."
+            "statement": "The frames do not flatter the offer.",
+            "criticality": "medium",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -2087,11 +2167,15 @@
         "assumptions": [
           {
             "id": "buyers-read-specs",
-            "statement": "This segment buys on written specifications."
+            "statement": "This segment buys on written specifications.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "numbers-are-committable",
-            "statement": "The venture could actually build to the figures printed."
+            "statement": "The venture could actually build to the figures printed.",
+            "criticality": "high",
+            "uncertainty": "high"
           }
         ],
         "method": {
@@ -2188,11 +2272,15 @@
         "assumptions": [
           {
             "id": "place-is-right",
-            "statement": "The place it is handed out in is where the segment is."
+            "statement": "The place it is handed out in is where the segment is.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "response-is-traceable",
-            "statement": "The leaflet carries a code or link that identifies it."
+            "statement": "The leaflet carries a code or link that identifies it.",
+            "criticality": "medium",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -2288,11 +2376,15 @@
         "assumptions": [
           {
             "id": "offer-is-clear",
-            "statement": "The offer can be explained in under two minutes."
+            "statement": "The offer can be explained in under two minutes.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "traffic-is-the-segment",
-            "statement": "The people who see the video are in the segment."
+            "statement": "The people who see the video are in the segment.",
+            "criticality": "high",
+            "uncertainty": "medium"
           }
         ],
         "method": {
@@ -2387,11 +2479,15 @@
         "assumptions": [
           {
             "id": "competitor-is-the-alternative",
-            "statement": "The product tested is what the segment actually uses."
+            "statement": "The product tested is what the segment actually uses.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "failure-is-general",
-            "statement": "The failure is in the product and not in how it was set up."
+            "statement": "The failure is in the product and not in how it was set up.",
+            "criticality": "high",
+            "uncertainty": "high"
           }
         ],
         "method": {
@@ -2485,11 +2581,15 @@
         "assumptions": [
           {
             "id": "stand-in-is-usable",
-            "statement": "The stand-in can be carried or kept close enough to be reached for."
+            "statement": "The stand-in can be carried or kept close enough to be reached for.",
+            "criticality": "medium",
+            "uncertainty": "medium"
           },
           {
             "id": "run-is-long-enough",
-            "statement": "The run covers enough days for the real moments to come round."
+            "statement": "The run covers enough days for the real moments to come round.",
+            "criticality": "high",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -2583,11 +2683,15 @@
         "assumptions": [
           {
             "id": "participants-are-buyers",
-            "statement": "The people playing would be the ones choosing it."
+            "statement": "The people playing would be the ones choosing it.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "box-is-empty",
-            "statement": "They are given no draft copy to react to."
+            "statement": "They are given no draft copy to react to.",
+            "criticality": "medium",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -2682,11 +2786,15 @@
         "assumptions": [
           {
             "id": "anchors-are-theirs",
-            "statement": "The anchors are written by the players, not chosen from the venture's list."
+            "statement": "The anchors are written by the players, not chosen from the venture's list.",
+            "criticality": "high",
+            "uncertainty": "low"
           },
           {
             "id": "weights-are-forced",
-            "statement": "Players must rank the weights rather than call everything heavy."
+            "statement": "Players must rank the weights rather than call everything heavy.",
+            "criticality": "medium",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -2781,11 +2889,15 @@
         "assumptions": [
           {
             "id": "cards-are-neutral",
-            "statement": "Card wording uses the segment's words, not the product's."
+            "statement": "Card wording uses the segment's words, not the product's.",
+            "criticality": "high",
+            "uncertainty": "low"
           },
           {
             "id": "sorting-is-open",
-            "statement": "Players make their own groups rather than filling the venture's."
+            "statement": "Players make their own groups rather than filling the venture's.",
+            "criticality": "medium",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -2881,11 +2993,15 @@
         "assumptions": [
           {
             "id": "budget-forces-choice",
-            "statement": "The budget buys no more than a third of the list."
+            "statement": "The budget buys no more than a third of the list.",
+            "criticality": "high",
+            "uncertainty": "low"
           },
           {
             "id": "prices-are-plausible",
-            "statement": "The prices roughly track what each capability would cost to build."
+            "statement": "The prices roughly track what each capability would cost to build.",
+            "criticality": "medium",
+            "uncertainty": "medium"
           }
         ],
         "method": {
@@ -2979,11 +3095,15 @@
         "assumptions": [
           {
             "id": "flow-is-the-real-one",
-            "statement": "The clickable path is the job as it would really be done."
+            "statement": "The clickable path is the job as it would really be done.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "fidelity-is-enough",
-            "statement": "The screens look finished enough that people judge the flow, not the drawing."
+            "statement": "The screens look finished enough that people judge the flow, not the drawing.",
+            "criticality": "medium",
+            "uncertainty": "medium"
           }
         ],
         "method": {
@@ -3081,11 +3201,15 @@
         "assumptions": [
           {
             "id": "one-feature-is-enough",
-            "statement": "The job can be finished with this capability alone."
+            "statement": "The job can be finished with this capability alone.",
+            "criticality": "high",
+            "uncertainty": "high"
           },
           {
             "id": "the-feature-is-the-right-one",
-            "statement": "This is the capability the earlier experiments pointed at."
+            "statement": "This is the capability the earlier experiments pointed at.",
+            "criticality": "high",
+            "uncertainty": "high"
           }
         ],
         "method": {
@@ -3182,11 +3306,15 @@
         "assumptions": [
           {
             "id": "services-cover-the-job",
-            "statement": "The services available between them do everything the job needs."
+            "statement": "The services available between them do everything the job needs.",
+            "criticality": "high",
+            "uncertainty": "high"
           },
           {
             "id": "seams-hold",
-            "statement": "The handovers between services are reliable enough not to be the story."
+            "statement": "The handovers between services are reliable enough not to be the story.",
+            "criticality": "high",
+            "uncertainty": "medium"
           }
         ],
         "method": {
@@ -3283,11 +3411,15 @@
         "assumptions": [
           {
             "id": "outcome-is-the-point",
-            "statement": "People want the outcome and do not care how it is produced."
+            "statement": "People want the outcome and do not care how it is produced.",
+            "criticality": "high",
+            "uncertainty": "high"
           },
           {
             "id": "work-is-learnable",
-            "statement": "Doing it by hand teaches what the product would have to do."
+            "statement": "Doing it by hand teaches what the product would have to do.",
+            "criticality": "medium",
+            "uncertainty": "medium"
           }
         ],
         "method": {
@@ -3384,11 +3516,15 @@
         "assumptions": [
           {
             "id": "scale-matters",
-            "statement": "The questions left are about size, distance or movement, which drawings cannot answer."
+            "statement": "The questions left are about size, distance or movement, which drawings cannot answer.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "mock-is-faithful",
-            "statement": "The dimensions match what would actually be built."
+            "statement": "The dimensions match what would actually be built.",
+            "criticality": "high",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -3484,11 +3620,15 @@
         "assumptions": [
           {
             "id": "words-carry-the-offer",
-            "statement": "The offer can be understood from one page with no demonstration."
+            "statement": "The offer can be understood from one page with no demonstration.",
+            "criticality": "high",
+            "uncertainty": "high"
           },
           {
             "id": "channel-reaches-the-segment",
-            "statement": "The channel brings people from the segment and not passers-by."
+            "statement": "The channel brings people from the segment and not passers-by.",
+            "criticality": "high",
+            "uncertainty": "medium"
           }
         ],
         "method": {
@@ -3584,11 +3724,15 @@
         "assumptions": [
           {
             "id": "platform-has-the-segment",
-            "statement": "The platform's audience includes the segment."
+            "statement": "The platform's audience includes the segment.",
+            "criticality": "high",
+            "uncertainty": "high"
           },
           {
             "id": "target-is-the-real-number",
-            "statement": "The target is what the offer needs, not a number chosen to be reachable."
+            "statement": "The target is what the offer needs, not a number chosen to be reachable.",
+            "criticality": "medium",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -3684,11 +3828,15 @@
         "assumptions": [
           {
             "id": "one-difference",
-            "statement": "The versions differ in one thing, so the result names a cause."
+            "statement": "The versions differ in one thing, so the result names a cause.",
+            "criticality": "high",
+            "uncertainty": "low"
           },
           {
             "id": "traffic-is-split-fairly",
-            "statement": "Visitors are assigned at random and neither version gets the better source."
+            "statement": "Visitors are assigned at random and neither version gets the better source.",
+            "criticality": "high",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -3784,11 +3932,15 @@
         "assumptions": [
           {
             "id": "price-is-close",
-            "statement": "The price in the pricing hypothesis is near what the segment expects to pay."
+            "statement": "The price in the pricing hypothesis is near what the segment expects to pay.",
+            "criticality": "high",
+            "uncertainty": "high"
           },
           {
             "id": "delivery-is-credible",
-            "statement": "The venture can deliver by the date it names."
+            "statement": "The venture can deliver by the date it names.",
+            "criticality": "high",
+            "uncertainty": "medium"
           }
         ],
         "method": {
@@ -3894,11 +4046,15 @@
         "assumptions": [
           {
             "id": "respondents-have-used-it",
-            "statement": "Everyone answering has actually used the offer."
+            "statement": "Everyone answering has actually used the offer.",
+            "criticality": "high",
+            "uncertainty": "low"
           },
           {
             "id": "questions-are-closed",
-            "statement": "Every question has a fixed scale so answers can be counted."
+            "statement": "Every question has a fixed scale so answers can be counted.",
+            "criticality": "medium",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -3995,11 +4151,15 @@
         "assumptions": [
           {
             "id": "front-is-believable",
-            "statement": "The front is complete enough that nobody looks behind it."
+            "statement": "The front is complete enough that nobody looks behind it.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "hand-work-keeps-up",
-            "statement": "Requests arrive slowly enough to be served by hand within the promised time."
+            "statement": "Requests arrive slowly enough to be served by hand within the promised time.",
+            "criticality": "high",
+            "uncertainty": "medium"
           }
         ],
         "method": {
@@ -4094,11 +4254,15 @@
         "assumptions": [
           {
             "id": "path-is-believable",
-            "statement": "The buying path reads as real up to the moment it stops."
+            "statement": "The buying path reads as real up to the moment it stops.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "price-is-visible",
-            "statement": "The price is shown before the last step, so leaving is a decision about it."
+            "statement": "The price is shown before the last step, so leaving is a decision about it.",
+            "criticality": "medium",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -4188,11 +4352,15 @@
         "assumptions": [
           {
             "id": "buyer-can-sign",
-            "statement": "The person in the room can commit the budget, or can name who does."
+            "statement": "The person in the room can commit the budget, or can name who does.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "terms-are-short",
-            "statement": "The statement is short enough to sign without legal review."
+            "statement": "The statement is short enough to sign without legal review.",
+            "criticality": "medium",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -4289,11 +4457,15 @@
         "assumptions": [
           {
             "id": "footfall-is-the-segment",
-            "statement": "The people passing are the segment, not whoever happens to be there."
+            "statement": "The people passing are the segment, not whoever happens to be there.",
+            "criticality": "high",
+            "uncertainty": "high"
           },
           {
             "id": "stock-is-enough",
-            "statement": "There is enough to sell that running out does not end the test."
+            "statement": "There is enough to sell that running out does not end the test.",
+            "criticality": "medium",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -4380,11 +4552,15 @@
         "assumptions": [
           {
             "id": "question-is-technical",
-            "statement": "What is uncertain is whether it can be built, not whether anyone wants it."
+            "statement": "What is uncertain is whether it can be built, not whether anyone wants it.",
+            "criticality": "high",
+            "uncertainty": "low"
           },
           {
             "id": "timebox-is-honest",
-            "statement": "The box is short enough that failing inside it is cheap."
+            "statement": "The box is short enough that failing inside it is cheap.",
+            "criticality": "medium",
+            "uncertainty": "low"
           }
         ],
         "method": {
@@ -4472,11 +4648,15 @@
         "assumptions": [
           {
             "id": "task-is-real",
-            "statement": "The task is one the person would do in their own week."
+            "statement": "The task is one the person would do in their own week.",
+            "criticality": "high",
+            "uncertainty": "medium"
           },
           {
             "id": "thing-works",
-            "statement": "The thing works well enough that a stall is the design and not a fault."
+            "statement": "The thing works well enough that a stall is the design and not a fault.",
+            "criticality": "high",
+            "uncertainty": "low"
           }
         ],
         "method": {

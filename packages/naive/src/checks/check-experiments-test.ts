@@ -102,6 +102,8 @@ t("every experiment the design names that a book holds is in the catalog",
   NAMED.filter((id) => !original.experiments.some((e) => e.id === id)));
 t("the one experiment no book scores keeps its scores marked as estimates",
   original.experiments.filter((e) => !e.sources.some((s) => s.ref === TBI)).every((e) => e.scores_estimated && e.sources.some((s) => s.ref === RSB)));
+t("every template carries the criticality and uncertainty a pre-registration assumption requires",
+  original.experiments.every((e) => e.pre_registration.assumptions.every((a) => ["high", "medium", "low"].includes(a.criticality) && ["high", "medium", "low"].includes(a.uncertainty))));
 t("every source records the name that book gives it and how closely it matches",
   original.experiments.every((e) => e.sources.length > 0 && e.sources.every((s) => s.name.length > 0 && ["same-name", "same-method"].includes(s.match))));
 
@@ -135,8 +137,19 @@ fails("scores called read-from-the-book with no located source for it", (c) => {
 }, /experiment concierge says its scores are not estimates, but it has no located bland-osterwalder/);
 fails("a measure id listed twice in one template", (c) => { const p = experiment(c, "concierge").pre_registration; p.measures.push(structuredClone(p.measures[0])); }, /pre_registration measure repeat-requests is listed twice/);
 fails("an assumption id listed twice in one template", (c) => { const p = experiment(c, "concierge").pre_registration; p.assumptions.push(structuredClone(p.assumptions[0])); }, /pre_registration assumption outcome-is-the-point is listed twice/);
-fails("an example threshold whose operator a pre-registration cannot carry", (c) => { experiment(c, "concierge").pre_registration.measures[0].example_threshold.operator = "~="; }, /compares with "~=", which is not an operator .*pre-registration\.schema\.json allows/);
-fails("an on_pass action a pre-registration cannot carry", (c) => { experiment(c, "concierge").pre_registration.on_pass.action = "sprint"; }, /on_pass takes action "sprint", which is not an action .*pre-registration\.schema\.json allows/);
+fails("a scale id listed twice", (c) => { c.scales.push(structuredClone(c.scales[0])); }, /scale cost is listed twice/);
+
+// The template is put through pre-registration.schema.json as a registered plan, so every rule that
+// record has reaches the catalog, including ones nothing here copies.
+fails("an example threshold whose operator a pre-registration cannot carry", (c) => { experiment(c, "concierge").pre_registration.measures[0].example_threshold.operator = "~="; }, /pre_registration is not a .*pre-registration\.schema\.json:.*operator/);
+fails("an on_pass action a pre-registration cannot carry", (c) => { experiment(c, "concierge").pre_registration.on_pass.action = "sprint"; }, /pre_registration is not a .*pre-registration\.schema\.json:.*on_pass/);
+fails("an on_fail action a pre-registration cannot carry", (c) => { experiment(c, "concierge").pre_registration.on_fail.action = "sprint"; }, /pre_registration is not a .*pre-registration\.schema\.json:.*on_fail/);
+fails("an assumption with no criticality, which a pre-registration requires in every status", (c) => {
+  for (const a of experiment(c, "concierge").pre_registration.assumptions) delete (a as { criticality?: string }).criticality;
+}, /additional|criticality/i);
+fails("an assumption whose uncertainty is not one of the record's values", (c) => {
+  experiment(c, "concierge").pre_registration.assumptions[0].uncertainty = "enormous" as "high";
+}, /enormous|uncertainty/i);
 
 rmSync(tmp, { recursive: true, force: true });
 if (failed) { console.error(`${failed} failed`); process.exit(1); }

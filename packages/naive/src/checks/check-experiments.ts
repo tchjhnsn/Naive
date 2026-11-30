@@ -23,8 +23,10 @@
 //   - a confirmed title has no source carrying a locator, or scores are called read-from-the-book without a located
 //     source for the book the scores come from;
 //   - an assumption or measure id is listed twice in one pre-registration template;
-//   - an example threshold's operator, or an on_pass or on_fail action, is not one pre-registration.schema.json
-//     allows, so a template could not become the record it is a template for.
+//   - a pre-registration template, turned into the record it is a template for (every example_threshold becomes a
+//     threshold, and the check supplies the envelope a venture fills in), does not validate against
+//     pre-registration.schema.json as a registered plan. That is one validation rather than a list of copied
+//     rules, so it covers the operators, the actions and anything the record gains later.
 // --json prints the number of experiments per phase, type, theme and source with the findings.
 //
 // It reads files through VentureFs (EE-125). Findings exit 1; a file that cannot be read exits 2.
@@ -48,6 +50,8 @@ const PRE_REGISTRATION = "packages/naive/src/records/pre-registration.schema.jso
 const LAYERS = "packages/naive/src/records/layers";
 // Every experiment writes its results onto the plan it was registered as, so this is always among its writes.
 const ALWAYS_WRITES = "pre-registration";
+// What the check supplies when it turns a template into a record. Never a value from the catalog.
+const STAND_IN_DATE = "2000-01-01";
 
 type Experiment = ExperimentCatalog["experiments"][number];
 type Template = Experiment["pre_registration"];
@@ -57,8 +61,6 @@ export type Known = {
   pageKinds: Set<string>;
   recordTypes: Set<string>;
   references: Set<string>;
-  operators: Set<string>;
-  actions: Set<string>;
 };
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -72,17 +74,46 @@ const twice = (out: string[], what: string, ids: string[]) => {
   for (const id of ids) { if (seen.has(id)) out.push(`${what} ${id} is listed twice`); seen.add(id); }
 };
 
-/** Findings for one pre-registration template: its ids unique, and its operators and actions ones EE-220 allows. */
-function templateErrors(at: string, t: Template, known: Known): string[] {
+/**
+ * The template as the pre-registration record it is a template for: every example_threshold becomes
+ * a threshold, and the check supplies the envelope a venture fills in and a template cannot. The
+ * stand-in values below are this check's, never the catalog's, and they are the least a registered
+ * plan needs so that everything else validated is the template's own.
+ */
+export function asPreRegistration(id: string, t: Template): unknown {
+  return {
+    id,
+    status: "registered",
+    thesis: t.thesis,
+    assumptions: t.assumptions,
+    method: t.method,
+    measures: t.measures.map((m) => {
+      const { example, ...threshold } = m.example_threshold;
+      return { id: m.id, statement: m.statement, threshold, judged_by: STAND_IN_DATE };
+    }),
+    exclusions: t.exclusions,
+    on_pass: t.on_pass,
+    on_fail: t.on_fail,
+    registered_at: `${STAND_IN_DATE}T00:00:00Z`,
+    registered_by: "the person who registers it",
+  };
+}
+
+/**
+ * Findings for one pre-registration template: its ids unique, and the whole template put through
+ * pre-registration.schema.json as a registered plan, so "in the shape EE-220 requires" is checked
+ * rather than claimed. That one validation covers the operators, the actions and every other rule
+ * the record has, including ones added to it later.
+ */
+function templateErrors(at: string, id: string, t: Template): string[] {
   const out: string[] = [];
   twice(out, `${at} assumption`, t.assumptions.map((a) => a.id));
   twice(out, `${at} measure`, t.measures.map((m) => m.id));
-  for (const m of t.measures) {
-    const op = m.example_threshold.operator;
-    if (!known.operators.has(op)) out.push(`${at} measure ${m.id} compares with "${op}", which is not an operator ${PRE_REGISTRATION} allows on a threshold`);
-  }
-  for (const [field, a] of [["on_pass", t.on_pass], ["on_fail", t.on_fail]] as const) {
-    if (!known.actions.has(a.action)) out.push(`${at} ${field} takes action "${a.action}", which is not an action ${PRE_REGISTRATION} allows`);
+  const v = validateValue("pre-registration.schema.json", asPreRegistration(id, t));
+  if (v.status !== 0) {
+    for (const line of (v.stdout + v.stderr).trim().split("\n").filter((l) => l && !/checked against/.test(l))) {
+      out.push(`${at} is not a ${PRE_REGISTRATION}: ${line}`);
+    }
   }
   return out;
 }
@@ -144,7 +175,7 @@ export function catalogErrors(cat: ExperimentCatalog, known: Known): string[] {
     if (!e.scores_estimated && !e.sources.some((s) => s.ref === cat.source && s.locator !== undefined)) {
       out.push(`${at} says its scores are not estimates, but it has no located ${cat.source} source to have read them from`);
     }
-    out.push(...templateErrors(`${at} pre_registration`, e.pre_registration, known));
+    out.push(...templateErrors(`${at} pre_registration`, e.id, e.pre_registration));
   }
   return out;
 }
@@ -158,13 +189,6 @@ export const coverage = (cat: ExperimentCatalog) => ({
 });
 
 const read = (file: string) => readJson(join(root, file)).pipe(Effect.mapError((e) => new CannotRun({ message: `${file}: ${describe(e)}`, cause: e })));
-const enumAt = (schema: unknown, path: string[], file: string) => Effect.gen(function* () {
-  let node: unknown = schema;
-  for (const key of path) node = isObject(node) ? node[key] : undefined;
-  if (!Array.isArray(node)) return yield* Effect.fail(new CannotRun({ message: `${file}: no enum at ${path.join(".")}` }));
-  return new Set(node.map(String));
-});
-
 /** Reads the catalog and every file it refers to, and checks it. */
 export const checkExperiments = Effect.gen(function* () {
   const fs = yield* VentureFs;
@@ -176,13 +200,7 @@ export const checkExperiments = Effect.gen(function* () {
   const pageKinds = new Set(Object.keys(isObject(matrix) && isObject(matrix.page_labels) ? matrix.page_labels : {}));
   const model = yield* read(DATA_MODEL);
   const recordTypes = new Set((isObject(model) && Array.isArray(model.records) ? model.records : []).filter(isObject).map((r) => String(r.id)));
-  const preRegistration = yield* read(PRE_REGISTRATION);
-  const known: Known = {
-    phases, pageKinds, recordTypes,
-    references: yield* referenceIds,
-    operators: yield* enumAt(preRegistration, ["properties", "measures", "items", "properties", "threshold", "properties", "operator", "enum"], PRE_REGISTRATION),
-    actions: yield* enumAt(preRegistration, ["$defs", "action", "properties", "action", "enum"], PRE_REGISTRATION),
-  };
+  const known: Known = { phases, pageKinds, recordTypes, references: yield* referenceIds };
   const raw = yield* read(CATALOG);
   const bad = schemaErrors(raw);
   if (bad.length) return { errors: bad.map((e) => `${CATALOG}: ${e}`), catalog: null };

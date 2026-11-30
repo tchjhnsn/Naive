@@ -2135,17 +2135,21 @@ export type ExperimentCatalog = {
   }[];
 };
 
-/** A starting point for the pre-registration this experiment needs, in the shape pre-registration.schema.json requires of a registered plan (EE-220). An agent fills it with the venture's own words and a person registers it. The thresholds here are examples and nothing reads them as values. */
+/** A starting point for the pre-registration this experiment needs, in the shape pre-registration.schema.json requires of a registered plan (EE-220). An agent fills it with the venture's own words and a person registers it. The thresholds here are examples and nothing reads them as values. packages/naive/src/checks/check-experiments.ts turns each template into that record, with every example_threshold becoming a threshold and the envelope a venture fills in supplied, and validates it, so the shape is checked and not merely claimed. */
 export type ExperimentCatalogTemplate = {
   /** The claim this experiment can fail, written as a pattern for the venture to fill in. */
   thesis: {
     statement: string;
     falsified_if: string;
   };
-  /** What the thesis rests on when this experiment is the test. */
+  /** What the thesis rests on when this experiment is the test. criticality and uncertainty are required on every assumption of a pre-registration in any status, so a template without them could not become the record it is a template for. */
   assumptions: {
     id: string;
     statement: string;
+    /** How far the thesis falls if the assumption is false. The values pre-registration.schema.json allows. */
+    criticality: "high" | "medium" | "low";
+    /** How little is known about it before the run. The values pre-registration.schema.json allows. */
+    uncertainty: "high" | "medium" | "low";
   }[];
   /** How this experiment runs, in the three fields a registered plan must carry. */
   method: {

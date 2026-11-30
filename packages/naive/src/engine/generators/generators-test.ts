@@ -293,7 +293,7 @@ t("pattern-catalog: a block with no pointer to its source is refused", !patternC
 
 const ecTemplate = {
   thesis: { statement: "People in the segment answer a short set of closed questions about the problem.", falsified_if: "Almost nobody answers." },
-  assumptions: [{ id: "segment-is-reachable", statement: "The segment can be reached by email." }],
+  assumptions: [{ id: "segment-is-reachable", statement: "The segment can be reached by email.", criticality: "high" as const, uncertainty: "medium" as const }],
   method: { who: "People in the segment.", recruitment: "From the waitlist, said plainly.", asked_or_observed: "Five closed questions about the last time the work went wrong." },
   measures: [{ id: "replies", statement: "How many people answer.", example_threshold: { operator: ">=", value: 50, unit: "replies", example: true as const } }],
   exclusions: [{ statement: "Answers from the founders' own network.", why: "They answer to be kind." }],

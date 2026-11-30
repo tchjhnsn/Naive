@@ -142,7 +142,7 @@
       "type": "object",
       "required": ["thesis", "assumptions", "method", "measures", "exclusions", "on_pass", "on_fail"],
       "additionalProperties": false,
-      "description": "A starting point for the pre-registration this experiment needs, in the shape pre-registration.schema.json requires of a registered plan (EE-220). An agent fills it with the venture's own words and a person registers it. The thresholds here are examples and nothing reads them as values.",
+      "description": "A starting point for the pre-registration this experiment needs, in the shape pre-registration.schema.json requires of a registered plan (EE-220). An agent fills it with the venture's own words and a person registers it. The thresholds here are examples and nothing reads them as values. packages/naive/src/checks/check-experiments.ts turns each template into that record, with every example_threshold becoming a threshold and the envelope a venture fills in supplied, and validates it, so the shape is checked and not merely claimed.",
       "properties": {
         "thesis": {
           "type": "object",
@@ -157,14 +157,16 @@
         "assumptions": {
           "type": "array",
           "minItems": 1,
-          "description": "What the thesis rests on when this experiment is the test.",
+          "description": "What the thesis rests on when this experiment is the test. criticality and uncertainty are required on every assumption of a pre-registration in any status, so a template without them could not become the record it is a template for.",
           "items": {
             "type": "object",
-            "required": ["id", "statement"],
+            "required": ["id", "statement", "criticality", "uncertainty"],
             "additionalProperties": false,
             "properties": {
               "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
-              "statement": { "type": "string", "minLength": 1 }
+              "statement": { "type": "string", "minLength": 1 },
+              "criticality": { "enum": ["high", "medium", "low"], "description": "How far the thesis falls if the assumption is false. The values pre-registration.schema.json allows." },
+              "uncertainty": { "enum": ["high", "medium", "low"], "description": "How little is known about it before the run. The values pre-registration.schema.json allows." }
             }
           }
         },
