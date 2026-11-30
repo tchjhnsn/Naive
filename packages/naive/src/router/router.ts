@@ -60,7 +60,6 @@ import { versionScopeCommits } from "../engine/version-scopes.ts";
 import { workerWriteRefusal } from "../engine/agents/workers.ts";
 import { timeBoxSpan } from "../engine/time-box-span.ts";
 import { configOf, hold } from "../engine/gate.ts";
-import { blocked as betaBlocked } from "../engine/beta-gate.ts";
 // Freshness (Revalidating, V-1 to V-8): stale flags on reads, and the freshness and revalidate commands.
 import { readFlag as freshnessFlag } from "../engine/freshness.ts";
 // Gate group hooks (M-18, F-5, X-2, X-4 to X-6, P-2, P-7, U-4): who is acting, access at the record,
@@ -138,6 +137,15 @@ export type CallArgs = {
 export type Answer<T = unknown> = { ok: boolean; error?: string; result?: T; [k: string]: unknown };
 /** One entry of the route table (packages/naive/src/records/routes/routes.ts). Record routes carry files; command routes a script. */
 export type RouteEntry = Route;
+/**
+ * A harness's lock on routes: the answer that refuses a route it keeps closed in a venture, or null. table is the
+ * route's pattern in the route table. The plugin beta's gate (packages/naive/src/interfaces/beta-gate.ts) is the
+ * one there is.
+ */
+export type RouteLock = (_dir: string, _route: string, _table: string) => Answer | null;
+let routeLock: RouteLock = () => null;
+/** Registers the route lock the router asks before every action. The router imports no harness, so with none registered no route is locked. */
+export function lockRoutes(lock: RouteLock): void { routeLock = lock; }
 /** A record route: one with files. */
 export type { RecordRoute };
 /** A source a record type lives in (knowledge/sources.json, packages/naive/src/store/connectors), which names its connector. */
@@ -314,11 +322,11 @@ async function callInAction({ venture, route, action, input, actor = "agent", ac
   const lock = actor !== "person" && (action === "write" || action === "append" || action === "claim" || action === "run") ? (locked(dir, requested, actor_id) || locked(dir, route, actor_id)) : null;
   if (lock) return { ok: false, error: `${route} is locked until decision ${lock.id} is made: ${lock.question}`, locked_by: lock.id,
     fix: { who: "a person, not an agent", command: `mentura decide ${lock.id} --venture ${venture} --by <their name> [--answer "<their wording>"]`, then: "retry this call" } };
-  // Beta gate hook (packages/naive/src/engine/beta-gate.ts): with beta.enabled in naive.config.json, a locked capability's
-  // routes are refused, naming the checkpoint feedback that unlocks them. Off by default. The tester is
-  // NAIVE_BETA_TESTER, the same id as naive beta, never the acting role.
-  const beta = betaBlocked(dir, requested, { table: r.route });
-  if (beta) return { ok: false, error: beta.message, beta_locked: beta.capability, fix: { feedback: beta.needs, command: beta.needs.capability ? `naive beta feedback ${beta.needs.capability}` : null, then: "naive beta unlock, then retry this call" } };
+  // Route lock hook: the lock a harness registered with lockRoutes may refuse the route. The CLI and the MCP server
+  // register the plugin beta's gate (packages/naive/src/interfaces/beta-gate.ts), which, with beta.enabled
+  // in naive.config.json, refuses a locked capability's routes, naming the checkpoint feedback that unlocks them.
+  const closed = routeLock(dir, requested, r.route);
+  if (closed) return closed;
 
   // Recipe hook (autoresearch build plan item 6): recipes/<pattern> reads a recipe's tip and writes an experiment, scored
   // inside the write (packages/naive/src/router/recipes.ts). It is imported only here, because it reaches the TypeScript

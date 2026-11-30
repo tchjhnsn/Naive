@@ -96,7 +96,8 @@ import "./guard.ts"; // wf/writes hook: a broken framework file answers with rec
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
-import { call, draftOf, files, glob, groups, repo, routes, routesMd, ventureDir, ventures } from "../../router/router.ts";
+import { call, draftOf, files, glob, groups, lockRoutes, repo, routes, routesMd, ventureDir, ventures } from "../../router/router.ts";
+import { refusal as betaRefusal } from "../beta-gate.ts";
 import { agentFromEnv, entries, record } from "../../core/provenance.ts";
 import { FRAME, filesOf, statementFiles } from "../../engine/foundation.ts";
 import { addCandidate, approve, type CandidateInput, decisionFile, decisions, merge, propose, reopen, rollback, withdraw } from "../../engine/decisions.ts";
@@ -111,6 +112,8 @@ import type { StrategicFoundation } from "../../records/types/records.d.ts";
 import { blockingStdio } from "../../core/stdio.ts";
 
 blockingStdio();
+// The plugin beta's gate locks routes through the router's hook (off unless beta.enabled in naive.config.json).
+lockRoutes(betaRefusal);
 
 /** A foundation statement in the strategic foundation frame. */
 type Statement = StrategicFoundation["questions"][number]["statements"][number];

@@ -21,7 +21,7 @@
       "writes": 1,
       "why": "The README that explains the department's folder; no record"
     },
-    "packages/naive/src/engine/beta-gate.ts": {
+    "packages/naive/src/interfaces/beta-gate.ts": {
       "writes": 1,
       "why": "The beta unlock state under .naive/"
     },

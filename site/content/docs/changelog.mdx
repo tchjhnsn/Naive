@@ -17,6 +17,12 @@ Each entry carries a rank and an area. The rank says how much you must care, and
 
 ## 2026-11-29
 
+<Entry rank="breaking" pr={303}>
+
+The harness scripts moved out of `packages/naive/src/engine/`: the plugin beta's gate is `packages/naive/src/interfaces/beta-gate.ts`, and the scripts behind `naive trace` and `naive start` are in `packages/naive/src/interfaces/cli/`. The commands are unchanged; code that imports `naive-framework/src/engine/beta-gate.ts`, `trace-cli.ts` or `start-release.ts` must use the new paths. The router no longer imports the beta gate: the CLI and the MCP server register it with `lockRoutes`, so the HTTP API started on its own no longer refuses beta-locked routes. ([#303](https://github.com/tchjhnsn/Naive/pull/303))
+
+</Entry>
+
 <Entry rank="feature" pr={277}>
 
 `naive languages` prints the language rubric, the criteria for judging which programming language fits a system with their weights and questions, and `naive languages score <file.json>` ranks your own candidates. A person decides; it writes nothing. ([#277](https://github.com/tchjhnsn/Naive/pull/277))

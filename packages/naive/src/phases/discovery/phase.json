@@ -6,6 +6,112 @@
   "references": [
     "blank-2005-four-steps"
   ],
+  "subphases": [
+    {
+      "id": "d1-frame",
+      "title": "Frame the idea",
+      "runs": "in-order",
+      "exit": {
+        "requires": {
+          "records": [
+            "ideas/graph",
+            "people/founders",
+            "foundation/goals",
+            "foundation/pre-registration"
+          ]
+        },
+        "note": "The idea written down, who is building it, the first goals and a registered pre-registration for the first test. The pre-registration sets the standard of proof before the evidence arrives (EE-220)."
+      },
+      "unlocks": [
+        "strategy-intake",
+        "interviews"
+      ],
+      "note": "The phase's first subphase, so entering the phase is the whole entry: a venture.json is all it needs. The strategy intake's first steps write what this subphase exits on, and strategy-intake unlocks the rest of it, so the two are not circular."
+    },
+    {
+      "id": "d2-customer",
+      "title": "Customer",
+      "runs": { "parallel": "d2-understand" },
+      "exit": {
+        "requires": { "records": ["foundation/icp"] },
+        "note": "A customer profile: who has the problem and where to find them. A first pass counts, and the lock reads a live record, so a draft the gate holds counts once a person accepts it."
+      },
+      "unlocks": [
+        "interview-recruiting"
+      ]
+    },
+    {
+      "id": "d2-problem",
+      "title": "Problem",
+      "runs": { "parallel": "d2-understand" },
+      "exit": {
+        "requires": { "records": ["foundation/problem"] },
+        "note": "A problem statement with its segment. The tree under it is ranked from coded interviews later (EE-219)."
+      },
+      "unlocks": []
+    },
+    {
+      "id": "d2-alternatives",
+      "title": "Alternatives",
+      "runs": { "parallel": "d2-understand" },
+      "exit": {
+        "requires": {
+          "records": [
+            "purpose/competitor",
+            "markets"
+          ]
+        },
+        "note": "What people use instead, and a market anatomy whose cells are marked known, estimated or unknown (EE-157)."
+      },
+      "unlocks": []
+    },
+    {
+      "id": "d3-talk",
+      "title": "Talk to customers",
+      "runs": "in-order",
+      "exit": {
+        "requires": { "records": ["validation/interviews"] },
+        "note": "Interviews coded against the problem, as many as the pre-registration set. The count is the pre-registration's, not this file's, and the gate's strength policy grades them (EE-156)."
+      },
+      "unlocks": [
+        "site-build",
+        "site-publish",
+        "booking"
+      ],
+      "note": "The join of d2-understand: every region of it has exited. This is where the public test page opens, with the default theme, because a brand is never required."
+    },
+    {
+      "id": "d4-test-interest",
+      "title": "Test interest",
+      "runs": { "parallel": "d4-experiments" },
+      "entry": {
+        "requires": {
+          "records": [
+            "foundation/pre-registration"
+          ]
+        },
+        "note": "A registered pre-registration, which every experiment has, public or not."
+      },
+      "exit": {
+        "requires": { "records": ["evidence"] },
+        "note": "A result for each experiment. Its verdict is a field on the experiment's pre-registration, which the requires shape cannot read: the shape says only that a record is live."
+      },
+      "unlocks": [
+        "outreach",
+        "ads",
+        "waitlist-form"
+      ],
+      "note": "One region per experiment the founder chose, named when the experiment is registered, so this list holds the subphase and not its regions. The offer statement the design asks for is required by the public capabilities, site-publish and outreach, where the capability registry holds it, and not by this subphase: a founder running only non-public experiments is not gated on public words."
+    },
+    {
+      "id": "d5-decide",
+      "title": "Decide",
+      "runs": "in-order",
+      "gate": true,
+      "unlocks": [],
+      "note": "The join of d4-experiments and the phase gate: a person answers the gate's questions and decides go, recycle or stop."
+    }
+  ],
   "gate": {
     "name": "Problem-solution fit",
     "asks": [

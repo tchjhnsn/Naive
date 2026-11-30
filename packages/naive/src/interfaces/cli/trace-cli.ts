@@ -4,16 +4,16 @@
 // attributes (OpenTelemetry GenAI names). Each one is chained into traces/<session>.jsonl; inputs and outputs
 // are dropped unless the venture turns on traces.content.
 //
-//   node packages/naive/src/engine/trace-cli.ts <venture dir> append [--session <id>]   span lines on stdin
-//   node packages/naive/src/engine/trace-cli.ts <venture dir> show [<session>] [--json]  the sessions, or one session as a tree
+//   node packages/naive/src/interfaces/cli/trace-cli.ts <venture dir> append [--session <id>]   span lines on stdin
+//   node packages/naive/src/interfaces/cli/trace-cli.ts <venture dir> show [<session>] [--json]  the sessions, or one session as a tree
 //
 // append exits 3 when the venture has traces off ({ "traces": true } in naive.config.json turns them on).
 
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { sessions, span, spans, tracing } from "../core/instrumentation.ts";
-import type { TraceSpan } from "../records/types/records.d.ts";
+import { sessions, span, spans, tracing } from "../../core/instrumentation.ts";
+import type { TraceSpan } from "../../records/types/records.d.ts";
 
 type Input = { name: string, kind: string, trace_id?: string, span_id?: string, parent_span_id?: string, start?: string, end?: string, status?: string, error?: string, attributes?: Record<string, unknown> };
 
@@ -55,7 +55,7 @@ export function tree(list: TraceSpan[]): string[] {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [d, cmd = "show", ...rest] = process.argv.slice(2);
-  if (!d) { console.error("usage: node packages/naive/src/engine/trace-cli.ts <venture dir> append [--session <id>] | show [<session>] [--json]"); process.exit(2); }
+  if (!d) { console.error("usage: node packages/naive/src/interfaces/cli/trace-cli.ts <venture dir> append [--session <id>] | show [<session>] [--json]"); process.exit(2); }
   const dir = resolve(d);
   const flag = (n: string) => { const i = rest.indexOf(`--${n}`); return i < 0 ? undefined : rest[i + 1]; };
   if (cmd === "append") {

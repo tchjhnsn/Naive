@@ -45,14 +45,32 @@ const copy = (): string => {
   for (const p of ["packages/naive/src/phases", "packages/naive/src/functions", "packages/naive/src/records", "packages/naive/src/engine/need-now.json"]) cpSync(join(repo, p), join(dir, p), { recursive: true });
   return dir;
 };
+type Requires = { records?: string[], meetings?: string[], decisions?: string[] };
+type Subphase = { id: string, title: string, runs: unknown, entry?: { requires: Requires }, exit?: { requires: Requires }, gate?: true, unlocks: string[] };
 type Json = Record<string, unknown> & {
   gate: { name: string, asks: string[], evidence: Record<string, unknown>[] }, workflows: string[], step: number,
   weights: { functions: Record<string, { weight: number, why: string }> }, records: Record<string, { base: Record<string, number> }>,
-  phases: { phase: string, gate?: string }[],
+  phases: { phase: string, gate?: string }[], subphases: Subphase[],
 };
 const edit = (root: string, rel: string, f: (j: Json) => void) => { const p = join(root, rel); const j = JSON.parse(readFileSync(p, "utf8")) as Json; f(j); writeFileSync(p, JSON.stringify(j, null, 2) + "\n"); };
 const VAL = "packages/naive/src/phases/validation/phase.json";
+const DISC = "packages/naive/src/phases/discovery/phase.json";
 const cases: [string, (dir: string) => void, RegExp][] = [
+  // Subphases and their checkpoints.
+  ["a subphase id used twice fails", (dir) => edit(dir, VAL, (j) => { j.subphases[1].id = j.subphases[0].id; }), /subphase v1-offer is already a subphase of validation/],
+  ["a checkpoint requiring a route the router does not serve fails", (dir) => edit(dir, VAL, (j) => { j.subphases[0].exit!.requires.records!.push("nowhere/at-all"); }), /subphase v1-offer's exit checkpoint requires record nowhere\/at-all, which the router serves no record route for/],
+  ["a checkpoint requiring a meeting of no function workflow fails", (dir) => edit(dir, VAL, (j) => { j.subphases[0].exit!.requires.meetings!.push("finance/no-such-review"); }), /subphase v1-offer's exit checkpoint requires meeting finance\/no-such-review, which is no function workflow/],
+  ["a checkpoint requiring a decision fails", (dir) => edit(dir, VAL, (j) => { j.subphases[0].exit!.requires.decisions = ["pricing-1"]; }), /subphase v1-offer's exit checkpoint requires decision pricing-1: a venture's decision ids are its own/],
+  ["a checkpoint requiring the brand fails", (dir) => edit(dir, VAL, (j) => { j.subphases[0].exit!.requires.records!.push("marketing/brand"); }), /requires marketing\/brand, the brand: a brand is never required by a checkpoint/],
+  ["a parallel group with no subphase after it fails", (dir) => edit(dir, DISC, (j) => { j.subphases.pop(); }), /parallel group d4-experiments has no subphase after it/],
+  ["a parallel group joined by another group fails", (dir) => edit(dir, DISC, (j) => { j.subphases[4].runs = { parallel: "d2-understand" }; }), /parallel group d2-understand is followed by d4-test-interest, a region of d4-experiments/],
+  ["a parallel group whose regions are not together fails", (dir) => edit(dir, DISC, (j) => { j.subphases[5].runs = { parallel: "d2-understand" }; }), /the regions of parallel group d2-understand are not together in the list \(d2-customer, d2-problem, d2-alternatives, d4-test-interest\)/],
+  ["a phase with no gate subphase fails", (dir) => edit(dir, DISC, (j) => { delete j.subphases[6].gate; j.subphases[6].exit = { requires: { records: ["foundation/problem"] } }; }), /0 subphases are the phase gate \(none\)/],
+  ["a phase with two gate subphases fails", (dir) => edit(dir, DISC, (j) => { j.subphases[0].gate = true; delete j.subphases[0].exit; }), /2 subphases are the phase gate \(d1-frame, d5-decide\)/],
+  ["a gate subphase that is not last fails", (dir) => edit(dir, DISC, (j) => { j.subphases.push({ id: "d6-extra", title: "Extra", runs: "in-order", exit: { requires: { records: ["foundation/problem"] } }, unlocks: [] }); }), /the gate subphase d5-decide is not the last subphase/],
+  ["a gate subphase in a parallel group fails", (dir) => edit(dir, VAL, (j) => { j.subphases[3].runs = { parallel: "v2-run" }; }), /the gate subphase v3-decide runs in parallel group v2-run/],
+  ["a gate subphase carrying its own exit fails its schema", (dir) => edit(dir, DISC, (j) => { j.subphases[6].exit = { requires: { records: ["foundation/problem"] } }; }), /subphases\/6: .*should not be valid under \{"required":\["exit"\]\}/],
+  ["a subphase with no exit checkpoint fails its schema", (dir) => edit(dir, VAL, (j) => { delete j.subphases[0].exit; }), /subphases\/0: 'exit' is a required property/],
   ["a phase with no phase.json fails", (dir) => rmSync(join(dir, "packages/naive/src/phases/scale"), { recursive: true }), /scale: .*phase.json: missing/],
   ["a folder that is not a phase fails", (dir) => cpSync(join(dir, "packages/naive/src/phases/scale"), join(dir, "packages/naive/src/phases/launch"), { recursive: true }), /launch: .* is not a phase/],
   ["a phase at the wrong step fails", (dir) => edit(dir, VAL, (j) => { j.step = 3; }), /step 3 is not 2/],
