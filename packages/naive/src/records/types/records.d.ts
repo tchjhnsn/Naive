@@ -4242,6 +4242,24 @@ export type MoneySummary = {
   note?: string;
 };
 
+/** The North American Industry Classification System as the US Census Bureau publishes it, at packages/naive/src/functions/naics.json (EE-278): every code of one NAICS version, levels 2 to 6, with its title verbatim from Census, and nothing more (no descriptions, examples or cross-references). A code's level is its number of digits: 2 sector, 3 subsector, 4 industry group, 5 NAICS industry, 6 national industry. Three sectors are published as a range of two-digit codes, 31-33 (Manufacturing), 44-45 (Retail Trade) and 48-49 (Transportation and Warehousing): each is one level 2 entry whose code is the range, the two-digit codes inside it are not codes of their own, and a three-digit code whose first two digits fall inside a range (311, 325, 336) has the range as its parent. Every other code's parent is its code less the last digit. packages/naive/src/engine/naics.ts gives a code's parent, ancestors and children. NAICS is a work of the US government and in the public domain. Written by scripts/import-naics.ts and checked across codes by packages/naive/src/checks/check-naics.ts. */
+export type Naics = {
+  /** The NAICS version, the year Census names it by, such as 2022. */
+  version: string;
+  /** A reference id in packages/naive/src/records/layers/<layer>/references/references.json. */
+  source: string;
+  note?: string;
+  /** Every code of levels 2 to 6, sorted by code as a string, which puts a parent before its children and a range before the subsectors under it. */
+  codes: {
+    /** The NAICS code: two to six digits, or a range of two-digit codes (31-33) for a sector Census publishes as one. */
+    code: string;
+    /** The code's title, verbatim from Census, with no space at either end. */
+    title: string;
+    /** 2 sector, 3 subsector, 4 industry group, 5 NAICS industry, 6 national industry: the code's number of digits, and 2 for a range. */
+    level: 2 | 3 | 4 | 5 | 6;
+  }[];
+};
+
 /** A venture's overrides to Naive's defaults, at the venture root (P-2, like next.config.js): the gate (fail-closed routes, rules over the router's path patterns, which package rules it imports), function owners, check settings (P-7, like eslint.config.mjs), thresholds, which System 1 questions run, pinned package versions (U-4) and how strictly the acting role is checked (M-18). Every field is optional; a missing one keeps the default in packages/naive/src/engine/naive-config.ts. node packages/naive/src/checks/check-config.ts <venture dir> checks it. */
 export type NaiveConfig = {
   /** What this venture adds to, or takes off, the prerequisites its workflows ship with (EE-217, packages/naive/src/engine/prerequisites.ts, naive blocked). The lock fails closed, so only a person opens it: `set_by` is required, and a block whose person is empty is ignored. packages/naive/src/checks/check-config.ts holds each workflow and entry to the venture's own. */
