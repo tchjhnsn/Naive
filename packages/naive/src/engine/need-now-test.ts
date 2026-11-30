@@ -17,7 +17,8 @@ const repo = new URL("../../../..", import.meta.url).pathname;
 const PRIORS: string[] = Object.keys(JSON.parse(readFileSync(join(repo, "packages/naive/src/engine/need-now.json"), "utf8")).records);
 
 // ---------------------------------------------------------------------------------------------------------------
-// The derivation, pure over a position's `next`. Nothing here reads a file.
+// The derivation, pure over a position's `next`. No venture is read: the positions are written here, and the record
+// type of a route is given, except in the one case that asks the real route table for a route it does not serve.
 
 const checkpoint = (over: Partial<NextCheckpoint> & { subphase: string }): NextCheckpoint => ({
   kind: "exit", met: false, needs: [], note: null, unlocks: [], title: over.subphase, ...over,
