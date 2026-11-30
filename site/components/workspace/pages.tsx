@@ -93,13 +93,18 @@ function Page({ title, kicker, lede, children }: { title: string; kicker?: strin
 
 const FN_DOT: Record<string, string> = {
   strategy: "bg-violet-500",
-  product: "bg-sky-500",
-  marketing: "bg-orange-500",
-  sales: "bg-emerald-500",
-  finance: "bg-amber-500",
-  operations: "bg-teal-500",
+  products: "bg-sky-500",
+  "marketing-and-sales": "bg-orange-500",
+  "supply-chain": "bg-lime-500",
+  "service-delivery": "bg-teal-500",
+  "customer-service": "bg-cyan-500",
   "human-capital": "bg-rose-500",
-  legal: "bg-neutral-500",
+  it: "bg-indigo-500",
+  finance: "bg-amber-500",
+  assets: "bg-stone-500",
+  "risk-and-compliance": "bg-neutral-500",
+  "external-relationships": "bg-pink-500",
+  capabilities: "bg-fuchsia-500",
 };
 
 function fnStats(fn: FunctionId, stories: Story[], files: FileItem[], spent: Record<string, number>) {

@@ -14,9 +14,8 @@ export const BUDGET = {
 /** The Budget allocator's split, approved by the CFO. */
 export const FUNCTION_ALLOCATION: Partial<Record<FunctionId, number>> = {
   strategy: 600_000,
-  product: 900_000,
-  marketing: 1_500_000,
-  sales: 800_000,
+  products: 900_000,
+  "marketing-and-sales": 2_300_000,
   finance: 500_000,
 };
 
@@ -25,9 +24,8 @@ export const EPIC_ALLOCATION: Record<string, number> = { e1: 1_200_000 };
 /** The factors behind each function's line, shown on the budget page. Example values. */
 export const ALLOCATION_FACTORS: { fn: FunctionId; phaseWeight: number; wsjf: number; lastMonth: number }[] = [
   { fn: "strategy", phaseWeight: 0.12, wsjf: 3.1, lastMonth: 540_000 },
-  { fn: "product", phaseWeight: 0.2, wsjf: 5.2, lastMonth: 820_000 },
-  { fn: "marketing", phaseWeight: 0.3, wsjf: 8.4, lastMonth: 1_380_000 },
-  { fn: "sales", phaseWeight: 0.18, wsjf: 6.0, lastMonth: 610_000 },
+  { fn: "products", phaseWeight: 0.2, wsjf: 5.2, lastMonth: 820_000 },
+  { fn: "marketing-and-sales", phaseWeight: 0.48, wsjf: 8.4, lastMonth: 1_990_000 },
   { fn: "finance", phaseWeight: 0.1, wsjf: 2.7, lastMonth: 430_000 },
 ];
 

@@ -5,7 +5,23 @@
 export const PHASES = ["Discovery", "Validation", "Beachhead", "Platform", "Scale"] as const;
 export type Phase = (typeof PHASES)[number];
 
-export type FunctionId = "strategy" | "product" | "marketing" | "sales" | "finance" | "operations" | "human-capital" | "legal";
+import departments from "naive-framework/src/functions/departments.json";
+
+/** Naive's 13 functions, one per APQC level 1 category (packages/naive/src/functions/departments.json). */
+export type FunctionId =
+  | "strategy"
+  | "products"
+  | "marketing-and-sales"
+  | "supply-chain"
+  | "service-delivery"
+  | "customer-service"
+  | "human-capital"
+  | "it"
+  | "finance"
+  | "assets"
+  | "risk-and-compliance"
+  | "external-relationships"
+  | "capabilities";
 
 export interface BusinessFunction {
   id: FunctionId;
@@ -61,20 +77,29 @@ export interface Business {
 }
 
 export const BUSINESSES: Business[] = [
-  { id: "harbor", name: "Harbor Coffee Co.", enabled: ["strategy", "product", "marketing", "sales", "finance"] },
-  { id: "ledgerly", name: "Ledgerly", enabled: ["strategy", "product", "marketing", "finance", "human-capital"] },
+  { id: "harbor", name: "Harbor Coffee Co.", enabled: ["strategy", "products", "marketing-and-sales", "finance"] },
+  { id: "ledgerly", name: "Ledgerly", enabled: ["strategy", "products", "marketing-and-sales", "finance", "human-capital"] },
 ];
 
-export const FUNCTIONS: BusinessFunction[] = [
-  { id: "strategy", name: "Strategy", description: "Who the customer is, what problem we solve, and the plan for the quarter.", apqc: "1.0 Develop Vision and Strategy" },
-  { id: "product", name: "Product", description: "What we sell and how it works, from spec to signup flow.", apqc: "2.0 Develop and Manage Products and Services" },
-  { id: "marketing", name: "Marketing", description: "The words, pages and campaigns that bring customers in.", apqc: "3.0 Market and Sell Products and Services" },
-  { id: "sales", name: "Sales", description: "Finding the right offices and turning them into accounts.", apqc: "3.0 Market and Sell Products and Services" },
-  { id: "finance", name: "Finance", description: "The books, the model, pricing and the token budget.", apqc: "9.0 Manage Financial Resources" },
-  { id: "operations", name: "Operations", description: "Roasting, packing and Monday deliveries.", apqc: "5.0 Deliver Services" },
-  { id: "human-capital", name: "Human capital", description: "Hiring and supporting the people who work here.", apqc: "7.0 Develop and Manage Human Capital" },
-  { id: "legal", name: "Legal", description: "Contracts, terms and compliance.", apqc: "11.0 Manage Enterprise Risk, Compliance, Remediation, and Resiliency" },
-];
+/** What each function does for this mock business, like a repository's description. */
+const DESCRIPTIONS: Partial<Record<FunctionId, string>> = {
+  strategy: "Who the customer is, what problem we solve, and the plan for the quarter.",
+  products: "What we sell and how it works, from spec to signup flow.",
+  "marketing-and-sales": "The words, pages and campaigns that bring customers in, and the outreach that turns them into accounts.",
+  finance: "The books, the model, pricing and the token budget.",
+  "service-delivery": "Roasting, packing and Monday deliveries.",
+  "human-capital": "Hiring and supporting the people who work here.",
+};
+
+type Department = { id: FunctionId; label: string; apqc: { id: string; name: string }; governance: string };
+
+/** Naive's functions as data: the label, the APQC category and, for this mock business, a description. */
+export const FUNCTIONS: BusinessFunction[] = (departments as unknown as { departments: Department[] }).departments.map((d) => ({
+  id: d.id,
+  name: d.label,
+  description: DESCRIPTIONS[d.id] ?? d.governance,
+  apqc: `${d.apqc.id} ${d.apqc.name}`,
+}));
 
 const d = (
   id: string,
@@ -102,7 +127,7 @@ export const WORKERS: Worker[] = [
     id: "cmo",
     name: "CMO",
     kind: "executive",
-    functions: ["marketing", "sales"],
+    functions: ["marketing-and-sales"],
     blurb: "Runs Marketing and Sales. Approves launches, campaigns and pricing pages.",
     catalog: [
       d("cmo-launch", "Launch plan", "Breaks a launch into tasks, assigns each to a worker, and tracks them to done.", "Beachhead", "launch-plan.md", ["launch", "campaign", "go to market", "gtm"], "Launch: subscription page\n- Homepage copy (Brand writer)\n- Landing page (Web designer)\n- Keyword list (SEO analyst)\n- Outreach list (Account researcher)"),
@@ -136,7 +161,7 @@ export const WORKERS: Worker[] = [
     id: "product-manager",
     name: "Product manager",
     kind: "worker",
-    functions: ["product"],
+    functions: ["products"],
     blurb: "Turns what customers said into a scoped version you can build.",
     catalog: [
       d("pm-spec", "Version spec", "What's in this version, what's out, and how you'll test it.", "Validation", "version-spec.md", ["spec", "version", "scope", "requirements"], "Version 1: office subscription\nIn: weekly delivery, 3 roasts, pause anytime\nOut: custom blends, invoicing"),
@@ -147,7 +172,7 @@ export const WORKERS: Worker[] = [
     id: "ux-designer",
     name: "UX designer",
     kind: "worker",
-    functions: ["product"],
+    functions: ["products"],
     blurb: "Designs the screens and flows customers use.",
     catalog: [
       d("ux-flow", "Signup flow", "Every screen from landing to first order, with what each one asks for.", "Validation", "signup-flow.md", ["flow", "signup", "onboarding", "screens"], "1. Pick office size\n2. Pick roasts\n3. Delivery day\n4. Pay"),
@@ -158,7 +183,7 @@ export const WORKERS: Worker[] = [
     id: "brand-writer",
     name: "Brand writer",
     kind: "worker",
-    functions: ["marketing"],
+    functions: ["marketing-and-sales"],
     blurb: "Writes the words: homepage, emails, product descriptions.",
     catalog: [
       d("bw-homepage", "Homepage copy", "Headline, subhead and sections for the homepage, written for one customer.", "Beachhead", "homepage-copy.md", ["homepage", "copy", "headline", "website"], "Headline: Fresh coffee for your office, every Monday.\nSubhead: Roasted Friday, delivered Monday, paused anytime."),
@@ -169,7 +194,7 @@ export const WORKERS: Worker[] = [
     id: "web-designer",
     name: "Web designer",
     kind: "worker",
-    functions: ["marketing"],
+    functions: ["marketing-and-sales"],
     blurb: "Builds pages on your site and keeps them in the CMS.",
     catalog: [
       d("wd-landing", "Landing page", "A page for one offer, built in the CMS and ready to publish.", "Beachhead", "landing-page.md", ["landing page", "landing", "page", "website", "site"], "Sections: hero, how it works, roasts, pricing, FAQ\nStatus: draft in CMS"),
@@ -180,7 +205,7 @@ export const WORKERS: Worker[] = [
     id: "seo-analyst",
     name: "SEO analyst",
     kind: "worker",
-    functions: ["marketing"],
+    functions: ["marketing-and-sales"],
     blurb: "Finds what customers search for and makes sure your pages show up.",
     catalog: [
       d("seo-keywords", "Keyword list", "Searches your customers make, how often, and which page should answer each.", "Beachhead", "keywords.md", ["keyword", "seo", "search"], "office coffee delivery (1.2k/mo) -> landing page\ncoffee subscription for office (480/mo) -> pricing"),
@@ -191,7 +216,7 @@ export const WORKERS: Worker[] = [
     id: "account-researcher",
     name: "Account researcher",
     kind: "worker",
-    functions: ["sales"],
+    functions: ["marketing-and-sales"],
     blurb: "Builds lists of companies to sell to and finds the right person at each.",
     catalog: [
       d("ar-list", "Outreach list", "Fifty target accounts with a contact and a reason to reach out now.", "Beachhead", "outreach-list.md", ["outreach", "leads", "accounts", "prospects", "list"], "Acme Dental (42 staff) - office manager - just moved offices\nNorthside Law (65 staff) - ops lead - hiring fast"),
@@ -201,7 +226,7 @@ export const WORKERS: Worker[] = [
     id: "sales-writer",
     name: "Sales writer",
     kind: "worker",
-    functions: ["sales"],
+    functions: ["marketing-and-sales"],
     blurb: "Writes cold emails, call scripts and proposals.",
     catalog: [
       d("sw-sequence", "Cold email sequence", "Four short emails to one account, each with one ask.", "Beachhead", "cold-sequence.md", ["cold email", "sequence", "outreach email"], "Email 1: Saw you moved offices. Want a free week of coffee for the new kitchen?"),
@@ -258,22 +283,22 @@ export const FILES: FileItem[] = [
   { id: "f1", name: "interview-notes.md", fn: "strategy", phase: "Discovery", ownerId: "market-researcher", updated: "Nov 24", body: "12 interviews with office managers.\nTop problem: running out of coffee mid-week.\nThey order from a grocery delivery app today." },
   { id: "f2", name: "competitor-map.md", fn: "strategy", phase: "Discovery", ownerId: "market-researcher", updated: "Nov 25", body: "| Competitor | Price/lb | Weakness |\n| Bean Box | $18 | No wholesale |\n| Local roaster | $14 | No delivery |" },
   { id: "f3", name: "quarterly-plan.md", fn: "strategy", phase: "Validation", ownerId: "ceo", updated: "Nov 27", body: "Q1 goals\n1. 40 wholesale accounts\n2. Launch the subscription page\n3. Gross margin above 62%" },
-  { id: "f4", name: "version-spec.md", fn: "product", phase: "Validation", ownerId: "product-manager", updated: "Nov 26", body: "Version 1: office subscription\nIn: weekly delivery, 3 roasts, pause anytime\nOut: custom blends, invoicing" },
-  { id: "f5", name: "homepage-copy.md", fn: "marketing", phase: "Beachhead", ownerId: "brand-writer", updated: "Nov 28", body: "Headline: Fresh coffee for your office, every Monday.\nSubhead: Roasted Friday, delivered Monday, paused anytime." },
-  { id: "f6", name: "keywords.md", fn: "marketing", phase: "Beachhead", ownerId: "seo-analyst", updated: "Nov 28", body: "office coffee delivery (1.2k/mo)\ncoffee subscription for office (480/mo)" },
-  { id: "f7", name: "positioning.md", fn: "marketing", phase: "Discovery", ownerId: "brand-writer", updated: "Nov 20", body: "For office managers who run out mid-week, Harbor is the coffee that shows up every Monday without anyone ordering it." },
-  { id: "f8", name: "outreach-list.md", fn: "sales", phase: "Beachhead", ownerId: "account-researcher", updated: "Nov 27", body: "Acme Dental (42 staff) - office manager\nNorthside Law (65 staff) - ops lead" },
+  { id: "f4", name: "version-spec.md", fn: "products", phase: "Validation", ownerId: "product-manager", updated: "Nov 26", body: "Version 1: office subscription\nIn: weekly delivery, 3 roasts, pause anytime\nOut: custom blends, invoicing" },
+  { id: "f5", name: "homepage-copy.md", fn: "marketing-and-sales", phase: "Beachhead", ownerId: "brand-writer", updated: "Nov 28", body: "Headline: Fresh coffee for your office, every Monday.\nSubhead: Roasted Friday, delivered Monday, paused anytime." },
+  { id: "f6", name: "keywords.md", fn: "marketing-and-sales", phase: "Beachhead", ownerId: "seo-analyst", updated: "Nov 28", body: "office coffee delivery (1.2k/mo)\ncoffee subscription for office (480/mo)" },
+  { id: "f7", name: "positioning.md", fn: "marketing-and-sales", phase: "Discovery", ownerId: "brand-writer", updated: "Nov 20", body: "For office managers who run out mid-week, Harbor is the coffee that shows up every Monday without anyone ordering it." },
+  { id: "f8", name: "outreach-list.md", fn: "marketing-and-sales", phase: "Beachhead", ownerId: "account-researcher", updated: "Nov 27", body: "Acme Dental (42 staff) - office manager\nNorthside Law (65 staff) - ops lead" },
   { id: "f9", name: "financial-model.md", fn: "finance", phase: "Validation", ownerId: "financial-analyst", updated: "Nov 26", body: "Month 6: 38 accounts, $7.6k MRR\nMonth 12: 92 accounts, break-even" },
   { id: "f10", name: "pricing-test.md", fn: "finance", phase: "Discovery", ownerId: "financial-analyst", updated: "Nov 22", body: "Asked 12 offices what they'd pay. Median: $180/mo for 40 people." },
 ];
 
 export const TOOLS: Tool[] = [
-  { id: "cms", name: "CMS", fn: "marketing", description: "Pages on your website. Web designer builds them here and you publish." },
-  { id: "email", name: "Email campaigns", fn: "marketing", description: "Sequences and newsletters, with send stats." },
-  { id: "crm", name: "CRM", fn: "sales", description: "Accounts, contacts and where each deal stands." },
+  { id: "cms", name: "CMS", fn: "marketing-and-sales", description: "Pages on your website. Web designer builds them here and you publish." },
+  { id: "email", name: "Email campaigns", fn: "marketing-and-sales", description: "Sequences and newsletters, with send stats." },
+  { id: "crm", name: "CRM", fn: "marketing-and-sales", description: "Accounts, contacts and where each deal stands." },
   { id: "ledger", name: "Ledger", fn: "finance", description: "Transactions, invoices and bank feeds." },
   { id: "board", name: "Decision log", fn: "strategy", description: "Every decision the business made, and why." },
-  { id: "issues", name: "Issue tracker", fn: "product", description: "Bugs and requests, linked to the spec." },
+  { id: "issues", name: "Issue tracker", fn: "products", description: "Bugs and requests, linked to the spec." },
   { id: "ats", name: "Applicant tracker", fn: "human-capital", description: "Open roles and candidates." },
 ];
 
@@ -495,6 +520,6 @@ export interface Person {
 }
 
 export const PEOPLE: Person[] = [
-  { id: "you", name: "You", title: "Founder", access: "Owner", functions: ["strategy", "product", "marketing", "sales", "finance"] },
+  { id: "you", name: "You", title: "Founder", access: "Owner", functions: ["strategy", "products", "marketing-and-sales", "finance"] },
   { id: "accountant", name: "Outside accountant", title: "Reviews the books monthly", access: "Invited", functions: ["finance"] },
 ];
