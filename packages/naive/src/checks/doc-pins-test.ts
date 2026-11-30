@@ -33,6 +33,19 @@ check("a pin on another file does not take the entry", !matchEntries([other], [l
 check("repin rewrites only the link's lines", repin(doc.split("\n")[2], pin, [5, 7]) === "The third to fifth values count up ([a.ts](src/a.ts#L5-L7)).");
 check("repin writes one line as a single anchor", repin(doc.split("\n")[2], pin, [4, 4]).includes("(src/a.ts#L4)"));
 check("repinning leaves the claim's hash alone", findPins("README.md", repin(doc.split("\n")[2], pin, [5, 7]))[0].claim === pin.claim);
+const [wider] = findPins("README.md", "The third to sixth values count up ([a.ts](src/a.ts#L3-L6)).");
+const rescoped = stateOf(wider, locked, shifted);
+check("a range someone widened is stale and rescoped, never moved back", rescoped.kind === "stale" && rescoped.rescoped, JSON.stringify(rescoped));
+check("an edit inside the lines is stale but not rescoped", (() => { const s = stateOf(pin, locked, code.map((l) => l.replace("v4 = 4", "v4 = 40"))); return s.kind === "stale" && !s.rescoped; })());
+check("a fence closes only on its own character", findPins("README.md", "```\n~~~\n[x](a.ts#L1)\n```\n[y](a.ts#L2)\n").map((p) => p.lines[0]).join() === "2");
+check("indented code is not a pin, an indented list continuation after text is", findPins("README.md", "Text\n\n    [x](a.ts#L1)\n\n- item\n    [y](a.ts#L2)\n").map((p) => p.lines[0]).join() === "2");
+const dollar = "See [a]($x.ts#L3-L5).";
+const [dp] = findPins("README.md", dollar);
+check("repin keeps a $ in the path as written", repin(dollar, dp, [4, 6]) === "See [a]($x.ts#L4-L6).", repin(dollar, dp, [4, 6]));
+const twice = "Both [a](src/a.ts#L3) and [b](src/a.ts#L3).";
+const [p1, p2] = findPins("README.md", twice);
+check("two identical pins on one line each repin at their own column", repin(twice, p2, [4, 4]) === "Both [a](src/a.ts#L3) and [b](src/a.ts#L4)." && repin(twice, p1, [5, 5]) === "Both [a](src/a.ts#L5) and [b](src/a.ts#L3).");
+check("repin leaves a line whose link moved alone", repin("x" + twice, p1, [5, 5]) === "x" + twice);
 check("the lock is sorted with one entry per line", formatLock([{ ...locked, target: "src/b.ts" }, locked]).split("\n")[1].includes('"src/a.ts"') && formatLock([]) === "[]\n");
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");
