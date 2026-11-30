@@ -19,7 +19,9 @@
 // A checkpoint is judged by the EE-217 prerequisites lock's own code and nothing else: requirementsIn to read the
 // `requires`, gatherFacts once for every checkpoint in scope, then judge per checkpoint. So a checkpoint fails closed
 // exactly as a workflow's ground does, and the rules live in one place. A venture's `prerequisites` in
-// naive.config.json loosens a named workflow, not a checkpoint, so no `off` is passed here.
+// naive.config.json loosens a named workflow, not a checkpoint, so no `off` is passed here. A checkpoint no verdict
+// answers for blocks as well (`verdictOf`), so a walk over a map built for another phase reports no progress that
+// nothing judged; only a subphase that carries no checkpoint at all is met by its structure alone.
 //
 // The statechart, after Harel and W3C SCXML as the design says. A phase is a list of steps: an in-order subphase is a
 // step of its own, and the regions of one parallel group are one step whose next in-order subphase is the join.
@@ -160,9 +162,21 @@ export function checkpointsOf(phase: PhaseModule): { key: string; subphase: Subp
     .map(([kind]) => ({ key: checkpointKey(subphase.id, kind), subphase, kind })));
 }
 
-/** The verdict on one of a subphase's checkpoints: met when the subphase carries none. Pure. */
+/**
+ * The verdict on a checkpoint the map does not answer for. It blocks, rather than counting as met: a checkpoint the
+ * subphase carries is a thing to prove, and a position that reported it met because nobody judged it would say a
+ * business is further along than its records show. There is nothing to show under it, because nothing was read.
+ * judgeCheckpoints judges every checkpoint of every phase it is given, so the walk inside positionOf never falls to
+ * this; a caller that walks a phase with a map built for another one does.
+ */
+const UNJUDGED: Prerequisites = { met: false, missing: [] };
+
+/**
+ * The verdict on one of a subphase's checkpoints: met when the subphase carries none, because the structure is the
+ * whole checkpoint then, and unmet when it carries one that nothing judged. Pure.
+ */
 const verdictOf = (s: Subphase, kind: CheckpointKind, verdicts: ReadonlyMap<string, Prerequisites>): Prerequisites =>
-  (kind === "entry" ? s.entry : s.exit) === undefined ? MET : verdicts.get(checkpointKey(s.id, kind)) ?? MET;
+  (kind === "entry" ? s.entry : s.exit) === undefined ? MET : verdicts.get(checkpointKey(s.id, kind)) ?? UNJUDGED;
 
 /** Whether a subphase's entry checkpoint is met. The structure is the whole entry when it carries none. Pure. */
 export const entered = (s: Subphase, verdicts: ReadonlyMap<string, Prerequisites>): boolean => verdictOf(s, "entry", verdicts).met;
@@ -187,7 +201,7 @@ export const producersOf: Producers = (m) => (m.kind === "record" ? writersOf(m.
 const checkpoint = (s: Subphase, kind: CheckpointKind, verdicts: ReadonlyMap<string, Prerequisites>, producers: Producers): Checkpoint | null => {
   const cp = kind === "entry" ? s.entry : s.exit;
   if (cp === undefined) return null;
-  const v = verdicts.get(checkpointKey(s.id, kind)) ?? MET;
+  const v = verdictOf(s, kind, verdicts);
   return {
     kind, met: v.met, needs: v.missing.map((m) => ({ ...m, produced_by: producers(m) })),
     note: cp.note ?? null, unlocks: kind === "exit" ? s.unlocks : [],
