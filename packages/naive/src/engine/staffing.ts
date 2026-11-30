@@ -27,7 +27,7 @@ import { actingAgent } from "../core/provenance.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { readDataModel } from "../records/index.ts";
 import type { DecisionRecord, Role, SpecGates, Worker } from "../records/types/records.d.ts";
-import { isPersonRole, loadRoles } from "./agents/roles.ts";
+import { isPersonRole, loadRoles } from "../roles/roles.ts";
 import { deploy, deployContext, deployPlan, move, readWorkers } from "./agents/workers.ts";
 import type { DeployInput } from "./agents/workers.ts";
 import { candidateFor } from "./decision-candidates.ts";

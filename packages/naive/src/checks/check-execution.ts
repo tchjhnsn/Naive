@@ -15,7 +15,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { ventureFile } from "../core/venture-paths.ts";
-import { knownRoles } from "../engine/agents/roles.ts";
+import { knownRoles } from "../roles/roles.ts";
 import { independent, reviewIsIndependent } from "./verify.ts";
 import type { DecisionRights, Evidence, Handoff, Venture } from "../records/types/records.d.ts";
 

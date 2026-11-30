@@ -36,7 +36,7 @@ import { canonical, glob as routeFileGlob, routes, type RecordRoute } from "../r
 // Caching hook (F-12): the decision list is computed once per router action (packages/naive/src/engine/caching.ts).
 import { memo } from "./caching.ts";
 import { roles as ventureRoles } from "./venture-type.ts";
-import { isPersonRole, knownRoles, loadRoles } from "./agents/roles.ts";
+import { isPersonRole, knownRoles, loadRoles } from "../roles/roles.ts";
 import { impact } from "./impact.ts";
 import { mark } from "./stale.ts";
 import { changedReasons, citesOf, stamp } from "./reasons.ts";

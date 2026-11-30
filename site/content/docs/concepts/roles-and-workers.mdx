@@ -27,7 +27,7 @@ flowchart LR
 
 ## A role is one record
 
-{/* Source: packages/naive/src/records/role.schema.json, packages/naive/src/engine/agents/roles.ts, packages/naive/src/checks/check-roles.ts (EE-229) */}
+{/* Source: packages/naive/src/records/role.schema.json, packages/naive/src/roles/roles.ts, packages/naive/src/checks/check-roles.ts (EE-229) */}
 
 A role is a job that a person or an agent holds, such as founder, architect or finance agent. Each role is a module in the role library at `packages/naive/src/roles/<id>/`: a `role.json` and a SKILL.md on how to act in it. Every role has an id, a name, a kind (`person`, `agent` or `either`) and a description. An agent role also names its function, skill and verifier. A person role, such as founder or board member, is never deployed as an agent.
 
@@ -35,7 +35,7 @@ A business's own roles at `governance/roles/<id>/role.json` replace a library ro
 
 ## Naive's own roles
 
-{/* Source: agents/README.md, naiveRoles in packages/naive/src/engine/agents/roles.ts (EE-238) */}
+{/* Source: agents/README.md, naiveRoles in packages/naive/src/roles/roles.ts (EE-238) */}
 
 The roles that build Naive live under `agents/`: product manager, architect, requirements engineer, release manager, technical writer and instruction steward. They have a library role's shape, and a business never sees them. A role there may extend a library role and leave out what it inherits, as the product manager extends the product and design lead. The technical writer owns every page on this site. The instruction steward keeps instruction files true to the code, and never deletes one without a person.
 

@@ -1,0 +1,2011 @@
+{
+  "1": {
+    "title": "Import Naive from everything-ecosystem with its history (EE-118 step 3)",
+    "areas": [
+      "frameworks"
+    ]
+  },
+  "2": {
+    "title": "package.json exports: the folders code outside Naive may import (EE-118 step 4 prep)",
+    "areas": []
+  },
+  "3": {
+    "title": "Move Naive into packages/naive/src (EE-118 step 5)",
+    "areas": [
+      "core",
+      "records",
+      "terms",
+      "store",
+      "engine",
+      "checks",
+      "router",
+      "interfaces",
+      "frameworks",
+      "proofs"
+    ]
+  },
+  "4": {
+    "title": "Move the venture package library into packages/naive/library (EE-118 step 6)",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "checks",
+      "router",
+      "interfaces",
+      "proofs"
+    ]
+  },
+  "5": {
+    "title": "Empty the layer folders into the 13 function modules (EE-118 step 7)",
+    "areas": [
+      "records",
+      "terms",
+      "store",
+      "engine",
+      "functions",
+      "checks",
+      "router",
+      "interfaces",
+      "frameworks",
+      "proofs"
+    ]
+  },
+  "6": {
+    "title": "The venture template and the src layout (EE-118 step 8)",
+    "areas": [
+      "core",
+      "records",
+      "terms",
+      "store",
+      "engine",
+      "checks",
+      "interfaces",
+      "template"
+    ]
+  },
+  "7": {
+    "title": "READMEs from the layout (EE-118 step 10)",
+    "areas": []
+  },
+  "8": {
+    "title": "Keep agent run traces in the venture's files (EE-121)",
+    "areas": [
+      "core",
+      "records",
+      "terms",
+      "engine",
+      "checks",
+      "interfaces"
+    ]
+  },
+  "9": {
+    "title": "Give agents the venture's records as files over the router (EE-122)",
+    "areas": [
+      "core",
+      "checks",
+      "router",
+      "interfaces"
+    ]
+  },
+  "12": {
+    "title": "Validate records without Python: validate.mjs, checked against validate.py",
+    "areas": [
+      "records"
+    ]
+  },
+  "13": {
+    "title": "Validate records in process with validate.mjs, so Naive runs without Python",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "checks",
+      "router",
+      "interfaces"
+    ]
+  },
+  "14": {
+    "title": "Delete validate.py: Naive validates records with validate.mjs alone",
+    "areas": [
+      "records",
+      "engine",
+      "checks"
+    ]
+  },
+  "15": {
+    "title": "Compare versions on write in the connector contract",
+    "areas": [
+      "store"
+    ]
+  },
+  "16": {
+    "title": "Add pure signal detection arithmetic (engine/detection.ts)",
+    "areas": [
+      "engine"
+    ]
+  },
+  "17": {
+    "title": "Give each venture path a kind: record, log or derived",
+    "areas": [
+      "records",
+      "checks"
+    ]
+  },
+  "18": {
+    "title": "Hosted mode: refuse what reaches outside the tenant, take host hooks",
+    "areas": [
+      "core",
+      "store",
+      "engine",
+      "router",
+      "interfaces"
+    ]
+  },
+  "19": {
+    "title": "Propose the signal detection nouns and prove their four theorems",
+    "areas": [
+      "terms",
+      "proofs"
+    ]
+  },
+  "20": {
+    "title": "Check that Naive writes only inside the venture",
+    "areas": [
+      "terms",
+      "checks"
+    ]
+  },
+  "21": {
+    "title": "Add the detector and detection ledger schemas",
+    "areas": [
+      "records",
+      "engine",
+      "checks"
+    ]
+  },
+  "22": {
+    "title": "Turn Naive's hand-picked thresholds into shipped detectors",
+    "areas": [
+      "records",
+      "engine",
+      "checks",
+      "template"
+    ]
+  },
+  "23": {
+    "title": "Write the detection ledger through the router; resolve from accepts and reverts",
+    "areas": [
+      "core",
+      "records",
+      "store",
+      "engine",
+      "router",
+      "interfaces"
+    ]
+  },
+  "24": {
+    "title": "Add check-detectors: report each detector's ledger, fail only on structure, propose a criterion once",
+    "areas": [
+      "terms",
+      "checks"
+    ]
+  },
+  "25": {
+    "title": "Relation names in kebab-case: builds-on, appends-to, derives-from",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "functions"
+    ]
+  },
+  "26": {
+    "title": "Keep each provenance line's bytes in a blob store; read a record as of a time",
+    "areas": [
+      "core",
+      "records",
+      "store",
+      "checks",
+      "router",
+      "interfaces"
+    ]
+  },
+  "27": {
+    "title": "Propose the signal library nouns and the reception level; prove the five theorems",
+    "areas": [
+      "terms",
+      "proofs"
+    ]
+  },
+  "28": {
+    "title": "Run venture recipes in a sandbox: one permission-model child per batch, a fresh vm realm per call, lint first",
+    "areas": [
+      "engine"
+    ]
+  },
+  "29": {
+    "title": "Add the signal library schemas: signal type, signal, listener, library, competitor",
+    "areas": [
+      "core",
+      "records",
+      "engine",
+      "checks"
+    ]
+  },
+  "30": {
+    "title": "Propose the autoresearch nouns and prove the six theorems",
+    "areas": [
+      "terms",
+      "proofs"
+    ]
+  },
+  "31": {
+    "title": "Let only the signal projector write a projection record; refuse everyone else with the emit hint",
+    "areas": [
+      "records",
+      "engine",
+      "router",
+      "interfaces"
+    ]
+  },
+  "32": {
+    "title": "Flush the glossary render before exit so the ontology.md check stops flaking",
+    "areas": [
+      "checks"
+    ]
+  },
+  "33": {
+    "title": "Add the autoresearch record types: recipe, eval plan, experiment, reception, settles",
+    "areas": [
+      "records",
+      "engine",
+      "checks"
+    ]
+  },
+  "34": {
+    "title": "Clamp a researcher's reads to its cut: as-of records and lists, no late signal, nothing under _eval/",
+    "areas": [
+      "checks",
+      "router",
+      "interfaces"
+    ]
+  },
+  "35": {
+    "title": "Add the pure signal render and the private-folder dependency rule",
+    "areas": [
+      "records",
+      "engine"
+    ]
+  },
+  "36": {
+    "title": "Competitors package with open signal types and listeners",
+    "areas": [
+      "records",
+      "engine",
+      "checks"
+    ]
+  },
+  "37": {
+    "title": "Add the signal pull, emit, explain and replay over local and filesystem libraries",
+    "areas": [
+      "records",
+      "engine",
+      "router",
+      "interfaces"
+    ]
+  },
+  "38": {
+    "title": "Add person-only research programs, the research skill and starters per function",
+    "areas": [
+      "records",
+      "engine",
+      "checks",
+      "router",
+      "interfaces"
+    ]
+  },
+  "39": {
+    "title": "Add check-signals: signal libraries, types and listeners, broken on copies",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "checks"
+    ]
+  },
+  "40": {
+    "title": "Add eval sets, outcomes from people and producers, scoring, and naive recipes plan and check",
+    "areas": [
+      "records",
+      "engine",
+      "interfaces"
+    ]
+  },
+  "41": {
+    "title": "check-recipes: recipe, plan, experiment log and receptions agree (autoresearch item 11)",
+    "areas": [
+      "records",
+      "terms",
+      "checks"
+    ]
+  },
+  "42": {
+    "title": "Add the recipe route: base sha, scoring on write, an agent's keep held as a draft",
+    "areas": [
+      "records",
+      "engine",
+      "checks",
+      "router",
+      "interfaces"
+    ]
+  },
+  "43": {
+    "title": "Add naive recipes search (knob descent with no model) and probes",
+    "areas": [
+      "records",
+      "engine",
+      "router",
+      "interfaces"
+    ]
+  },
+  "44": {
+    "title": "Render the signal pull through live recipes, with receptions and hindsight (autoresearch item 9)",
+    "areas": [
+      "records",
+      "engine",
+      "checks",
+      "router",
+      "interfaces"
+    ]
+  },
+  "45": {
+    "title": "Fold the function research thread's signals and questions into the starter research programs",
+    "areas": []
+  },
+  "46": {
+    "title": "Accept a recipe with the one-bit holdout check, and monitor it forward with rollback proposals",
+    "areas": [
+      "records",
+      "engine",
+      "checks",
+      "router",
+      "interfaces"
+    ]
+  },
+  "47": {
+    "title": "Type the sandbox's environment so an app that requires NODE_ENV still type-checks",
+    "areas": [
+      "engine"
+    ]
+  },
+  "49": {
+    "title": "Name the owning function on every record type and role template",
+    "areas": [
+      "records",
+      "checks",
+      "interfaces",
+      "template"
+    ]
+  },
+  "50": {
+    "title": "Claim a handoff once, and let only the claimant and the requester write their parts (lead agents item 5)",
+    "areas": [
+      "records",
+      "terms",
+      "checks",
+      "router",
+      "interfaces",
+      "proofs"
+    ]
+  },
+  "51": {
+    "title": "Add the spend register, written only by the finance agent, and its access matrix (lead agents item 2)",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "checks",
+      "router",
+      "interfaces",
+      "proofs",
+      "template"
+    ]
+  },
+  "52": {
+    "title": "Add capability clusters, the connection record and the it package (lead agents item 7)",
+    "areas": [
+      "core",
+      "records",
+      "terms",
+      "engine",
+      "functions",
+      "checks",
+      "proofs"
+    ]
+  },
+  "53": {
+    "title": "Add seam detectors, starting with tools against spend (lead agents item 6)",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "checks",
+      "router",
+      "interfaces",
+      "proofs",
+      "template"
+    ]
+  },
+  "54": {
+    "title": "Add the four lead roles, the lead plan, chief of staff grants and the routing rule (lead agents item 3)",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "checks",
+      "interfaces",
+      "frameworks",
+      "proofs",
+      "template"
+    ]
+  },
+  "57": {
+    "title": "Add raw-dump and triage record types and the triage-accept detector (raw triage item 1)",
+    "areas": [
+      "records",
+      "engine",
+      "router",
+      "template"
+    ]
+  },
+  "58": {
+    "title": "Add raw triage questions and deciding (raw triage item 2)",
+    "areas": [
+      "engine"
+    ]
+  },
+  "59": {
+    "title": "Score triage-accept by Jev's certainty, yes below the line; file references under people/",
+    "areas": [
+      "records",
+      "template"
+    ]
+  },
+  "73": {
+    "title": "Fix four Dogfood rough edges: founder name, framework pin, venture field, decision scores",
+    "areas": [
+      "engine",
+      "router",
+      "interfaces"
+    ]
+  },
+  "74": {
+    "title": "Make all 13 functions complete modules: manifest, agent, workflows, decision matrix, skills",
+    "areas": [
+      "core",
+      "records",
+      "terms",
+      "engine",
+      "functions",
+      "checks"
+    ]
+  },
+  "75": {
+    "title": "Add Effect to Naive: tagged errors, the file system as a service, and runners (EE-125)",
+    "areas": [
+      "core",
+      "engine"
+    ]
+  },
+  "76": {
+    "title": "Define function and lead agents in Naive (EE-124)",
+    "areas": [
+      "engine",
+      "functions",
+      "checks"
+    ]
+  },
+  "77": {
+    "title": "Move the function, connection, seam and detector checks to Effect (EE-125)",
+    "areas": [
+      "checks"
+    ]
+  },
+  "78": {
+    "title": "Move the store connectors to Effect, keeping their exports (EE-125)",
+    "areas": [
+      "core",
+      "store",
+      "checks",
+      "router"
+    ]
+  },
+  "79": {
+    "title": "Move the provenance log and the blob store to Effect (EE-125)",
+    "areas": [
+      "core",
+      "terms",
+      "checks"
+    ]
+  },
+  "80": {
+    "title": "Add the five phase modules (EE-126): gate, exit evidence, active workflows and function weights",
+    "areas": [
+      "records",
+      "phases",
+      "terms",
+      "engine",
+      "functions",
+      "checks",
+      "router"
+    ]
+  },
+  "81": {
+    "title": "Add the decision queue across functions, weighted by phase and telos (EE-127)",
+    "areas": [
+      "records",
+      "phases",
+      "engine",
+      "interfaces"
+    ]
+  },
+  "82": {
+    "title": "Add the Lean Canvas as the venture's shared kernel, and rank gate evidence first (EE-155)",
+    "areas": [
+      "records",
+      "phases",
+      "engine",
+      "functions"
+    ]
+  },
+  "83": {
+    "title": "Add mentura_agent_brief and mentura_route_task to the MCP server",
+    "areas": [
+      "engine",
+      "interfaces"
+    ]
+  },
+  "84": {
+    "title": "Refuse a function agent's write outside its write reach",
+    "areas": [
+      "engine",
+      "router",
+      "interfaces"
+    ]
+  },
+  "85": {
+    "title": "Gate strength: evidence ladders, strictness presets, fail open or closed (EE-156)",
+    "areas": [
+      "records",
+      "phases",
+      "terms",
+      "engine",
+      "checks"
+    ]
+  },
+  "86": {
+    "title": "feat(identity): Venture Anatomy Matrix and gate calibration from market and industry (EE-157)",
+    "areas": [
+      "records",
+      "phases",
+      "terms",
+      "engine",
+      "functions"
+    ]
+  },
+  "88": {
+    "title": "chore(repos): vendor Effect 4.1.5 source for agents to read",
+    "areas": [
+      "checks"
+    ]
+  },
+  "89": {
+    "title": "chore(engines): require Node 22.19 for Naive and every venture (EE-158)",
+    "areas": [
+      "records"
+    ]
+  },
+  "90": {
+    "title": "build: compile on publish so installed Naive runs without type stripping (EE-159)",
+    "areas": [
+      "core",
+      "engine",
+      "checks",
+      "interfaces"
+    ]
+  },
+  "91": {
+    "title": "build: compile every module to .mjs; add the to-ts conversion tool (EE-160)",
+    "areas": [
+      "core"
+    ]
+  },
+  "92": {
+    "title": "feat(core): the venture runtime on Effect, with core/effect in TypeScript (EE-161)",
+    "areas": [
+      "core",
+      "phases",
+      "store",
+      "engine",
+      "functions",
+      "checks"
+    ]
+  },
+  "93": {
+    "title": "refactor(checks): the checks unit in strict TypeScript (EE-160)",
+    "areas": [
+      "core",
+      "records",
+      "terms",
+      "engine",
+      "checks",
+      "router",
+      "interfaces",
+      "frameworks",
+      "proofs",
+      "template"
+    ]
+  },
+  "94": {
+    "title": "refactor: the rest of Naive in strict TypeScript (EE-160)",
+    "areas": [
+      "core",
+      "records",
+      "phases",
+      "terms",
+      "store",
+      "engine",
+      "functions",
+      "checks",
+      "router",
+      "interfaces",
+      "frameworks",
+      "proofs",
+      "template"
+    ]
+  },
+  "95": {
+    "title": "feat(core): naive.config.json as the NaiveConfig Effect service (EE-161, phase 3)",
+    "areas": [
+      "core",
+      "engine"
+    ]
+  },
+  "96": {
+    "title": "feat(core): HostRuntime and Judge as layers (EE-161, phase 4)",
+    "areas": [
+      "core",
+      "engine"
+    ]
+  },
+  "97": {
+    "title": "feat(core): NaiveTracer writes Effect spans to the trace files (EE-161, phase 5)",
+    "areas": [
+      "core",
+      "checks"
+    ]
+  },
+  "98": {
+    "title": "feat(records): RecordValidator and record views for Effect code (EE-161, phase 6)",
+    "areas": [
+      "records"
+    ]
+  },
+  "99": {
+    "title": "feat: Provenance and Connectors as services (EE-161, phase 7)",
+    "areas": [
+      "core",
+      "store",
+      "checks"
+    ]
+  },
+  "100": {
+    "title": "feat(router): router writes check, gate and log through Effect services (EE-161, phase 8)",
+    "areas": [
+      "terms",
+      "engine",
+      "router"
+    ]
+  },
+  "101": {
+    "title": "feat: ventures run on Effect (EE-161, phase 9)",
+    "areas": [
+      "engine",
+      "interfaces"
+    ]
+  },
+  "102": {
+    "title": "feat: naive run and effect done-criteria (EE-161, phase 10)",
+    "areas": [
+      "records",
+      "engine",
+      "interfaces"
+    ]
+  },
+  "103": {
+    "title": "feat: durable handoffs, opt-in (EE-161, phase 11)",
+    "areas": [
+      "core",
+      "records",
+      "engine",
+      "router",
+      "interfaces"
+    ]
+  },
+  "104": {
+    "title": "feat: the shared durable engine and the host's sql hook (EE-161, phase 12a)",
+    "areas": [
+      "core",
+      "records",
+      "router",
+      "interfaces"
+    ]
+  },
+  "105": {
+    "title": "feat: durable recipe search (EE-161, phase 12c)",
+    "areas": [
+      "core",
+      "router",
+      "interfaces"
+    ]
+  },
+  "106": {
+    "title": "feat: triggers run once per event across a crash (EE-161, phase 12d)",
+    "areas": [
+      "core",
+      "router",
+      "interfaces"
+    ]
+  },
+  "107": {
+    "title": "feat: durable signal pull (EE-161, phase 12b)",
+    "areas": [
+      "router",
+      "interfaces"
+    ]
+  },
+  "108": {
+    "title": "fix: the decision matrix keeps the fields setup, merge and freshness read; migrate records where an item landed",
+    "areas": [
+      "engine",
+      "router",
+      "interfaces"
+    ]
+  },
+  "109": {
+    "title": "fix: make the compiled package work for apps (.mjs paths in JSON, types for .mjs imports)",
+    "areas": []
+  },
+  "110": {
+    "title": "refactor: move the Lean agreement reading out of its test so the package ships it",
+    "areas": [
+      "terms"
+    ]
+  },
+  "111": {
+    "title": "fix: build the package when npm 11 redacts a UUID file name in its listing",
+    "areas": []
+  },
+  "112": {
+    "title": "Move the docs site into Naive",
+    "areas": [
+      "records",
+      "checks",
+      "site"
+    ]
+  },
+  "114": {
+    "title": "One CLI: naive new, and every mentura command through naive (EE-162)",
+    "areas": [
+      "checks",
+      "interfaces"
+    ]
+  },
+  "115": {
+    "title": "naive agent: list, brief and run Naive's agents from the terminal",
+    "areas": [
+      "engine",
+      "interfaces"
+    ]
+  },
+  "116": {
+    "title": "Tool catalog: the tools a business needs, by function and APQC process group (EE-163)",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "functions",
+      "checks"
+    ]
+  },
+  "117": {
+    "title": "feat(records): activity catalog, activities under APQC process groups (EE-164)",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "functions",
+      "checks"
+    ]
+  },
+  "118": {
+    "title": "feat(records): ship APQC PCF 8.0 as pcf.json (EE-165)",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "functions",
+      "checks"
+    ]
+  },
+  "119": {
+    "title": "feat(functions): move the tool catalog to APQC PCF 8.0 (EE-166)",
+    "areas": [
+      "records",
+      "functions",
+      "checks"
+    ]
+  },
+  "120": {
+    "title": "feat(functions): seed the activity catalog from SciNet under 3.1 (EE-167)",
+    "areas": [
+      "engine",
+      "functions",
+      "checks"
+    ]
+  },
+  "121": {
+    "title": "feat(records): a workflow step may name the activity it performs (EE-168)",
+    "areas": [
+      "records",
+      "engine",
+      "functions",
+      "checks"
+    ]
+  },
+  "122": {
+    "title": "feat(engine): activity scores propose decisions through rules in the catalog (EE-169)",
+    "areas": [
+      "records",
+      "engine",
+      "functions",
+      "checks",
+      "interfaces"
+    ]
+  },
+  "123": {
+    "title": "feat(engine): a venture sets its own lines for the activity proposal rules (EE-170)",
+    "areas": [
+      "records",
+      "engine",
+      "checks"
+    ]
+  },
+  "124": {
+    "title": "feat(engine): an activity for a NAICS industry applies to a venture in it (EE-171)",
+    "areas": [
+      "engine"
+    ]
+  },
+  "125": {
+    "title": "feat(engine): merging a decided activity proposal writes who performs each activity (EE-172)",
+    "areas": [
+      "records",
+      "engine",
+      "functions"
+    ]
+  },
+  "126": {
+    "title": "feat(agents): a function agent's brief carries the venture's activity assignments (EE-173)",
+    "areas": [
+      "records",
+      "engine"
+    ]
+  },
+  "127": {
+    "title": "feat(sync): field merge for offline sync (EE-174)",
+    "areas": [
+      "engine"
+    ]
+  },
+  "128": {
+    "title": "feat(records): activity assignments may name an APQC level 4 activity (EE-176)",
+    "areas": [
+      "records",
+      "engine"
+    ]
+  },
+  "129": {
+    "title": "feat(sync): conflicts become decisions a person resolves (EE-175)",
+    "areas": [
+      "records",
+      "engine"
+    ]
+  },
+  "130": {
+    "title": "Re-chain a working copy's provenance on push (EE-177)",
+    "areas": [
+      "core",
+      "records",
+      "checks"
+    ]
+  },
+  "131": {
+    "title": "naive sync link, pull, push and status (EE-178)",
+    "areas": [
+      "records",
+      "engine",
+      "checks",
+      "interfaces"
+    ]
+  },
+  "132": {
+    "title": "feat(activities): a person performs decisions, values, commitments and relationships by default (EE-179)",
+    "areas": [
+      "records",
+      "engine",
+      "functions",
+      "checks",
+      "interfaces"
+    ]
+  },
+  "133": {
+    "title": "feat(activities): the briefing a person reads, APQC levels 1 and 2 (EE-180)",
+    "areas": [
+      "engine",
+      "interfaces"
+    ]
+  },
+  "134": {
+    "title": "feat(activities): routes for the briefing a person reads (EE-180)",
+    "areas": [
+      "records",
+      "engine"
+    ]
+  },
+  "135": {
+    "title": "feat(workflows): a step to consider, not only required steps (EE-181)",
+    "areas": [
+      "records",
+      "engine",
+      "checks"
+    ]
+  },
+  "136": {
+    "title": "feat(strategy): competitor review workflow and competitor research skill",
+    "areas": [
+      "records",
+      "functions"
+    ]
+  },
+  "137": {
+    "title": "feat(competitors): fuller competitor record, price and hiring signals",
+    "areas": [
+      "records",
+      "engine",
+      "checks",
+      "interfaces"
+    ]
+  },
+  "138": {
+    "title": "feat(engine): naive due, which function workflows are due and why",
+    "areas": [
+      "engine",
+      "interfaces"
+    ]
+  },
+  "139": {
+    "title": "feat(engine): naive loop, which starts due workflows as far as a mode allows (EE-183)",
+    "areas": [
+      "records",
+      "engine",
+      "checks",
+      "interfaces"
+    ]
+  },
+  "140": {
+    "title": "feat(records): every business record type names its data category (EE-184)",
+    "areas": [
+      "records",
+      "checks"
+    ]
+  },
+  "141": {
+    "title": "fix(core): a structured business with code in src/ can list its collections",
+    "areas": [
+      "core",
+      "engine"
+    ]
+  },
+  "142": {
+    "title": "fix(cli): output to a pipe arrives whole before the CLI exits",
+    "areas": [
+      "core",
+      "interfaces"
+    ]
+  },
+  "143": {
+    "title": "fix(agents): a function agent may open a handoff, as its workflows do",
+    "areas": [
+      "engine"
+    ]
+  },
+  "144": {
+    "title": "fix(functions): IT workflows read the source map by its route, and check-functions checks reads",
+    "areas": [
+      "functions",
+      "checks"
+    ]
+  },
+  "145": {
+    "title": "fix(decisions): a one-way door ranks above the framework's placeholders",
+    "areas": [
+      "engine",
+      "interfaces"
+    ]
+  },
+  "146": {
+    "title": "fix(decisions): a lock under a renamed route still holds, and init writes current route names",
+    "areas": [
+      "records",
+      "engine",
+      "interfaces",
+      "site"
+    ]
+  },
+  "147": {
+    "title": "fix(handoffs): done criteria check the business, not Naive's own records",
+    "areas": [
+      "core",
+      "terms",
+      "engine",
+      "functions",
+      "checks"
+    ]
+  },
+  "148": {
+    "title": "feat(decisions): a person withdraws a decision as a duplicate of another (EE-185)",
+    "areas": [
+      "records",
+      "engine",
+      "interfaces"
+    ]
+  },
+  "149": {
+    "title": "feat(engine): campaigns and sprints as time boxes (EE-186)",
+    "areas": [
+      "records",
+      "phases",
+      "engine",
+      "functions",
+      "router",
+      "interfaces"
+    ]
+  },
+  "150": {
+    "title": "feat(engine): an accountable owner for each APQC element (EE-187)",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "checks",
+      "interfaces"
+    ]
+  },
+  "151": {
+    "title": "feat(engine): the element graph from workflow reads and writes (EE-188)",
+    "areas": [
+      "engine",
+      "interfaces"
+    ]
+  },
+  "158": {
+    "title": "feat(engine): element state, capability level, and effects (EE-190)",
+    "areas": [
+      "engine",
+      "interfaces"
+    ]
+  },
+  "160": {
+    "title": "feat(lean): prove element state transitions and propagation (EE-190)",
+    "areas": [
+      "engine",
+      "proofs"
+    ]
+  },
+  "162": {
+    "title": "fix(router): suggest only writes a route has; parse input at the boundary",
+    "areas": [
+      "router",
+      "interfaces"
+    ]
+  },
+  "163": {
+    "title": "feat(terms): sourced, estimated, synthetic and gold as EE-095 terms with Lean (EE-191)",
+    "areas": [
+      "terms",
+      "proofs"
+    ]
+  },
+  "164": {
+    "title": "feat(it): a language rubric and scoreLanguages for judging which language fits a system (EE-189)",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "functions",
+      "checks"
+    ]
+  },
+  "165": {
+    "title": "fix(functions): cite APQC PCF 8.0 by element id, checked by a term (EE-199)",
+    "areas": [
+      "records",
+      "terms",
+      "functions",
+      "checks",
+      "interfaces",
+      "proofs"
+    ]
+  },
+  "166": {
+    "title": "feat(router): write a raw source and its text.md together, create-only (EE-192)",
+    "areas": [
+      "records",
+      "terms",
+      "router",
+      "interfaces",
+      "proofs"
+    ]
+  },
+  "167": {
+    "title": "fix(functions): one source for when a record starts; intake asks only what Discovery allows",
+    "areas": [
+      "engine",
+      "functions",
+      "checks"
+    ]
+  },
+  "169": {
+    "title": "fix(create-venture): decide founding-team from the founder's own team answer",
+    "areas": [
+      "interfaces"
+    ]
+  },
+  "170": {
+    "title": "feat(evals): held-out items as a term, canaries, and a public home for templates and synthetic exemplars (EE-198)",
+    "areas": [
+      "records",
+      "terms",
+      "checks",
+      "proofs"
+    ]
+  },
+  "171": {
+    "title": "fix(engine): every held foundation draft gets a decision that accepts it",
+    "areas": [
+      "engine"
+    ]
+  },
+  "173": {
+    "title": "feat(router): marketing/content/<page>/<item> writes a public variant",
+    "areas": [
+      "records",
+      "engine",
+      "functions",
+      "router",
+      "interfaces"
+    ]
+  },
+  "174": {
+    "title": "feat(router): a handoff write carries its Markdown brief",
+    "areas": [
+      "router",
+      "interfaces"
+    ]
+  },
+  "175": {
+    "title": "feat(records): meeting record for agent meetings (EE-200)",
+    "areas": [
+      "records",
+      "engine",
+      "functions"
+    ]
+  },
+  "176": {
+    "title": "feat(decisions): an undecided record holds several ideas at once, and decisions stay fluid (EE-211)",
+    "areas": [
+      "records",
+      "engine",
+      "router",
+      "interfaces"
+    ]
+  },
+  "177": {
+    "title": "fix(marketing): the site planner reads records in every layout",
+    "areas": [
+      "functions"
+    ]
+  },
+  "178": {
+    "title": "fix(delegation): give each approver a function matrix names the grant it approves under",
+    "areas": [
+      "functions",
+      "checks",
+      "template"
+    ]
+  },
+  "179": {
+    "title": "feat(records): a risk's impact cites a source or is marked an estimate (EE-212)",
+    "areas": [
+      "records",
+      "engine"
+    ]
+  },
+  "180": {
+    "title": "feat(goals): a goal is a durable record with a person-settled lifecycle (EE-210)",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "checks",
+      "router",
+      "interfaces"
+    ]
+  },
+  "182": {
+    "title": "feat(it): recommend tools by how visible they make an activity (EE-222)",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "functions",
+      "checks",
+      "interfaces"
+    ]
+  },
+  "184": {
+    "title": "feat(functions): agent definitions state their goal and reach, and check-functions binds them (EE-215)",
+    "areas": [
+      "records",
+      "engine",
+      "functions",
+      "checks",
+      "template"
+    ]
+  },
+  "185": {
+    "title": "feat(engine): keep the work a venture skipped, and let a function agent spawn a specialist (EE-213)",
+    "areas": [
+      "records",
+      "engine",
+      "router",
+      "interfaces"
+    ]
+  },
+  "186": {
+    "title": "feat(records): product capabilities with an owning agent and a category tree (EE-224)",
+    "areas": [
+      "records",
+      "engine",
+      "checks"
+    ]
+  },
+  "187": {
+    "title": "feat(marketing-and-sales): a page's words as records a person approves, before the design (EE-216)",
+    "areas": [
+      "records",
+      "engine",
+      "functions",
+      "interfaces"
+    ]
+  },
+  "188": {
+    "title": "fix(engine): lint the copy a record holds, and close the publish-gate gaps (EE-214)",
+    "areas": [
+      "core",
+      "records",
+      "engine",
+      "functions",
+      "checks",
+      "router",
+      "interfaces"
+    ]
+  },
+  "189": {
+    "title": "feat(documents): the document catalog, the ladder and naive render (EE-218)",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "functions",
+      "checks",
+      "interfaces"
+    ]
+  },
+  "190": {
+    "title": "feat(validation): a hierarchy of customer problems (EE-219)",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "functions",
+      "checks",
+      "router",
+      "interfaces",
+      "site"
+    ]
+  },
+  "191": {
+    "title": "feat(core): every instruction file Naive writes says existing code wins over stale docs (EE-225)",
+    "areas": [
+      "core",
+      "engine",
+      "interfaces"
+    ]
+  },
+  "192": {
+    "title": "feat(engine): prerequisites lock the order of the work (EE-217)",
+    "areas": [
+      "core",
+      "records",
+      "engine",
+      "functions",
+      "checks",
+      "router",
+      "interfaces"
+    ]
+  },
+  "193": {
+    "title": "feat(records): pre-registration comes before the strategy documents (EE-220)",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "functions",
+      "checks",
+      "router",
+      "interfaces"
+    ]
+  },
+  "194": {
+    "title": "feat(strategy): bets, strategy claims written the way requirements are written (EE-221)",
+    "areas": [
+      "records",
+      "phases",
+      "terms",
+      "engine",
+      "functions",
+      "checks",
+      "router",
+      "interfaces"
+    ]
+  },
+  "195": {
+    "title": "feat(checks): report which APQC elements the function modules cover (EE-226)",
+    "areas": [
+      "records",
+      "terms",
+      "checks"
+    ]
+  },
+  "196": {
+    "title": "feat(functions): a workflow for every APQC process and a skill for every process group (EE-226)",
+    "areas": [
+      "records",
+      "engine",
+      "functions"
+    ]
+  },
+  "197": {
+    "title": "feat(engine): prove each workflow step and each phase exit from provenance (EE-227)",
+    "areas": [
+      "terms",
+      "engine",
+      "checks",
+      "interfaces"
+    ]
+  },
+  "198": {
+    "title": "fix(engine): what an outsider hits in the first hour of using Naive",
+    "areas": [
+      "engine",
+      "checks",
+      "interfaces"
+    ]
+  },
+  "200": {
+    "title": "refactor(router): run the write path on Effect (EE-125)",
+    "areas": [
+      "router"
+    ]
+  },
+  "201": {
+    "title": "feat(products): feature reports from a venture's records (EE-228)",
+    "areas": [
+      "records",
+      "engine",
+      "functions",
+      "checks",
+      "interfaces"
+    ]
+  },
+  "202": {
+    "title": "fix(decisions): an agent's proposal cannot reopen a withdrawn decision or change a person's authority fields",
+    "areas": [
+      "engine",
+      "interfaces"
+    ]
+  },
+  "203": {
+    "title": "feat(store): one writer for every record write outside the router, and a check that fails on any other",
+    "areas": [
+      "records",
+      "terms",
+      "store",
+      "engine",
+      "functions",
+      "checks",
+      "interfaces"
+    ]
+  },
+  "204": {
+    "title": "feat(site): black and white, with the blog and the showcase removed and a bare header",
+    "areas": [
+      "site"
+    ]
+  },
+  "205": {
+    "title": "feat(records): every reference names its research method (EE-233)",
+    "areas": [
+      "records",
+      "engine",
+      "functions"
+    ]
+  },
+  "206": {
+    "title": "fix(site): remove the GitHub link and the two pages that rendered no content",
+    "areas": [
+      "site"
+    ]
+  },
+  "207": {
+    "title": "docs(site): the command is naive, and Naive needs no Python",
+    "areas": [
+      "site"
+    ]
+  },
+  "208": {
+    "title": "feat(roles): one role record and a role library (EE-229)",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "checks",
+      "roles",
+      "interfaces",
+      "template"
+    ]
+  },
+  "209": {
+    "title": "docs(site): changelog, roadmap and architecture pages",
+    "areas": [
+      "site"
+    ]
+  },
+  "210": {
+    "title": "feat(documents): every role artifact is a record type or a document kind (EE-230)",
+    "areas": [
+      "records",
+      "engine",
+      "functions",
+      "checks",
+      "interfaces"
+    ]
+  },
+  "212": {
+    "title": "feat(lint): naive lint artifacts and naive lint report (EE-231)",
+    "areas": [
+      "records",
+      "engine",
+      "checks",
+      "interfaces"
+    ]
+  },
+  "214": {
+    "title": "feat(workers): digital workers, deployed roles with a statechart and bounded reach (EE-235)",
+    "areas": [
+      "records",
+      "engine",
+      "functions",
+      "checks",
+      "router",
+      "interfaces",
+      "proofs"
+    ]
+  },
+  "216": {
+    "title": "feat(roles): PCF and O*NET links both ways (EE-232)",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "functions",
+      "checks",
+      "roles"
+    ]
+  },
+  "217": {
+    "title": "feat(roles): role programs on Effect and naive role check (EE-237)",
+    "areas": [
+      "records",
+      "checks",
+      "roles",
+      "interfaces"
+    ]
+  },
+  "218": {
+    "title": "feat(roles): Naive's own six roles under agents/ (EE-238)",
+    "areas": [
+      "records",
+      "engine",
+      "functions",
+      "checks",
+      "roles"
+    ]
+  },
+  "220": {
+    "title": "feat(graph): roles as nodes in the element graph (EE-234)",
+    "areas": [
+      "engine",
+      "interfaces"
+    ]
+  },
+  "221": {
+    "title": "feat(staffing): the staffing gate drafts a plan of workers after 1B (EE-236)",
+    "areas": [
+      "records",
+      "phases",
+      "terms",
+      "engine",
+      "interfaces"
+    ]
+  },
+  "222": {
+    "title": "feat(roles): strategy process group roles (EE-239)",
+    "areas": [
+      "functions",
+      "checks",
+      "roles"
+    ]
+  },
+  "223": {
+    "title": "fix(functions): correct inconsistencies between function agents, workflows and the router",
+    "areas": [
+      "engine",
+      "functions",
+      "checks"
+    ]
+  },
+  "224": {
+    "title": "feat(roles): products process group roles (EE-240)",
+    "areas": [
+      "functions",
+      "roles"
+    ]
+  },
+  "225": {
+    "title": "fix(functions): second round of agent and skill docs made true to the code",
+    "areas": [
+      "records",
+      "functions",
+      "checks"
+    ]
+  },
+  "226": {
+    "title": "feat(roles): marketing and sales process group roles (EE-241)",
+    "areas": [
+      "functions",
+      "roles"
+    ]
+  },
+  "227": {
+    "title": "feat(roles): supply chain process group roles (EE-242)",
+    "areas": [
+      "engine",
+      "functions",
+      "roles"
+    ]
+  },
+  "228": {
+    "title": "feat(roles): service delivery process group roles (EE-243)",
+    "areas": [
+      "functions",
+      "roles"
+    ]
+  },
+  "229": {
+    "title": "feat(roles): customer service process group roles (EE-244)",
+    "areas": [
+      "functions",
+      "checks",
+      "roles"
+    ]
+  },
+  "230": {
+    "title": "feat(roles): human capital process group roles (EE-245)",
+    "areas": [
+      "functions",
+      "roles"
+    ]
+  },
+  "231": {
+    "title": "feat(roles): IT process group roles (EE-246)",
+    "areas": [
+      "functions",
+      "roles"
+    ]
+  },
+  "232": {
+    "title": "feat(roles): finance process group roles (EE-247)",
+    "areas": [
+      "functions",
+      "roles"
+    ]
+  },
+  "233": {
+    "title": "feat(roles): assets process group roles (EE-248)",
+    "areas": [
+      "functions",
+      "roles"
+    ]
+  },
+  "234": {
+    "title": "feat(roles): risk and compliance process group roles (EE-249)",
+    "areas": [
+      "functions",
+      "roles"
+    ]
+  },
+  "235": {
+    "title": "fix(records): activity summary is read-only, and a money summary needs synced_at only from a sync",
+    "areas": [
+      "records",
+      "functions",
+      "interfaces"
+    ]
+  },
+  "236": {
+    "title": "feat(roles): external relationships process group roles (EE-250)",
+    "areas": [
+      "functions",
+      "roles"
+    ]
+  },
+  "237": {
+    "title": "feat(roles): capabilities process group roles (EE-251)",
+    "areas": [
+      "functions",
+      "roles"
+    ]
+  },
+  "238": {
+    "title": "docs(site): roles and digital workers page, changelog and roadmap for EE-229 to EE-250",
+    "areas": [
+      "site"
+    ]
+  },
+  "239": {
+    "title": "feat(judge): one judge seam for every Jev call, drafts through NAIVE_AGENT_CMD (EE-252, EE-255)",
+    "areas": [
+      "core",
+      "records",
+      "engine",
+      "functions",
+      "checks",
+      "router",
+      "interfaces",
+      "site"
+    ]
+  },
+  "240": {
+    "title": "feat(workflows): every workflow step names its engine, person, code, judge or generate (EE-254)",
+    "areas": [
+      "records",
+      "engine",
+      "functions",
+      "checks"
+    ]
+  },
+  "241": {
+    "title": "feat(judge): a detector and a question file for every judge site, and check-judges (EE-253)",
+    "areas": [
+      "core",
+      "records",
+      "terms",
+      "engine",
+      "functions",
+      "checks",
+      "interfaces",
+      "template"
+    ]
+  },
+  "243": {
+    "title": "feat(workflow-run): judge steps run through the judge seam, the loop starts the observed runner, and runs verify adds a proof review (EE-256, EE-261)",
+    "areas": [
+      "engine",
+      "template"
+    ]
+  },
+  "244": {
+    "title": "docs(site): a page for each of the 13 functions under Concepts",
+    "areas": [
+      "site"
+    ]
+  },
+  "245": {
+    "title": "feat(judge): an independent write check before the gate, task labels for routing, and a guardrail screen on untrusted text (EE-257, EE-259)",
+    "areas": [
+      "core",
+      "records",
+      "engine",
+      "router",
+      "interfaces",
+      "template"
+    ]
+  },
+  "246": {
+    "title": "feat(judge): triage and case triage through the seam, and citation checks from code to judge to a Stop hook (EE-258, EE-260)",
+    "areas": [
+      "records",
+      "engine",
+      "functions",
+      "checks",
+      "interfaces"
+    ]
+  },
+  "248": {
+    "title": "fix(phases): every phase lists the intake of each function whose work it lists",
+    "areas": [
+      "phases",
+      "engine",
+      "interfaces",
+      "site"
+    ]
+  },
+  "249": {
+    "title": "feat(judge): the judge at the remaining sites, judge sites as a registry, skill suggestions and meeting memory (EE-262, EE-263)",
+    "areas": [
+      "records",
+      "engine",
+      "functions",
+      "checks",
+      "router",
+      "interfaces",
+      "template"
+    ]
+  },
+  "250": {
+    "title": "fix(risk-and-compliance): access changes go to IT as a handoff, not a decision it cannot carry out",
+    "areas": [
+      "functions"
+    ]
+  },
+  "251": {
+    "title": "docs: correct three stale statements about the judge, phase modules and the loop",
+    "areas": [
+      "engine",
+      "site"
+    ]
+  },
+  "252": {
+    "title": "docs(architecture): bring the architecture, READMEs and agent instructions up to date with the code",
+    "areas": [
+      "core"
+    ]
+  },
+  "253": {
+    "title": "fix(functions): no two steps of a workflow share an id; the external relationships write steps become feed-decisions-write",
+    "areas": [
+      "functions",
+      "checks"
+    ]
+  },
+  "254": {
+    "title": "docs(functions): agent descriptions name the handoffs each agent's workflows open",
+    "areas": []
+  },
+  "256": {
+    "title": "feat(checks): check-derivation holds the spec chain from one declared table (EE-264)",
+    "areas": [
+      "records",
+      "terms",
+      "checks",
+      "interfaces"
+    ]
+  },
+  "258": {
+    "title": "feat(lifecycle): a person recycles a venture to an earlier phase, on the record (EE-264)",
+    "areas": [
+      "records",
+      "engine",
+      "interfaces"
+    ]
+  },
+  "259": {
+    "title": "feat(documents): one document kind per ISO 29148 level, and a 29119-3 test plan (EE-264)",
+    "areas": [
+      "records",
+      "phases",
+      "engine",
+      "functions",
+      "checks",
+      "roles"
+    ]
+  },
+  "260": {
+    "title": "feat(premise-lint): an ambiguity rate per record type and a gate item the venture lines (EE-264)",
+    "areas": [
+      "records",
+      "phases",
+      "engine",
+      "checks"
+    ]
+  },
+  "261": {
+    "title": "feat(authorship): SPDX licence and CRediT contributors on product cards and artifacts (EE-264)",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "functions",
+      "checks",
+      "interfaces"
+    ]
+  },
+  "262": {
+    "title": "feat(scope): record EE-264 and the three scope levels",
+    "areas": [
+      "core",
+      "records",
+      "terms",
+      "engine",
+      "proofs"
+    ]
+  },
+  "263": {
+    "title": "feat(time-box): exit criteria that close a campaign or sprint",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "checks",
+      "interfaces",
+      "proofs"
+    ]
+  },
+  "264": {
+    "title": "feat(records): version scope, the cut of the vision a version ships",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "checks",
+      "router",
+      "interfaces",
+      "proofs"
+    ]
+  },
+  "265": {
+    "title": "feat(terms): maker beside founder, target and baseline architecture, gap, concept of operations, building block and pattern catalog",
+    "areas": [
+      "terms",
+      "proofs"
+    ]
+  },
+  "266": {
+    "title": "feat(effects): a workflow blocked on its prerequisites degrades its element (EE-272)",
+    "areas": [
+      "engine",
+      "proofs"
+    ]
+  },
+  "267": {
+    "title": "feat(graph): narrow the element graph to a business's functions with --venture",
+    "areas": [
+      "engine",
+      "interfaces"
+    ]
+  },
+  "268": {
+    "title": "feat(library): the pattern library and the St. Gallen business model catalog in Naive's own words",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "checks",
+      "interfaces",
+      "site"
+    ]
+  },
+  "269": {
+    "title": "feat(agents): declare the scope level in every agent brief (EE-264)",
+    "areas": [
+      "engine",
+      "interfaces"
+    ]
+  },
+  "270": {
+    "title": "feat(scope): workspace decisions that flow down to ventures (EE-264)",
+    "areas": [
+      "core",
+      "engine",
+      "checks",
+      "router",
+      "interfaces"
+    ]
+  },
+  "271": {
+    "title": "feat(strategy): the target architecture record, its routes and naive target show, propose and accept (EE-266)",
+    "areas": [
+      "records",
+      "terms",
+      "engine",
+      "checks",
+      "router",
+      "interfaces",
+      "site"
+    ]
+  },
+  "273": {
+    "title": "feat(engine): the baseline and gap engine, naive target gap and gap decisions (EE-267, EE-269)",
+    "areas": [
+      "records",
+      "engine",
+      "checks",
+      "interfaces",
+      "proofs",
+      "site"
+    ]
+  },
+  "274": {
+    "title": "feat(phases): gated gaps block the phase change (EE-269)",
+    "areas": [
+      "records",
+      "engine",
+      "checks",
+      "interfaces",
+      "site"
+    ]
+  },
+  "275": {
+    "title": "feat(strategy): idea resolution, the second door and strategy plus products as the default start (EE-270, EE-271, EE-274)",
+    "areas": [
+      "records",
+      "engine",
+      "functions",
+      "checks",
+      "interfaces",
+      "site"
+    ]
+  },
+  "276": {
+    "title": "feat(engine): borrowed parts recommended from the original parts (EE-268)",
+    "areas": [
+      "records",
+      "engine",
+      "checks",
+      "interfaces",
+      "template",
+      "site"
+    ]
+  },
+  "277": {
+    "title": "feat(it): serve the language rubric as naive languages",
+    "areas": [
+      "engine",
+      "interfaces"
+    ]
+  }
+}

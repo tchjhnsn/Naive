@@ -57,7 +57,7 @@ import type { ActivityCatalog, DataModel, DocumentCatalog, FunctionWorkflow, Pcf
 import { VENTURE_PREFIX, globRegExp, readDataModel, venturePaths } from "../records/index.ts";
 import { readCatalog, readPcf } from "./activity-proposals.ts";
 import { functionAgent, functionIds, naivePath } from "./agents/function-spec.ts";
-import { loadRoles } from "./agents/roles.ts";
+import { loadRoles } from "../roles/roles.ts";
 import { artifactKind } from "./artifact-kind.ts";
 import type { ArtifactRef } from "./artifact-kind.ts";
 import { catalog as documentCatalog } from "./documents.ts";
