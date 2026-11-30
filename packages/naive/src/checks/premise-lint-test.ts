@@ -264,10 +264,13 @@ const d14 = fresh("Grow a business.");
 put(d14, "foundation/requirements/unowned.json", { id: "unowned", statement: "Holds.", derives_from: ["g/m"], must_hold_by: "discovery", verified_by: { kind: "check", ref: "x" } });
 put(d14, "foundation/requirements/cut.json", { id: "cut", statement: "Holds.", status: "deleted", deleted: { by: "Torian", at: "2026-11-19T05:00:00Z", why: "No goal needs it." }, derives_from: ["gone"] });
 put(d14, "foundation/requirements/child.json", { id: "child", statement: "Holds.", owner: "T", derives_from: ["g/m", "cut"], must_hold_by: "discovery", verified_by: { kind: "check", ref: "x" } });
+put(d14, "foundation/requirements/only.json", { id: "only", statement: "Holds.", owner: "T", derives_from: ["cut"], must_hold_by: "discovery", verified_by: { kind: "check", ref: "x" } });
 const f14 = lint(d14, { config: {} });
 ok(f14.some((f) => f.record === "foundation/requirements/unowned" && f.field === "owner" && f.aspect === "no-owner"), "a requirement with no owner is asked who owns it");
 ok(!f14.some((f) => f.record === "foundation/requirements/cut"), "a deleted requirement is not linted");
-ok(f14.some((f) => f.record === "foundation/requirements/child" && f.aspect === "dependency" && /Torian deleted: No goal needs it/.test(JSON.stringify(f))), "a requirement deriving from a deleted one names who deleted it and why");
+const deletedBy = (rec: string) => f14.some((f) => f.record === rec && f.aspect === "dependency" && f.deleted_by === "Torian");
+ok(deletedBy("foundation/requirements/child"), "a requirement deriving from a deleted one names who deleted it");
+ok(deletedBy("foundation/requirements/only"), "a requirement whose only parent was deleted still names who deleted it");
 
 for (const d of [bare, d4, d5, d6, d7, d8, d9, d10, d11, d13, d14]) rmSync(d, { recursive: true, force: true });
 rmSync(d3, { recursive: true, force: true });

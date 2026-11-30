@@ -45,7 +45,12 @@ type Raw = Partial<DecisionRecord>;
 /** A link from one decision to another. */
 export type Link = { to: string; kind: keyof typeof STRENGTH; strength: number };
 /** A requirement a decision violates now. */
-export type Violation = { requirement: string; why: string; holds_in?: string | null };
+// A violation the index scores. One that only informs (a decision naming a deleted requirement) carries
+// `scored: false` and the deletion, so it is shown but never moves the rank (EE-152).
+export type Violation = { requirement: string; why: string; holds_in?: string | null; scored?: false; deleted?: { by?: string; at?: string; why?: string } };
+
+/** The violations that move a decision's score: every one but those that only inform. */
+export const scored = (flags: Violation[]): Violation[] => flags.filter((f) => f.scored !== false);
 
 export const INDEX = ".naive/decision-index.json";
 export const HISTORY = ".naive/decision-index-history.jsonl";
@@ -103,7 +108,7 @@ export function violations(raw: Raw, reqs: Map<string, IndexedRequirement>): Vio
   for (const l of raw.requirements ?? []) {
     const r = reqs.get(l.id);
     if (!r) { out.push({ requirement: l.id, why: `names requirement ${l.id}, which does not exist` }); continue; }
-    if (r.status === "deleted") { out.push({ requirement: r.id, why: `names requirement ${r.id}, which ${r.deleted?.by ?? "someone"} deleted at ${r.deleted?.at ?? "an unknown time"}: ${r.deleted?.why ?? ""}`.trim() }); continue; }
+    if (r.status === "deleted") { out.push({ requirement: r.id, why: `names requirement ${r.id}, which ${r.deleted?.by ?? "someone"} deleted at ${r.deleted?.at ?? "an unknown time"}: ${r.deleted?.why ?? ""}`.trim(), scored: false, deleted: { by: r.deleted?.by, at: r.deleted?.at, why: r.deleted?.why } }); continue; }
     if (l.relation === "violates") { out.push({ requirement: r.id, why: `violates ${r.id}: ${r.statement ?? ""}`.trim(), holds_in: r.phase ?? null }); continue; }
     const answer = typeof raw.answer === "string" ? raw.answer : null;
     if (answer && r.check?.answer_must_match && !new RegExp(r.check.answer_must_match, "i").test(answer)) out.push({ requirement: r.id, why: `its answer does not meet ${r.id}: ${r.statement ?? ""}`.trim(), holds_in: r.phase ?? null });
@@ -174,7 +179,7 @@ function entry(d: RankedDecision, ctx: Context, now: number) {
   const below = ctx.m.decisions.filter((x) => x.held_by === d.id || x.parent === d.id).length;
   const base = d.rank ?? own.score + 12 * below;
   const reach = 2 * im.records.length + 3 * im.functions.length + 2 * ls.length;
-  const score = Math.round((base + reach + 50 * flags.length) * w.total);
+  const score = Math.round((base + reach + 50 * scored(flags).length) * w.total);
   const why = [...(d.why ?? own.why), ...(im.functions.length ? [`touches ${im.functions.join(", ")}`] : []), ...w.why, ...flags.map((f) => f.why)];
   return {
     id: d.id, question: d.question, render: d.render, status: d.status, needed_in: d.needed_in, docket_rank: d.rank ?? null, score,

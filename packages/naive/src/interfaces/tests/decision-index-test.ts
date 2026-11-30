@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { decisions, ownScore, propose } from "../../engine/decisions.ts";
-import { phaseWeight, rankHistory, read, rebuild, update, violations, type DecisionIndex, type IndexedRequirement, type IndexEntry } from "../../engine/decision-index.ts";
+import { phaseWeight, rankHistory, read, rebuild, scored, update, violations, type DecisionIndex, type IndexedRequirement, type IndexEntry } from "../../engine/decision-index.ts";
 import { read as readAnswer } from "./answer.ts";
 import { record } from "../../core/provenance.ts";
 import { call } from "../../router/router.ts";
@@ -94,7 +94,8 @@ try {
   // A deleted requirement constrains nothing: a decision naming it is told who deleted it and why.
   const cut = new Map<string, IndexedRequirement>([["cut", { id: "cut", file: "foundation/requirements/cut.json", statement: "Use one vendor", status: "deleted", deleted: { by: "Torian", at: "2026-11-19T05:00:00Z", why: "No goal needs it." }, check: { answer_must_not_match: "two" } } as IndexedRequirement]]);
   const gone = violations({ answer: "two vendors", requirements: [{ id: "cut", relation: "constrains" }] }, cut);
-  expect("a decision naming a deleted requirement is told who deleted it, and its check no longer runs", gone.length === 1 && gone[0].why === "names requirement cut, which Torian deleted at 2026-11-19T05:00:00Z: No goal needs it.", gone);
+  expect("a decision naming a deleted requirement is told who deleted it, and its check no longer runs", gone.length === 1 && gone[0].requirement === "cut" && gone[0].deleted?.by === "Torian" && gone[0].deleted?.why === "No goal needs it.", gone);
+  expect("deleting a requirement never raises the rank of a decision that named it", scored(gone).length === 0, gone);
 
   // --since counts events from a time.
   idx = update(v, { since: "2000-01-01T00:00:00Z" });

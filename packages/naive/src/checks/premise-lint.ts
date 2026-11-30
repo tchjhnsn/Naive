@@ -46,7 +46,7 @@ import { lineOf, question, questionsBeside } from "../core/judge-questions.ts";
 import type { DecisionRecord, NaiveConfig } from "../records/types/records.d.ts";
 
 /** One finding, after the rules are applied. */
-export type Finding = { record: string, field: string, aspect: Aspect, question: string, links: string[], severity: string, term?: string, draft?: boolean, by?: "judge", p?: number, band?: boolean };
+export type Finding = { record: string, field: string, aspect: Aspect, question: string, links: string[], severity: string, term?: string, draft?: boolean, by?: "judge", p?: number, band?: boolean, deleted_by?: string | null };
 const QUESTIONS = questionsBeside(import.meta.url, "premise-lint");
 const LINE = { yes: lineOf(QUESTIONS).yes, no: lineOf(QUESTIONS).no ?? 1 - lineOf(QUESTIONS).yes };
 type Proposed = { finding: Finding, ok: boolean, result?: { kept?: string, proposed?: string, file?: string | null, status?: string }, error?: string, errors?: string[] };
@@ -77,7 +77,7 @@ export function lint(dir: string, { route, includeDrafts = false, config, judged
     seen.add(key);
     // A judge answer between the lines is worth a look, never an error.
     const severity = c.band && lv[c.aspect] === "error" ? "warn" : lv[c.aspect];
-    out.push({ record: c.record, field: c.field, aspect: c.aspect, question, links: c.links, severity, ...(c.term ? { term: c.term } : {}), ...(c.draft ? { draft: true } : {}), ...(c.by ? { by: c.by } : {}), ...(c.p !== undefined ? { p: c.p } : {}), ...(c.band ? { band: true } : {}) });
+    out.push({ record: c.record, field: c.field, aspect: c.aspect, question, links: c.links, severity, ...(c.term ? { term: c.term } : {}), ...(c.draft ? { draft: true } : {}), ...(c.by ? { by: c.by } : {}), ...(c.p !== undefined ? { p: c.p } : {}), ...(c.band ? { band: true } : {}), ...(c.deleted_by !== undefined ? { deleted_by: c.deleted_by } : {}) });
   }
   return out;
 }

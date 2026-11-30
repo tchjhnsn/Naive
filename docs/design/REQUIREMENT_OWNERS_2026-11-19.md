@@ -6,7 +6,7 @@ created: 2026-11-19T05:40:00Z
 ai-model: claude
 authority: advisory
 status: DRAFT
-tags: [naive, requirements, deletion, premise-lint, decision-index, ee-126]
+tags: [naive, requirements, deletion, premise-lint, decision-index, ee-152]
 description: "A requirement names one owner and is never removed: deleting one leaves a record of who, when and why, and readers skip it (EE-152)."
 ---
 

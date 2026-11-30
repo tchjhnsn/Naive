@@ -45,7 +45,7 @@ export type PremiseGraph = {
 // What a cell needs from the record it is about.
 type Node = { id: string, phase?: string, _draft?: boolean };
 // The values a cell is filled with, beyond its record, field and aspect.
-type Fill = { term?: string, detail?: string, claim?: string, expected?: string, phase?: string, other?: string, later?: string };
+type Fill = { term?: string, detail?: string, claim?: string, expected?: string, phase?: string, other?: string, later?: string, deleted_by?: string | null };
 /** One state(record, field, aspect) whose state is a premise to attack. */
 export type Cell = { kind: Kind, record: string, field: string, aspect: Aspect } & Fill & { links: string[], draft: boolean } & Asked;
 /** Whether the judge made a cell (EE-262): its probability, and band when it fell between the lines, which caps the finding at warn. */
@@ -225,10 +225,14 @@ function walk(g: PremiseGraph, judged: Judged): { cells: Cell[], statements: Sta
     vague("requirement", r, "statement", r.statement, parents);
     if (!parents.length) cell("requirement", r, "derives_from", "orphan", { expected: "goal or measure" });
     const missing = parents.filter((d) => !resolves(d));
-    if (missing.length && missing.length === parents.length) cell("requirement", r, "derives_from", "orphan", { expected: "goal or measure" }, missing);
-    else for (const d of missing) {
+    const allMissing = missing.length > 0 && missing.length === parents.length;
+    if (allMissing) cell("requirement", r, "derives_from", "orphan", { expected: "goal or measure" }, missing);
+    // A deleted parent always says who deleted it, even when it was the only parent; any other missing parent is a
+    // dependency only when some parent survives (the orphan above already covers the rest).
+    for (const d of missing) {
       const gone = g.deleted.find((x) => x.id === d);
-      cell("requirement", r, "derives_from", "dependency", { detail: gone ? `derives from ${d}, which ${gone.deleted?.by ?? "someone"} deleted: ${gone.deleted?.why ?? ""}`.trim() : `derives from ${d}, which is no goal, measure or requirement` }, [d]);
+      if (gone) cell("requirement", r, "derives_from", "dependency", { detail: `derives from ${d}, which ${gone.deleted?.by ?? "someone"} deleted: ${gone.deleted?.why ?? ""}`.trim(), deleted_by: gone.deleted?.by ?? null }, [d]);
+      else if (!allMissing) cell("requirement", r, "derives_from", "dependency", { detail: `derives from ${d}, which is no goal, measure or requirement` }, [d]);
     }
     if (missing.length === parents.length && parents.length) cell("requirement", r, "statement", "unsupported-premise", { claim: r.statement }, parents);
     for (const d of parents) if (!goalOf(d) && !g.requirements.some((x) => x.id === d) && measuresNamed(d).length > 1) cell("requirement", r, `derives_from.${d}`, "conflict", { detail: ambiguity(routeOf.requirement(r), "derives from", d) }, [d]);
