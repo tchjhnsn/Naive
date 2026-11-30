@@ -20,6 +20,7 @@ import * as pcf from "./pcf.ts";
 import * as onet from "./onet.ts";
 import * as toolCatalog from "./tool-catalog.ts";
 import * as patternCatalog from "./pattern-catalog.ts";
+import * as experimentCatalog from "./experiment-catalog.ts";
 import * as targetArchitecture from "./target-architecture.ts";
 import * as languageRubric from "./language-rubric.ts";
 import * as questionFile from "./question-file.ts";
@@ -289,6 +290,30 @@ const patternDraft = patternCatalog.draft(pcBlock);
 t("pattern-catalog: a new block passes and lands in its catalog", patternDraft.ok && patternDraft.added === "usage-tiers" && patternDraft.file === "packages/naive/library/patterns/st-gallen-business-models.json");
 t("pattern-catalog: a block already in the catalog is refused", !patternCatalog.draft({ ...pcBlock, name: "Subscription" }).ok);
 t("pattern-catalog: a block with no pointer to its source is refused", !patternCatalog.draft({ ...pcBlock, pointer: undefined }).ok);
+
+const ecTemplate = {
+  thesis: { statement: "People in the segment answer a short set of closed questions about the problem.", falsified_if: "Almost nobody answers." },
+  assumptions: [{ id: "segment-is-reachable", statement: "The segment can be reached by email.", criticality: "high" as const, uncertainty: "medium" as const }],
+  method: { who: "People in the segment.", recruitment: "From the waitlist, said plainly.", asked_or_observed: "Five closed questions about the last time the work went wrong." },
+  measures: [{ id: "replies", statement: "How many people answer.", example_threshold: { operator: ">=", value: 50, unit: "replies", example: true as const } }],
+  exclusions: [{ statement: "Answers from the founders' own network.", why: "They answer to be kind." }],
+  on_pass: { action: "persevere", what: "Code the answers against the problem." },
+  on_fail: { action: "pivot", what: "Ask the question another way, or interview instead." },
+};
+const ecSource = [{ ref: "kromer-2026-real-startup-book", name: "Focus Groups", match: "same-method" as const, url: "https://kromatic.com/real-startup-book/1-generative-market-research/focus-group/" }];
+const ecExperiment = { title: "Focus group", type: "exploration", themes: ["desirability"], cost: 1, setup_time: 1, run_time: 2, evidence_strength: 2,
+  about: "Put a handful of people from the segment in one room and let them argue about the problem.", writes: ["pre-registration", "raw-source"], sources: ecSource, pre_registration: ecTemplate };
+const ec = experimentCatalog.draft(ecExperiment);
+t("experiment-catalog: a new experiment takes its phase from its type and lands unconfirmed and estimated",
+  ec.ok && ec.added === "focus-group" && ec.draft?.experiments.at(-1)?.phase === "discovery" && ec.draft?.experiments.at(-1)?.title_confirmed === false && ec.draft?.experiments.at(-1)?.scores_estimated === true && ec.draft?.experiments.at(-1)?.page_kind === null);
+t("experiment-catalog: a title is confirmed only once a source says where it was read",
+  experimentCatalog.draft({ ...ecExperiment, title: "Focus group two", sources: [{ ...ecSource[0], locator: "Generative Market Research" }] }).draft?.experiments.at(-1)?.title_confirmed === true);
+t("experiment-catalog: an experiment already in the catalog is refused", !experimentCatalog.draft({ ...ecExperiment, title: "Customer Interview" }).ok);
+t("experiment-catalog: an experiment with no source is refused", !experimentCatalog.draft({ ...ecExperiment, sources: [] }).ok);
+t("experiment-catalog: a type the catalog does not list is refused", !experimentCatalog.draft({ ...ecExperiment, type: "field-trials" }).ok);
+t("experiment-catalog: a 45th experiment from the source book is refused, but one from another book is not",
+  !experimentCatalog.draft({ ...ecExperiment, title: "Another poster experiment", sources: [{ ref: "bland-osterwalder-2019-testing-business-ideas", name: "Another", match: "same-name" as const }] }).ok && ec.ok);
+t("experiment-catalog: an experiment with no scores fails the schema", !experimentCatalog.draft({ ...ecExperiment, cost: undefined }).ok);
 
 const targetDraft = targetArchitecture.draft({ level: "product", product: "shop", parts: [{ id: "promise", slot: { product_anatomy: "promise_delivery" }, value: "Orders arrive the next day.", origin: { kind: "original" }, accepted_by: "Torian", accepted_at: "2026-11-29T00:00:00Z" }] });
 t("target-architecture: a product target passes, names its parent and drops the acceptance it was handed", targetDraft.ok && targetDraft.draft?.parent === "foundation/target" && targetDraft.draft?.parts[0].accepted_by === undefined && targetDraft.route === "foundation/target/products/shop");
