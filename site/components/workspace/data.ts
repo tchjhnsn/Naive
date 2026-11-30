@@ -301,3 +301,167 @@ export function executives(): Worker[] {
 export function canAccess(w: Worker, fn: FunctionId): boolean {
   return w.functions.includes(fn);
 }
+
+// ---------------------------------------------------------------------------
+// Teams, portfolio and iterations, after the Scaled Agile Framework (SAFe):
+// epics move through a portfolio Kanban, split into features owned by teams,
+// and features split into stories that roles commit to in an iteration. All teams
+// share one iteration cadence (two weeks) inside a planning interval.
+// Roles carry responsibilities and authorities (ISO 9001 clause 5.3) and a RACI per process.
+
+export interface Team {
+  id: string;
+  name: string;
+  kind: "standing" | "cross-functional";
+  leadId: string;
+  memberIds: string[];
+}
+
+export const TEAMS: Team[] = [
+  { id: "marketing-team", name: "Marketing team", kind: "standing", leadId: "cmo", memberIds: ["brand-writer", "web-designer", "seo-analyst"] },
+  { id: "sales-team", name: "Sales team", kind: "standing", leadId: "cmo", memberIds: ["account-researcher", "sales-writer"] },
+  { id: "finance-team", name: "Finance team", kind: "standing", leadId: "cfo", memberIds: ["financial-analyst", "bookkeeper"] },
+  { id: "product-team", name: "Product team", kind: "standing", leadId: "product-manager", memberIds: ["product-manager", "ux-designer"] },
+  { id: "launch-team", name: "Subscription launch team", kind: "cross-functional", leadId: "cmo", memberIds: ["brand-writer", "web-designer", "seo-analyst", "account-researcher", "sales-writer", "financial-analyst"] },
+];
+
+export const PORTFOLIO_STATES = ["Funnel", "Reviewing", "Analyzing", "Portfolio backlog", "Implementing", "Done"] as const;
+export type PortfolioState = (typeof PORTFOLIO_STATES)[number];
+
+export interface Epic {
+  id: string;
+  title: string;
+  /** SAFe's epic hypothesis statement, shortened: what we'll do and how we'll know it worked. */
+  hypothesis: string;
+  ownerId: string;
+  proposedById: string;
+  state: PortfolioState;
+}
+
+export interface Feature {
+  id: string;
+  epicId: string;
+  title: string;
+  teamId: string;
+}
+
+export type StoryStatus = "To do" | "In progress" | "Done";
+
+export interface Story {
+  id: string;
+  featureId: string;
+  title: string;
+  assigneeId: string;
+  status: StoryStatus;
+}
+
+export const ITERATION = { interval: 1, number: 2, of: 5, start: "Dec 1", end: "Dec 14", daysLeft: 6 };
+
+export const EPICS: Epic[] = [
+  { id: "e1", title: "Launch the office subscription", hypothesis: "If we sell a weekly office subscription, 40 offices sign up by end of Q1.", ownerId: "cmo", proposedById: "ceo", state: "Implementing" },
+  { id: "e2", title: "Wholesale pricing review", hypothesis: "If we raise wholesale prices 8%, gross margin passes 62% with under 5% churn.", ownerId: "cfo", proposedById: "financial-analyst", state: "Analyzing" },
+  { id: "e3", title: "Office manager referral program", hypothesis: "If office managers get a free month per referral, 25% of new offices come from referrals.", ownerId: "cmo", proposedById: "account-researcher", state: "Funnel" },
+];
+
+export const FEATURES: Feature[] = [
+  { id: "ft1", epicId: "e1", title: "Subscription landing page", teamId: "launch-team" },
+  { id: "ft2", epicId: "e1", title: "Outreach to 50 offices", teamId: "launch-team" },
+  { id: "ft3", epicId: "e1", title: "Subscription pricing model", teamId: "launch-team" },
+];
+
+export const STORIES: Story[] = [
+  { id: "s1", featureId: "ft1", title: "Write homepage and landing copy", assigneeId: "brand-writer", status: "Done" },
+  { id: "s2", featureId: "ft1", title: "Build the landing page in the CMS", assigneeId: "web-designer", status: "In progress" },
+  { id: "s3", featureId: "ft1", title: "Keyword list for the landing page", assigneeId: "seo-analyst", status: "Done" },
+  { id: "s4", featureId: "ft2", title: "List 50 target offices with a contact", assigneeId: "account-researcher", status: "In progress" },
+  { id: "s5", featureId: "ft2", title: "Write the four-email sequence", assigneeId: "sales-writer", status: "To do" },
+  { id: "s6", featureId: "ft3", title: "Model three subscription tiers", assigneeId: "financial-analyst", status: "In progress" },
+  { id: "s7", featureId: "ft1", title: "Pricing section for the landing page", assigneeId: "web-designer", status: "To do" },
+];
+
+export type RaciPart = "R" | "A" | "C" | "I";
+
+export interface Responsibilities {
+  /** Processes by APQC name, with this role's part in each. */
+  raci: { process: string; part: RaciPart }[];
+  /** Standing duties that recur whatever epic is running. */
+  recurring: { duty: string; cadence: string; next: string }[];
+  /** What this role may decide on its own. */
+  authorities: string[];
+}
+
+const DEFAULT_RESPONSIBILITIES: Responsibilities = {
+  raci: [],
+  recurring: [],
+  authorities: ["Draft work in its own function's files", "Hand work to any role directly"],
+};
+
+export const RESPONSIBILITIES: Record<string, Responsibilities> = {
+  "web-designer": {
+    raci: [
+      { process: "Develop and manage marketing plans", part: "C" },
+      { process: "Manage the website and digital channels", part: "R" },
+      { process: "Develop pricing strategy", part: "I" },
+    ],
+    recurring: [
+      { duty: "Check every live page for broken links and stale prices", cadence: "Weekly", next: "Dec 4" },
+      { duty: "Site speed and accessibility report", cadence: "Monthly", next: "Dec 31" },
+    ],
+    authorities: ["Create and edit draft pages in the CMS", "Hand work to any role directly", "Publishing a page needs the CMO's approval"],
+  },
+  "brand-writer": {
+    raci: [
+      { process: "Develop and manage marketing plans", part: "C" },
+      { process: "Develop and manage brand messaging", part: "R" },
+      { process: "Manage the website and digital channels", part: "C" },
+    ],
+    recurring: [{ duty: "Newsletter to current customers", cadence: "Every two weeks", next: "Dec 9" }],
+    authorities: ["Draft any copy", "Hand work to any role directly", "Public copy needs the CMO's approval"],
+  },
+  "account-researcher": {
+    raci: [
+      { process: "Identify and qualify prospects", part: "R" },
+      { process: "Manage customer relationships", part: "C" },
+    ],
+    recurring: [{ duty: "Refresh the outreach list with new offices", cadence: "Weekly", next: "Dec 5" }],
+    authorities: ["Add and update accounts in the CRM", "Hand work to any role directly"],
+  },
+  "financial-analyst": {
+    raci: [
+      { process: "Perform planning and management accounting", part: "R" },
+      { process: "Develop pricing strategy", part: "C" },
+    ],
+    recurring: [{ duty: "Update the financial model with last month's actuals", cadence: "Monthly", next: "Dec 3" }],
+    authorities: ["Change the model", "Hand work to any role directly", "Any spend needs the CFO's approval"],
+  },
+  cmo: {
+    raci: [
+      { process: "Develop and manage marketing plans", part: "A" },
+      { process: "Manage the website and digital channels", part: "A" },
+      { process: "Identify and qualify prospects", part: "A" },
+    ],
+    recurring: [{ duty: "Review the marketing and sales pipeline", cadence: "Weekly", next: "Dec 2" }],
+    authorities: ["Approve or send back marketing and sales work", "Publish pages and campaigns", "Approve epics for Marketing and Sales"],
+  },
+  cfo: {
+    raci: [
+      { process: "Perform planning and management accounting", part: "A" },
+      { process: "Develop pricing strategy", part: "A" },
+    ],
+    recurring: [{ duty: "Runway review", cadence: "Monthly", next: "Dec 1" }],
+    authorities: ["Approve spend", "Approve pricing", "Approve epics for Finance"],
+  },
+  ceo: {
+    raci: [{ process: "Define the business concept and long-term vision", part: "A" }],
+    recurring: [{ duty: "Quarterly planning", cadence: "Quarterly", next: "Jan 2" }],
+    authorities: ["Approve any epic", "Set the quarter's goals"],
+  },
+};
+
+export function responsibilitiesOf(id: string): Responsibilities {
+  return RESPONSIBILITIES[id] ?? DEFAULT_RESPONSIBILITIES;
+}
+
+export function teamsOf(id: string): Team[] {
+  return TEAMS.filter((t) => t.leadId === id || t.memberIds.includes(id));
+}

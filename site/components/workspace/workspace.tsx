@@ -10,6 +10,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BUSINESSES,
   CMS_PAGES,
+  EPICS,
+  FEATURES,
+  ITERATION,
+  PORTFOLIO_STATES,
+  STORIES,
+  TEAMS,
+  responsibilitiesOf,
+  teamsOf,
+  type Epic,
+  type PortfolioState,
+  type Story,
+  type StoryStatus,
   FILES,
   FUNCTIONS,
   PHASES,
@@ -31,7 +43,7 @@ import {
 type Place = FunctionId | "home";
 
 /** The rooms of a worker's office. Chat is docked beside every one of them. */
-type OfficeTab = "desk" | "inbox" | "catalog" | "notes" | "log";
+type OfficeTab = "desk" | "work" | "role" | "teams" | "catalog" | "log";
 
 interface LogEntry {
   id: string;
@@ -52,7 +64,9 @@ type Main =
   | { kind: "view"; phase: Phase }
   | { kind: "tool"; id: string }
   | { kind: "approvals" }
-  | { kind: "assignments" };
+  | { kind: "assignments" }
+  | { kind: "portfolio" }
+  | { kind: "iteration" };
 
 interface Task {
   id: string;
@@ -85,7 +99,9 @@ type Action =
   | { type: "openView"; phase: Phase }
   | { type: "openTool"; id: string }
   | { type: "openApprovals" }
-  | { type: "openAssignments" };
+  | { type: "openAssignments" }
+  | { type: "openPortfolio" }
+  | { type: "openIteration" };
 
 let seq = 0;
 const nid = () => `m${++seq}`;
@@ -145,6 +161,8 @@ export function Workspace() {
   const [takenBodies, setTakenBodies] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState<Record<string, Notes>>({});
   const [logs, setLogs] = useState<Record<string, LogEntry[]>>({});
+  const [stories, setStories] = useState<Story[]>(STORIES);
+  const [epics, setEpics] = useState<Epic[]>(EPICS);
 
   const current = worker(workerId);
   const notesOf = (w: Worker): Notes => notes[w.id] ?? { instructions: w.blurb, preferences: "" };
@@ -185,6 +203,13 @@ export function Workspace() {
         case "openAssignments":
           setPlace("home");
           setMain({ kind: "assignments" });
+          return;
+        case "openPortfolio":
+          setPlace("home");
+          setMain({ kind: "portfolio" });
+          return;
+        case "openIteration":
+          setMain({ kind: "iteration" });
           return;
       }
     },
@@ -350,6 +375,17 @@ export function Workspace() {
     });
   };
 
+  const setStoryStatus = (id: string, status: StoryStatus) => setStories((xs) => xs.map((x) => (x.id === id ? { ...x, status } : x)));
+
+  /** Any role may propose an epic. It enters the portfolio Kanban's funnel, owned by the executive over the proposer's function. */
+  const proposeEpic = (by: Worker, title: string, hypothesis: string) => {
+    const owner = by.kind === "executive" ? by : executives().find((e) => e.functions.some((f) => by.functions.includes(f))) ?? executives()[0];
+    setEpics((xs) => [...xs, { id: `e-${Date.now()}`, title, hypothesis, ownerId: owner.id, proposedById: by.id, state: "Funnel" }]);
+    log(by.id, by.kind === "executive" ? "you" : "worker", `Proposed the epic "${title}" for ${owner.name} to review`);
+  };
+
+  const moveEpic = (id: string, state: PortfolioState) => setEpics((xs) => xs.map((x) => (x.id === id ? { ...x, state } : x)));
+
   const editFile = (id: string, body: string) => setFiles((fs) => fs.map((f) => (f.id === id ? { ...f, body, updated: "Just now" } : f)));
 
   const setTask = (id: string, status: Task["status"]) => setTasks((ts) => ts.map((t) => (t.id === id ? { ...t, status } : t)));
@@ -447,8 +483,18 @@ export function Workspace() {
             </div>
           </nav>
           <button
+            onClick={() => act({ type: "openIteration" })}
+            className={cx(
+              "ml-auto shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-xs",
+              main.kind === "iteration" ? "bg-neutral-100 font-medium dark:bg-neutral-800" : "text-neutral-500 hover:bg-neutral-50 dark:hover:bg-neutral-900",
+            )}
+            title={`${ITERATION.start} to ${ITERATION.end}`}
+          >
+            Iteration {ITERATION.number} · {ITERATION.daysLeft} days left
+          </button>
+          <button
             onClick={() => setPaletteOpen(true)}
-            className="ml-auto flex w-72 shrink-0 items-center gap-2 rounded-md border border-neutral-200 px-3 py-1.5 text-left text-sm text-neutral-500 hover:border-neutral-300 dark:border-neutral-800 dark:hover:border-neutral-700"
+            className="flex w-72 shrink-0 items-center gap-2 rounded-md border border-neutral-200 px-3 py-1.5 text-left text-sm text-neutral-500 hover:border-neutral-300 dark:border-neutral-800 dark:hover:border-neutral-700"
           >
             Find a worker or a deliverable
             <kbd className="ml-auto rounded border border-neutral-200 px-1 text-[10px] dark:border-neutral-700">⌘K</kbd>
@@ -508,6 +554,10 @@ export function Workspace() {
               w={current}
               tab={main.tab}
               setTab={(tab) => setMain({ kind: "worker", tab })}
+              stories={stories}
+              setStoryStatus={setStoryStatus}
+              epics={epics}
+              proposeEpic={(title, hypothesis) => proposeEpic(current, title, hypothesis)}
               files={files}
               deskFile={files.find((f) => f.id === deskFile[current.id])}
               putOnDesk={(id) => setDeskFile((d) => ({ ...d, [current.id]: id }))}
@@ -572,6 +622,8 @@ export function Workspace() {
           )}
           {main.kind === "approvals" && <Approvals tasks={pendingApprovals} setTask={setTask} act={act} />}
           {main.kind === "assignments" && <Assignments tasks={tasks} act={act} />}
+          {main.kind === "portfolio" && <Portfolio epics={epics} moveEpic={moveEpic} act={act} />}
+          {main.kind === "iteration" && <IterationView stories={stories} setStoryStatus={setStoryStatus} act={act} />}
         </main>
       </div>
 
@@ -649,6 +701,12 @@ function Sidebar({
           <SideItem active={main.kind === "assignments"} onClick={() => act({ type: "openAssignments" })}>
             Who's doing what
           </SideItem>
+          <SideItem active={main.kind === "portfolio"} onClick={() => act({ type: "openPortfolio" })}>
+            Portfolio Kanban
+          </SideItem>
+          <SideItem active={main.kind === "iteration"} onClick={() => act({ type: "openIteration" })}>
+            Iteration board
+          </SideItem>
         </Section>
       )}
 
@@ -716,9 +774,10 @@ function Sidebar({
 
 const TABS: { id: OfficeTab; label: string }[] = [
   { id: "desk", label: "Desk" },
-  { id: "inbox", label: "Inbox" },
+  { id: "work", label: "Work" },
+  { id: "role", label: "Role" },
+  { id: "teams", label: "Teams" },
   { id: "catalog", label: "Catalog" },
-  { id: "notes", label: "Notes" },
   { id: "log", label: "Log" },
 ];
 
@@ -727,6 +786,10 @@ function Office({
   w,
   tab,
   setTab,
+  stories,
+  setStoryStatus,
+  epics,
+  proposeEpic,
   files,
   deskFile,
   putOnDesk,
@@ -749,6 +812,10 @@ function Office({
   w: Worker;
   tab: OfficeTab;
   setTab: (t: OfficeTab) => void;
+  stories: Story[];
+  setStoryStatus: (id: string, s: StoryStatus) => void;
+  epics: Epic[];
+  proposeEpic: (title: string, hypothesis: string) => void;
   files: FileItem[];
   deskFile?: FileItem;
   putOnDesk: (id: string) => void;
@@ -771,8 +838,10 @@ function Office({
   const exec = w.kind === "executive";
   const team = exec ? WORKERS.filter((x) => x.kind === "worker" && x.functions.some((f) => w.functions.includes(f))) : [];
   const teamIds = new Set(team.map((x) => x.id));
-  const inbox = exec ? tasks.filter((t) => teamIds.has(t.workerId) && t.status === "Ready for review") : tasks.filter((t) => t.workerId === w.id && t.status !== "Approved");
+  const inbox = exec ? tasks.filter((t) => teamIds.has(t.workerId) && t.status === "Ready for review") : tasks.filter((t) => t.workerId === w.id && (t.status === "Ready for review" || t.status === "Sent back"));
   const reach = files.filter((f) => w.functions.includes(f.fn));
+  const myStories = stories.filter((x) => x.assigneeId === w.id);
+  const myTeams = teamsOf(w.id);
 
   return (
     <div className="flex min-h-0 flex-1">
@@ -812,7 +881,7 @@ function Office({
         </div>
         <nav className={cx("flex gap-1 border-b border-neutral-200 px-4 dark:border-neutral-800", exec && "")} aria-label="Office">
           {TABS.filter((t) => !(exec && t.id === "catalog" && w.catalog.length === 0)).map((t) => {
-            const count = t.id === "inbox" ? inbox.length : t.id === "catalog" ? w.catalog.length : t.id === "log" ? log.length : 0;
+            const count = t.id === "work" ? inbox.length + myStories.filter((x) => x.status !== "Done").length : t.id === "teams" ? myTeams.length : t.id === "catalog" ? w.catalog.length : t.id === "log" ? log.length : 0;
             return (
               <button
                 key={t.id}
@@ -820,7 +889,7 @@ function Office({
                 aria-current={tab === t.id ? "page" : undefined}
                 className={cx("border-b-2 px-3 py-2 text-sm", tab === t.id ? "border-neutral-900 font-medium dark:border-white" : "border-transparent text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100")}
               >
-                {exec && t.id === "desk" ? "Team" : exec && t.id === "inbox" ? "Approvals" : t.label}
+                {exec && t.id === "desk" ? "Team" : t.label}
                 {count > 0 && <span className="ml-1.5 text-xs text-neutral-400">{count}</span>}
               </button>
             );
@@ -832,8 +901,9 @@ function Office({
             <Desk w={w} file={deskFile} reach={reach} putOnDesk={putOnDesk} taken={taken} flash={flash} editFile={editFile} onEdited={onEdited} act={act} />
           )}
           {tab === "desk" && exec && <TeamBoard team={team} tasks={tasks} act={act} />}
-          {tab === "inbox" && (
+          {tab === "work" && (
             <div className="p-6">
+              <WorkPlan w={w} stories={myStories} setStoryStatus={setStoryStatus} epics={epics} proposeEpic={proposeEpic} />
               {contexts.length > 0 && (
                 <div className="mb-6">
                   <div className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-400">Handoffs received</div>
@@ -844,7 +914,7 @@ function Office({
                   ))}
                 </div>
               )}
-              <div className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-400">{exec ? "Waiting for your approval" : "Work on this desk"}</div>
+              <div className="mb-2 mt-8 text-xs font-medium uppercase tracking-wide text-neutral-400">{exec ? "Waiting for your approval" : "Sent for review"}</div>
               <ul className="divide-y divide-neutral-100 rounded-xl border border-neutral-200 dark:divide-neutral-900 dark:border-neutral-800">
                 {inbox.map((t) => (
                   <TaskRow key={t.id} t={t} setTask={setTask} act={act} />
@@ -854,10 +924,12 @@ function Office({
             </div>
           )}
           {tab === "catalog" && catalog}
-          {tab === "notes" && (
+          {tab === "teams" && <TeamsTab w={w} teams={myTeams} stories={stories} act={act} />}
+          {tab === "role" && (
             <div className="max-w-2xl space-y-6 p-6">
+              <RoleCard w={w} />
               <p className="rounded-md bg-neutral-50 px-3 py-2 text-xs text-neutral-600 dark:bg-neutral-900 dark:text-neutral-400">
-                Everything {w.name} works from is here, and you can change any of it. A worker keeps no notes you can't see.
+                Everything {w.name} works from is here, and you can change any of it. A worker keeps no notes you can't see. A person hired into this role would read this page first.
               </p>
               <label className="block">
                 <span className="text-sm font-medium">Instructions</span>
@@ -1034,6 +1106,351 @@ function TeamBoard({ team, tasks, act }: { team: Worker[]; tasks: Task[]; act: (
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/* ------------------------------------------------- teams, epics, iterations */
+
+const STORY_NEXT: Record<StoryStatus, StoryStatus> = { "To do": "In progress", "In progress": "Done", Done: "To do" };
+const STORY_TONE: Record<StoryStatus, string> = {
+  "To do": "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400",
+  "In progress": "bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
+  Done: "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300",
+};
+
+function StoryChip({ s, onClick }: { s: StoryStatus; onClick: () => void }) {
+  return (
+    <button onClick={onClick} title="Click to move it on" className={cx("shrink-0 rounded px-1.5 py-0.5 text-[11px]", STORY_TONE[s])}>
+      {s}
+    </button>
+  );
+}
+
+function storyContext(st: Story) {
+  const ft = FEATURES.find((f) => f.id === st.featureId)!;
+  const ep = EPICS.find((e) => e.id === ft.epicId);
+  const team = TEAMS.find((t) => t.id === ft.teamId)!;
+  return { ft, ep, team };
+}
+
+/** This iteration's stories for one role, grouped by epic, and a way for any role to propose an epic. */
+function WorkPlan({
+  w,
+  stories,
+  setStoryStatus,
+  epics,
+  proposeEpic,
+}: {
+  w: Worker;
+  stories: Story[];
+  setStoryStatus: (id: string, s: StoryStatus) => void;
+  epics: Epic[];
+  proposeEpic: (title: string, hypothesis: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [hyp, setHyp] = useState("");
+  const mine = epics.filter((e) => e.proposedById === w.id || e.ownerId === w.id);
+  const byEpic = new Map<string, Story[]>();
+  for (const st of stories) {
+    const k = storyContext(st).ep?.title ?? "Other";
+    byEpic.set(k, [...(byEpic.get(k) ?? []), st]);
+  }
+  return (
+    <div>
+      <div className="flex items-baseline gap-2">
+        <div className="text-xs font-medium uppercase tracking-wide text-neutral-400">
+          Iteration {ITERATION.number} · {ITERATION.start} to {ITERATION.end}
+        </div>
+        <button onClick={() => setOpen((o) => !o)} className="ml-auto rounded-md border border-neutral-200 px-2 py-1 text-xs hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900">
+          Propose an epic
+        </button>
+      </div>
+      {open && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!title.trim()) return;
+            proposeEpic(title.trim(), hyp.trim() || "No hypothesis yet.");
+            setTitle("");
+            setHyp("");
+            setOpen(false);
+          }}
+          className="mt-3 space-y-2 rounded-lg border border-neutral-200 p-3 dark:border-neutral-800"
+        >
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Epic name" className="w-full rounded border border-neutral-200 bg-transparent px-2 py-1 text-sm dark:border-neutral-800" />
+          <input
+            value={hyp}
+            onChange={(e) => setHyp(e.target.value)}
+            placeholder="If we do this, then we expect this measurable result."
+            className="w-full rounded border border-neutral-200 bg-transparent px-2 py-1 text-sm dark:border-neutral-800"
+          />
+          <div className="flex items-center gap-2 text-xs text-neutral-500">
+            It goes into the portfolio funnel for an executive to review.
+            <button type="submit" disabled={!title.trim()} className="ml-auto rounded bg-neutral-900 px-2 py-1 font-medium text-white disabled:opacity-30 dark:bg-white dark:text-neutral-900">
+              Propose
+            </button>
+          </div>
+        </form>
+      )}
+      {stories.length === 0 && <p className="mt-2 text-sm text-neutral-500">No stories this iteration.</p>}
+      {[...byEpic.entries()].map(([epic, sts]) => (
+        <div key={epic} className="mt-4">
+          <div className="mb-1 text-sm font-medium">{epic}</div>
+          <ul className="divide-y divide-neutral-100 rounded-xl border border-neutral-200 dark:divide-neutral-900 dark:border-neutral-800">
+            {sts.map((st) => {
+              const { ft, team } = storyContext(st);
+              return (
+                <li key={st.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate">{st.title}</div>
+                    <div className="text-xs text-neutral-500">
+                      {ft.title} · {team.name}
+                    </div>
+                  </div>
+                  <StoryChip s={st.status} onClick={() => setStoryStatus(st.id, STORY_NEXT[st.status])} />
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+      {mine.length > 0 && (
+        <div className="mt-6">
+          <div className="mb-1 text-xs font-medium uppercase tracking-wide text-neutral-400">Epics {w.kind === "executive" ? "you own or proposed" : "proposed here"}</div>
+          {mine.map((e) => (
+            <div key={e.id} className="flex items-center gap-2 py-1 text-sm">
+              <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[11px] text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">{e.state}</span>
+              {e.title}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Responsibilities and authorities (ISO 9001 clause 5.3), the role's RACI, and its recurring duties. */
+function RoleCard({ w }: { w: Worker }) {
+  const r = responsibilitiesOf(w.id);
+  const part = { R: "Responsible", A: "Accountable", C: "Consulted", I: "Informed" };
+  return (
+    <div className="space-y-5">
+      <div>
+        <div className="text-xs text-neutral-500">Role</div>
+        <div className="text-lg font-semibold">{w.name}</div>
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+          {w.kind === "executive" ? `Executive over ${w.functions.map(fnName).join(" and ")}` : `${fnName(w.functions[0])}`}. Filled by a digital worker. A person could fill it with this same office.
+        </p>
+      </div>
+      <div>
+        <div className="text-sm font-medium">Responsibilities</div>
+        {r.raci.length === 0 ? (
+          <p className="mt-1 text-sm text-neutral-500">No processes mapped yet.</p>
+        ) : (
+          <table className="mt-1 w-full text-sm">
+            <tbody>
+              {r.raci.map((x) => (
+                <tr key={x.process} className="border-b border-neutral-100 dark:border-neutral-900">
+                  <td className="py-1.5">{x.process}</td>
+                  <td className="py-1.5 text-right">
+                    <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[11px] dark:bg-neutral-800" title={part[x.part]}>
+                      {x.part} · {part[x.part]}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+      <div>
+        <div className="text-sm font-medium">Recurring duties</div>
+        {r.recurring.length === 0 && <p className="mt-1 text-sm text-neutral-500">None yet.</p>}
+        {r.recurring.map((x) => (
+          <div key={x.duty} className="mt-1 flex items-center gap-2 text-sm">
+            <span className="w-28 shrink-0 text-xs text-neutral-500">{x.cadence}</span>
+            {x.duty}
+            <span className="ml-auto text-xs text-neutral-400">Next {x.next}</span>
+          </div>
+        ))}
+      </div>
+      <div>
+        <div className="text-sm font-medium">Authorities</div>
+        <ul className="mt-1 list-disc pl-5 text-sm text-neutral-600 dark:text-neutral-400">
+          {r.authorities.map((a) => (
+            <li key={a}>{a}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function TeamsTab({ w, teams, stories, act }: { w: Worker; teams: typeof TEAMS; stories: Story[]; act: (a: Action) => void }) {
+  if (!teams.length) return <p className="p-6 text-sm text-neutral-500">{w.name} isn't on a team yet.</p>;
+  return (
+    <div className="grid gap-3 p-6 lg:grid-cols-2">
+      {teams.map((t) => {
+        const features = FEATURES.filter((f) => f.teamId === t.id);
+        const lead = worker(t.leadId);
+        return (
+          <div key={t.id} className="rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
+            <div className="flex items-center gap-2">
+              <div className="font-medium">{t.name}</div>
+              <span className="text-[11px] text-neutral-400">{t.kind === "standing" ? "Standing" : "Cross-functional"}</span>
+            </div>
+            <div className="mt-1 text-xs text-neutral-500">
+              Led by{" "}
+              <button onClick={() => act({ type: "openWorker", workerId: lead.id })} className="font-medium hover:underline">
+                {lead.id === w.id ? "you" : lead.name}
+              </button>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {t.memberIds.map((id) => {
+                const m = worker(id);
+                return (
+                  <button
+                    key={id}
+                    onClick={() => act({ type: "openWorker", workerId: id })}
+                    className={cx("flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs", id === w.id ? "border-orange-300 dark:border-orange-800" : "border-neutral-200 hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900")}
+                  >
+                    <Avatar w={m} size="xs" /> {m.name}
+                  </button>
+                );
+              })}
+            </div>
+            {features.length > 0 && (
+              <div className="mt-3 space-y-1">
+                <div className="text-[11px] uppercase tracking-wide text-neutral-400">Features this planning interval</div>
+                {features.map((f) => {
+                  const sts = stories.filter((s) => s.featureId === f.id);
+                  const done = sts.filter((s) => s.status === "Done").length;
+                  return (
+                    <div key={f.id} className="flex items-center gap-2 text-sm">
+                      {f.title}
+                      <span className="ml-auto text-xs text-neutral-400">
+                        {done} of {sts.length} stories done
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const NEXT_STATE: Partial<Record<PortfolioState, { to: PortfolioState; label: string }>> = {
+  Funnel: { to: "Reviewing", label: "Review" },
+  Reviewing: { to: "Analyzing", label: "Analyze" },
+  Analyzing: { to: "Portfolio backlog", label: "Approve" },
+  "Portfolio backlog": { to: "Implementing", label: "Start" },
+  Implementing: { to: "Done", label: "Mark done" },
+};
+
+/** SAFe's portfolio Kanban: every epic from idea to done. Executives move epics on. */
+function Portfolio({ epics, moveEpic, act }: { epics: Epic[]; moveEpic: (id: string, s: PortfolioState) => void; act: (a: Action) => void }) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col p-6">
+      <h2 className="text-2xl font-semibold">Portfolio Kanban</h2>
+      <p className="mt-1 text-sm text-neutral-500">Every epic in the business. Any role can propose one into the funnel, and an executive moves it on.</p>
+      <div className="mt-5 grid min-h-0 flex-1 grid-cols-6 gap-3 overflow-x-auto">
+        {PORTFOLIO_STATES.map((st) => (
+          <div key={st} className="flex min-w-44 flex-col rounded-xl bg-neutral-50 p-2 dark:bg-neutral-900">
+            <div className="px-1 pb-2 text-xs font-medium text-neutral-500">
+              {st} <span className="text-neutral-400">{epics.filter((e) => e.state === st).length}</span>
+            </div>
+            <div className="space-y-2 overflow-y-auto">
+              {epics
+                .filter((e) => e.state === st)
+                .map((e) => {
+                  const next = NEXT_STATE[e.state];
+                  const owner = worker(e.ownerId);
+                  const by = worker(e.proposedById);
+                  return (
+                    <div key={e.id} className="rounded-lg border border-neutral-200 bg-white p-2.5 text-sm dark:border-neutral-800 dark:bg-neutral-950">
+                      <div className="font-medium">{e.title}</div>
+                      <p className="mt-1 text-xs text-neutral-500">{e.hypothesis}</p>
+                      <div className="mt-2 text-[11px] text-neutral-500">
+                        Owner{" "}
+                        <button onClick={() => act({ type: "openWorker", workerId: owner.id })} className="font-medium hover:underline">
+                          {owner.name}
+                        </button>
+                        {by.id !== owner.id && (
+                          <>
+                            {" "}· proposed by{" "}
+                            <button onClick={() => act({ type: "openWorker", workerId: by.id })} className="font-medium hover:underline">
+                              {by.name}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                      {next && (
+                        <button onClick={() => moveEpic(e.id, next.to)} className="mt-2 rounded border border-neutral-200 px-2 py-0.5 text-xs hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900">
+                          {next.label}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** One iteration for every team, since all teams share the cadence. */
+function IterationView({ stories, setStoryStatus, act }: { stories: Story[]; setStoryStatus: (id: string, s: StoryStatus) => void; act: (a: Action) => void }) {
+  const cols: StoryStatus[] = ["To do", "In progress", "Done"];
+  return (
+    <div className="flex min-h-0 flex-1 flex-col p-6">
+      <div className="text-xs text-neutral-500">Planning interval {ITERATION.interval}</div>
+      <h2 className="mt-1 text-2xl font-semibold">
+        Iteration {ITERATION.number} of {ITERATION.of}
+      </h2>
+      <p className="mt-1 text-sm text-neutral-500">
+        {ITERATION.start} to {ITERATION.end}, {ITERATION.daysLeft} days left. Every team runs on the same two-week cadence, so work across teams lines up.
+      </p>
+      <div className="mt-5 grid min-h-0 flex-1 grid-cols-3 gap-3">
+        {cols.map((c) => (
+          <div key={c} className="flex flex-col rounded-xl bg-neutral-50 p-2 dark:bg-neutral-900">
+            <div className="px-1 pb-2 text-xs font-medium text-neutral-500">
+              {c} <span className="text-neutral-400">{stories.filter((s) => s.status === c).length}</span>
+            </div>
+            <div className="space-y-2 overflow-y-auto">
+              {stories
+                .filter((s) => s.status === c)
+                .map((s) => {
+                  const { ft, team } = storyContext(s);
+                  const who = worker(s.assigneeId);
+                  return (
+                    <div key={s.id} className="rounded-lg border border-neutral-200 bg-white p-2.5 text-sm dark:border-neutral-800 dark:bg-neutral-950">
+                      <div>{s.title}</div>
+                      <div className="mt-1 text-[11px] text-neutral-500">
+                        {ft.title} · {team.name}
+                      </div>
+                      <div className="mt-2 flex items-center gap-2">
+                        <button onClick={() => act({ type: "openWorker", workerId: who.id })} className="flex items-center gap-1 text-xs hover:underline">
+                          <Avatar w={who} size="xs" /> {who.name}
+                        </button>
+                        <span className="ml-auto">
+                          <StoryChip s={s.status} onClick={() => setStoryStatus(s.id, STORY_NEXT[s.status])} />
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
