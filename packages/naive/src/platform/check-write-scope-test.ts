@@ -1,7 +1,7 @@
 // Proves check-write-scope.ts fails on a write outside the venture, in a copy of the repository where
 // Naive's provenance code also writes beside the repository root.
 //
-//   node packages/naive/src/checks/check-write-scope-test.ts
+//   node packages/naive/src/platform/check-write-scope-test.ts
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -23,7 +23,7 @@ function copy(): string {
 }
 
 function check(root: string, ...files: string[]): { status: number, out: string } {
-  const r = spawnSync("node", [join(root, "packages/naive/src/checks/check-write-scope.ts"), "--root", root, ...files], { encoding: "utf8" });
+  const r = spawnSync("node", [join(root, "packages/naive/src/platform/check-write-scope.ts"), "--root", root, ...files], { encoding: "utf8" });
   return { status: r.status ?? -1, out: r.stdout + r.stderr };
 }
 

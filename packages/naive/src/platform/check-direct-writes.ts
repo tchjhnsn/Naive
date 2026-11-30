@@ -2,14 +2,14 @@
 // shape A). packages/naive/src/store/record-write.ts checks the record against its schema, writes it and appends the
 // provenance line with its bytes. This check fails when code writes a file any other way and is not on the list.
 //
-//   node packages/naive/src/checks/check-direct-writes.ts          check the tracked code, exit 1 on a finding
-//   node packages/naive/src/checks/check-direct-writes.ts --list   print every file that writes directly, with its count
+//   node packages/naive/src/platform/check-direct-writes.ts          check the tracked code, exit 1 on a finding
+//   node packages/naive/src/platform/check-direct-writes.ts --list   print every file that writes directly, with its count
 //
 // What it reads: every tracked .ts file under the units in SCOPE, tests and fixtures left out. In each it counts the
 // calls that put bytes on disk: writeFileSync, appendFileSync, renameSync, cpSync, copyFileSync, and the VentureFs
 // calls writeText, append and rename. Comment lines are skipped.
 //
-// What it allows: a file named in packages/naive/src/checks/direct-writes.json with the number of such calls it makes
+// What it allows: a file named in packages/naive/src/platform/direct-writes.json with the number of such calls it makes
 // and the reason each is not a record write (a cache under .naive/, an append to a log, a moved file, a file outside
 // any venture) or cannot move yet. The list may only shrink:
 //   a file not on the list that writes directly fails;
@@ -33,9 +33,9 @@ export type List = { readonly says?: string; readonly files: Readonly<Record<str
 /** The one writer. */
 export const WRITER = "packages/naive/src/store/record-write.ts";
 /** The list of files that still write directly, each with its reason. */
-export const LIST = "packages/naive/src/checks/direct-writes.json";
+export const LIST = "packages/naive/src/platform/direct-writes.json";
 /** The units whose code must use the writer. */
-export const SCOPE: readonly string[] = ["engine", "checks", "functions", "terms", "records", "store", "interfaces"].map((u) => `packages/naive/src/${u}/`);
+export const SCOPE: readonly string[] = ["platform", "engine", "checks", "functions", "terms", "records", "store", "interfaces"].map((u) => `packages/naive/src/${u}/`);
 
 const SKIP = /(-test\.ts$|\/test\.ts$|\/tests\/|\.steps\.ts$|\/fixtures\/|\/examples\/|\.d\.ts$|^packages\/naive\/src\/store\/connectors\/)/;
 const COMMENT = /^\s*(\/\/|\/\*|\*)/;

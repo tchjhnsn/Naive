@@ -16,7 +16,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { check as checkFrameworks } from "./check-frameworks.ts";
 import { findWorkspace } from "./workspace.ts";
 import { leaks } from "./check-leaks.ts";
-import { findSecrets } from "./redact.ts";
+import { findSecrets } from "../platform/redact.ts";
 import { schemaFile } from "../records/index.ts";
 import { validateFile } from "../records/validate.ts";
 import type { Framework } from "../records/types/records.d.ts";

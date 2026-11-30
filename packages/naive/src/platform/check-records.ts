@@ -7,7 +7,7 @@
 // Held drafts (_drafts/), hidden folders, _eval/ and _private/ are not records and are skipped, and so is a nested
 // venture. A record type whose form is not JSON (prose, markdown, TypeScript) is not checked here.
 //
-//   node packages/naive/src/checks/check-records.ts <venture dir> [--json]
+//   node packages/naive/src/platform/check-records.ts <venture dir> [--json]
 //
 // Exit 0 when every record is valid, 1 on a finding, 2 when the check cannot run (no venture.json).
 import { Effect } from "effect";
@@ -63,7 +63,7 @@ export const checkRecords = (dir: string) => Effect.gen(function* () {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const dir = args.find((a) => !a.startsWith("--"));
-  if (!dir) { console.error("usage: node packages/naive/src/checks/check-records.ts <venture dir> [--json]"); process.exit(2); }
+  if (!dir) { console.error("usage: node packages/naive/src/platform/check-records.ts <venture dir> [--json]"); process.exit(2); }
   await runMain(Effect.map(checkRecords(dir), ({ checked, findings }) => {
     if (args.includes("--json")) console.log(JSON.stringify({ ok: findings.length === 0, checked, findings }, null, 2));
     else {

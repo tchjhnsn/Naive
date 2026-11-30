@@ -13,7 +13,7 @@
     { "id": "propose-change", "do": "When responses fall short of the goal's pace, propose to the growth lead one change to the message or the channel for tomorrow.", "engine": "generate", "raises": ["set-priorities"] }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "every-lead-answered", "kind": "review", "check": "Does every lead that came in during the campaign have an opportunity and a reply sent or drafted?", "reviewer": "growth-lead" }
   ]
 }

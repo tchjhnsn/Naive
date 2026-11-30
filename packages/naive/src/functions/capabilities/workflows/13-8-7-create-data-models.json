@@ -51,7 +51,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "beats-a-baseline", "kind": "review", "check": "Is the model written down well enough to be recomputed by hand, and was it measured on data it had not seen against a simple baseline?", "reviewer": "strategy-lead" }
   ]
 }

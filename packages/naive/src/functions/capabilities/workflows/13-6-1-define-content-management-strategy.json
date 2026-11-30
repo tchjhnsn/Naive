@@ -122,7 +122,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "approval-line-matches-policy", "kind": "review", "check": "Does the governance model take its approval line from the venture's publication policy, and does every kind of content name one reader and one owner?", "reviewer": "strategy-lead" }
   ]
 }

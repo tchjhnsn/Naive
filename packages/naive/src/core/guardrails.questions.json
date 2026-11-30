@@ -1,6 +1,6 @@
 {
   "site": "guardrails",
-  "description": "The guardrail screen on untrusted text (EE-259), run before the text enters a record or an agent's prompt: raw sources, signals from a source that is not a folder, text fields a sync pull brings down, site pages a site reader passes in and a migrated project's files. Three Nouls on each chunk, in one request: prompt injection, instructions to the agent and off-topic text. Secret-shaped content is found by code (engine/redact.ts findSecrets) and never sent. A yes at or above the yes line quarantines the text by the site's own hold or refuse path, and a person decides; between the lines it passes and is listed for a quick look.",
+  "description": "The guardrail screen on untrusted text (EE-259), run before the text enters a record or an agent's prompt: raw sources, signals from a source that is not a folder, text fields a sync pull brings down, site pages a site reader passes in and a migrated project's files. Three Nouls on each chunk, in one request: prompt injection, instructions to the agent and off-topic text. Secret-shaped content is found by code (platform/redact.ts findSecrets) and never sent. A yes at or above the yes line quarantines the text by the site's own hold or refuse path, and a person decides; between the lines it passes and is listed for a quick look.",
   "module": "packages/naive/src/core/guardrails.ts",
   "detector": "guardrail-screen",
   "line": {
@@ -10,7 +10,7 @@
   "state": {
     "leaves_machine": true,
     "consent": "The venture's judge.send with judge.set_by naming a person. With none, only the code check for secret-shaped content runs, and the site says so.",
-    "redaction": "Text with secret-shaped content is never sent: code quarantines it first. Every other chunk passes through engine/redact.ts (emails, long hex and base64 strings) before it is sent."
+    "redaction": "Text with secret-shaped content is never sent: code quarantines it first. Every other chunk passes through platform/redact.ts (emails, long hex and base64 strings) before it is sent."
   },
   "fills": {
     "topic": "what the site takes the text in as, such as a source about the venture's market and work"

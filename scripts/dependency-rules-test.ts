@@ -3,7 +3,7 @@
 //   node scripts/dependency-rules-test.ts
 
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { check, checkCycles, checkImportsOnly, checkLeaves, checkPrivate, checkVersions, cycles, graph } from "./dependency-rules.ts";
@@ -101,6 +101,13 @@ test("imports only: a bounded folder that imports a unit it does not name fails,
   assert.deepEqual(checkImportsOnly(r.dir, PLATFORM, r.paths).map((f) => f.detail), [
     "packages/naive/src/platform/sync.ts imports packages/naive/src/engine/decisions.ts, but packages/naive/src/platform imports only packages/naive/src/core, packages/naive/src/records, packages/naive/src/store (layer A)",
   ]);
+});
+
+test("imports only: the repository's platform imports only core, records and store; one with no code must leave the list", () => {
+  const rules = JSON.parse(readFileSync(join(root, "scripts/dependency-rules.json"), "utf8"));
+  assert.deepEqual(Object.keys(rules.imports_only), ["packages/naive/src/platform"]);
+  assert.deepEqual(checkImportsOnly(root, rules.imports_only), []);
+  assert.match(checkImportsOnly(root, { "packages/gone": { units: [], why: "x" } })[0].detail, /packages\/gone holds no code; remove it from imports_only/);
 });
 
 test("one version: two workspaces asking for different versions fail", () => {

@@ -11,7 +11,7 @@ import { ventureRuntime } from "../core/effect/runtime.ts";
 import { sessions, spans, withSpan } from "../core/instrumentation.ts";
 import { recordProvenance } from "../core/effect/provenance.ts";
 import { entries } from "../core/provenance.ts";
-import { checkVenture } from "./check-traces.ts";
+import { checkVenture } from "../platform/check-traces.ts";
 
 const results: [string, boolean][] = [];
 const test = async (name: string, fn: () => void | Promise<void>) => {

@@ -82,7 +82,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "every-job-closed-on-a-record", "kind": "review", "check": "Does every job finished in this run leave its item's record updated with the date, the cost and the next due date, and was each one checked against its work plan before it was closed?", "reviewer": "finance-lead" }
   ]
 }

@@ -106,7 +106,7 @@ What they do: they describe any change, to a design, a record or a branch, in a 
 | A handoff type noun with required touches and an approver (`pricing decision`) | An action type with submission criteria and rules | Both name one kind of consequential change and who must take part |
 | Provenance log (append-only, hash-chained, on from the first write) | Action log plus edit history | Both record who changed what. Naive's is always on, Palantir's edit history is opt-in |
 | EE-095 term admission, check-nouns, framework PRs | Ontology proposals on protected types | Both review changes to the shape before use |
-| `private`, `private_fields` and `sensitive` flags checked by `packages/naive/src/checks/check-private.ts` (EE-073) | Markings and the LLM marking allowlist | Both keep marked data away from a model |
+| `private`, `private_fields` and `sensitive` flags checked by `packages/naive/src/platform/check-private.ts` (EE-073) | Markings and the LLM marking allowlist | Both keep marked data away from a model |
 | `layout` (the context an agent gets before acting, `packages/naive/src/terms/ontology.json` line 953) | Typed context items in an Agent Stack session | Both hand an agent typed context before it acts |
 | Triggers fired by provenance events | Automate triggered by object-data conditions | Both start work when the record changes |
 
@@ -144,7 +144,7 @@ What they do: they describe any change, to a design, a record or a branch, in a 
 Verdicts: **Holds** (fits as written), **Reframe** (the need is real, but it should be said in Naive's terms), **Doesn't fit**, **Depends** (waits on another choice).
 
 **Q1. Required labels that pass to derived knowledge. Verdict: Reframe.**
-- The need is real. `packages/naive/src/checks/check-private.ts` already keeps `private`, `private_fields` and `sensitive` items away from a model (EE-073), but only as a static check on named inputs. Nothing follows a record into what an agent derives from it. Palantir documents the same gap for read filters (`docs/design/PALANTIR_ONTOLOGY_2026-11-02.md` section 3.2).
+- The need is real. `packages/naive/src/platform/check-private.ts` already keeps `private`, `private_fields` and `sensitive` items away from a model (EE-073), but only as a static check on named inputs. Nothing follows a record into what an agent derives from it. Palantir documents the same gap for read filters (`docs/design/PALANTIR_ONTOLOGY_2026-11-02.md` section 3.2).
 - In Naive's terms: a label is a governed noun, cited to a standard like every other noun. It sits on a record or field, the way `private` already does. The provenance log already records `derived_from` on every router write (EE-031). So inheritance can be computed from provenance: a record derived from a labelled input carries the union of its inputs' labels. Removing a label is an amend deprecate line at the one_way_door tier, held for a named role.
 - What changes from the held wording: it applies to records and fields, not "statements and sources". A statement record type does not exist on `framework` (EE-106 conflict 2).
 
@@ -163,7 +163,7 @@ Verdicts: **Holds** (fits as written), **Reframe** (the need is real, but it sho
 - In Naive's terms: a use scope that runs router actions on venture routes, and a shape scope that only opens proposals against the noun list, terms, relations, verbs and kinds, record types and agent configuration. Neither scope writes the other's files. This matches Palantir's Ontology MCP vs Palantir MCP split (`docs/design/PALANTIR_ONTOLOGY_2026-11-02.md` section 4).
 
 **Q5. Per-model allowed-label lists in AI Gateway. Verdict: Reframe, and it depends on Q1.**
-- `packages/naive/src/checks/check-private.ts` is a one-list version already: private items may reach no model. A per-model list generalizes it.
+- `packages/naive/src/platform/check-private.ts` is a one-list version already: private items may reach no model. A per-model list generalizes it.
 - In Naive's terms: the check reads each model step's inputs (the `use_model` steps check-private already reads) and compares their inherited labels with that model's allowed list. The framework holds the rule as data. Enforcing it in AI Gateway is a platform detail, because EE-041 and EE-098 keep the framework vendor-neutral (EE-106 conflict 1).
 
 **Q6. Evals in a simulated scope. Verdict: Holds, reframed onto what exists.**
@@ -184,7 +184,7 @@ Verdicts: **Holds** (fits as written), **Reframe** (the need is real, but it sho
 | 2 | Doesn't fit as worded | Every write goes through the router as one change line (verb, kind, noun); tier decides land, draft or wait |
 | 3 | Depends | Only needed if the sourced statement becomes the unit; otherwise the record file is the state |
 | 4 | Holds | Use scope (venture routes) vs shape scope (nouns, terms, verbs, record types, agent config) |
-| 5 | Reframe, after 1 | Per-model allowed labels generalize `packages/naive/src/checks/check-private.ts`; rule in the framework, enforcement on the platform |
+| 5 | Reframe, after 1 | Per-model allowed labels generalize `packages/naive/src/platform/check-private.ts`; rule in the framework, enforcement on the platform |
 | 6 | Holds | Evals run on a copy of the venture (the `EE_ROOT` pattern) and write evidence |
 | 7 | Reframe | Run equals a handoff attempt: layout as context, provenance lines as events, handoff status as state |
 | 8 | Holds | Protected types are the ontology, terms, data model and verbs list, changed by framework PRs |

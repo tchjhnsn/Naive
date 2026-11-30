@@ -17,7 +17,7 @@
     {"id": "feed-decisions-write","do":"Name the open decision the agreement settles and add the signed terms there as evidence, and propose to the strategy lead which term to change at the next renewal.", "engine": "generate","skill":"manage-legal-and-ethical-issues","writes":["decisions/*"],"raises":["set-priorities"]}
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "terms-traced-and-handed-on", "kind": "review", "check": "Does every conflicting term name the record it conflicts with, and after signing is every obligation the agreement creates handed to the function that must meet it?", "reviewer": "strategy-lead" }
   ]
 }

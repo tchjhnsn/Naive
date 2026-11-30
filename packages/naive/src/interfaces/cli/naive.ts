@@ -258,10 +258,10 @@ import { asRouted, findVenture } from "./find-venture.ts";
 import { logical } from "../../core/venture-paths.ts";
 import { ventureFile } from "../../core/venture-paths.ts";
 import { checkWorkspace, ensureWorkspace, findWorkspace } from "../../engine/workspace.ts";
-import { checkCopies } from "../../engine/effect-pin.ts";
+import { checkCopies } from "../../platform/effect-pin.ts";
 import { checksFor, configFor } from "../../engine/naive-config.ts";
 import { schemaNameOf } from "../../records/index.ts";
-import { naiveScript, PACKAGE_ROOT } from "../../core/scripts.ts";
+import { naiveScript, PACKAGE_ROOT, SRC } from "../../core/scripts.ts";
 import { validateFile } from "../../records/validate.ts";
 import type { VentureTypes } from "../../records/types/records.d.ts";
 import { blockingStdio } from "../../core/stdio.ts";
@@ -360,7 +360,8 @@ function check(dir: string): number {
   let plan: { check: string; mode: string }[];
   const short = (c: string) => c.replace(/^check-/, "");
   // A config that cannot be read turns nothing off: every check runs, and check-config says what is wrong with it.
-  const path = (c: string) => `packages/naive/src/checks/${c}.ts`;
+  // The checker's source path, in whichever unit holds it (checks or platform), as naive.config.json names it.
+  const path = (c: string) => `packages/naive/src/${relative(SRC, naiveScript(c)).replace(/\.mjs$/, ".ts")}`;
   try { plan = checksFor(configFor(dir), CHECKS.map(path)); } catch { plan = CHECKS.map((c) => ({ check: path(c), mode: "run" })); }
   for (const [i, c] of CHECKS.entries()) {
     const mode = plan[i]?.mode ?? "run";
