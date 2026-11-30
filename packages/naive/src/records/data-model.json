@@ -1243,6 +1243,21 @@
       "note": "A compact O*NET reference (EE-232): one release's occupations by code and title, its detailed work activities and each occupation's activity links, with the attribution O*NET's CC BY 4.0 licence asks for. Written by scripts/import-onet.ts; check-roles.ts --complete reads it to suggest occupations for a PCF element no role answers for"
     },
     {
+      "id": "naics",
+      "layer": "operations",
+      "function": null,
+      "level": "method",
+      "schema": "packages/naive/src/records/naics.schema.json",
+      "generator": "packages/naive/src/engine/generators/naics.ts",
+      "paths": [
+        "packages/naive/src/functions/naics.json"
+      ],
+      "refs": [
+        { "field": "source", "to": "reference", "checked_by": "packages/naive/src/checks/check-naics.ts" }
+      ],
+      "note": "NAICS 2022 as the US Census Bureau publishes it, levels 2 to 6 (EE-278): each code and its title verbatim from Census, with the three ranged sectors (31-33, 44-45, 48-49) as one code each. Written by scripts/import-naics.ts from the Census file as published and checked by check-naics.ts"
+    },
+    {
       "id": "spdx-licenses",
       "layer": "governance",
       "function": null,
@@ -2604,6 +2619,41 @@
         { "field": "submatrices.record", "to": "(record types)", "checked_by": "packages/naive/src/engine/venture-anatomy.ts" }
       ],
       "note": "The Venture Anatomy Matrix (EE-157), the venture's architecture description after ISO/IEC/IEEE 42010:2022: eleven sub-matrices (models), each naming its record types, owning function, the Regulation S-K items it covers, the phase it is expected from and how it nests, and the viewpoints (Lean Canvas, Business Model Canvas, S-1 outline) that select views over them"
+    },
+    {
+      "id": "experiment-catalog",
+      "layer": "purpose",
+      "function": "strategy",
+      "level": "method",
+      "data": "reference",
+      "schema": "packages/naive/src/records/experiment-catalog.schema.json",
+      "generator": "packages/naive/src/engine/generators/experiment-catalog.ts",
+      "paths": [
+        "packages/naive/src/functions/strategy/experiments.json"
+      ],
+      "refs": [
+        {
+          "field": "source",
+          "to": "reference",
+          "checked_by": "packages/naive/src/checks/check-experiments.ts"
+        },
+        {
+          "field": "experiments[].phase",
+          "to": "phase-module",
+          "checked_by": "packages/naive/src/checks/check-experiments.ts"
+        },
+        {
+          "field": "experiments[].page_kind",
+          "to": "marketing-matrix",
+          "checked_by": "packages/naive/src/checks/check-experiments.ts"
+        },
+        {
+          "field": "experiments[].writes",
+          "to": "(record types)",
+          "checked_by": "packages/naive/src/checks/check-experiments.ts"
+        }
+      ],
+      "note": "The experiments a venture runs to test a business idea, from the structure of Bland and Osterwalder, Testing Business Ideas (2019): each one's phase (discovery or validation), the themes it tests (desirability, feasibility, viability), its cost, setup time, run time and evidence strength on the book's five steps, whether it shows the venture's offer to people outside, the site page kind it needs, the record types a run writes, and a pre-registration template in the shape of EE-220 whose thresholds are examples, which packages/naive/src/checks/check-experiments.ts turns into that record and validates, so the shape is checked and not merely claimed. Every title is Naive's working name and every score Naive's estimate until a person checks them against the book, and the catalog holds fewer experiments than the book's 44"
     },
     {
       "id": "customer",

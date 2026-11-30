@@ -63,7 +63,7 @@ export const LIVE = new Set(["write", "accept", "merge", "rollback"]);
 export type Cadence = "daily" | "weekly" | "monthly" | "quarterly";
 export type WorkflowTrigger = { kind: "intake" | "schedule" | "event" | "request"; cadence?: Cadence; route?: string; during?: "campaign" | "sprint" };
 /** The part of a function workflow this reads. `steps` comes along from the file for the skipped ledger. */
-export type DueWorkflow = { id: string; function: string; title: string; trigger: WorkflowTrigger; steps?: FunctionWorkflow["steps"] };
+export type DueWorkflow = { id: string; function: string; title: string; trigger: WorkflowTrigger; steps?: FunctionWorkflow["steps"]; subject?: FunctionWorkflow["subject"] };
 /**
  * One line of the run log. `steps` is the step ids the run finished, when it reported them (the older form, which
  * proves nothing). `run`, `started`, `results` and `observed` are the run's package (EE-227,
@@ -73,6 +73,8 @@ export type DueWorkflow = { id: string; function: string; title: string; trigger
 export type WorkflowRun = {
   workflow: string; at: string; outcome: "done" | "failed" | "skipped"; by: string; steps?: readonly string[];
   run?: string; started?: string; results?: readonly StepResult[]; observed?: boolean;
+  /** What this run was about, for a workflow that runs once per thing (`subject`): the subject's id, as --for named it. */
+  for?: string;
   /** Its place in the run log's hash chain (packages/naive/src/platform/run-chain.ts), set by recordRun. */
   prev?: string; hash?: string;
 };
