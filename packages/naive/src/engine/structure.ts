@@ -19,22 +19,13 @@
 // Never calls a model. Reads the venture folder only.
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { createRequire } from "node:module";
 import { join } from "node:path";
 import { ventureFile } from "../core/venture-paths.ts";
 
-// The router imports this module for routable. The conduct term loads only when a manifest is built,
-// the same way the idea map loads the term engine only when a relation is stated.
-function ventureObserved(mode: unknown): boolean {
-  const require = createRequire(import.meta.url);
-  try {
-    const conduct = require("../terms/conduct.ts") as { ventureObserved: (mode: unknown) => boolean };
-    return conduct.ventureObserved(mode);
-  } catch (e) {
-    if ((e as { code?: string } | null)?.code === "ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING") return false;
-    throw e;
-  }
-}
+// venture.json mode is one of the two values venture.schema.json names, so reading the field is reading
+// the record. engine imports no terms (AGENTS.md), and the judgment of a mode belongs to the conduct terms
+// (packages/naive/src/terms/conduct.ts), which check-venture-mode.ts, check-observed.ts and lint-people.ts run.
+const ventureObserved = (mode: unknown): boolean => mode === "observed";
 
 const repo = new URL("../../../..", import.meta.url).pathname;
 const load = (f: string) => JSON.parse(readFileSync(f, "utf8"));
