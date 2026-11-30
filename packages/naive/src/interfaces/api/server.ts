@@ -16,6 +16,9 @@
 //   GET  /ventures/<venture>/<route>                read a record (a collection item: <route>/<id>)
 //   GET  /ventures/<venture>/<route>/rows           a collection as rows: ?filter=field:op:value (repeatable), sort=a,-b,
 //        q, page, per_page (packages/naive/src/records/tables.ts)
+//   GET  /ventures/<venture>/views/<id>/rows        a saved view's rows: the view checked against its record type (422 with
+//        the problems when it does not fit), then its collection's rows with the view's filters and sort, each row
+//        keeping the id, the view's fields and its layout's fields; page, per_page, q and further filters from the query
 //   GET  /ventures/<venture>/<route>/view           the route as a Markdown page
 //   GET  /ventures/<venture>/<route>/layout         the layout an agent gets before acting
 //   PUT  /ventures/<venture>/<route>                write a record (JSON body); provenance from the
@@ -31,7 +34,10 @@ import { createServer, type IncomingHttpHeaders } from "node:http";
 import { call, groups, resolve, routes, ventureDir, ventures } from "../../router/router.ts";
 import { readDataModel, readSchema } from "../../records/index.ts";
 import { componentName, openapiDocument } from "./openapi.ts";
-import { columnsOf, parseRowQuery, queryRows } from "../../records/tables.ts";
+import { columnsOf, parseRowQuery, queryRows, type RowQuery } from "../../records/tables.ts";
+import { validateValue } from "../../records/validate.ts";
+import { listRouteOf, rowFields, SAVED_VIEW, viewProblems } from "../../records/views.ts";
+import type { SavedView } from "../../records/types/records.d.ts";
 
 const status = (r: { ok: boolean, error?: string }): number => r.ok ? 200 : /^no (route|venture)/.test(r.error ?? "") ? 404 : /has no action/.test(r.error ?? "") ? 405 : / may not /.test(r.error ?? "") ? 403 : 422;
 const VERBS: Record<string, string> = { check: "POST", run: "POST", view: "GET", layout: "GET", rows: "GET" };
@@ -43,6 +49,38 @@ export function typeSchema(recordType: string): [number, unknown] {
   if (!rec.schema) return [404, { ok: false, error: `record type ${recordType} has no JSON schema` }];
   const schema = readSchema(componentName(rec.schema)) as Record<string, unknown>;
   return [200, { ok: true, result: { record: recordType, schema, columns: columnsOf(schema as never) } }];
+}
+
+type Read = { ok: boolean; result?: unknown; error?: string };
+const asRecords = (r: Read): Record<string, never> => r.result && typeof r.result === "object" && !Array.isArray(r.result) ? (r.result as Record<string, never>) : {};
+
+/**
+ * A saved view's rows: the view is read and checked against its schema and its record type's columns, then its
+ * record type's list collection is read and queried with the view's filters (and any the query adds), the view's sort
+ * unless the query gives one, and the query's search and paging. Each row keeps its id and the fields the view names.
+ */
+async function viewRows(venture: string, viewRoute: string, query: RowQuery, actor: string | undefined): Promise<[number, unknown]> {
+  const read = (route: string) => call({ venture, route, action: "read", actor: "agent", actor_id: actor, via: "api" }) as Promise<Read>;
+  const v = await read(viewRoute);
+  if (!v.ok) return [status(v), v];
+  if (v.result === null || v.result === undefined) return [404, { ok: false, error: `no saved view at ${viewRoute}` }];
+  const shape = validateValue("saved-view.schema.json", v.result);
+  if (shape.status !== 0) return [422, { ok: false, error: `${viewRoute} does not pass saved-view.schema.json`, problems: shape.stdout.trim().split("\n") }];
+  const view = v.result as SavedView;
+  const [code, type] = typeSchema(view.record) as [number, { result?: { schema: Parameters<typeof viewProblems>[1] } }];
+  const list = listRouteOf(view.record, routes());
+  if (code !== 200 || !type.result || !list) return [422, { ok: false, error: `${viewRoute} views ${view.record}, which is no record type whose records form a list collection`, problems: [{ at: "record", field: view.record, message: `${view.record} has no list collection` }] }];
+  const problems = viewProblems(view, type.result.schema);
+  if (problems.length) return [422, { ok: false, error: `${viewRoute} does not fit ${view.record}`, problems }];
+  const records = await read(list);
+  if (!records.ok) return [status(records), records];
+  const page = queryRows(asRecords(records), {
+    ...query,
+    filters: [...(view.filters ?? []).map((f) => ({ field: f.field, op: f.op, value: f.value ?? "" })), ...query.filters],
+    sort: query.sort.length ? query.sort : (view.sort ?? []).map((s) => ({ field: s.field, desc: s.desc ?? false })),
+  });
+  const keep = rowFields(view);
+  return [200, { ok: true, result: { ...page, rows: page.rows.map((row) => Object.fromEntries(keep.filter((k) => k in row).map((k) => [k, row[k]]))) } }];
 }
 
 /** Answers one request: [status code, JSON body]. */
@@ -71,8 +109,11 @@ export async function route(method: string | undefined, url: string | undefined,
   if (!action || (verb && VERBS[verb] !== method)) return [405, { ok: false, error: `${method} is not allowed on ${path}` }];
   if (verb === "rows") {
     // A collection as rows for a table: the read, then filtered, searched, sorted and paged in packages/naive/src/records/tables.ts.
-    if ((resolve(rt).r as { collection?: string } | null)?.collection !== "list") return [405, { ok: false, error: `${rt} is not a collection` }];
+    // A saved view's item route serves the rows of the collection it views.
+    const target = resolve(rt).r as { collection?: string; record?: string } | null;
     const query = parseRowQuery(parsed.searchParams);
+    if (target?.record === SAVED_VIEW && target.collection === "item") return "error" in query ? [422, { ok: false, error: query.error }] : viewRows(venture, rt, query, headers["x-mentura-actor"] as string | undefined);
+    if (target?.collection !== "list") return [405, { ok: false, error: `${rt} is not a collection` }];
     if ("error" in query) return [422, { ok: false, error: query.error }];
     const r = await call({ venture, route: rt, action: "read", actor: "agent", actor_id: headers["x-mentura-actor"] as string | undefined, via: "api" }) as { ok: boolean; result?: unknown; error?: string };
     if (!r.ok) return [status(r), r];

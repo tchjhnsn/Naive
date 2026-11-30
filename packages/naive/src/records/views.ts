@@ -59,6 +59,14 @@ export function viewProblems(view: SavedView, schema: { [k: string]: Json }): Vi
   return out;
 }
 
+/** The record type of a saved view, whose item route also serves the view's rows. */
+export const SAVED_VIEW = "saved-view";
+
+/** The fields a view's rows keep: the id, the fields it shows and the fields its layout reads, each once. */
+export function rowFields(view: SavedView): string[] {
+  return [...new Set(["id", ...view.fields, ...LAYOUT_FIELDS.map(({ key }) => view[key]).filter((f): f is string => f !== undefined)])];
+}
+
 /** The list collection route a record type's records are read through, from a route table, or undefined. */
 export function listRouteOf(record: string, table: readonly { route: string; record?: string; collection?: string }[]): string | undefined {
   return table.find((r) => r.record === record && r.collection === "list")?.route;

@@ -8,12 +8,14 @@
 //   naive openapi > openapi.json
 //
 // It covers what `server.ts` serves and nothing more: the fixed endpoints, and per route the verbs its
-// actions allow (read GET, write PUT, view and layout GET, check and run POST).
+// actions allow (read GET, write PUT, view and layout GET, check and run POST), a list collection's rows, and a saved
+// view's rows.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { listSchemas, readSchema, ROOT } from "../../records/index.ts";
 import { routes } from "../../router/router.ts";
+import { SAVED_VIEW } from "../../records/views.ts";
 
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 type Obj = { [k: string]: Json };
@@ -143,6 +145,12 @@ export function openapiDocument(): Obj {
     required: ["rows", "total", "page", "per_page"],
     properties: { rows: { type: "array", items: { type: "object" } }, total: { type: "integer" }, page: { type: "integer" }, per_page: { type: "integer" } },
   };
+  schemas.ViewProblem = {
+    type: "object",
+    required: ["at", "field", "message"],
+    properties: { at: { type: "string", description: "Where in the view, such as fields[2] or group_by" }, field: { type: "string" }, message: { type: "string" } },
+    description: "One way a saved view does not fit its record type (viewProblems in packages/naive/src/records/views.ts). A view that fails its schema gives each problem as a line instead.",
+  };
   schemas.Answer = {
     type: "object",
     required: ["ok"],
@@ -213,6 +221,25 @@ export function openapiDocument(): Obj {
             description: "The collection as rows, each with its id: filtered, searched, sorted and paged.",
             parameters: rowParams,
             responses: { "200": answer({ $ref: `${COMPONENT}RowPage` }), ...failures },
+          },
+        };
+      if (r.record === SAVED_VIEW && r.collection === "item" && actions.has("read"))
+        paths[`${base}/rows`] = {
+          parameters,
+          get: {
+            operationId: opId("rows"),
+            tags: [tag],
+            summary: "A saved view's rows",
+            description: "The rows of the collection the saved view views: the view is checked against its record type's columns first and refused with 422 and its problems when it does not fit, then the collection is filtered by the view's filters and any filter the query adds, sorted by the view's sort unless the query gives one, searched and paged. Each row keeps its id, the view's fields and the field its layout reads.",
+            parameters: rowParams,
+            responses: {
+              "200": answer({ $ref: `${COMPONENT}RowPage` }),
+              ...failures,
+              "422": {
+                description: "The saved view does not pass its schema or does not fit its record type, with each problem.",
+                content: { "application/json": { schema: { allOf: [{ $ref: `${COMPONENT}Answer` }, { type: "object", properties: { problems: { type: "array", items: { anyOf: [{ $ref: `${COMPONENT}ViewProblem` }, { type: "string" }] } } } }] } } },
+              },
+            },
           },
         };
       for (const [action, verb] of [["view", "get"], ["layout", "get"], ["check", "post"], ["run", "post"]] as const) {
