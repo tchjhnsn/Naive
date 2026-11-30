@@ -558,7 +558,7 @@ export const settledRecord: Term<Settlement> = {
   lean: ["agent_never_resolves", "agent_alone_settles_nothing"],
 };
 
-// Faithful author (EE-193, docs/design/OBSERVED_VENTURES_2026-11-26.md). The theorems are in
+// Faithful author (EE-193, docs/design/OBSERVED_VENTURE_ACTOR_2026-11-26.md). The theorems are in
 // packages/naive/lean/Naive/Authorship.lean. The facts carry no names: the process kind, the written kind,
 // and whether the subject was copied in. A command's claim is not the process.
 export const faithfulAuthor: Term<Authorship> = {
