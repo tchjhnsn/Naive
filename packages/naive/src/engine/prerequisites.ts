@@ -194,14 +194,15 @@ const alwaysOpen = (route: string, table?: string): boolean =>
 /** `prerequisites` in naive.config.json. The schema requires `set_by`, so a venture loosens nothing without a person. */
 export type PrerequisiteConfig = { set_by?: { person?: string; at?: string }; workflows?: Record<string, RequireList & { off?: readonly string[] }> };
 
-/** The venture's `prerequisites`, or undefined. A block with no person in `set_by` is ignored: only a person loosens a lock. */
-export const prerequisiteConfig = (dir: string): Effect.Effect<PrerequisiteConfig | undefined, CannotRun> => Effect.try({
-  try: () => {
-    const p = (readConfig(dir) as { prerequisites?: PrerequisiteConfig }).prerequisites;
-    return p?.set_by?.person?.trim() ? p : undefined;
-  },
-  catch: (cause) => new CannotRun({ message: cause instanceof Error ? cause.message : String(cause), cause }),
-});
+/**
+ * The venture's `prerequisites`, or undefined. A block with no person in `set_by` is ignored: only a person loosens a
+ * lock. A naive.config.json that cannot be read loosens nothing either, as a venture.json that cannot be read does
+ * (isMakerStart below): the shipped chain stands, and the gate still refuses or holds the write, naming the config.
+ */
+export const prerequisiteConfig = (dir: string): Effect.Effect<PrerequisiteConfig | undefined> => Effect.orElseSucceed(Effect.try(() => {
+  const p = (readConfig(dir) as { prerequisites?: PrerequisiteConfig }).prerequisites;
+  return p?.set_by?.person?.trim() ? p : undefined;
+}), () => undefined);
 
 /** The entries the maker start turns off, per `<function>/<workflow>`, as `<kind> <ref>` (scaffold/defaults.json). */
 export type StartOff = Readonly<Record<string, readonly string[]>>;
@@ -433,7 +434,9 @@ const writesFoundation = (w: Flow): boolean => (w.steps ?? []).some((s) => (s.wr
  * record route, every meeting entry is a workflow some module has, no shipped workflow names a decision (a venture's
  * decision ids are its own, so only its naive.config.json may name one), every workflow that writes a foundation
  * record requires a pre-registration once that route exists, and no cycle: a workflow never waits, through the records
- * written and the meetings held, on a workflow that waits on it.
+ * written and the meetings held, on a workflow that waits on it. A step that stands on a record its own workflow writes
+ * waits on nobody for it, so it is no edge, however many other workflows write that record too; a workflow-level entry
+ * is not exempt, because the lock holds the whole run before any step of it could write.
  */
 export function requireProblems(workflows: ReadonlyMap<string, Flow>, { recordRoute, hasWorkflow }: { recordRoute: (ref: string) => boolean; hasWorkflow: (id: string) => boolean }): { workflow: string; error: string }[] {
   const out: { workflow: string; error: string }[] = [];
@@ -445,7 +448,11 @@ export function requireProblems(workflows: ReadonlyMap<string, Flow>, { recordRo
     for (const [at, req] of where) {
       for (const ref of list(req?.records)) {
         if (!recordRoute(ref)) out.push({ workflow: id, error: `${at} names record ${ref}, which is no record route` });
-        else for (const from of writers(ref)) if (from !== id) to.add(from);
+        // A step that stands on a record its own workflow writes waits on nobody for it, so it is no edge: two
+        // workflows that each write the same record and each have a step standing on it (the strategy intake and
+        // run-experiment, both pre-registrations) would otherwise read as a cycle and lock each other for good. A
+        // workflow-level entry is not exempt: the lock holds the whole run, so no step of it can go first.
+        else if (at === "requires" || !writers(ref).includes(id)) for (const from of writers(ref)) { if (from !== id) to.add(from); }
       }
       for (const ref of list(req?.meetings)) {
         if (!hasWorkflow(ref)) out.push({ workflow: id, error: `${at} names meeting ${ref}, which is no function workflow` });
