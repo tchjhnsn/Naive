@@ -14,7 +14,7 @@ The ways a person, or an agent, works with a venture: the `naive` and `mentura` 
 | [`adapters.ts`](./adapters.ts) | Adapters (Z-4). |
 | [`api/`](./api) | The local HTTP API over the router. |
 | [`beta-gate.ts`](./beta-gate.ts) | The plugin beta's gate: capabilities in `beta/capabilities.json` unlock in order, each after checkpoint feedback (`naive beta`). The CLI and the MCP server register its `refusal` with the router's `lockRoutes`. |
-| [`cli/`](./cli) | `naive.ts` and `mentura.ts`, the CLIs, and `trace-cli.ts`, which `naive trace` runs. `naive help` lists every command, and each file's header documents them with their flags. What they dispatch is below. |
+| [`cli/`](./cli) | `naive.ts` and `mentura.ts`, the CLIs, and the harness commands `naive` runs: `trace-cli.ts` (`naive trace`) and `start-release.ts` (`naive start`, which serves a release read through [`../engine/release-read.ts`](../engine/release-read.ts)). `naive help` lists every command, and each file's header documents them with their flags. What they dispatch is below. |
 | [`context-test.ts`](./context-test.ts) | Tests for context (packages/naive/src/router/context.ts), instrumentation (packages/naive/src/core/instrumentation.ts) and agent vitals (packages/naive/src/router/vitals.ts). |
 | [`demo/`](./demo) | Demos: the decision harness and a live agent over MCP. |
 | [`dev/`](./dev) | `naive dev` setup and its test. |

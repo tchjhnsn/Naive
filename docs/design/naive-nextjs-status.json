@@ -162,11 +162,11 @@
    "status": "partial",
    "evidence": [
     "packages/naive/src/router/orchestration/build-release.ts",
-    "packages/naive/src/engine/start-release.ts",
+    "packages/naive/src/interfaces/cli/start-release.ts",
     "packages/naive/src/engine/releases-test.ts"
    ],
    "page": "get-started/releases",
-   "note": "The release scripts are built: node packages/naive/src/router/orchestration/build-release.ts <venture dir> [--port n] (--port is accepted and ignored) and node packages/naive/src/engine/start-release.ts <venture dir> [--port n] [--get <path>]. Wiring the naive build and naive start commands to them is another session's job, as are naive dev and naive check, so the row as a whole is partial from this group."
+   "note": "The release scripts are built: node packages/naive/src/router/orchestration/build-release.ts <venture dir> [--port n] (--port is accepted and ignored) and node packages/naive/src/interfaces/cli/start-release.ts <venture dir> [--port n] [--get <path>]. Wiring the naive build and naive start commands to them is another session's job, as are naive dev and naive check, so the row as a whole is partial from this group."
   },
   {
    "id": "I-18",
@@ -548,7 +548,7 @@
    "evidence": [
     "packages/naive/src/router/orchestration/releases.ts",
     "packages/naive/src/engine/release-card.ts",
-    "packages/naive/src/engine/start-release.ts",
+    "packages/naive/src/interfaces/cli/start-release.ts",
     "packages/naive/src/engine/releases-test.ts"
    ],
    "page": "get-started/releases",
@@ -1716,7 +1716,7 @@
    "chapter": "Chapter 8: Caching",
    "status": "built",
    "evidence": [
-    "packages/naive/src/engine/start-release.ts",
+    "packages/naive/src/interfaces/cli/start-release.ts",
     "packages/naive/src/engine/release-read.ts",
     "packages/naive/src/engine/releases-test.ts"
    ],

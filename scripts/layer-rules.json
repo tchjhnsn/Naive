@@ -58,7 +58,6 @@
     "packages/naive/src/router/gate-hooks.ts -> packages/naive/src/engine/prerequisites.ts",
     "packages/naive/src/router/gate-hooks.ts -> packages/naive/src/router/detection-ledger.ts",
     "packages/naive/src/router/kit-boundary.ts -> packages/naive/src/router/orchestration/model-steps.ts",
-    "packages/naive/src/router/orchestration/releases.ts -> packages/naive/src/engine/release-read.ts",
     "packages/naive/src/router/orchestration/triggers.ts -> packages/naive/src/engine/decisions.ts",
     "packages/naive/src/router/orchestration/triggers.ts -> packages/naive/src/engine/kits.ts",
     "packages/naive/src/router/orchestration/triggers.ts -> packages/naive/src/engine/packages.ts",

@@ -25,7 +25,7 @@ writeFileSync(join(ws, "agent-called.mjs"), `import { writeFileSync } from "node
 const run = (args: string[], extra: Record<string, string> = {}, input?: string) => spawnSync("node", args, { cwd: repo, env: { ...env, ...extra }, encoding: "utf8", input });
 const mentura = (...a: string[]) => run([join(repo, "packages/naive/src/interfaces/cli/mentura.ts"), ...a]);
 const build = (dir: string, ...a: string[]) => run([join(repo, "packages/naive/src/router/orchestration/build-release.ts"), dir, ...a]);
-const start = (dir: string, ...a: string[]) => run([join(repo, "packages/naive/src/engine/start-release.ts"), dir, ...a]);
+const start = (dir: string, ...a: string[]) => run([join(repo, "packages/naive/src/interfaces/cli/start-release.ts"), dir, ...a]);
 const get = (dir: string, path: string) => { const r = start(dir, "--get", path); let body = null; try { body = JSON.parse(r.stdout); } catch { body = r.stdout; } return { status: r.status, body }; };
 const writeJson = (f: string, o: unknown) => { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, JSON.stringify(o, null, 2) + "\n"); };
 const manifest = (dir: string) => JSON.parse(readFileSync(join(dir, ".release/release.json"), "utf8"));
@@ -154,7 +154,7 @@ expect("the log still checks after building", provCheck.status === 0, provCheck.
 
 // ---- C-12: read without the router ----
 const imports = (f: string, seen = new Set<string>()): Set<string> => { if (seen.has(f)) return seen; seen.add(f); for (const x of readFileSync(f, "utf8").matchAll(/(?:from|import\()\s*["'](\.{1,2}\/[^"']+)["']/g)) imports(resolve(dirname(f), x[1]), seen); return seen; };
-const served = [...imports(join(repo, "packages/naive/src/engine/start-release.ts"))].map((f) => f.slice(repo.length));
+const served = [...imports(join(repo, "packages/naive/src/interfaces/cli/start-release.ts"))].map((f) => f.slice(repo.length));
 expect("C-12: start-release reads the release without the router (no import reaches packages/naive/src/router/router.ts)", !served.includes("packages/naive/src/router/router.ts") && served.includes("packages/naive/src/engine/release-read.ts"), served.join(", "));
 let g = get(dir, "/");
 expect("C-12: the index names the release, its routes and its holes", g.status === 0 && g.body.release === base.release && g.body.routes.includes("foundation/problem") && g.body.holes.length === base.holes.length, JSON.stringify(g.body).slice(0, 300));
@@ -177,9 +177,9 @@ writeJson(join(ws, "problem.json"), problem);
 mentura("foundation/problem", "write", "--venture", "kettle", "--input", join(ws, "problem.json"), "--as", "person");
 
 // The server itself.
-const server = spawn("node", [join(repo, "packages/naive/src/engine/start-release.ts"), dir, "--port", "0"], { cwd: repo, env });
+const server = spawn("node", [join(repo, "packages/naive/src/interfaces/cli/start-release.ts"), dir, "--port", "0"], { cwd: repo, env });
 const port = await new Promise((ok) => { let out = ""; server.stdout.on("data", (d) => { out += d; const x = out.match(/127\.0\.0\.1:(\d+)/); if (x) ok(Number(x[1])); }); setTimeout(() => ok(null), 8000); });
-expect("I-17: node packages/naive/src/engine/start-release.ts <venture dir> --port n serves on 127.0.0.1", !!port);
+expect("I-17: node packages/naive/src/interfaces/cli/start-release.ts <venture dir> --port n serves on 127.0.0.1", !!port);
 if (port) {
   const at = (p: string, o?: RequestInit) => fetch(`http://127.0.0.1:${port}${p}`, o);
   const idx = (await at("/").then((r) => r.json())) as { release: string };
