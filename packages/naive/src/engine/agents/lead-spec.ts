@@ -26,7 +26,7 @@ import type { Context, LeadPlanBinding, Measure, Routed, Task } from "../route-t
 import { routes } from "../../records/routes/routes.ts";
 import type { FunctionId, Phase, TeamPlanRole } from "./function-spec.ts";
 import { functionAgent, functionIds, naivePath, reachesTeamPlan, teamPlanEntry } from "./function-spec.ts";
-import { loadRoles, type Role } from "./roles.ts";
+import { loadRoles, type Role } from "../../roles/roles.ts";
 
 /** Only leadAgent() makes a spec, so a spec always agrees with Naive's role library. Erased at runtime. */
 declare const derived: unique symbol;

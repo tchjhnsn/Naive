@@ -44,7 +44,7 @@ import { catalog } from "../departments.ts";
 import { approve, decisionFile, founderName, merge, notVenturePerson, propose, refusedPerson } from "../decisions.ts";
 import { functionAgent, naivePath } from "./function-spec.ts";
 import { WORKERS, deployerReach, functionOfAgent, narrowWrites, portfolioOf, readWorker, roleReach, workerOfAgent, workerReach } from "./reach.ts";
-import { VENTURE_ROLES, isPersonRole, loadRoles } from "./roles.ts";
+import { VENTURE_ROLES, isPersonRole, loadRoles } from "../../roles/roles.ts";
 import { eventBetween, transition } from "./worker-state.ts";
 import type { Actor, Phase, WorkerEvent } from "./worker-state.ts";
 import type { Role, Worker } from "../../records/types/records.d.ts";

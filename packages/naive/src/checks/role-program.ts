@@ -32,7 +32,7 @@ import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { CannotRun, NotFound, type NaiveError } from "../core/effect/errors.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { artifactKind, type ArtifactRef } from "../engine/artifact-kind.ts";
-import { loadRoles, LIBRARY, VENTURE_ROLES, type Role } from "../engine/agents/roles.ts";
+import { loadRoles, LIBRARY, VENTURE_ROLES, type Role } from "../roles/roles.ts";
 import { catalog as readCatalog } from "../engine/documents.ts";
 import { adapters as readAdapters } from "../engine/adapters.ts";
 import { readConfig } from "../engine/naive-config.ts";
