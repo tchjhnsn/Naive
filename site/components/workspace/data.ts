@@ -1,0 +1,303 @@
+// Mock data for the workspace prototype. Nothing here is read from a real business.
+// Model: business > function (APQC level 1) > digital worker > artifacts.
+// Executives run one or more functions and approve work; function workers do the work.
+
+export const PHASES = ["Discovery", "Validation", "Beachhead", "Platform", "Scale"] as const;
+export type Phase = (typeof PHASES)[number];
+
+export type FunctionId = "strategy" | "product" | "marketing" | "sales" | "finance" | "operations" | "people" | "legal";
+
+export interface BusinessFunction {
+  id: FunctionId;
+  name: string;
+}
+
+export interface Deliverable {
+  id: string;
+  title: string;
+  description: string;
+  phase: Phase;
+  fileName: string;
+  preview: string;
+  keywords: string[];
+}
+
+export interface Worker {
+  id: string;
+  name: string;
+  kind: "executive" | "worker";
+  /** A function worker belongs to one function. An executive runs every function listed. */
+  functions: FunctionId[];
+  blurb: string;
+  catalog: Deliverable[];
+}
+
+export interface FileItem {
+  id: string;
+  name: string;
+  fn: FunctionId;
+  phase: Phase;
+  ownerId: string;
+  updated: string;
+  body: string;
+}
+
+export interface Tool {
+  id: string;
+  name: string;
+  fn: FunctionId;
+  description: string;
+}
+
+export interface Business {
+  id: string;
+  name: string;
+  /** Functions this business has turned on. The rest sit under More. */
+  enabled: FunctionId[];
+}
+
+export const BUSINESSES: Business[] = [
+  { id: "harbor", name: "Harbor Coffee Co.", enabled: ["strategy", "product", "marketing", "sales", "finance"] },
+  { id: "ledgerly", name: "Ledgerly", enabled: ["strategy", "product", "marketing", "finance", "people"] },
+];
+
+export const FUNCTIONS: BusinessFunction[] = [
+  { id: "strategy", name: "Strategy" },
+  { id: "product", name: "Product" },
+  { id: "marketing", name: "Marketing" },
+  { id: "sales", name: "Sales" },
+  { id: "finance", name: "Finance" },
+  { id: "operations", name: "Operations" },
+  { id: "people", name: "People" },
+  { id: "legal", name: "Legal" },
+];
+
+const d = (
+  id: string,
+  title: string,
+  description: string,
+  phase: Phase,
+  fileName: string,
+  keywords: string[],
+  preview: string,
+): Deliverable => ({ id, title, description, phase, fileName, keywords, preview });
+
+export const WORKERS: Worker[] = [
+  // Executives
+  {
+    id: "ceo",
+    name: "CEO",
+    kind: "executive",
+    functions: ["strategy"],
+    blurb: "Runs Strategy and approves anything that changes the business plan.",
+    catalog: [
+      d("ceo-plan", "Quarterly plan", "Goals for the quarter, who owns each one, and how you'll know it worked.", "Validation", "quarterly-plan.md", ["plan", "quarter", "goals", "okr"], "Q1 goals\n1. 40 wholesale accounts (Sales)\n2. Launch the subscription page (Marketing)\n3. Gross margin above 62% (Finance)"),
+    ],
+  },
+  {
+    id: "cmo",
+    name: "CMO",
+    kind: "executive",
+    functions: ["marketing", "sales"],
+    blurb: "Runs Marketing and Sales. Approves launches, campaigns and pricing pages.",
+    catalog: [
+      d("cmo-launch", "Launch plan", "Breaks a launch into tasks, assigns each to a worker, and tracks them to done.", "Beachhead", "launch-plan.md", ["launch", "campaign", "go to market", "gtm"], "Launch: subscription page\n- Homepage copy (Brand writer)\n- Landing page (Web designer)\n- Keyword list (SEO analyst)\n- Outreach list (Account researcher)"),
+    ],
+  },
+  {
+    id: "cfo",
+    name: "CFO",
+    kind: "executive",
+    functions: ["finance"],
+    blurb: "Runs Finance. Approves budgets, pricing and anything that spends money.",
+    catalog: [
+      d("cfo-budget", "Budget review", "Checks a proposed spend against runway and says yes, no, or what to cut.", "Validation", "budget-review.md", ["budget", "spend", "runway"], "Proposed: $4,200/mo ads\nRunway impact: 11.2 to 10.4 months\nRecommendation: approve at $3,000 for 60 days"),
+    ],
+  },
+  // Strategy
+  {
+    id: "market-researcher",
+    name: "Market researcher",
+    kind: "worker",
+    functions: ["strategy"],
+    blurb: "Finds out who the customer is, what they use today, and what they'd pay.",
+    catalog: [
+      d("mr-interviews", "Customer interview guide", "Questions to ask in a first conversation, ordered so you learn the problem before pitching.", "Discovery", "interview-guide.md", ["interview", "customer", "questions"], "1. Walk me through the last time you bought coffee beans for the office.\n2. What did you use before that?\n3. What made you switch?"),
+      d("mr-competitors", "Competitor map", "Who else solves this problem, what they charge, and where they're weak.", "Discovery", "competitor-map.md", ["competitor", "competition", "alternatives", "market"], "| Competitor | Price/lb | Weakness |\n| Bean Box | $18 | No wholesale |\n| Local roaster | $14 | No delivery |"),
+      d("mr-sizing", "Market size estimate", "A bottom-up count of reachable customers and what they spend.", "Validation", "market-size.md", ["market size", "tam", "sizing"], "Offices of 20-200 people within 30 miles: 1,840\nAvg spend: $310/mo\nReachable revenue: $6.8M/yr"),
+    ],
+  },
+  // Product
+  {
+    id: "product-manager",
+    name: "Product manager",
+    kind: "worker",
+    functions: ["product"],
+    blurb: "Turns what customers said into a scoped version you can build.",
+    catalog: [
+      d("pm-spec", "Version spec", "What's in this version, what's out, and how you'll test it.", "Validation", "version-spec.md", ["spec", "version", "scope", "requirements"], "Version 1: office subscription\nIn: weekly delivery, 3 roasts, pause anytime\nOut: custom blends, invoicing"),
+      d("pm-roadmap", "Roadmap", "The next three versions and what each one has to prove.", "Beachhead", "roadmap.md", ["roadmap", "versions"], "V1 subscription (prove retention)\nV2 invoicing (prove offices pay on terms)\nV3 custom blends (prove upsell)"),
+    ],
+  },
+  {
+    id: "ux-designer",
+    name: "UX designer",
+    kind: "worker",
+    functions: ["product"],
+    blurb: "Designs the screens and flows customers use.",
+    catalog: [
+      d("ux-flow", "Signup flow", "Every screen from landing to first order, with what each one asks for.", "Validation", "signup-flow.md", ["flow", "signup", "onboarding", "screens"], "1. Pick office size\n2. Pick roasts\n3. Delivery day\n4. Pay"),
+    ],
+  },
+  // Marketing
+  {
+    id: "brand-writer",
+    name: "Brand writer",
+    kind: "worker",
+    functions: ["marketing"],
+    blurb: "Writes the words: homepage, emails, product descriptions.",
+    catalog: [
+      d("bw-homepage", "Homepage copy", "Headline, subhead and sections for the homepage, written for one customer.", "Beachhead", "homepage-copy.md", ["homepage", "copy", "headline", "website"], "Headline: Fresh coffee for your office, every Monday.\nSubhead: Roasted Friday, delivered Monday, paused anytime."),
+      d("bw-email", "Welcome email series", "Three emails for a new customer's first two weeks.", "Beachhead", "welcome-emails.md", ["email", "welcome", "onboarding email"], "Email 1 (day 0): Your first bag ships Friday.\nEmail 2 (day 3): How to brew it.\nEmail 3 (day 10): Want a different roast?"),
+    ],
+  },
+  {
+    id: "web-designer",
+    name: "Web designer",
+    kind: "worker",
+    functions: ["marketing"],
+    blurb: "Builds pages on your site and keeps them in the CMS.",
+    catalog: [
+      d("wd-landing", "Landing page", "A page for one offer, built in the CMS and ready to publish.", "Beachhead", "landing-page.md", ["landing page", "landing", "page", "website", "site"], "Sections: hero, how it works, roasts, pricing, FAQ\nStatus: draft in CMS"),
+      d("wd-pricing", "Pricing page", "Plans side by side with what each includes.", "Beachhead", "pricing-page.md", ["pricing", "plans"], "Small office $89/mo | Mid office $199/mo | Large office $389/mo"),
+    ],
+  },
+  {
+    id: "seo-analyst",
+    name: "SEO analyst",
+    kind: "worker",
+    functions: ["marketing"],
+    blurb: "Finds what customers search for and makes sure your pages show up.",
+    catalog: [
+      d("seo-keywords", "Keyword list", "Searches your customers make, how often, and which page should answer each.", "Beachhead", "keywords.md", ["keyword", "seo", "search"], "office coffee delivery (1.2k/mo) -> landing page\ncoffee subscription for office (480/mo) -> pricing"),
+    ],
+  },
+  // Sales
+  {
+    id: "account-researcher",
+    name: "Account researcher",
+    kind: "worker",
+    functions: ["sales"],
+    blurb: "Builds lists of companies to sell to and finds the right person at each.",
+    catalog: [
+      d("ar-list", "Outreach list", "Fifty target accounts with a contact and a reason to reach out now.", "Beachhead", "outreach-list.md", ["outreach", "leads", "accounts", "prospects", "list"], "Acme Dental (42 staff) - office manager - just moved offices\nNorthside Law (65 staff) - ops lead - hiring fast"),
+    ],
+  },
+  {
+    id: "sales-writer",
+    name: "Sales writer",
+    kind: "worker",
+    functions: ["sales"],
+    blurb: "Writes cold emails, call scripts and proposals.",
+    catalog: [
+      d("sw-sequence", "Cold email sequence", "Four short emails to one account, each with one ask.", "Beachhead", "cold-sequence.md", ["cold email", "sequence", "outreach email"], "Email 1: Saw you moved offices. Want a free week of coffee for the new kitchen?"),
+      d("sw-proposal", "Proposal", "A one-page offer for a specific account.", "Platform", "proposal.md", ["proposal", "quote", "offer"], "Northside Law: Mid office plan, $199/mo, first month free"),
+    ],
+  },
+  // Finance
+  {
+    id: "financial-analyst",
+    name: "Financial analyst",
+    kind: "worker",
+    functions: ["finance"],
+    blurb: "Builds the model: revenue, costs, runway.",
+    catalog: [
+      d("fa-model", "Financial model", "Monthly revenue, costs and cash for the next 18 months.", "Validation", "financial-model.md", ["model", "forecast", "revenue", "runway", "cash"], "Month 6: 38 accounts, $7.6k MRR, burn $9.1k\nMonth 12: 92 accounts, $18.3k MRR, break-even"),
+      d("fa-unit", "Unit economics", "What one customer costs to win and what they're worth.", "Validation", "unit-economics.md", ["unit economics", "cac", "ltv", "margin"], "CAC $240 | Gross margin 61% | LTV $2,180"),
+    ],
+  },
+  {
+    id: "bookkeeper",
+    name: "Bookkeeper",
+    kind: "worker",
+    functions: ["finance"],
+    blurb: "Keeps the books and sends invoices.",
+    catalog: [
+      d("bk-close", "Month-end close", "Reconciled accounts and a profit and loss for the month.", "Platform", "month-end.md", ["books", "close", "p&l", "invoice"], "November P&L\nRevenue $5,940 | COGS $2,310 | Gross profit $3,630"),
+    ],
+  },
+  // People (no executive: managed directly)
+  {
+    id: "recruiter",
+    name: "Recruiter",
+    kind: "worker",
+    functions: ["people"],
+    blurb: "Writes job posts and screens candidates.",
+    catalog: [
+      d("rc-post", "Job post", "A post for one role with what the person will do in their first 90 days.", "Platform", "job-post.md", ["job", "hire", "hiring", "role"], "Delivery lead: own Monday routes for 60 offices"),
+    ],
+  },
+];
+
+export const FILES: FileItem[] = [
+  { id: "f1", name: "interview-notes.md", fn: "strategy", phase: "Discovery", ownerId: "market-researcher", updated: "Nov 24", body: "12 interviews with office managers.\nTop problem: running out of coffee mid-week.\nThey order from a grocery delivery app today." },
+  { id: "f2", name: "competitor-map.md", fn: "strategy", phase: "Discovery", ownerId: "market-researcher", updated: "Nov 25", body: "| Competitor | Price/lb | Weakness |\n| Bean Box | $18 | No wholesale |\n| Local roaster | $14 | No delivery |" },
+  { id: "f3", name: "quarterly-plan.md", fn: "strategy", phase: "Validation", ownerId: "ceo", updated: "Nov 27", body: "Q1 goals\n1. 40 wholesale accounts\n2. Launch the subscription page\n3. Gross margin above 62%" },
+  { id: "f4", name: "version-spec.md", fn: "product", phase: "Validation", ownerId: "product-manager", updated: "Nov 26", body: "Version 1: office subscription\nIn: weekly delivery, 3 roasts, pause anytime\nOut: custom blends, invoicing" },
+  { id: "f5", name: "homepage-copy.md", fn: "marketing", phase: "Beachhead", ownerId: "brand-writer", updated: "Nov 28", body: "Headline: Fresh coffee for your office, every Monday.\nSubhead: Roasted Friday, delivered Monday, paused anytime." },
+  { id: "f6", name: "keywords.md", fn: "marketing", phase: "Beachhead", ownerId: "seo-analyst", updated: "Nov 28", body: "office coffee delivery (1.2k/mo)\ncoffee subscription for office (480/mo)" },
+  { id: "f7", name: "positioning.md", fn: "marketing", phase: "Discovery", ownerId: "brand-writer", updated: "Nov 20", body: "For office managers who run out mid-week, Harbor is the coffee that shows up every Monday without anyone ordering it." },
+  { id: "f8", name: "outreach-list.md", fn: "sales", phase: "Beachhead", ownerId: "account-researcher", updated: "Nov 27", body: "Acme Dental (42 staff) - office manager\nNorthside Law (65 staff) - ops lead" },
+  { id: "f9", name: "financial-model.md", fn: "finance", phase: "Validation", ownerId: "financial-analyst", updated: "Nov 26", body: "Month 6: 38 accounts, $7.6k MRR\nMonth 12: 92 accounts, break-even" },
+  { id: "f10", name: "pricing-test.md", fn: "finance", phase: "Discovery", ownerId: "financial-analyst", updated: "Nov 22", body: "Asked 12 offices what they'd pay. Median: $180/mo for 40 people." },
+];
+
+export const TOOLS: Tool[] = [
+  { id: "cms", name: "CMS", fn: "marketing", description: "Pages on your website. Web designer builds them here and you publish." },
+  { id: "email", name: "Email campaigns", fn: "marketing", description: "Sequences and newsletters, with send stats." },
+  { id: "crm", name: "CRM", fn: "sales", description: "Accounts, contacts and where each deal stands." },
+  { id: "ledger", name: "Ledger", fn: "finance", description: "Transactions, invoices and bank feeds." },
+  { id: "board", name: "Decision log", fn: "strategy", description: "Every decision the business made, and why." },
+  { id: "issues", name: "Issue tracker", fn: "product", description: "Bugs and requests, linked to the spec." },
+  { id: "ats", name: "Applicant tracker", fn: "people", description: "Open roles and candidates." },
+];
+
+export interface CmsPage {
+  id: string;
+  title: string;
+  path: string;
+  status: "Draft" | "Published";
+}
+
+export const CMS_PAGES: CmsPage[] = [
+  { id: "p1", title: "Home", path: "/", status: "Published" },
+  { id: "p2", title: "Subscription", path: "/subscribe", status: "Draft" },
+  { id: "p3", title: "Pricing", path: "/pricing", status: "Draft" },
+  { id: "p4", title: "About", path: "/about", status: "Published" },
+];
+
+export function fnName(id: FunctionId): string {
+  return FUNCTIONS.find((f) => f.id === id)?.name ?? id;
+}
+
+export function worker(id: string): Worker {
+  const w = WORKERS.find((x) => x.id === id);
+  if (!w) throw new Error(`unknown worker ${id}`);
+  return w;
+}
+
+/** Workers shown in a function's rail: its own workers first, then the executive who runs it. */
+export function workersIn(fn: FunctionId): Worker[] {
+  const own = WORKERS.filter((w) => w.kind === "worker" && w.functions.includes(fn));
+  const execs = WORKERS.filter((w) => w.kind === "executive" && w.functions.includes(fn));
+  return [...own, ...execs];
+}
+
+export function executives(): Worker[] {
+  return WORKERS.filter((w) => w.kind === "executive");
+}
+
+/** A worker can reach the files and tools of every function it belongs to or runs. */
+export function canAccess(w: Worker, fn: FunctionId): boolean {
+  return w.functions.includes(fn);
+}
