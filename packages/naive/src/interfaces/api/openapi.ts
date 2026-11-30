@@ -113,10 +113,36 @@ const provenanceHeaders: Json[] = [
   ["x-mentura-confidence", "A confidence score computed before the write, for the gate's confidence rules."],
 ].map(([name, description]) => ({ name, in: "header", required: false, description, schema: { type: "string" } }));
 
+const rowParams: Json[] = [
+  { name: "filter", in: "query", required: false, description: "field:op:value, repeatable. op is eq, ne, contains, in (values split by |), gt, gte, lt, lte, empty or present.", schema: { type: "array", items: { type: "string" } }, style: "form", explode: true },
+  { name: "sort", in: "query", required: false, description: "Comma-separated fields, a leading - for descending.", schema: { type: "string" } },
+  { name: "q", in: "query", required: false, description: "Text that any field contains.", schema: { type: "string" } },
+  { name: "page", in: "query", required: false, schema: { type: "integer", minimum: 1, default: 1 } },
+  { name: "per_page", in: "query", required: false, schema: { type: "integer", minimum: 1, maximum: 500, default: 50 } },
+];
+
 /** The OpenAPI 3.1 document for the HTTP API. Pure apart from reading the route table and schemas. */
 export function openapiDocument(): Obj {
   const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { version?: string };
   const schemas = schemaComponents();
+  schemas.Column = {
+    type: "object",
+    required: ["key", "title", "type", "required", "nullable"],
+    properties: {
+      key: { type: "string" },
+      title: { type: "string" },
+      type: { enum: ["text", "number", "boolean", "date", "datetime", "select", "tags", "object", "list"] },
+      required: { type: "boolean" },
+      nullable: { type: "boolean" },
+      options: { type: "array" },
+      description: { type: "string" },
+    },
+  };
+  schemas.RowPage = {
+    type: "object",
+    required: ["rows", "total", "page", "per_page"],
+    properties: { rows: { type: "array", items: { type: "object" } }, total: { type: "integer" }, page: { type: "integer" }, per_page: { type: "integer" } },
+  };
   schemas.Answer = {
     type: "object",
     required: ["ok"],
@@ -139,6 +165,14 @@ export function openapiDocument(): Obj {
     "/templates/{route}": {
       parameters: [{ name: "route", in: "path", required: true, description: "A route, slashes included.", schema: { type: "string" } }],
       get: { operationId: "readTemplate", summary: "A record's template.", responses: { "200": answer({ type: "string" }), ...failures } },
+    },
+    "/types/{recordType}/schema": {
+      parameters: [{ name: "recordType", in: "path", required: true, schema: { type: "string", pattern: "^[a-z0-9-]+$" } }],
+      get: {
+        operationId: "readTypeSchema",
+        summary: "A record type's JSON Schema and the table columns it gives.",
+        responses: { "200": answer({ type: "object", properties: { record: { type: "string" }, schema: { type: "object" }, columns: { type: "array", items: { $ref: `${COMPONENT}Column` } } } }), ...failures },
+      },
     },
     "/ventures/{venture}": { parameters: [ventureParam], get: { operationId: "ventureOverview", summary: "The venture overview (system/overview).", responses: { "200": answer(), ...failures } } },
   };
@@ -169,6 +203,18 @@ export function openapiDocument(): Obj {
           responses: { "200": answer({ type: "object", properties: { written: { type: "string" }, draft: { type: "boolean" }, provenance: { type: "string" } } }), ...failures },
         };
       if (item.get || item.put) paths[base] = item;
+      if (r.collection === "list" && actions.has("read"))
+        paths[`${base}/rows`] = {
+          parameters,
+          get: {
+            operationId: opId("rows"),
+            tags: [tag],
+            summary: `${r.record ?? r.route} as table rows`,
+            description: "The collection as rows, each with its id: filtered, searched, sorted and paged.",
+            parameters: rowParams,
+            responses: { "200": answer({ $ref: `${COMPONENT}RowPage` }), ...failures },
+          },
+        };
       for (const [action, verb] of [["view", "get"], ["layout", "get"], ["check", "post"], ["run", "post"]] as const) {
         if (!actions.has(action)) continue;
         const op: Obj = { operationId: opId(action), tags: [tag], summary: `${action[0].toUpperCase()}${action.slice(1)} ${r.record ?? r.route}`, description: summary, responses: { "200": answer(), ...failures } };

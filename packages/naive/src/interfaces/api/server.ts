@@ -9,10 +9,13 @@
 //
 //   GET  /openapi.json                              this API's contract, OpenAPI 3.1 (openapi.ts)
 //   GET  /routes, /groups                           the route table; route groups by phase
+//   GET  /types/<record type>/schema                the record type's JSON Schema and the table columns it gives (tables.ts)
 //   GET  /ventures                                  ventures in the workspace
 //   GET  /templates/<route>                         a record's template
 //   GET  /ventures/<venture>                        the venture overview (system/overview)
 //   GET  /ventures/<venture>/<route>                read a record (a collection item: <route>/<id>)
+//   GET  /ventures/<venture>/<route>/rows           a collection as rows: ?filter=field:op:value (repeatable), sort=a,-b,
+//        q, page, per_page (tables.ts)
 //   GET  /ventures/<venture>/<route>/view           the route as a Markdown page
 //   GET  /ventures/<venture>/<route>/layout         the layout an agent gets before acting
 //   PUT  /ventures/<venture>/<route>                write a record (JSON body); provenance from the
@@ -26,20 +29,34 @@
 
 import { createServer, type IncomingHttpHeaders } from "node:http";
 import { call, groups, resolve, routes, ventureDir, ventures } from "../../router/router.ts";
-import { openapiDocument } from "./openapi.ts";
+import { readDataModel, readSchema } from "../../records/index.ts";
+import { componentName, openapiDocument } from "./openapi.ts";
+import { columnsOf, parseRowQuery, queryRows } from "./tables.ts";
 
 const status = (r: { ok: boolean, error?: string }): number => r.ok ? 200 : /^no (route|venture)/.test(r.error ?? "") ? 404 : /has no action/.test(r.error ?? "") ? 405 : / may not /.test(r.error ?? "") ? 403 : 422;
-const VERBS: Record<string, string> = { check: "POST", run: "POST", view: "GET", layout: "GET" };
+const VERBS: Record<string, string> = { check: "POST", run: "POST", view: "GET", layout: "GET", rows: "GET" };
+
+/** A record type's schema and its table columns, or why there is none. */
+export function typeSchema(recordType: string): [number, unknown] {
+  const rec = (readDataModel().records as { id: string; schema?: string | null }[]).find((x) => x.id === recordType);
+  if (!rec) return [404, { ok: false, error: `no record type ${recordType}` }];
+  if (!rec.schema) return [404, { ok: false, error: `record type ${recordType} has no JSON schema` }];
+  const schema = readSchema(componentName(rec.schema)) as Record<string, unknown>;
+  return [200, { ok: true, result: { record: recordType, schema, columns: columnsOf(schema as never) } }];
+}
 
 /** Answers one request: [status code, JSON body]. */
 export async function route(method: string | undefined, url: string | undefined, body?: unknown, headers: IncomingHttpHeaders = {}): Promise<[number, unknown]> {
-  const path = decodeURIComponent(new URL(url ?? "", "http://x").pathname).replace(/\/+$/, "");
+  const parsed = new URL(url ?? "", "http://x");
+  const path = decodeURIComponent(parsed.pathname).replace(/\/+$/, "");
   if (method === "GET" && path === "/openapi.json") return [200, openapiDocument()];
   if (method === "GET" && path === "/routes") return [200, routes()];
   if (method === "GET" && path === "/ventures") return [200, ventures().map(({ id, name, phase }) => ({ id, name, phase }))];
   let m = path.match(/^\/templates\/(.+)$/);
   if (method === "GET" && m) { const r = await call({ route: m[1], action: "template" }); return [status(r), r]; }
   if (method === "GET" && path === "/groups") return [200, groups()];
+  m = path.match(/^\/types\/([a-z0-9-]+)\/schema$/);
+  if (method === "GET" && m) return typeSchema(m[1]);
   m = path.match(/^\/ventures\/(.+)$/);
   if (!m) return [404, { ok: false, error: `no endpoint ${method} ${path}` }];
   // [...venture]: the longest leading run of segments that names a venture; the rest is the route.
@@ -52,6 +69,16 @@ export async function route(method: string | undefined, url: string | undefined,
   const rt = rest.join("/");
   const action = verb ?? (method === "GET" ? "read" : method === "PUT" ? "write" : null);
   if (!action || (verb && VERBS[verb] !== method)) return [405, { ok: false, error: `${method} is not allowed on ${path}` }];
+  if (verb === "rows") {
+    // A collection as rows for a table: the read, then filtered, searched, sorted and paged in tables.ts.
+    if ((resolve(rt).r as { collection?: string } | null)?.collection !== "list") return [405, { ok: false, error: `${rt} is not a collection` }];
+    const query = parseRowQuery(parsed.searchParams);
+    if ("error" in query) return [422, { ok: false, error: query.error }];
+    const r = await call({ venture, route: rt, action: "read", actor: "agent", actor_id: headers["x-mentura-actor"] as string | undefined, via: "api" }) as { ok: boolean; result?: unknown; error?: string };
+    if (!r.ok) return [status(r), r];
+    const records = r.result && typeof r.result === "object" && !Array.isArray(r.result) ? (r.result as Record<string, never>) : {};
+    return [200, { ok: true, result: queryRows(records, query) }];
+  }
   const h = (k: string): string | undefined => { const v = headers[k]; return typeof v === "string" && v ? v : undefined; };
   const r = await call({ venture, route: rt, action, input: body, actor: "agent", actor_id: h("x-mentura-actor"), via: "api",
     // Gate group hook (X-4): x-mentura-confidence carries a score computed before the write, for the gate's confidence rules.
