@@ -1,6 +1,6 @@
 # Idea generator: building an idea step by step
 
-Date: 2026-11-30. A design for review. The components were agreed with Torian on 2026-11-30. Nothing here is built, and no EE decision is logged yet. The open questions at the end are for him to settle before the first pull request.
+Date: 2026-11-30. A design, decided with Torian on 2026-11-30 as EE-278. Nothing here is built yet. The plan below says what is built in what order.
 
 ## Goal
 
@@ -100,7 +100,7 @@ A derived value carries its source and year, and becomes stale when industry, pl
 ```mermaid
 stateDiagram-v2
   [*] --> open
-  open --> ready: minimum set picked (see open question 1)
+  open --> ready: minimum set picked (industry, place, offering or problem)
   ready --> open: a required slot cleared
   ready --> resolved: person runs naive capture resolve
   open --> shelved: person shelves it
@@ -159,8 +159,10 @@ Rules and risk (component 13) and the USDA connector follow once item 8 has prov
 - A machine-readable source of licensing rules by state and industry. Rules come from agent research with citations.
 - The screens themselves.
 
-## Open questions for Torian
+## Decided with Torian
 
-1. **Minimum to be ready.** What must be picked before "Start this business" appears? Proposed: an industry at any level, a place at country level or finer, and either one offering or a problem. Everything else can be filled in later.
-2. **Are picks accepted on resolve?** Proposed: yes. Each slot the person picked becomes an accepted target-architecture part, because they already chose it. Derived values stay estimates until someone confirms them with evidence.
-3. **Rules and risk in the first version.** Proposed: agent research with checked citations, shown as estimates. The alternative is to leave it empty until a data source is found.
+The three questions this design left open were settled on 2026-11-30 (EE-278), each as proposed:
+
+1. **Ready to start.** "Start this business" appears once an industry at any level, a place at country level or finer, and either one offering or a problem are picked. Everything else can be filled in later.
+2. **Picks on resolve.** Each slot the person picked becomes an accepted target-architecture part, because they already chose it. Derived values stay estimates until someone confirms them with evidence.
+3. **Rules and risk in the first version.** Agent research with checked citations (EE-260), shown as estimates.
