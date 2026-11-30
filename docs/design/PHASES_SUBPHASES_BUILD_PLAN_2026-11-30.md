@@ -87,7 +87,7 @@ Independent now: P1 and P4. P6 edits the router, so it lands after R3 and coordi
 
 - [ ] Depends on: P1, and R3 (#303), whose route-lock hook it reuses.
 - [ ] Files: `packages/naive/src/functions/capabilities.json` or similar (capability id, the checkpoint that unlocks it, the routes and workflows it covers), the framework registering a route lock with the router, `site-copy` and `site-documents` gaining `requires` on the D3 checkpoint, tests.
-- [ ] Change: site build, site publish, booking, outreach and payments are refused until their checkpoint is met. A brand is never required. Outside effects keep their decision classes.
+- [ ] Change: site build, site publish, booking, outreach and payments are refused until their checkpoint is met. A brand is never required. Site publish and outreach also require an offer statement (`marketing/message`), which P1 left off D4's entry so that non-public experiments are not gated on public words. Outside effects keep their decision classes.
 - [ ] Result: on a fresh venture the site workflows are blocked with "needs: problem, customer profile, coded interviews"; after D3 they open.
 - [ ] Unit: lock and unlock cases; the beta gate still works beside it.
 - [ ] Live: `naive blocked` and a site write through the API, before and after the D3 records.
