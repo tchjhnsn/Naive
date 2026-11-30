@@ -6,8 +6,8 @@
 //
 //   checkMethod(ventureDir, method) -> string[]   one line per problem; empty means it resolves
 
-import { existsSync, readFileSync } from "node:fs";
-import { isAbsolute, relative, resolve } from "node:path";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 import type { Handoff } from "../records/types/records.d.ts";
 
 /** The method block of a handoff. */
@@ -26,17 +26,27 @@ export function checkMethod(ventureDir: string, method: Method | undefined): str
   const framework: string = method.framework;
   if (framework !== "mad") return [`method framework ${framework} has no contract in Naive`];
   const at = resolve(ventureDir, method.record);
-  if (isAbsolute(method.record) || relative(resolve(ventureDir), at).startsWith("..")) return [`method record ${method.record} is outside the venture`];
+  const outside = `method record ${method.record} is outside the venture`;
+  if (isAbsolute(method.record) || escapes(resolve(ventureDir), at)) return [outside];
   if (!existsSync(at)) return [`method record ${method.record} does not exist`];
+  if (escapes(realpathSync(ventureDir), realpathSync(at))) return [outside];
   let record: MadRecord;
   try { record = JSON.parse(readFileSync(at, "utf8")) as MadRecord; } catch (error) { return [`method record ${method.record} does not parse (${error instanceof Error ? error.message : String(error)})`]; }
   const problems: string[] = [];
   if (record?.project?.domain !== "software") problems.push(`method record ${method.record} is not a MAD software record`);
-  const parts = new Set((record?.parts ?? []).map((p) => p.id));
+  // "project" is the whole project (handoff.schema.json), so it is a part whether or not the record lists it.
+  const parts = new Set(["project", ...(record?.parts ?? []).map((p) => p.id)]);
   if (!parts.has(method.part)) return [...problems, `part ${method.part} is not a part of ${method.record}`];
   const adopted = (record.adopted ?? []).filter((a) => a.part === method.part || a.part === "project");
   if (!adopted.length) problems.push(`no template is adopted for part ${method.part} in ${method.record}: choose its method in MAD first`);
   const held = new Set(adopted.flatMap((a) => a.templates ?? []));
   for (const t of method.templates ?? []) if (!held.has(t)) problems.push(`template ${t} is not adopted for part ${method.part} in ${method.record}`);
   return problems;
+}
+
+// True when `to` is not inside `root`: a relative path that climbs out (`..` or `../x`), not one that merely starts with
+// two dots (`..mad/record.json`).
+function escapes(root: string, to: string): boolean {
+  const rel = relative(root, to);
+  return rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel);
 }

@@ -131,6 +131,9 @@ draft("a method naming a template not adopted for the part is not ready", (d) =>
 draft("a part with no method chosen in MAD is not ready", (d) => { madRecord(d, []); method(d, { part: "cli" }); }, /no template is adopted for part cli/);
 draft("a method record outside the venture is not ready", (d) => { madRecord(d, tdd); method(d, { record: "../elsewhere/record.json", part: "cli" }); }, /is outside the venture/);
 draft("a missing method record is not ready", (d) => method(d, { part: "cli" }), /repo\/\.mad\/record\.json does not exist/);
+const wholeOnly = (d: string) => { mkdirSync(join(d, "repo/.mad"), { recursive: true }); writeFileSync(join(d, "repo/.mad/record.json"), JSON.stringify({ mad_record: "0.1.0", project: { name: "relay", domain: "software" }, parts: [{ id: "cli", name: "CLI" }], decisions: [], adopted: [{ layer: "software-engineering", part: "project", templates: ["tdd@0.1.0"] }] })); };
+draft("part project is the whole project even when the MAD record does not list it", (d) => { wholeOnly(d); method(d, { part: "project", templates: ["tdd@0.1.0"] }); });
+draft("a method record whose name starts with two dots stays inside the venture", (d) => { madRecord(d, tdd); renameSync(join(d, "repo/.mad"), join(d, "..mad")); method(d, { record: "..mad/record.json", part: "cli", templates: ["tdd@0.1.0"] }); });
 broken("in progress without a readiness check fails", "check-execution.ts", (d) => edit(handoff(d, "flag-fixes"), (h: Handoff) => { h.status = "in-progress"; h.attempts = 1; }), /without a recorded readiness check/);
 
 // check-governance and payouts, on broken copies of the venture-backed example.
