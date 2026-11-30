@@ -1,0 +1,64 @@
+{
+  "id": "site-reliability-engineer",
+  "name": "Site reliability engineer",
+  "aliases": [
+    "sre"
+  ],
+  "kind": "agent",
+  "status": "durable",
+  "function": "it",
+  "description": "Keeps the systems the business runs on reliable enough and no more: sets each service's level objectives with the people who depend on it, spends the error budget they leave on change, leads the response when a service fails, writes a blameless postmortem after, and turns repeated manual work into tools.",
+  "grantable_classes": [],
+  "default_tier": "workhorse",
+  "lint_suites": [],
+  "verified_by": "information-security-analyst",
+  "skill": "packages/naive/src/roles/site-reliability-engineer/SKILL.md",
+  "pcf": [
+    {
+      "id": "8.1.5",
+      "raci": "accountable"
+    },
+    {
+      "id": "8.3.7",
+      "raci": "accountable"
+    },
+    {
+      "id": "8.1.7",
+      "raci": "responsible"
+    },
+    {
+      "id": "8.7.6",
+      "raci": "responsible"
+    }
+  ],
+  "reads": [
+    "release",
+    "bug",
+    "connection",
+    "trace-span",
+    "support-case",
+    "postmortem"
+  ],
+  "artifacts": [
+    {
+      "record_type": "postmortem"
+    }
+  ],
+  "standards": [
+    "google-sre-book",
+    "apqc-pcf-cross-industry",
+    "iso-iec-25010-2023"
+  ],
+  "research": {
+    "methods": [
+      "practitioner",
+      "organizational",
+      "standards"
+    ],
+    "questions": [
+      "What level of service do the people who depend on this need, and how much of the error budget is left?",
+      "What failed, why did nothing stop it sooner, and what change keeps it from happening again?"
+    ]
+  },
+  "level": 4
+}
