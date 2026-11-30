@@ -4,7 +4,7 @@
 // groups capabilities and is not asked for goals.
 
 import { Effect } from "effect";
-import { recordsOf, type RoleFinding, type RoleProgram } from "../../checks/role-program.ts";
+import type { RoleFinding, RoleProgram } from "../../checks/role-program.ts";
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -16,8 +16,8 @@ const program: RoleProgram = {
     run: (ctx) => Effect.gen(function* () {
       const out: RoleFinding[] = [];
       if (!ctx.venture) return out;
-      const goals = new Set((yield* recordsOf(ctx.venture, "goal")).flatMap((g) => (isObject(g.body) && typeof g.body.id === "string" ? [g.body.id] : [])));
-      for (const { path, body } of yield* recordsOf(ctx.venture, "product-capability")) {
+      const goals = new Set((yield* ctx.recordsOf(ctx.venture, "goal")).flatMap((g) => (isObject(g.body) && typeof g.body.id === "string" ? [g.body.id] : [])));
+      for (const { path, body } of yield* ctx.recordsOf(ctx.venture, "product-capability")) {
         if (!isObject(body) || body.kind !== "capability" || body.status === "retired") continue;
         const named = Array.isArray(body.goals) ? body.goals.filter((g): g is string => typeof g === "string") : [];
         const at = { artifact: path, kind: "product-capability" };

@@ -10,7 +10,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { frames } from "./frames.ts";
 import type { DecisionRoadmap } from "../records/types/records.d.ts";
-import { loadRoles } from "./agents/roles.ts";
+import { loadRoles } from "../roles/roles.ts";
 
 const repo = new URL("../../../..", import.meta.url).pathname;
 const load = (p: string) => JSON.parse(readFileSync(p, "utf8"));

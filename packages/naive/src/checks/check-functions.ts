@@ -54,7 +54,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { PLANS } from "../engine/access.ts";
-import { loadRoles } from "../engine/agents/roles.ts";
+import { loadRoles } from "../roles/roles.ts";
 import { Effect } from "effect";
 import { CannotRun } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
