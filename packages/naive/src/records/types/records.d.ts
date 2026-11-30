@@ -949,6 +949,13 @@ export type ContainerCatalog = {
     says: string;
     /** Only on the chrome: the chrome items of the marketing matrix this kind holds (tagline, footer). */
     holds?: string[];
+    /** The sections of the same page whose words this kind's template holds: each named item's message fills the named slot here, and that section renders no container of its own. A page that does not plan the item leaves the slot as it is. The Hero gathers who-for and next-step. */
+    gathers?: {
+      /** A marketing matrix item. */
+      item: string;
+      /** A slot of this kind. */
+      slot: string;
+    }[];
     slots: {
       id: string;
       /** The element the slot's words render as. Only the Hero's headline is h1, and an a leads where its message's destination says. */

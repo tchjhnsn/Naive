@@ -142,7 +142,17 @@
       "id": "Hero",
       "landmark": "section",
       "layout": "display",
-      "says": "What the venture is, in one line, as the page's one h1.",
+      "says": "What the venture is as the page's one h1, who it is for under it, and the one next step, together in one section.",
+      "gathers": [
+        {
+          "item": "who-for",
+          "slot": "subhead"
+        },
+        {
+          "item": "next-step",
+          "slot": "action"
+        }
+      ],
       "slots": [
         {
           "id": "headline",

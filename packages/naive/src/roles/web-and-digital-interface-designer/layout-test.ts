@@ -1,5 +1,5 @@
 // Tests for the layout role's proof code (EE-275): the shipped catalog holds against the shipped matrix, a broken
-// catalog is named, a business's messages land in their containers in sitemap order, every word that has no container
+// catalog is named, a business's messages land in their containers in sitemap order (the Hero gathering who-for and next-step), every word that has no container
 // or no slot is a problem, and a container's source is refused for a forbidden framework, a stylesheet or a raw colour.
 //
 //   node packages/naive/src/roles/web-and-digital-interface-designer/layout-test.ts
@@ -59,10 +59,21 @@ const messages: Message[] = [
 ];
 const placed = placeMessages(catalog, [home], messages);
 expect("every message of the home page lands in a container, with no problem", placed.problems.length === 0, placed.problems);
-expect("the containers follow the sitemap's order and kinds", JSON.stringify(placed.pages[0].containers.map((c) => [c.item, c.kind])) === JSON.stringify([["what", "Hero"], ["who-for", "ForWhom"], ["next-step", "CallToAction"], ["problem", "Problem"], ["how", "HowItWorks"], ["proof", "Proof"]]));
-expect("each message fills the slot that takes its kind", placed.pages[0].containers[0].slots.headline === "home-what" && placed.pages[0].containers[2].slots.action === "home-next-step" && placed.pages[0].containers[5].slots.point === "home-proof");
+expect("the containers follow the sitemap's order and kinds, with who-for and next-step inside the Hero", JSON.stringify(placed.pages[0].containers.map((c) => [c.item, c.kind])) === JSON.stringify([["what", "Hero"], ["problem", "Problem"], ["how", "HowItWorks"], ["proof", "Proof"]]), placed.pages[0].containers);
+expect("the Hero holds the headline, who it is for and the next step together", JSON.stringify(placed.pages[0].containers[0].slots) === JSON.stringify({ headline: "home-what", subhead: "home-who-for", action: "home-next-step" }), placed.pages[0].containers[0].slots);
+expect("each other message fills the slot that takes its kind", placed.pages[0].containers[3].slots.point === "home-proof" && placed.pages[0].containers[1].slots.statement === "home-problem");
+{
+  const apart = placeMessages(catalog, [{ path: "/", sections: home.sections.filter((s) => s.item !== "what") }], messages.filter((m) => m.id !== "home-what"));
+  expect("with no Hero on the page, who-for and next-step keep containers of their own", JSON.stringify(apart.pages[0].containers.slice(0, 2).map((c) => [c.kind, c.slots])) === JSON.stringify([["ForWhom", { statement: "home-who-for" }], ["CallToAction", { action: "home-next-step" }]]) && apart.problems.length === 0, apart);
+}
+{
+  const c = copy(); c.kinds = c.kinds.map((k) => (k.id === "Hero" ? { ...k, gathers: [{ item: "who-for", slot: "kicker" }] } : k));
+  expect("a gathered item into a slot the kind lacks is named", has(catalogProblems(c, matrix, messageKinds), "Hero", "kicker"));
+  const d = copy(); d.kinds = d.kinds.map((k) => (k.id === "Hero" ? { ...k, gathers: [{ item: "proof", slot: "subhead" }] } : k));
+  expect("a gathered item whose message kind the slot does not take is named", has(catalogProblems(d, matrix, messageKinds), "Hero", "proof", "subhead"));
+}
 expect("the footer line sits in the Footer and the tagline in the Header", placed.chrome.some((c) => c.kind === "Footer" && c.slots.line === "footer") && placed.chrome.some((c) => c.kind === "Header" && c.slots.tagline === "tagline"));
-expect("a message that says its page and item lands there whatever its id", placeMessages(catalog, [home], [...messages.filter((m) => m.id !== "home-proof"), { id: "proof-1", kind: "proof-point", page: "/", item: "proof" }]).pages[0].containers[5].slots.point === "proof-1");
+expect("a message that says its page and item lands there whatever its id", placeMessages(catalog, [home], [...messages.filter((m) => m.id !== "home-proof"), { id: "proof-1", kind: "proof-point", page: "/", item: "proof" }]).pages[0].containers[3].slots.point === "proof-1");
 
 const codes = (ms: Message[], pages: Page[] = [home]) => placeMessages(catalog, pages, ms).problems.map((p) => `${p.code}:${p.id ?? p.item}`);
 expect("a message naming no section and no chrome item has no container", codes([...messages, { id: "home-pricing", kind: "body" }]).includes("unplaced:home-pricing"));

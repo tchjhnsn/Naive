@@ -83,20 +83,8 @@
           "item": "what",
           "kind": "Hero",
           "slots": {
-            "headline": "home-what"
-          }
-        },
-        {
-          "item": "who-for",
-          "kind": "ForWhom",
-          "slots": {
-            "statement": "home-who-for"
-          }
-        },
-        {
-          "item": "next-step",
-          "kind": "CallToAction",
-          "slots": {
+            "headline": "home-what",
+            "subhead": "home-who-for",
             "action": "home-next-step"
           }
         },

@@ -53,6 +53,19 @@
           "layout": { "$ref": "#/$defs/layout" },
           "says": { "type": "string", "minLength": 1, "description": "What the container is for, in one sentence." },
           "holds": { "type": "array", "items": { "type": "string" }, "description": "Only on the chrome: the chrome items of the marketing matrix this kind holds (tagline, footer)." },
+          "gathers": {
+            "type": "array",
+            "description": "The sections of the same page whose words this kind's template holds: each named item's message fills the named slot here, and that section renders no container of its own. A page that does not plan the item leaves the slot as it is. The Hero gathers who-for and next-step.",
+            "items": {
+              "type": "object",
+              "required": ["item", "slot"],
+              "additionalProperties": false,
+              "properties": {
+                "item": { "type": "string", "description": "A marketing matrix item." },
+                "slot": { "type": "string", "description": "A slot of this kind." }
+              }
+            }
+          },
           "slots": {
             "type": "array",
             "minItems": 1,
