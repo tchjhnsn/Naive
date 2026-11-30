@@ -12,7 +12,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ventureFile } from "../core/venture-paths.ts";
-import { isPersonRole, loadRoles } from "./agents/roles.ts";
+import { isPersonRole, loadRoles } from "../roles/roles.ts";
 import { artifacts } from "./check-artifacts.ts";
 import type { Artifact, PublicationPolicy, Publications } from "../records/types/records.d.ts";
 

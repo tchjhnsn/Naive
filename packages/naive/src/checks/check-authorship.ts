@@ -30,7 +30,7 @@ import { CannotRun, type NaiveError } from "../core/effect/errors.ts";
 import { VentureFs, readJson } from "../core/effect/fs.ts";
 import { describe, runMain } from "../core/effect/run.ts";
 import { ventureFile } from "../core/venture-paths.ts";
-import { isPersonRole, knownRoles, loadRoles } from "../engine/agents/roles.ts";
+import { isPersonRole, knownRoles, loadRoles } from "../roles/roles.ts";
 import { licenseIds, parseLicenseExpression, type SpdxIds } from "../engine/spdx.ts";
 import { readSchema } from "../records/index.ts";
 import { referenceIds } from "./check-activities.ts";

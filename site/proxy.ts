@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isGatedPath, WAITLIST_PATH } from "@/lib/waitlist-gate";
+import { gateOpenFor, isGatedPath, WAITLIST_PATH } from "@/lib/waitlist-gate";
 
 // Docs, templates, and the exports that carry their text redirect to the
 // waitlist (R-45). That page records interest. Markdown acceptance is included: the path is
@@ -7,9 +7,9 @@ import { isGatedPath, WAITLIST_PATH } from "@/lib/waitlist-gate";
 //
 // `/docs/:path*` matches `/docs/get-started.md` and does not match `/docs.md`,
 // because that URL has no slash after `/docs`. The docs home's old Markdown
-// address is `/docs.md`, so the index is listed on its own.
+// address is `/docs.md`, so the index is listed on its own. A Vercel preview skips the gate.
 export function proxy(request: NextRequest) {
-  if (!isGatedPath(request.nextUrl.pathname)) return NextResponse.next();
+  if (gateOpenFor({ VERCEL_ENV: process.env.VERCEL_ENV }) || !isGatedPath(request.nextUrl.pathname)) return NextResponse.next();
   const url = request.nextUrl.clone();
   url.pathname = WAITLIST_PATH;
   url.search = "";

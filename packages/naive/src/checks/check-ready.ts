@@ -15,7 +15,7 @@ import { execSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { ventureFile } from "../core/venture-paths.ts";
-import { knownRoles } from "../engine/agents/roles.ts";
+import { knownRoles } from "../roles/roles.ts";
 import { reviewIsIndependent } from "./verify.ts";
 import { writeRecord, writerFromEnv } from "../store/record-write.ts";
 import type { Decision, DecisionRights, Handoff } from "../records/types/records.d.ts";

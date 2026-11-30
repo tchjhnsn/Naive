@@ -47,7 +47,7 @@ flowchart LR
   IS -. "keeps true" .-> INS["AGENTS.md, CLAUDE.md, SKILL.md"]
 ```
 
-- Read through `naiveRoles` in [`roles.ts`](../packages/naive/src/engine/agents/roles.ts): the library overlaid by the roles here. `loadRoles` and `knownRoles`, which every venture check reads, never see them.
+- Read through `naiveRoles` in [`roles.ts`](../packages/naive/src/roles/roles.ts): the library overlaid by the roles here. `loadRoles` and `knownRoles`, which every venture check reads, never see them.
 - `packages/naive/src/functions/pcf-roles.json` holds the library's links only. Naive's own roles are left out of it, because this folder is not shipped in the package and the file is the map a venture reads.
 
 ## Not built

@@ -21,7 +21,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { grantBacked, liveGrant, readDelegation } from "../core/venture-paths.ts";
-import { loadRoles, type Role } from "../engine/agents/roles.ts";
+import { loadRoles, type Role } from "../roles/roles.ts";
 import { independent } from "./verify.ts";
 import { readSchema } from "../records/index.ts";
 import type { Delegation, DecisionRights, DepartmentCatalog } from "../records/types/records.d.ts";

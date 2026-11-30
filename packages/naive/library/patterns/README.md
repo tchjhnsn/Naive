@@ -26,6 +26,8 @@ flowchart LR
   CP["check-patterns.ts"] --> C
   CP --> V
   T["a target part adopted from a block<br/>naive target propose"] -->|origin.block| C
+  BP["borrowed-parts.ts<br/>naive target recommend"] -->|short list, requires, conflicts| C
+  BP -->|candidates on target-borrow-slot| T
 ```
 
 ## Run and test
@@ -36,10 +38,9 @@ flowchart LR
 
 ## How it connects
 
-- Read by: [`check-ventures.ts`](../../src/checks/check-ventures.ts) (the St. Gallen block ids are business model values), [`check-patterns.ts`](../../src/checks/check-patterns.ts), and [`target.ts`](../../src/engine/target.ts) with [`check-target.ts`](../../src/checks/check-target.ts): a part of a target architecture adopts a block as `origin: { kind: "adopted", block: "<catalog>/<block>" }`, refused unless the block is here and the part fills the sub-matrix the block names (EE-266).
+- Read by: [`check-ventures.ts`](../../src/checks/check-ventures.ts) (the St. Gallen block ids are business model values), [`check-patterns.ts`](../../src/checks/check-patterns.ts), and [`target.ts`](../../src/engine/target.ts) with [`check-target.ts`](../../src/checks/check-target.ts): a part of a target architecture adopts a block as `origin: { kind: "adopted", block: "<catalog>/<block>" }`, refused unless the block is here and the part fills the sub-matrix the block names (EE-266); and [`borrowed-parts.ts`](../../src/engine/borrowed-parts.ts) (`naive target recommend`, EE-268), which short-lists the blocks of each empty slot of the business target that agree with its adopted blocks' `requires` and `conflicts`, has the judge rank them against the maker's original parts, and files the picks as candidates a person adopts.
 - Checked against: the Venture Anatomy Matrix's sub-matrices and the references in [the purpose layer's references](../../src/records/layers/purpose/references/references.json), where `togaf-10-standard` and `gassmann-2014-business-model-navigator` live.
 
 ## Not built
 
-- Agents suggesting blocks for a slot (EE-268).
 - A route that serves the library.

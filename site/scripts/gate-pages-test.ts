@@ -4,7 +4,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gatedMatchers, gatedMentions, isGatedPath, matcherCovers, WAITLIST_PATH } from "../lib/waitlist-gate.ts";
+import { gateOpenFor, gatedMatchers, gatedMentions, isGatedPath, matcherCovers, WAITLIST_PATH } from "../lib/waitlist-gate.ts";
 import { gateRoots, loadGate, marketingGate, marketingUrls, pagePath, scan, urlFromBuiltPage } from "./gate-pages.ts";
 import { prerenderUrl } from "./search-index.mjs";
 
@@ -121,6 +121,9 @@ try {
 }
 
 expect("/docs is gated", isGatedPath("/docs"));
+expect("a Vercel preview skips the gate", gateOpenFor({ VERCEL_ENV: "preview" }));
+expect("production keeps the gate", !gateOpenFor({ VERCEL_ENV: "production" }));
+expect("an unset environment keeps the gate", !gateOpenFor({}));
 expect("/docs.md is gated", isGatedPath("/docs.md"));
 expect("/docs/get-started/install.md is gated", isGatedPath("/docs/get-started/install.md"));
 expect("/templates/a-kit is gated", isGatedPath("/templates/a-kit"));
