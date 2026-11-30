@@ -12,10 +12,10 @@ import { cx } from "./ui";
 
 const API = "/naive-api";
 
-type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
-type Row = { id: string; [k: string]: Json };
+export type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
+export type Row = { id: string; [k: string]: Json };
 
-interface Column {
+export interface Column {
   key: string;
   title: string;
   type: "text" | "number" | "boolean" | "date" | "datetime" | "select" | "tags" | "object" | "list";
@@ -32,16 +32,49 @@ interface RouteEntry {
   actions?: string[];
 }
 
-interface Collection {
+export interface Collection {
   record: string;
   route: string;
 }
 
-async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`${API}${path}`);
-  const body = (await res.json()) as T & { ok?: boolean; error?: string };
-  if (!res.ok || (body && typeof body === "object" && "ok" in body && body.ok === false)) throw new Error(body?.error ?? `${res.status} from ${path}`);
+/** A refused or failed API call, with its HTTP status so callers can tell a missing route (404, 405) from a failure. */
+export class ApiError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/** True when the API has no such route or method yet, as opposed to a route that failed. */
+export const isMissing = (e: unknown) => e instanceof ApiError && (e.status === 404 || e.status === 405);
+
+export async function api<T>(path: string, init?: { method: "POST" | "PUT"; body: unknown }): Promise<T> {
+  const res = await fetch(`${API}${path}`, init && { method: init.method, headers: { "content-type": "application/json" }, body: JSON.stringify(init.body) });
+  const body = (await res.json().catch(() => null)) as (T & { ok?: boolean; error?: string }) | null;
+  if (!res.ok || !body || (typeof body === "object" && "ok" in body && body.ok === false)) throw new ApiError(res.status, body?.error ?? `${res.status} from ${path}`);
   return body;
+}
+
+export interface Schema {
+  title?: string;
+  description?: string;
+  columns: Column[];
+}
+
+/** A record type's columns, from GET /types/<type>/schema. */
+export function useSchema(record: string) {
+  const [state, setState] = useState<{ record: string; schema?: Schema; error?: string } | null>(null);
+  useEffect(() => {
+    let live = true;
+    api<{ result: { schema: { title?: string; description?: string }; columns: Column[] } }>(`/types/${record}/schema`)
+      .then((b) => live && setState({ record, schema: { title: b.result.schema.title, description: b.result.schema.description, columns: b.result.columns } }))
+      .catch((e) => live && setState({ record, error: (e as Error).message }));
+    return () => {
+      live = false;
+    };
+  }, [record]);
+  return state?.record === record ? state : null;
 }
 
 /** The record types a function owns, from Naive's data model, that have a readable list collection. */
@@ -51,7 +84,7 @@ export function useCollections(fn: FunctionId) {
     let live = true;
     (async () => {
       try {
-        const [routes, ventures] = await Promise.all([get<RouteEntry[]>("/routes"), get<{ id: string; name: string }[]>("/ventures")]);
+        const [routes, ventures] = await Promise.all([api<RouteEntry[]>("/routes"), api<{ id: string; name: string }[]>("/ventures")]);
         const owned = new Set((dataModel as unknown as { records: { id: string; function?: string | null }[] }).records.filter((r) => r.function === fn).map((r) => r.id));
         const collections = routes
           .filter((r) => r.collection === "list" && r.record && owned.has(r.record) && (r.actions ?? []).includes("read"))
@@ -86,7 +119,7 @@ NAIVE_API_URL=http://127.0.0.1:4330 npm run dev   # in site/`}
 
 const PILL = ["bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300", "bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300", "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300", "bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300", "bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300", "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400"];
 
-function Cell({ col, value }: { col: Column; value: Json | undefined }) {
+export function Cell({ col, value }: { col: Column; value: Json | undefined }) {
   if (value === undefined || value === null || value === "") return <span className="text-neutral-300 dark:text-neutral-700">-</span>;
   switch (col.type) {
     case "select": {
@@ -125,7 +158,8 @@ function Value({ value }: { value: Json | undefined }) {
 
 /** One collection as a table: search, a filter per select column, sorting by header, paging and a record panel. */
 export function DataTable({ venture, collection }: { venture: string; collection: Collection }) {
-  const [schema, setSchema] = useState<{ title?: string; description?: string; columns: Column[] } | null>(null);
+  const loaded = useSchema(collection.record);
+  const schema = loaded?.schema;
   const [page, setPage] = useState<{ rows: Row[]; total: number; page: number; per_page: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState("");
@@ -138,15 +172,11 @@ export function DataTable({ venture, collection }: { venture: string; collection
   const perPage = 25;
 
   useEffect(() => {
-    setSchema(null);
     setFilters({});
     setSort(null);
     setQ("");
     setPageNo(1);
     setOpen(null);
-    get<{ result: { schema: { title?: string; description?: string }; columns: Column[] } }>(`/types/${collection.record}/schema`)
-      .then((b) => setSchema({ title: b.result.schema.title, description: b.result.schema.description, columns: b.result.columns }))
-      .catch((e) => setError((e as Error).message));
   }, [collection.record]);
 
   const query = useMemo(() => {
@@ -161,7 +191,7 @@ export function DataTable({ venture, collection }: { venture: string; collection
 
   useEffect(() => {
     let live = true;
-    get<{ result: { rows: Row[]; total: number; page: number; per_page: number } }>(`/ventures/${venture}/${collection.route}/rows?${query}`)
+    api<{ result: { rows: Row[]; total: number; page: number; per_page: number } }>(`/ventures/${venture}/${collection.route}/rows?${query}`)
       .then((b) => live && (setPage(b.result), setError(null)))
       .catch((e) => live && setError((e as Error).message));
     return () => {
@@ -169,7 +199,7 @@ export function DataTable({ venture, collection }: { venture: string; collection
     };
   }, [venture, collection.route, query]);
 
-  if (error) return <div className="p-8 text-sm text-red-700 dark:text-red-400">Couldn&apos;t load {collection.route}: {error}</div>;
+  if (error || loaded?.error) return <div className="p-8 text-sm text-red-700 dark:text-red-400">Couldn&apos;t load {collection.route}: {error ?? loaded?.error}</div>;
   if (!schema) return <div className="p-8 text-sm text-neutral-500">Loading columns…</div>;
 
   const cols = schema.columns.filter((c) => !hidden[c.key]);
