@@ -91,6 +91,13 @@ const bothWrite = new Map<string, Flow>([
   flow("a/y", { steps: [{ id: "s", writes: ["foundation/problem"], requires: { records: ["foundation/problem"] } }] }),
 ]);
 expect("two workflows that each write a record they stand on are not a cycle, however many write it", requireProblems(bothWrite, ok).length === 0, requireProblems(bothWrite, ok));
+// A workflow-level entry is not exempt: the lock holds the whole run, so writing the record in a step cannot open it.
+const bothAtWorkflow = new Map<string, Flow>([
+  flow("a/x", { requires: { records: ["foundation/problem"] }, steps: [{ id: "s", writes: ["foundation/problem"], requires: { records: ["product"] } }] }),
+  flow("a/y", { requires: { records: ["product"] }, steps: [{ id: "s", writes: ["product/[id]"], requires: { records: ["foundation/problem"] } }] }),
+]);
+expect("a workflow-level entry on a record the workflow writes is still an edge, so a real deadlock is still a cycle",
+  requireProblems(bothAtWorkflow, ok).some((p) => /requires is a cycle/.test(p.error)), requireProblems(bothAtWorkflow, ok));
 
 expect("a collection route and its item route are one place", routeKey("foundation/goals/[id]") === "foundation/goals" && routeKey("product/*") === "product" && routeKey("foundation/problem") === "foundation/problem");
 
