@@ -27,6 +27,7 @@ const steps: Step[] = [
   ["ventures: examples", "node", ["packages/naive/src/checks/check-ventures.ts", "packages/naive/src/records/examples/workspace"]],
   ["ventures: the software example", "node", ["packages/naive/src/checks/check-ventures.ts", "packages/naive/src/records/examples/software"]],
   ["parties: the schema takes an organization and a person and refuses what each kind forbids; check-ventures fails a relationship record naming an unknown party and a person who is a member of anything but an organization", "node", ["packages/naive/src/checks/parties-test.ts"]],
+  ["saved views: the schema holds each layout to its fields; viewProblems finds every field, filter, sort and layout field the viewed record type lacks or types wrongly; check-ventures fails a view that does not fit", "node", ["packages/naive/src/records/views-test.ts"]],
   ["nouns", "node", ["packages/naive/src/checks/check-nouns.ts"]],
   ["ontology membership gate", "node", ["packages/naive/src/terms/ontology-gate-test.ts"]],
   ["ontology metamodel: packages/naive/src/terms/ontology.json validates, change lines with an unknown key or a wrong kind are rejected, SKOS and OWL mappings", "node", ["packages/naive/src/terms/ontology-metamodel-test.ts"]],

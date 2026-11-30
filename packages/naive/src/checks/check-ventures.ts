@@ -15,7 +15,9 @@
 // capability or a requirement of the venture, nothing is both included and excluded, one version of a product has at
 // most one committed or shipped scope, a shipped scope ships only live capabilities, and a scope past proposed names
 // the person who committed it. Party ids are unique within a venture, every party an account, customer, investor or
-// supplier names is one of the venture's parties, and a person's member_of names only organizations among them. Layer locations exist, relative to the venture
+// supplier names is one of the venture's parties, and a person's member_of names only organizations among them. A
+// saved view views a record type whose records form a list collection, fits that type's columns (viewProblems), and a
+// function's view names a function of departments.json. Layer locations exist, relative to the venture
 // folder; several markets mark one primary. Warns on a business model outside the vocabulary (its extras and the
 // St. Gallen pattern catalog's block ids). Warns when a formalized venture
 // (a legal form, or other members) has no governance layer. Warns when a version scope names a vision record the
@@ -26,7 +28,10 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { COMMITTED, isSemver, statusOf } from "../engine/version-scopes.ts";
 import { knownRoutes, measuresOf, namingProblems } from "../engine/time-box-exit.ts";
-import type { Account, Bug, Goal, Party, PatternCatalog, Product, ProductCapability, Requirement, Supplier, TimeBox, Venture, VersionScope } from "../records/types/records.d.ts";
+import { readDataModel, readSchema, schemaNameOf } from "../records/index.ts";
+import { routes } from "../records/routes/routes.ts";
+import { listRouteOf, viewProblems } from "../records/views.ts";
+import type { Account, Bug, DepartmentCatalog, Goal, Party, PatternCatalog, Product, ProductCapability, Requirement, SavedView, Supplier, TimeBox, Venture, VersionScope } from "../records/types/records.d.ts";
 
 // The St. Gallen 55 are the block ids of the pattern catalog the vocabulary names (EE-268); the extras stay in the vocabulary.
 const models = (() => {
@@ -34,6 +39,7 @@ const models = (() => {
   const catalog = JSON.parse(readFileSync(new URL(`../../../../${b.catalog}`, import.meta.url), "utf8")) as PatternCatalog;
   return new Set([...catalog.blocks, ...b.extras].map((m) => m.id));
 })();
+const functionIds = new Set((JSON.parse(readFileSync(new URL("../functions/departments.json", import.meta.url), "utf8")) as DepartmentCatalog).departments.map((d) => d.id));
 
 const dir = process.argv[2];
 if (!dir) { console.error("usage: node packages/naive/src/checks/check-ventures.ts <dir>"); process.exit(2); }
@@ -51,7 +57,7 @@ const relationshipsIn = (root: string, id: string): { at: string, party?: string
 ];
 
 // Keyed by id as read; a parent of null finds nothing, as with any unknown id.
-type Loaded = { products: Product[], accounts: Account[], parties: Party[], related: { at: string, party?: string }[], capabilities: ProductCapability[], goals: Goal[], requirements: Requirement[], bugs: Bug[], versions: VersionScope[], timeBoxes: TimeBox[], root: string };
+type Loaded = { products: Product[], accounts: Account[], parties: Party[], views: SavedView[], related: { at: string, party?: string }[], capabilities: ProductCapability[], goals: Goal[], requirements: Requirement[], bugs: Bug[], versions: VersionScope[], timeBoxes: TimeBox[], root: string };
 const ventures = new Map<string | null, Venture & Loaded>();
 const errors: string[] = [], warnings: string[] = [];
 for (const f of walk(dir)) {
@@ -66,7 +72,7 @@ for (const f of walk(dir)) {
     bugs: jsonIn(ventureFile(root, "product/bugs")).map((b) => load<Bug>(b)),
     timeBoxes: jsonIn(ventureFile(root, "operations/time-boxes")).map((t) => load<TimeBox>(t)),
     versions: jsonIn(ventureFile(root, "product/versions")).map((s) => load<VersionScope>(s)),
-    parties: jsonIn(ventureFile(root, "parties")).map((p) => load<Party>(p)), related: relationshipsIn(root, v.id), root });
+    parties: jsonIn(ventureFile(root, "parties")).map((p) => load<Party>(p)), views: jsonIn(ventureFile(root, "views")).map((s) => load<SavedView>(s)), related: relationshipsIn(root, v.id), root });
 }
 if (!ventures.size) { console.error(`no venture.json found under ${dir}`); process.exit(1); }
 
@@ -195,6 +201,14 @@ for (const v of ventures.values()) {
     else if (org.kind !== "organization") errors.push(`${v.id}/parties/${p.id}: member of ${o}, which is a ${org.kind}; a person is a member of organizations only`);
   }
   for (const r of v.related) if (r.party !== undefined && !parties.has(r.party)) errors.push(`${r.at}: party ${r.party} is no party of this venture`);
+  // Saved views: a definition over one record type's columns, never code.
+  for (const s of v.views) {
+    const at = `${v.id}/views/${s.id}`;
+    if (s.function !== undefined && !functionIds.has(s.function)) errors.push(`${at}: function ${s.function} is not an id in packages/naive/src/functions/departments.json`);
+    const type = readDataModel().records.find((r) => r.id === s.record);
+    if (!type?.schema || !listRouteOf(s.record, routes())) { errors.push(`${at}: record ${s.record} is no record type whose records form a list collection`); continue; }
+    for (const p of viewProblems(s, readSchema(schemaNameOf(type.schema)) as Parameters<typeof viewProblems>[1])) errors.push(`${at}: ${p.at}: ${p.message}`);
+  }
   const formal = (v.form?.legal_form && v.form.legal_form !== "none") || (v.members?.length ?? 0) > 0;
   if (formal && !v.layers.governance) warnings.push(`${v.id}: formalized (legal form or members) but has no governance layer`);
 }

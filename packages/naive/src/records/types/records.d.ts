@@ -6953,6 +6953,52 @@ export type RouteAliases = {
   }[];
 };
 
+/** One saved view over one record type, at views/<id>.json (route views/[id]): which fields it shows, how its rows are filtered and sorted, and how they are laid out as a table, a board grouped by a select field, a calendar by a date field, a timeline from a start date to an end date, or a gallery (docs/design/WORKSPACE_KNOWLEDGE_REPOSITORIES_2026-11-30.md, enhancement 2). It is a definition and never code: every field it names is a column of the viewed record type's schema, a board groups by a select column, a calendar and a timeline read date or datetime columns, and each filter's op suits its column's type (viewProblems in packages/naive/src/records/views.ts, which node packages/naive/src/checks/check-ventures.ts runs). The HTTP API serves its rows at GET /ventures/<venture>/views/<id>/rows. A view is a record, so it has provenance and an owner like any other. */
+export type SavedView = {
+  /** The view's id, the file name without .json */
+  id: string;
+  title: string;
+  /** The record type it views: a record type id in packages/naive/src/records/data-model.json whose records form a list collection */
+  record: string;
+  /** personal: its owner's own view; function: a view the named function shares */
+  scope: "personal" | "function";
+  /** The function that shares it, an id in packages/naive/src/functions/departments.json. Required when scope is function */
+  function?: string;
+  /** Who keeps it: a person id in people/people.json or a role id */
+  owner: string;
+  layout: "table" | "board" | "calendar" | "timeline" | "gallery";
+  /** The fields it shows, in order, each a column key of the viewed record type. The id is always shown */
+  fields: string[];
+  /** Every filter a row must pass, with the ops of the HTTP API's rows endpoint (packages/naive/src/records/tables.ts). in splits its value on | */
+  filters?: {
+    field: string;
+    op: "eq" | "ne" | "contains" | "in" | "gt" | "gte" | "lt" | "lte" | "empty" | "present";
+    value?: string;
+  }[];
+  /** Sort keys, first key first. Empty values sort last */
+  sort?: {
+    field: string;
+    desc?: boolean;
+  }[];
+  /** A board's columns: a select column of the viewed record type */
+  group_by?: string;
+  /** A calendar's day: a date or datetime column */
+  date_field?: string;
+  /** Where a timeline bar starts: a date or datetime column */
+  start_field?: string;
+  /** Where a timeline bar ends: a date or datetime column */
+  end_field?: string;
+  /** Who drafted it: a person, or an agent from a person's words */
+  drafted_by?: {
+    kind: "person" | "agent";
+    /** The agent's role */
+    role?: string;
+    /** The words the agent drafted it from */
+    prompt?: string;
+  };
+  note?: string;
+};
+
 /** Naive's knowledge of the software development life cycle (R-26), after ISO/IEC/IEEE 12207: process groups, processes, activities and tasks, each task with the decision classes it needs, the phase it is first needed in and its owning role. It holds no execution detail: MAD owns how (R-27) and the agent router owns who does it (R-25). A task is referred to as <mad_module>/<activity>/<task>, the form MAD's method-request uses. Checked across files by packages/naive/src/checks/check-sdlc-catalog.ts. */
 export type SdlcCatalog = {
   sdlc_catalog: "0.2.0";

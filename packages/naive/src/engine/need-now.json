@@ -834,6 +834,16 @@
       },
       "why": "Master data once a relationship record names the organization or person behind it. Never a completion gate."
     },
+    "saved-view": {
+      "base": {
+        "discovery": 0.2,
+        "validation": 0.2,
+        "beachhead": 0.2,
+        "scale": 0.2,
+        "platform": 0.2
+      },
+      "why": "A view a person saves when they want to see records one way again. Never a completion gate."
+    },
     "investor": {
       "base": {
         "discovery": 0.2,

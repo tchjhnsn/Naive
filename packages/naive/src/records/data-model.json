@@ -372,6 +372,27 @@
       "note": "One organization or person the business deals with, named once: the master record each function's relationship record (account, customer, investor, supplier) points to with its party field (DAMA-DMBOK party master data; W3C ORG memberOf for a person's organizations). Names only, no contact details. Route parties/[id]"
     },
     {
+      "id": "saved-view",
+      "layer": "interface",
+      "function": null,
+      "level": "venture",
+      "data": "reference",
+      "schema": "packages/naive/src/records/saved-view.schema.json",
+      "generator": "packages/naive/src/engine/generators/saved-view.ts",
+      "paths": [
+        "instance/**/views/*.json",
+        "packages/naive/src/records/examples/**/views/*.json"
+      ],
+      "refs": [
+        {
+          "field": "record",
+          "to": "(record types)",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        }
+      ],
+      "note": "One saved view over one record type: the fields it shows, its filters and sort, and its layout (table, board, calendar, timeline or gallery). A definition, never code: viewProblems in packages/naive/src/records/views.ts checks every field it names against the viewed record type's columns, and check-ventures runs it. The HTTP API serves its rows at GET /ventures/<venture>/views/<id>/rows. Route views/[id]"
+    },
+    {
       "id": "telos",
       "layer": "purpose",
       "function": "strategy",
