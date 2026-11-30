@@ -3240,9 +3240,11 @@
       "refs": [
         { "field": "workflows", "to": "function-workflow", "checked_by": "packages/naive/src/checks/check-phases.ts" },
         { "field": "weights.functions", "to": "department-catalog", "checked_by": "packages/naive/src/checks/check-phases.ts" },
-        { "field": "gate.evidence[].source", "to": "data-model", "checked_by": "packages/naive/src/checks/check-phases.ts" }
+        { "field": "gate.evidence[].source", "to": "data-model", "checked_by": "packages/naive/src/checks/check-phases.ts" },
+        { "field": "subphases[].entry.requires.meetings", "to": "function-workflow", "checked_by": "packages/naive/src/checks/check-phases.ts" },
+        { "field": "subphases[].exit.requires.meetings", "to": "function-workflow", "checked_by": "packages/naive/src/checks/check-phases.ts" }
       ],
-      "note": "A lifecycle phase as a module (EE-126): its question, stage gate and exit evidence, the function workflows active in it and the weights that rank decisions across functions. No agent and no records owned; need-now priors are derived from need-now.json and departments.json"
+      "note": "A lifecycle phase as a module (EE-126): its question, its subphases with their entry and exit checkpoints, its stage gate and exit evidence, the function workflows active in it and the weights that rank decisions across functions. A checkpoint's requires names record routes and function workflows in the shape the EE-217 prerequisites lock reads. No agent and no records owned; need-now priors are derived from need-now.json and departments.json"
     },
     {
       "id": "gate-calibration",
