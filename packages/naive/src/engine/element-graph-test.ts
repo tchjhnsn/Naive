@@ -10,7 +10,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { GraphInput, GraphRole, GraphWorkflow } from "./element-graph.ts";
-import { loadRoles } from "./agents/roles.ts";
+import { loadRoles } from "../roles/roles.ts";
 
 let failed = 0;
 const expect = (name: string, ok: boolean, detail: unknown = "") => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${JSON.stringify(detail).slice(0, 800)}`}`); if (!ok) failed++; };

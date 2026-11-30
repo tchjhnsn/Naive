@@ -15,7 +15,7 @@ import { runSync } from "../../core/effect/run.ts";
 import { agentBrief } from "../../engine/agents/brief.ts";
 import { functionAgent } from "../../engine/agents/function-spec.ts";
 import { deployerReach, narrowWrites, reachRefusal, roleReach, within, workerOfAgent, workerReach } from "../../engine/agents/reach.ts";
-import { loadRoles } from "../../engine/agents/roles.ts";
+import { loadRoles } from "../../roles/roles.ts";
 import { countWorkers, deploy, deployPlan, move, movePlan, promote, readWorkers, rolePlan, shipped, ttlMillis, workerId, workerWriteRefusal, writeRole } from "../../engine/agents/workers.ts";
 import type { DeployContext } from "../../engine/agents/workers.ts";
 import type { Worker } from "../../records/types/records.d.ts";

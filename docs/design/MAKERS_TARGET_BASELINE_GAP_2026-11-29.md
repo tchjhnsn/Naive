@@ -1,6 +1,6 @@
 # Makers: target, baseline and gap
 
-Date: 2026-11-29. A design, decided with Torian on 2026-11-29 and not yet built. Each part that is not built says so. The decisions are EE-265 to EE-271 in `docs/decisions/decisions.json`.
+Date: 2026-11-29. A design, decided with Torian on 2026-11-29. The plan below is built. What is still not built after it is listed under "Not built after this plan". The decisions are EE-265 to EE-271 in `docs/decisions/decisions.json`.
 
 ## Goal
 
@@ -122,4 +122,4 @@ One item per pull request, in order, each on `claude/project-thread-krnwwh` afte
 5. `feat(engine)`: the baseline and gap engine, `naive target gap`, gap decisions, and the Lean model with generated cases. Built.
 6. `feat(phases)`: gated gaps block the phase change. Built.
 7. `feat(strategy)`: idea resolution, the second-door workflow, and strategy plus products as the default start. Built.
-8. `feat(engine)`: borrowed parts recommended from the original parts (section 7a).
+8. `feat(engine)`: borrowed parts recommended from the original parts (section 7a). Built.

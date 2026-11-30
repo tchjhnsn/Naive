@@ -43,7 +43,7 @@ import { VentureFs, readJson } from "../core/effect/fs.ts";
 import { CannotRun, Refused } from "../core/effect/errors.ts";
 import type { NaiveError } from "../core/effect/errors.ts";
 import { runMain } from "../core/effect/run.ts";
-import { entriesEffect } from "../core/provenance.ts";
+import { entriesEffect, withLockFileEffect } from "../core/provenance.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { loadPhase } from "../phases/phases.ts";
 import { functionAgent } from "./agents/function-spec.ts";
@@ -54,6 +54,7 @@ import { boxState, readTimeBoxes } from "./time-box-exit.ts";
 import type { TimeBoxExit } from "./time-box-exit.ts";
 import type { FunctionWorkflow, TimeBox } from "../records/types/records.d.ts";
 import type { StepResult } from "./run-proof.ts";
+import { chainLine, chainTip } from "./run-chain.ts";
 
 export const RUNS = ".naive/workflow-runs.jsonl";
 /** The provenance activities that put a record's content live. A draft is not one: it waits for a person. */
@@ -72,6 +73,8 @@ export type DueWorkflow = { id: string; function: string; title: string; trigger
 export type WorkflowRun = {
   workflow: string; at: string; outcome: "done" | "failed" | "skipped"; by: string; steps?: readonly string[];
   run?: string; started?: string; results?: readonly StepResult[]; observed?: boolean;
+  /** Its place in the run log's hash chain (packages/naive/src/engine/run-chain.ts), set by recordRun. */
+  prev?: string; hash?: string;
 };
 /** A write the provenance log holds: the route written and when. */
 export type Written = { route: string; at: string };
@@ -213,13 +216,20 @@ export const readRuns = (dir: string): Effect.Effect<WorkflowRun[], NaiveError, 
   return text.split("\n").filter((l) => l.trim()).map((l): WorkflowRun => JSON.parse(l));
 });
 
-/** Record that a workflow ran. Refused for a workflow the venture's functions do not have. */
+/**
+ * Record that a workflow ran. Refused for a workflow the venture's functions do not have. The line is chained to the
+ * one before it under the log's lock, so two runs recorded at once never take the same `prev`.
+ */
 export const recordRun = (dir: string, run: WorkflowRun): Effect.Effect<WorkflowRun, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
   const known = (yield* workflowsOf(dir)).map((w) => `${w.function}/${w.id}`);
   if (!known.includes(run.workflow)) return yield* new Refused({ rule: "known-workflow", message: `${run.workflow} is not a workflow of a function this venture lists`, hint: `one of: ${known.join(", ") || "none"}` });
-  const fs = yield* VentureFs;
-  yield* fs.append(ventureFile(dir, RUNS), `${JSON.stringify(run)}\n`);
-  return run;
+  const file = ventureFile(dir, RUNS);
+  return yield* withLockFileEffect(`${file}.lock`, Effect.gen(function* () {
+    const fs = yield* VentureFs;
+    const chained = chainLine(chainTip(yield* readRuns(dir)), run);
+    yield* fs.append(file, `${JSON.stringify(chained)}\n`);
+    return chained;
+  }));
 });
 
 /**

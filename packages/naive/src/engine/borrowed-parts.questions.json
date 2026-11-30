@@ -1,0 +1,28 @@
+{
+  "site": "borrowed-parts",
+  "description": "Borrowed parts matched to original parts (EE-268, docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md section 7a), asked by recommend in packages/naive/src/engine/borrowed-parts.ts in one request per empty slot of the business target: a Choice over the building blocks code short-listed for the slot, each with its summary, and none, and a companion Noul that no block fits, given the maker's accepted original parts. A confident pick becomes a candidate on an open decision, target-borrow-<slot>, and only a person adopts it. With no judge, no consent or no confident pick nothing is ranked and nothing is filed.",
+  "module": "packages/naive/src/engine/borrowed-parts.ts",
+  "detector": "borrowed-parts",
+  "line": { "yes": 0.7, "no": 0.3 },
+  "state": {
+    "leaves_machine": true,
+    "consent": "The venture's judge.send with judge.set_by naming a person.",
+    "redaction": "Only the slot's id and the accepted original parts' ids, slots and values are sent, each value redacted (packages/naive/src/engine/redact.ts); who accepted a part and when, its why, unaccepted parts and every other record are kept out. The block summaries are Naive's own catalog."
+  },
+  "fills": {
+    "blocks": "the building blocks short-listed for the slot, each its <catalog>/<block> id with its name and summary, and none",
+    "slot": "the empty slot, a sub-matrix id of the Venture Anatomy Matrix"
+  },
+  "questions": {
+    "block": {
+      "type": "choice",
+      "instructions": "The {slot} slot of this business is empty. Which building block in `blocks` best fits the parts the maker made up in `original_parts`, or none of them?",
+      "options_from": "blocks"
+    },
+    "block-none": {
+      "type": "noul",
+      "instructions": "Does no building block offered for the {slot} slot fit the parts the maker made up in `original_parts`?",
+      "criteria": { "true": "Yes: none of the blocks fits the maker's own parts", "false": "No: a block fits the maker's own parts" }
+    }
+  }
+}
