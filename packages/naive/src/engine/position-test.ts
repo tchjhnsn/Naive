@@ -108,9 +108,15 @@ expect("a checkpoint's own note is carried through, because the requires shape c
   walk(noted, verdicts([])).subphases[0].exit?.note === "a result for each experiment");
 
 // Capabilities open with the walk, not with a record that happens to be live early.
-expect("a capability opens when its subphase exits", unlockedBy([made], verdicts(["s1"])).join() === "first");
-expect("a record live before its subphase's turn unlocks nothing", unlockedBy([made], verdicts(["r1"])).length === 0, unlockedBy([made], verdicts(["r1"])));
-expect("every exited subphase's capabilities are open together", unlockedBy([made], verdicts(["s1", "r1", "r2", "r3"])).join() === "first,ra");
+expect("a capability opens when its subphase exits", unlockedBy([], made, verdicts(["s1"])).join() === "first");
+expect("a record live before its subphase's turn unlocks nothing", unlockedBy([], made, verdicts(["r1"])).length === 0, unlockedBy([], made, verdicts(["r1"])));
+expect("every exited subphase's capabilities are open together", unlockedBy([], made, verdicts(["s1", "r1", "r2", "r3"])).join() === "first,ra");
+
+// A phase already passed counts as passed: its gate was the proof, so all of its unlocks are open whatever its records say.
+const before = phaseOf([sub("p1", { unlocks: ["earlier"] }), sub("p2", { unlocks: ["earlier-too"] })], { step: 0 });
+expect("every subphase of a passed phase counts as exited, so all its capabilities are open",
+  unlockedBy([before], made, verdicts([])).join() === "earlier,earlier-too", unlockedBy([before], made, verdicts([])));
+expect("a passed phase's capabilities are open beside the current phase's own", unlockedBy([before], made, verdicts(["s1"])).join() === "earlier,earlier-too,first");
 
 // ---------------------------------------------------------------------------------------------------------------
 // The shipped modules, read by the lock's own code.
@@ -222,11 +228,21 @@ cpSync(join(repo, "packages/naive/src/records/examples/workspace/ventures/tandem
 const inValidation = positionOf(back);
 expect("the venture is read in the phase venture.json names, with that phase's subphases",
   inValidation.phase === "validation" && inValidation.subphases.map((s) => s.id).join() === "v1-offer,v2-experiments,v2-usage,v3-decide", inValidation.subphases.map((s) => s.id));
+// Discovery is passed, so its gate was the proof: every one of its unlocks is open, whatever Validation's records say.
+const DISCOVERY_UNLOCKS = ["strategy-intake", "interviews", "interview-recruiting", "site-build", "site-publish", "booking", "outreach", "ads", "waitlist-form"];
+expect("a venture in Validation holds every capability Discovery unlocks, because Discovery's gate was the proof",
+  DISCOVERY_UNLOCKS.every((c) => inValidation.unlocked.includes(c)), inValidation.unlocked);
+expect("and none of Validation's own, whose subphases have not exited",
+  !["product-page", "trial-signup", "payments", "customer-service-intake"].some((c) => inValidation.unlocked.includes(c)), inValidation.unlocked);
 const rc = recycle(back, "discovery", { why: "the problem was never confirmed", by: { kind: "person", via: "cli", id: "maya" } });
 expect("a person's recycle is recorded", rc.ok, rc.error);
 const recycled = positionOf(back);
 expect("after a recycle position reports the earlier phase and walks its subphases",
   recycled.phase === "discovery" && recycled.step === 1 && recycled.subphases.map((s) => s.id).join() === "d1-frame,d2-customer,d2-problem,d2-alternatives,d3-talk,d4-test-interest,d5-decide", recycled.subphases.map((s) => s.id));
+expect("a recycle closes the capabilities the phase it left had opened, because that phase is no longer passed",
+  recycled.unlocked.length < inValidation.unlocked.length && !DISCOVERY_UNLOCKS.slice(3).some((c) => recycled.unlocked.includes(c)), recycled.unlocked);
+expect("and Discovery's own are open again only as its records show, since it is the current phase now",
+  recycled.unlocked.every((c) => DISCOVERY_UNLOCKS.includes(c)), recycled.unlocked);
 expect("a recycle never skips: the earlier phase is walked from its first unmet checkpoint, whatever later records exist",
   recycled.active.length > 0 && recycled.subphases.indexOf(recycled.subphases.find((s) => s.state === "active")!) <= recycled.subphases.findIndex((s) => s.state === "not-started" || s.gate), recycled.subphases.map((s) => `${s.id} ${s.state}`));
 expect("nothing about the position was written: the venture holds no position record",

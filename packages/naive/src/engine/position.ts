@@ -39,8 +39,14 @@
 // Each unmet entry also names the function workflows that would produce it, which is empty for a record no workflow
 // writes (note F), so a checkpoint with nothing to run says so rather than looking like work waiting to be done.
 //
+// A phase the venture has already passed counts as passed, because its gate was the proof: every subphase of it
+// counts as exited and its unlocks are all open, and only the current phase's checkpoints are read from the records.
+// A recycle closes the unlocks of the phases after the one it goes back to, with no rule of its own, because those
+// phases are no longer passed.
+//
 // walk, stepsOf, groupOf, exited and the rest are pure over the phase module and the verdicts, which is what P3's
-// Lean model checks. Reading the venture is an Effect through VentureFs (EE-125), and positionOf runs it with runSync.
+// Lean model checks. Reading the venture is an Effect through VentureFs (EE-125), and positionOf runs it with runSync
+// inside one action scope, so the route table the lock resolves each entry against is built once a call.
 
 import { Effect } from "effect";
 import { join } from "node:path";
@@ -119,7 +125,7 @@ export type Position = {
   readonly next: readonly NextCheckpoint[];
   /** Whether the venture stands at the phase gate, where a person decides go, recycle or stop. */
   readonly at_gate: boolean;
-  /** The capability ids every exited subphase of this phase and the phases before it unlocks. */
+  /** The capability ids open now: every subphase of a phase already passed, and this phase's exited subphases. */
   readonly unlocked: readonly string[];
 };
 
@@ -224,13 +230,17 @@ export function walk(
 }
 
 /**
- * The capability ids the exited subphases of these phases unlock, in the order they were met. It is the walk that
- * says a subphase exited, not its exit checkpoint alone, so a capability never opens for a subphase whose turn has
- * not come: a record that happens to be live early unlocks nothing. Pure.
+ * The capability ids open now, in the order they were unlocked. A phase the venture has already passed counts as
+ * passed, because its gate was the proof, so every subphase of it counts as exited and its unlocks are all open.
+ * Inside the current phase the records decide on each call, and it is the walk that says a subphase exited, not its
+ * exit checkpoint alone, so a capability never opens for a subphase whose turn has not come. A recycle moves the
+ * venture back, which makes the phases after it no longer passed, so their unlocks close with no rule of their own.
+ * Pure.
  */
-export function unlockedBy(phases: readonly PhaseModule[], verdicts: ReadonlyMap<string, Prerequisites>): string[] {
+export function unlockedBy(passed: readonly PhaseModule[], current: PhaseModule, verdicts: ReadonlyMap<string, Prerequisites>): string[] {
   const out = new Set<string>();
-  for (const p of phases) for (const s of walk(p, verdicts).subphases) if (s.state === "exited") for (const c of s.exit?.unlocks ?? []) out.add(c);
+  for (const p of passed) for (const s of p.subphases) for (const c of s.unlocks) out.add(c);
+  for (const s of walk(current, verdicts).subphases) if (s.state === "exited") for (const c of s.exit?.unlocks ?? []) out.add(c);
   return [...out];
 }
 
@@ -250,15 +260,15 @@ export const positionOfEffect = (dir: string): Effect.Effect<Position, NaiveErro
   const all = yield* loadPhases();
   const phase = all.find((p) => p.id === venture.phase);
   if (!phase) return yield* new CannotRun({ message: `venture.json phase ${String(venture.phase)} is no phase of the lifecycle (${all.map((p) => p.id).join(", ")})` });
-  // Only the phases at or before this one can have been walked, so only their checkpoints are read.
-  const walked = all.filter((p) => p.step <= phase.step);
-  const verdicts = yield* judgeCheckpoints(dir, walked);
+  // Only the current phase's checkpoints are read: an earlier phase was passed at its gate, and a later one has not
+  // been entered, so neither has anything a record could settle here.
+  const verdicts = yield* judgeCheckpoints(dir, [phase]);
   const w = walk(phase, verdicts, producersOf);
   return {
     venture: venture.id ?? "venture", phase: phase.id, name: phase.name, question: phase.question,
     step: phase.step, of: all.length, gate: phase.gate.name,
     subphases: w.subphases, active: w.active, next: w.next, at_gate: w.at_gate,
-    unlocked: unlockedBy(walked, verdicts),
+    unlocked: unlockedBy(all.filter((p) => p.step < phase.step), phase, verdicts),
   };
 });
 
