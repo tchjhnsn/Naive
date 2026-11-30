@@ -1,37 +1,80 @@
 "use client";
 
-// Workspace prototype: a business's digital workers, reached through two top rails.
-// Rail 1 lists the business's functions (Home first). Rail 2 lists the workers in the selected
-// function, function workers first and the executive who runs it last. The sidebar holds the
-// function's files, views and tools. The main pane is the selected worker's chat or catalog.
+// Workspace prototype, organized the way GitHub nests things.
+// Every level has its own tab bar, the left sidebar belongs to the tab you are on, and every
+// page has its own URL: /workspace/<business>/<place>/<tab>/<...>.
+// Rail 1 is the business: Home and its functions. Rail 2 is the place's tabs. Workers are listed in
+// the Workers tab's sidebar; picking one shows its profile, and its office is one level deeper.
 // Workers change the page only through the same typed actions the user's own clicks use (`act`).
 
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  BUDGET,
+  CONTINGENCY,
+  COST_PER_DELIVERABLE,
+  DEFAULT_RULES,
+  type BudgetRules,
+  SPENT,
+  allocationOf,
+  decideTopUp,
+  fmt,
+  forecastEpic,
+  forecastIteration,
+  type TopUpDecision,
+} from "./budget";
 import {
   BUSINESSES,
   CMS_PAGES,
+  EPICS,
+  FEATURES,
   FILES,
   FUNCTIONS,
+  ITERATION,
   PHASES,
+  PORTFOLIO_STATES,
+  STORIES,
+  TEAMS,
   TOOLS,
   WORKERS,
   canAccess,
   executives,
   fnName,
+  responsibilitiesOf,
+  teamsOf,
   worker,
   workersIn,
   type CmsPage,
   type Deliverable,
+  type Epic,
   type FileItem,
   type FunctionId,
   type Phase,
+  type PortfolioState,
+  type Story,
+  type StoryStatus,
   type Worker,
 } from "./data";
+import {
+  BudgetPage,
+  FunctionBudget,
+  FunctionList,
+  OrgOverview,
+  RepoOverview,
+  Insights,
+  RolesSettings,
+  TeamPage,
+  ToolsSettings,
+  WorkerGrid,
+  WorkerProfile,
+} from "./pages";
+import { Avatar, Empty, Menu, MenuItem, Section, SideItem, cx } from "./ui";
 
-type Place = FunctionId | "home";
+export type Place = FunctionId | "home";
 
 /** The rooms of a worker's office. Chat is docked beside every one of them. */
-type OfficeTab = "desk" | "inbox" | "catalog" | "notes" | "log";
+export type OfficeTab = "desk" | "work" | "role" | "teams" | "catalog" | "log";
+const OFFICE_TABS: OfficeTab[] = ["desk", "work", "role", "teams", "catalog", "log"];
 
 interface LogEntry {
   id: string;
@@ -45,16 +88,7 @@ interface Notes {
   preferences: string;
 }
 
-/** What the main pane shows. A worker's chat or catalog unless a file, view or tool is open. */
-type Main =
-  | { kind: "worker"; tab: OfficeTab }
-  | { kind: "file"; id: string }
-  | { kind: "view"; phase: Phase }
-  | { kind: "tool"; id: string }
-  | { kind: "approvals" }
-  | { kind: "assignments" };
-
-interface Task {
+export interface Task {
   id: string;
   workerId: string;
   title: string;
@@ -66,26 +100,29 @@ type Message =
   | { id: string; kind: "worker"; text: string; suggestions?: string[] }
   | { id: string; kind: "context"; fromId: string; summary: string; files: string[]; withheld: string[] }
   | { id: string; kind: "plan"; title: string; taskIds: string[] }
+  | { id: string; kind: "budget"; decision: TopUpDecision }
   | { id: string; kind: "action"; text: string; undo?: Snapshot; undone?: boolean };
 
-/** The navigation state a worker action can change, kept so it can be undone. */
+/** Where you were before a worker's action, kept so it can be undone. */
 interface Snapshot {
-  place: Place;
-  workerId: string;
-  main: Main;
+  path: string;
   /** The file that was on a worker's desk, so undoing a worker's action puts it back. */
   desk?: { workerId: string; fileId?: string };
 }
 
 /** Typed UI actions. The user's clicks and a worker's actions both go through these. */
-type Action =
+export type Action =
   | { type: "goPlace"; place: Place }
+  | { type: "openProfile"; workerId: string }
   | { type: "openWorker"; workerId: string; tab?: OfficeTab }
   | { type: "openFile"; id: string }
   | { type: "openView"; phase: Phase }
   | { type: "openTool"; id: string }
   | { type: "openApprovals" }
-  | { type: "openAssignments" };
+  | { type: "openAssignments" }
+  | { type: "openPortfolio" }
+  | { type: "openIteration" }
+  | { type: "openBudget" };
 
 let seq = 0;
 const nid = () => `m${++seq}`;
@@ -98,30 +135,83 @@ const SEED_TASKS: Task[] = [
   { id: "t5", workerId: "financial-analyst", title: "Update the model for the new pricing", status: "In progress" },
 ];
 
-function cx(...xs: (string | false | undefined)[]) {
-  return xs.filter(Boolean).join(" ");
-}
-
-function firstWorkerOf(place: Place): string {
-  return place === "home" ? executives()[0].id : workersIn(place)[0].id;
-}
-
-/** The place a worker naturally lives: its own function, or Home for an executive. */
-function homeOf(w: Worker): Place {
-  return w.kind === "executive" ? "home" : w.functions[0];
-}
 
 function matchDeliverable(w: Worker, text: string): Deliverable | undefined {
   const t = text.toLowerCase();
   return w.catalog.find((d) => t.includes(d.title.toLowerCase()) || d.keywords.some((k) => t.includes(k)));
 }
 
+/* ------------------------------------------------------------------- routes */
+
+const BASE = "/workspace";
+
+/** The business is the organization. Its tabs follow a GitHub organization's: overview, repositories (here, functions), people, teams, projects (here, the portfolio), settings. */
+export const HOME_TABS = [
+  ["overview", "Overview"],
+  ["functions", "Functions"],
+  ["people", "People"],
+  ["teams", "Teams"],
+  ["portfolio", "Portfolio"],
+  ["approvals", "Approvals"],
+  ["budget", "Budget"],
+  ["settings", "Settings"],
+] as const;
+
+export const FN_TABS = [
+  ["overview", "Overview"],
+  ["workers", "Workers"],
+  ["work", "Work"],
+  ["files", "Files"],
+  ["tools", "Tools"],
+  ["insights", "Insights"],
+  ["settings", "Settings"],
+] as const;
+
+interface Route {
+  biz: string;
+  place: Place;
+  tab: string;
+  rest: string[];
+}
+
+function parseRoute(pathname: string): Route {
+  const parts = pathname.replace(/^\/workspace\/?/, "").split("/").filter(Boolean);
+  const biz = BUSINESSES.some((b) => b.id === parts[0]) ? parts[0] : BUSINESSES[0].id;
+  // A function is a repository under the business: /workspace/<business>/<function>/<tab>.
+  // Anything else is one of the business's own tabs: /workspace/<business>/<tab>.
+  if (parts[1] && FUNCTIONS.some((f) => f.id === parts[1])) {
+    const tab = FN_TABS.some(([id]) => id === parts[2]) ? parts[2] : "overview";
+    return { biz, place: parts[1] as FunctionId, tab, rest: parts.slice(3) };
+  }
+  const tab = HOME_TABS.some(([id]) => id === parts[1]) ? parts[1] : "overview";
+  return { biz, place: "home", tab, rest: parts.slice(2) };
+}
+
+/** The worker a route is about, if any: `.../workers/<id>` or `.../people/<id>`. */
+function routeWorker(r: Route): string | undefined {
+  if ((r.tab === "workers" || r.tab === "people") && r.rest[0] && WORKERS.some((w) => w.id === r.rest[0])) return r.rest[0];
+  return undefined;
+}
+
+/* ---------------------------------------------------------------- workspace */
+
 export function Workspace() {
-  const [businessId, setBusinessId] = useState(BUSINESSES[0].id);
+  const pathname = usePathname() ?? BASE;
+  const router = useRouter();
+  const route = parseRoute(pathname);
+  const { biz: businessId, place, tab } = route;
   const business = BUSINESSES.find((b) => b.id === businessId)!;
-  const [place, setPlace] = useState<Place>("marketing");
-  const [workerId, setWorkerId] = useState("web-designer");
-  const [main, setMain] = useState<Main>({ kind: "worker", tab: "desk" });
+  const P = useCallback(
+    (pl: Place, t?: string, ...more: string[]) => (pl === "home" ? [BASE, businessId, t, ...more] : [BASE, businessId, pl, t, ...more]).filter(Boolean).join("/"),
+    [businessId],
+  );
+  const go = useCallback((path: string) => router.push(path), [router]);
+
+  const selectedId = routeWorker(route);
+  const inOffice = !!selectedId && route.rest[1] === "office";
+  const officeTab: OfficeTab = OFFICE_TABS.includes(route.rest[2] as OfficeTab) ? (route.rest[2] as OfficeTab) : "desk";
+  const current = selectedId ? worker(selectedId) : null;
+
   const [threads, setThreads] = useState<Record<string, Message[]>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [files, setFiles] = useState<FileItem[]>(FILES);
@@ -129,72 +219,77 @@ export function Workspace() {
   const [pages, setPages] = useState<CmsPage[]>(CMS_PAGES);
   const [selectedDeliverable, setSelectedDeliverable] = useState<Record<string, string>>({});
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
   const [bizOpen, setBizOpen] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
-  /** The last worker you talked to, offered as context when you open another. */
   const [lastTalked, setLastTalked] = useState<string | null>(null);
   const [offerDismissed, setOfferDismissed] = useState<Record<string, boolean>>({});
-  /** The latest page change a worker made, shown wherever you are so it can be undone. */
   const [toast, setToast] = useState<{ messageId: string; workerId: string; text: string; undo: Snapshot } | null>(null);
-
-  /** The file on each worker's desk. */
   const [deskFile, setDeskFile] = useState<Record<string, string | undefined>>({ "brand-writer": "f5", "seo-analyst": "f6", "market-researcher": "f1", "product-manager": "f4", "account-researcher": "f8", "financial-analyst": "f9" });
-  /** The office whose desk you have taken. That worker is paused until you hand it back. */
   const [takenBy, setTakenBy] = useState<string | null>(null);
   const [takenBodies, setTakenBodies] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState<Record<string, Notes>>({});
   const [logs, setLogs] = useState<Record<string, LogEntry[]>>({});
+  const [stories, setStories] = useState<Story[]>(STORIES);
+  const [epics, setEpics] = useState<Epic[]>(EPICS);
+  const [spent, setSpent] = useState<Record<string, number>>(SPENT);
+  const [extra, setExtra] = useState<Record<string, number>>({});
+  const [reserveLeft, setReserveLeft] = useState<Record<string, number>>(Object.fromEntries(Object.entries(CONTINGENCY).map(([k, v]) => [k, v.reserve])));
+  const [rules, setRules] = useState<BudgetRules>(DEFAULT_RULES);
+  const [enabledFns, setEnabledFns] = useState<Record<string, FunctionId[]>>({});
+  const [fnOpen, setFnOpen] = useState(false);
+  const [enabledTools, setEnabledTools] = useState<Record<string, boolean>>({});
 
-  const current = worker(workerId);
   const notesOf = (w: Worker): Notes => notes[w.id] ?? { instructions: w.blurb, preferences: "" };
   const log = (wid: string, who: LogEntry["who"], text: string) =>
     setLogs((l) => ({ ...l, [wid]: [{ id: nid(), who, text, at: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) }, ...(l[wid] ?? [])] }));
-  const snapshot = useCallback((): Snapshot => ({ place, workerId, main }), [place, workerId, main]);
+  const businessSpent = Object.values(spent).reduce((a, b) => a + b, 0);
+
+  /** Where a worker's pages live: in the current function when it belongs there, else its own. */
+  const workerBase = useCallback(
+    (w: Worker): string => {
+      if (place !== "home" && w.functions.includes(place)) return P(place, "workers", w.id);
+      if (w.kind === "executive" || (place === "home" && tab === "people")) return P("home", "people", w.id);
+      return P(w.functions[0], "workers", w.id);
+    },
+    [place, tab, P],
+  );
 
   const act = useCallback(
     (a: Action) => {
       switch (a.type) {
         case "goPlace":
-          setPlace(a.place);
-          setWorkerId(firstWorkerOf(a.place));
-          setMain({ kind: "worker", tab: "desk" });
-          return;
-        case "openWorker": {
-          const w = worker(a.workerId);
-          // Stay in the current function when the worker belongs there, else go to where it lives.
-          const inPlace = place === "home" ? w.kind === "executive" : workersIn(place).some((x) => x.id === w.id);
-          if (!inPlace) setPlace(homeOf(w));
-          setWorkerId(w.id);
-          setMain({ kind: "worker", tab: a.tab ?? "desk" });
-          return;
+          return go(P(a.place));
+        case "openProfile":
+          return go(workerBase(worker(a.workerId)));
+        case "openWorker":
+          return go(`${workerBase(worker(a.workerId))}/office/${a.tab ?? "desk"}`);
+        case "openFile": {
+          const f = files.find((x) => x.id === a.id);
+          return go(P(f?.fn ?? (place === "home" ? "strategy" : place), "files", a.id));
         }
-        case "openFile":
-          setMain({ kind: "file", id: a.id });
-          return;
         case "openView":
-          setMain({ kind: "view", phase: a.phase });
-          return;
-        case "openTool":
-          setMain({ kind: "tool", id: a.id });
-          return;
+          return go(P(place === "home" ? "strategy" : place, "files", "view", a.phase));
+        case "openTool": {
+          const t = TOOLS.find((x) => x.id === a.id);
+          return go(P(t?.fn ?? "marketing", "tools", a.id));
+        }
         case "openApprovals":
-          setPlace("home");
-          setMain({ kind: "approvals" });
-          return;
+          return go(P("home", "approvals"));
         case "openAssignments":
-          setPlace("home");
-          setMain({ kind: "assignments" });
-          return;
+          return go(P("home", "teams"));
+        case "openPortfolio":
+          return go(P("home", "portfolio"));
+        case "openIteration":
+          return go(P("home", "portfolio", "iteration"));
+        case "openBudget":
+          return go(P("home", "budget"));
       }
     },
-    [place],
+    [go, P, place, workerBase, files],
   );
 
   const restore = (s: Snapshot) => {
-    setPlace(s.place);
-    setWorkerId(s.workerId);
-    setMain(s.main);
+    go(s.path);
     if (s.desk) setDeskFile((d) => ({ ...d, [s.desk!.workerId]: s.desk!.fileId }));
   };
 
@@ -211,14 +306,12 @@ export function Workspace() {
     window.setTimeout(() => setFlash((f) => (f === id ? null : f)), 1800);
   };
 
-  // A worker's action stays undoable from its chat; the toast itself leaves after a few seconds.
   useEffect(() => {
     if (!toast) return;
     const t = window.setTimeout(() => setToast(null), 8000);
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  // Keyboard: Cmd/Ctrl+K opens worker search.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -227,7 +320,7 @@ export function Workspace() {
       }
       if (e.key === "Escape") {
         setPaletteOpen(false);
-        setMoreOpen(false);
+        setFnOpen(false);
         setBizOpen(false);
       }
     };
@@ -235,14 +328,37 @@ export function Workspace() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  /** Spend tokens for a piece of work, topping up from the executive's contingency by rule when short. */
+  const spend = (w: Worker, cost: number): TopUpDecision | "ok" => {
+    const left = allocationOf(w, stories).total + (extra[w.id] ?? 0) - (spent[w.id] ?? 0);
+    if (cost <= left) {
+      setSpent((s) => ({ ...s, [w.id]: (s[w.id] ?? 0) + cost }));
+      return "ok";
+    }
+    const need = cost - Math.max(0, left);
+    const decision = decideTopUp({ worker: w, tokens: need, reserveLeft, businessSpent, rules });
+    if (decision.kind === "auto-approved") {
+      setReserveLeft((r) => ({ ...r, [decision.by]: (r[decision.by] ?? 0) - need }));
+      setExtra((x) => ({ ...x, [w.id]: (x[w.id] ?? 0) + need }));
+      setSpent((s) => ({ ...s, [w.id]: (s[w.id] ?? 0) + cost }));
+      log(w.id, "worker", `Got ${fmt(need)} tokens from the ${worker(decision.by).name}'s contingency, approved by rule`);
+    }
+    if (decision.kind === "escalated") {
+      setTasks((ts) => [...ts, { id: `budget-${Date.now()}`, workerId: w.id, title: `Budget request: ${fmt(need)} more tokens to finish`, status: "Ready for review" }]);
+      log(w.id, "worker", `Asked for ${fmt(need)} more tokens. Waiting for a person to approve`);
+    }
+    return decision;
+  };
+
   const send = (text: string) => {
+    if (!current) return;
     const w = current;
     const trimmed = text.trim();
     if (!trimmed) return;
     push(w.id, { id: nid(), kind: "user", text: trimmed });
     setDrafts((d) => ({ ...d, [w.id]: "" }));
     setLastTalked(w.id);
-    const before = snapshot();
+    const before: Snapshot = { path: pathname };
 
     window.setTimeout(() => {
       if (takenBy === w.id) {
@@ -263,12 +379,15 @@ export function Workspace() {
         });
         return;
       }
+      const paid = spend(w, COST_PER_DELIVERABLE);
+      if (paid !== "ok") {
+        push(w.id, { id: nid(), kind: "budget", decision: paid });
+        if (paid.kind !== "auto-approved") return;
+      }
       const fileId = `new-${hit.id}-${Date.now()}`;
       const fn = w.functions[0];
-      setFiles((fs) => [
-        ...fs,
-        { id: fileId, name: hit.fileName.replace(".md", "-draft.md"), fn, phase: hit.phase, ownerId: w.id, updated: "Just now", body: hit.preview },
-      ]);
+      const name = hit.fileName.replace(".md", "-draft.md");
+      setFiles((fs) => [...fs, { id: fileId, name, fn, phase: hit.phase, ownerId: w.id, updated: "Just now", body: hit.preview }]);
       push(w.id, {
         id: nid(),
         kind: "worker",
@@ -279,18 +398,16 @@ export function Workspace() {
         act({ type: "openWorker", workerId: w.id, tab: "desk" });
         setDeskFile((d) => ({ ...d, [w.id]: fileId }));
         pulse(fileId);
-        const name = hit.fileName.replace(".md", "-draft.md");
         log(w.id, "worker", `Wrote ${name} and put it on the desk`);
-        const text = `${w.name} put ${name} on the desk`;
+        const msg = `${w.name} put ${name} on the desk`;
         const messageId = nid();
-        push(w.id, { id: messageId, kind: "action", text, undo });
-        setToast({ messageId, workerId: w.id, text, undo });
+        push(w.id, { id: messageId, kind: "action", text: msg, undo });
+        setToast({ messageId, workerId: w.id, text: msg, undo });
       }, 700);
     }, 450);
   };
 
   const replyAsExecutive = (w: Worker, text: string) => {
-    // An executive plans and assigns. Each task names the worker doing it, with a way to reach them.
     const team = WORKERS.filter((x) => x.kind === "worker" && x.functions.some((f) => w.functions.includes(f)));
     const picked = team.slice(0, 3);
     const newTasks: Task[] = picked.map((p, i) => ({
@@ -308,22 +425,19 @@ export function Workspace() {
     push(w.id, { id: nid(), kind: "plan", title: text, taskIds: newTasks.map((t) => t.id) });
   };
 
-  /** Build a handoff from one worker's thread to another, keeping only what the receiver can access. */
   const bringContext = (fromId: string, toId: string) => {
     const from = worker(fromId);
     const to = worker(toId);
     const msgs = threads[fromId] ?? [];
     const asks = msgs.filter((m) => m.kind === "user").map((m) => (m as { text: string }).text);
     const touched = files.filter((f) => f.ownerId === fromId);
-    const files_ = touched.filter((f) => canAccess(to, f.fn)).map((f) => f.name);
-    const withheld = touched.filter((f) => !canAccess(to, f.fn)).map((f) => f.name);
     push(toId, {
       id: nid(),
       kind: "context",
       fromId: from.id,
       summary: asks.length ? `You asked ${from.name}: ${asks.slice(-2).join(" / ")}` : `No messages yet with ${from.name}.`,
-      files: files_,
-      withheld,
+      files: touched.filter((f) => canAccess(to, f.fn)).map((f) => f.name),
+      withheld: touched.filter((f) => !canAccess(to, f.fn)).map((f) => f.name),
     });
     setOfferDismissed((o) => ({ ...o, [toId]: true }));
   };
@@ -350,40 +464,346 @@ export function Workspace() {
     });
   };
 
+  const setStoryStatus = (id: string, status: StoryStatus) => setStories((xs) => xs.map((x) => (x.id === id ? { ...x, status } : x)));
+
+  const proposeEpic = (by: Worker, title: string, hypothesis: string) => {
+    const owner = by.kind === "executive" ? by : executives().find((e) => e.functions.some((f) => by.functions.includes(f))) ?? executives()[0];
+    setEpics((xs) => [...xs, { id: `e-${Date.now()}`, title, hypothesis, ownerId: owner.id, proposedById: by.id, state: "Funnel" }]);
+    log(by.id, by.kind === "executive" ? "you" : "worker", `Proposed the epic "${title}" for ${owner.name} to review`);
+  };
+
+  const moveEpic = (id: string, state: PortfolioState) => setEpics((xs) => xs.map((x) => (x.id === id ? { ...x, state } : x)));
   const editFile = (id: string, body: string) => setFiles((fs) => fs.map((f) => (f.id === id ? { ...f, body, updated: "Just now" } : f)));
 
-  const setTask = (id: string, status: Task["status"]) => setTasks((ts) => ts.map((t) => (t.id === id ? { ...t, status } : t)));
+  const setTask = (id: string, status: Task["status"]) => {
+    const t = tasks.find((x) => x.id === id);
+    // Approving a budget request grants the tokens it asked for.
+    if (t && id.startsWith("budget-") && status === "Approved") {
+      const m = /([\d.]+)(k|M)/.exec(t.title);
+      const n = m ? Number(m[1]) * (m[2] === "M" ? 1_000_000 : 1_000) : 0;
+      setExtra((x) => ({ ...x, [t.workerId]: (x[t.workerId] ?? 0) + n }));
+      log(t.workerId, "you", `Approved ${fmt(n)} more tokens`);
+    }
+    setTasks((ts) => ts.map((x) => (x.id === id ? { ...x, status } : x)));
+  };
 
   const askFor = (w: Worker, d: Deliverable) => {
     act({ type: "openWorker", workerId: w.id });
     setDrafts((x) => ({ ...x, [w.id]: `Make a ${d.title.toLowerCase()}.` }));
   };
 
-  const enabled = FUNCTIONS.filter((f) => business.enabled.includes(f.id));
-  const more = FUNCTIONS.filter((f) => !business.enabled.includes(f.id));
-  const rail2 = place === "home" ? executives() : workersIn(place);
+  const turnedOn = enabledFns[businessId] ?? business.enabled;
+  const toggleFunction = (id: FunctionId) =>
+    setEnabledFns((e) => {
+      const cur = e[businessId] ?? business.enabled;
+      return { ...e, [businessId]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] };
+    });
   const pendingApprovals = tasks.filter((t) => t.status === "Ready for review");
+  // At the business level, People lists every role: executives first, then each function's workers.
+  const fnWorkers = place === "home" ? [...executives(), ...WORKERS.filter((w) => w.kind === "worker")] : workersIn(place);
+  const fnStories = place === "home" ? stories : stories.filter((s) => worker(s.assigneeId).functions.includes(place));
 
   const offerFrom =
-    lastTalked && lastTalked !== workerId && !offerDismissed[workerId] && (threads[lastTalked]?.length ?? 0) > 0 && main.kind === "worker"
-      ? worker(lastTalked)
-      : null;
+    current && lastTalked && lastTalked !== current.id && !offerDismissed[current.id] && (threads[lastTalked]?.length ?? 0) > 0 && inOffice ? worker(lastTalked) : null;
+
+  const tabs = place === "home" ? HOME_TABS : FN_TABS;
+  const counts: Record<string, number> = {
+    workers: fnWorkers.length,
+    people: WORKERS.length,
+    functions: turnedOn.length,
+    work: fnStories.filter((s) => s.status !== "Done").length,
+    approvals: pendingApprovals.length,
+    teams: TEAMS.length,
+    portfolio: epics.filter((e) => e.state !== "Done").length,
+  };
+  const budgetShare = businessSpent / rules.cap;
+
+  const sidebar = renderSidebar();
+
+  function renderSidebar(): React.ReactNode {
+    const here = place;
+    if (tab === "workers" || tab === "people") {
+      return (
+        <Section title={tab === "people" ? "People" : "Workers"}>
+          {fnWorkers.map((w, i) => {
+            const prev = fnWorkers[i - 1];
+            const divider = (here !== "home" && w.kind === "executive" && prev?.kind === "worker") || (here === "home" && prev && prev.functions[0] !== w.functions[0] && w.kind === "worker");
+            return (
+              <div key={w.id}>
+                {divider && (here === "home" ? <div className="px-2 pb-0.5 pt-2 text-[11px] text-neutral-400">{fnName(w.functions[0])}</div> : <div className="mx-2 my-1 border-t border-neutral-200 dark:border-neutral-800" />)}
+                <SideItem active={selectedId === w.id} onClick={() => go(P(here, tab, w.id))}>
+                  <Avatar w={w} size="xs" />
+                  <span className="truncate">{w.name}</span>
+                  {w.kind === "executive" && here !== "home" && <span className="ml-auto text-[10px] text-neutral-400">Approver</span>}
+                  {takenBy === w.id && <span className="ml-auto text-[10px] text-amber-600">Paused</span>}
+                </SideItem>
+              </div>
+            );
+          })}
+          {here !== "home" && !fnWorkers.some((w) => w.kind === "executive") && <p className="px-2 pt-2 text-xs text-neutral-400">No executive. You manage these workers directly.</p>}
+        </Section>
+      );
+    }
+    if (tab === "work" || (here === "home" && tab === "portfolio")) {
+      const items = here === "home" ? [["", "Portfolio Kanban"], ["iteration", "Iteration board"]] : [["", "Epics"], ["iteration", "Iteration"], ["backlog", "Backlog"], ["approvals", "Approvals"]];
+      return (
+        <Section title={here === "home" ? "Portfolio" : "Work"}>
+          {items.map(([id, label]) => (
+            <SideItem key={id} active={(route.rest[0] ?? "") === id} onClick={() => go(P(here, tab, id))}>
+              {label}
+            </SideItem>
+          ))}
+        </Section>
+      );
+    }
+    if (tab === "files" && here !== "home") {
+      return (
+        <>
+          <Section title="Files">
+            {files
+              .filter((f) => f.fn === here)
+              .map((f) => (
+                <SideItem key={f.id} active={route.rest[0] === f.id} flash={flash === f.id} onClick={() => go(P(here, "files", f.id))}>
+                  <span className="truncate font-mono text-[12px]">{f.name}</span>
+                </SideItem>
+              ))}
+          </Section>
+          <Section title="Views by phase">
+            {PHASES.map((ph) => (
+              <SideItem key={ph} active={route.rest[0] === "view" && route.rest[1] === ph} onClick={() => go(P(here, "files", "view", ph))}>
+                {ph}
+                <span className="ml-auto text-xs text-neutral-400">{files.filter((f) => f.phase === ph).length}</span>
+              </SideItem>
+            ))}
+          </Section>
+        </>
+      );
+    }
+    if (tab === "tools" && here !== "home") {
+      const tools = TOOLS.filter((t) => t.fn === here);
+      return (
+        <Section title="Tools">
+          {tools.map((t) => (
+            <SideItem key={t.id} active={route.rest[0] === t.id} onClick={() => go(P(here, "tools", t.id))}>
+              {t.name}
+            </SideItem>
+          ))}
+          {tools.length === 0 && <p className="px-2 text-xs text-neutral-400">No tools for this function yet.</p>}
+        </Section>
+      );
+    }
+    if (tab === "insights") {
+      return (
+        <Section title="Insights">
+          {[["", "Throughput"], ["spend", "Spend"]].map(([id, label]) => (
+            <SideItem key={id} active={(route.rest[0] ?? "") === id} onClick={() => go(P(here, "insights", id))}>
+              {label}
+            </SideItem>
+          ))}
+        </Section>
+      );
+    }
+    if (tab === "settings") {
+      const items = here === "home" ? [["", "General"], ["budget", "Budget rules"]] : [["", "General"], ["roles", "Roles"], ["budget", "Budget"], ["tools", "Tools and connections"]];
+      return (
+        <Section title="Settings">
+          {items.map(([id, label]) => (
+            <SideItem key={id} active={(route.rest[0] ?? "") === id} onClick={() => go(P(here, "settings", id))}>
+              {label}
+            </SideItem>
+          ))}
+        </Section>
+      );
+    }
+    if (here === "home" && tab === "teams") {
+      return (
+        <Section title="Teams">
+          <SideItem active={!route.rest[0]} onClick={() => go(P("home", "teams"))}>
+            Who's doing what
+          </SideItem>
+          {TEAMS.map((t) => (
+            <SideItem key={t.id} active={route.rest[0] === t.id} onClick={() => go(P("home", "teams", t.id))}>
+              {t.name}
+            </SideItem>
+          ))}
+        </Section>
+      );
+    }
+    return null;
+  }
+
+  function renderCenter(): React.ReactNode {
+    const r0 = route.rest[0];
+    if (tab === "overview") {
+      return place === "home" ? (
+        <OrgOverview
+          business={business.name}
+          turnedOn={turnedOn}
+          epics={epics}
+          stories={stories}
+          files={files}
+          approvals={pendingApprovals.length}
+          spent={spent}
+          cap={rules.cap}
+          act={act}
+          go={go}
+          fnPath={(fn) => P(fn)}
+          peoplePath={P("home", "people")}
+        />
+      ) : (
+        <RepoOverview fn={place} business={business.name} stories={fnStories} files={files} tasks={tasks} spent={spent} act={act} go={go} base={P(place)} turnedOn={turnedOn.includes(place)} turnOn={() => toggleFunction(place as FunctionId)} />
+      );
+    }
+    if (tab === "functions") {
+      return <FunctionList turnedOn={turnedOn} toggle={toggleFunction} stories={stories} files={files} spent={spent} fnPath={(fn) => P(fn)} go={go} />;
+    }
+    if (tab === "workers" || tab === "people") {
+      if (!current) return <WorkerGrid workers={fnWorkers} spent={spent} extra={extra} stories={stories} open={(id) => go(P(place, tab, id))} title={tab === "people" ? "People" : "Workers"} />;
+      if (!inOffice) {
+        return (
+          <WorkerProfile
+            w={current}
+            stories={stories}
+            files={files}
+            spent={spent[current.id] ?? 0}
+            extra={extra[current.id] ?? 0}
+            reserveLeft={reserveLeft}
+            log={logs[current.id] ?? []}
+            enterOffice={(t) => go(`${P(place, tab, current.id)}/office/${t ?? "desk"}`)}
+            act={act}
+          />
+        );
+      }
+      return (
+        <Office
+          w={current}
+          tab={officeTab}
+          setTab={(t) => go(`${P(place, tab, current.id)}/office/${t}`)}
+          backToProfile={() => go(P(place, tab, current.id))}
+          stories={stories}
+          setStoryStatus={setStoryStatus}
+          epics={epics}
+          proposeEpic={(title, hypothesis) => proposeEpic(current, title, hypothesis)}
+          files={files}
+          deskFile={files.find((f) => f.id === deskFile[current.id])}
+          putOnDesk={(id) => setDeskFile((d) => ({ ...d, [current.id]: id }))}
+          flash={flash}
+          tasks={tasks}
+          setTask={setTask}
+          contexts={(threads[current.id] ?? []).filter((m): m is Extract<Message, { kind: "context" }> => m.kind === "context")}
+          notes={notesOf(current)}
+          setNotes={(n) => setNotes((x) => ({ ...x, [current.id]: n }))}
+          log={logs[current.id] ?? []}
+          taken={takenBy === current.id}
+          takeDesk={() => takeDesk(current)}
+          handBack={() => handBack(current)}
+          editFile={editFile}
+          onEdited={(f) => log(current.id, "you", `Edited ${f.name}${takenBy === current.id ? "" : " side by side"}`)}
+          act={act}
+          catalog={
+            <Catalog
+              w={current}
+              selected={selectedDeliverable[current.id] ?? current.catalog[0]?.id}
+              select={(id) => setSelectedDeliverable((s) => ({ ...s, [current.id]: id }))}
+              ask={(d) => askFor(current, d)}
+            />
+          }
+          chat={
+            <Chat
+              w={current}
+              messages={threads[current.id] ?? []}
+              draft={drafts[current.id] ?? ""}
+              setDraft={(v) => setDrafts((d) => ({ ...d, [current.id]: v }))}
+              send={send}
+              tasks={tasks}
+              setTask={setTask}
+              offerFrom={offerFrom}
+              onBring={() => offerFrom && bringContext(offerFrom.id, current.id)}
+              onDismissOffer={() => setOfferDismissed((o) => ({ ...o, [current.id]: true }))}
+              act={act}
+              restore={(m, s) => undoAction(current.id, m, s)}
+              pickSuggestion={(id) => {
+                setSelectedDeliverable((s) => ({ ...s, [current.id]: id }));
+                go(`${P(place, tab, current.id)}/office/catalog`);
+              }}
+            />
+          }
+        />
+      );
+    }
+    if (tab === "work") {
+      if (r0 === "iteration") return <IterationView stories={fnStories} setStoryStatus={setStoryStatus} act={act} spent={spent} extra={extra} />;
+      if (r0 === "backlog") return <Backlog stories={fnStories.filter((s) => s.status === "To do")} act={act} />;
+      if (r0 === "approvals") {
+        const ids = new Set(fnWorkers.map((w) => w.id));
+        return <Approvals tasks={pendingApprovals.filter((t) => ids.has(t.workerId))} setTask={setTask} act={act} />;
+      }
+      const owners = new Set(fnWorkers.filter((w) => w.kind === "executive").map((w) => w.id));
+      const teamIds = new Set(TEAMS.filter((t) => t.memberIds.some((id) => worker(id).functions.includes(place as FunctionId))).map((t) => t.id));
+      const mine = epics.filter((e) => owners.has(e.ownerId) || FEATURES.some((f) => f.epicId === e.id && teamIds.has(f.teamId)) || worker(e.proposedById).functions.includes(place as FunctionId));
+      return <Portfolio epics={mine} moveEpic={moveEpic} act={act} stories={stories} title={`${fnName(place as FunctionId)} epics`} />;
+    }
+    if (tab === "portfolio") {
+      if (r0 === "iteration") return <IterationView stories={stories} setStoryStatus={setStoryStatus} act={act} spent={spent} extra={extra} />;
+      return <Portfolio epics={epics} moveEpic={moveEpic} act={act} stories={stories} title="Portfolio Kanban" />;
+    }
+    if (tab === "approvals") return <Approvals tasks={pendingApprovals} setTask={setTask} act={act} />;
+    if (tab === "teams") {
+      const team = TEAMS.find((t) => t.id === r0);
+      return team ? <TeamPage team={team} stories={stories} act={act} /> : <Assignments tasks={tasks} act={act} />;
+    }
+    if (tab === "budget") return <BudgetPage spent={spent} extra={extra} reserveLeft={reserveLeft} stories={stories} act={act} go={go} settingsPath={P("home", "settings", "budget")} rules={rules} setRules={setRules} />;
+    if (tab === "files") {
+      if (r0 === "view" && PHASES.includes(route.rest[1] as Phase)) return <PhaseView phase={route.rest[1] as Phase} files={files} act={act} />;
+      if (r0) return <FileView file={files.find((f) => f.id === r0)} flash={flash === r0} act={act} />;
+      return <Empty text="Pick a file or a view on the left." />;
+    }
+    if (tab === "tools") {
+      const t = TOOLS.find((x) => x.id === r0) ?? TOOLS.find((x) => x.fn === place);
+      if (!t) return <Empty text="This function has no tools yet." />;
+      return (
+        <ToolView
+          id={t.id}
+          pages={pages}
+          togglePage={(id) => setPages((ps) => ps.map((p) => (p.id === id ? { ...p, status: p.status === "Draft" ? "Published" : "Draft" } : p)))}
+          askWebDesigner={(p) => {
+            act({ type: "openWorker", workerId: "web-designer" });
+            setDrafts((d) => ({ ...d, "web-designer": `Edit the ${p.title} page (${p.path}).` }));
+          }}
+          act={act}
+        />
+      );
+    }
+    if (tab === "insights") return <Insights workers={fnWorkers} stories={fnStories} spent={spent} extra={extra} view={r0 === "spend" ? "spend" : "throughput"} act={act} />;
+    if (tab === "settings") {
+      if (place === "home") {
+        return r0 === "budget" ? (
+          <BudgetPage spent={spent} extra={extra} reserveLeft={reserveLeft} stories={stories} act={act} go={go} settingsPath={P("home", "settings", "budget")} rules={rules} setRules={setRules} rulesOnly />
+        ) : (
+          <GeneralSettings title={business.name} />
+        );
+      }
+      if (r0 === "roles") return <RolesSettings fn={place} act={act} />;
+      if (r0 === "budget") return <FunctionBudget fn={place} spent={spent} extra={extra} stories={stories} act={act} />;
+      if (r0 === "tools") return <ToolsSettings fn={place} enabled={enabledTools} toggle={(id) => setEnabledTools((e) => ({ ...e, [id]: !(e[id] ?? true) }))} />;
+      return <GeneralSettings title={fnName(place)} />;
+    }
+    return <Empty text="Nothing here yet." />;
+  }
 
   return (
     <div className="fixed inset-0 z-[100] flex flex-col bg-white text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
-      {/* Rail 1: business and functions */}
       <header className="border-b border-neutral-200 dark:border-neutral-800">
+        {/* Rail 1: business, Home and functions */}
         <div className="flex h-12 items-center gap-2 px-3">
           <div className="relative">
             <button
-              onClick={() => setBizOpen((o) => !o)}
+              onClick={() => (place === "home" ? setBizOpen((o) => !o) : go(P("home")))}
               className="flex items-center gap-2 rounded-md px-2 py-1 text-sm font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-900"
               aria-haspopup="menu"
               aria-expanded={bizOpen}
             >
-              <span className="grid size-6 place-items-center rounded bg-neutral-900 text-xs text-white dark:bg-white dark:text-neutral-900">
-                {business.name[0]}
-              </span>
+              <span className="grid size-6 place-items-center rounded bg-neutral-900 text-xs text-white dark:bg-white dark:text-neutral-900">{business.name[0]}</span>
               {business.name}
               <span className="text-neutral-400">▾</span>
             </button>
@@ -394,9 +814,8 @@ export function Workspace() {
                     key={b.id}
                     active={b.id === businessId}
                     onClick={() => {
-                      setBusinessId(b.id);
                       setBizOpen(false);
-                      if (place !== "home" && !b.enabled.includes(place)) act({ type: "goPlace", place: "home" });
+                      go([BASE, b.id].join("/"));
                     }}
                   >
                     {b.name}
@@ -405,174 +824,94 @@ export function Workspace() {
               </Menu>
             )}
           </div>
-          <span className="text-neutral-300 dark:text-neutral-700">/</span>
-          <nav className="flex min-w-0 items-center gap-1 overflow-x-auto" aria-label="Functions">
-            <RailTab active={place === "home"} onClick={() => act({ type: "goPlace", place: "home" })}>
-              Home
-              {pendingApprovals.length > 0 && (
-                <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold text-white">{pendingApprovals.length}</span>
-              )}
-            </RailTab>
-            {enabled.map((f) => (
-              <RailTab key={f.id} active={place === f.id} onClick={() => act({ type: "goPlace", place: f.id })}>
-                {f.name}
-              </RailTab>
-            ))}
-            {more.some((f) => f.id === place) && (
-              <RailTab active onClick={() => act({ type: "goPlace", place })}>
-                {fnName(place as FunctionId)}
-              </RailTab>
-            )}
-            <div className="relative">
-              <RailTab active={false} onClick={() => setMoreOpen((o) => !o)}>
-                More ▾
-              </RailTab>
-              {moreOpen && (
-                <Menu onClose={() => setMoreOpen(false)}>
-                  <div className="px-3 pb-1 pt-2 text-[11px] uppercase tracking-wide text-neutral-400">Not turned on yet</div>
-                  {more.map((f) => (
+          {place !== "home" && (
+            <>
+              <span className="text-neutral-300 dark:text-neutral-700">/</span>
+              <div className="relative">
+                <button
+                  onClick={() => setFnOpen((o) => !o)}
+                  className="flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-900"
+                  aria-haspopup="menu"
+                  aria-expanded={fnOpen}
+                >
+                  {fnName(place)}
+                  <span className="text-neutral-400">▾</span>
+                </button>
+                {fnOpen && (
+                  <Menu onClose={() => setFnOpen(false)}>
+                    {FUNCTIONS.filter((f) => turnedOn.includes(f.id)).map((f) => (
+                      <MenuItem
+                        key={f.id}
+                        active={f.id === place}
+                        onClick={() => {
+                          setFnOpen(false);
+                          go(P(f.id, tab === "overview" ? undefined : tab));
+                        }}
+                      >
+                        {f.name}
+                      </MenuItem>
+                    ))}
                     <MenuItem
-                      key={f.id}
                       onClick={() => {
-                        setMoreOpen(false);
-                        act({ type: "goPlace", place: f.id });
+                        setFnOpen(false);
+                        go(P("home", "functions"));
                       }}
                     >
-                      {f.name}
-                      <span className="ml-2 text-xs text-neutral-400">{workersIn(f.id).length} workers</span>
+                      <span className="text-neutral-500">All functions</span>
                     </MenuItem>
-                  ))}
-                </Menu>
-              )}
-            </div>
-          </nav>
+                  </Menu>
+                )}
+              </div>
+            </>
+          )}
+          <button
+            onClick={() => act({ type: "openBudget" })}
+            className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1 text-xs text-neutral-500 hover:bg-neutral-50 dark:hover:bg-neutral-900"
+            title={`${fmt(businessSpent)} of ${fmt(rules.cap)} tokens used in ${BUDGET.month}`}
+          >
+            <span className="h-1.5 w-16 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
+              <span className={cx("block h-full", budgetShare >= 0.8 ? "bg-amber-500" : "bg-emerald-500")} style={{ width: `${Math.min(100, budgetShare * 100)}%` }} />
+            </span>
+            {fmt(businessSpent)} of {fmt(rules.cap)}
+          </button>
+          <button
+            onClick={() => act({ type: "openIteration" })}
+            className="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-xs text-neutral-500 hover:bg-neutral-50 dark:hover:bg-neutral-900"
+            title={`${ITERATION.start} to ${ITERATION.end}`}
+          >
+            Iteration {ITERATION.number} · {ITERATION.daysLeft} days left
+          </button>
           <button
             onClick={() => setPaletteOpen(true)}
-            className="ml-auto flex w-72 shrink-0 items-center gap-2 rounded-md border border-neutral-200 px-3 py-1.5 text-left text-sm text-neutral-500 hover:border-neutral-300 dark:border-neutral-800 dark:hover:border-neutral-700"
+            className="flex w-64 shrink-0 items-center gap-2 rounded-md border border-neutral-200 px-3 py-1.5 text-left text-sm text-neutral-500 hover:border-neutral-300 dark:border-neutral-800 dark:hover:border-neutral-700"
           >
             Find a worker or a deliverable
             <kbd className="ml-auto rounded border border-neutral-200 px-1 text-[10px] dark:border-neutral-700">⌘K</kbd>
           </button>
         </div>
 
-        {/* Rail 2: workers in the selected function */}
-        <div className="flex h-10 items-end gap-1 overflow-x-auto px-3" role="tablist" aria-label="Workers">
-          {rail2.map((w, i) => {
-            const prev = rail2[i - 1];
-            const divider = place !== "home" && w.kind === "executive" && prev && prev.kind === "worker";
-            return (
-              <div key={w.id} className="flex items-end">
-                {divider && <span className="mx-2 mb-2.5 h-4 w-px bg-neutral-300 dark:bg-neutral-700" aria-hidden />}
-                <button
-                  role="tab"
-                  aria-selected={workerId === w.id && main.kind === "worker"}
-                  onClick={() => act({ type: "openWorker", workerId: w.id })}
-                  className={cx(
-                    "flex items-center gap-1.5 border-b-2 px-3 pb-2 text-sm",
-                    workerId === w.id && main.kind === "worker" ? "border-orange-500 font-medium" : "border-transparent text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100",
-                  )}
-                >
-                  <Avatar w={w} size="xs" />
-                  {w.name}
-                  {takenBy === w.id && <span className="rounded bg-amber-100 px-1 text-[10px] text-amber-800 dark:bg-amber-950 dark:text-amber-300">Paused</span>}
-                  {w.kind === "executive" && place !== "home" && (
-                    <span className="rounded bg-neutral-100 px-1 text-[10px] text-neutral-500 dark:bg-neutral-800">Approver</span>
-                  )}
-                  {w.kind === "executive" && place === "home" && (
-                    <span className="text-[11px] text-neutral-400">{w.functions.map(fnName).join(", ")}</span>
-                  )}
-                </button>
-              </div>
-            );
-          })}
-          {place !== "home" && !rail2.some((w) => w.kind === "executive") && (
-            <span className="mb-2 ml-2 text-xs text-neutral-400">No executive. You manage these workers directly.</span>
-          )}
-        </div>
+        {/* Rail 2: the place's tabs */}
+        <nav className="flex h-10 items-end gap-1 overflow-x-auto px-3" aria-label={place === "home" ? business.name : fnName(place)}>
+          {tabs.map(([id, label]) => (
+            <button
+              key={id}
+              onClick={() => go(P(place, id === "overview" ? undefined : id))}
+              aria-current={tab === id ? "page" : undefined}
+              className={cx(
+                "flex items-center gap-1.5 border-b-2 px-3 pb-2 text-sm",
+                tab === id ? "border-orange-500 font-medium" : "border-transparent text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100",
+              )}
+            >
+              {label}
+              {counts[id] ? <span className="rounded-full bg-neutral-100 px-1.5 text-[11px] text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">{counts[id]}</span> : null}
+            </button>
+          ))}
+        </nav>
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <Sidebar
-          place={place}
-          current={current}
-          files={files}
-          main={main}
-          flash={flash}
-          approvals={pendingApprovals.length}
-          act={act}
-        />
-
-        <main className="flex min-w-0 flex-1 flex-col">
-          {main.kind === "worker" && (
-            <Office
-              w={current}
-              tab={main.tab}
-              setTab={(tab) => setMain({ kind: "worker", tab })}
-              files={files}
-              deskFile={files.find((f) => f.id === deskFile[current.id])}
-              putOnDesk={(id) => setDeskFile((d) => ({ ...d, [current.id]: id }))}
-              flash={flash}
-              tasks={tasks}
-              setTask={setTask}
-              contexts={(threads[current.id] ?? []).filter((m): m is Extract<Message, { kind: "context" }> => m.kind === "context")}
-              notes={notesOf(current)}
-              setNotes={(n) => setNotes((x) => ({ ...x, [current.id]: n }))}
-              log={logs[current.id] ?? []}
-              taken={takenBy === current.id}
-              takeDesk={() => takeDesk(current)}
-              handBack={() => handBack(current)}
-              editFile={editFile}
-              onEdited={(f) => log(current.id, "you", `Edited ${f.name}${takenBy === current.id ? "" : " side by side"}`)}
-              act={act}
-              catalog={
-                <Catalog
-                  w={current}
-                  selected={selectedDeliverable[current.id] ?? current.catalog[0]?.id}
-                  select={(id) => setSelectedDeliverable((s) => ({ ...s, [current.id]: id }))}
-                  ask={(d) => askFor(current, d)}
-                />
-              }
-              chat={
-                <Chat
-                  w={current}
-                  messages={threads[current.id] ?? []}
-                  draft={drafts[current.id] ?? ""}
-                  setDraft={(v) => setDrafts((d) => ({ ...d, [current.id]: v }))}
-                  send={send}
-                  tasks={tasks}
-                  setTask={setTask}
-                  offerFrom={offerFrom}
-                  onBring={() => offerFrom && bringContext(offerFrom.id, current.id)}
-                  onDismissOffer={() => setOfferDismissed((o) => ({ ...o, [current.id]: true }))}
-                  act={act}
-                  restore={(m, s) => undoAction(current.id, m, s)}
-                  pickSuggestion={(id) => {
-                    setSelectedDeliverable((s) => ({ ...s, [current.id]: id }));
-                    setMain({ kind: "worker", tab: "catalog" });
-                  }}
-                />
-              }
-            />
-          )}
-          {main.kind === "file" && <FileView file={files.find((f) => f.id === main.id)} flash={flash === main.id} act={act} />}
-          {main.kind === "view" && <PhaseView phase={main.phase} files={files} act={act} />}
-          {main.kind === "tool" && (
-            <ToolView
-              id={main.id}
-              pages={pages}
-              togglePage={(id) =>
-                setPages((ps) => ps.map((p) => (p.id === id ? { ...p, status: p.status === "Draft" ? "Published" : "Draft" } : p)))
-              }
-              askWebDesigner={(p) => {
-                act({ type: "openWorker", workerId: "web-designer" });
-                setDrafts((d) => ({ ...d, "web-designer": `Edit the ${p.title} page (${p.path}).` }));
-              }}
-              act={act}
-            />
-          )}
-          {main.kind === "approvals" && <Approvals tasks={pendingApprovals} setTask={setTask} act={act} />}
-          {main.kind === "assignments" && <Assignments tasks={tasks} act={act} />}
-        </main>
+        {sidebar && <aside className="flex w-60 shrink-0 flex-col gap-5 overflow-y-auto border-r border-neutral-200 p-3 text-sm dark:border-neutral-800">{sidebar}</aside>}
+        <main className="flex min-w-0 flex-1 flex-col overflow-y-auto">{renderCenter()}</main>
       </div>
 
       {toast && (
@@ -581,15 +920,6 @@ export function Workspace() {
           {toast.text}
           <button onClick={() => undoAction(toast.workerId, toast.messageId, toast.undo)} className="font-medium underline underline-offset-2">
             Undo
-          </button>
-          <button
-            onClick={() => {
-              act({ type: "openWorker", workerId: toast.workerId });
-              setToast(null);
-            }}
-            className="font-medium text-orange-600 dark:text-orange-400"
-          >
-            Back to the office
           </button>
           <button onClick={() => setToast(null)} aria-label="Dismiss" className="text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200">
             ✕
@@ -602,7 +932,7 @@ export function Workspace() {
           close={() => setPaletteOpen(false)}
           openWorker={(id) => {
             setPaletteOpen(false);
-            act({ type: "openWorker", workerId: id });
+            act({ type: "openProfile", workerId: id });
           }}
           ask={(w, d) => {
             setPaletteOpen(false);
@@ -614,101 +944,51 @@ export function Workspace() {
   );
 }
 
-/* ------------------------------------------------------------------ sidebar */
-
-function Sidebar({
-  place,
-  current,
-  files,
-  main,
-  flash,
-  approvals,
-  act,
-}: {
-  place: Place;
-  current: Worker;
-  files: FileItem[];
-  main: Main;
-  flash: string | null;
-  approvals: number;
-  act: (a: Action) => void;
-}) {
-  // A function worker sees its function. An executive sees every function it runs, grouped.
-  const fns: FunctionId[] = place === "home" ? current.functions : current.kind === "executive" ? current.functions : [place];
-  const [open, setOpen] = useState<Record<string, boolean>>({});
-  const isOpen = (k: string) => open[k] ?? true;
-
+function GeneralSettings({ title }: { title: string }) {
+  const [name, setName] = useState(title);
+  const [saved, setSaved] = useState(false);
   return (
-    <aside className="flex w-64 shrink-0 flex-col gap-5 overflow-y-auto border-r border-neutral-200 p-3 text-sm dark:border-neutral-800">
-      {place === "home" && (
-        <Section title="Executive">
-          <SideItem active={main.kind === "approvals"} onClick={() => act({ type: "openApprovals" })}>
-            Approvals
-            {approvals > 0 && <span className="ml-auto rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold text-white">{approvals}</span>}
-          </SideItem>
-          <SideItem active={main.kind === "assignments"} onClick={() => act({ type: "openAssignments" })}>
-            Who's doing what
-          </SideItem>
-        </Section>
-      )}
+    <div className="max-w-xl p-8">
+      <h2 className="text-2xl font-semibold">General</h2>
+      <label className="mt-6 block">
+        <span className="text-sm font-medium">Name</span>
+        <input
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            setSaved(false);
+          }}
+          className="mt-1 w-full rounded-lg border border-neutral-200 bg-transparent px-3 py-2 text-sm dark:border-neutral-800"
+        />
+      </label>
+      <button onClick={() => setSaved(true)} className="mt-4 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-neutral-900">
+        Save
+      </button>
+      {saved && <span className="ml-3 text-sm text-green-700 dark:text-green-400">Saved in this prototype only.</span>}
+    </div>
+  );
+}
 
-      <Section title="Files">
-        {fns.map((fn) => (
-          <div key={fn}>
-            <button
-              onClick={() => setOpen((o) => ({ ...o, [fn]: !isOpen(fn) }))}
-              className="flex w-full items-center gap-1 rounded px-2 py-1 text-left text-neutral-600 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-900"
-            >
-              <span className="w-3 text-[10px] text-neutral-400">{isOpen(fn) ? "▾" : "▸"}</span>
-              {fnName(fn)}
-            </button>
-            {isOpen(fn) &&
-              files
-                .filter((f) => f.fn === fn)
-                .map((f) => (
-                  <SideItem
-                    key={f.id}
-                    indent
-                    active={main.kind === "file" && main.id === f.id}
-                    flash={flash === f.id}
-                    onClick={() => act({ type: "openFile", id: f.id })}
-                  >
-                    <span className="truncate font-mono text-[12px]">{f.name}</span>
-                  </SideItem>
-                ))}
-          </div>
-        ))}
-      </Section>
-
-      <Section title="Views by phase">
-        {PHASES.map((p) => {
-          const n = files.filter((f) => f.phase === p).length;
+function Backlog({ stories, act }: { stories: Story[]; act: (a: Action) => void }) {
+  return (
+    <div className="p-8">
+      <h2 className="text-2xl font-semibold">Backlog</h2>
+      <p className="mt-1 text-sm text-neutral-500">Stories not started yet.</p>
+      <ul className="mt-6 max-w-3xl divide-y divide-neutral-100 rounded-xl border border-neutral-200 dark:divide-neutral-900 dark:border-neutral-800">
+        {stories.map((s) => {
+          const w = worker(s.assigneeId);
           return (
-            <SideItem key={p} active={main.kind === "view" && main.phase === p} onClick={() => act({ type: "openView", phase: p })}>
-              {p}
-              <span className="ml-auto text-xs text-neutral-400">{n}</span>
-            </SideItem>
+            <li key={s.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+              <span className="flex-1">{s.title}</span>
+              <button onClick={() => act({ type: "openProfile", workerId: w.id })} className="flex items-center gap-1 text-xs hover:underline">
+                <Avatar w={w} size="xs" /> {w.name}
+              </button>
+            </li>
           );
         })}
-      </Section>
-
-      <Section title="Tools">
-        {fns.map((fn) => {
-          const tools = TOOLS.filter((t) => t.fn === fn);
-          if (!tools.length) return null;
-          return (
-            <div key={fn}>
-              {fns.length > 1 && <div className="px-2 pt-1 text-[11px] text-neutral-400">{fnName(fn)}</div>}
-              {tools.map((t) => (
-                <SideItem key={t.id} active={main.kind === "tool" && main.id === t.id} onClick={() => act({ type: "openTool", id: t.id })}>
-                  {t.name}
-                </SideItem>
-              ))}
-            </div>
-          );
-        })}
-      </Section>
-    </aside>
+      </ul>
+      {stories.length === 0 && <p className="mt-4 text-sm text-neutral-500">The backlog is empty.</p>}
+    </div>
   );
 }
 
@@ -716,9 +996,10 @@ function Sidebar({
 
 const TABS: { id: OfficeTab; label: string }[] = [
   { id: "desk", label: "Desk" },
-  { id: "inbox", label: "Inbox" },
+  { id: "work", label: "Work" },
+  { id: "role", label: "Role" },
+  { id: "teams", label: "Teams" },
   { id: "catalog", label: "Catalog" },
-  { id: "notes", label: "Notes" },
   { id: "log", label: "Log" },
 ];
 
@@ -727,6 +1008,11 @@ function Office({
   w,
   tab,
   setTab,
+  backToProfile,
+  stories,
+  setStoryStatus,
+  epics,
+  proposeEpic,
   files,
   deskFile,
   putOnDesk,
@@ -749,6 +1035,11 @@ function Office({
   w: Worker;
   tab: OfficeTab;
   setTab: (t: OfficeTab) => void;
+  backToProfile: () => void;
+  stories: Story[];
+  setStoryStatus: (id: string, s: StoryStatus) => void;
+  epics: Epic[];
+  proposeEpic: (title: string, hypothesis: string) => void;
   files: FileItem[];
   deskFile?: FileItem;
   putOnDesk: (id: string) => void;
@@ -771,8 +1062,10 @@ function Office({
   const exec = w.kind === "executive";
   const team = exec ? WORKERS.filter((x) => x.kind === "worker" && x.functions.some((f) => w.functions.includes(f))) : [];
   const teamIds = new Set(team.map((x) => x.id));
-  const inbox = exec ? tasks.filter((t) => teamIds.has(t.workerId) && t.status === "Ready for review") : tasks.filter((t) => t.workerId === w.id && t.status !== "Approved");
+  const inbox = exec ? tasks.filter((t) => teamIds.has(t.workerId) && t.status === "Ready for review") : tasks.filter((t) => t.workerId === w.id && (t.status === "Ready for review" || t.status === "Sent back"));
   const reach = files.filter((f) => w.functions.includes(f.fn));
+  const myStories = stories.filter((x) => x.assigneeId === w.id);
+  const myTeams = teamsOf(w.id);
 
   return (
     <div className="flex min-h-0 flex-1">
@@ -781,7 +1074,11 @@ function Office({
           <Avatar w={w} />
           <div className="min-w-0">
             <div className="flex items-center gap-2 font-medium">
-              {w.name}'s office
+              <button onClick={backToProfile} className="font-normal text-neutral-500 hover:underline">
+                {w.name}
+              </button>
+              <span className="text-neutral-300 dark:text-neutral-700">/</span>
+              Office
               {taken ? (
                 <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-normal text-amber-800 dark:bg-amber-950 dark:text-amber-300">Paused · you have the desk</span>
               ) : (
@@ -812,7 +1109,7 @@ function Office({
         </div>
         <nav className={cx("flex gap-1 border-b border-neutral-200 px-4 dark:border-neutral-800", exec && "")} aria-label="Office">
           {TABS.filter((t) => !(exec && t.id === "catalog" && w.catalog.length === 0)).map((t) => {
-            const count = t.id === "inbox" ? inbox.length : t.id === "catalog" ? w.catalog.length : t.id === "log" ? log.length : 0;
+            const count = t.id === "work" ? inbox.length + myStories.filter((x) => x.status !== "Done").length : t.id === "teams" ? myTeams.length : t.id === "catalog" ? w.catalog.length : t.id === "log" ? log.length : 0;
             return (
               <button
                 key={t.id}
@@ -820,7 +1117,7 @@ function Office({
                 aria-current={tab === t.id ? "page" : undefined}
                 className={cx("border-b-2 px-3 py-2 text-sm", tab === t.id ? "border-neutral-900 font-medium dark:border-white" : "border-transparent text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100")}
               >
-                {exec && t.id === "desk" ? "Team" : exec && t.id === "inbox" ? "Approvals" : t.label}
+                {exec && t.id === "desk" ? "Team" : t.label}
                 {count > 0 && <span className="ml-1.5 text-xs text-neutral-400">{count}</span>}
               </button>
             );
@@ -832,8 +1129,9 @@ function Office({
             <Desk w={w} file={deskFile} reach={reach} putOnDesk={putOnDesk} taken={taken} flash={flash} editFile={editFile} onEdited={onEdited} act={act} />
           )}
           {tab === "desk" && exec && <TeamBoard team={team} tasks={tasks} act={act} />}
-          {tab === "inbox" && (
+          {tab === "work" && (
             <div className="p-6">
+              <WorkPlan w={w} stories={myStories} setStoryStatus={setStoryStatus} epics={epics} proposeEpic={proposeEpic} />
               {contexts.length > 0 && (
                 <div className="mb-6">
                   <div className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-400">Handoffs received</div>
@@ -844,7 +1142,7 @@ function Office({
                   ))}
                 </div>
               )}
-              <div className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-400">{exec ? "Waiting for your approval" : "Work on this desk"}</div>
+              <div className="mb-2 mt-8 text-xs font-medium uppercase tracking-wide text-neutral-400">{exec ? "Waiting for your approval" : "Sent for review"}</div>
               <ul className="divide-y divide-neutral-100 rounded-xl border border-neutral-200 dark:divide-neutral-900 dark:border-neutral-800">
                 {inbox.map((t) => (
                   <TaskRow key={t.id} t={t} setTask={setTask} act={act} />
@@ -854,10 +1152,12 @@ function Office({
             </div>
           )}
           {tab === "catalog" && catalog}
-          {tab === "notes" && (
+          {tab === "teams" && <TeamsTab w={w} teams={myTeams} stories={stories} act={act} />}
+          {tab === "role" && (
             <div className="max-w-2xl space-y-6 p-6">
+              <RoleCard w={w} />
               <p className="rounded-md bg-neutral-50 px-3 py-2 text-xs text-neutral-600 dark:bg-neutral-900 dark:text-neutral-400">
-                Everything {w.name} works from is here, and you can change any of it. A worker keeps no notes you can't see.
+                Everything {w.name} works from is here, and you can change any of it. A worker keeps no notes you can't see. A person hired into this role would read this page first.
               </p>
               <label className="block">
                 <span className="text-sm font-medium">Instructions</span>
@@ -1038,6 +1338,424 @@ function TeamBoard({ team, tasks, act }: { team: Worker[]; tasks: Task[]; act: (
   );
 }
 
+/* ------------------------------------------------- teams, epics, iterations */
+
+const STORY_NEXT: Record<StoryStatus, StoryStatus> = { "To do": "In progress", "In progress": "Done", Done: "To do" };
+const STORY_TONE: Record<StoryStatus, string> = {
+  "To do": "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400",
+  "In progress": "bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
+  Done: "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300",
+};
+
+function StoryChip({ s, onClick }: { s: StoryStatus; onClick: () => void }) {
+  return (
+    <button onClick={onClick} title="Click to move it on" className={cx("shrink-0 rounded px-1.5 py-0.5 text-[11px]", STORY_TONE[s])}>
+      {s}
+    </button>
+  );
+}
+
+function storyContext(st: Story) {
+  const ft = FEATURES.find((f) => f.id === st.featureId)!;
+  const ep = EPICS.find((e) => e.id === ft.epicId);
+  const team = TEAMS.find((t) => t.id === ft.teamId)!;
+  return { ft, ep, team };
+}
+
+/** This iteration's stories for one role, grouped by epic, and a way for any role to propose an epic. */
+function WorkPlan({
+  w,
+  stories,
+  setStoryStatus,
+  epics,
+  proposeEpic,
+}: {
+  w: Worker;
+  stories: Story[];
+  setStoryStatus: (id: string, s: StoryStatus) => void;
+  epics: Epic[];
+  proposeEpic: (title: string, hypothesis: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [hyp, setHyp] = useState("");
+  const mine = epics.filter((e) => e.proposedById === w.id || e.ownerId === w.id);
+  const byEpic = new Map<string, Story[]>();
+  for (const st of stories) {
+    const k = storyContext(st).ep?.title ?? "Other";
+    byEpic.set(k, [...(byEpic.get(k) ?? []), st]);
+  }
+  return (
+    <div>
+      <div className="flex items-baseline gap-2">
+        <div className="text-xs font-medium uppercase tracking-wide text-neutral-400">
+          Iteration {ITERATION.number} · {ITERATION.start} to {ITERATION.end}
+        </div>
+        <button onClick={() => setOpen((o) => !o)} className="ml-auto rounded-md border border-neutral-200 px-2 py-1 text-xs hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900">
+          Propose an epic
+        </button>
+      </div>
+      {open && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!title.trim()) return;
+            proposeEpic(title.trim(), hyp.trim() || "No hypothesis yet.");
+            setTitle("");
+            setHyp("");
+            setOpen(false);
+          }}
+          className="mt-3 space-y-2 rounded-lg border border-neutral-200 p-3 dark:border-neutral-800"
+        >
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Epic name" className="w-full rounded border border-neutral-200 bg-transparent px-2 py-1 text-sm dark:border-neutral-800" />
+          <input
+            value={hyp}
+            onChange={(e) => setHyp(e.target.value)}
+            placeholder="If we do this, then we expect this measurable result."
+            className="w-full rounded border border-neutral-200 bg-transparent px-2 py-1 text-sm dark:border-neutral-800"
+          />
+          <div className="flex items-center gap-2 text-xs text-neutral-500">
+            It goes into the portfolio funnel for an executive to review.
+            <button type="submit" disabled={!title.trim()} className="ml-auto rounded bg-neutral-900 px-2 py-1 font-medium text-white disabled:opacity-30 dark:bg-white dark:text-neutral-900">
+              Propose
+            </button>
+          </div>
+        </form>
+      )}
+      {stories.length === 0 && <p className="mt-2 text-sm text-neutral-500">No stories this iteration.</p>}
+      {[...byEpic.entries()].map(([epic, sts]) => (
+        <div key={epic} className="mt-4">
+          <div className="mb-1 text-sm font-medium">{epic}</div>
+          <ul className="divide-y divide-neutral-100 rounded-xl border border-neutral-200 dark:divide-neutral-900 dark:border-neutral-800">
+            {sts.map((st) => {
+              const { ft, team } = storyContext(st);
+              return (
+                <li key={st.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate">{st.title}</div>
+                    <div className="text-xs text-neutral-500">
+                      {ft.title} · {team.name}
+                    </div>
+                  </div>
+                  <StoryChip s={st.status} onClick={() => setStoryStatus(st.id, STORY_NEXT[st.status])} />
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+      {mine.length > 0 && (
+        <div className="mt-6">
+          <div className="mb-1 text-xs font-medium uppercase tracking-wide text-neutral-400">Epics {w.kind === "executive" ? "you own or proposed" : "proposed here"}</div>
+          {mine.map((e) => (
+            <div key={e.id} className="flex items-center gap-2 py-1 text-sm">
+              <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[11px] text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">{e.state}</span>
+              {e.title}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Responsibilities and authorities (ISO 9001 clause 5.3), the role's RACI, and its recurring duties. */
+function RoleCard({ w }: { w: Worker }) {
+  const r = responsibilitiesOf(w.id);
+  const part = { R: "Responsible", A: "Accountable", C: "Consulted", I: "Informed" };
+  return (
+    <div className="space-y-5">
+      <div>
+        <div className="text-xs text-neutral-500">Role</div>
+        <div className="text-lg font-semibold">{w.name}</div>
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+          {w.kind === "executive" ? `Executive over ${w.functions.map(fnName).join(" and ")}` : `${fnName(w.functions[0])}`}. Filled by a digital worker. A person could fill it with this same office.
+        </p>
+      </div>
+      <div>
+        <div className="text-sm font-medium">Responsibilities</div>
+        {r.raci.length === 0 ? (
+          <p className="mt-1 text-sm text-neutral-500">No processes mapped yet.</p>
+        ) : (
+          <table className="mt-1 w-full text-sm">
+            <tbody>
+              {r.raci.map((x) => (
+                <tr key={x.process} className="border-b border-neutral-100 dark:border-neutral-900">
+                  <td className="py-1.5">{x.process}</td>
+                  <td className="py-1.5 text-right">
+                    <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[11px] dark:bg-neutral-800" title={part[x.part]}>
+                      {x.part} · {part[x.part]}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+      <div>
+        <div className="text-sm font-medium">Recurring duties</div>
+        {r.recurring.length === 0 && <p className="mt-1 text-sm text-neutral-500">None yet.</p>}
+        {r.recurring.map((x) => (
+          <div key={x.duty} className="mt-1 flex items-center gap-2 text-sm">
+            <span className="w-28 shrink-0 text-xs text-neutral-500">{x.cadence}</span>
+            {x.duty}
+            <span className="ml-auto text-xs text-neutral-400">Next {x.next}</span>
+          </div>
+        ))}
+      </div>
+      <div>
+        <div className="text-sm font-medium">Authorities</div>
+        <ul className="mt-1 list-disc pl-5 text-sm text-neutral-600 dark:text-neutral-400">
+          {r.authorities.map((a) => (
+            <li key={a}>{a}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function TeamsTab({ w, teams, stories, act }: { w: Worker; teams: typeof TEAMS; stories: Story[]; act: (a: Action) => void }) {
+  if (!teams.length) return <p className="p-6 text-sm text-neutral-500">{w.name} isn't on a team yet.</p>;
+  return (
+    <div className="grid gap-3 p-6 lg:grid-cols-2">
+      {teams.map((t) => {
+        const features = FEATURES.filter((f) => f.teamId === t.id);
+        const lead = worker(t.leadId);
+        return (
+          <div key={t.id} className="rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
+            <div className="flex items-center gap-2">
+              <div className="font-medium">{t.name}</div>
+              <span className="text-[11px] text-neutral-400">{t.kind === "standing" ? "Standing" : "Cross-functional"}</span>
+            </div>
+            <div className="mt-1 text-xs text-neutral-500">
+              Led by{" "}
+              <button onClick={() => act({ type: "openWorker", workerId: lead.id })} className="font-medium hover:underline">
+                {lead.id === w.id ? "you" : lead.name}
+              </button>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {t.memberIds.map((id) => {
+                const m = worker(id);
+                return (
+                  <button
+                    key={id}
+                    onClick={() => act({ type: "openWorker", workerId: id })}
+                    className={cx("flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs", id === w.id ? "border-orange-300 dark:border-orange-800" : "border-neutral-200 hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900")}
+                  >
+                    <Avatar w={m} size="xs" /> {m.name}
+                  </button>
+                );
+              })}
+            </div>
+            {features.length > 0 && (
+              <div className="mt-3 space-y-1">
+                <div className="text-[11px] uppercase tracking-wide text-neutral-400">Features this planning interval</div>
+                {features.map((f) => {
+                  const sts = stories.filter((s) => s.featureId === f.id);
+                  const done = sts.filter((s) => s.status === "Done").length;
+                  return (
+                    <div key={f.id} className="flex items-center gap-2 text-sm">
+                      {f.title}
+                      <span className="ml-auto text-xs text-neutral-400">
+                        {done} of {sts.length} stories done
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const NEXT_STATE: Partial<Record<PortfolioState, { to: PortfolioState; label: string }>> = {
+  Funnel: { to: "Reviewing", label: "Review" },
+  Reviewing: { to: "Analyzing", label: "Analyze" },
+  Analyzing: { to: "Portfolio backlog", label: "Approve" },
+  "Portfolio backlog": { to: "Implementing", label: "Start" },
+  Implementing: { to: "Done", label: "Mark done" },
+};
+
+/** SAFe's portfolio Kanban: every epic from idea to done. Executives move epics on. */
+function Portfolio({
+  epics,
+  moveEpic,
+  act,
+  stories,
+  title,
+}: {
+  epics: Epic[];
+  moveEpic: (id: string, s: PortfolioState) => void;
+  act: (a: Action) => void;
+  stories: Story[];
+  title: string;
+}) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col p-6">
+      <h2 className="text-2xl font-semibold">{title}</h2>
+      <p className="mt-1 text-sm text-neutral-500">Every epic in the business. Any role can propose one into the funnel, and an executive moves it on.</p>
+      <div className="mt-5 grid min-h-0 flex-1 grid-cols-6 gap-3 overflow-x-auto">
+        {PORTFOLIO_STATES.map((st) => (
+          <div key={st} className="flex min-w-44 flex-col rounded-xl bg-neutral-50 p-2 dark:bg-neutral-900">
+            <div className="px-1 pb-2 text-xs font-medium text-neutral-500">
+              {st} <span className="text-neutral-400">{epics.filter((e) => e.state === st).length}</span>
+            </div>
+            <div className="space-y-2 overflow-y-auto">
+              {epics
+                .filter((e) => e.state === st)
+                .map((e) => {
+                  const next = NEXT_STATE[e.state];
+                  const owner = worker(e.ownerId);
+                  const by = worker(e.proposedById);
+                  return (
+                    <div key={e.id} className="rounded-lg border border-neutral-200 bg-white p-2.5 text-sm dark:border-neutral-800 dark:bg-neutral-950">
+                      <div className="font-medium">{e.title}</div>
+                      <p className="mt-1 text-xs text-neutral-500">{e.hypothesis}</p>
+                      <div className="mt-2 text-[11px] text-neutral-500">
+                        Owner{" "}
+                        <button onClick={() => act({ type: "openWorker", workerId: owner.id })} className="font-medium hover:underline">
+                          {owner.name}
+                        </button>
+                        {by.id !== owner.id && (
+                          <>
+                            {" "}· proposed by{" "}
+                            <button onClick={() => act({ type: "openWorker", workerId: by.id })} className="font-medium hover:underline">
+                              {by.name}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                      <EpicForecast epicId={e.id} stories={stories} />
+                      {next && (
+                        <button onClick={() => moveEpic(e.id, next.to)} className="mt-2 rounded border border-neutral-200 px-2 py-0.5 text-xs hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900">
+                          {next.label}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** One iteration for every team, since all teams share the cadence. */
+function IterationView({
+  stories,
+  setStoryStatus,
+  act,
+  spent,
+  extra,
+}: {
+  stories: Story[];
+  setStoryStatus: (id: string, s: StoryStatus) => void;
+  act: (a: Action) => void;
+  spent: Record<string, number>;
+  extra: Record<string, number>;
+}) {
+  const cols: StoryStatus[] = ["To do", "In progress", "Done"];
+  const fc = forecastIteration(stories, spent, extra);
+  return (
+    <div className="flex min-h-0 flex-1 flex-col p-6">
+      <div className="text-xs text-neutral-500">Planning interval {ITERATION.interval}</div>
+      <h2 className="mt-1 text-2xl font-semibold">
+        Iteration {ITERATION.number} of {ITERATION.of}
+      </h2>
+      <p className="mt-1 text-sm text-neutral-500">
+        {ITERATION.start} to {ITERATION.end}, {ITERATION.daysLeft} days left. Every team runs on the same two-week cadence, so work across teams lines up.
+      </p>
+      <p className={cx("mt-2 text-sm", fc.needed > fc.available ? "text-amber-700 dark:text-amber-400" : "text-neutral-600 dark:text-neutral-400")}>
+        Forecast: {fc.open} open stories need about {fmt(fc.needed)} tokens, and the people on them have {fmt(fc.available)} left.{" "}
+        {fc.needed > fc.available ? "Short. Contingency or a person will need to cover the gap." : "On track."}
+      </p>
+      <div className="mt-5 grid min-h-0 flex-1 grid-cols-3 gap-3">
+        {cols.map((c) => (
+          <div key={c} className="flex flex-col rounded-xl bg-neutral-50 p-2 dark:bg-neutral-900">
+            <div className="px-1 pb-2 text-xs font-medium text-neutral-500">
+              {c} <span className="text-neutral-400">{stories.filter((s) => s.status === c).length}</span>
+            </div>
+            <div className="space-y-2 overflow-y-auto">
+              {stories
+                .filter((s) => s.status === c)
+                .map((s) => {
+                  const { ft, team } = storyContext(s);
+                  const who = worker(s.assigneeId);
+                  return (
+                    <div key={s.id} className="rounded-lg border border-neutral-200 bg-white p-2.5 text-sm dark:border-neutral-800 dark:bg-neutral-950">
+                      <div>{s.title}</div>
+                      <div className="mt-1 text-[11px] text-neutral-500">
+                        {ft.title} · {team.name}
+                      </div>
+                      <div className="mt-2 flex items-center gap-2">
+                        <button onClick={() => act({ type: "openWorker", workerId: who.id })} className="flex items-center gap-1 text-xs hover:underline">
+                          <Avatar w={who} size="xs" /> {who.name}
+                        </button>
+                        <span className="ml-auto">
+                          <StoryChip s={s.status} onClick={() => setStoryStatus(s.id, STORY_NEXT[s.status])} />
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function EpicForecast({ epicId, stories }: { epicId: string; stories: Story[] }) {
+  const f = forecastEpic(epicId, stories);
+  if (!f) return <div className="mt-2 text-[11px] text-neutral-400">Forecast once it is split into stories.</div>;
+  const short = f.allocated > 0 && f.needed > f.allocated;
+  return (
+    <div className={cx("mt-2 text-[11px]", short ? "text-amber-700 dark:text-amber-400" : "text-neutral-500")}>
+      Forecast {fmt(f.needed)} for {f.stories} stories · allocated {f.allocated ? fmt(f.allocated) : "nothing yet"}
+    </div>
+  );
+}
+
+/** Shown in a worker's chat when it ran short mid-task. The decision came from code, not a model. */
+function BudgetNote({ d, act }: { d: TopUpDecision; act: (a: Action) => void }) {
+  const tone =
+    d.kind === "auto-approved"
+      ? "border-emerald-300 text-emerald-800 dark:border-emerald-900 dark:text-emerald-300"
+      : d.kind === "escalated"
+        ? "border-amber-300 text-amber-800 dark:border-amber-900 dark:text-amber-300"
+        : "border-red-300 text-red-800 dark:border-red-900 dark:text-red-300";
+  const head =
+    d.kind === "auto-approved"
+      ? `Ran short by ${fmt(d.tokens)} tokens. The ${worker(d.by).name}'s contingency covered it automatically.`
+      : d.kind === "escalated"
+        ? `Ran short by ${fmt(d.tokens)} tokens. Paused and waiting for a person to approve.`
+        : `Ran short by ${fmt(d.tokens)} tokens and was refused.`;
+  return (
+    <div className={cx("rounded-lg border px-3 py-2 text-xs", tone)}>
+      <div className="font-medium">{head}</div>
+      <div className="mt-0.5 opacity-80">Rule: {d.rule} No tokens were spent asking.</div>
+      {d.kind === "escalated" && (
+        <button onClick={() => act({ type: "openApprovals" })} className="mt-1 font-medium underline underline-offset-2">
+          Open approvals
+        </button>
+      )}
+      {d.kind === "refused" && (
+        <button onClick={() => act({ type: "openBudget" })} className="mt-1 font-medium underline underline-offset-2">
+          Open the budget
+        </button>
+      )}
+    </div>
+  );
+}
+
 /* --------------------------------------------------------------------- chat */
 
 function Chat({
@@ -1084,7 +1802,9 @@ function Chat({
         <div className="mx-auto flex max-w-2xl flex-col gap-4">
           {messages.length === 0 && (
             <div className="py-10 text-center">
-              <Avatar w={w} size="lg" />
+              <div className="flex justify-center">
+                <Avatar w={w} size="lg" />
+              </div>
               <div className="mt-3 text-lg font-medium">Talk to {w.name}</div>
               <p className="mt-1 text-sm text-neutral-500">{w.blurb}</p>
               <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -1135,6 +1855,8 @@ function Chat({
                 );
               case "context":
                 return <ContextChip key={m.id} m={m} act={act} />;
+              case "budget":
+                return <BudgetNote key={m.id} d={m.decision} act={act} />;
               case "action":
                 return (
                   <div key={m.id} className="flex items-center gap-2 self-center rounded-full border border-dashed border-orange-300 px-3 py-1 text-xs text-orange-700 dark:border-orange-800 dark:text-orange-400">
@@ -1597,80 +2319,3 @@ function Palette({ close, openWorker, ask }: { close: () => void; openWorker: (i
   );
 }
 
-/* --------------------------------------------------------------- primitives */
-
-function RailTab({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      onClick={onClick}
-      aria-current={active ? "page" : undefined}
-      className={cx(
-        "flex shrink-0 items-center rounded-md px-2.5 py-1 text-sm",
-        active ? "bg-neutral-100 font-medium dark:bg-neutral-800" : "text-neutral-600 hover:bg-neutral-50 dark:text-neutral-400 dark:hover:bg-neutral-900",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <div className="px-2 pb-1 text-[11px] font-medium uppercase tracking-wide text-neutral-400">{title}</div>
-      <div className="flex flex-col">{children}</div>
-    </div>
-  );
-}
-
-function SideItem({ active, flash, indent, onClick, children }: { active?: boolean; flash?: boolean; indent?: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      onClick={onClick}
-      className={cx(
-        "flex items-center gap-2 rounded px-2 py-1 text-left transition-colors",
-        indent && "pl-6",
-        active ? "bg-neutral-100 font-medium dark:bg-neutral-800" : "hover:bg-neutral-50 dark:hover:bg-neutral-900",
-        flash && "ring-2 ring-orange-400",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
-function Menu({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
-  return (
-    <>
-      <div className="fixed inset-0 z-[105]" onClick={onClose} />
-      <div className="absolute left-0 top-full z-[106] mt-1 min-w-52 rounded-lg border border-neutral-200 bg-white py-1 shadow-lg dark:border-neutral-800 dark:bg-neutral-950">
-        {children}
-      </div>
-    </>
-  );
-}
-
-function MenuItem({ active, onClick, children }: { active?: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button onClick={onClick} className={cx("flex w-full items-center px-3 py-1.5 text-left text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900", active && "font-medium")}>
-      {children}
-    </button>
-  );
-}
-
-const HUES = ["bg-orange-500", "bg-sky-500", "bg-emerald-500", "bg-violet-500", "bg-rose-500", "bg-amber-500", "bg-teal-500", "bg-indigo-500"];
-
-function Avatar({ w, size = "md" }: { w: Worker; size?: "xs" | "sm" | "md" | "lg" }) {
-  const n = WORKERS.indexOf(w);
-  const dim = { xs: "size-4 text-[8px]", sm: "size-6 text-[10px]", md: "size-8 text-xs", lg: "mx-auto size-14 text-lg" }[size];
-  const initials = w.kind === "executive" ? w.name : w.name.split(" ").map((s) => s[0]).join("").slice(0, 2).toUpperCase();
-  return (
-    <span className={cx("grid shrink-0 place-items-center font-semibold text-white", w.kind === "executive" ? "rounded-md" : "rounded-full", HUES[n % HUES.length], dim)}>
-      {initials}
-    </span>
-  );
-}
-
-function Empty({ text }: { text: string }) {
-  return <div className="grid flex-1 place-items-center text-sm text-neutral-500">{text}</div>;
-}
