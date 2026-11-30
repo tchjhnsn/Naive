@@ -70,6 +70,7 @@ import {
   WorkerGrid,
   WorkerProfile,
 } from "./pages";
+import { ApiMissing, DataTable, useCollections } from "./table";
 import { Avatar, Empty, Menu, MenuItem, Section, SideItem, cx } from "./ui";
 
 export type Place = FunctionId | "home";
@@ -164,6 +165,7 @@ export const FN_TABS = [
   ["overview", "Overview"],
   ["workers", "Digital workers"],
   ["work", "Work"],
+  ["data", "Data"],
   ["files", "Files"],
   ["tools", "Tools"],
   ["insights", "Insights"],
@@ -522,6 +524,10 @@ export function Workspace() {
   };
   const budgetShare = businessSpent / rules.cap;
 
+  const data = useCollections(place === "home" ? "strategy" : place);
+  const dataRoute = route.rest.join("/");
+  const collection = data.collections.find((c) => c.route === dataRoute) ?? data.collections[0];
+
   const sidebar = renderSidebar();
 
   function renderSidebar(): React.ReactNode {
@@ -557,6 +563,20 @@ export function Workspace() {
               {label}
             </SideItem>
           ))}
+        </Section>
+      );
+    }
+    if (tab === "data" && here !== "home") {
+      return (
+        <Section title="Tables">
+          {data.loading && <p className="px-2 text-xs text-neutral-400">Loading…</p>}
+          {data.collections.map((c) => (
+            <SideItem key={c.route} active={collection?.route === c.route} onClick={() => go(P(here, "data", ...c.route.split("/")))}>
+              <span className="truncate">{c.record}</span>
+            </SideItem>
+          ))}
+          {!data.loading && !data.error && data.collections.length === 0 && <p className="px-2 text-xs text-neutral-400">This function has no record collections yet.</p>}
+          {data.venture && <p className="px-2 pt-3 text-[11px] text-neutral-400">Real records from {data.venture.name}, Naive&apos;s example business, through the local API.</p>}
         </Section>
       );
     }
@@ -759,6 +779,12 @@ export function Workspace() {
       return team ? <TeamPage team={team} stories={stories} act={act} /> : <Assignments tasks={tasks} act={act} />;
     }
     if (tab === "budget") return <BudgetPage spent={spent} extra={extra} reserveLeft={reserveLeft} stories={stories} act={act} go={go} settingsPath={P("home", "settings", "budget")} rules={rules} setRules={setRules} />;
+    if (tab === "data") {
+      if (data.loading) return <Empty text="Loading tables…" />;
+      if (data.error) return <ApiMissing error={data.error} />;
+      if (!collection || !data.venture) return <Empty text="This function has no record collections yet." />;
+      return <DataTable venture={data.venture.id} collection={collection} />;
+    }
     if (tab === "files") {
       if (r0 === "view" && PHASES.includes(route.rest[1] as Phase)) return <PhaseView phase={route.rest[1] as Phase} files={files} act={act} />;
       if (r0) return <FileView file={files.find((f) => f.id === r0)} flash={flash === r0} act={act} />;
