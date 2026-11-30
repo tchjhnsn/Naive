@@ -1,0 +1,166 @@
+{
+  "id": "run-experiment",
+  "function": "strategy",
+  "title": "Run one experiment from the catalog, from its registered plan to the founder's verdict",
+  "goal": "The experiment this run is about has a pre-registration a person registered, a result for each of its measures read against the line that person set, the records its run produced, and a verdict the founder wrote with the action the plan said it would take.",
+  "measures": [
+    "learning"
+  ],
+  "subject": {
+    "kind": "experiment",
+    "from": "packages/naive/src/functions/strategy/experiments.json",
+    "list": "experiments",
+    "means": "One run tests the venture's idea with that one experiment, writes the record types its catalog entry names in writes, and ends in a verdict on its own pre-registration, so several experiments run at once without ever sharing a plan or a run."
+  },
+  "trigger": {
+    "kind": "request"
+  },
+  "reads": [
+    "venture",
+    "foundation/pre-registration",
+    "foundation/problem",
+    "foundation/icp",
+    "foundation/goals",
+    "marketing/message/*",
+    "validation/*",
+    "decisions/*"
+  ],
+  "steps": [
+    {
+      "id": "read-the-experiment",
+      "do": "Read this run's experiment in the catalog and what the venture already holds for it, and say in one short list what it tests, what one run of it costs in money and time, whether it shows the offer to people outside, the page kind it needs if it does, and which record types a run of it writes.",
+      "engine": "generate",
+      "skill": "run-experiment"
+    },
+    {
+      "id": "draft-the-plan",
+      "do": "Write the plan this experiment is a template for with naive prereg draft <id> --experiment <experiment>, then put the venture's own words in its place: the thesis as this business would state it and what would falsify it here, the assumptions this test is for, and the method as it will really be run. Leave every measure with no line and no date, because the numbers in the catalog are examples of a line and never one.",
+      "engine": "generate",
+      "skill": "run-experiment",
+      "writes": [
+        "foundation/pre-registration/[id]"
+      ]
+    },
+    {
+      "id": "ask-the-lines",
+      "do": "Bring the founder each measure in turn, with the catalog's example named as an example and offered as nothing more, and write the line and the date they give as that measure's threshold and the date it is judged by. Naive ships no line: never supply one as the answer, and propose one only as a decision they settle. Then they register the plan with naive prereg register <id> --by <person>, which fixes it.",
+      "engine": "person",
+      "ask": true,
+      "skill": "pre-registration",
+      "writes": [
+        "foundation/pre-registration/[id]"
+      ],
+      "raises": [
+        "strategy-or-constitution"
+      ]
+    },
+    {
+      "id": "build-the-page",
+      "do": "For an experiment the catalog marks public, hand the page it needs to marketing-and-sales/site-copy with the page kind the catalog names, and wait: that workflow has the founder approve every word the page shows, and the capabilities site-build and site-publish open the site writes, which the router refuses until the checkpoint that unlocks them is met. Build nothing yourself and publish nothing.",
+      "engine": "generate",
+      "skill": "run-experiment",
+      "writes": [
+        "operations/handoff/[id]"
+      ],
+      "consider": {
+        "why": "A public experiment shows the venture's offer to people outside, so it needs a page whose words the founder approved and the capability that opens the site.",
+        "when": "The catalog marks this experiment public."
+      }
+    },
+    {
+      "id": "run-the-method",
+      "do": "Run the method the plan registered, as it was registered, until the dates it is judged by. Append anything done differently to the plan's deviations with what was done, why and when, and never change the method itself.",
+      "engine": "generate",
+      "skill": "run-experiment",
+      "writes": [
+        "foundation/pre-registration/[id]"
+      ],
+      "requires": {
+        "records": [
+          "foundation/pre-registration"
+        ]
+      }
+    },
+    {
+      "id": "write-what-the-run-produced",
+      "do": "Write one record for each thing the run observed, in the record types this experiment writes that strategy owns: the interviews, the feedback, the solution, the pricing evidence, the competitors. Name the pre-registration each record is evidence for, and leave out anything a registered exclusion rules out.",
+      "engine": "generate",
+      "skill": "run-experiment",
+      "writes": [
+        "validation/interviews/[id]",
+        "validation/feedback/[id]",
+        "validation/solution",
+        "validation/pricing",
+        "purpose/competitor/[id]"
+      ],
+      "requires": {
+        "records": [
+          "foundation/pre-registration"
+        ]
+      }
+    },
+    {
+      "id": "hand-off-the-rest",
+      "do": "Open one handoff to the function that owns each record type this experiment writes that strategy does not: a meeting, a raw source, a signal, a telemetry event, a marketing message, an opportunity, an account. Each handoff names this experiment, its pre-registration and what the record is evidence for.",
+      "engine": "generate",
+      "skill": "run-experiment",
+      "writes": [
+        "operations/handoff/[id]"
+      ],
+      "consider": {
+        "why": "A run of an experiment usually leaves records another function owns, and strategy's agent may not write them.",
+        "when": "This experiment writes a record type strategy does not own."
+      }
+    },
+    {
+      "id": "record-the-results",
+      "do": "Record what was observed for each measure with naive prereg result <id> --measure <measure>=<value> --evidence <ref>, which reads each observation against the line the founder registered and writes its pass or fail. Record only what the registered method says counts, and argue no number across its line.",
+      "engine": "code",
+      "skill": "run-experiment",
+      "writes": [
+        "foundation/pre-registration/[id]"
+      ],
+      "requires": {
+        "records": [
+          "foundation/pre-registration"
+        ]
+      }
+    },
+    {
+      "id": "bring-the-verdict",
+      "do": "Bring the founder the registered plan unchanged, each measure's observed value with its pass or fail, every deviation, and the action the plan said it would take on this answer. The verdict over the whole test is theirs, written once, and so is the decision to persevere, pivot or stop. Never read a verdict off the results and never write one.",
+      "engine": "person",
+      "skill": "run-experiment",
+      "writes": [
+        "foundation/pre-registration/[id]",
+        "decisions/*"
+      ],
+      "raises": [
+        "continue-or-stop"
+      ],
+      "requires": {
+        "records": [
+          "foundation/pre-registration"
+        ]
+      }
+    }
+  ],
+  "done_criteria": [
+    {
+      "id": "records-valid",
+      "kind": "conformance",
+      "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\""
+    },
+    {
+      "id": "plan-holds",
+      "kind": "conformance",
+      "check": "node packages/naive/src/checks/check-pre-registration.ts \"$NAIVE_VENTURE\""
+    },
+    {
+      "id": "the-line-and-the-verdict-are-the-founders",
+      "kind": "review",
+      "check": "Does this experiment's pre-registration carry a line and a date the founder set on every measure, a result for each measure read against that line, every departure from the registered method as a deviation, and a verdict the founder wrote?",
+      "reviewer": "strategy-lead"
+    }
+  ]
+}
