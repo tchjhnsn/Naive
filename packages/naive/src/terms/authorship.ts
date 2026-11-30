@@ -64,7 +64,12 @@ export function authorFromProcess(input: AuthorRequest): EntryAgent {
   if (kind === "person" && !process.env.MENTURA_ACTOR_ID && input.by) extra.id = input.by;
   if (kind === "person" && input.account) extra.account = input.account;
   const agent = agentFromEnv(kind, input.via, extra);
-  const verdict = run(faithfulAuthor, authorshipFacts(kind, kind, false));
-  if (!verdict.pass) throw new Error(`faithful author refused this process: ${verdict.failed.join(", ")}`);
+  // The term judges the line this function built, not the arguments it was handed: the kind written on
+  // the line has to be the process kind, and a subject named with --by may not sit on a line that is
+  // not that person's. Either failing is a bug here, so it throws instead of being recorded.
+  const written = (agent.kind ?? "") as AuthorKind;
+  const subjectCopied = kind !== "person" && Boolean(input.by) && agent.id === input.by;
+  const verdict = run(faithfulAuthor, authorshipFacts(kind, written, subjectCopied));
+  if (!verdict.pass) throw new Error(`faithful author refused this line: ${verdict.failed.join(", ")}`);
   return agent;
 }

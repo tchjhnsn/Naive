@@ -29,12 +29,15 @@ const ws2 = mkdtempSync(join(tmpdir(), "gap-phase-override-"));
 const dir = join(ws, "v");
 const copy = join(ws2, "v");
 
-const env = (agent?: string): NodeJS.ProcessEnv => {
+// The process is the author (EE-193, packages/naive/src/terms/authorship.ts), so a phase change needs
+// MENTURA_ACTOR=person: --by alone is a claim the command makes, not the process acting.
+const env = (agent?: string, person = false): NodeJS.ProcessEnv => {
   const e: NodeJS.ProcessEnv = { ...process.env };
   for (const k of ["MENTURA_ACTOR", "MENTURA_ACTOR_ID", "MENTURA_MODEL", "MENTURA_PERSON"]) Reflect.deleteProperty(e, k);
+  if (person) return { ...e, MENTURA_ACTOR: "person" };
   return agent ? { ...e, MENTURA_ACTOR_ID: agent } : e;
 };
-const naive = (args: string[], { agent, cwd = dir }: { agent?: string; cwd?: string } = {}) => { const r = spawnSync(process.execPath, [NAIVE, ...args], { cwd, encoding: "utf8", env: env(agent) }); return { status: r.status, out: r.stdout + r.stderr }; };
+const naive = (args: string[], { agent, person, cwd = dir }: { agent?: string; person?: boolean; cwd?: string } = {}) => { const r = spawnSync(process.execPath, [NAIVE, ...args], { cwd, encoding: "utf8", env: env(agent, person) }); return { status: r.status, out: r.stdout + r.stderr }; };
 const phaseOf = (d: string): string => (JSON.parse(readFileSync(join(d, "venture.json"), "utf8")) as { phase: string }).phase;
 const person = { kind: "person", id: "Torian", via: "cli" };
 const gapLines = (d: string): string[] => lifecycle(d).blocking.filter((b) => b.startsWith("gap: "));
@@ -89,7 +92,7 @@ try {
   expect("the gated open gap joins the blocking list, naming the part, that no decision is filed yet and naive target gap --propose",
     !l1.ready && gapLines(dir).length === 1 && /^gap: part buyer-type of foundation\/target\/business\.json is open \(the baseline differs\) and the Problem-solution fit gate reads icp: no decision is filed yet: naive target gap --propose files gap-business-buyer-type/.test(gapLines(dir)[0]), l1.blocking);
   expect("it is the only thing that blocks", l1.blocking.length === 1, l1.blocking);
-  const refused = naive(["phase", "validation", "--by", "Torian"]);
+  const refused = naive(["phase", "validation", "--by", "Torian"], { person: true });
   expect("naive phase validation refuses and says why", refused.status === 1 && /gate is not passed: gap: part buyer-type/.test(refused.out) && /--override/.test(refused.out) && phaseOf(dir) === "discovery", refused.out);
 
   // The phase gate's report and its route list the gap; the gate strength items are unchanged by it.
@@ -106,12 +109,12 @@ try {
   expect("naive target gap --propose files gap-business-buyer-type and says it blocks until it clears", proposed.status === 0 && /filed gap-business-buyer-type/.test(proposed.out) && /naive phase refuses to move on/.test(proposed.out), proposed.out);
   expect("the blocking entry names the open decision and how a person decides it",
     gapLines(dir).length === 1 && /gap-business-buyer-type is open: a person decides it \(mentura decide gap-business-buyer-type --by <person> --answer change-the-target/.test(gapLines(dir)[0]), gapLines(dir));
-  const stillRefused = naive(["phase", "validation", "--by", "Torian"]);
+  const stillRefused = naive(["phase", "validation", "--by", "Torian"], { person: true });
   expect("while the decision is open the move is still refused", stillRefused.status === 1 && phaseOf(dir) === "discovery", stillRefused.out);
 
   // A person's override passes, on a copy, and the phase change keeps the reason as it does for proof.
   cpSync(ws, ws2, { recursive: true });
-  const over = naive(["phase", "validation", "--by", "Torian", "--override", "the ICP is being redone this week"], { cwd: copy });
+  const over = naive(["phase", "validation", "--by", "Torian", "--override", "the ICP is being redone this week"], { person: true, cwd: copy });
   expect("a person's --override passes the gated gap", over.status === 0 && phaseOf(copy) === "validation", over.out);
   expect("the phase change keeps the override and its reason in provenance", /gate overridden: the ICP is being redone this week/.test(readFileSync(join(copy, "provenance.jsonl"), "utf8")));
 
@@ -119,7 +122,7 @@ try {
   expect("an agent cannot decide the gap", !approve(dir, "gap-business-buyer-type", { by: "strategy-agent", answer: "change-the-target" }).ok);
   const decided = approve(dir, "gap-business-buyer-type", { by: "Torian", answer: "change-the-target", reasons: [{ kind: "for", claim: "Consumers buy it; teams did not" }] });
   expect("a person decides change-the-target with a reason, and no gap blocks", decided.ok && gapLines(dir).length === 0 && lifecycle(dir).ready, { decided, blocking: lifecycle(dir).blocking });
-  const moved = naive(["phase", "validation", "--by", "Torian"]);
+  const moved = naive(["phase", "validation", "--by", "Torian"], { person: true });
   expect("naive phase validation then passes with no override, the ungated gap still open", moved.status === 0 && phaseOf(dir) === "validation" && !/gate overridden/.test(readFileSync(join(dir, "provenance.jsonl"), "utf8")), moved.out);
 } finally {
   rmSync(ws, { recursive: true, force: true });
