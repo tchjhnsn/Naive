@@ -1,6 +1,6 @@
 // Breaks check-functions.ts on copies of the repository: each rule fails when its file is wrong, and the real
 // repository passes without --complete.
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -17,6 +17,10 @@ expect("the repository's function modules pass", real.status === 0, real.stdout 
 const copy = (): string => {
   const d = mkdtempSync(join(tmpdir(), "check-functions-"));
   for (const p of ["packages/naive/src/functions", "packages/naive/src/records", "packages/naive/src/roles", "packages/naive/template/governance", "packages/naive/src/engine/need-now.json"]) cpSync(join(repo, p), join(d, p), { recursive: true });
+  // The question files a judge step names, so a copy carries no finding of its own and each case fails only on its rule.
+  for (const f of readdirSync(join(repo, "packages/naive/src/engine")).filter((x) => x.endsWith(".questions.json"))) {
+    cpSync(join(repo, "packages/naive/src/engine", f), join(d, "packages/naive/src/engine", f));
+  }
   return d;
 };
 type Row = { class: string, level: string, approver?: string, examples: string[] };
@@ -75,6 +79,7 @@ const cases: [string, (d: string) => void, RegExp][] = [
   ["a subject naming a file this repository does not have fails", (d) => edit(d, `${FIN}/workflows/intake.json`, (j) => { j.subject = { ...SUBJECT, from: "packages/naive/src/functions/strategy/no-such.json" }; }), /its subject names packages\/naive\/src\/functions\/strategy\/no-such\.json, which this repository does not have/],
   ["a subject naming a list the file has not fails", (d) => edit(d, `${FIN}/workflows/intake.json`, (j) => { j.subject = { ...SUBJECT, list: "trials" }; }), /its subject names the list trials in packages\/naive\/src\/functions\/strategy\/experiments\.json, which has no such array/],
   ["a subject naming a path outside this repository fails", (d) => edit(d, `${FIN}/workflows/intake.json`, (j) => { j.subject = { ...SUBJECT, from: "../elsewhere/list.json" }; }), /its subject names \.\.\/elsewhere\/list\.json, which is not a path inside this repository/],
+  ["a subject on anything but a request trigger fails, because the loop would start it with none named", (d) => edit(d, "packages/naive/src/functions/finance/workflows/monthly-spend-review.json", (j) => { j.subject = SUBJECT; }), /it runs once per experiment but its trigger is schedule/],
   ["a subject that does not say what naming one means fails the schema", (d) => edit(d, `${FIN}/workflows/intake.json`, (j) => { j.subject = { kind: SUBJECT.kind, from: SUBJECT.from, list: SUBJECT.list }; }), /means|subject/],
   // EE-254: the engine of every step.
   ["a step with no engine fails the schema", (d) => edit(d, `${FIN}/workflows/intake.json`, (j) => { delete j.steps[0].engine; }), /engine/],
