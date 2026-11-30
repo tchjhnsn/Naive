@@ -16,6 +16,11 @@
     TypeScript functions of those names. `walkAux` is the loop inside `walk`, carrying `reached`. `unlockedBy`'s
     `passed` is `positionOf`'s `all.filter((p) => p.step < phase.step)`, which is `passedOf` here.
   * `dedup` is the insertion order of the `Set` the TypeScript collects capabilities into.
+  * `stepsOf` cuts the list at each pair of neighbours that are not regions of one group, where the TypeScript
+    pushes onto the last step whenever the subphase's group is the group of that step's *first* subphase. The two
+    agree: a step is only ever pushed onto when the groups match, so every subphase of a step carries the group of
+    its first, and comparing with the neighbour before is comparing with that first. The generated cases check both
+    shapes the shipped modules have and two parallel groups in a row.
 
   Proved. A subphase is active only if its turn has come and its entry checkpoint is met (`active_needs_entry`), and
   it exits only if it entered (`exited_needs_entry`), so an exit met before the entry that was to grade it does not
