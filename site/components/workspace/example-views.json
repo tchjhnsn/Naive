@@ -1,0 +1,69 @@
+[
+  {
+    "id": "capabilities-by-name",
+    "title": "Capabilities by name",
+    "record": "product-capability",
+    "scope": "function",
+    "function": "products",
+    "owner": "product-manager",
+    "layout": "table",
+    "fields": ["id", "name", "kind", "status", "owner", "since"],
+    "filters": [],
+    "sort": [{ "field": "name", "desc": false }],
+    "note": "Every capability and category, in name order."
+  },
+  {
+    "id": "capabilities-board",
+    "title": "Capabilities by status",
+    "record": "product-capability",
+    "scope": "function",
+    "function": "products",
+    "owner": "product-manager",
+    "layout": "board",
+    "fields": ["name", "kind", "owner", "summary"],
+    "filters": [],
+    "sort": [{ "field": "name", "desc": false }],
+    "group_by": "status",
+    "note": "One column for each status a capability can have."
+  },
+  {
+    "id": "capabilities-gallery",
+    "title": "Live capabilities",
+    "record": "product-capability",
+    "scope": "function",
+    "function": "products",
+    "owner": "product-manager",
+    "layout": "gallery",
+    "fields": ["name", "summary", "owner", "kind"],
+    "filters": [{ "field": "status", "op": "eq", "value": "live" }],
+    "sort": [{ "field": "name", "desc": false }],
+    "note": "A card for each live capability."
+  },
+  {
+    "id": "capabilities-calendar",
+    "title": "When capabilities changed status",
+    "record": "product-capability",
+    "scope": "function",
+    "function": "products",
+    "owner": "product-manager",
+    "layout": "calendar",
+    "fields": ["name", "status"],
+    "filters": [{ "field": "since", "op": "present", "value": "" }],
+    "sort": [{ "field": "since", "desc": false }],
+    "date_field": "since"
+  },
+  {
+    "id": "capabilities-timeline",
+    "title": "Capabilities over time",
+    "record": "product-capability",
+    "scope": "function",
+    "function": "products",
+    "owner": "product-manager",
+    "layout": "timeline",
+    "fields": ["name", "status"],
+    "filters": [{ "field": "kind", "op": "eq", "value": "capability" }],
+    "sort": [{ "field": "since", "desc": false }],
+    "start_field": "since",
+    "note": "A bar from the day each capability reached its status. With no end field, a bar runs to today."
+  }
+]
