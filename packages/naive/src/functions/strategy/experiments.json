@@ -1,0 +1,862 @@
+{
+  "version": "0.1.0",
+  "note": "The experiment catalog: the ways a venture tests a business idea, drawn from the structure of Bland and Osterwalder, Testing Business Ideas (Wiley, 2019). The book holds 44 experiments split into discovery and validation, scores each on cost, setup time, run time and evidence strength, and places each against desirability, feasibility and viability. Naive keeps that structure and writes every description in its own words; nothing here is quoted. Two things are unproven and marked so on every entry: the titles, which are Naive's working names until a person reads the book and confirms each one (title_confirmed), and the four scores, which are Naive's estimates until the same person reads the book's own (scores_estimated). The catalog holds the experiments this version needs, not all 44, and book_experiments records the gap. Every threshold in a pre-registration template is an example and is named example_threshold for that reason: Naive ships no threshold, and each venture's own line is settled by a person on its own pre-registration (EE-220). packages/naive/src/checks/check-experiments.ts checks the catalog against the phase modules, the site's page kinds, the data model and the pre-registration schema.",
+  "source": "bland-osterwalder-2019-testing-business-ideas",
+  "book_experiments": 44,
+  "scales": [
+    { "id": "cost", "range": [1, 5], "means": "What one run costs the venture in money and in people's time. 1 is a few hours and nothing spent; 5 is a budget a person has to approve." },
+    { "id": "setup_time", "range": [1, 5], "means": "How long it takes to get ready to run. 1 is same-day; 5 is weeks of building, recruiting or legal work before anything is observed." },
+    { "id": "run_time", "range": [1, 5], "means": "How long the experiment has to run before the measure can be read. 1 is hours; 5 is months." },
+    { "id": "evidence_strength", "range": [1, 5], "means": "How much weight the result carries. 1 is what people say about a hypothetical; 5 is what they did when it cost them money or a signature." }
+  ],
+  "themes": [
+    { "id": "desirability", "means": "Do people want this?" },
+    { "id": "feasibility", "means": "Can we build, deliver and run it?" },
+    { "id": "viability", "means": "Will the money work?" }
+  ],
+  "experiments": [
+    {
+      "id": "customer-interview",
+      "title": "Customer interview",
+      "title_confirmed": false,
+      "phase": "discovery",
+      "themes": ["desirability"],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 3,
+      "evidence_strength": 3,
+      "scores_estimated": true,
+      "about": "Talk to people in the segment one at a time about how they do the work today and what went wrong the last time, without naming the solution. The run ends in coded interviews, which is the evidence Discovery's gate counts.",
+      "public": false,
+      "page_kind": null,
+      "writes": ["pre-registration", "meeting", "raw-source", "validation-interview"],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People in the segment raise this problem themselves, before it is named for them.",
+          "falsified_if": "They name other problems first and have to be led to this one."
+        },
+        "assumptions": [
+          { "id": "problem-is-felt", "statement": "The problem happens often enough that people remember the last time." },
+          { "id": "segment-is-reachable", "statement": "People in the segment will take a call without being paid." }
+        ],
+        "method": {
+          "who": "People who do the work the problem is about, named as a population and not as a list of names.",
+          "recruitment": "How each person was found, said plainly, warm introductions included.",
+          "asked_or_observed": "Open questions about the last time the work went wrong, what it cost, and what was done instead. The solution is never mentioned."
+        },
+        "measures": [
+          {
+            "id": "raised-unprompted",
+            "statement": "The share of interviews in which the problem comes up before the interviewer names it.",
+            "example_threshold": { "operator": ">=", "value": 0.6, "unit": "share of interviews", "example": true }
+          },
+          {
+            "id": "interviews-coded",
+            "statement": "How many interviews are coded against the problem.",
+            "example_threshold": { "operator": ">=", "value": 15, "unit": "interviews", "example": true }
+          }
+        ],
+        "exclusions": [
+          { "statement": "Interest in the solution.", "why": "A compliment about an idea says nothing about the problem." },
+          { "statement": "Interviews with friends, colleagues and investors.", "why": "They answer to be kind, or about the market rather than their own work." }
+        ],
+        "on_pass": { "action": "persevere", "what": "Write the problem record from the coded interviews and take them to the Discovery gate." },
+        "on_fail": { "action": "pivot", "what": "Rewrite the problem from what people did raise, and interview again." }
+      }
+    },
+    {
+      "id": "search-trend-analysis",
+      "title": "Search trend analysis",
+      "title_confirmed": false,
+      "phase": "discovery",
+      "themes": ["desirability", "viability"],
+      "cost": 1,
+      "setup_time": 1,
+      "run_time": 1,
+      "evidence_strength": 2,
+      "scores_estimated": true,
+      "about": "Read what people already search for: the words they use for the problem, how many of them there are and whether the number is growing. It is the cheapest way to find out whether anyone is looking for an answer at all.",
+      "public": false,
+      "page_kind": null,
+      "writes": ["pre-registration", "raw-source", "signal"],
+      "pre_registration": {
+        "thesis": {
+          "statement": "Enough people search for this problem each month that a business could be built on finding them.",
+          "falsified_if": "The terms have too little volume to measure, or the volume is falling."
+        },
+        "assumptions": [
+          { "id": "people-search-for-it", "statement": "People look for an answer to this problem online rather than asking someone they know." },
+          { "id": "terms-are-right", "statement": "The terms searched are the ones the segment actually uses." }
+        ],
+        "method": {
+          "who": "Everyone searching the chosen terms in the chosen countries.",
+          "recruitment": "None: the data is already there. The terms and the countries are fixed before the numbers are pulled.",
+          "asked_or_observed": "Monthly volume and the direction over the last three years for each term, from one named source, pulled once."
+        },
+        "measures": [
+          {
+            "id": "monthly-volume",
+            "statement": "Monthly searches for the chosen terms in the chosen countries.",
+            "example_threshold": { "operator": ">=", "value": 5000, "unit": "searches a month", "example": true }
+          },
+          {
+            "id": "direction",
+            "statement": "The change in volume over three years.",
+            "example_threshold": { "operator": ">=", "value": 0, "unit": "share change", "example": true }
+          }
+        ],
+        "exclusions": [
+          { "statement": "Terms chosen after the numbers were seen.", "why": "Picking the term that won is choosing the answer first." },
+          { "statement": "Branded terms for products that already exist.", "why": "They measure a competitor's marketing, not the problem." }
+        ],
+        "on_pass": { "action": "persevere", "what": "Use the terms people actually search in the interview script and on the test page." },
+        "on_fail": { "action": "pivot", "what": "Look for the problem where it is discussed instead of searched, and treat demand as unproven." }
+      }
+    },
+    {
+      "id": "explainer-video",
+      "title": "Explainer video",
+      "title_confirmed": false,
+      "phase": "discovery",
+      "themes": ["desirability"],
+      "cost": 3,
+      "setup_time": 3,
+      "run_time": 2,
+      "evidence_strength": 2,
+      "scores_estimated": true,
+      "about": "Put a short video of the offer in front of the segment and count what they do next. It tests whether the offer can be understood and wanted before anything is built.",
+      "public": true,
+      "page_kind": "home",
+      "writes": ["pre-registration", "marketing-content"],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People who watch the offer explained ask to be told when it exists.",
+          "falsified_if": "They watch and leave."
+        },
+        "assumptions": [
+          { "id": "offer-is-clear", "statement": "The offer can be explained in under two minutes." },
+          { "id": "traffic-is-the-segment", "statement": "The people who see the video are in the segment." }
+        ],
+        "method": {
+          "who": "People in the segment reached through one named channel.",
+          "recruitment": "The channel, its targeting and its budget, fixed before the video goes up.",
+          "asked_or_observed": "Watch-through and whether the viewer takes the one action on the page."
+        },
+        "measures": [
+          {
+            "id": "action-rate",
+            "statement": "The share of viewers who take the page's one action.",
+            "example_threshold": { "operator": ">=", "value": 0.05, "unit": "share of viewers", "example": true }
+          },
+          {
+            "id": "watch-through",
+            "statement": "The share of viewers who reach the end of the video.",
+            "example_threshold": { "operator": ">=", "value": 0.3, "unit": "share of viewers", "example": true }
+          }
+        ],
+        "exclusions": [
+          { "statement": "Views and shares from people the founders know.", "why": "They watch because they know the founder." },
+          { "statement": "Comments praising the video.", "why": "A reaction to the film is not a reaction to the offer." }
+        ],
+        "on_pass": { "action": "persevere", "what": "Keep the words that worked and run a stronger test that asks for money." },
+        "on_fail": { "action": "pivot", "what": "Rewrite the offer, not the video, and test the new wording." }
+      }
+    },
+    {
+      "id": "simple-landing-page",
+      "title": "Simple landing page",
+      "title_confirmed": false,
+      "phase": "discovery",
+      "themes": ["desirability"],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 2,
+      "evidence_strength": 2,
+      "scores_estimated": true,
+      "about": "One page that states the offer and asks for one thing, usually an address for a waitlist. Traffic comes from a named channel and the page is the whole product. It needs the site, so it waits for the checkpoint that unlocks publishing.",
+      "public": true,
+      "page_kind": "home",
+      "writes": ["pre-registration", "marketing-content", "account"],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People who read the offer give an address to be told when it exists.",
+          "falsified_if": "They read the page and give nothing."
+        },
+        "assumptions": [
+          { "id": "words-carry-the-offer", "statement": "The offer can be understood from one page with no demonstration." },
+          { "id": "channel-reaches-the-segment", "statement": "The channel brings people from the segment and not passers-by." }
+        ],
+        "method": {
+          "who": "People in the segment arriving from one named channel.",
+          "recruitment": "The channel, its targeting and its budget, fixed before the page goes live.",
+          "asked_or_observed": "Visits, and the share of visitors who leave an address."
+        },
+        "measures": [
+          {
+            "id": "signup-rate",
+            "statement": "The share of visitors who leave an address.",
+            "example_threshold": { "operator": ">=", "value": 0.1, "unit": "share of visitors", "example": true }
+          },
+          {
+            "id": "visitors",
+            "statement": "How many people from the segment saw the page.",
+            "example_threshold": { "operator": ">=", "value": 500, "unit": "visitors", "example": true }
+          }
+        ],
+        "exclusions": [
+          { "statement": "Sign-ups from people the founders know, and from the founders' own network.", "why": "They sign up for the founder, not the offer." },
+          { "statement": "Traffic the page did not pay for or plan for.", "why": "An unplanned source makes the rate unreadable." }
+        ],
+        "on_pass": { "action": "persevere", "what": "Ask the waitlist for money or a signature, which is stronger evidence." },
+        "on_fail": { "action": "pivot", "what": "Change the offer on the page, keep the channel, and read the rate again." }
+      }
+    },
+    {
+      "id": "paper-prototype",
+      "title": "Paper prototype",
+      "title_confirmed": false,
+      "phase": "discovery",
+      "themes": ["desirability"],
+      "cost": 1,
+      "setup_time": 1,
+      "run_time": 2,
+      "evidence_strength": 2,
+      "scores_estimated": true,
+      "about": "Draw the thing on paper and walk one person through a task on it. It finds out whether the idea is understood at all, early enough that redrawing costs nothing.",
+      "public": false,
+      "page_kind": null,
+      "writes": ["pre-registration", "meeting", "validation-feedback"],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People in the segment can work out what the thing does and finish the task on paper without being told how.",
+          "falsified_if": "They need the task explained before they can start it."
+        },
+        "assumptions": [
+          { "id": "task-is-the-right-one", "statement": "The task on paper is one the segment actually has to do." },
+          { "id": "paper-is-enough", "statement": "The idea does not need motion or data to be understood." }
+        ],
+        "method": {
+          "who": "People in the segment who have never seen the idea.",
+          "recruitment": "How each was found, said plainly.",
+          "asked_or_observed": "The person is given the task and nothing else. What they do, where they stop and what they say while stopped is written down."
+        },
+        "measures": [
+          {
+            "id": "finished-unaided",
+            "statement": "The share of people who finish the task with no help.",
+            "example_threshold": { "operator": ">=", "value": 0.7, "unit": "share of people", "example": true }
+          },
+          {
+            "id": "sessions",
+            "statement": "How many people walked the prototype.",
+            "example_threshold": { "operator": ">=", "value": 5, "unit": "people", "example": true }
+          }
+        ],
+        "exclusions": [
+          { "statement": "Opinions about how the drawing looks.", "why": "The test is whether the task can be done, not whether the sketch is liked." },
+          { "statement": "Sessions where the facilitator pointed at the next step.", "why": "Help makes the result the facilitator's." }
+        ],
+        "on_pass": { "action": "persevere", "what": "Build the one path that worked and test it with something that runs." },
+        "on_fail": { "action": "pivot", "what": "Redraw the path at the point people stopped and walk it again." }
+      }
+    },
+    {
+      "id": "boomerang",
+      "title": "Boomerang",
+      "title_confirmed": false,
+      "phase": "discovery",
+      "themes": ["desirability", "feasibility"],
+      "cost": 2,
+      "setup_time": 1,
+      "run_time": 2,
+      "evidence_strength": 2,
+      "scores_estimated": true,
+      "about": "Use a competitor's product as the test rig: buy it, run the task on it and watch where it fails the segment. What it does badly is the opening, and what it does well is the bar.",
+      "public": false,
+      "page_kind": null,
+      "writes": ["pre-registration", "competitor", "signal"],
+      "pre_registration": {
+        "thesis": {
+          "statement": "The products the segment uses today fail at a step that matters enough for someone to switch.",
+          "falsified_if": "They do the job well enough that the failures found are ones nobody would pay to fix."
+        },
+        "assumptions": [
+          { "id": "competitor-is-the-alternative", "statement": "The product tested is what the segment actually uses." },
+          { "id": "failure-is-general", "statement": "The failure is in the product and not in how it was set up." }
+        ],
+        "method": {
+          "who": "People in the segment, running the task on the competitor's product.",
+          "recruitment": "How each was found, said plainly, and which product each was given.",
+          "asked_or_observed": "Where the task stalls, what the person does instead, and what they say it costs them."
+        },
+        "measures": [
+          {
+            "id": "stalls-at-the-step",
+            "statement": "The share of runs that stall at the step the thesis names.",
+            "example_threshold": { "operator": ">=", "value": 0.5, "unit": "share of runs", "example": true }
+          },
+          {
+            "id": "would-switch",
+            "statement": "The share of people who say what they would give up to have that step work, in their own terms.",
+            "example_threshold": { "operator": ">=", "value": 0.4, "unit": "share of people", "example": true }
+          }
+        ],
+        "exclusions": [
+          { "statement": "Complaints about price alone.", "why": "Everyone says a product costs too much." },
+          { "statement": "Failures found only by the founders running the product themselves.", "why": "The founders know where they want it to fail." }
+        ],
+        "on_pass": { "action": "persevere", "what": "Write the competitor record and the alternatives, and make the failing step the offer." },
+        "on_fail": { "action": "stop", "what": "Record that the alternatives are good enough and take the finding to the Discovery gate." }
+      }
+    },
+    {
+      "id": "discussion-forum",
+      "title": "Discussion forum",
+      "title_confirmed": false,
+      "phase": "discovery",
+      "themes": ["desirability"],
+      "cost": 1,
+      "setup_time": 1,
+      "run_time": 2,
+      "evidence_strength": 1,
+      "scores_estimated": true,
+      "about": "Go where the segment already talks and read what they complain about, then ask one question. It is the fastest way to hear the segment's own words, and the weakest evidence in the catalog.",
+      "public": false,
+      "page_kind": null,
+      "writes": ["pre-registration", "raw-source", "signal"],
+      "pre_registration": {
+        "thesis": {
+          "statement": "The segment raises this problem in its own forums, unprompted, in its own words.",
+          "falsified_if": "The threads are about other problems, or the problem appears only when the founders ask about it."
+        },
+        "assumptions": [
+          { "id": "the-segment-is-there", "statement": "The forums chosen are where the segment actually talks." },
+          { "id": "threads-are-recent", "statement": "What was written is recent enough to be current." }
+        ],
+        "method": {
+          "who": "People posting in the named forums, in a window fixed before the reading starts.",
+          "recruitment": "The forums and the window, both fixed in advance.",
+          "asked_or_observed": "Threads are read and coded against the problem. One question is asked, in the segment's words, and the replies are read too."
+        },
+        "measures": [
+          {
+            "id": "threads-on-the-problem",
+            "statement": "How many separate threads in the window raise the problem without being asked.",
+            "example_threshold": { "operator": ">=", "value": 20, "unit": "threads", "example": true }
+          },
+          {
+            "id": "replies-to-the-question",
+            "statement": "How many people answer the question that was asked.",
+            "example_threshold": { "operator": ">=", "value": 10, "unit": "replies", "example": true }
+          }
+        ],
+        "exclusions": [
+          { "statement": "Upvotes and reaction counts.", "why": "They cost nothing and say nothing about the poster." },
+          { "statement": "Threads found by searching for the solution's name.", "why": "Searching for the answer finds the people who already agree." }
+        ],
+        "on_pass": { "action": "persevere", "what": "Recruit interviews from the people who posted, and use their words in the problem record." },
+        "on_fail": { "action": "pivot", "what": "Find the forums where the work is actually discussed, or test the problem a stronger way." }
+      }
+    },
+    {
+      "id": "pre-sale",
+      "title": "Pre-sale",
+      "title_confirmed": false,
+      "phase": "validation",
+      "themes": ["desirability", "viability"],
+      "cost": 3,
+      "setup_time": 3,
+      "run_time": 3,
+      "evidence_strength": 5,
+      "scores_estimated": true,
+      "about": "Sell the offer before it exists and take the money, with the delivery date and the refund terms said plainly. Payment is the strongest evidence in the catalog, and taking it is a person's decision.",
+      "public": true,
+      "page_kind": "pricing",
+      "writes": ["pre-registration", "opportunity", "validation-pricing"],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People in the segment pay for the offer before it exists, at the price the pricing hypothesis names.",
+          "falsified_if": "They say yes and do not pay, or pay only at a price that does not work."
+        },
+        "assumptions": [
+          { "id": "price-is-close", "statement": "The price in the pricing hypothesis is near what the segment expects to pay." },
+          { "id": "delivery-is-credible", "statement": "The venture can deliver by the date it names." }
+        ],
+        "method": {
+          "who": "People in the segment with the budget to buy, named as a population.",
+          "recruitment": "The channel or list each buyer came from, fixed before the page goes live.",
+          "asked_or_observed": "The offer, its price, its delivery date and its refund terms are shown, and payment is taken."
+        },
+        "measures": [
+          {
+            "id": "paid",
+            "statement": "How many buyers pay.",
+            "example_threshold": { "operator": ">=", "value": 10, "unit": "buyers", "example": true }
+          },
+          {
+            "id": "conversion",
+            "statement": "The share of people shown the price who pay.",
+            "example_threshold": { "operator": ">=", "value": 0.02, "unit": "share of visitors", "example": true }
+          },
+          {
+            "id": "refunds",
+            "statement": "The share of buyers who ask for the money back before delivery.",
+            "example_threshold": { "operator": "<=", "value": 0.2, "unit": "share of buyers", "example": true }
+          }
+        ],
+        "exclusions": [
+          { "statement": "Promises to buy with no money taken.", "why": "A letter of intent is a different experiment with weaker evidence." },
+          { "statement": "Purchases by people the founders know.", "why": "They are paying the founder." }
+        ],
+        "on_pass": { "action": "persevere", "what": "Deliver what was sold, write the pricing record from what was paid, and take it to the Validation gate." },
+        "on_fail": { "action": "pivot", "what": "Refund everyone, change the price or the offer, and run it once more before deciding." }
+      }
+    },
+    {
+      "id": "mock-sale",
+      "title": "Mock sale",
+      "title_confirmed": false,
+      "phase": "validation",
+      "themes": ["desirability", "viability"],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 2,
+      "evidence_strength": 3,
+      "scores_estimated": true,
+      "about": "Run the whole buying path up to the payment and stop there, telling the buyer honestly that the offer is not ready. It measures intent to buy at a price without taking money.",
+      "public": true,
+      "page_kind": "pricing",
+      "writes": ["pre-registration", "validation-pricing"],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People in the segment reach the payment step at the price named.",
+          "falsified_if": "They leave at the price."
+        },
+        "assumptions": [
+          { "id": "path-is-believable", "statement": "The buying path reads as real up to the moment it stops." },
+          { "id": "price-is-visible", "statement": "The price is shown before the last step, so leaving is a decision about it." }
+        ],
+        "method": {
+          "who": "People in the segment arriving from one named channel.",
+          "recruitment": "The channel and its budget, fixed before the path goes live.",
+          "asked_or_observed": "How far each visitor goes, and whether they reach the payment step."
+        },
+        "measures": [
+          {
+            "id": "reached-payment",
+            "statement": "The share of visitors who reach the payment step.",
+            "example_threshold": { "operator": ">=", "value": 0.03, "unit": "share of visitors", "example": true }
+          },
+          {
+            "id": "left-at-price",
+            "statement": "The share of visitors who leave on the page that first shows the price.",
+            "example_threshold": { "operator": "<=", "value": 0.6, "unit": "share of visitors", "example": true }
+          }
+        ],
+        "exclusions": [
+          { "statement": "Reaching the payment step as evidence of revenue.", "why": "Nobody paid. This measures intent and nothing more." },
+          { "statement": "Visitors told in advance that the offer is not ready.", "why": "Knowing it is a test changes what they do." }
+        ],
+        "on_pass": { "action": "persevere", "what": "Turn the path into a pre-sale and ask for the money." },
+        "on_fail": { "action": "pivot", "what": "Change the price or what the price buys, and run the path again." }
+      }
+    },
+    {
+      "id": "letter-of-intent",
+      "title": "Letter of intent",
+      "title_confirmed": false,
+      "phase": "validation",
+      "themes": ["desirability", "viability"],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 4,
+      "evidence_strength": 4,
+      "scores_estimated": true,
+      "about": "Ask a buyer to sign a short non-binding statement that they intend to buy, at a price, by a date. A signature from someone who can spend money is far above a verbal yes, and it is negotiated one to one rather than on a page.",
+      "public": false,
+      "page_kind": null,
+      "writes": ["pre-registration", "opportunity", "validation-pricing"],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People who can approve the spend sign for the offer at the price and the date named.",
+          "falsified_if": "They will meet and talk but will not put a name to a price."
+        },
+        "assumptions": [
+          { "id": "buyer-can-sign", "statement": "The person in the room can commit the budget, or can name who does." },
+          { "id": "terms-are-short", "statement": "The statement is short enough to sign without legal review." }
+        ],
+        "method": {
+          "who": "Named buying roles inside organizations in the segment, as a population.",
+          "recruitment": "How each organization was reached, said plainly, warm introductions included.",
+          "asked_or_observed": "The offer, the price and the date are put in writing and a signature is asked for in the meeting."
+        },
+        "measures": [
+          {
+            "id": "signed",
+            "statement": "How many letters are signed by someone who can approve the spend.",
+            "example_threshold": { "operator": ">=", "value": 5, "unit": "letters", "example": true }
+          },
+          {
+            "id": "signed-share",
+            "statement": "The share of buyers asked who sign.",
+            "example_threshold": { "operator": ">=", "value": 0.3, "unit": "share of buyers", "example": true }
+          }
+        ],
+        "exclusions": [
+          { "statement": "Letters signed by someone with no budget.", "why": "Enthusiasm without authority buys nothing." },
+          { "statement": "Verbal agreement recorded as a signature.", "why": "The experiment is the signature." }
+        ],
+        "on_pass": { "action": "persevere", "what": "Turn the letters into a paid pilot and write the pricing record from the prices signed." },
+        "on_fail": { "action": "pivot", "what": "Find out from the refusals what the offer is missing, change it, and ask again." }
+      }
+    },
+    {
+      "id": "crowdfunding",
+      "title": "Crowdfunding",
+      "title_confirmed": false,
+      "phase": "validation",
+      "themes": ["desirability", "viability"],
+      "cost": 4,
+      "setup_time": 4,
+      "run_time": 4,
+      "evidence_strength": 5,
+      "scores_estimated": true,
+      "about": "Put the offer on a funding platform with a target and a deadline and see whether strangers pay. The campaign page belongs to the platform, so the venture's own site is not what gates it; the money taken is, and that is a person's decision.",
+      "public": true,
+      "page_kind": null,
+      "writes": ["pre-registration", "validation-pricing", "raise"],
+      "pre_registration": {
+        "thesis": {
+          "statement": "Strangers fund the offer to its target inside the campaign window.",
+          "falsified_if": "The campaign closes short of the target."
+        },
+        "assumptions": [
+          { "id": "platform-has-the-segment", "statement": "The platform's audience includes the segment." },
+          { "id": "target-is-the-real-number", "statement": "The target is what the offer needs, not a number chosen to be reachable." }
+        ],
+        "method": {
+          "who": "The platform's audience, plus the traffic the campaign brings itself.",
+          "recruitment": "The platform, the campaign window, the target and every channel driving to it, all fixed before launch.",
+          "asked_or_observed": "Money pledged, backers, and how much came from the platform rather than from the venture's own channels."
+        },
+        "measures": [
+          {
+            "id": "funded-share",
+            "statement": "Money pledged against the target.",
+            "example_threshold": { "operator": ">=", "value": 1, "unit": "share of target", "example": true }
+          },
+          {
+            "id": "backers-from-the-platform",
+            "statement": "The share of backers who came from the platform and not from the venture's own list.",
+            "example_threshold": { "operator": ">=", "value": 0.5, "unit": "share of backers", "example": true }
+          }
+        ],
+        "exclusions": [
+          { "statement": "Pledges from founders, staff and their families.", "why": "They are funding the people, not the offer." },
+          { "statement": "A target lowered once the campaign was running.", "why": "Moving the line after the evidence arrives admits whatever arrived." }
+        ],
+        "on_pass": { "action": "persevere", "what": "Deliver to the backers and write the pricing record from what they paid." },
+        "on_fail": { "action": "pivot", "what": "Read which reward tiers drew money, change the offer to match, and decide before running a second campaign." }
+      }
+    },
+    {
+      "id": "concierge",
+      "title": "Concierge",
+      "title_confirmed": false,
+      "phase": "validation",
+      "themes": ["desirability", "feasibility"],
+      "cost": 3,
+      "setup_time": 2,
+      "run_time": 4,
+      "evidence_strength": 4,
+      "scores_estimated": true,
+      "about": "Deliver the outcome by hand for a few customers, openly, with no product in between. It shows what the work really takes and what people will accept, which is what tells you whether the product is worth building.",
+      "public": false,
+      "page_kind": null,
+      "writes": ["pre-registration", "validation-feedback", "validation-solution"],
+      "pre_registration": {
+        "thesis": {
+          "statement": "Delivering the outcome by hand gets people the result they wanted, and they keep asking for it.",
+          "falsified_if": "They accept it once and do not come back, or the outcome cannot be delivered by hand at all."
+        },
+        "assumptions": [
+          { "id": "outcome-is-the-point", "statement": "People want the outcome and do not care how it is produced." },
+          { "id": "work-is-learnable", "statement": "Doing it by hand teaches what the product would have to do." }
+        ],
+        "method": {
+          "who": "A small number of named customers in the segment, as a population.",
+          "recruitment": "How each was found and what each was told, including that the work is done by hand.",
+          "asked_or_observed": "Every request, what it took to serve, what the customer did with the result, and whether they asked again."
+        },
+        "measures": [
+          {
+            "id": "repeat-requests",
+            "statement": "The share of customers who ask a second time.",
+            "example_threshold": { "operator": ">=", "value": 0.6, "unit": "share of customers", "example": true }
+          },
+          {
+            "id": "hours-per-delivery",
+            "statement": "Hours of the venture's own work per delivery.",
+            "example_threshold": { "operator": "<=", "value": 8, "unit": "hours", "example": true }
+          }
+        ],
+        "exclusions": [
+          { "statement": "Thanks for the service.", "why": "People thank a person who did work for them by hand." },
+          { "statement": "Customers served free who would not have paid.", "why": "A free outcome tests neither price nor need." }
+        ],
+        "on_pass": { "action": "persevere", "what": "Automate the one step that took the most hours and run it as a Wizard of Oz." },
+        "on_fail": { "action": "pivot", "what": "Change the outcome to the one people did come back for, or stop if nothing was repeated." }
+      }
+    },
+    {
+      "id": "wizard-of-oz",
+      "title": "Wizard of Oz",
+      "title_confirmed": false,
+      "phase": "validation",
+      "themes": ["desirability", "feasibility"],
+      "cost": 3,
+      "setup_time": 3,
+      "run_time": 4,
+      "evidence_strength": 4,
+      "scores_estimated": true,
+      "about": "Show a front that looks finished and do the work behind it by hand. The customer sees a product; the venture learns what the product would have to do, without building it.",
+      "public": true,
+      "page_kind": "product",
+      "writes": ["pre-registration", "validation-feedback", "validation-solution"],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People use the thing as if it were finished, and keep using it.",
+          "falsified_if": "They try it once and stop, or the hand work cannot keep up with the requests."
+        },
+        "assumptions": [
+          { "id": "front-is-believable", "statement": "The front is complete enough that nobody looks behind it." },
+          { "id": "hand-work-keeps-up", "statement": "Requests arrive slowly enough to be served by hand within the promised time." }
+        ],
+        "method": {
+          "who": "People in the segment given access, as a population.",
+          "recruitment": "How access was given and what each person was told.",
+          "asked_or_observed": "Every request through the front, the time to serve it by hand, and whether the person comes back."
+        },
+        "measures": [
+          {
+            "id": "returning-users",
+            "statement": "The share of people who use it again in the second week.",
+            "example_threshold": { "operator": ">=", "value": 0.4, "unit": "share of users", "example": true }
+          },
+          {
+            "id": "served-in-time",
+            "statement": "The share of requests served within the time the front promises.",
+            "example_threshold": { "operator": ">=", "value": 0.9, "unit": "share of requests", "example": true }
+          }
+        ],
+        "exclusions": [
+          { "statement": "Use by anyone who knows the work is done by hand.", "why": "Knowing it changes how patiently they wait." },
+          { "statement": "Sessions during an outage of the hand process.", "why": "They measure the stand-in, not the offer." }
+        ],
+        "on_pass": { "action": "persevere", "what": "Build the step the hand work spent most time on and keep the rest by hand." },
+        "on_fail": { "action": "pivot", "what": "Change what the front offers to the part people did come back for." }
+      }
+    },
+    {
+      "id": "single-feature-product",
+      "title": "Single-feature product",
+      "title_confirmed": false,
+      "phase": "validation",
+      "themes": ["desirability", "feasibility"],
+      "cost": 4,
+      "setup_time": 4,
+      "run_time": 4,
+      "evidence_strength": 4,
+      "scores_estimated": true,
+      "about": "Build one feature properly, ship it, and let nothing else in. It is the most expensive experiment in Discovery and Validation and the only one that tests whether people will use the real thing.",
+      "public": true,
+      "page_kind": "product",
+      "writes": ["pre-registration", "product-capability", "validation-feedback", "validation-solution"],
+      "pre_registration": {
+        "thesis": {
+          "statement": "One feature, done properly, is enough for people in the segment to use it week after week.",
+          "falsified_if": "They use it once, or ask for a second feature before they will use the first."
+        },
+        "assumptions": [
+          { "id": "one-feature-is-enough", "statement": "The job can be finished with this feature alone." },
+          { "id": "the-feature-is-the-right-one", "statement": "This is the feature the earlier experiments pointed at." }
+        ],
+        "method": {
+          "who": "People in the segment who get access, as a population.",
+          "recruitment": "Where the users come from, fixed before the feature ships.",
+          "asked_or_observed": "Use per person per week, and what people say is missing when they stop."
+        },
+        "measures": [
+          {
+            "id": "weekly-use",
+            "statement": "The share of users who use it in each of the first four weeks.",
+            "example_threshold": { "operator": ">=", "value": 0.3, "unit": "share of users", "example": true }
+          },
+          {
+            "id": "finished-the-job",
+            "statement": "The share of users who finish the job with this feature and nothing else.",
+            "example_threshold": { "operator": ">=", "value": 0.5, "unit": "share of users", "example": true }
+          }
+        ],
+        "exclusions": [
+          { "statement": "Sign-ups with no use.", "why": "An account is not a user." },
+          { "statement": "Use by the venture's own people.", "why": "They are testing it, not doing the job." }
+        ],
+        "on_pass": { "action": "persevere", "what": "Write the product-market-fit record from the retention and take it to the Validation gate." },
+        "on_fail": { "action": "pivot", "what": "Build the one thing people said was missing, or go back to a cheaper experiment on the job itself." }
+      }
+    },
+    {
+      "id": "demo-with-feedback",
+      "title": "Demo with feedback",
+      "title_confirmed": false,
+      "phase": "validation",
+      "themes": ["desirability"],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 2,
+      "evidence_strength": 3,
+      "scores_estimated": true,
+      "about": "Show the working thing to one person, give them a task on it and write down where they stop. It is cheap, it fits in a booked call, and what people do on it is worth more than what they say about it.",
+      "public": false,
+      "page_kind": null,
+      "writes": ["pre-registration", "meeting", "validation-feedback"],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People in the segment finish the task on the working thing without being told how.",
+          "falsified_if": "They need the steps explained, or stop at the same place each time."
+        },
+        "assumptions": [
+          { "id": "task-is-real", "statement": "The task is one the person would do in their own week." },
+          { "id": "thing-works", "statement": "The thing works well enough that a stall is the design and not a fault." }
+        ],
+        "method": {
+          "who": "People in the segment who have not seen it before, as a population.",
+          "recruitment": "How each was booked, said plainly.",
+          "asked_or_observed": "The person is given the task and left to it. Where they stop, what they try, and what they ask for afterwards."
+        },
+        "measures": [
+          {
+            "id": "finished-unaided",
+            "statement": "The share of people who finish the task with no help.",
+            "example_threshold": { "operator": ">=", "value": 0.7, "unit": "share of people", "example": true }
+          },
+          {
+            "id": "asked-for-access",
+            "statement": "The share of people who ask to use it for their own work.",
+            "example_threshold": { "operator": ">=", "value": 0.4, "unit": "share of people", "example": true }
+          }
+        ],
+        "exclusions": [
+          { "statement": "Praise for the demo.", "why": "People are kind to someone who just showed them their work." },
+          { "statement": "Sessions where the task was explained first.", "why": "The explanation is what finished the task." }
+        ],
+        "on_pass": { "action": "persevere", "what": "Give the people who asked real access and measure whether they keep using it." },
+        "on_fail": { "action": "pivot", "what": "Change the step people stopped at and run the same task again." }
+      }
+    },
+    {
+      "id": "paid-pilot",
+      "title": "Paid pilot",
+      "title_confirmed": false,
+      "phase": "validation",
+      "themes": ["desirability", "feasibility", "viability"],
+      "cost": 4,
+      "setup_time": 3,
+      "run_time": 5,
+      "evidence_strength": 5,
+      "scores_estimated": true,
+      "about": "Run the offer for a few paying customers for a fixed term, with the success criteria written down before it starts. It tests want, delivery and price at once, and it is the slowest experiment in the catalog.",
+      "public": false,
+      "page_kind": null,
+      "writes": ["pre-registration", "opportunity", "validation-pricing", "validation-feedback"],
+      "pre_registration": {
+        "thesis": {
+          "statement": "Paying customers get the result the pilot promised, and say they will continue at the full price.",
+          "falsified_if": "The result does not arrive, or it does and they will not continue at the price."
+        },
+        "assumptions": [
+          { "id": "term-is-long-enough", "statement": "The pilot's term is long enough for the result to show." },
+          { "id": "delivery-scales-enough", "statement": "The venture can serve this many customers at once without the quality falling." }
+        ],
+        "method": {
+          "who": "Paying customers in the segment, as a population, with the criteria each pilot is judged on fixed before it starts.",
+          "recruitment": "How each customer was found and what each paid.",
+          "asked_or_observed": "Whether each pilot meets its written criteria, what delivery cost, and whether the customer continues when the term ends."
+        },
+        "measures": [
+          {
+            "id": "met-the-criteria",
+            "statement": "The share of pilots that meet the criteria written before they started.",
+            "example_threshold": { "operator": ">=", "value": 0.6, "unit": "share of pilots", "example": true }
+          },
+          {
+            "id": "continued",
+            "statement": "The share of pilot customers who continue at the full price.",
+            "example_threshold": { "operator": ">=", "value": 0.5, "unit": "share of customers", "example": true }
+          },
+          {
+            "id": "cost-to-serve",
+            "statement": "The cost of delivering one pilot against what it was paid.",
+            "example_threshold": { "operator": "<=", "value": 1, "unit": "share of price", "example": true }
+          }
+        ],
+        "exclusions": [
+          { "statement": "Pilots given free or heavily discounted.", "why": "A discount tests neither the price nor the decision to continue." },
+          { "statement": "Criteria agreed after the pilot started.", "why": "Criteria written once the result is visible describe the result." }
+        ],
+        "on_pass": { "action": "persevere", "what": "Write the pricing and product-market-fit records from the pilots and take them to the Validation gate." },
+        "on_fail": { "action": "pivot", "what": "Change what the pilot delivers or what it costs to deliver, and run one more before deciding." }
+      }
+    },
+    {
+      "id": "price-landing-page",
+      "title": "Landing page with the price",
+      "title_confirmed": false,
+      "phase": "validation",
+      "themes": ["viability"],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 2,
+      "evidence_strength": 3,
+      "scores_estimated": true,
+      "about": "Put the price on the page and see who still asks to buy. It separates wanting the offer from wanting it at this price, which a page without a price cannot do.",
+      "public": true,
+      "page_kind": "pricing",
+      "writes": ["pre-registration", "marketing-content", "validation-pricing"],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People who see the price ask to buy at it.",
+          "falsified_if": "The same page without the price converts and the page with it does not."
+        },
+        "assumptions": [
+          { "id": "price-is-readable", "statement": "The price and what it buys can be understood from the page alone." },
+          { "id": "traffic-is-comparable", "statement": "The traffic to the priced page is the same kind as the traffic used as the baseline." }
+        ],
+        "method": {
+          "who": "People in the segment arriving from one named channel.",
+          "recruitment": "The channel, its targeting and its budget, fixed before the page goes live.",
+          "asked_or_observed": "Visits and the share of visitors who take the buying action with the price in front of them."
+        },
+        "measures": [
+          {
+            "id": "intent-rate",
+            "statement": "The share of visitors who take the buying action with the price shown.",
+            "example_threshold": { "operator": ">=", "value": 0.02, "unit": "share of visitors", "example": true }
+          },
+          {
+            "id": "price-page-exits",
+            "statement": "The share of visitors who leave on the page that shows the price.",
+            "example_threshold": { "operator": "<=", "value": 0.7, "unit": "share of visitors", "example": true }
+          }
+        ],
+        "exclusions": [
+          { "statement": "Conversions measured on a page with no price.", "why": "That is the baseline, not the result." },
+          { "statement": "Visitors who arrived from a discount code or offer.", "why": "They were shown a different price." }
+        ],
+        "on_pass": { "action": "persevere", "what": "Take the money with a pre-sale and write the pricing record from what was paid." },
+        "on_fail": { "action": "pivot", "what": "Change the price or the package and read the rate again before changing the offer." }
+      }
+    }
+  ]
+}

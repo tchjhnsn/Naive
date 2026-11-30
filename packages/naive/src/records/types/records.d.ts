@@ -2055,6 +2055,110 @@ export type Exit = {
   }[];
 };
 
+/** The catalog of experiments at packages/naive/src/functions/strategy/experiments.json. An experiment is one way to test a business idea, taken from the structure of Bland and Osterwalder, Testing Business Ideas (Wiley, 2019): the book splits 44 experiments into discovery and validation, scores each on cost, setup time, run time and evidence strength, and places each against desirability, feasibility and viability. Naive keeps that structure and writes every description in its own words. A title is unconfirmed until a person checks it against the book, and a score is an estimate until the same person reads the book's own. Each experiment carries a pre-registration template in the shape of pre-registration.schema.json (EE-220) whose thresholds are examples: Naive ships no threshold, so a venture replaces every example with its own, settled by a person. Every object allows only the properties listed. packages/naive/src/checks/check-experiments.ts checks it across files. */
+export type ExperimentCatalog = {
+  version: string;
+  note?: string;
+  /** The reference id of the book the catalog is drawn from, in packages/naive/src/records/layers/<layer>/references/references.json. */
+  source: string;
+  /** How many experiments the book holds. The catalog may hold fewer while it is being filled in, and never more: a longer catalog means an experiment was invented rather than read. */
+  book_experiments: number;
+  /** The scales every experiment is scored on. Each scale's id is the name of the field that carries its score on an experiment, so a new scale is one entry here and one field there. */
+  scales: {
+    id: "cost" | "setup_time" | "run_time" | "evidence_strength";
+    /** The lowest and highest score, inclusive. The book draws five steps, so the range is 1 to 5. */
+    range: number[];
+    /** What the scale measures, and what its ends mean. */
+    means: string;
+  }[];
+  /** What an experiment can test. An experiment names one or more. */
+  themes: {
+    id: string;
+    /** The question the theme asks. */
+    means: string;
+  }[];
+  experiments: {
+    id: string;
+    /** What the experiment is called. Unconfirmed titles are Naive's own working names, not quotations. */
+    title: string;
+    /** True only once a person has read the book and found this title in it. A confirmed title must name where in the book it was found, in locator. */
+    title_confirmed: boolean;
+    /** Where in the book the experiment is, such as a page. Required once title_confirmed is true. */
+    locator?: string;
+    /** The lifecycle phase the experiment belongs to: a phase module id in packages/naive/src/phases/<id>/phase.json. The book's discovery experiments are Naive's discovery phase and its validation experiments Naive's validation phase. */
+    phase: string;
+    /** The themes this experiment tests, each a theme id the catalog lists. */
+    themes: string[];
+    /** What it costs to run, on the cost scale. */
+    cost: number;
+    /** How long it takes to set up, on the setup_time scale. */
+    setup_time: number;
+    /** How long it takes to run, on the run_time scale. */
+    run_time: number;
+    /** How strong the evidence it produces is, on the evidence_strength scale. */
+    evidence_strength: number;
+    /** True while the four scores are Naive's estimates. False only once a person has read the book's own scores for this experiment, which means its title is confirmed too. */
+    scores_estimated: boolean;
+    /** What the experiment does, in Naive's own words. Never a quotation from the book. */
+    about: string;
+    /** True when the experiment shows the venture's offer to people outside it. A public experiment waits for the checkpoint that unlocks outside-facing work. */
+    public: boolean;
+    /** The kind of page the experiment needs on the venture's own site, from the page kinds in packages/naive/src/functions/marketing-and-sales/marketing/site/matrix.json, or null when it needs no page of the venture's own. Only a public experiment needs a page. */
+    page_kind: string | null;
+    /** The record types a run of this experiment writes, each an id in packages/naive/src/records/data-model.json. Every experiment writes its results onto its pre-registration, so pre-registration is always among them. */
+    writes: string[];
+    pre_registration: ExperimentCatalogTemplate;
+  }[];
+};
+
+/** A starting point for the pre-registration this experiment needs, in the shape pre-registration.schema.json requires of a registered plan (EE-220). An agent fills it with the venture's own words and a person registers it. The thresholds here are examples and nothing reads them as values. */
+export type ExperimentCatalogTemplate = {
+  /** The claim this experiment can fail, written as a pattern for the venture to fill in. */
+  thesis: {
+    statement: string;
+    falsified_if: string;
+  };
+  /** What the thesis rests on when this experiment is the test. */
+  assumptions: {
+    id: string;
+    statement: string;
+  }[];
+  /** How this experiment runs, in the three fields a registered plan must carry. */
+  method: {
+    who: string;
+    recruitment: string;
+    asked_or_observed: string;
+  };
+  /** What this experiment counts. Each measure carries an example threshold and never a threshold: the venture's own line is settled by a person on its pre-registration. */
+  measures: {
+    id: string;
+    statement: string;
+    /** An example of the line this measure could be held to, and nothing more. Naive ships no threshold: the field is named example_threshold so no reader and no code mistakes it for the venture's own. */
+    example_threshold: {
+      /** One of the operators pre-registration.schema.json allows on a threshold. */
+      operator: string;
+      value: number | string;
+      unit?: string;
+      /** Always true. The value above is an example a person replaces before registering the plan. */
+      example: true;
+    };
+  }[];
+  /** What does not count as evidence from this experiment, fixed before it runs. */
+  exclusions: {
+    statement: string;
+    why?: string;
+  }[];
+  on_pass: ExperimentCatalogAction;
+  on_fail: ExperimentCatalogAction;
+};
+
+/** What the venture does with this result, in the shape pre-registration.schema.json requires: one of the actions it allows, and what that means here. */
+export type ExperimentCatalogAction = {
+  /** One of the actions pre-registration.schema.json allows on on_pass and on_fail. */
+  action: string;
+  what: string;
+};
+
 /** One line of a recipe's experiment log, <pattern>.experiments.jsonl beside the recipe (autoresearch design, everything-ecosystem docs/design/AUTORESEARCH_RECORDS_2026-11-06.md, "Keep and discard through the router"). An experiment line is one write of the recipe, scored inside the write: keep (it becomes the tip as a held draft), discard (refused with this verdict) or fail (lint, a throw, a timeout or invalid output; logged and not counted against the budget). A holdout line is one holdout check a person's accept ran: one pass or fail bit. The log is append-only and hash-chained like provenance, written by the evaluator only, so an agent cannot supply a score. The dev evaluations and holdout checks spent under a plan are counted from it. Nothing writes it yet: scoring and the router hook are build plan items 5 and 6. */
 export type Experiment = {
   /** experiment: one write of the recipe, scored. holdout: one holdout check, run when a person accepts the tip */

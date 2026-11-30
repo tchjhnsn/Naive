@@ -20,6 +20,7 @@ import * as pcf from "./pcf.ts";
 import * as onet from "./onet.ts";
 import * as toolCatalog from "./tool-catalog.ts";
 import * as patternCatalog from "./pattern-catalog.ts";
+import * as experimentCatalog from "./experiment-catalog.ts";
 import * as targetArchitecture from "./target-architecture.ts";
 import * as languageRubric from "./language-rubric.ts";
 import * as questionFile from "./question-file.ts";
@@ -289,6 +290,25 @@ const patternDraft = patternCatalog.draft(pcBlock);
 t("pattern-catalog: a new block passes and lands in its catalog", patternDraft.ok && patternDraft.added === "usage-tiers" && patternDraft.file === "packages/naive/library/patterns/st-gallen-business-models.json");
 t("pattern-catalog: a block already in the catalog is refused", !patternCatalog.draft({ ...pcBlock, name: "Subscription" }).ok);
 t("pattern-catalog: a block with no pointer to its source is refused", !patternCatalog.draft({ ...pcBlock, pointer: undefined }).ok);
+
+const ecTemplate = {
+  thesis: { statement: "People in the segment answer a short set of closed questions about the problem.", falsified_if: "Almost nobody answers." },
+  assumptions: [{ id: "segment-is-reachable", statement: "The segment can be reached by email." }],
+  method: { who: "People in the segment.", recruitment: "From the waitlist, said plainly.", asked_or_observed: "Five closed questions about the last time the work went wrong." },
+  measures: [{ id: "replies", statement: "How many people answer.", example_threshold: { operator: ">=", value: 50, unit: "replies", example: true as const } }],
+  exclusions: [{ statement: "Answers from the founders' own network.", why: "They answer to be kind." }],
+  on_pass: { action: "persevere", what: "Code the answers against the problem." },
+  on_fail: { action: "pivot", what: "Ask the question another way, or interview instead." },
+};
+const ecExperiment = { title: "Validation survey", phase: "discovery", themes: ["desirability"], cost: 1, setup_time: 1, run_time: 2, evidence_strength: 2,
+  about: "Ask the segment a short set of closed questions about the problem and count the answers.", writes: ["pre-registration", "raw-source"], pre_registration: ecTemplate };
+const ec = experimentCatalog.draft(ecExperiment);
+t("experiment-catalog: a new experiment lands unconfirmed, estimated and with no page, and passes the schema",
+  ec.ok && ec.added === "validation-survey" && ec.draft?.experiments.at(-1)?.title_confirmed === false && ec.draft?.experiments.at(-1)?.scores_estimated === true && ec.draft?.experiments.at(-1)?.page_kind === null);
+t("experiment-catalog: a title a person has not checked cannot arrive confirmed", ec.draft?.experiments.at(-1)?.title_confirmed === false && experimentCatalog.draft({ ...ecExperiment, title: "Another survey", title_confirmed: true }).draft?.experiments.at(-1)?.title_confirmed === false);
+t("experiment-catalog: an experiment already in the catalog is refused", !experimentCatalog.draft({ ...ecExperiment, title: "Customer interview" }).ok);
+t("experiment-catalog: an experiment with no pre-registration template is refused", !experimentCatalog.draft({ ...ecExperiment, pre_registration: undefined }).ok);
+t("experiment-catalog: an experiment with no scores fails the schema", !experimentCatalog.draft({ ...ecExperiment, cost: undefined }).ok);
 
 const targetDraft = targetArchitecture.draft({ level: "product", product: "shop", parts: [{ id: "promise", slot: { product_anatomy: "promise_delivery" }, value: "Orders arrive the next day.", origin: { kind: "original" }, accepted_by: "Torian", accepted_at: "2026-11-29T00:00:00Z" }] });
 t("target-architecture: a product target passes, names its parent and drops the acceptance it was handed", targetDraft.ok && targetDraft.draft?.parent === "foundation/target" && targetDraft.draft?.parts[0].accepted_by === undefined && targetDraft.route === "foundation/target/products/shop");
