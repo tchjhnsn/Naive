@@ -1,4 +1,4 @@
-// Record generator for a container catalog (EE-275), packages/naive/src/roles/<role>/containers.json. A catalog is
+// Record generator for a container catalog (EE-279), packages/naive/src/roles/<role>/containers.json. A catalog is
 // framework data the layout role owns, so the generator adds one container kind to a catalog the file holds now, with
 // an id unique in it. It is a change to the framework (a pull request), not a venture route. layout.ts beside the
 // catalog checks the result against the marketing matrix (catalogProblems).

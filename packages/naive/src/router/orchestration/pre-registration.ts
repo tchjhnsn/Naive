@@ -5,19 +5,27 @@
 // command registered is in the blob store for packages/naive/src/checks/check-pre-registration.ts to compare with.
 //
 //   node packages/naive/src/router/orchestration/pre-registration.ts <venture dir> show [<id>] [--json]
+//   node packages/naive/src/router/orchestration/pre-registration.ts <venture dir> draft <id> --experiment <catalog id>
 //   node packages/naive/src/router/orchestration/pre-registration.ts <venture dir> register <id> --by <person>
-//   node packages/naive/src/router/orchestration/pre-registration.ts <venture dir> result <id> --measure <m>=<value> [--evidence <ref>]... [--by <person>]
+//   node packages/naive/src/router/orchestration/pre-registration.ts <venture dir> result <id> --measure <m>=<value>... [--evidence <ref>]... [--by <person>]
+//
+// draft writes the plan one experiment of the catalog is a template for (packages/naive/src/engine/experiments.ts),
+// with no threshold and no date on any measure: the catalog's numbers are examples, named as examples in the record's
+// note, and the line and the date are the venture's own.
 //
 // register is a person's: it refuses an acting agent, and it refuses a record with a hole in it (a measure with no
 // threshold or no date, no exclusion, a missing action), because those are what a registration fixes. It never
 // invents a threshold: Naive ships none, and a measure's line is the venture's own.
 //
-// result computes one measure's pass or fail from its registered threshold, which is arithmetic. The verdict over
-// the whole test is a person's and is written through the route, not here.
+// result computes each named measure's pass or fail from its registered threshold, which is arithmetic, and writes
+// them in one write, because an agent's write is held for a person and a second write would not see the first. The
+// verdict over the whole test is a person's and is written through the route, not here.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { actingAgent } from "../../core/provenance.ts";
+import { runSync } from "../../core/effect/run.ts";
+import { CATALOG, experimentById, planFrom, readCatalog } from "../../engine/experiments.ts";
 import { measureVerdict, registrationGaps } from "../../engine/pre-registration.ts";
 import { call } from "../router.ts";
 import type { PreRegistration } from "../../records/types/records.d.ts";
@@ -50,6 +58,29 @@ async function read(dir: string, id: string): Promise<PreRegistration | null> {
 }
 
 /**
+ * Drafts a pre-registration from one experiment of the catalog (packages/naive/src/engine/experiments.ts): the
+ * template's thesis, assumptions, method, exclusions and two actions, and every measure with its statement alone. No
+ * threshold and no date come across, because the catalog ships examples and not lines; they are named as examples in
+ * the record's note. An agent may draft one, as it may draft any pre-registration; a person sets each line and each
+ * date and registers it. Drafting again over a draft of the same experiment rewrites it, so a step that runs twice
+ * converges; a draft of another experiment, or a plan already registered, is refused.
+ */
+export async function draft(dir: string, id: string, o: { experiment?: string; by?: string; root?: string } = {}): Promise<PreRegAnswer> {
+  if (!id || !/^[a-z0-9-]+$/.test(id)) return { ok: false, error: "a draft names the pre-registration it writes: naive prereg draft <id> --experiment <catalog id>" };
+  if (!o.experiment) return { ok: false, error: `a draft from the catalog names the experiment it comes from: --experiment <catalog id>, one of the experiments in ${CATALOG}` };
+  const catalog = runSync(readCatalog(o.root));
+  const experiment = experimentById(catalog, o.experiment);
+  if (!experiment) return { ok: false, error: `${o.experiment} is no experiment in ${CATALOG}`, errors: [`the catalog holds ${catalog.experiments.length}, ${catalog.experiments.slice(0, 6).map((e) => e.id).join(", ")} among them`] };
+  const stored = await read(dir, id);
+  if (stored && stored.status !== "draft") return { ok: false, error: `${id} is ${stored.status}, and a registered plan is never redrafted: draft a new id, which supersedes this one with a reason` };
+  if (stored && stored.experiment && stored.experiment !== experiment.id) return { ok: false, error: `${id} is a draft of the ${stored.experiment} experiment, so drafting the ${experiment.id} experiment over it would lose that plan: name another id` };
+  const input = planFrom(experiment, id);
+  const answer = await call({ venture: idOf(dir), workspace: dir, route: route(id), action: "write", ...(o.by ? { actor: "person" as const } : {}), input,
+    provenance: { note: `naive prereg draft: ${id} from the ${experiment.id} experiment, with no threshold and no date, which are the venture's own` } });
+  return answer.ok ? { ok: true, result: { drafted: route(id), experiment: experiment.id, measures: (input.measures ?? []).map((m) => m.id), draft: (answer.result as { draft?: boolean } | undefined)?.draft } } : { ok: false, error: errorOf(answer) };
+}
+
+/**
  * A person registers one pre-registration: status registered, with the time and the person who did it. From then on
  * its thesis, assumptions, method, measures, thresholds, dates, exclusions and decision rules never change, and the
  * router refuses a write that moves one.
@@ -74,23 +105,29 @@ export async function register(dir: string, id: string, o: { by?: string; now?: 
  * Records what was observed for one measure of a registered pre-registration, with its pass or fail against the
  * registered threshold. Appended to results; nothing already written changes.
  */
-export async function result(dir: string, id: string, o: { measure?: string; value?: string; evidence?: string[]; by?: string; note?: string; now?: string } = {}): Promise<PreRegAnswer> {
-  if (!o.measure || o.value === undefined) return { ok: false, error: "a result names a measure and what was observed: --measure <measure id>=<value>" };
+export async function result(dir: string, id: string, o: { measures?: readonly { measure: string; value: string }[]; evidence?: string[]; by?: string; note?: string; now?: string } = {}): Promise<PreRegAnswer> {
+  const asked = o.measures ?? [];
+  if (!asked.length) return { ok: false, error: "a result names a measure and what was observed: --measure <measure id>=<value>, once per measure" };
   const rec = await read(dir, id);
   if (!rec) return { ok: false, error: `no pre-registration ${id} in ${ROUTE}` };
-  const m = (rec.measures ?? []).find((x) => x.id === o.measure);
-  if (!m) return { ok: false, error: `${id} has no measure ${o.measure}: it measures ${(rec.measures ?? []).map((x) => x.id).join(", ") || "nothing"}` };
-  const n = Number(o.value);
-  const observed: number | string = o.value.trim() !== "" && Number.isFinite(n) ? n : o.value;
-  if (!m.threshold) return { ok: false, error: `measure ${m.id} has no threshold, so nothing says whether an observation passes it: a threshold is chosen before the test runs, and this one was not` };
-  const verdict = measureVerdict(m.threshold, observed);
-  if (!verdict) return { ok: false, error: `${o.measure} cannot be judged here: ${JSON.stringify(observed)} against the threshold ${m.threshold.operator} ${JSON.stringify(m.threshold.value)} is not arithmetic, so a person writes the result through ${route(id)} with the verdict stated` };
   const at = o.now ?? new Date().toISOString();
-  const entry = { measure: m.id, observed, verdict, at, ...(o.evidence?.length ? { evidence: o.evidence } : {}), ...(o.by ? { by: o.by } : {}), ...(o.note ? { note: o.note } : {}) };
-  const next = { ...rec, results: [...(rec.results ?? []), entry] };
+  const entries: { measure: string; observed: number | string; verdict: "pass" | "fail"; at: string }[] = [];
+  for (const { measure, value } of asked) {
+    if (value.trim() === "") return { ok: false, error: `a result says what was observed: --measure ${measure}=<value>` };
+    const m = (rec.measures ?? []).find((x) => x.id === measure);
+    if (!m) return { ok: false, error: `${id} has no measure ${measure}: it measures ${(rec.measures ?? []).map((x) => x.id).join(", ") || "nothing"}` };
+    const n = Number(value);
+    const observed: number | string = value.trim() !== "" && Number.isFinite(n) ? n : value;
+    if (!m.threshold) return { ok: false, error: `measure ${m.id} has no threshold, so nothing says whether an observation passes it: a threshold is chosen before the test runs, and this one was not` };
+    const verdict = measureVerdict(m.threshold, observed);
+    if (!verdict) return { ok: false, error: `${measure} cannot be judged here: ${JSON.stringify(observed)} against the threshold ${m.threshold.operator} ${JSON.stringify(m.threshold.value)} is not arithmetic, so a person writes the result through ${route(id)} with the verdict stated` };
+    entries.push({ measure: m.id, observed, verdict, at });
+  }
+  const written = entries.map((e) => ({ ...e, ...(o.evidence?.length ? { evidence: o.evidence } : {}), ...(o.by ? { by: o.by } : {}), ...(o.note ? { note: o.note } : {}) }));
+  const next = { ...rec, results: [...(rec.results ?? []), ...written] };
   const answer = await call({ venture: idOf(dir), workspace: dir, route: route(id), action: "write", ...(o.by ? { actor: "person" as const } : {}), input: next,
-    provenance: { note: `naive prereg result: ${m.id} observed ${String(observed)}, a ${verdict} against its registered threshold` } });
-  return answer.ok ? { ok: true, result: { recorded: route(id), measure: m.id, observed, verdict, draft: (answer.result as { draft?: boolean } | undefined)?.draft } } : { ok: false, error: errorOf(answer) };
+    provenance: { note: `naive prereg result: ${entries.map((e) => `${e.measure} observed ${String(e.observed)}, a ${e.verdict}`).join("; ")} against the registered thresholds` } });
+  return answer.ok ? { ok: true, result: { recorded: route(id), results: entries, draft: (answer.result as { draft?: boolean } | undefined)?.draft } } : { ok: false, error: errorOf(answer) };
 }
 
 /** One line per pre-registration: its status, how its measures stand, and what it said it would do. */
@@ -117,8 +154,9 @@ function print(what: string, a: PreRegAnswer): void {
     return;
   }
   const r = a.result as Record<string, unknown>;
+  if (what === "draft") console.log(`drafted ${String(r.drafted)} from the ${String(r.experiment)} experiment${r.draft ? " (held as a draft for a person to accept)" : ""}: its measures are ${(r.measures as string[]).join(", ")}, each with no line and no date, which a person sets before registering it`);
   if (what === "register") console.log(`registered ${String(r.registered)} at ${String(r.at)} by ${String(r.by)}: its thesis, assumptions, method, measures, thresholds, dates, exclusions and decision rules are now fixed`);
-  if (what === "result") console.log(`${String(r.measure)}: observed ${String(r.observed)}, a ${String(r.verdict)} against its registered threshold${r.draft ? " (held as a draft for a person to accept)" : ""}`);
+  if (what === "result") for (const e of (r.results ?? []) as { measure: string; observed: unknown; verdict: string }[]) console.log(`${e.measure}: observed ${String(e.observed)}, a ${e.verdict} against its registered threshold${r.draft ? " (held as a draft for a person to accept)" : ""}`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -126,17 +164,18 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const opt = (n: string) => { const i = a.indexOf(`--${n}`); return i >= 0 ? a[i + 1] : undefined; };
   const all = (n: string) => a.flatMap((x, i) => (x === `--${n}` ? [a[i + 1]] : []));
   const json = a.includes("--json");
-  const usage = "usage: node packages/naive/src/router/orchestration/pre-registration.ts <venture dir> show [<id>] | register <id> --by <person> | result <id> --measure <measure>=<value> [--evidence <ref>] [--by <person>]";
+  const usage = "usage: node packages/naive/src/router/orchestration/pre-registration.ts <venture dir> show [<id>] | draft <id> --experiment <catalog id> | register <id> --by <person> | result <id> --measure <measure>=<value> [--measure <measure>=<value>...] [--evidence <ref>] [--by <person>]";
   if (!dir || !existsSync(join(dir, "venture.json"))) { console.error(usage); process.exit(2); }
   const [what = "show", id] = a.filter((x, i) => !x.startsWith("--") && !a[i - 1]?.startsWith("--"));
   const now = opt("now");
   let r: PreRegAnswer;
   if (what === "show") r = await show(dir, id);
+  else if (what === "draft") { if (!id) { console.error(usage); process.exit(2); } r = await draft(dir, id, { experiment: opt("experiment"), by: opt("by"), root: opt("root") }); }
   else if (what === "register") { if (!id) { console.error(usage); process.exit(2); } r = await register(dir, id, { by: opt("by"), now }); }
   else if (what === "result") {
     if (!id) { console.error(usage); process.exit(2); }
-    const [measure, ...value] = (opt("measure") ?? "").split("=");
-    r = await result(dir, id, { measure: measure || undefined, value: value.length ? value.join("=") : undefined, evidence: all("evidence"), by: opt("by"), note: opt("note"), now });
+    const measures = all("measure").filter(Boolean).map((pair) => { const [measure, ...value] = pair.split("="); return { measure, value: value.join("=") }; });
+    r = await result(dir, id, { measures, evidence: all("evidence"), by: opt("by"), note: opt("note"), now });
   } else { console.error(usage); process.exit(2); }
   if (json) console.log(JSON.stringify(r, null, 2)); else print(what, r);
   process.exit(r.ok ? 0 : 1);

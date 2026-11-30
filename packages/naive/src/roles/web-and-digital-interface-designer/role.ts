@@ -1,4 +1,4 @@
-// The web and digital interface designer's program (EE-237, EE-275): every word on a public page sits in a named
+// The web and digital interface designer's program (EE-237, EE-279): every word on a public page sits in a named
 // container. The proofs are pure, in layout.ts beside this file; these checks read what they need through VentureFs.
 //
 //   catalog-holds              protocol  containers.json holds against the marketing matrix and the message kinds

@@ -1,4 +1,4 @@
-// The layout role's proof code (EE-275): pure checks that every word on a page sits in a named container, never loose.
+// The layout role's proof code (EE-279): pure checks that every word on a page sits in a named container, never loose.
 // The catalog is containers.json beside this file (container-catalog.schema.json). Three proofs, each a pure function:
 //
 //   catalogProblems  the catalog against the marketing matrix: every component and chrome item has a kind, every

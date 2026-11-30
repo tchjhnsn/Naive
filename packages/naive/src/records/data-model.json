@@ -1549,7 +1549,7 @@
           "checked_by": "packages/naive/src/roles/web-and-digital-interface-designer/layout.ts"
         }
       ],
-      "note": "The containers a public page is built from, owned by the web and digital interface designer role (EE-275): one kind per component the marketing matrix names plus the chrome, each with its landmark element, its layout from a fixed set and its slots with the message kinds each takes, and the stack every container is built with and the frameworks it may not use. layout.ts beside it proves the catalog against the matrix, places a business's approved messages into containers in sitemap order, and checks a container's source"
+      "note": "The containers a public page is built from, owned by the web and digital interface designer role (EE-279): one kind per component the marketing matrix names plus the chrome, each with its landmark element, its layout from a fixed set and its slots with the message kinds each takes, and the stack every container is built with and the frameworks it may not use. layout.ts beside it proves the catalog against the matrix, places a business's approved messages into containers in sitemap order, and checks a container's source"
     },
     {
       "id": "scaffold",

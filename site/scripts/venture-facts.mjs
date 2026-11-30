@@ -8,7 +8,7 @@
 // other field is internal and is left out, so the site never shows an internal record's own words.
 // Fields asked for: foundation/problem.json statement, segment and forms; venture.json core.promise (the
 // mission); the tagline decision's answer; every approved marketing-message record (EE-216); and, under layout, those
-// messages placed into containers (EE-275) by the layout role's placeMessages, page by page in sitemap order, with the
+// messages placed into containers (EE-279) by the layout role's placeMessages, page by page in sitemap order, with the
 // chrome. The home page and the footer render the containers and nothing else. A freeze whose placement has a problem
 // writes nothing. Phases are method level (Naive's purpose/frameworks, read from the installed package), not the venture's.
 
@@ -55,7 +55,7 @@ if (process.env.NAIVE_VENTURE) {
       facts.messages[e.element] = { text: m.text, kind: m.kind, ...(m.destination ? { destination: m.destination } : {}), source: e.file, cites: m.cites.filter((c) => !c.record.startsWith("/")).map((c) => c.record + (c.field ? `#${c.field}` : "")) };
     }
     facts.copy_gate = { ok: true, mode: g.mode };
-    // The layout (EE-275): every approved message in a container, so no word on a page is loose.
+    // The layout (EE-279): every approved message in a container, so no word on a page is loose.
     // A business with no sitemap plans no page, as the copy gate says, so it has no layout either.
     const map = ["marketing/sitemap.json", "operations/marketing/sitemap.json"].map((f) => join(root, f)).find(existsSync);
     if (map) {

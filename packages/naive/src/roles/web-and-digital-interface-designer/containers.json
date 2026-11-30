@@ -1,6 +1,6 @@
 {
   "version": "0.1.0",
-  "note": "The containers a public page is built from (EE-275). One kind per component the marketing matrix names, plus the chrome. layout.ts beside this file proves the catalog against the matrix, places a business's approved messages into containers and checks a container's source. These rules move to Virtu, the design library, once it is stable (not built).",
+  "note": "The containers a public page is built from (EE-279). One kind per component the marketing matrix names, plus the chrome. layout.ts beside this file proves the catalog against the matrix, places a business's approved messages into containers and checks a container's source. These rules move to Virtu, the design library, once it is stable (not built).",
   "stack": {
     "framework": "Next.js App Router",
     "components": "shadcn/ui",

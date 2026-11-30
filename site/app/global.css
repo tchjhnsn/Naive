@@ -4,7 +4,7 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* The design tokens as Tailwind theme values (EE-275). A page container (components/containers/) styles itself with
+/* The design tokens as Tailwind theme values (EE-279). A page container (components/containers/) styles itself with
    these utilities only: bg-band, text-fg, border-rule, font-headline and the rest. The band is the inverted colours. */
 :root {
   --band: var(--naive-ink);

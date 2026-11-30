@@ -5589,6 +5589,58 @@
     },
     {
       "id": "EE-275",
+      "date": "2026-11-30",
+      "status": "in-force",
+      "decision": "The role library gains two it roles, so a platform team can seat every role it needs. The site reliability engineer (packages/naive/src/roles/site-reliability-engineer/, alias sre, kind agent) is accountable for APQC 8.1.5 Develop and manage IT service levels and 8.3.7 Develop and execute IT resilience and continuity operations and responsible for 8.1.7 and 8.7.6, works to Google's Site Reliability Engineering book (service level objectives, error budgets, blameless postmortems, a limit on toil), makes the postmortem record and is verified by the information security analyst. The data steward (packages/naive/src/roles/data-steward/, kind either) is accountable for 8.4.2.4 Establish data ownership and stewardship responsibilities and 8.4.4.1 Monitor and control business information and responsible for 8.4.3.1 and 8.4.4.3, works to DAMA-DMBOK's split of data owner, steward and custodian, and is verified by the database architect. Neither links an O*NET occupation, because O*NET 31.0 has none that matches; each SKILL.md says why and names the nearest occupations it rejected. The operations references gain Team Topologies (Skelton and Pais, 2nd edition, 2025), Domain-Driven Design (Evans, 2003), Microservices (Lewis and Fowler, 2014) and DAMA-DMBOK (2nd edition, 2017); the SRE book was already there and now informs role standards too.",
+      "why": "Torian on 2026-11-29 asked for teams formalized the way Team Topologies defines them, with every role a platform team needs in the role library. The platform team's lead, architect, engineer and verifier seats were already roles (product-lead, database-architect, computer-systems-engineer, information-security-analyst, release-manager); reliability and stewardship were not. A role's references are its standards field, which check-roles already resolves against the layer references, so no second field was added.",
+      "related": [
+        "EE-229",
+        "EE-232",
+        "EE-246",
+        "EE-273"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/site-reliability-engineer/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/data-steward/role.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-278",
+      "date": "2026-11-30",
+      "status": "in-force",
+      "decision": "The idea generator walks a person from an industry to a specific business in fourteen components, eleven asked and three derived, filled in any order, as designed in docs/design/IDEA_GENERATOR_2026-11-30.md. Industry is NAICS 2022 at any level from 2 to 6 digits, not GICS; offerings are NAPCS 2022; place is ISO 3166-2, Census CBSA and FIPS; a practice or method (such as regenerative) is its own component, not an industry code. The generator suggests options at each step from public data with source and year, never a single score, and only a person picks. The answers sit in a new idea-profile record beside the person's idea. An idea is ready to start once an industry at any level, a place at country level or finer, and either one offering or a problem are picked. On naive capture resolve, every slot the person picked becomes an accepted target-architecture part (EE-266) and every derived value stays an estimate. Rules and risk in the first version come from agent research with checked citations (EE-260), shown as estimates.",
+      "why": "Torian proposed the idea generator on 2026-11-30, agreed the component list the same day (\"I like your suggestions for all of these\"), and accepted the three proposals in the design's open questions (\"Let's go with your recommendations on the questions\"). Standards first (EE-014) chose NAICS, which venture.json already uses, over GICS, which classifies public companies.",
+      "related": [
+        "EE-014",
+        "EE-050",
+        "EE-114",
+        "EE-157",
+        "EE-260",
+        "EE-266",
+        "EE-268",
+        "EE-271"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "docs/design/IDEA_GENERATOR_2026-11-30.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-279",
       "date": "2026-11-29",
       "status": "in-force",
       "decision": "Page layout belongs to one library role, web-and-digital-interface-designer (O*NET 15-1255.00), which writes no words and owns where approved words sit. Every word on a public page sits in a named container: a container's kind is the component the sitemap section names, and the role's catalog (packages/naive/src/roles/web-and-digital-interface-designer/containers.json, record type container-catalog) fixes each kind's landmark, its layout from a fixed set (display, split, band, grid, bar) and its slots with the message kinds each takes, plus the Header and Footer chrome. The stack is opinionated: the Next.js App Router, shadcn/ui and Tailwind utilities that read design tokens, and no other CSS framework or component kit, stylesheet, raw colour, colour function, palette colour, inline style or style element in a container. The proofs are pure code beside the role (layout.ts: catalogProblems, placeMessages, sourceProblems), run by its role.ts and by Naive's site, whose home page is now its frozen containers. The rules move to Virtu, the design library, once it is stable.",
@@ -5626,31 +5678,6 @@
         {
           "kind": "path",
           "target": "site/components/containers/index.tsx",
-          "root": "repo",
-          "expect": "exists"
-        }
-      ]
-    },
-    {
-      "id": "EE-278",
-      "date": "2026-11-30",
-      "status": "in-force",
-      "decision": "The idea generator walks a person from an industry to a specific business in fourteen components, eleven asked and three derived, filled in any order, as designed in docs/design/IDEA_GENERATOR_2026-11-30.md. Industry is NAICS 2022 at any level from 2 to 6 digits, not GICS; offerings are NAPCS 2022; place is ISO 3166-2, Census CBSA and FIPS; a practice or method (such as regenerative) is its own component, not an industry code. The generator suggests options at each step from public data with source and year, never a single score, and only a person picks. The answers sit in a new idea-profile record beside the person's idea. An idea is ready to start once an industry at any level, a place at country level or finer, and either one offering or a problem are picked. On naive capture resolve, every slot the person picked becomes an accepted target-architecture part (EE-266) and every derived value stays an estimate. Rules and risk in the first version come from agent research with checked citations (EE-260), shown as estimates.",
-      "why": "Torian proposed the idea generator on 2026-11-30, agreed the component list the same day (\"I like your suggestions for all of these\"), and accepted the three proposals in the design's open questions (\"Let's go with your recommendations on the questions\"). Standards first (EE-014) chose NAICS, which venture.json already uses, over GICS, which classifies public companies.",
-      "related": [
-        "EE-014",
-        "EE-050",
-        "EE-114",
-        "EE-157",
-        "EE-260",
-        "EE-266",
-        "EE-268",
-        "EE-271"
-      ],
-      "affects": [
-        {
-          "kind": "path",
-          "target": "docs/design/IDEA_GENERATOR_2026-11-30.md",
           "root": "repo",
           "expect": "exists"
         }
