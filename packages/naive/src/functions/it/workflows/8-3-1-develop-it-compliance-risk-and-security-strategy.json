@@ -23,7 +23,7 @@
     { "id": "feed-decisions-write", "do": "Record the register, the tolerances and the mitigations as evidence on the decisions they bear on, and raise for the founder each risk whose only answer is to accept it, to spend money, to accept new terms or to widen access, and for the product lead the order of the fixes.", "engine": "person", "skill": "develop-and-manage-it-resilience-and-risk", "writes": ["decisions/*"], "raises": ["set-priorities", "security-tightening", "security-loosening", "spend-money", "legal-or-terms"] }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "connections-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-connections.ts \"$NAIVE_VENTURE\"" },
     { "id": "register-owned-and-sourced", "kind": "review", "check": "Does every risk have one owner who can act on it and a mitigation, did the founder set the tolerance numbers, and does every binding rule cite where it was read and name the evidence that would show it met?", "reviewer": "product-lead" }
   ]

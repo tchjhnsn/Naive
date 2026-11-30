@@ -1,8 +1,14 @@
 {
-  "says": "Import cycles between units that the dependency rules check accepts. The monorepo rebuild's router inversion (docs/design/MONOREPO_ROUTER_INVERSION_2026-11-05.md) removed the last one on 2026-11-05, so the list is empty and any cycle between units fails the check. `leaves` names folders that import nothing in the repository outside themselves, each with its reason. `private` names folders only their own files and their front door (the module of the same name beside the folder) may import, each with its reason. Read by scripts/dependency-rules.ts.",
+  "says": "Import cycles between units that the dependency rules check accepts. The monorepo rebuild's router inversion (docs/design/MONOREPO_ROUTER_INVERSION_2026-11-05.md) removed the last one on 2026-11-05, so the list is empty and any cycle between units fails the check. `leaves` names folders that import nothing in the repository outside themselves, each with its reason. `imports_only` names folders that import nothing outside themselves but the units listed, each with its reason. `private` names folders only their own files and their front door (the module of the same name beside the folder) may import, each with its reason. Read by scripts/dependency-rules.ts.",
   "known_cycles": [],
   "leaves": {
     "packages/naive/src/records/index.ts": "the record types' resolver, read by every unit (monorepo rebuild step 5a, design in pull request #243)"
+  },
+  "imports_only": {
+    "packages/naive/src/platform": {
+      "units": ["packages/naive/src/core", "packages/naive/src/records", "packages/naive/src/store"],
+      "why": "the record store, layer A, sits on core, records and store and never on the framework, the harnesses or the agents (docs/design/TOP_DOWN_REORGANIZATION_2026-11-30.md, R4)"
+    }
   },
   "private": {
     "packages/naive/src/engine/signals": "the pure signal render; only the signal engine calls it (signal library design, build item 3)"

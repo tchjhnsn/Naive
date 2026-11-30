@@ -27,12 +27,12 @@ import { blobHash, hasBlob, readBlob, writeBlob } from "../core/blobs.ts";
 import { pathKind } from "../records/index.ts";
 import { entries } from "../core/provenance.ts";
 import { HostedRefusal } from "../core/runtime.ts";
-import type { Json } from "./merge.ts";
+import type { Json } from "../platform/merge.ts";
 import {
   link, localChanges, provenanceToSend, pull, push, readState, status, syncable, syncablePaths,
   type Http, type PushBody, type SyncState,
 } from "./sync.ts";
-import { accountFor, credentialsFile, keychainCli, SERVICE } from "./sync-credentials.ts";
+import { accountFor, credentialsFile, keychainCli, SERVICE } from "../platform/sync-credentials.ts";
 import { glob as routeGlob, routes, type RecordRoute } from "../records/routes/routes.ts";
 
 // The store writes every accepted change through its own router, so it refuses a path no record route takes
@@ -392,7 +392,7 @@ try {
   expect("naive sync pull --json answers one JSON object", json.status === 0 && Array.isArray(JSON.parse(json.stdout).written), (json.stdout + json.stderr).slice(0, 300));
 
   // Every write a sync made is an ordinary line in the working copy's log, so the log still holds.
-  const chain = await run("packages/naive/src/checks/check-provenance.ts", laptop);
+  const chain = await run("packages/naive/src/platform/check-provenance.ts", laptop);
   expect("the provenance log a sync wrote passes check-provenance", chain.status === 0 && /chain/.test(chain.stdout + chain.stderr), (chain.stdout + chain.stderr).trim().split("\n").slice(-3).join(" | "));
 
   // A token the host does not know is said plainly, and nothing is written.

@@ -47,7 +47,7 @@ So you don't need to adopt a memory product. You need research on the problems N
 ### 2. Truth maintenance and belief revision over claims and sources
 
 **Why it matters for Naive:**
-- A venture lists its sources in `knowledge/sources.json` (EE-037). This repository has that file at `packages/naive/template/knowledge/sources.json`, `packages/naive/src/records/examples/signals/knowledge/sources.json`, `packages/naive/src/records/examples/workspace/ventures/acme-labs/knowledge/sources.json` and `packages/naive/src/records/examples/workspace/ventures/tandem/knowledge/sources.json`. The source-of-truth matrix is in `packages/naive/src/store/` (EE-042). `packages/naive/src/checks/check-sources.ts` refuses two rules that can both hold and tie.
+- A venture lists its sources in `knowledge/sources.json` (EE-037). This repository has that file at `packages/naive/template/knowledge/sources.json`, `packages/naive/src/records/examples/signals/knowledge/sources.json`, `packages/naive/src/records/examples/workspace/ventures/acme-labs/knowledge/sources.json` and `packages/naive/src/records/examples/workspace/ventures/tandem/knowledge/sources.json`. The source-of-truth matrix is in `packages/naive/src/store/` (EE-042). `packages/naive/src/platform/check-sources.ts` refuses two rules that can both hold and tie.
 - Typed relations such as `derives-from` and `builds-on` are in `packages/naive/src/terms/relations.ts`. `check-where-used.ts` finds a child record that drifted from its parent.
 - Seam detectors compare records across functions (`LEAD_AGENTS…`, build item 6).
 - What's missing is a principled rule for what happens **downstream** when a source record or signal changes or is withdrawn. Today drift is detected, but the standing of derived records isn't revised.
@@ -85,7 +85,7 @@ So you don't need to adopt a memory product. You need research on the problems N
 
 **Why it matters for Naive:**
 - `packages/naive/src/router/context.ts` already does a lot: layout once per session, template recomputed, prefetch, per-route token budgets, and scoped AGENTS.md lines.
-- Access is per-role read and write globs (`packages/naive/src/engine/access.ts`).
+- Access is per-role read and write globs (`packages/naive/src/platform/access.ts`).
 - Leads "read every record", which is the case most likely to blow the budget.
 
 **Sources:**

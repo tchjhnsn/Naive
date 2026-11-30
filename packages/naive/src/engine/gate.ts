@@ -13,7 +13,7 @@
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { may } from "./access.ts";
+import { may } from "../platform/access.ts";
 import { configFor, functionOf, packageDefs, packagesOf, pinsBlocking, threshold } from "./naive-config.ts";
 import type { NaiveConfig, NaiveConfigRule } from "../records/types/records.d.ts";
 

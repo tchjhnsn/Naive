@@ -8,15 +8,16 @@ export const describe = () => describeFrom(record, { file: "packages/naive/src/p
 
 type Evidence = { id: string, statement: string, source: string };
 type Weight = { weight: number, why: string };
+type Subphase = { id: string, title: string, runs: unknown, unlocks: string[] };
 export function draft(a: {
   id?: string, step?: number, name?: string, question?: string, binding_constraint?: string, references?: string[],
-  gate?: { name: string, asks: string[], evidence: Evidence[] }, workflows?: string[], weights?: Record<string, Weight>,
+  subphases?: Subphase[], gate?: { name: string, asks: string[], evidence: Evidence[] }, workflows?: string[], weights?: Record<string, Weight>,
 }) {
-  if (!a.id || !a.step || !a.name || !a.question || !a.gate || !a.workflows?.length || !a.weights) return { ok: false, record, errors: ["a phase manifest needs the phase id, its step, name and question, its gate, its active workflows and the function weights"] };
+  if (!a.id || !a.step || !a.name || !a.question || !a.subphases?.length || !a.gate || !a.workflows?.length || !a.weights) return { ok: false, record, errors: ["a phase manifest needs the phase id, its step, name and question, its subphases, its gate, its active workflows and the function weights"] };
   const rec = {
     id: a.id, step: a.step, name: a.name, question: a.question,
     ...(a.binding_constraint ? { binding_constraint: a.binding_constraint } : {}),
-    references: a.references ?? [], gate: a.gate, workflows: a.workflows,
+    references: a.references ?? [], subphases: a.subphases, gate: a.gate, workflows: a.workflows,
     weights: { version: "0.1.0", note: "Unvalidated priors, ours: how much each function's open decisions count when decisions are ranked across functions in this phase. They sum to 1.", functions: a.weights },
   };
   const v = validate(record, rec);

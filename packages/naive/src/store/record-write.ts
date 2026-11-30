@@ -10,7 +10,7 @@
 //   3. appends the provenance line, which stores the bytes so an as-of read can return them.
 //
 // It does not run the gate, the one-writer rule or agent reach. Those are the router's, and a module that needs
-// them moves its write to packages/naive/src/router/orchestration/. packages/naive/src/checks/check-direct-writes.ts
+// them moves its write to packages/naive/src/router/orchestration/. packages/naive/src/platform/check-direct-writes.ts
 // fails when code outside the router writes a file any other way and is not on its list.
 
 import { Effect } from "effect";

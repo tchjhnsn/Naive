@@ -1,7 +1,7 @@
 // Migration effect-pin (framework 0.4.0, EE-161): a venture runs on Effect. Its package.json pins `effect` at the exact
 // version Naive declares as a peer dependency, so Naive and the venture's programs share one copy. A venture with no
 // package.json runs on Naive's copy and is left alone. Every change goes through ctx (packages/naive/src/engine/upgrades.ts).
-import { pinnedText, venturePin, wantedPin } from "../effect-pin.ts";
+import { pinnedText, venturePin, wantedPin } from "../../platform/effect-pin.ts";
 
 /** The part of the upgrade context this migration uses. */
 type Ctx = { write(rel: string, text: string, opts?: { note?: string }): void; note(msg: string): void };

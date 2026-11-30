@@ -16,7 +16,7 @@
     {"id": "feed-decisions-write","do":"Name the open decision each thing learned in a community bears on and add it there as evidence, and propose to the strategy lead which community is worth the founder's hours.", "engine": "generate","skill":"manage-public-relations-program","writes":["decisions/*"],"raises":["set-priorities"]}
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "who-speaks-where", "kind": "review", "check": "Does every community in the list name who speaks there for the venture, and is every post still a draft or approved by a person?", "reviewer": "strategy-lead" }
   ]
 }

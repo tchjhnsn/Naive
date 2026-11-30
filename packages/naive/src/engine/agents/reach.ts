@@ -19,7 +19,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { readDataModel } from "../../records/index.ts";
 import { routes } from "../../records/routes/routes.ts";
-import { PLANS, routeGlob } from "../access.ts";
+import { PLANS, routeGlob } from "../../platform/access.ts";
 import { catalog } from "../departments.ts";
 import { ventureFile } from "../../core/venture-paths.ts";
 import { reachOf } from "./worker-state.ts";

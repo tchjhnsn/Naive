@@ -211,6 +211,10 @@
       "maturity": "stable",
       "since": "2026-11-24"
     },
+    "naive api": {
+      "maturity": "preview",
+      "since": "2026-11-30"
+    },
     "naive beta": {
       "maturity": "stable",
       "since": "2026-11-22"

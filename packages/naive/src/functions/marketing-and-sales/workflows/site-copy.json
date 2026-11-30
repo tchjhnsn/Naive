@@ -16,7 +16,7 @@
     { "id": "publish-check", "do": "Run the publish build for the channel and bring the founder its result: the copy gate refuses while any element is unapproved, and marks the pages unapproved when they chose the one-shot path.", "engine": "generate", "raises": ["public-commitment"] }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "text-approved", "kind": "conformance", "check": "node packages/naive/src/functions/marketing-and-sales/marketing/copy.ts \"$NAIVE_VENTURE\" check" },
     { "id": "words-trace", "kind": "review", "check": "Does every element of every page have a record the founder approved, with the records its words come from named on it, or did the founder choose the one-shot path knowing what it costs?", "reviewer": "growth-lead" }
   ]

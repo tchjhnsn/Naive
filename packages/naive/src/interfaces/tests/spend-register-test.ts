@@ -121,7 +121,7 @@ try {
     const m = load(join(repo, "packages/naive/template/knowledge/sources.json"));
     change(m);
     writeFileSync(join(v, "knowledge/sources.json"), JSON.stringify(m, null, 2));
-    return node("packages/naive/src/checks/check-sources.ts", v);
+    return node("packages/naive/src/platform/check-sources.ts", v);
   };
   const clean = copy("clean", () => {});
   expect("check-sources passes the template's source map", clean.status === 0, clean.stderr + clean.stdout);

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { alignPin, checkCopies, venturePin, wantedPin } from "./effect-pin.ts";
+import { alignPin, checkCopies, venturePin, wantedPin } from "../platform/effect-pin.ts";
 import { PACKAGE_ROOT } from "../core/scripts.ts";
 import { upgrade } from "./upgrades.ts";
 

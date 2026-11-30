@@ -19,7 +19,7 @@
     { "id": "feed-decisions-write", "do": "Record the principles and the adopt, hold, watch and leave calls as evidence on the decisions they settle, and raise for the founder any change that would cost money, accept new terms or widen access.", "engine": "person", "skill": "develop-and-manage-it-business-strategy", "writes": ["decisions/*"], "raises": ["spend-money", "legal-or-terms", "security-loosening", "new-dependency-free"] }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "principles-are-the-founders", "kind": "review", "check": "Did the founder state the alignment principles, and does every technology marked adopt cite a source and a live goal it serves?", "reviewer": "product-lead" }
   ]
 }

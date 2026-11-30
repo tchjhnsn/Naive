@@ -46,11 +46,11 @@ import { globRegExp, pathKind, schemaNameOf, VENTURE_PREFIX, venturePaths, readD
 import { glob as routeGlob, routes, type RecordRoute } from "../records/routes/routes.ts";
 import { validateValue } from "../records/validate.ts";
 import { writeRecord } from "../store/record-write.ts";
-import { mergeRecord, type Json } from "./merge.ts";
+import { mergeRecord, type Json } from "../platform/merge.ts";
 import { readConfig } from "./naive-config.ts";
 import { fileConflicts } from "./sync-conflicts.ts";
 import { quarantineWhy, screenText } from "./screen.ts";
-import { readToken, saveToken, type TokenStore } from "./sync-credentials.ts";
+import { readToken, saveToken, type TokenStore } from "../platform/sync-credentials.ts";
 
 /** The working copy's sync state, <venture>/.naive/sync.json. Local to one working copy and never synced. */
 export const STATE = ".naive/sync.json";

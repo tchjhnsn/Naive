@@ -65,7 +65,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "every-asset-registered", "kind": "review", "check": "Is every asset this work created, extended or replaced on the register with its cost and date, and was every purchase placed only after the founder approved it?", "reviewer": "finance-lead" }
   ]
 }

@@ -73,7 +73,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "lines-and-checks-real", "kind": "review", "check": "Does every characteristic have a line that can be judged the same way twice, and was every check proved on a known good and a known bad case before it was made a control point?", "reviewer": "strategy-lead" }
   ]
 }

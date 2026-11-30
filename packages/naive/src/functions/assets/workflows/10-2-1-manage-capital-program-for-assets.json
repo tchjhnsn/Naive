@@ -53,7 +53,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "every-line-serves-a-goal", "kind": "review", "check": "Does every line of the asset purchase plan name the goal it serves, its cost and the month it is needed, and is actual spend reported against each line from the spend register rather than from memory?", "reviewer": "finance-lead" }
   ]
 }

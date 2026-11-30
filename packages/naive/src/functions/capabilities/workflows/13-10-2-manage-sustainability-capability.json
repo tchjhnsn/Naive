@@ -64,7 +64,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "computed-and-approved", "kind": "review", "check": "Is every reported figure computed from the records its definition names, with its gaps shown, and approved by the founder before it left the venture?", "reviewer": "strategy-lead" }
   ]
 }

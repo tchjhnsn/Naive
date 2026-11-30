@@ -62,8 +62,8 @@
   "templates": [],
   "checks": [
     "packages/naive/src/checks/check-validation.ts",
-    "packages/naive/src/checks/check-sources.ts",
-    "packages/naive/src/checks/check-where-used.ts",
+    "packages/naive/src/platform/check-sources.ts",
+    "packages/naive/src/platform/check-where-used.ts",
     "packages/naive/src/checks/check-departments.ts",
     "packages/naive/src/checks/check-execution.ts",
     "packages/naive/src/checks/check-ready.ts",

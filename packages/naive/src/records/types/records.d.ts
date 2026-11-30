@@ -527,7 +527,7 @@ export type Bet = {
   conversation?: ConversationRef[];
 };
 
-/** The plugin beta's capabilities in the order they unlock, at beta/capabilities.json. Core capabilities start unlocked. Every other capability unlocks once the tester has given the checkpoint feedback of the one before it (packages/naive/src/engine/beta-gate.ts). */
+/** The plugin beta's capabilities in the order they unlock, at beta/capabilities.json. Core capabilities start unlocked. Every other capability unlocks once the tester has given the checkpoint feedback of the one before it (packages/naive/src/interfaces/beta-gate.ts). */
 export type BetaCapabilities = {
   $schema?: string;
   version: string;
@@ -4345,7 +4345,7 @@ export type NaiveConfig = {
     spans?: boolean;
     content?: boolean;
   };
-  /** The plugin beta's gate (packages/naive/src/engine/beta-gate.ts): capabilities in beta/capabilities.json unlock in order, each after checkpoint feedback. Off by default. */
+  /** The plugin beta's gate (packages/naive/src/interfaces/beta-gate.ts): capabilities in beta/capabilities.json unlock in order, each after checkpoint feedback. Off by default. */
   beta?: {
     enabled?: boolean;
     /** Opt-in for routing feedback through the judge (packages/naive/src/engine/feedback-route.ts): send lets feedback text leave the machine, and requires set_by naming the person who turned it on. A judge alone sends nothing; judge.send also lets feedback through. */
@@ -5452,7 +5452,7 @@ export type PhaseGatePoliciesLevel = "very low" | "low" | "moderate" | "high";
 
 export type PhaseGatePoliciesId = string;
 
-/** The manifest of one lifecycle phase as a module (EE-126), at packages/naive/src/phases/<id>/phase.json: the phase's question, its stage gate (what the gate asks, after Cooper's stage-gate) and the exit evidence the gate requires, the function workflows active in the phase and the weights that rank decisions across the 13 functions. A phase module has no agent and owns no records. It is the one place a phase's name, question and gate are defined: packages/naive/src/engine/lifecycle.ts, the route table and Product Anatomy read them from here. Its need-now priors are not held here: packages/naive/src/phases/phases.ts derives them from packages/naive/src/engine/need-now.json and packages/naive/src/functions/departments.json. packages/naive/src/checks/check-phases.ts checks every module. */
+/** The manifest of one lifecycle phase as a module (EE-126), at packages/naive/src/phases/<id>/phase.json: the phase's question, its subphases with their entry and exit checkpoints, its stage gate (what the gate asks, after Cooper's stage-gate) and the exit evidence the gate requires, the function workflows active in the phase and the weights that rank decisions across the 13 functions. A phase module has no agent and owns no records. It is the one place a phase's name, question, subphases and gate are defined: packages/naive/src/engine/lifecycle.ts, the route table and Product Anatomy read them from here. Its need-now priors are not held here: packages/naive/src/phases/phases.ts derives them from packages/naive/src/engine/need-now.json and packages/naive/src/functions/departments.json. packages/naive/src/checks/check-phases.ts checks every module. */
 export type PhaseModule = {
   /** The phase (EE-012), the same as the folder's name. */
   id: "discovery" | "validation" | "beachhead" | "scale" | "platform";
@@ -5465,6 +5465,26 @@ export type PhaseModule = {
   binding_constraint?: string;
   /** Source ids in packages/naive/src/records/layers/purpose/references/references.json. */
   references: string[];
+  /** The phase's subphases, in the order they are walked (docs/design/PHASES_SUBPHASES_AND_PLAYBOOKS_2026-11-30.md). A phase is a compound state after Harel's statecharts and W3C SCXML: a subphase either runs in order, starting when the one before it has exited, or is a region of a parallel group whose regions start together and must all exit before the next in-order subphase, which is the group's join. Each subphase names an exit checkpoint, an entry checkpoint when it needs more than the structure gives it, and the capability ids its exit unlocks. The last subphase of a phase is its gate, whose exit is the phase gate above, settled by a person, so no subphase repeats it. */
+  subphases: {
+    /** The subphase's id, unique across every phase module, such as d2-customer. */
+    id: string;
+    title: string;
+    /** In order (a sequential substate) or in parallel (an orthogonal region of the named group). */
+    runs: "in-order" | {
+      /** The region group's id. Its regions sit together in this list, and the in-order subphase after them is its join. */
+      parallel: string;
+    };
+    /** What the subphase needs beyond the structure before it starts. Left out when the subphase before it exiting is the whole entry. */
+    entry?: PhaseModuleCheckpoint;
+    /** What shows the subphase is done. Required on every subphase but the gate, whose exit is the phase gate. */
+    exit?: PhaseModuleCheckpoint;
+    /** This subphase is the phase gate: its exit is the gate above, a person's go, recycle or stop decision, so it carries no exit of its own. Exactly one subphase per phase has it, and it is the last one, in order. */
+    gate?: true;
+    /** The capability ids this subphase's exit unlocks, such as site-build, site-publish, booking, outreach or payments. Plain strings until the capability registry registers them and the router enforces them. Empty on a gate subphase: moving on is the gate's decision, not a capability. */
+    unlocks: string[];
+    note?: string;
+  }[];
   /** The stage gate at the end of the phase: its name, the questions a person answers at the gate, and the exit evidence the gate requires whatever lifecycle playbook the venture follows. A playbook may rename the gate and add the evidence its own ordering needs. */
   gate: {
     /** The gate's name, such as Problem-solution fit. */
@@ -5492,6 +5512,13 @@ export type PhaseModule = {
       };
     };
   };
+  note?: string;
+};
+
+/** A milestone inside a phase: what must exist for it to be met. Its `requires` is the shape the EE-217 prerequisites lock already reads, so a checkpoint and a workflow's ground are read by one piece of code. */
+export type PhaseModuleCheckpoint = {
+  requires: FunctionWorkflowRequires;
+  /** What the `requires` shape cannot say, such as a count a pre-registration sets or a field a record must carry. */
   note?: string;
 };
 
@@ -5933,7 +5960,7 @@ export type ProfileAttributes = {
   }[];
 };
 
-/** One line of a venture's provenance log (<venture>/provenance.jsonl, EE-031), after W3C PROV: the entity (a record file) was generated by an activity, attributed to an agent (a person or an AI agent), derived from other entities, under a decision. The log is append-only: each line carries the hash of the line before, so an edited or deleted line breaks the chain. Git history is the implicit provenance for anything written outside the log. packages/naive/src/checks/check-provenance.ts checks it. */
+/** One line of a venture's provenance log (<venture>/provenance.jsonl, EE-031), after W3C PROV: the entity (a record file) was generated by an activity, attributed to an agent (a person or an AI agent), derived from other entities, under a decision. The log is append-only: each line carries the hash of the line before, so an edited or deleted line breaks the chain. Git history is the implicit provenance for anything written outside the log. packages/naive/src/platform/check-provenance.ts checks it. */
 export type ProvenanceEntry = {
   /**
    * When the activity ended (prov:endedAtTime)
@@ -7717,7 +7744,7 @@ export type ToolCatalog = {
   }[];
 };
 
-/** One step of an agent run, one line of <venture>/traces/<session>.jsonl, after the OpenTelemetry GenAI semantic conventions (a span with a trace id, a span id, its parent, a name, a start and an end, and gen_ai.* attributes), so any OpenTelemetry tool can read it. The file is append-only: each line carries the hash of the line before, as the provenance log does, so an edited or deleted line breaks the chain. A provenance line written inside a span names it in its span field. Spans hold names, routes, sizes, times and tokens; inputs and outputs only when the venture turns on traces.content in naive.config.json. packages/naive/src/checks/check-traces.ts checks it. */
+/** One step of an agent run, one line of <venture>/traces/<session>.jsonl, after the OpenTelemetry GenAI semantic conventions (a span with a trace id, a span id, its parent, a name, a start and an end, and gen_ai.* attributes), so any OpenTelemetry tool can read it. The file is append-only: each line carries the hash of the line before, as the provenance log does, so an edited or deleted line breaks the chain. A provenance line written inside a span names it in its span field. Spans hold names, routes, sizes, times and tokens; inputs and outputs only when the venture turns on traces.content in naive.config.json. packages/naive/src/platform/check-traces.ts checks it. */
 export type TraceSpan = {
   /** The run the span belongs to; every span of one top-level run shares it */
   trace_id: string;
@@ -7918,7 +7945,7 @@ export type ValidationEvidence = {
   form?: string;
 };
 
-/** One tester's answers at one beta checkpoint, at <venture>/validation/feedback/<id>.json. The beta gate (packages/naive/src/engine/beta-gate.ts) unlocks the next capability only once this record exists for the previous one. routed_to is where the feedback went and routing how that was decided. */
+/** One tester's answers at one beta checkpoint, at <venture>/validation/feedback/<id>.json. The beta gate (packages/naive/src/interfaces/beta-gate.ts) unlocks the next capability only once this record exists for the previous one. routed_to is where the feedback went and routing how that was decided. */
 export type ValidationFeedback = {
   id: string;
   venture?: string;
@@ -8407,7 +8434,7 @@ export type Venture = {
   parent: string | null;
   /** How far the venture has come (EE-012). discovery: does a real problem exist, and who has it. validation: will people adopt this solution and keep using it. beachhead: can it win one segment repeatably at a profitable cost. scale: how fast can it take the mass market. platform: what will others build on. Gates and references: the phase modules, packages/naive/src/phases/<phase>/phase.json. */
   phase: "discovery" | "validation" | "beachhead" | "scale" | "platform";
-  /** The venture's IANA time zone, when it differs from its workspace's (packages/naive/src/engine/clock.ts); its dates, activity days and derived calendar events are read in it. Unset: the workspace's, else the system's */
+  /** The venture's IANA time zone, when it differs from its workspace's (packages/naive/src/platform/clock.ts); its dates, activity days and derived calendar events are read in it. Unset: the workspace's, else the system's */
   timeZone?: string;
   /** The lifecycle playbook the venture follows (packages/naive/src/functions/products/frameworks/product-anatomy/playbooks/<id>.json): the order of its decisions and the evidence that clears each phase gate. Absent means product-first, Naive's default. */
   lifecycle_playbook?: string;
@@ -8683,7 +8710,7 @@ export type VisibilityRubric = {
   }[];
 };
 
-/** A venture's where-used list (<venture>/knowledge/where-used.json, EE-042): for each fact kept once in its system of record (a parent, such as a product's price), every place that repeats it (its children: a pricing page, a newsletter, a payment provider, a constant in code). Update the parent once and the children show what must follow. The framework checks live children offline and reports drift (packages/naive/src/checks/check-where-used.ts); delivering the change into a vendor's system is the platform's (coexistence or centralized style). Written for a fast model to read: every field present. */
+/** A venture's where-used list (<venture>/knowledge/where-used.json, EE-042): for each fact kept once in its system of record (a parent, such as a product's price), every place that repeats it (its children: a pricing page, a newsletter, a payment provider, a constant in code). Update the parent once and the children show what must follow. The framework checks live children offline and reports drift (packages/naive/src/platform/check-where-used.ts); delivering the change into a vendor's system is the platform's (coexistence or centralized style). Written for a fast model to read: every field present. */
 export type WhereUsed = {
   facts: {
     id: string;
@@ -8848,7 +8875,7 @@ export type Workspace = {
   };
   /** The founder record, relative to the workspace (normally founders/<handle>/founder.json, packages/naive/src/engine/founders.ts) */
   founder?: string;
-  /** The workspace's IANA time zone (for example America/New_York): the clock's zone (packages/naive/src/engine/clock.ts). Set when the workspace is initiated, from the system's zone unless given; a venture.json timeZone overrides it for that venture */
+  /** The workspace's IANA time zone (for example America/New_York): the clock's zone (packages/naive/src/platform/clock.ts). Set when the workspace is initiated, from the system's zone unless given; a venture.json timeZone overrides it for that venture */
   timeZone?: string;
   /** The calendar folder, relative to the workspace (calendar/): calendars/<id>.json and events/<uid>.json (packages/naive/src/engine/calendar.ts). Created with the workspace */
   calendar?: string;

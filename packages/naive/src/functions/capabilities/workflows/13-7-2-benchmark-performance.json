@@ -78,7 +78,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "like-for-like-and-sourced", "kind": "review", "check": "Does every outside figure cite a public source with the date it was read, and is every comparison on the same measure, unit and window, or marked as not comparable?", "reviewer": "strategy-lead" }
   ]
 }

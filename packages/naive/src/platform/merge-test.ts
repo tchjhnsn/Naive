@@ -1,7 +1,7 @@
-// Tests the field merge for offline sync (packages/naive/src/engine/merge.ts): each of its five rules, removals,
+// Tests the field merge for offline sync (packages/naive/src/platform/merge.ts): each of its five rules, removals,
 // arrays merged by id, records created on both sides, and that the result never depends on key order.
 //
-//   node packages/naive/src/engine/merge-test.ts
+//   node packages/naive/src/platform/merge-test.ts
 import { mergeRecord, pathText, type Json } from "./merge.ts";
 
 let failed = 0;

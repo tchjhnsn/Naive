@@ -55,7 +55,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "held-or-slipped-stated", "kind": "review", "check": "Does the run say plainly whether the improvement held, over how many runs, and does every slip have one named correction with an owner?", "reviewer": "strategy-lead" }
   ]
 }

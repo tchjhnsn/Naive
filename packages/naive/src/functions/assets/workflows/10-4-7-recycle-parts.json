@@ -45,7 +45,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "evidence-for-every-item", "kind": "review", "check": "Does every item recycled in this run name its route and carry its certificate or receipt as disposal evidence, with its data destroyed before it left?", "reviewer": "finance-lead" }
   ]
 }

@@ -1,7 +1,7 @@
-// Tests the direct-writes check (packages/naive/src/checks/check-direct-writes.ts). Each rule fails on a small copy
+// Tests the direct-writes check (packages/naive/src/platform/check-direct-writes.ts). Each rule fails on a small copy
 // that breaks it, and the repository itself passes.
 //
-//   node packages/naive/src/checks/check-direct-writes-test.ts
+//   node packages/naive/src/platform/check-direct-writes-test.ts
 
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
