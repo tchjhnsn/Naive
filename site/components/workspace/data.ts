@@ -226,6 +226,17 @@ export const WORKERS: Worker[] = [
       d("bk-close", "Month-end close", "Reconciled accounts and a profit and loss for the month.", "Platform", "month-end.md", ["books", "close", "p&l", "invoice"], "November P&L\nRevenue $5,940 | COGS $2,310 | Gross profit $3,630"),
     ],
   },
+  {
+    id: "budget-allocator",
+    name: "Budget allocator",
+    kind: "worker",
+    functions: ["finance"],
+    blurb: "Splits the monthly token budget across functions and epics, and forecasts what each iteration and epic will need.",
+    catalog: [
+      d("ba-allocation", "Monthly allocation", "A proposed split of next month's token cap across functions and epics, with the factors behind each line.", "Platform", "token-allocation.md", ["allocation", "allocate", "token budget", "split"], "Marketing 1.5M (phase weight 0.30, epic WSJF 8.4)\nProduct 0.9M (phase weight 0.20)\nContingency: CMO 300k, CFO 150k, CEO 200k"),
+      d("ba-forecast", "Epic forecast", "How many tokens an epic or iteration will need before it starts, from the stories in it and what similar stories used.", "Platform", "epic-forecast.md", ["forecast", "predict", "estimate", "tokens"], "Launch the office subscription\n7 stories x 150k average = 1.05M\nAllocated 1.2M. On track."),
+    ],
+  },
   // People (no executive: managed directly)
   {
     id: "recruiter",
