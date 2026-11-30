@@ -5547,6 +5547,10 @@ export type People = {
     role: string;
     /** The functions this person owns. In the structured layout (EE-086) hats are read from the org chart in venture.json and not stored here */
     hats?: ("strategy" | "products" | "marketing-and-sales" | "supply-chain" | "service-delivery" | "customer-service" | "human-capital" | "it" | "finance" | "assets" | "risk-and-compliance" | "external-relationships" | "capabilities")[];
+    /** What this person can do, in plain words (EE-279): "welding", "talking to buyers". Plain words and not ids, because a person says what they can do before anything classifies it; O*NET skill ids are not imported (not built), and the role library says what a role needs, not what a person has. A conversation-first onboarding puts the team slot of the idea profile here when a person resolves their idea into a business */
+    skills?: string[];
+    /** Hours a week this person gives the venture (EE-279). 0 is an answer: someone on the team who has no time for it yet */
+    hours_per_week?: number;
     founder_file?: string;
   }[];
   /** The founder agreement, once there is one (governance/founder-agreement.json) */
@@ -6066,6 +6070,8 @@ export type Product = {
   part_of?: string[];
   /** Pattern ids: the block ids of packages/naive/library/patterns/st-gallen-business-models.json, the St. Gallen Business Model Navigator's 55 (subscription, freemium, add-on and so on), plus the named extras in packages/naive/src/records/vocab/business-models.json such as open-core */
   business_model?: string[];
+  /** How the product makes money, in the person's own words (EE-279): "a few dollars a month", "we take a cut of each sale". It is what someone says before they know the pattern's name, so it stands beside business_model and never instead of it: a maker says this first, and the St. Gallen blocks are matched to it later (EE-268). A conversation-first onboarding puts the revenue slot of the idea profile here when a person resolves their idea into a business */
+  revenue_description?: string;
   /** The first phase in which it may lead (a standing decision can hold a product back) */
   allowed_from?: "validation" | "beachhead" | "scale" | "platform";
   /** Products this one sends users, data or revenue to; Product Anatomy computes spillover from these */
