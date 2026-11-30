@@ -100,6 +100,11 @@
 //                                                   portfolio by product and category; report is one capability's
 //                                                   place, status history, goals, RICE, bugs, feedback, adoption and
 //                                                   proof, with a hole for each fact no record holds
+//   naive position [--json]                         where the business is: its phase, the subphases running inside
+//                                                   it (several while a parallel group is open), each checkpoint met
+//                                                   or unmet with what it still needs and what would produce it,
+//                                                   what each next checkpoint unlocks, and the capabilities open so
+//                                                   far. Worked out from the records on each call, stored nowhere
 //   naive blocked [--json]                          every workflow of the venture's functions, in hierarchical order,
 //                                                   met or blocked, and what unblocks it first (EE-217)
 //   naive bets [show [<id>]] [--json]               the venture's bets: each claim, the fixed form of it, what would
@@ -605,6 +610,12 @@ else if (cmd === "build" || cmd === "start") {
   const [what, ...more] = args;
   if (what !== "run" || !more.length) { console.error("usage: naive workflow run <function>/<workflow> [--as <role>] [--print] [--json] [--venture <dir>]"); process.exit(2); }
   process.exit(run("packages/naive/src/engine/workflow-run.ts", [here(), ...more]));
+} else if (cmd === "position") {
+  // Where the business is (packages/naive/src/engine/position.ts, P2 of the subphases build plan): the phase, the
+  // subphases running inside it, each checkpoint met or unmet with what it still needs, and what the next one
+  // unlocks. --json passes through. It reads only.
+  const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
+  process.exit(run("packages/naive/src/engine/position.ts", [here(), ...args]));
 } else if (cmd === "blocked") {
   // Which workflows may run and which are locked, in hierarchical order (packages/naive/src/engine/prerequisites.ts,
   // EE-217). --json passes through.
