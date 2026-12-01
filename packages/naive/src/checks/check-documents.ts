@@ -262,7 +262,7 @@ const sectionSchemasFor = (c: DocumentCatalog, model: unknown) => Effect.gen(fun
  * part it names, so schemaHasField can follow a field into it. A reference inside the part it pulls in is resolved
  * against that file. Local references (`#/$defs/x`) are left for schemaHasField; depth is bounded.
  */
-const inlineRefs = (schema: unknown, file: string, depth = 0): Effect.Effect<unknown, CannotRun, VentureFs> => Effect.gen(function* () {
+const inlineRefs = (schema: unknown, file: string, depth = 0): Effect.Effect<unknown, CannotRun, "naive/VentureFs"> => Effect.gen(function* () {
   if (depth > 6 || schema === null || typeof schema !== "object") return schema;
   if (Array.isArray(schema)) {
     const out: unknown[] = [];
