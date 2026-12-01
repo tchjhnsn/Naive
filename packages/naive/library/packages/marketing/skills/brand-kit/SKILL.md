@@ -8,7 +8,7 @@ name: brand-kit
 description: >
   Derive a venture's brand (ethos, colors, typefaces, voice) from its records instead
   of taste: the mission and strategic foundation, the ICP profiles, the market and the
-  founders. Writes marketing/design-system.json (why) and marketing/brand.json (values)
+  founders. Writes the routes marketing/design-system (why) and marketing/brand (values)
   as drafts a person accepts. MANDATORY TRIGGERS: brand kit, brand colors, pick fonts,
   color palette, typography, visual identity, logo direction, brand assets.
 ---
@@ -35,7 +35,7 @@ Best practice, in this order:
 2. **The ethos picks within them.** Among choices that work for the audience, take the one that feels like the traits.
 3. **Accessibility is not a choice.** Text contrast at least 4.5:1 (WCAG 2.2 AA), both light and dark themes, body type at least 16px.
 
-For each area, write one entry in `choices` with `choice`, `tokens` (the `marketing/brand.json` paths it sets), `why` and `from`:
+For each area, write one entry in `choices` with `choice`, `tokens` (the paths it sets in the `marketing/brand` record), `why` and `from`:
 
 - **Color:** one primary, one accent, neutrals biased toward the primary, and semantic colors (success, warning, danger) kept apart from the accent.
 - **Typography:** a display face and a body face, both licensed for the web, with a fallback stack. Register each in `public/assets` with its license.

@@ -76,7 +76,7 @@ Only a person approves a rung. After you render:
 1. Say which file you wrote, and that it is a view of records.
 2. Name every hole you left and the record each one needs.
 3. Ask them to read it and approve it, and say plainly that you will not build the rung above until they have.
-4. When they approve, a person writes `approved_by` on the artifact record (`artifacts/<kind>-<rung>.json`). You never write it for them, and you never approve as them.
+4. When they approve, a person writes `approved_by` on the artifact record (route `interface/artifact/[id]`, file `artifacts/<kind>-<rung>.json`). You never write it for them, and you never approve as them.
 
 `node packages/naive/src/checks/check-documents.ts <venture dir>` fails when a document sits on a rung whose rung below is missing or unapproved. Run it before you say a document is done.
 
