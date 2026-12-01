@@ -1,0 +1,14 @@
+{
+  "id": "EE-012",
+  "date": "2026-10-27",
+  "decision": "Phase replaces stage. A venture's phases are Discovery, Validation, Beachhead, Scale and Platform, each with a gate for leaving it: problem-solution fit, product-market fit (retention holds), repeatability, market leadership with healthy margins, and others building on it. Formalization is form.legal_form; intent is ambition (hobby, survival, lifestyle, managed growth, aggressive growth). The core product is required once a venture leaves Discovery. Starting layers come from the phase; governance switches on when the venture is formalized.",
+  "why": "Stage and phase meant the same thing. Names follow Blank (Discovery, Validation) and Moore (Beachhead, Scale); retention and repeatability, from a six-phase model the founder shared, became gates so the Succession Matrix keeps its weights. Horizon became Platform because McKinsey's horizons are concurrent, not sequential.",
+  "status": "in-force",
+  "supersedes": [
+    "EE-004"
+  ],
+  "related": [
+    "EE-011",
+    "EE-014"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "EE-109",
+  "date": "2026-11-03",
+  "decision": "Components are written to records and passed from one record to the next by one typed decision step. Torian set this out as a ping pong picture. The paddles are records on blackboards. A record is the only thing a person or an agent uses to interact, and the only thing one agent uses to interact with another. Players never touch each other directly. The ball is that step. It takes a record plus a typed question and returns a typed answer with a probability. A null answer means the step is unsure, and the answer goes to a person for review. Levanto's Sage, at https://levanto.ai/, was his illustration of the ball. Sage is an example only, and it is not a chosen vendor. The Lead agent reads every user conversation and writes it to the correct record. The component then routes to the record or data store that owns it. Routing and record-type checks go through the EE-095 term engine in schema/terms and lean/Naive, and never around it. This keeps the medium and the Lead from EE-102. That entry is open pull request 156 and is not in this log yet. It coordinates agents through typed provenance records on a blackboard, and the Lead stays the only router. Still open: the decision step's implementation or vendor, the routing table, the null-review queue, and how this relates to the halted Palantir items.",
+  "why": "Torian, 2026-11-03. He said this is how he wants components written to and passed between records. It is also how he wants all user conversations to be read by the lead agent, then written to the correct record, then that component routes to the proper record or data store.",
+  "status": "in-force",
+  "related": [
+    "EE-095",
+    "EE-102"
+  ]
+}

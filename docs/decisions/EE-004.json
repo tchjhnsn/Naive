@@ -1,0 +1,9 @@
+{
+  "id": "EE-004",
+  "date": "2026-10-27",
+  "decision": "Venture is the one kind for anything a person undertakes. Hobby, venture and company are stages of it: a hobby is done for its own sake, a venture is an undertaking with risk not yet formed into a company, and a company is formalized with a legal form (llc, s-corp, c-corp, sole-prop, partnership, nonprofit). A venture changes stage without moving folders. Grouping folders such as ventures/companies/ are for browsing only; sphere.json is the truth.",
+  "status": "superseded",
+  "related": [
+    "EE-003"
+  ]
+}

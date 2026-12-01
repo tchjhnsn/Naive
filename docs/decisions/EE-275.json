@@ -1,0 +1,27 @@
+{
+  "id": "EE-275",
+  "date": "2026-11-30",
+  "decision": "The role library gains two it roles, so a platform team can seat every role it needs. The site reliability engineer (packages/naive/src/roles/site-reliability-engineer/, alias sre, kind agent) is accountable for APQC 8.1.5 Develop and manage IT service levels and 8.3.7 Develop and execute IT resilience and continuity operations and responsible for 8.1.7 and 8.7.6, works to Google's Site Reliability Engineering book (service level objectives, error budgets, blameless postmortems, a limit on toil), makes the postmortem record and is verified by the information security analyst. The data steward (packages/naive/src/roles/data-steward/, kind either) is accountable for 8.4.2.4 Establish data ownership and stewardship responsibilities and 8.4.4.1 Monitor and control business information and responsible for 8.4.3.1 and 8.4.4.3, works to DAMA-DMBOK's split of data owner, steward and custodian, and is verified by the database architect. Neither links an O*NET occupation, because O*NET 31.0 has none that matches; each SKILL.md says why and names the nearest occupations it rejected. The operations references gain Team Topologies (Skelton and Pais, 2nd edition, 2025), Domain-Driven Design (Evans, 2003), Microservices (Lewis and Fowler, 2014) and DAMA-DMBOK (2nd edition, 2017); the SRE book was already there and now informs role standards too.",
+  "why": "Torian on 2026-11-29 asked for teams formalized the way Team Topologies defines them, with every role a platform team needs in the role library. The platform team's lead, architect, engineer and verifier seats were already roles (product-lead, database-architect, computer-systems-engineer, information-security-analyst, release-manager); reliability and stewardship were not. A role's references are its standards field, which check-roles already resolves against the layer references, so no second field was added.",
+  "status": "in-force",
+  "related": [
+    "EE-229",
+    "EE-232",
+    "EE-246",
+    "EE-273"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "packages/naive/src/roles/site-reliability-engineer/role.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/roles/data-steward/role.json",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

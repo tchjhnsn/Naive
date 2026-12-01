@@ -1,0 +1,48 @@
+{
+  "id": "EE-097",
+  "date": "2026-11-01",
+  "decision": "Names, using Anthropic as the template for the venture's structure. Moses David is the parent company, as Anthropic is to Claude. Mentura is the kind of AI the company builds, as Claude is Anthropic's and Jev is TypeSafe's. It is our own type of model, not a language model like Claude. Naive stays the framework and the records system: a knowledge graph of record whose records change mechanistically (a records mechanism: deterministic, rule-stated, traceable transitions on typed records, with nothing learned deciding). Mentura is no longer the name of the platform. Whether Naive is also the platform is open.",
+  "why": "Torian, 2026-11-01 06:26Z, in words. A parent company, a model type and a records framework are three different kinds of thing; using one name for two of them blurred what belongs where. Anthropic's records (studied 2026-11-01) give a tested shape: company, research, models, products and platform, safety.",
+  "status": "superseded",
+  "supersedes": [
+    "EE-027",
+    "EE-043"
+  ],
+  "related": [
+    "EE-041",
+    "EE-071",
+    "EE-089"
+  ],
+  "affects": [
+    {
+      "kind": "term",
+      "target": "moses-david",
+      "expect": "defined"
+    },
+    {
+      "kind": "term",
+      "target": "mentura",
+      "expect": "defined"
+    },
+    {
+      "kind": "term",
+      "target": "naive",
+      "expect": "defined"
+    },
+    {
+      "kind": "term",
+      "target": "records-mechanism",
+      "expect": "defined"
+    },
+    {
+      "kind": "decision",
+      "target": "EE-043",
+      "expect": "superseded"
+    },
+    {
+      "kind": "decision",
+      "target": "EE-027",
+      "expect": "superseded"
+    }
+  ]
+}

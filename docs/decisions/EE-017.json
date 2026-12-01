@@ -1,0 +1,13 @@
+{
+  "id": "EE-017",
+  "date": "2026-10-27",
+  "decision": "Execution, evidence and governance get machine-checkable records, so a venture can run end to end. A handoff is JSON at <venture>/execution/handoffs/<id>.json (handoff.schema.json) beside its Markdown brief: role, decision classes, done-criteria (conformance, self-proof, review), status, attempts, run cap, PR, evidence, escalations and lesson. Evidence is the append-only result of one run at <venture>/evidence/results/<id>.json (evidence.schema.json); eval suites follow eval-suite.schema.json. Decision rights follow decision-rights.schema.json; a venture's file tightens the template and may loosen a class only by naming a decision. schema/run-handoff.mjs runs a handoff's criteria and writes evidence; schema/check-execution.mjs holds handoffs to their role's classes, EE-006's conformance and self-proof, attempts, and passing evidence before done. Layer locations are relative to the venture folder; venture members may be agents; business models use schema/vocab/business-models.json; a product may list several markets with one primary; the Product Anatomy runner needs a revenue score of 2 for a revenue engine and counts a standalone part of the flagship kit as a wedge.",
+  "why": "The first venture run (docs/design/FIRST_VENTURE_RUN_2026-10-27.md) stopped at Purpose: handoffs, evals and decision rights were prose or unchecked JSON, so the system could not run a venture end to end or settle its genus.",
+  "status": "in-force",
+  "related": [
+    "EE-006",
+    "EE-012",
+    "EE-015",
+    "EE-016"
+  ]
+}

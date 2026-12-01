@@ -1,0 +1,38 @@
+{
+  "id": "EE-248",
+  "date": "2026-11-28",
+  "decision": "The role library gains one role per APQC PCF level 2 process group of assets that no role was responsible or accountable for (10.1 to 10.4): facilities-manager (10.1), construction-manager (10.2), first-line-supervisor-of-mechanics-installers-and-repairers (10.3) and appraiser-of-personal-and-business-property (10.4). Each is a durable library role at packages/naive/src/roles/<id>/ with a role.json and a SKILL.md, in function assets, accountable for its process group, named after its best O*NET 31.0 occupation with the match recorded as an agent's and not yet reviewed by a person, verified by finance-lead, the lead whose portfolio covers assets, granted no decision class by default, and pointing at the function's skill for that process group. Acquiring space and selling an asset are commitments a person makes, so those two roles are either. The facilities manager makes lease records and the maintenance supervisor asset register entries. 10.3 is matched to the supervisor occupation, not the hands-on repairer (49-9071.00), because the role plans and records maintenance. pcf-roles.json is regenerated. This is step 11 of the roles as agents plan for assets (docs/design/ROLES_AS_AGENTS_2026-11-28.md).",
+  "why": "Torian on 2026-11-28 decided that the first cut of business rows is one role per level 2 process group that no role answers for, named after the best O*NET match, one function per pull request, so check-roles --complete shows every process group of a function covered and each role a person can review.",
+  "status": "in-force",
+  "related": [
+    "EE-229",
+    "EE-232",
+    "EE-233"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "packages/naive/src/roles/facilities-manager/role.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/roles/construction-manager/role.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/roles/first-line-supervisor-of-mechanics-installers-and-repairers/role.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/roles/appraiser-of-personal-and-business-property/role.json",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

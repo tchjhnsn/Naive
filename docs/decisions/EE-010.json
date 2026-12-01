@@ -1,0 +1,10 @@
+{
+  "id": "EE-010",
+  "date": "2026-10-27",
+  "decision": "The company template (governance/company-template/) stays, as the venture template. Its three pillars (product, brand, business) are scaffolded into every venture at every stage, because even a venture that is not a legal entity has a product, a brand and a business side. Governance (roles and decision rights) still starts only at the company stage.",
+  "status": "in-force",
+  "related": [
+    "EE-004",
+    "EE-009"
+  ]
+}

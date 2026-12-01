@@ -1,0 +1,20 @@
+{
+  "id": "EE-270",
+  "date": "2026-11-29",
+  "decision": "Functions are opt-in for makers: a business created with no type starts with strategy and products only, and other functions join when need-now suggests them and the maker adds them.",
+  "why": "Decided with Torian on 2026-11-29 (docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md). A maker has an idea of the thing and the thing made often falls short of it; Naive is the means of course correction between the two.",
+  "status": "in-force",
+  "related": [
+    "EE-047",
+    "EE-048",
+    "EE-082"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

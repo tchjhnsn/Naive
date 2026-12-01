@@ -1,0 +1,18 @@
+{
+  "id": "EE-265",
+  "date": "2026-11-29",
+  "decision": "Naive's audience is makers: anyone who likes making things, whether or not they would call themselves a founder. 'maker' is added to the ontology beside 'founder', which stays the standard term for a person who starts a business. Neither replaces the other.",
+  "why": "Decided with Torian on 2026-11-29 (docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md). A maker has an idea of the thing and the thing made often falls short of it; Naive is the means of course correction between the two.",
+  "status": "proposed",
+  "related": [
+    "EE-014"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

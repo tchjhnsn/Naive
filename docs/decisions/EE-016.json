@@ -1,0 +1,11 @@
+{
+  "id": "EE-016",
+  "date": "2026-10-27",
+  "decision": "The interface layer holds interfaces only: tools through which a person, with agents, works across at least four of the six other layers in one session. Agent harnesses (Claude Code, Cursor, Codex) are the default kind and the operator console is a custom one. A tool that serves one or two layers is an integration of those layers (Obsidian under knowledge), checked by schema/check-integrations.mjs. Three AI levels, recorded as a product's ai field: AI feature (the product works without the model), AI harness (the product is the software around a model; a chatbot), agent harness (an AI harness where the model directs its own steps and tool use toward a goal). Every agent harness is an AI harness; a chatbot is not an agent harness.",
+  "why": "The owner wanted a clear interface layer that does not count every integration as an interface, and a clear line between apps that use AI and products that are harnesses. Harness takes its industry meaning (workspace decision G-039).",
+  "status": "in-force",
+  "related": [
+    "EE-014",
+    "EE-015"
+  ]
+}

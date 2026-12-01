@@ -1,0 +1,12 @@
+{
+  "id": "EE-050",
+  "date": "2026-10-28",
+  "decision": "The validation kit starts lean, with the problem only, and gives no single score and never a 'not viable' verdict. The problem splits into four assumptions (exists, segment, hurts, why-now); each evidence item names the one it bears on and is labelled demonstrated, inferred, assumed, unknown or contradicted. Only first-hand behavior or commitment from five or more people in the target segment, under 18 months old, demonstrates; anything reported (a vendor's customer count, desk research) infers; competitors with paying customers infer the problem and never count against it; contradicted needs evidence against from the segment at least as strong as the best for. The labels say which commitment the evidence supports, on a ladder after The Founders Bay's 'evidence strong enough for the commitment it unlocks': explore, prototype (exists and hurts inferred), charge (segment and hurts demonstrated) and raise, with the cheapest test for each blocking assumption. Before it runs, the assessment lists what is missing from the record and what running as is would mean, and asks the person to fill it in or run as is; the router, CLI, MCP server, API and skill all do this, and the caller passes as_is only after the person chose it (Torian). The behaviors are written first as Gherkin scenarios (purpose/kits/validation/features/problem-assessment.feature) and run as tests by schema/bdd.mjs. The problem record holds a root problem in statement and the forms it takes (forms[]), each assessed from its own evidence (evidence form), which also counts for the root; a form can be dropped. The problem record is gated like the telos (strategy-or-constitution): an agent's write is a draft the founder accepts. The single validation score (EE-026) is held.",
+  "why": "Torian, 2026-10-28, after running Mentura and Naive through the kit: the run showed more issues in the suite than in the venture; competitors in a market can indicate a real need; one encoded framework is too constraining and risks telling a founder a great idea is not viable. He asked to start very lean with the problem, guard against false negatives and false positives, use behavior-driven development to say what the suite must do, and have it ask before running when the schema is incomplete.",
+  "status": "proposed",
+  "related": [
+    "EE-026",
+    "EE-028",
+    "EE-045"
+  ]
+}

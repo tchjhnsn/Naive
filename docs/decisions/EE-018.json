@@ -1,0 +1,13 @@
+{
+  "id": "EE-018",
+  "date": "2026-10-27",
+  "decision": "The ecosystem has no single master schema; it has a data model. schema/data-model.json names every record type, the layer that owns it (or system, for records every layer shares), its schema, where its records live and what each references, with the check that resolves each reference. Containment runs workspace, venture, then the venture's layer records; the method's own records (catalog, ontology, decisions, evals) sit at method level outside any venture. The venture profile is one prose record inside a venture, not the master. Each layer has a kit manifest (<layer>/kit.json, kit.schema.json; the system kit at schema/kit.json) listing its skills, the record types it owns, and those of other kits it reads and writes. Layer relationships are derived from those reads and writes by schema/check-data-model.mjs, never drawn by hand. The check fails when a JSON file has no record type, a schema governs none, a record type has no owning kit or one of another layer, or a skill belongs to no kit or two. schema/validate.py takes its file-to-schema map from the data model.",
+  "why": "The owner asked how the layers relate, which skills and schemas (kits) belong to which layer, and whether a master schema, perhaps the profile, contains everything. Nothing recorded the answer, so placements had drifted (a methodology skill under knowledge, a harness hooks file under knowledge, execution and interface with no skills) without any check noticing.",
+  "status": "proposed",
+  "related": [
+    "EE-011",
+    "EE-015",
+    "EE-016",
+    "EE-017"
+  ]
+}

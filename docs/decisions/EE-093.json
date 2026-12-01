@@ -1,0 +1,23 @@
+{
+  "id": "EE-093",
+  "date": "2026-11-01",
+  "decision": "The ontology's \"interface\" (a tool a person works through across most layers) is renamed \"harness\". \"interface\" keeps its standard sense: the agreed boundary where two elements meet (C4, ISO/IEC/IEEE 42010). AI harness and agent harness are kinds of harness. The ontology's console and custom interface (now custom harness) rows and the operator console README use the new word. The sixth layer keeps its folder name, interface/; renaming it is not decided. Not built yet: harness and interface are not yet terms in schema/terms.",
+  "why": "Torian, 2026-11-01 (card). The term engine found the two senses disjoint (issue #143); the ontology marked its sense \"ours\", so standards first renames ours. Workspace decision G-039 already gave \"agent harness\" its industry meaning and returned G-029's first-party entity class to \"app\", so \"harness\" is free for this sense.",
+  "status": "superseded",
+  "related": [
+    "EE-014",
+    "EE-089"
+  ],
+  "affects": [
+    {
+      "kind": "term",
+      "target": "interface",
+      "expect": "defined"
+    },
+    {
+      "kind": "term",
+      "target": "harness",
+      "expect": "defined"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "EE-040",
+  "date": "2026-10-28",
+  "decision": "MAD's governance and delivery questions that are about the business, not the build, are answered by Mentura records, and MAD reads them there (EE-038). Most already had a home: problem validated and evidence method (purpose/validation), customer reachable (validation-go-to-market), who decides (ownership, board), funding (venture form.funding), success measure and goal setting (telos measures and exit criteria), teams to align and agent share (team plan), agent autonomy and gates (decision rights, handoffs), unattended runs (handoff run caps), source of truth (knowledge/sources.json). The rest get homes: telos.steering (go decision, review cadence, change of direction), venture.regulation (regulatory exposure), and three decision classes in the template (continue-or-stop, change-direction, set-priorities). Questions about how software is built (requirements stability, sequencing, verification timing, cost of failure, flow, size and the like) stay MAD's. Map: docs/design/MAD_QUESTIONS_REHOMED_2026-10-28.md.",
+  "why": "EE-038 left MAD's business questions without a home in Mentura; the owner asked to re-home them (2026-10-28) so that every venture, with or without a repository, can answer them.",
+  "status": "proposed",
+  "related": [
+    "EE-022",
+    "EE-023",
+    "EE-026",
+    "EE-038"
+  ]
+}

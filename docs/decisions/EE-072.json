@@ -1,0 +1,14 @@
+{
+  "id": "EE-072",
+  "date": "2026-10-28",
+  "decision": "Decision analytics start in the framework as data: schema/decision-analytics.mjs and the route governance/analytics count a venture's decisions by function (the core package holding what each decides; foundation statements and venture.json decisions belong to Foundation) and by type (the record type or statement decided, or the decision's own type field), open against decided, whose words (approved, changed, own), who decided, in which phase, on which day, and outcomes met, partly, missed or pending. Ranking the highest-impact decisions over time (a System 1 Score of impact combined in code with outcomes), projected against actual outcomes, and how long decisions survive are listed as next, not computed. Views are not the framework's: a page that renders Naive data is the platform's (Mentura), and inside another harness (Claude Code, Codex, Cursor) it is a visualization skill; so no analytics view is built, and the demo board's pages are platform work. Vocabulary from the Next.js translation (chapters 1 and 2): npx create-venture, with naive init for an existing folder; the framework CLI is naive and mentura is kept for platform commands; venture/ is the optional source folder; public/ holds assets a release ships as-is; naive.config.json; instrumentation; gate for checks that run before a write (Next.js proxy); release card for how a shared release previews; access for what each role and agent may read and write (Next.js robots); folders Naive does not know are allowed in a venture and never routed or released. Which library plays React's part under Naive stays open.",
+  "why": "Torian, 2026-10-28 23:08Z and 23:11Z: analytics for judging decision outcomes, the highest-impact decisions over time, and how many decisions of what types each function has made; build it if there is time, or foreshadow it. 23:18Z: 'let's take all of your recommendations for the vocabulary, except on the one that you said was open. And yes, let's build that decision analytics.' 23:21Z: 'let's actually not build any views right now, because all of the views we've been creating are technically for the platform. If they're not for the platform, then they would be skills, specifically visualization skills for certain elements of Naive whenever rendering it inside of another harness like Claude Code, Codex, or Cursor.'",
+  "status": "proposed",
+  "related": [
+    "EE-041",
+    "EE-054",
+    "EE-058",
+    "EE-070",
+    "EE-071"
+  ]
+}

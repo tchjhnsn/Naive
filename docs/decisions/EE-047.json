@@ -1,0 +1,6 @@
+{
+  "id": "EE-047",
+  "date": "2026-10-28",
+  "decision": "A venture is organized by department in two layers. The departments are the top-level categories of APQC's Process Classification Framework under short ids (operations/departments.json), each tagged with its place in Porter's value chain: primary (products, marketing and sales, supply chain, service delivery, customer service) or support (strategy, human capital, IT, finance, assets, legal risk and compliance, external relationships, business capabilities). A department's governance side (charter, policies, decision rights) sits in governance/departments/<id>/, and its work, assets and tools in operations/departments/<id>/. HR is a support activity, not governance: governance is who decides and oversees, and every department has a governance side (Torian asked, 2026-10-28). Each department folder holds a department.json tag, and the tag, not the folder, says what it is: grouping departments under primary/ and support/ folders is optional and for looking at only (Torian). Pillars stay: they group the work by part of the company, departments by function. Checked by schema/check-departments.mjs.",
+  "status": "superseded"
+}

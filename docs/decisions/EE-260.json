@@ -1,0 +1,53 @@
+{
+  "id": "EE-260",
+  "date": "2026-11-28",
+  "decision": "An agent answer that says what a record says quotes it: the sentence, the record's exact words on lines starting \"> \", and Source: <route or path>#<field>; the rendered form Source: `<path>` (`<field>`) is read the same way. packages/naive/src/engine/citations.ts checks it code first: a quote not in the cited field, verbatim up to whitespace, is fabricated with no model call, a record or field the venture lacks is unresolved, and words that are the field's own are supported. Only the rest go to the support Choice of packages/naive/src/engine/citation-check.questions.json through the judge seam in one request, under the citation-check detector: supports at or above 0.7 is supported, contradicts at or above 0.7 is contradicted, and anything else is unsupported. With no judge or no consent the support check is not asked and every caller says so. It runs on marketing copy candidates before their decision is filed (the findings go into each candidate's why and the person still chooses), as the artifact lint's design rule section-supported (warn by default, set under artifact_lint.rules; section-cited stays a code protocol rule), and as a Stop hook for Claude Code (packages/naive/src/interfaces/harness/citation-hook.ts), which the adapter names in a new hooks list and a venture installs in its own .claude/settings.json.",
+  "why": "Build item 8 of the design \"Jev in Naive\", approved on 2026-11-28. A model restating a record from memory drifts from it, and nothing caught it. A string match is free and certain, so it runs first, and the judge, which is cheap but weak at exact matching, is asked only whether a real quote supports the sentence around it.",
+  "status": "in-force",
+  "related": [
+    "EE-216",
+    "EE-218",
+    "EE-231",
+    "EE-252",
+    "EE-253",
+    "EE-254"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "packages/naive/src/engine/citations.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/engine/citations-test.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/engine/citation-check.questions.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/interfaces/harness/citation-hook.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/interfaces/harness/citation-hook-test.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/checks/artifact-lint.ts",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "id": "EE-247",
+  "date": "2026-11-28",
+  "decision": "The role library gains one durable role per APQC PCF level 2 process group of the finance function that no role was responsible or accountable for (roles plan step 11, first cut): budget-analyst (9.1, O*NET 13-2031.00, agent); billing-and-posting-clerk (9.2, O*NET 43-3021.00, agent); accountant (9.3, O*NET 13-2011.00, agent); financial-analyst (9.4, O*NET 13-2051.00, agent); payroll-clerk (9.5, O*NET 43-3051.00, agent); bookkeeping-clerk (9.6, O*NET 43-3031.00, agent); treasurer (9.7, O*NET 11-3031.01, either); auditor (9.8, O*NET 13-2011.00, agent); tax-preparer (9.9, O*NET 13-2082.00, agent); controller (9.10, O*NET 11-3031.01, agent); customs-broker (9.11, O*NET 13-1041.08, agent). Each is accountable for its process group, named after the best O*NET 31.0 match judged from check-roles --complete's suggestions, verified by finance-lead, draws on the function's skill for its process group, reads and makes only data-model record types or document kinds, works to apqc-pcf-cross-industry and lists no grantable class. treasurer is kind either, because the work is mostly a relationship or a commitment a person owns, and an agent holding it prepares and recommends. Each O*NET match is marked by an agent and not yet reviewed by a person. check-roles --complete reports no gap under finance.",
+  "why": "Torian on 2026-11-28 (roles plan, step 11): a business needs a row for every process group it runs, and the first cut is one role per uncovered level 2 group named after its O*NET match, one function per pull request.",
+  "status": "in-force",
+  "related": [
+    "EE-229",
+    "EE-232",
+    "EE-233",
+    "EE-238"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "packages/naive/src/roles/budget-analyst/role.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/roles/billing-and-posting-clerk/role.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/roles/accountant/role.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/roles/financial-analyst/role.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/roles/payroll-clerk/role.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/roles/bookkeeping-clerk/role.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/roles/treasurer/role.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/roles/auditor/role.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/roles/tax-preparer/role.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/roles/controller/role.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/roles/customs-broker/role.json",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

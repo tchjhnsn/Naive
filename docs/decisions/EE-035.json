@@ -1,0 +1,12 @@
+{
+  "id": "EE-035",
+  "date": "2026-10-27",
+  "decision": "Mentura replaces SAD as the builder's methodology, and SAD is one of its layers (knowledge). SAD also continues as its own project (the sad-methodology repository and site), developed independently. From here on Mentura's knowledge layer is its own version of SAD: it starts from SAD v3 and its amendments as they stand in knowledge/method/, changes only by Mentura's decisions, and neither inherits from nor syncs with the separate SAD project. A change worth sharing is ported by hand, in either direction.",
+  "why": "The owner said the system being built replaces the SAD methodology and that SAD is a layer within Mentura, and chose to keep the two as separate projects, with the SAD inside Mentura being its own version from here on.",
+  "status": "superseded",
+  "related": [
+    "EE-001",
+    "EE-027",
+    "EE-034"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "EE-089",
+  "date": "2026-11-01",
+  "decision": "The knowledge base and the code base are separate, joined only by a handshake at the glossary. The knowledge base defines terms (id, senses by scope, hash); code, schemas and docs cite term ids and never redefine a term. A changed term hash marks every citing file stale. Prose in one function's local meaning (term@scope) does not leak into another's. The router routes records inside a venture; it does not guard this boundary. Not built yet: no check yet marks a citing file stale when a term's hash changes (it is planned as schema/terms/stale.ts), the glossary is not yet a term in schema/terms, and the knowledge base still shares this repository's tree.",
+  "why": "Torian, 2026-11-01 (card): decisions were decaying before reaching the code, partly because knowledge and code shared one tree and two vocabularies used the same words (department, function, pipeline). Evidence: issues #141 and #143.",
+  "status": "in-force",
+  "related": [
+    "EE-014",
+    "EE-095"
+  ],
+  "affects": [
+    {
+      "kind": "term",
+      "target": "glossary",
+      "expect": "defined"
+    },
+    {
+      "kind": "path",
+      "target": "schema/terms/stale.ts",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "EE-056",
+  "date": "2026-10-28",
+  "decision": "Forecasts (the whether statement's weather-like outlook) use both our own priors and optional integrations, such as letsfrank.ai. In a later phase we lean toward building our own forecasting agent.",
+  "why": "Torian, Decision Docket 2026-10-28: both, plus optional integrations or our own agent, leaning toward our own agent later \"because we would better be able to determine its behavior and features.\"",
+  "status": "proposed",
+  "related": [
+    "EE-054"
+  ]
+}
