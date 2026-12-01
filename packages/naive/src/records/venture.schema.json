@@ -139,6 +139,34 @@
       },
       "additionalProperties": false
     },
+    "location": {
+      "type": "object",
+      "description": "Where the business is based, as the business plan's company description and the one-pager print it (EE-283)",
+      "required": [
+        "country"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "city": {
+          "type": "string",
+          "minLength": 1
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1,
+          "description": "State, province or region"
+        },
+        "country": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$",
+          "description": "ISO 3166-1 alpha-2 country code"
+        },
+        "online": {
+          "type": "boolean",
+          "description": "True when the business serves customers mainly online"
+        }
+      }
+    },
     "industry": {
       "type": "object",
       "description": "What the venture produces, by its current flagship. Re-checked at each phase gate.",

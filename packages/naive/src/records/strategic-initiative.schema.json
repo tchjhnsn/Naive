@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "strategic-initiative.schema.json",
+  "title": "Strategic initiative",
+  "description": "One piece of work the business commits to so that a goal is met, at <business>/foundation/initiatives/<id>.json (EE-283, APQC 1.3 Develop and measure strategic initiatives): the goals it serves, who owns it, when it runs, its budget and its milestones, each with the record that shows it reached. Milestones take the place of the telos's phase exit criteria. The strategic plan and the annual plan read it.",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "serves"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The initiative in a few words"
+    },
+    "why": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What it changes, in a sentence"
+    },
+    "serves": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]+$"
+      },
+      "description": "The goal ids (foundation/goals/<id>.json) it serves"
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The person or role who answers for it"
+    },
+    "starts": {
+      "type": "string",
+      "format": "date"
+    },
+    "ends": {
+      "type": "string",
+      "format": "date"
+    },
+    "budget": {
+      "type": "object",
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "source": {
+          "type": "string",
+          "description": "The budget id it is drawn from"
+        }
+      }
+    },
+    "milestones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What is true when it is reached"
+          },
+          "due": {
+            "type": "string",
+            "format": "date"
+          },
+          "evidence_route": {
+            "type": "string",
+            "description": "The record route that shows it reached"
+          },
+          "status": {
+            "enum": [
+              "planned",
+              "reached",
+              "missed",
+              "dropped"
+            ]
+          }
+        }
+      }
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "active",
+        "done",
+        "dropped"
+      ],
+      "description": "proposed until a person commits to it"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When a person last changed it"
+    }
+  }
+}

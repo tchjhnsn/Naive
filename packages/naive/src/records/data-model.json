@@ -511,6 +511,162 @@
       "decision_class": "strategy-or-constitution"
     },
     {
+      "id": "mission",
+      "layer": "purpose",
+      "function": "strategy",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/mission.schema.json",
+      "generator": "packages/naive/src/engine/generators/mission.ts",
+      "paths": [
+        "instance/**/foundation/mission.json",
+        "packages/naive/src/records/examples/**/foundation/mission.json"
+      ],
+      "note": "What the business does, for whom and why (EE-283, APQC 1.2.1): one statement every strategy document cites; a foundation statement, gated",
+      "decision_class": "strategy-or-constitution"
+    },
+    {
+      "id": "vision",
+      "layer": "purpose",
+      "function": "strategy",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/vision.schema.json",
+      "generator": "packages/naive/src/engine/generators/vision.ts",
+      "paths": [
+        "instance/**/foundation/vision.json",
+        "packages/naive/src/records/examples/**/foundation/vision.json"
+      ],
+      "note": "Where the business means to be and by when (EE-283, APQC 1.1): the statement, end state and horizon the telos held; a foundation statement, gated",
+      "decision_class": "strategy-or-constitution"
+    },
+    {
+      "id": "values",
+      "layer": "purpose",
+      "function": "strategy",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/values.schema.json",
+      "generator": "packages/naive/src/engine/generators/values.ts",
+      "paths": [
+        "instance/**/foundation/values.json",
+        "packages/naive/src/records/examples/**/foundation/values.json"
+      ],
+      "note": "What the business holds to and what it will not do (EE-283): the one home of will_not, which constraints.must_not and core.must_not each held; a foundation statement, gated",
+      "decision_class": "strategy-or-constitution"
+    },
+    {
+      "id": "value-proposition",
+      "layer": "purpose",
+      "function": "strategy",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/value-proposition.schema.json",
+      "generator": "packages/naive/src/engine/generators/value-proposition.ts",
+      "paths": [
+        "instance/**/foundation/value-proposition.json",
+        "packages/naive/src/records/examples/**/foundation/value-proposition.json"
+      ],
+      "refs": [
+        {
+          "field": "for",
+          "to": "icp",
+          "checked_by": null
+        }
+      ],
+      "note": "Why its customers choose the business over the alternatives (EE-283): the statement, the profiles it is for, the competitive advantage (the one home of core.competence and core.unfair_advantage) and proof points; a foundation statement, gated",
+      "decision_class": "strategy-or-constitution"
+    },
+    {
+      "id": "market-analysis",
+      "layer": "purpose",
+      "function": "strategy",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/market-analysis.schema.json",
+      "generator": "packages/naive/src/engine/generators/market-analysis.ts",
+      "paths": [
+        "instance/**/foundation/market-analysis.json",
+        "packages/naive/src/records/examples/**/foundation/market-analysis.json"
+      ],
+      "refs": [
+        {
+          "field": "segments.icp",
+          "to": "icp",
+          "checked_by": null
+        }
+      ],
+      "note": "The market the business sells into (EE-283): total, serviceable and obtainable market as anatomy cells with evidence, segments and trends (the industry is venture.json's)"
+    },
+    {
+      "id": "business-model",
+      "layer": "purpose",
+      "function": "strategy",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/business-model.schema.json",
+      "generator": "packages/naive/src/engine/generators/business-model.ts",
+      "paths": [
+        "instance/**/foundation/business-model.json",
+        "packages/naive/src/records/examples/**/foundation/business-model.json"
+      ],
+      "refs": [
+        {
+          "field": "revenue_streams.product",
+          "to": "product",
+          "checked_by": null
+        },
+        {
+          "field": "cost_structure.budget",
+          "to": "budget",
+          "checked_by": null
+        }
+      ],
+      "note": "How the business creates, delivers and captures value (EE-283, APQC 1.4): the Business Model Canvas's blocks less segments and value proposition, which other records hold, and cost structure by reference to a budget; a foundation statement, gated",
+      "decision_class": "strategy-or-constitution"
+    },
+    {
+      "id": "swot",
+      "layer": "purpose",
+      "function": "strategy",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/swot.schema.json",
+      "generator": "packages/naive/src/engine/generators/swot.ts",
+      "paths": [
+        "instance/**/foundation/swot.json",
+        "packages/naive/src/records/examples/**/foundation/swot.json"
+      ],
+      "note": "Strengths, weaknesses, opportunities and threats, each item citing the records that show it (EE-283)"
+    },
+    {
+      "id": "strategic-initiative",
+      "layer": "purpose",
+      "function": "strategy",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/strategic-initiative.schema.json",
+      "generator": "packages/naive/src/engine/generators/strategic-initiative.ts",
+      "paths": [
+        "instance/**/foundation/initiatives/*.json",
+        "packages/naive/src/records/examples/**/foundation/initiatives/*.json"
+      ],
+      "refs": [
+        {
+          "field": "serves",
+          "to": "goal",
+          "checked_by": null
+        },
+        {
+          "field": "budget.source",
+          "to": "budget",
+          "checked_by": null
+        }
+      ],
+      "note": "One piece of work committed to so a goal is met (EE-283, APQC 1.3): goals served, owner, dates, budget and milestones, which take the place of the telos's phase exit criteria",
+      "decision_class": "strategy-or-constitution"
+    },
+    {
       "id": "requirement",
       "layer": "purpose",
       "function": "strategy",
@@ -1440,6 +1596,35 @@
         { "field": "tools[].cluster", "to": "capability-cluster", "checked_by": "packages/naive/src/checks/check-tools.ts" }
       ],
       "note": "The tools a business needs: each function's APQC level 2 process groups, and each tool's function, process groups and the record types it reads, writes or proposes. A tool with no function is universal. Consoles build their navigation from it (venture console spec, phase 3)"
+    },
+    {
+      "id": "document-elements",
+      "layer": "interface",
+      "function": null,
+      "level": "method",
+      "schema": "packages/naive/src/records/document-elements.schema.json",
+      "generator": "packages/naive/src/engine/generators/document-elements.ts",
+      "paths": [
+        "packages/naive/src/functions/*/elements.json"
+      ],
+      "refs": [
+        {
+          "field": "function",
+          "to": "department-catalog",
+          "checked_by": "packages/naive/src/checks/check-elements.ts"
+        },
+        {
+          "field": "elements[].home.record",
+          "to": "(record types)",
+          "checked_by": "packages/naive/src/checks/check-elements.ts"
+        },
+        {
+          "field": "documents[].kind",
+          "to": "document-catalog",
+          "checked_by": "packages/naive/src/checks/check-elements.ts"
+        }
+      ],
+      "note": "One function's essential documents and the elements they are made of, each element with exactly one home, a record type and its fields (EE-283). A document is built from its elements' homes; the strategy function's registry is the first"
     },
     {
       "id": "document-catalog",

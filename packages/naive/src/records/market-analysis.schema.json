@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "market-analysis.schema.json",
+  "title": "Market analysis",
+  "description": "The market the business sells into, at <business>/foundation/market-analysis.json (EE-283): its size as total, serviceable and obtainable market, each a cell with its status and cited evidence as the Venture Anatomy Matrix's cells are, the segments with their sizes and the trends that make now the time. The industry is venture.json's industry, named once there. The business plan's market analysis section, the market analysis document and the strategic plan read it. markets/*.json and industries/*.json stay the matrix's cells until a migration folds them in (not built).",
+  "type": "object",
+  "required": [],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 4217 code the market sizes are in"
+    },
+    "period": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What a size counts, such as revenue a year"
+    },
+    "tam": {
+      "$ref": "anatomy-cell.schema.json#/$defs/numberCell",
+      "description": "Total addressable market: everyone who could buy this kind of offer"
+    },
+    "sam": {
+      "$ref": "anatomy-cell.schema.json#/$defs/numberCell",
+      "description": "Serviceable available market: the part the business's offer and reach can serve"
+    },
+    "som": {
+      "$ref": "anatomy-cell.schema.json#/$defs/numberCell",
+      "description": "Serviceable obtainable market: the part the business can win in the horizon"
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The segment in plain words"
+          },
+          "icp": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "description": "The customer profile id it is, when one exists"
+          },
+          "size": {
+            "$ref": "anatomy-cell.schema.json#/$defs/numberCell"
+          }
+        }
+      }
+    },
+    "trends": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "trend"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "trend": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What is changing"
+          },
+          "why_now": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Why it makes now the time for this business"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A record the item rests on, by its route or its path in the business folder (a bet, a competitor, a risk, a result, an interview)"
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Anything a reader needs to read the numbers"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When a person last changed it"
+    }
+  }
+}

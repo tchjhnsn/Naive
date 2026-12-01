@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "value-proposition.schema.json",
+  "title": "Value proposition",
+  "description": "Why the customers it serves choose this business over the alternatives, at <business>/foundation/value-proposition.json (EE-283). It holds the statement, the customer profiles it is for, the competitive advantage (what makes the promise deliverable and hard to copy, the one home of what venture.json core.competence and core.unfair_advantage each held) and the proof points behind it. The alternatives themselves are the customer problem's workarounds (foundation/problem.json). The business plan, the one-pager, the business model canvas and the competitive analysis read it.",
+  "type": "object",
+  "required": [
+    "statement"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "statement": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The value proposition in one or two sentences"
+    },
+    "for": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]+$"
+      },
+      "description": "The customer profile ids (foundation/icp/<id>.json) it is for"
+    },
+    "advantage": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the business has that makes the promise deliverable and cannot easily be copied or bought (core competence, Prahalad and Hamel 1990; unfair advantage, Maurya 2012)"
+    },
+    "proof_points": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "claim"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "claim": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What a customer can check"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A record the item rests on, by its route or its path in the business folder (a bet, a competitor, a risk, a result, an interview)"
+          }
+        }
+      },
+      "description": "Evidence a reader can check, each citing its record"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When a person last changed it"
+    }
+  }
+}

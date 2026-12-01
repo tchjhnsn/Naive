@@ -1,0 +1,78 @@
+{
+  "id": "EE-283",
+  "date": "2026-12-01",
+  "decision": "A function's records are named after the essential documents a business in that function prepares, and each element of those documents has exactly one home, one record type and its fields. Each function keeps its essential documents and their elements in packages/naive/src/functions/<function>/elements.json (record type document-elements), which packages/naive/src/checks/check-elements.ts holds to the data model. Strategy (APQC 1.0) is the first: eight documents (business plan, executive summary, business model canvas, strategic plan, annual plan and OKRs, SWOT, competitive analysis, market analysis) made of 29 elements. Eight record types are added under foundation/: mission, vision, values, value-proposition, market-analysis, business-model, swot and strategic-initiative (foundation/initiatives/<id>.json). venture.json gains location and a goal gains cycle, so a goal of a year or a quarter is an objective whose measures are its key results. The industry is named once, in venture.json. Values hold will_not, the one home of what constraints.must_not and core.must_not each held; the value proposition's advantage is the one home of core.competence and core.unfair_advantage; the vision takes the telos's statement, end state and horizon, its measures become goals and its phase exit criteria become milestones on strategic initiatives. Moving requirement to products and alignment to governance, the validation records, bets and pre-registrations to an evidence area that cites the elements, migrating existing businesses, remapping the document catalog's strategy kinds onto the registry and archiving idea-map, idea-graph and target-architecture as business records follow in their own pull requests (not built).",
+  "why": "Torian on 2026-12-01, reading the strategy records: he could not find a record for the business mission or the vision, the actual building blocks of the documents, and custom records had taken over the standard ones. He asked for the essential documents of each function, the essential elements extracted from them, and the five-step algorithm run on Naive (question every requirement, delete, simplify, accelerate, automate), and approved the Strategy result: the 8 documents and 29 elements, the new records, and the move, merge and archive list. The design is docs/design/STRATEGY_BUILDING_BLOCKS_2026-12-01.md.",
+  "status": "in-force",
+  "related": [
+    "EE-282",
+    "EE-218",
+    "EE-023",
+    "EE-155"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "packages/naive/src/functions/strategy/elements.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/checks/check-elements.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "record",
+      "target": "mission",
+      "expect": "exists"
+    },
+    {
+      "kind": "record",
+      "target": "vision",
+      "expect": "exists"
+    },
+    {
+      "kind": "record",
+      "target": "values",
+      "expect": "exists"
+    },
+    {
+      "kind": "record",
+      "target": "value-proposition",
+      "expect": "exists"
+    },
+    {
+      "kind": "record",
+      "target": "market-analysis",
+      "expect": "exists"
+    },
+    {
+      "kind": "record",
+      "target": "business-model",
+      "expect": "exists"
+    },
+    {
+      "kind": "record",
+      "target": "swot",
+      "expect": "exists"
+    },
+    {
+      "kind": "record",
+      "target": "strategic-initiative",
+      "expect": "exists"
+    },
+    {
+      "kind": "record",
+      "target": "document-elements",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "docs/design/STRATEGY_BUILDING_BLOCKS_2026-12-01.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}
