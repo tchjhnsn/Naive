@@ -162,7 +162,7 @@
 //   naive workers [list|count|history [<id>]] [--json]
 //                                                   the venture's digital workers: the live ones, how many are active by
 //                                                   role, function and mode, and every change from provenance (EE-235)
-//   naive workers deploy <role> --sponsor <person> [--mode temporary|durable] [--task "<text>"] | activate <id> --by <person>
+//   naive workers deploy <role> --sponsor <person> [--mode temporary|durable] [--task "<text>"] [--team <id>] | activate <id> --by <person>
 //                                                   deploy a role as a worker, proposed until a person activates it;
 //                                                   suspend, resume, end and expire move it on; role and promotions
 //                                                   write a lead's temporary roles and propose them as durable

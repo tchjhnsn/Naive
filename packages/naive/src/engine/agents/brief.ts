@@ -6,7 +6,9 @@
 //   agentBrief("finance-agent", dir)    // the same, with the venture's activity assignments for finance (EE-173)
 //   agentBrief("finance-lead", dir)     // { kind: "lead", role, spec, skill: { path, text }, env, staffed, fix? }
 //   agentBrief("finance-worker-dunning", dir)  // { kind: "worker", role, spec (its deployment record and the reach it
-//                                       //   still has), instructions (its role's), skills, env, how } (EE-235)
+//                                       //   still has), instructions (its role's), skills, env, how } (EE-235), with
+//                                       //   team (its team's mission, what it owns and its seat) and memory (its own
+//                                       //   memory and no other worker's) (EE-277)
 //   briefScope(dir)                     // { level, name, means }: the scope level the agent acts at (EE-264), from
 //                                       //   scopeOf(dir), and local when there is no folder. Every brief carries it as scope
 //   agentRoles()                        // every role a brief exists for: each <function>-agent, then each lead. A
@@ -16,13 +18,15 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import type { ScopeLevel } from "../../core/scope.ts";
 import { SCOPE_NAME, scopeOf } from "../../core/scope.ts";
+import { ventureFile } from "../../core/venture-paths.ts";
 import { roleOf } from "../../platform/access.ts";
 import type { AssignedActivity } from "./assignments.ts";
 import { assignedSteps, assignmentsFor } from "./assignments.ts";
 import type { Phase, TeamPlanRole } from "./function-spec.ts";
 import { functionAgent, functionIds, naivePath, teamPlanEntry } from "./function-spec.ts";
 import { leadAgent, leadIds, leadTeamPlanEntry } from "./lead-spec.ts";
-import { WORKERS, functionOfAgent, readWorker, workerOfAgent, workerReach } from "./reach.ts";
+import { WORKERS, functionOfAgent, memoryRoute, readWorker, workerOfAgent, workerReach } from "./reach.ts";
+import { readTeam } from "./teams.ts";
 import { loadRoles } from "../../roles/roles.ts";
 import { nowIso } from "../../platform/clock.ts";
 
@@ -53,6 +57,10 @@ export interface AgentBrief {
   readonly skill?: BriefFile | null,
   /** worker: the SKILL.md of each skill its deployment named, from its role's function module (EE-235). */
   readonly skills?: readonly BriefFile[],
+  /** worker on a team (EE-277): the team it works on, its topology, mission, what it owns, its lead, the seat the worker holds and how it works with other teams. */
+  readonly team?: { readonly id: string, readonly name: string, readonly topology: string, readonly mission: string, readonly owns: Record<string, readonly string[] | undefined>, readonly lead: Record<string, string | undefined>, readonly seat: string | null, readonly interactions: readonly { team: string, mode: string }[] } | null,
+  /** worker: its own memory (EE-277), operations/workers/<id>/memory.json, with its route; null when it has none yet. Never another worker's. */
+  readonly memory?: { readonly route: string, readonly path: string, readonly entries: readonly { at: string, by: string, text: string, source: string }[] } | null,
   /** The environment to act under, so every write through the CLI or router is the role's. */
   readonly env: { readonly MENTURA_ACTOR_ID: string },
   /** The team-plan entry a person adds so a venture staffs the role. The agent never writes it. A worker has none: its reach is its deployment record, not the plan. */
@@ -127,11 +135,20 @@ export function agentBrief(role: string, dir: string | null): AgentBrief | Error
     const skills = p ? p.skills.filter((s) => named.has(s.name)).map((s) => text(join(p.module, `${s.path.replace("/function/", "")}SKILL.md`))).filter((f): f is BriefFile => !!f) : [];
     const instructions = functionOfAgent(rec.role) && p ? text(p.instructions) : text(r?.skill ? naivePath(r.skill) : null);
     const task = rec.task?.trim();
+    // Its team (EE-277): the one the record names, read fresh. Its memory: its own file, never another worker's.
+    const t = rec.team && dir ? readTeam(dir, rec.team) : null;
+    const owned = t ? [...(t.owns.functions ?? []).map((f) => `function ${f}`), ...(t.owns.record_types ?? []).map((r) => `record type ${r}`), ...(t.owns.routes ?? []).map((r) => `route ${r}`)] : [];
+    const team = t ? { id: t.id, name: t.name, topology: t.topology, mission: t.mission, owns: { ...t.owns }, lead: { ...t.lead },
+      seat: t.members.find((m) => m.worker === rec.id)?.why ?? null, interactions: (t.interactions ?? []).map((x) => ({ team: x.team, mode: x.mode })) } : null;
+    const memFile = dir ? ventureFile(dir, `${WORKERS}/${rec.id}/memory.json`) : null;
+    const memory = memFile && existsSync(memFile)
+      ? { route: memoryRoute(rec.id), path: `${WORKERS}/${rec.id}/memory.json`, entries: (JSON.parse(readFileSync(memFile, "utf8")) as { entries?: { at: string, by: string, text: string, source: string }[] }).entries ?? [] } : null;
+    const onTeam = t ? ` You are on the ${t.name} team (${t.id}), a ${t.topology} team: ${/[.!?]$/.test(t.mission) ? t.mission : `${t.mission}.`} Work on what the team owns (${owned.join(", ") || "nothing named yet"}) and hand anything outside it to the team or role that owns it.` : "";
     return {
       kind: "worker", role: rec.id, scope,
       spec: { ...rec, writes, ...(p ? { label: p.label, charter: p.charter, module: rel(p.module) } : {}), ...(gone ? { reach_gone: gone } : {}) },
-      instructions, skills, env: { MENTURA_ACTOR_ID: rec.id }, ...staffing(rec.id),
-      how: `Act as ${rec.id}, a digital worker deployed as ${rec.role} by ${rec.deployed_by}, sponsored by ${rec.sponsor}${task ? `, for one task: ${/[.!?]$/.test(task) ? task : `${task}.`} Do that task and nothing else` : ". Do the role's work"}, hand anything beyond it back to ${rec.deployed_by}, and write only the routes in spec.writes. ${gone ? `Your reach is gone because ${gone}, so every write is refused: tell ${rec.deployed_by}.` : rec.expires ? `Your reach ends at ${rec.expires}, after which every write is refused.` : "Your reach lasts until a person suspends or ends you."} It is never wider than ${rec.role}'s reach or ${rec.deployed_by}'s.`,
+      instructions, skills, team, memory, env: { MENTURA_ACTOR_ID: rec.id }, ...staffing(rec.id),
+      how: `Act as ${rec.id}, a digital worker deployed as ${rec.role} by ${rec.deployed_by}, sponsored by ${rec.sponsor}${task ? `, for one task: ${/[.!?]$/.test(task) ? task : `${task}.`} Do that task and nothing else` : ". Do the role's work"}, hand anything beyond it back to ${rec.deployed_by}, and write only the routes in spec.writes and your own memory.${onTeam} Read your memory first (${memoryRoute(rec.id)}${memory ? `, ${memory.entries.length} entr${memory.entries.length === 1 ? "y" : "ies"}` : ", empty so far"}); when you learn something your work will need again, add a dated entry there citing its source. It is yours alone: no other worker reads or writes it. ${gone ? `Your reach is gone because ${gone}, so every write is refused: tell ${rec.deployed_by}.` : rec.expires ? `Your reach ends at ${rec.expires}, after which every write is refused.` : "Your reach lasts until a person suspends or ends you."} It is never wider than ${rec.role}'s reach or ${rec.deployed_by}'s.`,
     };
   }
   if ((leadIds() as string[]).includes(role)) {

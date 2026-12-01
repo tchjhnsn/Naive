@@ -9112,7 +9112,27 @@ export type WhereUsed = {
   note?: string;
 };
 
-/** One digital worker (EE-235): a role from the role library, or a venture's own role, deployed as a running agent, at operations/workers/<id>.json (route operations/workers/[id]). The id is the role the agent acts as (MENTURA_ACTOR_ID). The record is the reach: the router gives the worker the globs in writes that its role's reach and its deployer's reach still cover, and only while its status is active and it has not expired (reachRefusal in packages/naive/src/engine/agents/reach.ts). Its status follows the statechart in packages/naive/src/engine/agents/worker-state.ts, modelled in packages/naive/lean/Naive/Workers.lean: proposed, then active only once a person activates it, suspended and resumed, and ended for good. A person role (kind person) is never deployed. A running agent is a digital worker, never an employee. */
+/** One digital worker's own memory (EE-277), at <venture>/operations/workers/<id>/memory.json beside its deployment record (route operations/worker-memory/[id]): dated entries of what it learned that its team's work will need again, each citing where it came from. Only the worker itself, while it is active, and a person write it; the router refuses every other agent, another worker included (rule worker-memory in packages/naive/src/engine/agents/reach.ts). The worker's brief carries its own memory and no other worker's. */
+export type WorkerMemory = {
+  /** The worker whose memory this is: its id, which is the folder name */
+  worker: string;
+  /** Oldest first */
+  entries: {
+    /**
+     * When it was written
+     * @format date-time
+     */
+    at: string;
+    /** Who wrote it: the worker, or a person */
+    by: string;
+    /** What to remember, in a sentence or two */
+    text: string;
+    /** Where it came from: a route, a record path, a decision id or a URL, so it can be checked */
+    source: string;
+  }[];
+};
+
+/** One digital worker (EE-235): a role from the role library, or a venture's own role, deployed as a running agent, at operations/workers/<id>.json (route operations/workers/[id]). The id is the role the agent acts as (MENTURA_ACTOR_ID). The record is the reach: the router gives the worker the globs in writes that its role's reach and its deployer's reach still cover, and only while its status is active and it has not expired (reachRefusal in packages/naive/src/engine/agents/reach.ts). Its status follows the statechart in packages/naive/src/engine/agents/worker-state.ts, modelled in packages/naive/lean/Naive/Workers.lean: proposed, then active only once a person activates it, suspended and resumed, and ended for good. A person role (kind person) is never deployed. Several workers of one role may be active at once, each on its own team, and each keeps its own memory at operations/workers/<id>/memory.json (route operations/worker-memory/[id], EE-277), which only it and a person write. A running agent is a digital worker, never an employee. */
 export type Worker = {
   /** The role the agent acts as and the file name without .json: <role stem>-worker-<slug>, where the stem is the role id less a trailing -agent. A worker migrated from a temporary specialist (EE-213) keeps its old id, <function>-specialist-<slug>, so its provenance still names it */
   id: string;
@@ -9128,6 +9148,8 @@ export type Worker = {
   writes: string[];
   /** The one task a temporary worker was deployed for, in its deployer's words */
   task?: string;
+  /** The team it works on (EE-277), an id in operations/teams/, on which it holds a seat of its role. Its brief carries the team's mission and what the team owns, so it works on the team's work and hands the rest on. Fixed once it is proposed */
+  team?: string;
   /** Skills from its role's function module to load, by name */
   skills?: string[];
   /**

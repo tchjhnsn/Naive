@@ -282,6 +282,17 @@
       ],
       "why": "Teams matter once several groups work at once and each needs a part of the venture it owns; a founder with one or two agents is one team, so it is barely suggested before then"
     },
+    "worker-memory": {
+      "base": {
+        "discovery": 0.05,
+        "validation": 0.05,
+        "beachhead": 0.05,
+        "scale": 0.05,
+        "platform": 0.05
+      },
+      "when": [],
+      "why": "A worker's memory is written by the worker as it works, not suggested in a phase"
+    },
     "time-box": {
       "base": {
         "discovery": 0.05,
