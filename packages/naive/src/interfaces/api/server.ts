@@ -19,6 +19,9 @@
 //   GET  /ventures/<venture>/views/<id>/rows        a saved view's rows: the view checked against its record type (422 with
 //        the problems when it does not fit), then its collection's rows with the view's filters and sort, each row
 //        keeping the id, the view's fields and its layout's fields; page, per_page, q and further filters from the query
+//   POST /ventures/<venture>/views/draft             draft a saved view from a person's words (JSON body { record, request,
+//        layout? }): the record type's columns, the saved-view schema and the request go to NAIVE_AGENT_CMD (never a
+//        record), and the answer comes back with its problems; with no harness, the prompt. It writes nothing
 //   GET  /ventures/<venture>/<route>/view           the route as a Markdown page
 //   GET  /ventures/<venture>/<route>/layout         the layout an agent gets before acting
 //   PUT  /ventures/<venture>/<route>                write a record (JSON body); provenance from the
@@ -37,6 +40,7 @@ import { componentName, openapiDocument } from "./openapi.ts";
 import { columnsOf, parseRowQuery, queryRows, type RowQuery } from "../../records/tables.ts";
 import { validateValue } from "../../records/validate.ts";
 import { listRouteOf, rowFields, SAVED_VIEW, viewProblems } from "../../records/views.ts";
+import { askHarness, checkDraft, draftPrompt, parseDraft, promptColumns, type DraftRequest } from "../../engine/view-draft.ts";
 import type { SavedView } from "../../records/types/records.d.ts";
 
 const status = (r: { ok: boolean, error?: string }): number => r.ok ? 200 : /^no (route|venture)/.test(r.error ?? "") ? 404 : /has no action/.test(r.error ?? "") ? 405 : / may not /.test(r.error ?? "") ? 403 : 422;
@@ -83,6 +87,31 @@ async function viewRows(venture: string, viewRoute: string, query: RowQuery, act
   return [200, { ok: true, result: { ...page, rows: page.rows.map((row) => Object.fromEntries(keep.filter((k) => k in row).map((k) => [k, row[k]]))) } }];
 }
 
+/**
+ * A saved view drafted from a person's words: the model gets the record type's columns, the saved-view schema and the
+ * request, and its answer comes back checked, with its problems. It writes nothing; saving is a PUT to views/<id>.
+ */
+function draftView(venture: string, body: unknown, actor: string | undefined): [number, unknown] {
+  const b = (body && typeof body === "object" && !Array.isArray(body) ? body : {}) as { record?: unknown; request?: unknown; layout?: unknown };
+  const layouts = ((readSchema("saved-view") as { properties: { layout: { enum: string[] } } }).properties.layout.enum);
+  if (typeof b.record !== "string" || typeof b.request !== "string" || !b.request.trim()) return [422, { ok: false, error: "the body is { record, request, layout? }: a record type id and the person's words" }];
+  if (b.layout !== undefined && !layouts.includes(b.layout as string)) return [422, { ok: false, error: `layout is one of ${layouts.join(", ")}` }];
+  const ask: DraftRequest = { record: b.record, request: b.request.trim(), ...(b.layout ? { layout: b.layout as DraftRequest["layout"] } : {}) };
+  const type = (readDataModel().records as { id: string; confidential?: boolean }[]).find((r) => r.id === ask.record);
+  const [code, found] = typeSchema(ask.record) as [number, { result?: { schema: Parameters<typeof viewProblems>[1] & { properties?: { private?: { const?: unknown } } } } }];
+  const schema = found.result?.schema;
+  if (code !== 200 || !schema || !listRouteOf(ask.record, routes())) return [422, { ok: false, error: `${ask.record} is no record type whose records form a list collection` }];
+  // A record type that is private as a whole stays off the model, its columns included.
+  if (type?.confidential || schema.properties?.private?.const === true) return [422, { ok: false, error: `${ask.record} is private, so nothing of it goes to a model` }];
+  const prompt = draftPrompt(ask, promptColumns(schema), readSchema("saved-view") as Parameters<typeof draftPrompt>[2]);
+  const answer = askHarness(prompt, ventureDir(venture) ?? process.cwd());
+  if ("error" in answer) return [502, { ok: false, error: answer.error }];
+  if (answer.text === null) return [200, { ok: true, result: { view: null, prompt } }];
+  const parsed = parseDraft(answer.text);
+  if ("error" in parsed) return [502, { ok: false, error: parsed.error }];
+  return [200, { ok: true, result: checkDraft(parsed.value, ask, schema, actor) }];
+}
+
 /** Answers one request: [status code, JSON body]. */
 export async function route(method: string | undefined, url: string | undefined, body?: unknown, headers: IncomingHttpHeaders = {}): Promise<[number, unknown]> {
   const parsed = new URL(url ?? "", "http://x");
@@ -102,6 +131,7 @@ export async function route(method: string | undefined, url: string | undefined,
   let venture: string | undefined, rest: string[] = [];
   for (let i = parts.length; i >= 1; i--) if (ventureDir(parts.slice(0, i).join("/"))) { venture = parts.slice(0, i).join("/"); rest = parts.slice(i); break; }
   if (!venture) return [404, { ok: false, error: `no venture in ${path}` }];
+  if (method === "POST" && rest.join("/") === `${listRouteOf(SAVED_VIEW, routes())}/draft`) return draftView(venture, body, headers["x-mentura-actor"] as string | undefined);
   if (!rest.length) { if (method !== "GET") return [405, { ok: false, error: `${method} is not allowed on ${path}` }]; const r = await call({ venture, route: "system/overview", action: "run", via: "api" }); return [status(r), r]; }
   const verb = VERBS[rest.at(-1) ?? ""] && resolve(rest.slice(0, -1).join("/")).r ? rest.pop() : null;
   const rt = rest.join("/");

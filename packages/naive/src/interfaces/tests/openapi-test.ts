@@ -92,6 +92,7 @@ await test("every route the server serves has its verbs", () => {
   for (const r of routes() as { route: string; actions?: string[]; collection?: string; record?: string }[]) {
     const base = `/ventures/{venture}/${openapiPath(r.route).path}`;
     if (r.collection === "list" && (r.actions ?? []).includes("read")) assert.ok((doc.paths[`${base}/rows`] as Obj | undefined)?.get, `${r.route} has no rows endpoint`);
+    if (r.record === "saved-view" && r.collection === "list") assert.ok((doc.paths[`${base}/draft`] as Obj | undefined)?.post, `${r.route}, the saved views, has no draft endpoint`);
     if (r.record === "saved-view" && r.collection === "item") assert.ok((doc.paths[`${base}/rows`] as Obj | undefined)?.get, `${r.route}, a saved view, has no rows endpoint`);
     for (const [action, suffix, verb] of verbs) {
       if (!(r.actions ?? []).includes(action)) continue;
