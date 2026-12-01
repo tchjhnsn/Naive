@@ -1,0 +1,505 @@
+{
+  "version": "0.1.0",
+  "note": "The containers a public page is built from (EE-280). One kind per component the marketing matrix names, plus the chrome. layout.ts beside this file proves the catalog against the matrix, places a business's approved messages into containers and checks a container's source. These rules move to Virtu, the design library, once it is stable (not built).",
+  "stack": {
+    "framework": "Next.js App Router",
+    "components": "shadcn/ui",
+    "styling": "Tailwind CSS utilities that read design tokens",
+    "forbidden": [
+      {
+        "name": "Bootstrap",
+        "imports": [
+          "bootstrap",
+          "react-bootstrap",
+          "reactstrap"
+        ],
+        "classes": [
+          "btn btn-",
+          "col-md-",
+          "col-lg-",
+          "col-sm-",
+          "navbar-expand",
+          "container-fluid"
+        ]
+      },
+      {
+        "name": "Bulma",
+        "imports": [
+          "bulma",
+          "react-bulma-components"
+        ],
+        "classes": [
+          "button is-",
+          "columns is-",
+          "is-size-"
+        ]
+      },
+      {
+        "name": "Foundation",
+        "imports": [
+          "foundation-sites",
+          "react-foundation"
+        ],
+        "classes": [
+          "grid-x",
+          "cell small-",
+          "cell medium-",
+          "cell large-"
+        ]
+      },
+      {
+        "name": "Material UI",
+        "imports": [
+          "@mui/",
+          "@material-ui/"
+        ],
+        "classes": [
+          "MuiButton-",
+          "MuiGrid-"
+        ]
+      },
+      {
+        "name": "Chakra UI",
+        "imports": [
+          "@chakra-ui/"
+        ],
+        "classes": [
+          "chakra-"
+        ]
+      },
+      {
+        "name": "Ant Design",
+        "imports": [
+          "antd",
+          "@ant-design/"
+        ],
+        "classes": [
+          "ant-btn",
+          "ant-col-",
+          "ant-row"
+        ]
+      },
+      {
+        "name": "Semantic UI",
+        "imports": [
+          "semantic-ui-react",
+          "semantic-ui-css",
+          "fomantic-ui"
+        ],
+        "classes": [
+          "ui button",
+          "ui grid"
+        ]
+      },
+      {
+        "name": "Materialize",
+        "imports": [
+          "materialize-css"
+        ],
+        "classes": [
+          "waves-effect"
+        ]
+      },
+      {
+        "name": "Mantine",
+        "imports": [
+          "@mantine/"
+        ],
+        "classes": [
+          "mantine-"
+        ]
+      }
+    ]
+  },
+  "layouts": {
+    "display": "One statement set as large as the page allows, across the full width of the grid, with anything else under it.",
+    "split": "A narrow index column and a wide content column on a twelve-column grid, divided by a rule; on a phone the columns stack.",
+    "band": "A full-bleed band in the inverted colours, set apart from the sections around it, with its content on the same grid.",
+    "grid": "Equal cells on the grid, one per item, bordered so they read as one set; on a phone they stack.",
+    "bar": "One row at the edge of the page: the name or the line at one end and the controls at the other."
+  },
+  "kinds": [
+    {
+      "id": "Header",
+      "landmark": "header",
+      "layout": "bar",
+      "says": "The bar at the top of every page: the name, the tagline beside it, and the navigation.",
+      "holds": [
+        "tagline"
+      ],
+      "slots": [
+        {
+          "id": "tagline",
+          "element": "p",
+          "kinds": [
+            "tagline"
+          ],
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "Hero",
+      "landmark": "section",
+      "layout": "display",
+      "says": "What the venture is as the page's one h1, who it is for under it, and the one next step, together in one section.",
+      "gathers": [
+        {
+          "item": "who-for",
+          "slot": "subhead"
+        },
+        {
+          "item": "next-step",
+          "slot": "action"
+        }
+      ],
+      "slots": [
+        {
+          "id": "headline",
+          "element": "h1",
+          "kinds": [
+            "headline"
+          ],
+          "required": true
+        },
+        {
+          "id": "subhead",
+          "element": "p",
+          "kinds": [
+            "subhead",
+            "value-proposition",
+            "positioning"
+          ],
+          "required": false
+        },
+        {
+          "id": "action",
+          "element": "a",
+          "kinds": [
+            "cta-primary"
+          ],
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "ForWhom",
+      "landmark": "section",
+      "layout": "split",
+      "says": "Who it is for and what they get, as one statement.",
+      "slots": [
+        {
+          "id": "statement",
+          "element": "h2",
+          "kinds": [
+            "value-proposition",
+            "positioning"
+          ],
+          "required": true
+        },
+        {
+          "id": "detail",
+          "element": "p",
+          "kinds": [
+            "body"
+          ],
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "Problem",
+      "landmark": "section",
+      "layout": "split",
+      "says": "The problem it solves, in the reader's terms.",
+      "slots": [
+        {
+          "id": "lead",
+          "element": "h2",
+          "kinds": [
+            "subhead"
+          ],
+          "required": false
+        },
+        {
+          "id": "statement",
+          "element": "p",
+          "kinds": [
+            "body",
+            "objection"
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "HowItWorks",
+      "landmark": "section",
+      "layout": "split",
+      "says": "How it works, in the order a reader would use it.",
+      "slots": [
+        {
+          "id": "lead",
+          "element": "h2",
+          "kinds": [
+            "subhead"
+          ],
+          "required": false
+        },
+        {
+          "id": "body",
+          "element": "p",
+          "kinds": [
+            "body"
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "Proof",
+      "landmark": "section",
+      "layout": "band",
+      "says": "What stands behind the claims, set apart as a band.",
+      "slots": [
+        {
+          "id": "point",
+          "element": "p",
+          "kinds": [
+            "proof-point"
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "Pricing",
+      "landmark": "section",
+      "layout": "grid",
+      "says": "What it costs and what each price includes.",
+      "slots": [
+        {
+          "id": "lead",
+          "element": "h2",
+          "kinds": [
+            "subhead"
+          ],
+          "required": false
+        },
+        {
+          "id": "body",
+          "element": "p",
+          "kinds": [
+            "body"
+          ],
+          "required": true
+        },
+        {
+          "id": "action",
+          "element": "a",
+          "kinds": [
+            "cta-primary",
+            "cta-secondary"
+          ],
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "CallToAction",
+      "landmark": "section",
+      "layout": "band",
+      "says": "The one thing a convinced reader does next, as a button.",
+      "slots": [
+        {
+          "id": "lead",
+          "element": "h2",
+          "kinds": [
+            "subhead"
+          ],
+          "required": false
+        },
+        {
+          "id": "action",
+          "element": "a",
+          "kinds": [
+            "cta-primary"
+          ],
+          "required": true
+        },
+        {
+          "id": "secondary",
+          "element": "a",
+          "kinds": [
+            "cta-secondary"
+          ],
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "Team",
+      "landmark": "section",
+      "layout": "grid",
+      "says": "Who makes it.",
+      "slots": [
+        {
+          "id": "body",
+          "element": "p",
+          "kinds": [
+            "body"
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "Mission",
+      "landmark": "section",
+      "layout": "split",
+      "says": "Why the venture exists.",
+      "slots": [
+        {
+          "id": "statement",
+          "element": "p",
+          "kinds": [
+            "body",
+            "positioning"
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "Contact",
+      "landmark": "section",
+      "layout": "split",
+      "says": "How to reach the venture.",
+      "slots": [
+        {
+          "id": "line",
+          "element": "a",
+          "kinds": [
+            "contact"
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "OpenRoles",
+      "landmark": "section",
+      "layout": "split",
+      "says": "Whether the venture is hiring, and where to apply.",
+      "slots": [
+        {
+          "id": "body",
+          "element": "p",
+          "kinds": [
+            "body"
+          ],
+          "required": true
+        },
+        {
+          "id": "action",
+          "element": "a",
+          "kinds": [
+            "cta-secondary"
+          ],
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "InvestorInfo",
+      "landmark": "section",
+      "layout": "split",
+      "says": "What an investor needs to know.",
+      "slots": [
+        {
+          "id": "body",
+          "element": "p",
+          "kinds": [
+            "body"
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "Contribute",
+      "landmark": "section",
+      "layout": "split",
+      "says": "How to contribute, and where to start.",
+      "slots": [
+        {
+          "id": "body",
+          "element": "p",
+          "kinds": [
+            "body"
+          ],
+          "required": true
+        },
+        {
+          "id": "action",
+          "element": "a",
+          "kinds": [
+            "cta-secondary"
+          ],
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "Press",
+      "landmark": "section",
+      "layout": "grid",
+      "says": "What the press may use.",
+      "slots": [
+        {
+          "id": "body",
+          "element": "p",
+          "kinds": [
+            "body"
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "Trust",
+      "landmark": "section",
+      "layout": "grid",
+      "says": "How the venture keeps what it holds safe.",
+      "slots": [
+        {
+          "id": "body",
+          "element": "p",
+          "kinds": [
+            "body"
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "Footer",
+      "landmark": "footer",
+      "layout": "bar",
+      "says": "The line under every page.",
+      "holds": [
+        "footer"
+      ],
+      "slots": [
+        {
+          "id": "line",
+          "element": "p",
+          "kinds": [
+            "footer"
+          ],
+          "required": true
+        }
+      ]
+    }
+  ]
+}

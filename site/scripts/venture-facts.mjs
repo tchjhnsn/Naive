@@ -7,17 +7,23 @@
 // approved its wording as public, or its approved public variant (an MDX file with variant_of). Every
 // other field is internal and is left out, so the site never shows an internal record's own words.
 // Fields asked for: foundation/problem.json statement, segment and forms; venture.json core.promise (the
-// mission); the tagline decision's answer. Phases are method level (Naive's purpose/frameworks, read from the installed package), not the venture's.
+// mission); the tagline decision's answer; every approved marketing-message record (EE-216); and, under layout, those
+// messages placed into containers (EE-280) by the layout role's placeMessages, page by page in sitemap order, with the
+// chrome. The home page and the footer render the containers and nothing else. A freeze whose placement has a problem
+// writes nothing. Phases are method level (Naive's purpose/frameworks, read from the installed package), not the venture's.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { publicValue } from "naive-framework/src/engine/visibility.mjs";
+import { gate, report } from "naive-framework/src/functions/marketing-and-sales/marketing/copy.mjs";
+import { placeMessages } from "naive-framework/src/roles/web-and-digital-interface-designer/layout.mjs";
 import { naivePhases } from "./naive.ts";
 
 const SNAPSHOT = new URL("../facts/venture-facts.json", import.meta.url).pathname;
 // NAIVE_PUBLISH_OUT moves the output (default site/), for naive publish build.
 const out = process.env.NAIVE_PUBLISH_OUT ? join(resolve(process.env.NAIVE_PUBLISH_OUT), "generated") : new URL("../generated/", import.meta.url).pathname;
 const json = (p) => JSON.parse(readFileSync(p, "utf8"));
+const CATALOG = new URL(import.meta.resolve("naive-framework/src/roles/web-and-digital-interface-designer/containers.json")).pathname;
 const freeze = process.argv.includes("--freeze");
 if (freeze && !process.env.NAIVE_VENTURE) throw new Error("--freeze needs NAIVE_VENTURE: the venture to write the snapshot from");
 
@@ -36,6 +42,28 @@ if (process.env.NAIVE_VENTURE) {
   if (Array.isArray(facts.forms?.value)) facts.forms.value = facts.forms.value.map((f) => f.statement ?? f);
   put("promise", "venture.json", "core.promise");
   put("tagline", "marketing/decisions/tagline.decision.json", "answer");
+  // The site's words (EE-216): every marketing-message record, once the copy gate says a person stands behind each
+  // element the sitemap plans. A gate that refuses stops the freeze, so the snapshot only ever holds approved words.
+  // A cite outside the business (an absolute path to a research file) stays in the record and out of the site.
+  const g = gate(root);
+  if (!g.ok && freeze) throw new Error(`the copy gate refuses, so nothing is frozen:\n${g.errors.join("\n")}`);
+  if (g.ok) {
+    facts.messages = {};
+    for (const e of report(root).elements) {
+      if (e.state !== "live") continue;
+      const m = json(join(root, e.file));
+      facts.messages[e.element] = { text: m.text, kind: m.kind, ...(m.destination ? { destination: m.destination } : {}), source: e.file, cites: m.cites.filter((c) => !c.record.startsWith("/")).map((c) => c.record + (c.field ? `#${c.field}` : "")) };
+    }
+    facts.copy_gate = { ok: true, mode: g.mode };
+    // The layout (EE-280): every approved message in a container, so no word on a page is loose.
+    // A business with no sitemap plans no page, as the copy gate says, so it has no layout either.
+    const map = ["marketing/sitemap.json", "operations/marketing/sitemap.json"].map((f) => join(root, f)).find(existsSync);
+    if (map) {
+      const placed = placeMessages(json(CATALOG), json(map).pages, Object.entries(facts.messages).map(([id, m]) => ({ id, kind: m.kind, ...(m.destination ? { destination: m.destination } : {}) })));
+      if (placed.problems.length && freeze) throw new Error(`the layout refuses, so nothing is frozen:\n${placed.problems.map((p) => p.message).join("\n")}`);
+      facts.layout = { pages: Object.fromEntries(placed.pages.map((p) => [p.path, p.containers])), chrome: placed.chrome };
+    }
+  }
   if (freeze) { mkdirSync(join(SNAPSHOT, ".."), { recursive: true }); writeFileSync(SNAPSHOT, JSON.stringify(facts, null, 2) + "\n"); }
 } else {
   facts = json(SNAPSHOT);

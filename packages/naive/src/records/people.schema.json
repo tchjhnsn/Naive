@@ -67,6 +67,20 @@
             "uniqueItems": true,
             "description": "The functions this person owns. In the structured layout (EE-086) hats are read from the org chart in venture.json and not stored here"
           },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true,
+            "description": "What this person can do, in plain words (EE-279): \"welding\", \"talking to buyers\". Plain words and not ids, because a person says what they can do before anything classifies it; O*NET skill ids are not imported (not built), and the role library says what a role needs, not what a person has. A conversation-first onboarding puts the team slot of the idea profile here when a person resolves their idea into a business"
+          },
+          "hours_per_week": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Hours a week this person gives the venture (EE-279). 0 is an answer: someone on the team who has no time for it yet"
+          },
           "founder_file": {
             "type": "string",
             "pattern": "^people/founders/[a-z0-9-]+\\.json$"

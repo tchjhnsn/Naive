@@ -1,6 +1,7 @@
 // Runs every test and check in the repository and reports each one (EE-017).
 //
 //   node test.ts
+//   node test.ts --shard 2/4    # one quarter of the steps, as CI runs them
 //
 // Needs Node 22.19 or later (EE-158), npm install (typescript), and python3 with the jsonschema package. Exit code 1 if any fails.
 // Generated files are checked for staleness by regenerating them into memory and comparing.
@@ -12,14 +13,15 @@ import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const root = new URL(".", import.meta.url).pathname;
 
 /** A step: its name, the command and its arguments, and, for a generated file, whether the output matches the committed copy. */
-type Step = [name: string, cmd: string, args: string[], matches?: (stdout: string) => boolean];
-type Result = { ok: boolean, output: string };
+export type Step = [name: string, cmd: string, args: string[], matches?: (stdout: string) => boolean];
+export type Result = { ok: boolean, output: string };
 
-const steps: Step[] = [
+export const steps: Step[] = [
   ["schema records are valid (validate.ts)", "node", ["packages/naive/src/records/validate.ts"]],
   ["validate.ts agrees with Python's jsonschema: same verdicts and failing paths on every record and its mutants", "node", ["packages/naive/src/records/validate-test.ts"]],
   ["RecordValidator and record views: every example record decodes, a broken one fails with the validator lines, an unknown schema cannot run, another registry", "node", ["packages/naive/src/records/record-validator-test.ts"]],
@@ -193,6 +195,7 @@ const steps: Step[] = [
   ["pcf-roles: packages/naive/src/functions/pcf-roles.json is what the role library's pcf fields generate, so the link between roles and PCF elements is held both ways (regenerate with node scripts/pcf-roles.ts) (EE-232)", "node", ["scripts/pcf-roles.ts", "--check"]],
   ["pcf-roles generator: links turned around, sorted, stale and unknown elements refused, on copies of the library (EE-232)", "node", ["packages/naive/src/engine/generators/pcf-roles-test.ts"]],
   ["role programs: the default checks from role.json, the architect's and product and design lead's role.ts over an in-memory VentureFs, findings logged with lint role, and naive role check (EE-237)", "node", ["packages/naive/src/checks/role-program-test.ts"]],
+  ["page layout: the container catalog holds against the marketing matrix, messages land in their containers in sitemap order, loose words, refused kinds, doubled slots and a second h1 are named, and a container source with a forbidden framework or a raw colour is refused (EE-280)", "node", ["packages/naive/src/roles/web-and-digital-interface-designer/layout-test.ts"]],
   ["every library role's program runs clean with no venture (EE-237)", "node", ["packages/naive/src/checks/role-check.ts", "--all"]],
   ["delegation: template (grants within the grantor's, chains reach the founder, no self-verification)", "node", ["packages/naive/src/checks/check-delegation.ts"]],
   ["delegation and the verification substrate (cases that must fail)", "node", ["packages/naive/src/interfaces/tests/delegation-test.ts"]],
@@ -319,7 +322,7 @@ const steps: Step[] = [
   ["standards catalog: each id is its file name, every noun and record type named exists, an adopted or mapped standard names a user, an unconfirmed one says why (EE-150)", "node", ["packages/naive/src/terms/standards-test.ts"]],
   ["record types match the schemas (regenerate with node packages/naive/src/records/record-types.ts)", "node", ["packages/naive/src/records/record-types.ts", "--check"]],
   ["record types: the mapping, its refusals, the stale check and every record against its type", "node", ["packages/naive/src/records/record-types-test.ts"]],
-  ["one clock: every module under packages/naive/src reads business time from platform/clock.ts, never the system clock directly (EE-279)", "node", ["packages/naive/src/checks/check-clock.ts"]],
+  ["one clock: every module under packages/naive/src reads business time from platform/clock.ts, never the system clock directly (EE-281)", "node", ["packages/naive/src/checks/check-clock.ts"]],
   ["one clock: NAIVE_NOW pins now() for every reader, an unreadable one refuses, hosted runs ignore it, Effect's Clock agrees, and check-clock finds a direct read", "node", ["packages/naive/src/checks/check-clock-test.ts"]],
   ["record paths: every schema and data-model path goes through packages/naive/src/records", "node", ["packages/naive/src/platform/check-record-paths.ts"]],
   ["record paths: the resolver resolves every schema, and the check breaks on copies that bypass it", "node", ["packages/naive/src/platform/check-record-paths-test.ts"]],
@@ -375,7 +378,7 @@ const rendered = (path: string, marker: string) => (md: string) => {
   return doc.slice(doc.indexOf(marker)).trim() === md.trim();
 };
 
-const cheap: Step[] = [
+export const cheap: Step[] = [
   // ESLint is not skipped when missing: that hid real lint errors while the suite said "all passing" (02d5581).
   ["eslint (npm run lint)", "npm", ["run", "lint", "--silent"]],
   ["types (tsc checkJs, every file)", "node", ["packages/naive/src/checks/check-types.ts"]],
@@ -392,18 +395,16 @@ const cheap: Step[] = [
 ];
 
 // The first two write the same repo files (site/generated/venture-facts.json, site/artifact). The third touched .naive in the venture.
-const exclusive = new Set([
+export const exclusive = new Set([
   "publishing gate: field visibility, leak canaries, internal terms",
   "leak canaries: every internal record seeded, facts and both artifacts built through the publish build, only known leaks",
 ]);
 
 for (const name of exclusive) if (!steps.some(([n]) => n === name)) throw new Error(`no step named: ${name}`);
 
-const workers = Math.max(1, Math.floor(Number(process.env.TEST_WORKERS) || availableParallelism()));
-let failed = 0;
-
-const run = ([, cmd, args, matches]: Step) => new Promise<Result>((resolve) => {
-  const child = spawn(cmd, args, { cwd: root, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" } });
+// scripts/quick-check.ts imports the lists above and runs only the steps a change touches; the whole suite runs when this file is run.
+export const run = ([, cmd, args, matches]: Step, cwd = root) => new Promise<Result>((resolve) => {
+  const child = spawn(cmd, args, { cwd, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" } });
   let stdout = "", stderr = "";
   child.stdout.setEncoding("utf8").on("data", (d) => { stdout += d; });
   child.stderr.setEncoding("utf8").on("data", (d) => { stderr += d; });
@@ -411,31 +412,46 @@ const run = ([, cmd, args, matches]: Step) => new Promise<Result>((resolve) => {
   child.on("close", (code) => resolve({ ok: matches ? matches(stdout) : code === 0, output: stdout + stderr }));
 });
 
-const report = ([name]: Step, { ok, output }: Result) => {
-  if (!ok) failed++;
-  console.log(`${ok ? "pass" : "FAIL"}  ${name}`);
-  if (!ok) console.log(output.trim().split("\n").filter((l) => /FAIL|✗|error|Error|not /.test(l)).slice(0, 8).map((l) => `      ${l}`).join("\n"));
-};
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const workers = Math.max(1, Math.floor(Number(process.env.TEST_WORKERS) || availableParallelism()));
+  let failed = 0;
 
-const runAll = async (list: Step[], size: number) => {
-  const results: Result[] = [];
-  let next = 0, reported = 0;
-  await Promise.all(Array.from({ length: size }, async () => {
-    while (next < list.length) {
-      const i = next++;
-      results[i] = await run(list[i]);
-      for (; results[reported]; reported++) report(list[reported], results[reported]);
-    }
-  }));
-};
+  const report = ([name]: Step, { ok, output }: Result) => {
+    if (!ok) failed++;
+    console.log(`${ok ? "pass" : "FAIL"}  ${name}`);
+    if (!ok) console.log(output.trim().split("\n").filter((l) => /FAIL|✗|error|Error|not /.test(l)).slice(0, 8).map((l) => `      ${l}`).join("\n"));
+  };
 
-console.log(`${workers} workers`);
-await runAll(cheap, workers);
-if (failed && process.env.CI) {
-  console.log(`\n${failed} failing (cheap checks; the remaining steps did not run)`);
-  process.exit(1);
+  const runAll = async (list: Step[], size: number) => {
+    const results: Result[] = [];
+    let next = 0, reported = 0;
+    await Promise.all(Array.from({ length: size }, async () => {
+      while (next < list.length) {
+        const i = next++;
+        results[i] = await run(list[i]);
+        for (; results[reported]; reported++) report(list[reported], results[reported]);
+      }
+    }));
+  };
+
+  // --shard <i>/<n> runs one nth of the suite, so CI can run the shards side by side (.github/workflows/test.yml). Shard 1 runs
+  // the cheap checks; every shard builds dist/ first, which the packed install tests need; the exclusive steps run in the last shard.
+  const shardArg = process.argv.indexOf("--shard");
+  const [shard, shards] = shardArg >= 0 ? (process.argv[shardArg + 1] ?? "").split("/").map(Number) : [1, 1];
+  if (!(Number.isInteger(shard) && Number.isInteger(shards) && shard >= 1 && shard <= shards)) {
+    console.error("--shard takes <i>/<n>, for example --shard 2/4");
+    process.exit(2);
+  }
+  const build = cheap.filter(([name]) => name.startsWith("the compiled package"));
+  const mine = steps.filter(([name]) => !exclusive.has(name)).filter((_, i) => i % shards === shard - 1);
+  console.log(`${workers} workers${shards > 1 ? `, shard ${shard} of ${shards}` : ""}`);
+  await runAll(shard === 1 ? cheap : build, workers);
+  if (failed && process.env.CI) {
+    console.log(`\n${failed} failing (cheap checks; the remaining steps did not run)`);
+    process.exit(1);
+  }
+  await runAll(mine, workers);
+  if (shard === shards) await runAll(steps.filter(([name]) => exclusive.has(name)), 1);
+  console.log(failed ? `\n${failed} failing` : "\nall passing");
+  process.exit(failed ? 1 : 0);
 }
-await runAll(steps.filter(([name]) => !exclusive.has(name)), workers);
-await runAll(steps.filter(([name]) => exclusive.has(name)), 1);
-console.log(failed ? `\n${failed} failing` : "\nall passing");
-process.exit(failed ? 1 : 0);

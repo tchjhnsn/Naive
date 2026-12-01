@@ -5811,7 +5811,7 @@
       ]
     },
     {
-      "id": "EE-279",
+      "id": "EE-281",
       "date": "2026-11-26",
       "status": "in-force",
       "decision": "Naive reads business time from one clock, packages/naive/src/platform/clock.ts. now(), nowMs() and nowIso() give the time a record was written, what is due and what is stale; NAIVE_NOW (ISO 8601) pins it for a simulation or a test, an unreadable value throws instead of falling back to the system clock, and a hosted run ignores it. wallClock() is the system clock and is used only for elapsed time, timeouts, lock staleness against file mtimes and unique names. naiveClock is Effect's Clock over the same time (withNaiveClock provides it), and sleeping waits in real time. Every module under packages/naive/src that read the system clock now reads the one clock, and packages/naive/src/checks/check-clock.ts fails on a direct read outside its ALLOW list. packages/naive/src/core and packages/naive/src/store are on that list: the platform layer imports both, so they cannot import the clock without a cycle between units (scripts/dependency-rules.ts), and provenance lines, instrumentation spans, durable run files and the connector catalog still carry real times under a pinned clock. Moving the clock below core is the next step.",
@@ -5848,6 +5848,89 @@
         "EE-082",
         "EE-086",
         "EE-095"
+      ]
+    },
+    {
+      "id": "EE-279",
+      "date": "2026-11-30",
+      "status": "in-force",
+      "decision": "Business onboarding is conversation-first: a person says what they want to do in their own words, a model reads the idea generator's slots out of what they said, and the person confirms them. It is not a form of fields, so a slot is not a value but a reading: it carries its value, how sure the reading is from 0 to 1, whether the model inferred it or the person stated it, whether a person has confirmed it and who did when, and the words it was read from. The readings sit in a new idea-profile record beside the person's idea (EE-278, EE-114), people/<person-id>/ideas/<id>.profile.json, with ten slots: industry, offering, customer, problem, revenue, place, team, practice, resources and ambition. A value the person stated themselves is certain, an inferred value always quotes the words it was read from, a slot nobody filled is absent rather than guessed, and only a person confirms one. Two fields follow elsewhere, because a person says these in their own words before anything classifies them: revenue_description on a product card, how the product makes money, beside the business model blocks and never instead of them, and skills (plain words, not O*NET ids) with hours_per_week on each person of a venture's people record.",
+      "why": "Torian chose conversation-first on 2026-11-30 over a form that asks for each of the generator's components in turn. A form makes a person answer in the system's words; a conversation keeps their own, which EE-114 already required of the idea text and which is what lets a reading be checked against what they said (EE-260). Confidence and source sit on each slot and not on the record, because one sentence can settle several slots at different strengths. Only a person decides (EE-058), so the model that read a slot never confirms it, and no reading is shown as a score of the idea (EE-050).",
+      "related": [
+        "EE-050",
+        "EE-058",
+        "EE-099",
+        "EE-114",
+        "EE-260",
+        "EE-271",
+        "EE-278"
+      ],
+      "affects": [
+        {
+          "kind": "record",
+          "target": "idea-profile",
+          "expect": "exists"
+        },
+        {
+          "kind": "record",
+          "target": "product.revenue_description",
+          "expect": "exists"
+        },
+        {
+          "kind": "record",
+          "target": "people.skills",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/idea-profile.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-280",
+      "date": "2026-11-29",
+      "status": "in-force",
+      "decision": "Page layout belongs to one library role, web-and-digital-interface-designer (O*NET 15-1255.00), which writes no words and owns where approved words sit. Every word on a public page sits in a named container: a container's kind is the component the sitemap section names, and the role's catalog (packages/naive/src/roles/web-and-digital-interface-designer/containers.json, record type container-catalog) fixes each kind's landmark, its layout from a fixed set (display, split, band, grid, bar) and its slots with the message kinds each takes, plus the Header and Footer chrome. The stack is opinionated: the Next.js App Router, shadcn/ui and Tailwind utilities that read design tokens, and no other CSS framework or component kit, stylesheet, raw colour, colour function, palette colour, inline style or style element in a container. The proofs are pure code beside the role (layout.ts: catalogProblems, placeMessages, sourceProblems), run by its role.ts and by Naive's site, whose home page is now its frozen containers. The rules move to Virtu, the design library, once it is stable.",
+      "why": "Torian on 2026-11-29, looking at the home page preview that rendered the approved copy records as loose paragraphs: text just hovering with no components and no design, not even clear that it belongs to a layout, and a layout matters most because the containers are where the linting happens. He asked for the layout principles to be written inside a specific agent with the verification and proof code next to it for the agent to use, until Virtu is stable. The copy gate (EE-216) already proves that every word is approved; this proves that every approved word has a place, so a page cannot ship words outside a container.",
+      "related": [
+        "EE-216",
+        "EE-229",
+        "EE-237"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/web-and-digital-interface-designer/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/web-and-digital-interface-designer/containers.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/web-and-digital-interface-designer/layout.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/container-catalog.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "site/components/containers/index.tsx",
+          "root": "repo",
+          "expect": "exists"
+        }
       ]
     }
   ]

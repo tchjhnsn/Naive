@@ -22,8 +22,10 @@ import * as onet from "./onet.ts";
 import * as toolCatalog from "./tool-catalog.ts";
 import * as patternCatalog from "./pattern-catalog.ts";
 import * as capabilityRegistry from "./capability-registry.ts";
+import * as containerCatalog from "./container-catalog.ts";
 import * as experimentCatalog from "./experiment-catalog.ts";
 import * as targetArchitecture from "./target-architecture.ts";
+import * as ideaProfile from "./idea-profile.ts";
 import * as languageRubric from "./language-rubric.ts";
 import * as questionFile from "./question-file.ts";
 import * as leadPlan from "./lead-plan.ts";
@@ -299,6 +301,12 @@ t("pattern-catalog: a new block passes and lands in its catalog", patternDraft.o
 t("pattern-catalog: a block already in the catalog is refused", !patternCatalog.draft({ ...pcBlock, name: "Subscription" }).ok);
 t("pattern-catalog: a block with no pointer to its source is refused", !patternCatalog.draft({ ...pcBlock, pointer: undefined }).ok);
 
+const ccKind = { id: "Faq", landmark: "section" as const, layout: "split" as const, says: "Questions a reader asks before they act, each answered.", slots: [{ id: "answer", element: "p" as const, kinds: ["objection" as const], required: true }] };
+const containerDraft = containerCatalog.draft(ccKind);
+t("container-catalog: a new kind passes and lands in the layout role's catalog", containerDraft.ok && containerDraft.added === "Faq" && containerDraft.file === "packages/naive/src/roles/web-and-digital-interface-designer/containers.json");
+t("container-catalog: a kind already in the catalog is refused", !containerCatalog.draft({ ...ccKind, id: "Hero" }).ok);
+t("container-catalog: a slot taking a kind no message has is refused", !containerCatalog.draft({ ...ccKind, slots: [{ id: "answer", element: "p", kinds: ["paragraph" as never], required: true }] }).ok);
+
 const ecTemplate = {
   thesis: { statement: "People in the segment answer a short set of closed questions about the problem.", falsified_if: "Almost nobody answers." },
   assumptions: [{ id: "segment-is-reachable", statement: "The segment can be reached by email.", criticality: "high" as const, uncertainty: "medium" as const }],
@@ -332,6 +340,23 @@ t("capability-registry: one that covers nothing and says nothing is refused", !c
 const targetDraft = targetArchitecture.draft({ level: "product", product: "shop", parts: [{ id: "promise", slot: { product_anatomy: "promise_delivery" }, value: "Orders arrive the next day.", origin: { kind: "original" }, accepted_by: "Torian", accepted_at: "2026-11-29T00:00:00Z" }] });
 t("target-architecture: a product target passes, names its parent and drops the acceptance it was handed", targetDraft.ok && targetDraft.draft?.parent === "foundation/target" && targetDraft.draft?.parts[0].accepted_by === undefined && targetDraft.route === "foundation/target/products/shop");
 t("target-architecture: a product target with no product is refused", !targetArchitecture.draft({ level: "product", parts: [] }).ok);
+
+// The idea profile (EE-279): a slot the person stated is certain, an inferred slot quotes the words it read, and the
+// generator confirms nothing, because only a person does.
+const ideaAnswers = { idea: "regenerative-avocados", person: "p-0a0a0a0a", slots: {
+  industry: { value: { system: "naics", code: "111339" }, source: "inferred" as const, confidence: 0.7, words: "regenerative avocados near Austin" },
+  place: { value: { kind: "label", label: "near Austin" }, source: "person" as const, confidence: 0.2, confirmed: true, confirmed_by: "p-0a0a0a0a", confirmed_at: "2026-11-30T00:00:00Z" } } };
+const ideaDraft = ideaProfile.draft(ideaAnswers);
+t("idea-profile: a profile passes, names its file, and a slot the person stated is certain",
+  ideaDraft.ok && ideaDraft.file === "people/p-0a0a0a0a/ideas/regenerative-avocados.profile.json" && ideaDraft.draft?.slots.place?.confidence === 1);
+t("idea-profile: the generator confirms nothing, whatever the answers say",
+  ideaDraft.draft?.slots.place?.confirmed === undefined && ideaDraft.draft?.slots.place?.confirmed_by === undefined);
+t("idea-profile: the slot names come from the schema, so the ten the schema lists are the ten it asks for",
+  ideaProfile.slots().map((s) => s.name).join(",") === "industry,offering,customer,problem,revenue,place,team,practice,resources,ambition");
+t("idea-profile: an inferred slot with no words is refused", !ideaProfile.draft({ ...ideaAnswers, slots: { problem: { value: "no local avocados", source: "inferred", confidence: 0.6 } } }).ok);
+t("idea-profile: an inferred slot with no confidence is refused", !ideaProfile.draft({ ...ideaAnswers, slots: { problem: { value: "no local avocados", source: "inferred", words: "no local avocados" } } }).ok);
+t("idea-profile: a slot the schema does not list is refused", !ideaProfile.draft({ ...ideaAnswers, slots: { budget: { value: "15000", source: "person" } } }).ok);
+t("idea-profile: a profile with no idea or no person is refused", !ideaProfile.draft({ person: "p-0a0a0a0a" }).ok && !ideaProfile.draft({ idea: "regenerative-avocados" }).ok);
 
 console.log(fails ? `${fails} failed` : "record generators: all pass");
 process.exitCode = fails ? 1 : 0;

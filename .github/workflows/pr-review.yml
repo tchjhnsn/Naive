@@ -1,15 +1,14 @@
-# The PR review agent (handoff 2026-10-29, item 7), unprivileged half. It reads the docs site's Vercel
-# preview: content (markdown of the changed pages, checked for internal terms and secrets) and design (computed styles,
-# screenshots only with the `screenshots` label or naive.config.json pr_review.screenshots "always"). This workflow runs
-# the PR's own code. This file asks for no secrets and a read-only token, but that is not a guarantee: a deployment_status
-# run uses the deployed commit's copy of this file, which that commit can change. Treat those runs as able to reach what
-# GitHub gives the repo's workflows, and confirm Vercel's fork protection before this repo goes public. It uploads its findings as the `pr-review` artifact;
-# pr-review-comment.yml posts them. Neither workflow merges, approves or pushes.
+# The PR review agent (handoff 2026-10-29, item 7), unprivileged half. It reads a docs site Vercel preview: content (markdown of
+# the changed pages, checked for internal terms and secrets) and design (computed styles, screenshots only with the `screenshots`
+# label or naive.config.json pr_review.screenshots "always"). It runs only by hand (workflow_dispatch), never on each Vercel
+# deployment, because most pull requests do not need it. This workflow runs the PR's own code from the branch it is dispatched on;
+# it asks for no secrets and a read-only token. Confirm Vercel's fork protection before this repo goes public. It uploads its
+# findings as the `pr-review` artifact; pr-review-comment.yml posts them. Neither workflow merges, approves or pushes.
 name: pr-review
 
 on:
-  # No branch filter on this event. The preview job skips a pull request whose base is not main.
-  deployment_status:
+  # Run it by hand from the PR's branch: gh workflow run pr-review --ref <branch> -f pr=<number> -f preview_url=<url>.
+  # The preview job skips a pull request whose base is not main.
   workflow_dispatch:
     inputs:
       pr:
@@ -22,37 +21,25 @@ on:
 permissions:
   contents: read
   pull-requests: read
-  deployments: read
 
 concurrency:
-  group: pr-review-${{ github.event.deployment.sha || github.event.inputs.pr }}
+  group: pr-review-${{ github.event.inputs.pr }}
   cancel-in-progress: true
 
 jobs:
   preview:
-    # Runs when Vercel reports a successful preview deployment, or by hand with a PREVIEW_URL. Dispatch from the PR's
-    # branch (gh workflow run pr-review --ref <branch>): the comment workflow posts only when the run's head is the PR's.
-    if: >-
-      (github.event_name == 'deployment_status' && github.event.deployment_status.state == 'success'
-        && github.event.deployment.environment != 'Production')
-      || github.event_name == 'workflow_dispatch'
+    # Dispatch from the PR's branch: the comment workflow posts only when the run's head is the PR's.
     runs-on: ubuntu-latest
     env:
-      PREVIEW_URL: ${{ github.event.deployment_status.environment_url || github.event.inputs.preview_url }}
+      PREVIEW_URL: ${{ github.event.inputs.preview_url }}
     steps:
       - name: Find the PR
         id: pr
         uses: actions/github-script@v7
         with:
           script: |
-            let number = context.payload.inputs?.pr;
-            if (!number) {
-              const sha = context.payload.deployment.sha;
-              const { data } = await github.rest.repos.listPullRequestsAssociatedWithCommit({ ...context.repo, commit_sha: sha });
-              const open = data.filter((p) => p.state === "open");
-              number = (open.find((p) => p.base?.ref === "main") ?? open[0])?.number;
-            }
-            if (!number) { core.notice("No open PR for this deployment."); return; }
+            const number = context.payload.inputs?.pr;
+            if (!number) { core.notice("No PR number given."); return; }
             const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: Number(number) });
             if (pr.base.ref !== "main") {
               core.notice(`PR #${pr.number} targets ${pr.base.ref}, not main. Skipping the preview review.`);

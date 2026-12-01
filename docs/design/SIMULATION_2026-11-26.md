@@ -1,6 +1,6 @@
 # Simulating businesses end to end
 
-Date: 2026-11-26. Decisions: EE-223, EE-279. Status: step 2 is built: one clock, `packages/naive/src/platform/clock.ts` (EE-279). The rest is design.
+Date: 2026-11-26. Decisions: EE-223, EE-281. Status: step 2 is built: one clock, `packages/naive/src/platform/clock.ts` (EE-281). The rest is design.
 
 ## The ask
 

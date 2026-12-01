@@ -91,4 +91,4 @@ flowchart LR
 
 ## Time
 
-A worker's reach, its spawn and end times and the brief's live workers read business time from the one clock, `nowIso()` in [`clock.ts`](../../platform/clock.ts) (EE-279), so a run with `NAIVE_NOW` set sees the simulated instant.
+A worker's reach, its spawn and end times and the brief's live workers read business time from the one clock, `nowIso()` in [`clock.ts`](../../platform/clock.ts) (EE-281), so a run with `NAIVE_NOW` set sees the simulated instant.

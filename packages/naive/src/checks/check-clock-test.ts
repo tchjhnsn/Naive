@@ -1,4 +1,4 @@
-// Tests the one clock (packages/naive/src/platform/clock.ts, EE-279): NAIVE_NOW pins business time for every
+// Tests the one clock (packages/naive/src/platform/clock.ts, EE-281): NAIVE_NOW pins business time for every
 // reader, an unreadable NAIVE_NOW refuses instead of falling back, a hosted run ignores it, Effect's Clock agrees,
 // and check-clock fails on a module that reads the system clock directly while leaving the layers below the
 // platform alone.

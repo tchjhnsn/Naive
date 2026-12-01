@@ -938,6 +938,62 @@ export type Constraints = {
   updated?: string;
 };
 
+/** The containers a public page is built from, owned by the role that lays pages out (web-and-digital-interface-designer/containers.json). Every word on a page sits in a named container and never loose: a container's kind is the component a sitemap section names (Hero, ForWhom, CallToAction), and each kind fixes its landmark element, its layout and its slots, with the message kinds (marketing-message.schema.json) each slot takes. The chrome every page shows (Header, Footer) is a kind too, holding the matrix's chrome items. The stack says what a page is built with and which frameworks are forbidden. Read by layout.ts beside the catalog, which proves a page against it. Version 0.x, unevaluated. */
+export type ContainerCatalog = {
+  version: string;
+  note?: string;
+  /** What every container is built with. The stack is opinionated, so a page is never built on a second framework. */
+  stack: {
+    /** The application framework, such as Next.js App Router. */
+    framework: string;
+    /** The component library, such as shadcn/ui. */
+    components: string;
+    /** How a container is styled, such as Tailwind CSS utilities that read design tokens. */
+    styling: string;
+    /** CSS frameworks and component kits a container may not use, each with the module names and class names that give it away in source. */
+    forbidden: {
+      name: string;
+      /** Module names or prefixes: an import from one of them is the framework (bootstrap, @mui/). */
+      imports: string[];
+      /** Class names or prefixes only that framework uses (btn btn-, col-md-). */
+      classes: string[];
+    }[];
+  };
+  /** The fixed set of layouts a kind may take, each with one sentence saying how it places its slots. */
+  layouts: {
+    [key: string]: string;
+  };
+  kinds: {
+    /** The component name a sitemap section or the chrome names (Hero, Footer). */
+    id: string;
+    /** The HTML element the container renders as its outermost element. */
+    landmark: "section" | "header" | "footer";
+    layout: ContainerCatalogLayout;
+    /** What the container is for, in one sentence. */
+    says: string;
+    /** Only on the chrome: the chrome items of the marketing matrix this kind holds (tagline, footer). */
+    holds?: string[];
+    /** The sections of the same page whose words this kind's template holds: each named item's message fills the named slot here, and that section renders no container of its own. A page that does not plan the item leaves the slot as it is. The Hero gathers who-for and next-step. */
+    gathers?: {
+      /** A marketing matrix item. */
+      item: string;
+      /** A slot of this kind. */
+      slot: string;
+    }[];
+    slots: {
+      id: string;
+      /** The element the slot's words render as. Only the Hero's headline is h1, and an a leads where its message's destination says. */
+      element: "h1" | "h2" | "p" | "a";
+      /** The message kinds this slot takes. */
+      kinds: MarketingMessageKind[];
+      /** Whether the container is incomplete without it. */
+      required: boolean;
+    }[];
+  }[];
+};
+
+export type ContainerCatalogLayout = "display" | "split" | "band" | "grid" | "bar";
+
 /** One contributor to a product or an artifact, and what they did, as the CRediT contributor roles taxonomy names it (ANSI/NISO Z39.104-2022, reference niso-2022-credit, EE-264). Credit says what each contributor did and never how much: CRediT has no degree of contribution, and Naive adds none. A person contributor is a person of the venture (people/people.json); an agent contributor is named by the role that ran it, because a digital worker is one role deployed (EE-235), so no agent is credited without a role answering for it. packages/naive/src/checks/check-authorship.ts fails an id that is neither. */
 export type Contributor = {
   /** Who contributed: with kind person, a person id in people/people.json; with kind agent, the role that ran it (a role in the role library, one of the venture's own roles at governance/roles/<id>/role.json, or a function agent such as products-agent). */
@@ -3378,6 +3434,148 @@ export type IdeaGraph = {
   [key: string]: unknown;
 };
 
+/** What a conversation-first onboarding read out of a person's own words about one idea of theirs (EE-279), at people/<person-id>/ideas/<id>.profile.json, beside the founder-idea it belongs to. The idea's text stays in that record, verbatim (EE-114); this one holds the ten slots the idea generator asks for, each with the value, how sure the reading is, whether the person or the model put it there, whether the person has confirmed it, and the words it came from. A slot nobody filled is absent, never guessed. Only a person confirms a slot, so confirmed, confirmed_by and confirmed_at are a person's to set; no write path enforces that yet (not built), because the router serves no workspace-level record and this record type is the schema alone until the idea engine and its CLI are built (docs/design/IDEA_GENERATOR_2026-11-30.md, plan items 5 and 6). The slots are also where the business's own records come from when a person runs naive capture resolve: industry seeds venture.json industry, revenue the product card's revenue_description, team the people record's skills and hours_per_week, and ambition the scale goal. */
+export type IdeaProfile = {
+  /** The founder-idea this profile belongs to: the id in people/<person-id>/ideas/<id>.json, which is also the file's own name before .profile.json. */
+  idea: string;
+  /**
+   * When a slot last changed.
+   * @format date-time
+   */
+  updated?: string;
+  /** The ten slots of the idea generator's asked components (docs/design/IDEA_GENERATOR_2026-11-30.md). An absent slot is one nobody has filled. */
+  slots: {
+    /** What the business would produce, as a NAICS code. */
+    industry?: IdeaProfileSlot & {
+      value?: IdeaProfileIndustry;
+      [key: string]: unknown;
+    };
+    /** What it would sell, in plain words. NAPCS codes are not built (plan item 2). */
+    offering?: IdeaProfileSlot & {
+      value?: string[];
+      [key: string]: unknown;
+    };
+    /** Who would buy it. */
+    customer?: IdeaProfileSlot & {
+      value?: IdeaProfileCustomer;
+      [key: string]: unknown;
+    };
+    /** The problem it would solve, in the person's words. It becomes foundation/problem.json as a hypothesis on resolve, never as a finding. */
+    problem?: IdeaProfileSlot & {
+      value?: string;
+      [key: string]: unknown;
+    };
+    /** How it would make money, in the person's words. The same words become the product card's revenue_description on resolve; the St. Gallen business model blocks are matched later (EE-268). */
+    revenue?: IdeaProfileSlot & {
+      value?: string;
+      [key: string]: unknown;
+    };
+    /** Where it would work. */
+    place?: IdeaProfileSlot & {
+      value?: IdeaProfilePlace;
+      [key: string]: unknown;
+    };
+    /** Who would do the work, with their skills and hours a week. */
+    team?: IdeaProfileSlot & {
+      value?: IdeaProfileMember[];
+      [key: string]: unknown;
+    };
+    /** How the work would be done, across industry codes: regenerative, organic, mobile. A practices vocabulary with its certifying bodies is not built (plan item 4), so this is a plain term. */
+    practice?: IdeaProfileSlot & {
+      value?: string;
+      [key: string]: unknown;
+    };
+    /** What the person already has and the month they need income by. */
+    resources?: IdeaProfileSlot & {
+      value?: IdeaProfileResources;
+      [key: string]: unknown;
+    };
+    /** How far the business means to go. The tiers of the ambition-tier framework, as venture.json ambition holds them; it becomes the scale goal on resolve. */
+    ambition?: IdeaProfileSlot & {
+      value?: "hobby" | "survival" | "lifestyle" | "managed-growth" | "aggressive-growth";
+      [key: string]: unknown;
+    };
+  };
+};
+
+/** One slot of the profile: what was read, how sure the reading is, and the words behind it. */
+export type IdeaProfileSlot = {
+  /** What the slot holds. Each slot names its own shape; this base leaves it open. */
+  value: unknown;
+  /** How sure the reading is, from 0 to 1. It is the model's own number, so a value the person stated themselves (source person) is 1. */
+  confidence: number;
+  /** inferred: a model read it out of what the person said. person: the person stated or picked it. */
+  source: "inferred" | "person";
+  /** The person has looked at this value and stands behind it. Only a person sets it. */
+  confirmed?: boolean;
+  /** The person who confirmed it, by their person id or name. Only a person sets it. */
+  confirmed_by?: string;
+  /**
+   * When the person confirmed it.
+   * @format date-time
+   */
+  confirmed_at?: string;
+  /** The person's own words this value was read from, quoted verbatim. An inferred value always carries them, so no reading in the profile rests on the model alone. */
+  words?: string;
+};
+
+/** What the business would produce, as an industry code. The same shape as venture.json industry, so resolve copies it across: NAICS at any level from two to six digits. Census publishes three sectors as a range (31-33, 44-45, 48-49), which no business records, so a person who says "manufacturing" narrows to a subsector. */
+export type IdeaProfileIndustry = {
+  /** NAICS (North American Industry Classification System), production-oriented. The codes are packages/naive/src/functions/naics.json. */
+  system: "naics";
+  /** The NAICS code, two to six digits. */
+  code: string;
+  /** The code's title, as the person reads it. */
+  label?: string;
+};
+
+/** Who would buy: the customer type the market record uses, and the segment in the person's own words. */
+export type IdeaProfileCustomer = {
+  /** The customer_type of the market record (packages/naive/src/records/market-anatomy.schema.json). */
+  type: "business" | "consumer" | "government" | "mixed";
+  /** Which of them, in the person's words: households, restaurants, county road crews. */
+  segment?: string;
+};
+
+/** Where the business would work. Online has no place; anything else is a free label until the places reference is built (docs/design/IDEA_GENERATOR_2026-11-30.md, plan item 3), after which a label becomes a country, state, metro or county code. */
+export type IdeaProfilePlace = {
+  /** The business has no place of its own: it works wherever its customers are. */
+  kind: "online";
+} | {
+  /** A place in the person's own words, with no code behind it yet. */
+  kind: "label";
+  /** The place as the person said it: "near Austin", "the Rio Grande Valley". */
+  label: string;
+};
+
+/** One person who would do the work. The same two fields the business's people record keeps (skills and hours_per_week), because a confirmed team seeds it on resolve. */
+export type IdeaProfileMember = {
+  /** What the person calls them. A person of the workspace may not exist yet, so this is a name and not an id. */
+  name: string;
+  /** What they can do, in plain words. O*NET skill ids are not imported (not built). */
+  skills?: string[];
+  /** Hours a week they would give the business. */
+  hours_per_week?: number;
+};
+
+/** What the person already has and what they need. Every field is optional: what nobody said is absent, not zero. */
+export type IdeaProfileResources = {
+  /** Money the person can put in now. */
+  money_on_hand?: {
+    amount: number;
+    /** ISO 4217 code, such as USD. */
+    currency: string;
+  };
+  /** Land they hold, in their words: "five acres outside Elgin". */
+  land?: string;
+  /** Equipment they hold, in their words. */
+  equipment?: string[];
+  /** Who already buys from them, in their words. A business that has none says so, and a slot nobody filled is absent. */
+  existing_customers?: string;
+  /** The month the business has to pay the person by, as YYYY-MM. A month and not a date, because that is how people say it. */
+  income_needed_by?: string;
+};
+
 /** The industry a venture's market sits in, described on standard dimensions (Porter's five forces, regulation, cost of error, capital intensity, clockspeed) so that how strict its phase gates should be is derived from it rather than fixed (EE-157). Cells hold a value with status known, estimated or unknown (never null), cited evidence and when it was true. Kept per venture for now; shared across ventures in Mentura later. */
 export type IndustryAnatomy = {
   venture: string;
@@ -4186,8 +4384,7 @@ export type MarketingMessage = {
   venture?: string;
   /** The file's name without .json. The element of a sitemap section is <page>-<item>, as the gap report names it (home-what, about-team); an element of the site's chrome keeps the chrome item's id (tagline). */
   id: string;
-  /** Where the element sits in the messaging hierarchy. positioning is the one statement the rest agree with; a cta and the contact line carry a destination. */
-  kind: "positioning" | "tagline" | "headline" | "subhead" | "value-proposition" | "cta-primary" | "cta-secondary" | "proof-point" | "objection" | "body" | "footer" | "contact";
+  kind: MarketingMessageKind;
   /** The words themselves, as a reader sees them. One element holds one piece of text, so a person approves or rejects it on its own. */
   text: string;
   /** What to call this element when a person is asked about it (Name and tagline, What to do next). */
@@ -4217,6 +4414,9 @@ export type MarketingMessage = {
   /** Anything a person should know before approving these words, such as a claim that is not yet evidenced. */
   note?: string;
 };
+
+/** Where the element sits in the messaging hierarchy. positioning is the one statement the rest agree with; a cta and the contact line carry a destination. The layout's container catalog (container-catalog.schema.json) names these kinds for each slot. */
+export type MarketingMessageKind = "positioning" | "tagline" | "headline" | "subhead" | "value-proposition" | "cta-primary" | "cta-secondary" | "proof-point" | "objection" | "body" | "footer" | "contact";
 
 /** The planned public site (EE-064): which information is shown where, how (the MDX component), when and for whom, with the reasons, planned from the venture's records by packages/naive/src/functions/marketing-and-sales/marketing/site/plan.ts. A marketing record, part of the marketing package handed to engineering (EE-065). Version 0.x, unevaluated. */
 export type MarketingSitemap = {
@@ -5641,6 +5841,10 @@ export type People = {
     role: string;
     /** The functions this person owns. In the structured layout (EE-086) hats are read from the org chart in venture.json and not stored here */
     hats?: ("strategy" | "products" | "marketing-and-sales" | "supply-chain" | "service-delivery" | "customer-service" | "human-capital" | "it" | "finance" | "assets" | "risk-and-compliance" | "external-relationships" | "capabilities")[];
+    /** What this person can do, in plain words (EE-279): "welding", "talking to buyers". Plain words and not ids, because a person says what they can do before anything classifies it; O*NET skill ids are not imported (not built), and the role library says what a role needs, not what a person has. A conversation-first onboarding puts the team slot of the idea profile here when a person resolves their idea into a business */
+    skills?: string[];
+    /** Hours a week this person gives the venture (EE-279). 0 is an answer: someone on the team who has no time for it yet */
+    hours_per_week?: number;
     founder_file?: string;
     /** Another person's id, or null when the org link is unknown (EE-193). A string that names nobody, or a cycle, fails the check. */
     reports_to?: string | null;
@@ -6164,6 +6368,8 @@ export type Product = {
   part_of?: string[];
   /** Pattern ids: the block ids of packages/naive/library/patterns/st-gallen-business-models.json, the St. Gallen Business Model Navigator's 55 (subscription, freemium, add-on and so on), plus the named extras in packages/naive/src/records/vocab/business-models.json such as open-core */
   business_model?: string[];
+  /** How the product makes money, in the person's own words (EE-279): "a few dollars a month", "we take a cut of each sale". It is what someone says before they know the pattern's name, so it stands beside business_model and never instead of it: a maker says this first, and the St. Gallen blocks are matched to it later (EE-268). A conversation-first onboarding puts the revenue slot of the idea profile here when a person resolves their idea into a business */
+  revenue_description?: string;
   /** The first phase in which it may lead (a standing decision can hold a product back) */
   allowed_from?: "validation" | "beachhead" | "scale" | "platform";
   /** Products this one sends users, data or revenue to; Product Anatomy computes spillover from these */

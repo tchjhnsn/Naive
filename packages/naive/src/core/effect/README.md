@@ -87,4 +87,4 @@ stateDiagram-v2
 
 ## Time
 
-Code here sits below `packages/naive/src/platform`, which imports `core`, `records` and `store`, so it cannot import the one clock (`packages/naive/src/platform/clock.ts`, EE-279) without a cycle between units. It reads the system clock directly, and `packages/naive/src/core` is one folder entry in the `ALLOW` list of [`check-clock.ts`](../../checks/check-clock.ts), carrying that reason for everything under it. Moving the clock below `core` would let these modules read business time too, and until then a run with `NAIVE_NOW` set writes real times here.
+Code here sits below `packages/naive/src/platform`, which imports `core`, `records` and `store`, so it cannot import the one clock (`packages/naive/src/platform/clock.ts`, EE-281) without a cycle between units. It reads the system clock directly, and `packages/naive/src/core` is one folder entry in the `ALLOW` list of [`check-clock.ts`](../../checks/check-clock.ts), carrying that reason for everything under it. Moving the clock below `core` would let these modules read business time too, and until then a run with `NAIVE_NOW` set writes real times here.

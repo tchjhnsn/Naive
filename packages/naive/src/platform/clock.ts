@@ -1,4 +1,4 @@
-// The one clock (EE-279): what time it is for a workspace or venture (Torian, 2026-10-30: the clock and
+// The one clock (EE-281): what time it is for a workspace or venture (Torian, 2026-10-30: the clock and
 // the calendar exist from the moment a workspace is initiated). Every module reads business time from
 // `now()`: when a record was written, what is due, what is stale, what day it is. A simulation sets
 // NAIVE_NOW to the simulated instant, and so does a test that pins time, so the whole of Naive agrees on

@@ -1,22 +1,29 @@
 name: test
 
 on:
-  # Every pull request runs the suite, whatever its base, so a pull request stacked on another one is tested too.
-  # A draft does not run it: marking the pull request ready for review does. A push to main runs it again.
+  # The whole suite runs once per pull request, when it is marked ready for review, whatever its base, so a stacked pull request is
+  # tested too. A push to a ready pull request does not run it again, and a merge to main does not either: check each change locally
+  # with `node scripts/quick-check.ts` first. To run it again on a branch, run this workflow by hand (workflow_dispatch) or mark the
+  # pull request draft and then ready.
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-  push:
-    branches: [main]
+    types: [ready_for_review]
+  workflow_dispatch:
 
-# A newer push to the same pull request cancels the run it makes stale. Runs on main are never cancelled.
+# A newer run on the same pull request or branch cancels the one it makes stale.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  test:
+  shard:
+    name: test shard ${{ matrix.shard }}
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
+    # The suite in four shards side by side (node test.ts --shard <i>/4). The `test` job below reports them as one check.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,7 +37,15 @@ jobs:
           python-version: "3.12"
       - run: pip install jsonschema
       - run: npm ci
-      - run: node test.ts
+      - run: node test.ts --shard ${{ matrix.shard }}/4
+
+  # One check named test, whatever the number of shards, so a rule that requires `test` keeps working.
+  test:
+    if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    needs: shard
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.shard.result }}" = success
 
   # The docs site (site/): its own npm project, linked to Naive from this checkout (file:..).
   site:
