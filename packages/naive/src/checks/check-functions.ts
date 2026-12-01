@@ -73,6 +73,7 @@ import { validateValue } from "../records/validate.ts";
 import { kindOf, type Kind } from "../engine/activity-kinds.ts";
 import { arithmeticIn, citesRecords } from "../engine/step-engine.ts";
 import { insideRepo, listProblem, type Subject } from "../engine/workflow-subject.ts";
+import { now as clockNow } from "../platform/clock.ts";
 
 const args = process.argv.slice(2);
 const flag = (f: string) => args.includes(f);
@@ -158,7 +159,7 @@ export const checkFunctions = Effect.gen(function* () {
   const departments = ids(yield* required(join(FUNCTIONS, "departments.json")), "departments");
   const classes = new Set(ids(yield* required(join(root, "packages/naive/template/governance/decision-rights.json")), "classes"));
   const delegation = yield* required(join(root, "packages/naive/template/governance/delegation.json"));
-  const today = new Date().toISOString().slice(0, 10);
+  const today = clockNow().toISOString().slice(0, 10);
   const personOnly = new Set(isObject(delegation) ? [...strings(delegation.one_way_doors), ...strings(delegation.never_redelegated)] : []);
   const clusters = new Set(ids(yield* required(join(FUNCTIONS, "it/capability-clusters.json")), "clusters"));
   const leads = [...loadRoles(undefined, root).values()].filter((r) => Array.isArray(r.portfolio)).map((r) => ({ id: r.id, portfolio: r.portfolio ?? [] }));

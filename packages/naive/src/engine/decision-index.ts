@@ -37,6 +37,7 @@ import { line } from "./detectors.ts";
 import { rank } from "./decision-queue.ts";
 import type { RankedDecision } from "./decisions.ts";
 import type { DecisionRecord, Requirement } from "../records/types/records.d.ts";
+import { now as clockNow, nowMs } from "../platform/clock.ts";
 
 /** A requirement as the index reads it, with its file. phase and check are read when a requirement carries them. */
 export type IndexedRequirement = Requirement & { file: string; phase?: string; check?: { answer_must_match?: string; answer_must_not_match?: string } };
@@ -45,7 +46,12 @@ type Raw = Partial<DecisionRecord>;
 /** A link from one decision to another. */
 export type Link = { to: string; kind: keyof typeof STRENGTH; strength: number };
 /** A requirement a decision violates now. */
-export type Violation = { requirement: string; why: string; holds_in?: string | null };
+// A violation the index scores. One that only informs (a decision naming a deleted requirement) carries
+// `scored: false` and the deletion, so it is shown but never moves the rank (EE-152).
+export type Violation = { requirement: string; why: string; holds_in?: string | null; scored?: false; deleted?: { by?: string; at?: string; why?: string } };
+
+/** The violations that move a decision's score: every one but those that only inform. */
+export const scored = (flags: Violation[]): Violation[] => flags.filter((f) => f.scored !== false);
 
 export const INDEX = ".naive/decision-index.json";
 export const HISTORY = ".naive/decision-index-history.jsonl";
@@ -59,7 +65,7 @@ export const STRENGTH = { parent: 0.8, child: 0.8, held_by: 0.8, holds: 0.8, blo
 export const HEAVY_REQUIREMENT = 0.5;
 
 const load = (p: string) => JSON.parse(readFileSync(p, "utf8"));
-const stamp = () => new Date().toISOString().replace(/\.\d+Z$/, "Z");
+const stamp = () => clockNow().toISOString().replace(/\.\d+Z$/, "Z");
 const ACTIVE = (d: RankedDecision) => !["done", "withdrawn"].includes(d.render) && d.source !== "root";
 
 /** The venture's requirements, by id. None is fine: the index works without them. */
@@ -85,7 +91,7 @@ const reqWeight = (r: IndexedRequirement | undefined) => Math.max(0, Math.min(1,
 export function weigh(d: Pick<RankedDecision, "needed_in" | "part_of" | "source"> & Partial<Pick<RankedDecision, "one_way">>, raw: Raw, phase: string, reqs: Map<string, IndexedRequirement>) {
   const why: string[] = [];
   let pw = phaseWeight(d.needed_in, phase);
-  const links = (raw.requirements ?? []).map((l) => ({ ...l, requirement: reqs.get(l.id) })).filter((l) => l.requirement);
+  const links = (raw.requirements ?? []).map((l) => ({ ...l, requirement: reqs.get(l.id) })).filter((l) => l.requirement && l.requirement.status !== "deleted");
   const pin = links.filter((l) => l.relation !== "violates" && reqWeight(l.requirement) >= HEAVY_REQUIREMENT).sort((a, b) => reqWeight(b.requirement) - reqWeight(a.requirement))[0];
   let lifted_by: string | null = null;
   if (pw < 1 && pin) { pw = 1; lifted_by = pin.id; why.push(`requirement ${pin.id} pins it to this phase`); }
@@ -103,6 +109,7 @@ export function violations(raw: Raw, reqs: Map<string, IndexedRequirement>): Vio
   for (const l of raw.requirements ?? []) {
     const r = reqs.get(l.id);
     if (!r) { out.push({ requirement: l.id, why: `names requirement ${l.id}, which does not exist` }); continue; }
+    if (r.status === "deleted") { out.push({ requirement: r.id, why: `names requirement ${r.id}, which ${r.deleted?.by ?? "someone"} deleted at ${r.deleted?.at ?? "an unknown time"}: ${r.deleted?.why ?? ""}`.trim(), scored: false, deleted: { by: r.deleted?.by, at: r.deleted?.at, why: r.deleted?.why } }); continue; }
     if (l.relation === "violates") { out.push({ requirement: r.id, why: `violates ${r.id}: ${r.statement ?? ""}`.trim(), holds_in: r.phase ?? null }); continue; }
     const answer = typeof raw.answer === "string" ? raw.answer : null;
     if (answer && r.check?.answer_must_match && !new RegExp(r.check.answer_must_match, "i").test(answer)) out.push({ requirement: r.id, why: `its answer does not meet ${r.id}: ${r.statement ?? ""}`.trim(), holds_in: r.phase ?? null });
@@ -173,7 +180,7 @@ function entry(d: RankedDecision, ctx: Context, now: number) {
   const below = ctx.m.decisions.filter((x) => x.held_by === d.id || x.parent === d.id).length;
   const base = d.rank ?? own.score + 12 * below;
   const reach = 2 * im.records.length + 3 * im.functions.length + 2 * ls.length;
-  const score = Math.round((base + reach + 50 * flags.length) * w.total);
+  const score = Math.round((base + reach + 50 * scored(flags).length) * w.total);
   const why = [...(d.why ?? own.why), ...(im.functions.length ? [`touches ${im.functions.join(", ")}`] : []), ...w.why, ...flags.map((f) => f.why)];
   return {
     id: d.id, question: d.question, render: d.render, status: d.status, needed_in: d.needed_in, docket_rank: d.rank ?? null, score,
@@ -220,7 +227,7 @@ export function read(dir: string): DecisionIndex | null {
 }
 
 /** Rebuilds the whole index and records every active decision's rank. */
-export function rebuild(dir: string, { now = Date.now(), cause = "rebuild" }: { now?: number; cause?: string } = {}): DecisionIndex {
+export function rebuild(dir: string, { now = nowMs(), cause = "rebuild" }: { now?: number; cause?: string } = {}): DecisionIndex {
   const ctx = context(dir, now);
   const log = provenance(dir);
   const entries = order(ctx.m.decisions.filter(ACTIVE).map((d) => entry(d, ctx, now)));
@@ -233,7 +240,7 @@ export function rebuild(dir: string, { now = Date.now(), cause = "rebuild" }: { 
 /** Re-scores every active decision, as a rebuild does: scores depend on time (due, overdue) and on
  *  files outside provenance, so no cached entry can be reused. Appends history only for decisions
  *  whose rank or score moved, and counts the provenance events since the cursor (or since a time). */
-export function update(dir: string, { now = Date.now(), since }: { now?: number; since?: string } = {}): DecisionIndex {
+export function update(dir: string, { now = nowMs(), since }: { now?: number; since?: string } = {}): DecisionIndex {
   const idx = read(dir);
   if (!idx) return rebuild(dir, { now, cause: "first build" });
   const log = provenance(dir);

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "party.schema.json",
+  "title": "Party",
+  "description": "One organization or person the business deals with, at parties/<id>.json (route parties/[id]): the master record that each function's relationship record points to with its party field (an account, a customer, an investor, a supplier), so one party is named once however many functions deal with it. It follows master data management's party model (DAMA-DMBOK) and the W3C Organization Ontology for membership (org:memberOf). A person's member_of names organizations only, and every party a record names is one of the venture's parties (node packages/naive/src/checks/check-ventures.ts). Names only: no email, phone or address, as people.json keeps no personal details.",
+  "type": "object",
+  "required": ["id", "kind", "name"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "The party's id, the file name without .json" },
+    "kind": { "enum": ["organization", "person"], "description": "An organization (a company, a fund, a public body) or a person" },
+    "name": { "type": "string", "minLength": 1, "description": "The name the business uses for it" },
+    "legal_name": { "type": "string", "minLength": 1, "description": "An organization's registered name, where it differs from name" },
+    "website": { "type": "string", "pattern": "^https?://", "description": "An organization's website" },
+    "member_of": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+      "uniqueItems": true,
+      "description": "A person's organizations, each a party id of kind organization (W3C ORG memberOf)"
+    },
+    "country": { "type": "string", "pattern": "^[A-Z]{2}$", "description": "Where it is based, as an ISO 3166-1 alpha-2 code" },
+    "identifiers": {
+      "type": "array",
+      "description": "Identifiers other registers give it, such as an LEI (ISO 17442), a DUNS number or a VAT number",
+      "items": {
+        "type": "object",
+        "required": ["scheme", "value"],
+        "additionalProperties": false,
+        "properties": {
+          "scheme": { "type": "string", "minLength": 1, "description": "The register, for example LEI, DUNS or VAT" },
+          "value": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "note": { "type": "string" }
+  },
+  "allOf": [
+    { "if": { "properties": { "kind": { "const": "organization" } } }, "then": { "not": { "required": ["member_of"] } } },
+    { "if": { "properties": { "kind": { "const": "person" } } }, "then": { "allOf": [{ "not": { "required": ["legal_name"] } }, { "not": { "required": ["website"] } }] } }
+  ]
+}

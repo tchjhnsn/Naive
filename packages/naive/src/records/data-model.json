@@ -367,9 +367,56 @@
           "field": "products",
           "to": "product",
           "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        },
+        {
+          "field": "party",
+          "to": "party",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
         }
       ],
-      "note": "A named party the venture keeps a record for: client, customer, user, member or partner (EE-021). Optional"
+      "note": "A named party the venture keeps a record for: client, customer, user, member or partner (EE-021). Optional. Its party field names the shared party record it is a relationship with"
+    },
+    {
+      "id": "party",
+      "layer": "purpose",
+      "function": null,
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/party.schema.json",
+      "generator": "packages/naive/src/engine/generators/party.ts",
+      "paths": [
+        "instance/**/parties/*.json",
+        "packages/naive/src/records/examples/**/parties/*.json"
+      ],
+      "refs": [
+        {
+          "field": "member_of",
+          "to": "party",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        }
+      ],
+      "note": "One organization or person the business deals with, named once: the master record each function's relationship record (account, customer, investor, supplier) points to with its party field (DAMA-DMBOK party master data; W3C ORG memberOf for a person's organizations). Names only, no contact details. Route parties/[id]"
+    },
+    {
+      "id": "saved-view",
+      "layer": "interface",
+      "function": null,
+      "level": "venture",
+      "data": "reference",
+      "schema": "packages/naive/src/records/saved-view.schema.json",
+      "generator": "packages/naive/src/engine/generators/saved-view.ts",
+      "paths": [
+        "instance/**/views/*.json",
+        "packages/naive/src/records/examples/**/views/*.json"
+      ],
+      "refs": [
+        {
+          "field": "record",
+          "to": "(record types)",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        }
+      ],
+      "note": "One saved view over one record type: the fields it shows, its filters and sort, and its layout (table, board, calendar, timeline or gallery). A definition, never code: viewProblems in packages/naive/src/records/views.ts checks every field it names against the viewed record type's columns, and check-ventures runs it. The HTTP API serves its rows at GET /ventures/<venture>/views/<id>/rows. Route views/[id]"
     },
     {
       "id": "telos",
@@ -1763,7 +1810,7 @@
         "instance/**/operations/workers/*.json",
         "packages/naive/src/records/examples/**/operations/workers/*.json"
       ],
-      "note": "One digital worker (EE-235): a role deployed as a running agent, with its mode (temporary or durable), level, sponsor, write reach, status and who deployed and activated it. The record is the reach, and the router narrows it to the role's reach and the deployer's on every write, only while the worker is active (reachRefusal in packages/naive/src/engine/agents/reach.ts). Its status follows the statechart in packages/naive/src/engine/agents/worker-state.ts, and only a person activates one. Temporary specialists (EE-213) became temporary workers. Any function's role can be deployed, so the type names none (function null). Written by naive workers and naive agent spawn; through the router an agent only proposes, suspends or ends one (workerWriteRefusal in packages/naive/src/engine/agents/workers.ts). Route operations/workers/[id]"
+      "note": "One digital worker (EE-235): a role deployed as a running agent, with its mode (temporary or durable), level, sponsor, write reach, status and who deployed and activated it. The record is the reach, and the router narrows it to the role's reach and the deployer's on every write, only while the worker is active (reachRefusal in packages/naive/src/engine/agents/reach.ts). Its status follows the statechart in packages/naive/src/engine/agents/worker-state.ts, and only a person activates one. Temporary specialists (EE-213) became temporary workers. Any function's role can be deployed, so the type names none (function null). Written by naive workers and naive agent spawn; through the router an agent only proposes, suspends or ends one (workerWriteRefusal in packages/naive/src/engine/agents/workers.ts). A worker may name its team (EE-277), on which it holds a seat of its role, and keeps its own memory beside its record (worker-memory). Route operations/workers/[id]"
     },
     {
       "id": "team",
@@ -1800,6 +1847,27 @@
         }
       ],
       "note": "One team as Team Topologies defines it (EE-276): one of four topologies (stream-aligned, platform, enabling, complicated-subsystem), a mission, what it owns (its bounded context: functions, record types and routes, each record type and route owned by one team at most), a lead (a role or a person), its seats (a role, held by a worker, a person or nobody yet, several of one role allowed) and its interactions with other teams in one of three modes (collaboration, x-as-a-service, facilitating). The team plan says which roles the venture needs and when; a team says who works together on what. A team spans functions, so the type names none (function null), and no function agent's reach holds it. Route operations/teams/[id]"
+    },
+    {
+      "id": "worker-memory",
+      "layer": "operations",
+      "function": null,
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/worker-memory.schema.json",
+      "generator": "packages/naive/src/engine/generators/worker-memory.ts",
+      "paths": [
+        "instance/**/operations/workers/*/memory.json",
+        "packages/naive/src/records/examples/**/operations/workers/*/memory.json"
+      ],
+      "refs": [
+        {
+          "field": "worker",
+          "to": "worker",
+          "checked_by": "packages/naive/src/checks/check-team.ts"
+        }
+      ],
+      "note": "One digital worker's own memory (EE-277): dated entries, each citing its source, of what it learned that its team's work will need again, at operations/workers/<id>/memory.json beside its deployment record. Only the worker, while active, and a person write it; the router refuses every other agent, another worker included (rule worker-memory in packages/naive/src/engine/agents/reach.ts). Its brief carries its own memory and no other. Route operations/worker-memory/[id]"
     },
     {
       "id": "activity",
@@ -2766,6 +2834,13 @@
         "instance/**/customers/*.json",
         "packages/naive/src/records/examples/**/customers/*.json"
       ],
+      "refs": [
+        {
+          "field": "party",
+          "to": "party",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        }
+      ],
       "note": "A customer master record. Activity is an append-only stream. The package is never complete (EE-070)."
     },
     {
@@ -2838,6 +2913,13 @@
       "paths": [
         "instance/**/investors/*.json",
         "packages/naive/src/records/examples/**/investors/*.json"
+      ],
+      "refs": [
+        {
+          "field": "party",
+          "to": "party",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        }
       ],
       "note": "An investor master record. Activity is an append-only stream. The package is never complete (EE-070)."
     },
@@ -2951,7 +3033,13 @@
         "instance/**/supply-chain/suppliers/*.json",
         "packages/naive/src/records/examples/**/supply-chain/suppliers/*.json"
       ],
-      "refs": [],
+      "refs": [
+        {
+          "field": "party",
+          "to": "party",
+          "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        }
+      ],
       "note": "One approved supplier list entry (ISO 9001:2015 clause 8.4; APQC PCF 4.2.2): what the supplier may supply, its status, who approved it, its Kraljic risk class and whether it is a single source. Owned by the supply-chain function; only the supply-chain agent (supply-chain-agent) or a person writes it (writer function). Approval is a person's"
     },
     {
@@ -3395,6 +3483,24 @@
         { "field": "subphases[].exit.requires.meetings", "to": "function-workflow", "checked_by": "packages/naive/src/checks/check-phases.ts" }
       ],
       "note": "A lifecycle phase as a module (EE-126): its question, its subphases with their entry and exit checkpoints, its stage gate and exit evidence, the function workflows active in it and the weights that rank decisions across functions. A checkpoint's requires names record routes and function workflows in the shape the EE-217 prerequisites lock reads. No agent and no records owned; need-now priors are derived from need-now.json and departments.json"
+    },
+    {
+      "id": "capability-registry",
+      "layer": "operations",
+      "function": "strategy",
+      "level": "method",
+      "schema": "packages/naive/src/records/capability-registry.schema.json",
+      "generator": "packages/naive/src/engine/generators/capability-registry.ts",
+      "paths": [
+        "packages/naive/src/engine/capabilities.json"
+      ],
+      "refs": [
+        { "field": "capabilities[].id", "to": "phase-module", "checked_by": "packages/naive/src/checks/check-capabilities.ts" },
+        { "field": "capabilities[].routes", "to": "(route table)", "checked_by": "packages/naive/src/checks/check-capabilities.ts" },
+        { "field": "capabilities[].workflows", "to": "function-workflow", "checked_by": "packages/naive/src/checks/check-capabilities.ts" },
+        { "field": "capabilities[].requires.records", "to": "(route table)", "checked_by": "packages/naive/src/checks/check-capabilities.ts" }
+      ],
+      "note": "What each capability a subphase unlocks covers: the routes and the function workflows, and what it requires beyond its checkpoint. Which checkpoint unlocks one stays in the phase module's `unlocks`, and check-capabilities.ts holds the two sets to each other both ways. packages/naive/src/engine/capabilities.ts refuses an action on a covered route while the capability is locked, through the router's route lock"
     },
     {
       "id": "gate-calibration",

@@ -102,6 +102,16 @@ expect("an exit met before the entry that was to grade it does not exit the subp
 expect("a blocked subphase puts its entry in the way, not its exit",
   walk(early, earlyVerdicts).next.map((n) => `${n.subphase} ${n.kind}`).join() === "later entry", walk(early, earlyVerdicts).next);
 
+// A checkpoint nothing judged blocks: a position never counts progress no verdict answered for.
+const unjudged = new Map<string, Prerequisites>([[checkpointKey("s1", "exit"), MET]]);
+expect("a subphase whose entry no verdict answers for is blocked, not active",
+  walk(made, unjudged).subphases.find((p) => p.id === "r2")?.state === "blocked" && !entered(made.subphases[2], unjudged), walk(made, unjudged).subphases.map((p) => `${p.id} ${p.state}`));
+expect("a subphase whose exit no verdict answers for stays active, and does not exit",
+  walk(made, unjudged).subphases.find((p) => p.id === "r1")?.state === "active" && !exited(made.subphases[1], unjudged), walk(made, unjudged).subphases.map((p) => `${p.id} ${p.state}`));
+expect("an unjudged checkpoint is in the way with nothing to show, because nothing was read",
+  walk(made, unjudged).next.map((n) => `${n.subphase} ${n.kind} ${n.needs.length}`).join() === "r1 exit 0,r2 entry 0,r3 exit 0", walk(made, unjudged).next.map((n) => `${n.subphase} ${n.kind} ${n.needs.length}`));
+expect("and it unlocks nothing, because no subphase exited on it", unlockedBy([], made, unjudged).join() === "first", unlockedBy([], made, unjudged));
+
 // What a checkpoint cannot say, it does not say: the note is carried through.
 const noted = phaseOf([sub("s1", { exit: { requires: { records: ["r/s1"] }, note: "a result for each experiment" } })]);
 expect("a checkpoint's own note is carried through, because the requires shape cannot count",

@@ -1,9 +1,17 @@
-// The clock: what time it is for a workspace or venture (Torian, 2026-10-30: the clock and the calendar
-// exist from the moment a workspace is initiated). "Now" comes from the system clock; the zone is the
-// IANA time zone in naive-workspace.json or venture.json (timeZone), else the nearest workspace's, else
-// the system's. Dates a person reads are local dates in that zone, never UTC slices.
+// The one clock (EE-281): what time it is for a workspace or venture (Torian, 2026-10-30: the clock and
+// the calendar exist from the moment a workspace is initiated). Every module reads business time from
+// `now()`: when a record was written, what is due, what is stale, what day it is. A simulation sets
+// NAIVE_NOW to the simulated instant, and so does a test that pins time, so the whole of Naive agrees on
+// what time it is (docs/design/SIMULATION_2026-11-26.md, step 2). The zone is the IANA time zone in
+// naive-workspace.json or venture.json (timeZone), else the nearest workspace's, else the system's. Dates
+// a person reads are local dates in that zone, never UTC slices.
 //
-//   now()                         the current instant (a Date); NAIVE_NOW (ISO) pins it for tests
+//   now()                         the current instant (a Date): NAIVE_NOW when set, else the system clock
+//   nowMs()                       the same in epoch milliseconds
+//   nowIso()                      the same as an ISO 8601 string
+//   wallClock()                   the system clock in epoch milliseconds, never pinned: only for elapsed
+//                                 time, timeouts, lock staleness against file mtimes and unique names,
+//                                 which must follow real time even in a simulation
 //   zoneOf(dir)                   the IANA zone for a venture or workspace folder
 //   systemZone()                  the machine's zone
 //   localDate(instant, zone)      "YYYY-MM-DD" in that zone
@@ -13,13 +21,42 @@
 //   daysBetween(a, b)             whole calendar days from day a to day b ("YYYY-MM-DD")
 //   addDays(day, n)               the day n calendar days after day
 //   due(when, zone, from)         true when when is today or past; overdue(...) when strictly past
+//
+// An unparseable NAIVE_NOW throws instead of falling back to the system clock: a simulation that silently
+// ran on the wall clock would write wrong times into its records. Hosted runs (NAIVE_RUNTIME=hosted) ignore
+// NAIVE_NOW, because a tenant's real records must carry real times. `node
+// packages/naive/src/checks/check-clock.ts` fails on a module that reads the system clock any other way.
+//
+// This module imports no package, so a checker that runs on a bare checkout can read business time:
+// `clock-effect.ts` beside it holds `naiveClock` and `withNaiveClock`, Effect's Clock over the same time.
 
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { isHosted } from "../core/runtime.ts";
 
 const read = (f: string) => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
 
-export const now = (): Date => (process.env.NAIVE_NOW ? new Date(process.env.NAIVE_NOW) : new Date());
+/** The system clock in epoch milliseconds. Only for elapsed time, timeouts, lock staleness and unique names. */
+export const wallClock = (): number => Date.now();
+
+/** The pinned instant from NAIVE_NOW, or null when time is not pinned. Throws when NAIVE_NOW does not parse. */
+export function pinned(): number | null {
+  const v = process.env.NAIVE_NOW;
+  if (!v || isHosted()) return null;
+  const ms = Date.parse(v);
+  if (Number.isNaN(ms)) throw new Error(`NAIVE_NOW is not a date and time Naive can read: ${JSON.stringify(v)}. Use ISO 8601, such as 2027-03-01T09:00:00Z.`);
+  return ms;
+}
+
+/** The current business time in epoch milliseconds. */
+export const nowMs = (): number => pinned() ?? wallClock();
+
+/** The current business time. */
+export const now = (): Date => new Date(nowMs());
+
+/** The current business time as an ISO 8601 string. */
+export const nowIso = (): string => now().toISOString();
+
 export const systemZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
 /** Whether zone is a time zone this runtime knows. */

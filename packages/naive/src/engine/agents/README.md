@@ -69,6 +69,26 @@ flowchart LR
   check["check-team.ts: teamErrors"] --> team
 ```
 
+A worker may name its team (EE-277). `naive workers deploy <role> --team <id>` takes the team's first vacant seat of the role, so several workers of one role can work at once, each on its own team. Each worker keeps its own memory at `operations/workers/<id>/memory.json` (route `operations/worker-memory/[id]`): only it, while it has reach, and a person write it, and the router refuses every other agent (rule `worker-memory`). Its brief carries its team's mission and what the team owns, and its own memory and nobody else's.
+
+```mermaid
+flowchart LR
+  deploy["naive workers deploy role --team t"] --> seat{"vacantSeat: a seat of the role no one holds, or an ended worker held"}
+  seat -->|none| refused["refused: team-seat"]
+  seat -->|found| rec["operations/workers/id.json, team t"]
+  rec --> filled["team t's seat names id"]
+  rec --> memory["operations/workers/id/memory.json"]
+  worker["the worker"] -->|writes| memory
+  person["a person"] -->|writes| memory
+  other["another worker, a lead, a function agent"] -->|refused: worker-memory| memory
+  memory --> brief["its brief: its team's mission and owns, its own memory"]
+  filled --> brief
+```
+
 ## Run and test
 
-- `node packages/naive/src/engine/agents/agents-test.ts`, `node packages/naive/src/engine/agents/assignments-test.ts`, `node packages/naive/src/engine/agents/worker-state-test.ts`, `node packages/naive/src/engine/agents/teams-test.ts` and `node packages/naive/src/interfaces/tests/workers-test.ts`; `node packages/naive/src/engine/agents/worker-cases.ts --check` checks the generated Lean cases. `node test.ts` runs them all. The MCP tools are tested in [`mcp-agent-brief-test.ts`](../../interfaces/tests/mcp-agent-brief-test.ts).
+- `node packages/naive/src/engine/agents/agents-test.ts`, `node packages/naive/src/engine/agents/assignments-test.ts`, `node packages/naive/src/engine/agents/worker-state-test.ts`, `node packages/naive/src/engine/agents/teams-test.ts`, `node packages/naive/src/interfaces/tests/worker-teams-test.ts` and `node packages/naive/src/interfaces/tests/workers-test.ts`; `node packages/naive/src/engine/agents/worker-cases.ts --check` checks the generated Lean cases. `node test.ts` runs them all. The MCP tools are tested in [`mcp-agent-brief-test.ts`](../../interfaces/tests/mcp-agent-brief-test.ts).
+
+## Time
+
+A worker's reach, its spawn and end times and the brief's live workers read business time from the one clock, `nowIso()` in [`clock.ts`](../../platform/clock.ts) (EE-281), so a run with `NAIVE_NOW` set sees the simulated instant.

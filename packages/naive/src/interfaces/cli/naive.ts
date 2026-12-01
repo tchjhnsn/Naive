@@ -108,6 +108,9 @@
 //   naive need-now [--json]                         what the venture needs now, soon, or should hold back (EE-028),
 //                                                   with the records the next unmet checkpoint needs first, each
 //                                                   with the workflow that would produce it and what it unlocks
+//   naive capabilities [--json]                     what the business may do: each capability a checkpoint unlocks,
+//                                                   open or locked, what a locked one still needs and the routes and
+//                                                   workflows it holds. The router refuses the doing of a locked one
 //   naive blocked [--json]                          every workflow of the venture's functions, in hierarchical order,
 //                                                   met or blocked, and what unblocks it first (EE-217)
 //   naive bets [show [<id>]] [--json]               the venture's bets: each claim, the fixed form of it, what would
@@ -162,7 +165,7 @@
 //   naive workers [list|count|history [<id>]] [--json]
 //                                                   the venture's digital workers: the live ones, how many are active by
 //                                                   role, function and mode, and every change from provenance (EE-235)
-//   naive workers deploy <role> --sponsor <person> [--mode temporary|durable] [--task "<text>"] | activate <id> --by <person>
+//   naive workers deploy <role> --sponsor <person> [--mode temporary|durable] [--task "<text>"] [--team <id>] | activate <id> --by <person>
 //                                                   deploy a role as a worker, proposed until a person activates it;
 //                                                   suspend, resume, end and expire move it on; role and promotions
 //                                                   write a lead's temporary roles and propose them as durable
@@ -172,6 +175,7 @@
 //                                                   blind spots; --propose files one open decision per function for a
 //                                                   person (EE-222)
 //   naive languages [criteria | score <file.json>] [--json]
+//   naive openapi
 //                                                   the language rubric's criteria, or a ranking of a system's
 //                                                   candidates on it; a person decides (EE-189)
 //   naive graph [--venture <dir>] [--function <id> | --element <id> | --role <id>] [--json] [--mermaid]
@@ -362,10 +366,10 @@ async function dev(dir: string): Promise<void> {
 // Every checker that takes a venture folder is here. A checker of Naive's own files (the data model, nouns, the docs)
 // is not: node test.ts runs those. checks.off and checks.warn in naive.config.json are honoured, by the checker's
 // path in Naive (packages/naive/src/checks/check-telos.ts), as the router's check action honours them.
-const CHECKS = ["check-ventures", "check-config", "check-people", "check-owners", "check-departments", "check-team", "check-roles", "check-delegation", "check-governance",
+const CHECKS = ["check-ventures", "check-venture-mode", "check-config", "check-people", "check-owners", "check-departments", "check-team", "check-roles", "check-delegation", "check-governance",
   "check-provenance", "check-traces", "check-sources", "check-records", "check-data-packages", "check-where-used", "check-private", "check-connections", "check-signals",
   "check-telos", "check-goals", "check-derivation", "check-runs", "check-problems", "check-validation", "check-pre-registration", "check-execution", "check-detectors", "check-documents",
-  "check-bets", "check-target", "check-reasons", "check-validation-study", "check-recipes", "check-assets", "check-brand", "check-publication", "check-citations", "check-authorship",
+  "check-bets", "check-target", "check-reasons", "check-validation-study", "check-recipes", "check-assets", "check-brand", "check-publication", "check-citations", "check-authorship", "check-observed",
   "lint-investors", "lint-product", "lint-money", "lint-customers", "lint-validation", "lint-finance", "lint-legal", "lint-people", "lint-foundation"];
 function check(dir: string): number {
   let failed = 0;
@@ -629,6 +633,12 @@ else if (cmd === "build" || cmd === "start") {
   // needs ranked above the phase priors (P8 of the subphases build plan). --json passes through. It reads only.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   process.exit(run("packages/naive/src/engine/need-now.ts", [here(), ...args]));
+} else if (cmd === "capabilities") {
+  // What the business may do (packages/naive/src/engine/capabilities.ts, P6 of the subphases build plan): each
+  // capability a subphase's exit unlocks, open or locked, with what a locked one still needs. --json passes
+  // through. It reads only.
+  const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
+  process.exit(run("packages/naive/src/engine/capabilities.ts", [here(), ...args]));
 } else if (cmd === "blocked") {
   // Which workflows may run and which are locked, in hierarchical order (packages/naive/src/engine/prerequisites.ts,
   // EE-217). --json passes through.
@@ -668,6 +678,10 @@ else if (cmd === "build" || cmd === "start") {
   // The language rubric as a command (packages/naive/src/engine/languages.ts, EE-189): its criteria, or a ranking of a
   // system's candidates from a score file. It needs no venture and writes nothing.
   process.exit(run("packages/naive/src/engine/languages.ts", rest));
+} else if (cmd === "openapi") {
+  // The HTTP API's contract as OpenAPI 3.1, generated from the route table and record schemas
+  // (packages/naive/src/interfaces/api/openapi.ts). It needs no venture and prints the document, writing nothing.
+  process.exit(run("packages/naive/src/interfaces/api/openapi.ts", rest));
 } else if (cmd === "memory") {
   // Simple memory for meetings (packages/naive/src/engine/meeting-memory.ts, EE-263). --send and --json pass through.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");

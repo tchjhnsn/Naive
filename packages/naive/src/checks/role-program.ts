@@ -41,6 +41,7 @@ import { globRegExp, readDataModel, venturePaths } from "../records/index.ts";
 import { routes } from "../records/routes/routes.ts";
 import { levels as levelsOf, lintArtifact, readArtifacts, type DesignRule, type Family, type Level, type LintContext, type LintInput } from "./artifact-lint.ts";
 import type { DataModel, NaiveConfig } from "../records/types/records.d.ts";
+import { now } from "../platform/clock.ts";
 
 const REPO = new URL("../../../../", import.meta.url).pathname;
 
@@ -256,7 +257,7 @@ const bare = (): { ctx: LintContext; inputs: LintInput[] } => ({
  * Runs the programs of the roles named (every library and venture role with all) and, in a venture, appends every
  * finding to the venture's lint findings log. ids an unknown role fails with NotFound.
  */
-export const checkRoles = (ids: readonly string[] | "all", { venture = null, at = new Date().toISOString(), config, root = REPO, runSuite: suites }: { venture?: string | null; at?: string; config?: NaiveConfig; root?: string; runSuite?: RoleContext["runSuite"] } = {}) => Effect.gen(function* () {
+export const checkRoles = (ids: readonly string[] | "all", { venture = null, at = now().toISOString(), config, root = REPO, runSuite: suites }: { venture?: string | null; at?: string; config?: NaiveConfig; root?: string; runSuite?: RoleContext["runSuite"] } = {}) => Effect.gen(function* () {
   const read = venture ? yield* readArtifacts(venture) : bare();
   const input: RunInput = { venture, lint: read.ctx, levels: levelsOf(config ?? (venture ? readConfig(venture) : {})), artifacts: read.inputs, runSuite: suites };
   const list = ids === "all" ? [...loadRoles(venture ?? undefined, root).keys()].sort() : ids;

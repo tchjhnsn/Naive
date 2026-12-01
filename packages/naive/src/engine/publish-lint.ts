@@ -50,6 +50,7 @@ import type { NaiveConfig, PublishTerms } from "../records/types/records.d.ts";
 
 export { frontmatter } from "./frontmatter.ts";
 export type { Meta } from "./frontmatter.ts";
+import { now } from "../platform/clock.ts";
 
 type PublishLint = NonNullable<NaiveConfig["publish_lint"]>;
 export type Level = "off" | "warn" | "error";
@@ -311,7 +312,7 @@ export async function check(paths: string[], { venture, judgeCmd, send }: { vent
 export const logFile = (venture: string | undefined, log: string | undefined) => log ?? join(venture ?? process.cwd(), LOG);
 
 /** Appends a run's findings to the shared lint findings log, tagged as the publish lint's; a rule set off writes nothing. */
-export function append(file: string, findings: Finding[], at = new Date().toISOString()) {
+export function append(file: string, findings: Finding[], at = now().toISOString()) {
   const lines = findings.filter((f) => f.severity === "warn" || f.severity === "error")
     .map((f) => { const l: Finding & { at: string, lint: "publish" } = { at, lint: "publish", ...f }; delete l.term_severity; delete l.at_least; delete l.at_most; return l as LintFinding; });
   runSync(appendFindings(file, lines));

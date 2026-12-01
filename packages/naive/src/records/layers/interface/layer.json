@@ -41,7 +41,8 @@
     "artifact",
     "document-catalog",
     "container-catalog",
-    "beta-capabilities"
+    "beta-capabilities",
+    "saved-view"
   ],
   "reads": [
     "integration"

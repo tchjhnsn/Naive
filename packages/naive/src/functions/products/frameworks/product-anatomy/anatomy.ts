@@ -30,6 +30,7 @@ import { question, questionsBeside } from "../../../../core/judge-questions.ts";
 import { judge, type Judged, JudgeWithheld } from "../../../../engine/caching.ts";
 import { loadPhases } from "../../../../phases/phases.ts";
 import type { Product, Venture } from "../../../../records/types/records.d.ts";
+import { now as clockNow } from "../../../../platform/clock.ts";
 
 /** The runner's input: a venture folder read as one, or a single input file. */
 type Input = { venture: Venture; core?: Venture["core"]; products: Record<string, Product>; flows?: { from: string; to: string }[] };
@@ -80,7 +81,7 @@ async function score(input: Input, outPath: string, dir: string | null) {
     process.exit(3);
   }
   const scorer = judged.model ?? "judge";
-  const out: { scorer: string; scored: string; answers: Record<string, Record<string, number | null>> } = { scorer, scored: new Date().toISOString(), answers: {} };
+  const out: { scorer: string; scored: string; answers: Record<string, Record<string, number | null>> } = { scorer, scored: clockNow().toISOString(), answers: {} };
   for (const [key, a] of Object.entries(judged.answers)) {
     const [qid, pid] = key.split(":");
     out.answers[pid] ??= {};

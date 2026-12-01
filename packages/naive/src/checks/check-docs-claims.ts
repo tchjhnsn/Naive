@@ -28,6 +28,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { nowIso } from "../platform/clock.ts";
 import { findPins, formatLock, hashLines, LOCK, matchEntries, repin, stateOf, type LockEntry, type Pin } from "./doc-pins.ts";
 
 const argv = process.argv.slice(2);
@@ -200,7 +201,7 @@ const fileLines = (t: string) => existsSync(join(pinRoot, t)) ? readFileSync(joi
 let commit: string | null = null;
 try { commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: pinRoot, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || null; } catch { commit = null; }
 const record = (p: Pin, file: string[], lines: [number, number]): LockEntry =>
-  ({ doc: p.doc, claim: p.claim, target: p.target, lines, sha256: hashLines(file.slice(lines[0] - 1, lines[1])), confirmed: { by, at: new Date().toISOString().replace(/\.\d+Z$/, "Z"), commit } });
+  ({ doc: p.doc, claim: p.claim, target: p.target, lines, sha256: hashLines(file.slice(lines[0] - 1, lines[1])), confirmed: { by, at: nowIso().replace(/\.\d+Z$/, "Z"), commit } });
 const matched = matchEntries(pins, lock);
 const next = new Map<LockEntry, LockEntry | null>(lock.map((e) => [e, e]));
 const added: LockEntry[] = [];

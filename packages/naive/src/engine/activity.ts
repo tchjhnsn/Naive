@@ -17,7 +17,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { humanText, transcriptFiles } from "./transcripts.ts";
-import { addDays, localDate, daysBetween, zoneOf } from "../platform/clock.ts";
+import { addDays, localDate, daysBetween, zoneOf, now as clockNow } from "../platform/clock.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { findWorkspace } from "./workspace.ts";
 import { HostedRefusal, isHosted } from "../core/runtime.ts";
@@ -147,7 +147,7 @@ export function summarize(venture: string, tz: string, activeDates: string[], to
 }
 
 /** Writes each day's record and the summary into each venture's operations/activity/. */
-export function writeActivity(result: VentureActivity[], now = new Date()): string[] {
+export function writeActivity(result: VentureActivity[], now = clockNow()): string[] {
   const written: string[] = [];
   for (const v of result) {
     const folder = ventureFile(v.dir, "operations/activity");

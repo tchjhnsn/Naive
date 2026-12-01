@@ -6,8 +6,9 @@
 //   naive workers count [--json]                    active workers by role, by function and by mode
 //   naive workers history [<id>] [--json]           every change to a worker record, from the provenance log
 //   naive workers deploy <role> --sponsor <person> [--mode temporary|durable] [--level <1..7>] [--writes a,b]
-//                        [--ttl "4 hours"] [--task "<text>"] [--skills a,b] [--by <who>]
-//                                                   write a proposed worker; a person's deployment is activated at once
+//                        [--ttl "4 hours"] [--task "<text>"] [--skills a,b] [--team <id>] [--by <who>]
+//                                                   write a proposed worker; a person's deployment is activated at once;
+//                                                   with --team it takes a vacant seat of its role on that team (EE-277)
 //   naive workers activate <id> --by <person> [--decision <id>]   only a person activates
 //   naive workers suspend|resume|end <id> --by <who>              resume is a person's; suspend and end are open
 //   naive workers expire                            end every worker whose expiry has passed
@@ -45,18 +46,20 @@ import { approve, decisionFile, founderName, merge, notVenturePerson, propose, r
 import { functionAgent, naivePath } from "./function-spec.ts";
 import { WORKERS, deployerReach, functionOfAgent, narrowWrites, portfolioOf, readWorker, roleReach, workerOfAgent, workerReach } from "./reach.ts";
 import { VENTURE_ROLES, isPersonRole, loadRoles } from "../../roles/roles.ts";
+import { TEAMS, readTeam, vacantSeat } from "./teams.ts";
 import { eventBetween, transition } from "./worker-state.ts";
 import type { Actor, Phase, WorkerEvent } from "./worker-state.ts";
-import type { Role, Worker } from "../../records/types/records.d.ts";
+import type { Role, Team, Worker } from "../../records/types/records.d.ts";
 
 export { WORKERS, readWorker, workerOfAgent, workerReach } from "./reach.ts";
+import { now as clockNow } from "../../platform/clock.ts";
 
 /** Naive's defaults: unvalidated priors a venture overrides under `workers` in naive.config.json. */
 export const DEFAULTS = "packages/naive/src/engine/workers.json";
 export type WorkerConfig = { default_ttl: string; default_level: number; promote_after: number };
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const stamp = (at?: string): string => new Date(at ?? new Date().toISOString()).toISOString();
+const stamp = (at?: string): string => new Date(at ?? clockNow().toISOString()).toISOString();
 
 /** Naive's shipped priors, from its data. */
 export const shipped = (): WorkerConfig => {
@@ -126,6 +129,8 @@ export interface DeployInput {
   readonly session?: string,
   /** The staffing plan decision and candidate that propose it (EE-236). */
   readonly plan?: { readonly decision: string, readonly candidate: string },
+  /** The team it is deployed onto (EE-277): it takes a vacant seat of its role there. */
+  readonly team?: string,
 }
 
 /** What a deployment needs to know, read before the plan so the plan is pure. */
@@ -146,6 +151,8 @@ export interface DeployContext {
   readonly acting: string | null,
   readonly taken: ReadonlySet<string>,
   readonly config: WorkerConfig,
+  /** With a team asked for: the team record (null when the venture has none by that id) and the workers that have ended, whose seats are vacant again. */
+  readonly team?: { readonly record: Team | null, readonly ended: ReadonlySet<string> },
 }
 
 /** A plan's answer: the record, or the rule that refused it. Each branch carries the other's keys as undefined. */
@@ -185,9 +192,14 @@ export function deployPlan(input: DeployInput, ctx: DeployContext): Plan<Worker>
   const { writes, wider } = narrowWrites(asked, bound);
   if (wider.length) return no("never-wider", `${wider.join(", ")} is outside what ${role} may write${ctx.deployerWrites === null ? "" : ` inside ${by}'s reach`}, and a worker is never wider than its role or its deployer`, `It may be given ${bound.join(", ") || "nothing"}.`);
   if (!writes.length) return no("never-wider", `${role} has no write reach ${by} may give`, ctx.byIsLead ? `${role}'s reach is outside ${by}'s portfolio.` : undefined);
+  const team = input.team?.trim();
+  if (team) {
+    if (!ctx.team?.record) return no("team", `this venture has no team ${team}`, `Write ${TEAMS}/${team}.json first, or deploy with no --team.`);
+    if (vacantSeat(ctx.team.record, role, ctx.team.ended) < 0) return no("team-seat", `${team} has no vacant seat of ${role}`, `Add a seat { "seat": "${role}" } to ${TEAMS}/${team}.json, or end the worker that holds it.`);
+  }
   const level = input.level ?? ctx.roleRecord?.level ?? ctx.config.default_level;
   if (!Number.isInteger(level) || level < 1 || level > 7) return no("level", `${level} is not a level`, "A whole number from 1 to 7, SFIA's scale.");
-  const at = input.at ?? new Date().toISOString();
+  const at = input.at ?? clockNow().toISOString();
   if (Number.isNaN(Date.parse(at))) return no("time", `${at} is not a time`);
   const started_at = stamp(at);
   let expires: string | undefined;
@@ -200,7 +212,7 @@ export function deployPlan(input: DeployInput, ctx: DeployContext): Plan<Worker>
   return { ok: true, record: {
     id: workerId(role, task, ctx.taken), role, mode, level, sponsor, writes, ...(task ? { task } : {}), ...(skills.length ? { skills } : {}),
     started_at, ...(expires ? { expires } : {}), status: "proposed", deployed_by: by,
-    ...(input.run ? { run: input.run } : {}), ...(input.session ? { session: input.session } : {}), ...(input.plan ? { plan: { ...input.plan } } : {}),
+    ...(input.run ? { run: input.run } : {}), ...(input.session ? { session: input.session } : {}), ...(input.plan ? { plan: { ...input.plan } } : {}), ...(team ? { team } : {}),
   } };
 }
 
@@ -243,7 +255,7 @@ export function movePlan(rec: Worker, input: MoveInput, ctx: MoveContext): Plan<
 }
 
 /** Fields no write may change once a worker is proposed: who it is, what it was deployed as and by whom. */
-const FIXED = ["id", "role", "mode", "level", "sponsor", "started_at", "deployed_by", "task", "skills", "plan"] as const;
+const FIXED = ["id", "role", "mode", "level", "sponsor", "started_at", "deployed_by", "task", "skills", "plan", "team"] as const;
 
 /**
  * The router's rule for a write to a worker record (applied before the schema, like goals and bets): the status moves
@@ -300,10 +312,12 @@ const skillsOf = (role: string, r: Role | undefined): string[] => {
 export const deployContext = (dir: string, input: DeployInput, opts: { acting?: string | null } = {}): Effect.Effect<DeployContext, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
   const r = loadRoles(dir).get(input.role);
   const by = input.by?.trim() ?? "";
+  const workers = yield* readWorkers(dir);
   return {
     roleRecord: r, roleWrites: roleReach(input.role, dir), deployerWrites: by ? deployerReach(by, dir) : null,
     byIsLead: !!portfolioOf(by, dir), roleSkills: skillsOf(input.role, r), sponsorRefused: input.sponsor ? notVenturePerson(dir, input.sponsor) : null,
-    acting: "acting" in opts ? opts.acting ?? null : actingAgent(by), taken: new Set((yield* readWorkers(dir)).map((w) => w.id)), config: yield* configFor(dir),
+    acting: "acting" in opts ? opts.acting ?? null : actingAgent(by), taken: new Set(workers.map((w) => w.id)), config: yield* configFor(dir),
+    ...(input.team?.trim() ? { team: { record: readTeam(dir, input.team.trim()), ended: new Set(workers.filter((w) => w.status === "ended").map((w) => w.id)) } } : {}),
   };
 });
 
@@ -318,7 +332,20 @@ export const deploy = (dir: string, input: DeployInput, opts: { acting?: string 
   if (!plan.ok) return yield* new Refused({ rule: plan.rule, message: plan.error, ...(plan.hint ? { hint: plan.hint } : {}) });
   const person = isPerson(dir, by);
   const rec = yield* store(dir, plan.record, by, person, `deployed ${plan.record.id} as ${plan.record.role} (${plan.record.mode}), sponsored by ${plan.record.sponsor}; it waits for a person to activate it`);
+  if (rec.team) yield* takeSeat(dir, rec, by, person);
   return person ? yield* move(dir, rec.id, { event: "activate", by, at: input.at }) : rec;
+});
+
+/** Seats a worker on its team (EE-277): the team's first vacant seat of its role now names it, with provenance. */
+const takeSeat = (dir: string, rec: Worker, by: string, person: boolean): Effect.Effect<void, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+  const team = readTeam(dir, rec.team ?? "");
+  if (!team) return yield* new NotFound({ what: `team ${rec.team}`, path: `${TEAMS}/${rec.team}.json` });
+  const ended = new Set((yield* readWorkers(dir)).filter((w) => w.status === "ended").map((w) => w.id));
+  const i = vacantSeat(team, rec.role, ended);
+  if (i < 0) return yield* new Refused({ rule: "team-seat", message: `${team.id} has no vacant seat of ${rec.role}` });
+  const members = team.members.map((m, k) => (k === i ? { seat: m.seat, worker: rec.id, ...(m.why ? { why: m.why } : {}) } : m));
+  yield* writeRecordEffect(dir, `${TEAMS}/${team.id}.json`, { ...team, members }, { route: `${TEAMS}/${team.id}`, activity: "write",
+    agent: agentFromEnv(person ? "person" : "agent", "cli", { id: by }), note: `seated ${rec.id} as ${rec.role} on ${team.id}` });
 });
 
 /** Moves a worker along the statechart: activate, suspend, resume, end or expire. */
@@ -518,7 +545,7 @@ export const promote = (dir: string, role: string, by: string): Effect.Effect<Ro
 
 // The command line.
 
-const VALUED = ["--venture", "--sponsor", "--mode", "--level", "--writes", "--ttl", "--task", "--skills", "--by", "--decision", "--function", "--merge", "--name", "--description", "--at"];
+const VALUED = ["--venture", "--sponsor", "--mode", "--level", "--writes", "--ttl", "--task", "--skills", "--by", "--decision", "--function", "--merge", "--name", "--description", "--at", "--team"];
 
 export function main(argv: string[]): number {
   const [dir, cmd = "list", ...rest] = argv;
@@ -528,10 +555,10 @@ export function main(argv: string[]): number {
   const json = rest.includes("--json");
   const by = flag("--by") ?? process.env.MENTURA_ACTOR_ID ?? "";
   const out = (v: unknown, text: string): void => console.log(json ? JSON.stringify(v, null, 2) : text);
-  const now = new Date().toISOString();
+  const now = clockNow().toISOString();
   if (cmd === "list") {
     const all = runSync(readWorkers(dir)).filter((w) => rest.includes("--all") || w.status !== "ended");
-    out(all, all.length ? all.map((w) => `${w.id.padEnd(40)} ${w.status.padEnd(9)} ${w.role} (${w.mode}, level ${w.level}), sponsor ${w.sponsor}${w.expires ? `, ${Date.parse(w.expires) <= Date.parse(now) && w.status !== "ended" ? "expired" : "until"} ${w.expires}` : ""}`).join("\n") : "no live workers");
+    out(all, all.length ? all.map((w) => `${w.id.padEnd(40)} ${w.status.padEnd(9)} ${w.role} (${w.mode}, level ${w.level}), sponsor ${w.sponsor}${w.team ? `, team ${w.team}` : ""}${w.expires ? `, ${Date.parse(w.expires) <= Date.parse(now) && w.status !== "ended" ? "expired" : "until"} ${w.expires}` : ""}`).join("\n") : "no live workers");
     return 0;
   }
   if (cmd === "count") {
@@ -548,7 +575,7 @@ export function main(argv: string[]): number {
   if (cmd === "deploy") {
     const mode = flag("--mode") as DeployInput["mode"] | undefined;
     const level = flag("--level");
-    const w = runSync(deploy(dir, { role: positional[0] ?? "", by, sponsor: flag("--sponsor") ?? "", mode, level: level === undefined ? undefined : Number(level), writes: list("--writes"), ttl: flag("--ttl"), task: flag("--task"), skills: list("--skills") }));
+    const w = runSync(deploy(dir, { role: positional[0] ?? "", by, sponsor: flag("--sponsor") ?? "", mode, level: level === undefined ? undefined : Number(level), writes: list("--writes"), ttl: flag("--ttl"), task: flag("--task"), skills: list("--skills"), team: flag("--team") }));
     out(w, `deployed ${w.id} as ${w.role}: ${w.status}${w.status === "proposed" ? `. A person activates it: naive workers activate ${w.id} --by <person>` : ""}. It writes ${w.writes.join(", ")}.`);
     return 0;
   }

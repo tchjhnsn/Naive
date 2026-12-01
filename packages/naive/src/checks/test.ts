@@ -101,6 +101,18 @@ broken("evidence whose passed flag lies fails", "check-execution.ts", (d) => {
   const e = JSON.parse(readFileSync(handoff(d, "docs-refresh"), "utf8")).evidence[0];
   edit(join(d, "operations/handoffs", e), (x: Evidence) => { x.passed = true; });
 }, /results disagree/);
+// A measured value sits in its own record: quantity, value, unit and an optional limit.
+type Limit = { min?: number, max?: number };
+const measuredEvidence = (d: string) => join(d, "evidence/results/flag-fixes-20261101090000.json");
+const measure = (value: number, limit: Limit) => (x: Evidence) => { x.conditions = [{ quantity: "ambient temperature", value: 21, unit: "Cel" }]; x.results[0].measured = [{ quantity: "p95 latency", value, unit: "ms", limit }]; };
+broken("a result that passes with a measured value outside its limit fails", "check-execution.ts", (d) => edit(measuredEvidence(d), measure(250, { max: 200 })), /p95 latency 250 ms is outside its limit - to 200/);
+broken("a measured limit whose min is above its max fails", "check-execution.ts", (d) => edit(measuredEvidence(d), measure(150, { min: 300, max: 200 })), /min is above its max/);
+{
+  const dir = join(tmp, `v${++n}`);
+  cpSync(venture, dir, { recursive: true });
+  edit(measuredEvidence(dir), measure(150, { max: 200 }));
+  expect("a measured value inside its limit, with conditions, passes", run("check-execution.ts", [dir]).status === 0);
+}
 broken("loosening a class without a decision fails", "check-execution.ts", (d) => edit(join(d, "governance/decision-rights.json"), (r: DecisionRights) => { r.classes = [{ id: "public-commitment", owner: "founder", level: "decide" }]; }), /loosens escalate to decide/);
 
 // check-ready: a fresh draft built from a done handoff passes; each gap makes it fail.
@@ -119,6 +131,21 @@ draft("a brief with a TBD is not ready", (d) => writeFileSync(briefOf(d), readFi
 draft("an unknown product is not ready", (d) => edit(handoff(d, "flag-fixes"), (h: Handoff) => { h.products = ["nope"]; }), /FAIL {2}every product it serves exists: nope/);
 draft("an unknown decision is not ready", (d) => edit(handoff(d, "flag-fixes"), (h: Handoff) => { h.governed_by = ["EE-999"]; }), /FAIL {2}every governing decision exists.*EE-999/);
 draft("a criterion calling a missing script is not ready", (d) => edit(handoff(d, "flag-fixes"), (h: Handoff) => { h.done_criteria[0].check = "node purpose/nope.mjs"; }), /FAIL {2}every script a criterion runs exists/);
+// The venture-to-software contract (EE-154): a handoff's method names a MAD record, a part and templates that resolve.
+type Adopted = { layer: string, part: string, templates: string[] };
+type Method = NonNullable<Handoff["method"]>;
+const madRecord = (d: string, adopted: Adopted[]) => { mkdirSync(join(d, "repo/.mad"), { recursive: true }); writeFileSync(join(d, "repo/.mad/record.json"), JSON.stringify({ mad_record: "0.1.0", project: { name: "relay", domain: "software" }, parts: [{ id: "project", name: "Relay" }, { id: "cli", name: "CLI" }], decisions: [], adopted })); };
+const tdd: Adopted[] = [{ layer: "software-engineering", part: "cli", templates: ["tdd@0.1.0"] }];
+const method = (d: string, m: Partial<Method>) => edit(handoff(d, "flag-fixes"), (h: Handoff) => { h.method = { framework: "mad", record: "repo/.mad/record.json", part: "project", ...m }; });
+draft("a method that resolves in the MAD record is ready", (d) => { madRecord(d, tdd); method(d, { part: "cli", templates: ["tdd@0.1.0"] }); });
+draft("a method naming a part the MAD record lacks is not ready", (d) => { madRecord(d, tdd); method(d, { part: "api" }); }, /FAIL {2}its method resolves in mad.*part api is not a part/);
+draft("a method naming a template not adopted for the part is not ready", (d) => { madRecord(d, tdd); method(d, { part: "cli", templates: ["spec-driven@0.1.0"] }); }, /template spec-driven@0\.1\.0 is not adopted for part cli/);
+draft("a part with no method chosen in MAD is not ready", (d) => { madRecord(d, []); method(d, { part: "cli" }); }, /no template is adopted for part cli/);
+draft("a method record outside the venture is not ready", (d) => { madRecord(d, tdd); method(d, { record: "../elsewhere/record.json", part: "cli" }); }, /is outside the venture/);
+draft("a missing method record is not ready", (d) => method(d, { part: "cli" }), /repo\/\.mad\/record\.json does not exist/);
+const wholeOnly = (d: string) => { mkdirSync(join(d, "repo/.mad"), { recursive: true }); writeFileSync(join(d, "repo/.mad/record.json"), JSON.stringify({ mad_record: "0.1.0", project: { name: "relay", domain: "software" }, parts: [{ id: "cli", name: "CLI" }], decisions: [], adopted: [{ layer: "software-engineering", part: "project", templates: ["tdd@0.1.0"] }] })); };
+draft("part project is the whole project even when the MAD record does not list it", (d) => { wholeOnly(d); method(d, { part: "project", templates: ["tdd@0.1.0"] }); });
+draft("a method record whose name starts with two dots stays inside the venture", (d) => { madRecord(d, tdd); renameSync(join(d, "repo/.mad"), join(d, "..mad")); method(d, { record: "..mad/record.json", part: "cli", templates: ["tdd@0.1.0"] }); });
 broken("in progress without a readiness check fails", "check-execution.ts", (d) => edit(handoff(d, "flag-fixes"), (h: Handoff) => { h.status = "in-progress"; h.attempts = 1; }), /without a recorded readiness check/);
 
 // check-governance and payouts, on broken copies of the venture-backed example.
@@ -190,6 +217,8 @@ pubBroken("a publishing handoff on an unknown channel fails", (d) => publishing(
 pubBroken("content the channel has no rule for fails", (d) => publishing(d, { publication: { channel: "website", content: "memes" } }), /no rule for "memes"/);
 pubBroken("a publishing handoff with no policy fails", (d) => { rmSync(policyOf(d)); publishing(d, {}); }, /no governance\/publication-policy.json/);
 expect("a publishing handoff naming a known channel and rule passes", (() => { const d = join(tmp, `p${++n}`); cpSync(tandem, d, { recursive: true }); publishing(d, { publication: { channel: "website", content: "product pages" } }); return run("check-publication.ts", [d]).status === 0; })());
+for (const ex of ["workspace", "software"]) expect(`check-publication: the ${ex} example says what every rule is for`, (() => { const r = run("check-publication.ts", [join(root, "packages/naive/src/records/examples", ex)]); return r.status === 0 && !/\(end\)/.test(r.stderr); })());
+expect("check-publication: a rule with no end warns and still passes (EE-129)", (() => { const d = join(tmp, `p${++n}`); cpSync(tandem, d, { recursive: true }); edit(policyOf(d), (p: PublicationPolicy) => { delete p.channels[0].rules[0].end; }); const r = run("check-publication.ts", [d]); return r.status === 0 && /warning: .*website "product pages": says nothing of what publishing it is for \(end\)/.test(r.stderr); })());
 
 // check-validation: evidence grades (EE-026), adapted from GRADE.
 {

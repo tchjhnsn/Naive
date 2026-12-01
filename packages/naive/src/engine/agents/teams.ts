@@ -7,6 +7,8 @@
 //   readTeams(dir)                 // [{ file, team }] in file order; none when the folder is missing
 //   readTeam(dir, "record-store")  // one team, or null
 //   teamErrors(teams, ctx)         // every rule a set of teams breaks, as one line each
+//   vacantSeat(team, role, ended)  // the index of a seat of that role no one holds (or an ended worker held), or -1
+//   workerTeamErrors(teams, workers, memories)  // a worker and its team agree, and each memory is its worker's (EE-277)
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -111,6 +113,46 @@ export function teamErrors(teams: readonly { file: string, team: Team }[], ctx: 
       if (back && back.mode !== x.mode && t.id < other.id) errors.push(`${at}: names ${x.team} as ${x.mode}, but ${x.team} names it as ${back.mode}; two teams interact in one mode`);
     }
     for (const r of t.references ?? []) if (!ctx.references.has(r)) errors.push(`${at}: reference ${r} is not a reference id in a layer's references.json`);
+  }
+  return errors;
+}
+
+/**
+ * The first seat of `role` on the team that no one holds, or that a worker now ended held, so a new worker of the
+ * role may take it; -1 when there is none. Pure.
+ */
+export function vacantSeat(team: Team, role: string, ended: ReadonlySet<string>): number {
+  return team.members.findIndex((m) => m.seat === role && m.person === undefined && (m.worker === undefined || ended.has(m.worker)));
+}
+
+/**
+ * Every way the workers, their teams and their memories disagree (EE-277), one line each: a worker that names a team
+ * names one that exists and, unless it has ended, holds a seat on it; a seat that names a worker names one whose team is this team, so the
+ * worker's record and the team's seat say the same thing; no worker holds seats on two teams; a memory file sits in its
+ * worker's folder, names that worker, and the worker exists. Pure.
+ */
+export function workerTeamErrors(teams: readonly Team[], workers: ReadonlyMap<string, Worker>, memories: readonly { folder: string, worker: string }[]): string[] {
+  const errors: string[] = [];
+  const byId = new Map(teams.map((t) => [t.id, t]));
+  const seated = new Map<string, string[]>();
+  for (const t of teams) for (const m of t.members) if (m.worker !== undefined) seated.set(m.worker, [...(seated.get(m.worker) ?? []), t.id]);
+  for (const w of workers.values()) {
+    if (w.team === undefined) continue;
+    const t = byId.get(w.team);
+    // An ended worker keeps the team it worked on, and its seat may be someone else's now.
+    if (t && w.status === "ended") continue;
+    if (!t) errors.push(`operations/workers/${w.id}.json: team ${w.team} is not a team of the venture`);
+    else if (!t.members.some((m) => m.worker === w.id)) errors.push(`operations/workers/${w.id}.json: names team ${w.team}, but holds no seat on it; a seat of ${w.role} on ${w.team} names it`);
+  }
+  for (const [id, on] of seated) {
+    const w = workers.get(id);
+    if (on.length > 1) errors.push(`worker ${id} holds seats on ${on.join(" and ")}; a worker belongs to one team`);
+    if (w && w.team !== on[0]) errors.push(`${TEAMS}/${on[0]}.json: seats worker ${id}, whose record names ${w.team === undefined ? "no team" : `team ${w.team}`}; it names ${on[0]}`);
+  }
+  for (const m of memories) {
+    const at = `operations/workers/${m.folder}/memory.json`;
+    if (m.worker !== m.folder) errors.push(`${at}: names worker ${m.worker}; a memory sits in its own worker's folder`);
+    if (!workers.has(m.folder)) errors.push(`${at}: there is no worker ${m.folder} (operations/workers/${m.folder}.json)`);
   }
   return errors;
 }

@@ -299,6 +299,10 @@
       "maturity": "stable",
       "since": "2026-11-24"
     },
+    "naive openapi": {
+      "maturity": "preview",
+      "since": "2026-11-30"
+    },
     "naive owners": {
       "maturity": "preview",
       "since": "2026-11-26"

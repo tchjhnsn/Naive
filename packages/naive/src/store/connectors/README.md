@@ -86,3 +86,7 @@ node packages/naive/src/store/connectors/service-test.ts               # Connect
 ## Connectors as a service
 
 `service.ts` names how a venture reaches its sources as one Effect service, `Connectors` (EE-161, phase 7): `connect(source, dir)`, `connectAll(dir)` and `sourceFor(dir, recordType, context)`, and `connectorFor(dir, recordType)` for the source and connector that hold a record type. It is a `Context.Reference` whose default is the `registerConnector` registry above, so an Effect that asks for it needs no layer; a host that keeps records in Postgres or Neon provides another with `Layer.succeed(Connectors, ...)`. Its methods run over the `VentureFs` in scope. The plain `connect`, `connectAll` and `sourceFor` keep working; the router does not ask for the service yet (not built; phase 8).
+
+## Time
+
+Code here sits below `packages/naive/src/platform`, which imports `core`, `records` and `store`, so it cannot import the one clock (`packages/naive/src/platform/clock.ts`, EE-281) without a cycle between units. It reads the system clock directly and each file is named in the `ALLOW` list of [`check-clock.ts`](../../checks/check-clock.ts) with that reason. Moving the clock below `core` would let these modules read business time too, and until then a run with `NAIVE_NOW` set writes real times here.

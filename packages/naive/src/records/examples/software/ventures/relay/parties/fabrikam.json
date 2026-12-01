@@ -1,0 +1,9 @@
+{
+  "id": "fabrikam",
+  "kind": "organization",
+  "name": "Fabrikam",
+  "legal_name": "Fabrikam, Inc.",
+  "website": "https://fabrikam.example",
+  "country": "US",
+  "note": "An example organization: its platform team runs the CLI in their release pipeline."
+}

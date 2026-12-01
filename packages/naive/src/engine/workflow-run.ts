@@ -44,6 +44,7 @@ import { prerequisitesOf } from "./prerequisites.ts";
 import { judgeStep, type Handoff } from "./step-judge.ts";
 import { subjectKey, subjectLine, subjectRefusal, subjectsOf } from "./workflow-subject.ts";
 import { evidenceFor, runText, sessionOf, verifyRunById, type RunCheck, type Step, type StepResult } from "./run-proof.ts";
+import { now } from "../platform/clock.ts";
 
 export type WorkflowRunOptions = { role?: string; harness?: string | null; engine?: DurableEngine; log?: (_line: string) => void; for?: string };
 export type WorkflowRunResult = { run: WorkflowRun; check: RunCheck };
@@ -73,10 +74,10 @@ export function runStep(dir: string, flow: DueWorkflow, step: Step, run: string,
   const b = agentBrief(role, dir);
   if (b instanceof Error) return { step: step.id, status: "skipped", why: `no brief for ${role}: ${b.message}`, session, failed: b.message };
   const prompt = agentPrompt({ ...b, workflows: (b.workflows ?? []).filter((w) => w.id === flow.id) }, stepTask(flow, step, session, judged, about), dir);
-  const started = new Date().toISOString();
+  const started = now().toISOString();
   const [bin, ...args] = harness.trim().split(/\s+/);
   const p = spawnSync(bin, args, { input: prompt, stdio: ["pipe", "inherit", "inherit"], cwd: dir, env: { ...process.env, MENTURA_ACTOR_ID: role, MENTURA_SESSION: session, NAIVE_RUN: run, NAIVE_STEP: step.id, NAIVE_STEP_RESULT: file, ...(subject ? { NAIVE_SUBJECT: subject } : {}) } });
-  const ended = new Date().toISOString();
+  const ended = now().toISOString();
   if (p.error) return { step: step.id, status: "skipped", why: `the harness did not start: ${p.error.message}`, session, started, ended, failed: p.error.message };
   let said: { status?: unknown; why?: unknown } | null = null;
   if (existsSync(file)) { try { said = JSON.parse(readFileSync(file, "utf8")) as { status?: unknown; why?: unknown }; } catch { said = { status: "skipped", why: "the step's result file is not JSON" }; } }
@@ -153,7 +154,7 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
     const context = yield* Effect.context<import("effect/workflow/WorkflowEngine").WorkflowEngine | import("effect/workflow/WorkflowEngine").WorkflowInstance>();
     const step = toStep(context);
     const recorded = yield* Effect.promise(async () => {
-      const started = await step("started", async () => new Date().toISOString());
+      const started = await step("started", async () => now().toISOString());
       const results: StepResult[] = [];
       let failed: string | null = null;
       let prior: Handoff | null = null;
@@ -167,7 +168,7 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
         results.push(result);
         if (why) { failed = why; break; }
       }
-      return step("record", async () => runSync(recordRun(dir, { workflow: key, ...(given ? { for: given } : {}), at: new Date().toISOString(), outcome: failed ? "failed" : "done", by: actor, run, started, results, observed: true })));
+      return step("record", async () => runSync(recordRun(dir, { workflow: key, ...(given ? { for: given } : {}), at: now().toISOString(), outcome: failed ? "failed" : "done", by: actor, run, started, results, observed: true })));
     });
     return JSON.stringify(recorded);
   }));
