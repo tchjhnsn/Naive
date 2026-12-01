@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { catalog, passagePath, renderMarkdown } from "../engine/documents.ts";
+import { catalog, passagePath, passagesMarkdown, renderMarkdown, unfootnoted } from "../engine/documents.ts";
 import { adapters } from "../engine/adapters.ts";
 import { readDataModel, schemaFile } from "../records/index.ts";
 import { validateValue } from "../records/validate.ts";
@@ -31,8 +31,10 @@ const tmp = mkdtempSync(join(tmpdir(), "artifact-lint-test-"));
 const v = join(tmp, "relay");
 cpSync(EXAMPLE, v, { recursive: true });
 for (const k of ["one-pager", "adr"]) node("packages/naive/src/engine/render-document.ts", [v, k]);
-const onePager = readFileSync(join(v, "artifacts/one-pager-reading-copy.md"), "utf8");
-const adr = readFileSync(join(v, "artifacts/adr-reading-copy.md"), "utf8");
+// The rendered copies carry footnotes (EE-282); the cases below edit them with their citations put back inline, the
+// form the lint reads, and a footnoted copy is checked as it is written further down.
+const onePager = unfootnoted(readFileSync(join(v, "artifacts/one-pager-reading-copy.md"), "utf8"));
+const adr = unfootnoted(readFileSync(join(v, "artifacts/adr-reading-copy.md"), "utf8"));
 
 const c = catalog();
 const ctx: LintContext = { model: readDataModel() as DataModel, catalog: c, adapters: adapters(), style: new Map(), voice: [], documents: [] };
@@ -74,7 +76,7 @@ t("sections-present: a required section missing", has(run(doc({ text: onePager.r
 t("section-cited: a fact with no Source line", has(run(doc({ text: onePager.replace("Source: `foundation/problem.json` (`cost`)", "") })), "section-cited", "protocol", "error", /cites no record/));
 t("section-cited: a Source naming a record the section does not read", has(run(doc({ text: onePager.replace("Source: `foundation/problem.json` (`cost`)", "Source: `foundation/goals.json` (`cost`)") })), "section-cited", "protocol", "error", /not a record it reads/));
 t("section-cited: a Source naming another field", has(run(doc({ text: onePager.replace("Source: `foundation/problem.json` (`cost`)", "Source: `foundation/problem.json` (`statement`)") })), "section-cited", "protocol", "error", /not cost/));
-t("section-cited: a declared hole filled in with a fact", has(run(doc({ ref: { document_kind: "adr" }, text: adr.replace(/(## Consequences\n\n)_Not recorded:[^\n]*/, "$1It will be fine.") })), "section-cited", "protocol", "error", /declared hole/));
+t("section-cited: a declared hole filled in with a fact", has(run(doc({ ref: { document_kind: "adr" }, text: adr.replace(/(## Consequences\n\n)_Still to prepare:[^\n]*/, "$1It will be fine.") })), "section-cited", "protocol", "error", /declared hole/));
 t("section-cited: a section the kind does not define", has(run(doc({ text: onePager.replace("## Why now", "## Our secret sauce\n\nWe are the best.\n\n## Why now") })), "section-cited", "protocol", "error", /does not define/));
 const ladderCtx = (approved?: string): LintContext => ({ ...branded, documents: [{ file: "artifacts/site-copy-reading-copy.json", kind: "site-copy", format: "md", approved_by: approved }] });
 const html = doc({ path: "artifacts/site-copy-interactive.json", ref: { document_kind: "site-copy" }, format: "html", text: undefined });
@@ -131,7 +133,7 @@ const fresh = (name: string) => {
   node("packages/naive/src/engine/render-document.ts", [d, "one-pager"]);
   const f = join(d, "artifacts/one-pager-reading-copy.md");
   writeFileSync(f, readFileSync(f, "utf8")
-    .replace(/Small teams that publish a command-line tool lose users at install[^\n]*/, "Small teams never lose users at install.")
+    .replace(/Small teams that publish a command-line tool lose users at install[^\n[]*/, "Small teams never lose users at install.")
     .replace("Source: `venture.json` (`core.promised_to`)", "Source: `foundation/missing.json` (`statement`)"));
   return d;
 };
@@ -166,14 +168,16 @@ t("section-supported: set off, nothing is read or asked", supportedOf(quiet).len
   const recs: Record<string, { path: string; body: unknown }[]> = {
     "service-delivery/offers/*.json": [{ path: "service-delivery/offers/a.json", body: { name: "Coaching", price: 120 } }, { path: "service-delivery/offers/b.json", body: { name: "Plan", price: 40 } }],
     "marketing/brand.json": [{ path: "marketing/brand.json", body: { colors: { ink: "#111" } } }],
-    [passagePath("plan")]: [{ path: passagePath("plan"), body: { kind: "plan", sections: { summary: { text: "We coach runners.", by: "T", at: "2026-12-01T00:00:00Z" }, market: { text: "About 40,000.", by: "T", at: "2026-12-01T00:00:00Z" } } } }],
+    [passagePath("plan")]: [{ path: passagePath("plan"), body: passagesMarkdown(plan, "plan", { summary: "We coach runners.", market: "About 40,000." }) }],
   };
-  const text = renderMarkdown(plan, "plan", (p) => recs[p] ?? [], { at: "2026-12-01T00:00:00Z" });
+  const footnotedText = renderMarkdown(plan, "plan", (p) => recs[p] ?? [], { at: "2026-12-01T00:00:00Z" });
+  const text = unfootnoted(footnotedText);
   const planCtx: LintContext = { ...branded, catalog: plan };
   const planDoc = (body: string) => run({ path: "artifacts/plan-reading-copy.json", ref: { document_kind: "plan" }, format: "md", text: body, output: "artifacts/plan-reading-copy.md" }, planCtx).filter((f) => f.rule === "section-cited");
   t("a list, a table, entries, a written passage and a filled hole pass section-cited (EE-282)", planDoc(text).length === 0, [planDoc(text), text]);
-  t("a filled passage citing another record is refused", planDoc(text.replace("Source: `documents/plan.json` (`sections.summary.text`)", "Source: `foundation/problem.json` (`sections.summary.text`)")).some((f) => /not a record it reads \(documents\/plan\.json\)/.test(f.message)), planDoc(text));
-  t("a written section with words and no Source is refused", planDoc(text.replace("_To write: Say why you started it._", "I just did.")).some((f) => /is written and must show its passage/.test(f.message)), planDoc(text));
+  t("the footnoted copy as rendered passes section-cited too", planDoc(footnotedText).length === 0, [planDoc(footnotedText), footnotedText]);
+  t("a filled passage citing another record is refused", planDoc(text.replace("Source: `documents/plan.md` (`summary`)", "Source: `foundation/problem.json` (`summary`)")).some((f) => /not a record it reads \(documents\/plan\.md\)/.test(f.message)), planDoc(text));
+  t("a written section with words and no Source is refused", planDoc(text.replace("_Not written yet. Say why you started it._", "I just did.")).some((f) => /is written and must show its passage/.test(f.message)), planDoc(text));
 }
 
 rmSync(tmp, { recursive: true, force: true });

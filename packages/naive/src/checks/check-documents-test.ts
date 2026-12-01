@@ -171,7 +171,7 @@ const rendered = run(RENDER, [copy, "one-pager"]);
 const md = existsSync(join(copy, "artifacts/one-pager-reading-copy.md")) ? readFileSync(join(copy, "artifacts/one-pager-reading-copy.md"), "utf8") : "";
 t("render writes the reading copy and its artifact record", rendered.status === 0 && md.includes("# One-pager") && existsSync(join(copy, "artifacts/one-pager-reading-copy.json")), rendered);
 t("every section cites the record it came from", /Source: `foundation\/problem\.json` \(`statement`\)/.test(md) && /Source: `venture\.json` \(`core\.promise`\)/.test(md), md.slice(0, 400));
-t("the reading copy says it is a view and not a record", /not a record/.test(md), md.slice(0, 400));
+t("the reading copy opens with a title block and cites its records in footnotes", /^# One-pager\n\n\*\*Relay\*\* · .+ · Draft\n/.test(md) && /\n\[\^1\]: Source: /.test(md), md.slice(0, 400));
 const record = JSON.parse(readFileSync(join(copy, "artifacts/one-pager-reading-copy.json"), "utf8")) as Artifact;
 t("the artifact record names its kind, format and every record with a hash", record.document_kind === "one-pager" && record.format === "md"
   && record.built_from.length === 2 && record.built_from.every((b) => typeof b.sha256 === "string"), record);
@@ -179,7 +179,7 @@ t("the render does not approve anything: that is a person's", record.approved_by
 const adr = run(RENDER, [copy, "adr"]);
 const adrMd = existsSync(join(copy, "artifacts/adr-reading-copy.md")) ? readFileSync(join(copy, "artifacts/adr-reading-copy.md"), "utf8") : "";
 t("a hole section is always shown as a hole, naming the record that would hold it (EE-230)",
-  adr.status === 0 && /## Consequences\n\n_Not recorded: What becomes easier or harder because of this decision\. No record type holds consequences yet/.test(adrMd), adr.out + adrMd.slice(0, 400));
+  adr.status === 0 && /## Consequences\n\n_Still to prepare: What becomes easier or harder because of this decision\._/.test(adrMd) && /- Consequences: What becomes easier or harder because of this decision\./.test(adrMd), adr.out + adrMd.slice(0, 400));
 
 const again = run(RENDER, [copy, "site-copy", "--format", "html"]);
 t("an interactive page before the reading copy is refused, naming the ladder", again.status === 1 && /ladder-order/.test(again.out) && /site-copy-reading-copy\.json is missing/.test(again.out), again);
@@ -230,8 +230,8 @@ for (const gone of ["requirements-spec", "spec"]) {
 }
 
 const noRequirements = render("stakeholder-requirements-spec");
-t("a required section whose record the venture lacks is shown as missing, naming the record to write",
-  noRequirements.status === 0 && /## The stakeholder requirements\n\n_Not recorded: no foundation\/requirements\/\*\.json in this venture\. Write the record before this document\._/.test(noRequirements.md),
+t("a required section whose record the venture lacks is shown as missing, in plain words",
+  noRequirements.status === 0 && /## The stakeholder requirements\n\n_Still to prepare: the requirements' statement\._/.test(noRequirements.md),
   noRequirements.md.slice(0, 600));
 t("an optional section whose record the venture lacks is left out entirely",
   !/The business processes it must serve/.test(noRequirements.md) && !/The assumptions it rests on/.test(noRequirements.md), noRequirements.md);
@@ -250,7 +250,7 @@ t("the stakeholder requirements specification cites the business goals, the stak
   && /Source: `foundation\/icp\/maintainers\.json` \(`who`\)/.test(strs.md)
   && /Source: `foundation\/requirements\/one-step-install\.json` \(`statement`\)/.test(strs.md), strs.md.slice(0, 1200));
 t("a record whose field is structured is named for the writer, never invented",
-  /_The writer fills this from `foundation\/constraints\.json`, which the catalog names as its source\._/.test(strs.md), strs.md);
+  /_To be written from the constraints\._ \[\^\d+\]/.test(strs.md) && /\]: Source: `foundation\/constraints\.json`/.test(strs.md), strs.md);
 
 const syrs = render("system-requirements-spec");
 t("the system requirements specification cites the system's functions and each requirement",
@@ -258,26 +258,25 @@ t("the system requirements specification cites the system's functions and each r
   && /Source: `product\/capabilities\/releasing\.json` \(`summary`\)/.test(syrs.md)
   && /Source: `foundation\/requirements\/no-drift\.json` \(`statement`\)/.test(syrs.md), syrs.md.slice(0, 1200));
 t("the quality characteristics no record type holds are shown as a hole",
-  /## The quality characteristics it must meet\n\n_Not recorded: How well the whole system must perform/.test(syrs.md), syrs.md);
+  /## The quality characteristics it must meet\n\n_Still to prepare: How well the whole system must perform/.test(syrs.md), syrs.md);
 
 const srs = render("software-requirements-spec");
 t("the software requirements specification keeps the product spec's sections and adds the requirements and their verification",
   srs.status === 0 && /Source: `products\/cli\.json` \(`description`\)/.test(srs.md) && /Source: `venture\.json` \(`core\.must_not`\)/.test(srs.md)
   && /## The requirements it must meet/.test(srs.md) && /## How each requirement is verified/.test(srs.md), srs.md.slice(0, 1200));
 t("the interface the software presents is a hole, naming what does hold the outside systems",
-  /## The interfaces it presents and depends on\n\n_Not recorded: The commands, routes and flags/.test(srs.md) && /it\/connections\/<id>\.json/.test(srs.md), srs.md);
+  /## The interfaces it presents and depends on\n\n_Still to prepare: The commands, routes and flags the software presents, and the interfaces it calls\._/.test(srs.md), srs.md);
 
 const plan = render("test-plan");
 t("the test plan cites what is under test, what must hold and the evidence so far",
   plan.status === 0 && /Source: `product\/capabilities\/changelog\.json` \(`name`\)/.test(plan.md)
   && /Source: `foundation\/requirements\/one-step-install\.json` \(`statement`\)/.test(plan.md)
-  && /_The writer fills this from `evidence\/results\/flag-fixes-20261101090000\.json`/.test(plan.md), plan.md.slice(0, 1200));
+  && /Source: `evidence\/results\/flag-fixes-20261101090000\.json`/.test(plan.md), plan.md.slice(0, 1200));
 t("the test environment and the schedule are holes, because no record type holds either",
-  /## The environment each check runs in\n\n_Not recorded: Which machine, data and credentials/.test(plan.md)
-  && /## When the testing happens\n\n_Not recorded: The dates the testing is planned for/.test(plan.md), plan.md);
+  /## The environment each check runs in\n\n_Still to prepare: Which machine, data and credentials/.test(plan.md)
+  && /## When the testing happens\n\n_Still to prepare: The dates the testing is planned for/.test(plan.md), plan.md);
 t("the behaviours under test are a hole, because the data model maps no feature file",
-  /## The behaviours under test\n\n_Not recorded: The behaviours each check runs, written as Gherkin scenarios/.test(plan.md)
-  && /the data model maps no file there/.test(plan.md), plan.md);
+  /## The behaviours under test\n\n_Still to prepare: The behaviours each check runs, written as Gherkin scenarios\._/.test(plan.md), plan.md);
 
 const specDocuments = run(CHECK, [copy]);
 t("every specification and the test plan sit on the reading copy, which the ladder accepts",

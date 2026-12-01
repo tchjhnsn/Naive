@@ -11,7 +11,7 @@
 //
 // The reading copy is Markdown, rendered in house, so the framework carries no document dependency. Every section
 // cites the record it came from; a record that is missing is shown as missing and never filled in. A written section,
-// or a hole a person filled, shows the passage kept in documents/<kind>.json and cites it (EE-282).
+// or a hole a person filled, shows the passage kept in documents/<kind>.md and cites it (EE-282).
 //
 // It fails closed on the ladder: a format above the reading copy is refused until the rung below it is a live
 // artifact a person approved, and the live rung also needs what the catalog's rung requires (EE-217). Rendering is
@@ -51,7 +51,8 @@ const readSection = (venture: string, from: string) => Effect.gen(function* () {
   if (!from.includes("*")) {
     const file = ventureFile(venture, from);
     if (!(yield* fs.exists(file))) return [];
-    return [{ path: from, body: yield* readJson(file) }];
+    // A prose record, such as a document's own passages (EE-282), is read as its text.
+    return [{ path: from, body: from.endsWith(".md") ? yield* fs.readText(file) : yield* readJson(file) }];
   }
   const [folder, tail] = [dir(from), from.slice(dir(from).length + 1)];
   const suffix = tail.replace(/^\*/, "");
@@ -132,7 +133,8 @@ export const render = (venture: string, kindId: string, want: string, { now = no
     for (const s of k.sections) if (s.from !== undefined && !found.has(s.from)) found.set(s.from, yield* readSection(venture, s.from));
     // The document's own passages (EE-282): the written sections and the holes a person filled, read when any section is one.
     if (k.sections.some((s) => s.write !== undefined || s.hole !== undefined)) found.set(passagePath(k.id), yield* readSection(venture, passagePath(k.id)));
-    const md = renderMarkdown(c, k.id, (from) => found.get(from) ?? [], { at: now });
+    const profile = (yield* fs.exists(ventureFile(venture, "venture.json"))) ? (yield* readJson(ventureFile(venture, "venture.json"))) as { name?: unknown } : {};
+    const md = renderMarkdown(c, k.id, (from) => found.get(from) ?? [], { at: now, ...(typeof profile.name === "string" ? { business: profile.name } : {}) });
     const cited = new Map([...found.values()].flat().map((s) => [s.path, s.body] as const));
 
     const out = outputPath(k.id, r.id, "md");
@@ -147,7 +149,7 @@ export const render = (venture: string, kindId: string, want: string, { now = no
       format: "md",
       built_at: now,
       built_from: cited.size
-        ? [...cited].map(([path, body]) => ({ record: path, sha256: sha(JSON.stringify(body)) }))
+        ? [...cited].map(([path, body]) => ({ record: path, sha256: sha(typeof body === "string" ? body : JSON.stringify(body)) }))
         : [{ record: "venture.json" }],
       output: { path: out, sha256: sha(md) },
     };

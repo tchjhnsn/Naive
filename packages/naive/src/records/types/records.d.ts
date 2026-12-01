@@ -1912,26 +1912,6 @@ export type DocumentCatalog = {
   }[];
 };
 
-/** The passages of one document that no other record holds (EE-282), at <venture>/documents/<kind>.json (route documents/[id]), where <kind> is a document kind of packages/naive/src/functions/documents.json. A document is the surface a person works on and records are its parts: a bound section reads another record's field, and this record keeps the rest, the prose of each written section and a passage that fills a hole until a record type holds that fact. Each passage is keyed by its section id and says who wrote it and when, so a rebuild never loses it and an edit in chat or in the file lands in one place. packages/naive/src/engine/documents.ts renders each passage in its section and cites this record. */
-export type DocumentPassages = {
-  /** The document kind these passages belong to, which is also the file name. */
-  kind: string;
-  /** One passage per section id of that kind, each a written section or a hole the person filled. */
-  sections: {
-    [key: string]: {
-      /** The passage as the person wrote it, in Markdown. */
-      text: string;
-      /** Who wrote it: a person of the venture, or the agent role whose write a person accepted. */
-      by: string;
-      /**
-       * When it was written.
-       * @format date-time
-       */
-      at: string;
-    };
-  };
-};
-
 /** The accountable owner a venture names for an element of APQC's Process Classification Framework (EE-187): a category, process group, process, activity or task in packages/naive/src/functions/pcf.json. An element with no entry takes its parent's owner, and a category with none is owned by its function's agent. The owner is accountable, the one who answers for the element; who performs an activity is in operations/activity-assignments.json. The file is operations/element-owners.json, and packages/naive/src/engine/element-owners.ts resolves it. */
 export type ElementOwners = {
   /** Per element, by its APQC hierarchy id (3.0 for a category, 3.5 for a process group, 3.5.1.6 for an activity): the role or the person accountable for it */

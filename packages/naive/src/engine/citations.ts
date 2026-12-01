@@ -26,6 +26,7 @@ import { lineOf, question, questionsBeside } from "../core/judge-questions.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { resolve } from "../records/routes/routes.ts";
 import { judge, JudgeWithheld } from "./caching.ts";
+import { passagesFrom } from "./documents.ts";
 
 const QUESTIONS = questionsBeside(import.meta.url, "citation-check");
 export const LINE = lineOf(QUESTIONS).yes;
@@ -76,7 +77,8 @@ export const normal = (s: string): string => s.replace(/\s+/g, " ").trim().repla
 
 /** The text of a record's field, or of every string in it when no field is named; null when there is none. Pure. */
 export function fieldText(body: unknown, field?: string): string | null {
-  const v = field ? at(body, field) : body;
+  // A Markdown record with marked sections (a document's own passages, EE-282) names a section by its id.
+  const v = field && typeof body === "string" ? passagesFrom(body).get(field) : field ? at(body, field) : body;
   const s = strings(v).join("\n").trim();
   return s ? s : null;
 }

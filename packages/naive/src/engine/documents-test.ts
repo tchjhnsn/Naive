@@ -1,11 +1,12 @@
 // Tests the pure document render (EE-218, EE-282): a section bound to records as text, a list or a table, a written
-// section and a hole filled from documents/<kind>.json, the read-back markers and the structured sections.
+// section and a hole filled from documents/<kind>.md, the read-back markers, the structured sections, and the copy laid
+// out for a reader: a title block, footnoted citations and one Still to prepare list.
 //
 //   node packages/naive/src/engine/documents-test.ts
 //
 // Every case renders a kind added to a copy of the catalog from records held in memory, so nothing touches a venture.
 
-import { catalog, passagePath, renderMarkdown, renderSections, type Read } from "./documents.ts";
+import { catalog, footnoted, passagePath, passagesFrom, passagesMarkdown, renderMarkdown, renderSections, unfootnoted, type Read } from "./documents.ts";
 import { draft } from "./generators/document-passages.ts";
 import type { DocumentCatalog } from "../records/types/records.d.ts";
 
@@ -32,8 +33,6 @@ const records: Record<string, { path: string; body: unknown }[]> = {
     { path: "capabilities/processes/intake.json", body: { name: "Intake", steps: [{ do: "Call", done: true, owners: ["Ana", "Bo"] }, { do: "Book", done: false, owners: [] }] } },
   ],
 };
-const passages = { kind: "plan", sections: { summary: { text: "We coach runners back.\n\nSecond paragraph.", by: "Torian", at: "2026-12-01T00:00:00Z" }, market: { text: "About 40,000 runners nearby.", by: "Torian", at: "2026-12-01T00:00:00Z" } } };
-const read = (withPassages: boolean): Read => (path) => (path === passagePath("plan") ? (withPassages ? [{ path, body: passages }] : []) : records[path] ?? []);
 
 const c = withKind([
   { id: "problem", title: "The problem", from: "foundation/problem.json", field: "statement" },
@@ -49,35 +48,60 @@ const c = withKind([
   { id: "steps", title: "Steps", from: "capabilities/processes/*.json", as: "table", items: "steps", columns: [{ title: "Process", field: "^name" }, { title: "Step", field: "do" }, { title: "Done", field: "done" }, { title: "Owners", field: "owners" }] },
   { id: "missing", title: "Missing table", from: "people/people.json", as: "table", columns: [{ title: "Name", field: "name" }] },
 ]);
-const md = renderMarkdown(c, "plan", read(true), { at: "2026-12-01T00:00:00Z" });
+// The passages file: Markdown that reads as the document's prose, each written section under its heading.
+const passages = passagesMarkdown(c, "plan", { summary: "We coach runners back.\n\nSecond paragraph.", market: "About 40,000 runners nearby." });
+const read = (withPassages: boolean): Read => (path) => (path === passagePath("plan") ? (withPassages ? [{ path, body: passages }] : []) : records[path] ?? []);
+t("the passages file is Markdown at documents/<kind>.md", passagePath("plan") === "documents/plan.md", passagePath("plan"));
+t("the passages file reads as prose: a title, each written section and hole under its heading in catalog order, ids hidden in comments",
+  passages.startsWith("# Plan\n\n<!-- naive:section summary -->\n## Summary\n\nWe coach runners back.\n\nSecond paragraph.\n")
+  && passages.indexOf("## Summary") < passages.indexOf("## Our story") && passages.indexOf("## Our story") < passages.indexOf("## The market")
+  && passages.includes("## Our story\n\n_Not written yet. Say why you started it._") && !passages.includes("## The problem"), passages);
+t("passagesFrom reads back what passagesMarkdown wrote, and nothing for a section still to write",
+  passagesFrom(passages).get("summary") === "We coach runners back.\n\nSecond paragraph." && passagesFrom(passages).get("market") === "About 40,000 runners nearby." && passagesFrom(passages).get("story") === "", [...passagesFrom(passages)]);
 
-t("text stays as it was: the value and its source line", md.includes("## The problem\n\nRunners stop after injury.\n\nSource: `foundation/problem.json` (`statement`)\n"), md);
+const md = renderMarkdown(c, "plan", read(true), { at: "2026-12-01T00:00:00Z", business: "Steadfast Coaching" });
+// The citation checks read the copy with its footnotes put back inline, as the artifact lint does.
+const plain = unfootnoted(md);
+t("the copy opens with a title block: the title, then the business, the date and the status", md.startsWith("# Plan\n\n**Steadfast Coaching** · December 1, 2026 · Draft\n"), md.slice(0, 120));
+t("an approved copy says who approved it", renderMarkdown(c, "plan", read(true), { at: "2026-12-01T00:00:00Z", status: "approved", approved_by: "Torian" }).includes(" · Approved by Torian\n"), "");
+t("citations are footnotes: a mark on the claim and the note at the end, no Source line in the body",
+  md.includes("## The problem\n\nRunners stop after injury. [^1]\n\n## What we sell") && /\n\[\^1\]: Source: `foundation\/problem\.json` \(`statement`\)\n/.test(md)
+  && !md.split("\n").some((l) => l.startsWith("Source: ")), md);
+t("a table's mark sits in the last cell of its last row", md.includes("| Plan | 40 |  [^4] |"), md);
+t("one Still to prepare list at the end names each section that waits, in plain words",
+  md.includes("**Still to prepare**\n\n- Our story: not written yet.\n- Staff: Who works here.\n- Missing table: the people.\n"), md);
+t("the copy names no field path and no placeholder written for agents", !/sections\.[a-z]+\.text|_To write:|_Not recorded:|writer fills/.test(md), md);
+t("unfootnoted reverses footnoted", unfootnoted(footnoted(["A.", "", "Source: `x.json` (`y`)", ""]).body.concat(footnoted(["A.", "", "Source: `x.json` (`y`)", ""]).notes).join("\n")).includes("A.\n\nSource: `x.json` (`y`)"), "");
+
+t("text stays as it was: the value and its source line", plain.includes("## The problem\n\nRunners stop after injury.\n\nSource: `foundation/problem.json` (`statement`)\n"), md);
 t("a list across records shows a string and each string of a list, citing every record",
-  md.includes("## What we sell\n\n- Run a 5k\n- Strength\n- Mobility\n\nSource: `service-delivery/offers/a.json`, `service-delivery/offers/b.json` (`promise`)\n"), md);
+  plain.includes("## What we sell\n\n- Run a 5k\n- Strength\n- Mobility\n\nSource: `service-delivery/offers/a.json`, `service-delivery/offers/b.json` (`promise`)\n"), md);
 t("a list with items shows each item's string and cites the field inside the items",
-  md.includes("- Rent\n- Ads\nonline\n\nSource: `finance/budget/2027.json` (`lines.label`)\n"), md);
+  plain.includes("- Rent\n- Ads\nonline\n\nSource: `finance/budget/2027.json` (`lines.label`)\n"), md);
 t("a table across records is one row per record: numbers as numbers, pipes escaped, a list of strings joined",
-  md.includes("| Offer | Price | Tags |\n| --- | --- | --- |\n| Coaching \\| monthly | 120 | one, two |\n| Plan | 40 |  |\n\nSource: `service-delivery/offers/a.json`, `service-delivery/offers/b.json` (`name`, `price`, `tags`)\n"), md);
+  plain.includes("| Offer | Price | Tags |\n| --- | --- | --- |\n| Coaching \\| monthly | 120 | one, two |\n| Plan | 40 |  |\n\nSource: `service-delivery/offers/a.json`, `service-delivery/offers/b.json` (`name`, `price`, `tags`)\n"), md);
 t("a table with items is one row per item, a line break in a cell made a space",
-  md.includes("| Line | Amount |\n| --- | --- |\n| Rent | 900 |\n| Ads online | 150.5 |\n\nSource: `finance/budget/2027.json` (`lines.label`, `lines.amount`)\n"), md);
-t("a written section with a passage shows it and cites documents/<kind>.json",
-  md.includes("## Summary\n\nWe coach runners back.\n\nSecond paragraph.\n\nSource: `documents/plan.json` (`sections.summary.text`)\n"), md);
-t("a written section with no passage says what to write", md.includes("## Our story\n\n_To write: Say why you started it._\n"), md);
-t("a hole a person filled shows the passage, cited", md.includes("## The market\n\nAbout 40,000 runners nearby.\n\nSource: `documents/plan.json` (`sections.market.text`)\n"), md);
-t("a hole with no passage is still a hole", md.includes("## Staff\n\n_Not recorded: Who works here. No record type holds staff yet._\n"), md);
-t("a table whose record is missing says so", md.includes("## Missing table\n\n_Not recorded: no people/people.json in this venture."), md);
+  plain.includes("| Line | Amount |\n| --- | --- |\n| Rent | 900 |\n| Ads online | 150.5 |\n\nSource: `finance/budget/2027.json` (`lines.label`, `lines.amount`)\n"), md);
+t("a written section with a passage shows it and cites documents/<kind>.md",
+  plain.includes("## Summary\n\nWe coach runners back.\n\nSecond paragraph.\n\nSource: `documents/plan.md` (`summary`)\n"), md);
+t("a written section with no passage says what to write", plain.includes("## Our story\n\n_Not written yet. Say why you started it._\n"), md);
+t("a hole a person filled shows the passage, cited", plain.includes("## The market\n\nAbout 40,000 runners nearby.\n\nSource: `documents/plan.md` (`market`)\n"), md);
+t("a hole with no passage is still a hole, said in its first sentence", plain.includes("## Staff\n\n_Still to prepare: Who works here._\n"), md);
+t("a table whose record is missing says so in plain words", plain.includes("## Missing table\n\n_Still to prepare: the people._"), md);
 t("entries show a map as Key and Value, each key made readable and pipes escaped",
-  md.includes("## Colours\n\n| Key | Value |\n| --- | --- |\n| Primary dark | #112233 |\n| Accent color | #ff0 |\n| Soft line | a \\| b |\n\nSource: `marketing/brand.json` (`colors`)\n"), md);
+  plain.includes("## Colours\n\n| Key | Value |\n| --- | --- |\n| Primary dark | #112233 |\n| Accent color | #ff0 |\n| Soft line | a \\| b |\n\nSource: `marketing/brand.json` (`colors`)\n"), md);
 t("a ^ column reads the record an item sits in; a boolean shows Yes or No and a list of strings is joined",
-  md.includes("| Process | Step | Done | Owners |\n| --- | --- | --- | --- |\n| Intake | Call | Yes | Ana, Bo |\n| Intake | Book | No |  |\n\nSource: `capabilities/processes/intake.json` (`name`, `steps.do`, `steps.done`, `steps.owners`)\n"), md);
+  plain.includes("| Process | Step | Done | Owners |\n| --- | --- | --- | --- |\n| Intake | Call | Yes | Ana, Bo |\n| Intake | Book | No |  |\n\nSource: `capabilities/processes/intake.json` (`name`, `steps.do`, `steps.done`, `steps.owners`)\n"), md);
 t("without markers the copy carries no comment", !md.includes("<!--"), md);
 
 const bare = renderMarkdown(c, "plan", read(false), { at: "2026-12-01T00:00:00Z" });
-t("with no documents/<kind>.json the written section says what to write and the hole stays a hole",
-  bare.includes("## Summary\n\n_To write: Say in two sentences what the business does and for whom._") && bare.includes("## The market\n\n_Not recorded: How many customers there are."), bare);
+t("with no documents/<kind>.md the written section says what to write and the hole stays a hole",
+  bare.includes("## Summary\n\n_Not written yet. Say in two sentences what the business does and for whom._") && bare.includes("## The market\n\n_Still to prepare: How many customers there are._"), bare);
 
-const marked = renderMarkdown(c, "plan", read(true), { at: "2026-12-01T00:00:00Z", markers: true });
-t("markers wrap each section", marked.includes("<!-- naive:section problem -->\n## The problem\n\nRunners stop after injury.\n\nSource: `foundation/problem.json` (`statement`)\n\n<!-- naive:end -->\n"), marked);
+const marked = renderMarkdown(c, "plan", read(true), { at: "2026-12-01T00:00:00Z", business: "Steadfast Coaching", markers: true });
+t("markers wrap each section", marked.includes("<!-- naive:section problem -->\n## The problem\n\nRunners stop after injury. [^1]\n\n<!-- naive:end -->\n"), marked);
+t("passagesFrom reads a whole rendered copy too: the person's words, without heading, footnote marks or placeholders",
+  passagesFrom(marked).get("summary") === "We coach runners back.\n\nSecond paragraph." && passagesFrom(marked).get("story") === "" && passagesFrom(marked).get("problem") === "Runners stop after injury.", [...passagesFrom(marked)]);
 t("a table across records names each row's record before the table",
   marked.includes("## Prices\n\n<!-- naive:rows service-delivery/offers/a.json,service-delivery/offers/b.json -->\n| Offer | Price | Tags |"), marked);
 t("a table with items names each row as the record and its item",
@@ -85,7 +109,7 @@ t("a table with items names each row as the record and its item",
 t("entries name each key's row before the table",
   marked.includes("<!-- naive:rows marketing/brand.json#entries/primary_dark,marketing/brand.json#entries/accentColor,marketing/brand.json#entries/soft-line -->\n| Key | Value |"), marked);
 t("markers change nothing else: removing them gives the plain copy",
-  marked.replace(/<!-- naive:(section [a-z0-9-]+|end) -->\n/g, "").replace(/<!-- naive:rows [^>]* -->\n/g, "").replace(/\n\n\n/g, "\n\n") === md, marked);
+  marked.replace(/<!-- naive:(section [a-z0-9-]+|end) -->\n/g, "").replace(/<!-- naive:rows [^>]* -->\n/g, "").replace(/\n\n\n/g, "\n\n") === md.replace(/\n\n\n/g, "\n\n"), marked);
 
 const linked = renderMarkdown(c, "plan", read(true), { at: "2026-12-01T00:00:00Z", link: (p) => (p.startsWith("service-delivery/") ? `Records/${p}` : null) });
 t("link makes the first cell of a row a link to its record, and only where it gives one",
@@ -106,10 +130,10 @@ t("entries keep each raw key and value, sourced to the key's field",
   JSON.stringify(by("colors")?.value?.[0]) === JSON.stringify(["primary_dark", "#112233"]) && by("colors")?.sources[1]?.field === "colors.accentColor" && by("colors")?.as === "entries", by("colors"));
 t("a table keeps a boolean a boolean in its value", JSON.stringify(by("steps")?.value?.[0]) === JSON.stringify(["Intake", "Call", true, "Ana, Bo"]), by("steps"));
 t("a written section names the passage it came from and where an edit goes",
-  by("summary")?.kind === "written" && by("summary")?.value === "We coach runners back.\n\nSecond paragraph." && by("summary")?.sources[0]?.path === "documents/plan.json"
-  && by("story")?.value === null && by("story")?.sources[0]?.field === "sections.story.text", [by("summary"), by("story")]);
+  by("summary")?.kind === "written" && by("summary")?.value === "We coach runners back.\n\nSecond paragraph." && by("summary")?.sources[0]?.path === "documents/plan.md"
+  && by("story")?.value === null && by("story")?.sources[0]?.field === "story", [by("summary"), by("story")]);
 t("a hole is kind hole, with the passage as its value once filled", by("market")?.kind === "hole" && by("market")?.value === "About 40,000 runners nearby." && by("staff")?.value === null, [by("market"), by("staff")]);
-t("each section's Markdown is the copy's own lines", sections.every((s) => !s.markdown || md.includes(s.markdown)), sections.map((s) => s.markdown.slice(0, 80)));
+t("each section's Markdown is the copy's own lines, citations put back inline", sections.every((s) => !s.markdown || plain.includes(s.markdown)), sections.map((s) => s.markdown.slice(0, 80)));
 t("with markers each section's Markdown is wrapped", renderSections(c, "plan", read(true), { markers: true }).every((s) => !s.markdown || (s.markdown.startsWith(`<!-- naive:section ${s.id} -->`) && s.markdown.includes("<!-- naive:end -->"))), "");
 
 // Optional sections still go out when there is nothing to show, a table included.
@@ -120,13 +144,14 @@ t("an optional table or list with nothing to show leaves the section out", !/## 
 for (const k of base.kinds) {
   const copy = renderMarkdown(base, k.id, () => [], { at: "2026-12-01T00:00:00Z" });
   const parts = renderSections(base, k.id, () => []);
-  t(`${k.id}: renders, and each section's Markdown is in the copy`, parts.length === k.sections.length && parts.every((s) => !s.markdown || copy.includes(s.markdown)), k.id);
+  t(`${k.id}: renders, and each section's Markdown is in the copy`, parts.length === k.sections.length && parts.every((s) => !s.markdown || unfootnoted(copy).includes(s.markdown)), k.id);
 }
 
-// The generator drafts a record that passes its schema, stamped with who wrote it.
-const d = draft({ kind: "plan", section: "summary", text: "We coach runners.", by: "Torian", at: "2026-12-01T00:00:00Z" });
-t("the generator drafts documents/<kind>.json for one passage", d.ok && d.route === "documents/plan" && JSON.stringify(d.draft?.sections.summary) === JSON.stringify({ text: "We coach runners.", by: "Torian", at: "2026-12-01T00:00:00Z" }), d);
-t("the generator refuses a passage with no writer", !draft({ kind: "plan", section: "summary", text: "x" }).ok, "");
+// The generator drafts the passages file for a shipped kind.
+const d = draft({ kind: "business-plan", section: "executive-summary", text: "We coach runners." });
+t("the generator drafts documents/<kind>.md for one passage", d.ok && d.route === "documents/business-plan" && d.file === "documents/business-plan.md"
+  && passagesFrom(String(d.draft)).get("executive-summary") === "We coach runners.", d);
+t("the generator refuses a section that is not written or a hole of the kind", !draft({ kind: "business-plan", section: "nowhere", text: "x" }).ok, "");
 
 console.log(failed ? `${failed} failed` : "all passed");
 process.exitCode = failed ? 1 : 0;

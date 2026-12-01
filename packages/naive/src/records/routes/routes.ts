@@ -127,6 +127,9 @@ const CLAIMS = new Set(["handoff"]);
 // The site planner names these variants (packages/naive/src/functions/marketing-and-sales/marketing/site/plan.ts) and
 // the public gate checks them (packages/naive/src/engine/check-public.ts).
 const TEXT_ITEMS = new Set(["marketing-content"]);
+// Prose any actor writes whole, under the gate like any record: a document's own passages (EE-282, documents/<kind>.md),
+// which an agent drafts and a person edits. Other prose is a person's alone (writer person).
+const SHARED_PROSE = new Set(["document-passages"]);
 // Derived records a program writes through the store's writeRecord (packages/naive/src/store/record-write.ts), never
 // the router: their route reads only, so no agent's write reach holds them. naive activity --write writes the activity
 // summary from the days (packages/naive/src/engine/activity.ts).
@@ -178,8 +181,9 @@ function buildRoutes(): Route[] {
       // writer function: the route carries the record type's function, so the gate knows the one agent role, <function>-agent, that may write it.
       ...(r.writer === "function" ? { function: r.function } : {}) } satisfies Omit<RecordRoute, "route" | "files" | "actions" | "collection">;
     // A JSON record with a schema is written whole and checked against it. Prose a person owns (writer person, a
-    // research program) is written whole as text; it has no schema, and only a person writes it (writerRule).
-    const prose = r.writer === "person" && (form === "prose" || form === "markdown");
+    // research program) is written whole as text; it has no schema, and only a person writes it (writerRule), except
+    // the shared prose above.
+    const prose = (r.writer === "person" || SHARED_PROSE.has(r.id)) && (form === "prose" || form === "markdown");
     for (const part of SPLIT[r.id] ?? [{ route: base, files: filesOf }]) {
       const { route: base, files: filesOf } = part;
       // A collection's one wildcard is a whole id at the start of a path segment (products/*.json, accounts/*/account.json).
