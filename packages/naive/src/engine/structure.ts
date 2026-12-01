@@ -23,7 +23,7 @@ import { join } from "node:path";
 import { ventureFile } from "../core/venture-paths.ts";
 
 // venture.json mode is one of the two values venture.schema.json names, so reading the field is reading
-// the record. engine imports no terms (AGENTS.md), and the judgment of a mode belongs to the conduct terms
+// the record. This module imports no terms, and the judgment of a mode belongs to the conduct terms
 // (packages/naive/src/terms/conduct.ts), which check-venture-mode.ts, check-observed.ts and lint-people.ts run.
 const ventureObserved = (mode: unknown): boolean => mode === "observed";
 
