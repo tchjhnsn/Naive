@@ -97,7 +97,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "read-and-not-assumed", "kind": "review", "check": "Are the EHS measures read with their window and as-of date, and is every part of the program either in place or recorded as not needed with the reason?", "reviewer": "strategy-lead" }
   ]
 }

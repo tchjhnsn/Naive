@@ -17,7 +17,7 @@ export const PACKAGE_ROOT = (() => {
   return basename(code) === "dist" && existsSync(join(up, "package.json")) && existsSync(join(up, "packages/naive/src")) ? up : code;
 })();
 /** The units, in dependency order (a unit imports only units before it). */
-export const UNITS = Object.freeze(["core", "records", "terms", "store", "engine", "checks", "router", "interfaces"]);
+export const UNITS = Object.freeze(["core", "records", "terms", "store", "platform", "engine", "checks", "router", "interfaces"]);
 
 /**
  * The absolute path of a script, by file name ("check-ventures.ts") or by name without the extension. A `.ts` name

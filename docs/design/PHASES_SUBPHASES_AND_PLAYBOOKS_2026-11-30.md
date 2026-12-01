@@ -66,7 +66,9 @@ stateDiagram-v2
 | D4 Test interest | In parallel, one region per experiment the founder chose | D3 exit, plus for any public experiment: an offer statement (value proposition) and a registered pre-registration for that experiment | Each experiment's pre-registration has a result and a verdict | Outreach, ads within the token and money budget, a waitlist form |
 | D5 Decide | In order (join) | Every D4 region exited | The phase gate decision: go, recycle or stop, by a person | Validation |
 
-Discovery experiments from *Testing Business Ideas* that fit D4: customer interviews (also D3), search trend analysis, explainer video, simple landing page or waitlist (a smoke test), paper prototype, boomerang (testing a competitor's product), discussion forums. Any experiment that is public needs the D4 public checkpoint first.
+Experiments from the catalog (`packages/naive/src/functions/strategy/experiments.json`) that fit D4, by title and id: Customer Interview (`customer-interview`, also D3), Search Trend Analysis (`search-trend-analysis`), Explainer Video (`explainer-video`), Simple Landing Page (`simple-landing-page`, a smoke test), Paper Prototype (`paper-prototype`), Boomerang (`boomerang`, testing a competitor's product) and Discussion Forums (`discussion-forums`). Any experiment that is public needs the D4 public checkpoint first.
+
+A catalog experiment's `phase` is how *Testing Business Ideas* files it, not which subphase may run it. The two usually agree and sometimes do not: Simple Landing Page is filed under validation, because the Experiment Library groups it under Validation, Call to Action, and it is named here as a D4 experiment. Code that offers a subphase its experiments must therefore read a list like this one, not filter the catalog by `phase`.
 
 ### Validation: "Will people adopt this solution and keep using it?"
 
@@ -77,7 +79,9 @@ Discovery experiments from *Testing Business Ideas* that fit D4: customer interv
 | V2b Usage and feedback | In parallel | First users from V2a | Feedback records, retention measured, a product-market-fit record | Customer-service intake |
 | V3 Decide | In order (join) | V2a and V2b exited | Product-market fit gate decision by a person | Beachhead |
 
-Validation experiments from *Testing Business Ideas* that fit V2a: pre-sale, mock sale, letter of intent, crowdfunding, concierge, Wizard of Oz, single-feature product, demo with feedback, paid pilot or trial run, a landing page that shows the price.
+Experiments from the catalog that fit V2a, by title and id: Presale (`presale`), Mock Sale (`mock-sale`), Letter of Intent (`letter-of-intent`), Crowdfunding (`crowdfunding`), Concierge (`concierge`), Wizard of Oz (`wizard-of-oz`), Single Feature MVP (`single-feature-mvp`) and Demo Pitch (`demo-pitch`).
+
+This list was eight, not the ten first written here. A paid pilot or trial run and a landing page that shows the price are in neither *Testing Business Ideas* nor *The Real Startup Book*, so the catalog does not carry them and neither does this list. A venture that wants one runs it as its own pre-registration without a catalog entry.
 
 ### Beachhead, Scale and Platform (first pass, to refine)
 

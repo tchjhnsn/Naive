@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { activeMinutes, activity, summarize, writeActivity } from "./activity.ts";
-import { localDate, zoneOf } from "./clock.ts";
+import { localDate, zoneOf } from "../platform/clock.ts";
 
 const repo = new URL("../../../..", import.meta.url).pathname;
 const ws = mkdtempSync(join(tmpdir(), "naive-activity-"));

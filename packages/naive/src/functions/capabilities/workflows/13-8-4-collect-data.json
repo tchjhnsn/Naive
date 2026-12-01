@@ -54,7 +54,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "origin-and-gaps-recorded", "kind": "review", "check": "Does every collected set name its source, window and read date, and are the gaps written down with what the analysis cannot claim because of them?", "reviewer": "strategy-lead" }
   ]
 }

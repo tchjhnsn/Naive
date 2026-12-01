@@ -52,7 +52,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "every-finding-settled", "kind": "review", "check": "Does every finding either have an action with an owner and a measure, or a written record that it was dropped and why?", "reviewer": "strategy-lead" }
   ]
 }

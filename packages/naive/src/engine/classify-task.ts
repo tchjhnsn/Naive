@@ -13,7 +13,7 @@
 //   - a lone function below the yes line is uncertain, so the route widens to the lead whose portfolio holds it;
 //   - a one-way door above the no line, or one the judge left unanswered, always goes to a person (rule 2).
 //
-// The task's words are redacted (engine/redact.ts) before they are sent. With no judge or no consent, classifyTask
+// The task's words are redacted (platform/redact.ts) before they are sent. With no judge or no consent, classifyTask
 // throws JudgeWithheld and the caller keeps today's behaviour: the functions are given by whoever asks, and it says so.
 //
 //   naive agent route "<task>" [--venture <dir>] [--functions a,b] [--measure <id>] [--send] [--json]
@@ -21,7 +21,7 @@
 import { question, questionsBeside } from "../core/judge-questions.ts";
 import type { ChoiceAnswer, JudgeAnswer } from "../core/judge-protocol.ts";
 import { judge } from "./caching.ts";
-import { redact } from "./redact.ts";
+import { redact } from "../platform/redact.ts";
 import { departments } from "./agents/function-spec.ts";
 import { answerFor, routeContext, type RouteAnswer } from "./agents/lead-spec.ts";
 import { routeTask, type Context, type Task } from "./route-task.ts";

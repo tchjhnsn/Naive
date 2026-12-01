@@ -99,7 +99,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "counts-and-gaps-shown", "kind": "review", "check": "Does every figure in the report show the count behind it, and does the report name the indicators whose data was missing instead of estimating them?", "reviewer": "strategy-lead" }
   ]
 }

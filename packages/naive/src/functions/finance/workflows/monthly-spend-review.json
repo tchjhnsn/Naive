@@ -14,7 +14,7 @@
     { "id": "update-summary", "do": "Rewrite the money summary with this month's burn and the runway projected from the revised budget, and raise priorities to the finance lead if runway fell under six months. Set source to records and as_of to the time you write it, and leave synced_at out, since it is only for a summary that came from a sync.", "engine": "generate", "writes": ["purpose/money/summary"], "raises": ["set-priorities"] }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "every-flag-decided-or-open", "kind": "review", "check": "Is every flagged spend item either kept with a reason or open as a decision for the founder?", "reviewer": "finance-lead" }
   ]
 }

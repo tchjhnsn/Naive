@@ -52,7 +52,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "falsifiable-and-fixed-first", "kind": "review", "check": "Does every hypothesis name the measure, the line and what would show it wrong, and were they all written down before any data was read?", "reviewer": "strategy-lead" }
   ]
 }

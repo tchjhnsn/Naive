@@ -9,7 +9,7 @@
 //   node packages/naive/src/engine/workspace.ts rename <workspace> "<new name>"
 //
 // ensureWorkspace makes a workspace (Torian, 2026-10-30): naive-workspace.json named "Naive workspace"
-// until renamed, with its IANA timeZone (the clock, packages/naive/src/engine/clock.ts), the calendar with its default
+// until renamed, with its IANA timeZone (the clock, packages/naive/src/platform/clock.ts), the calendar with its default
 // "venture" calendar (packages/naive/src/engine/calendar.ts), AGENTS.md and raw/, inbox/, meta/, founder/. A workspace
 // always holds a venture: naive workspace init creates, ports or migrates one in the same step.
 //
@@ -21,7 +21,7 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { CODE_OVER_DOCS } from "../core/code-over-docs.ts";
 import { WORKSPACE_FILE } from "../core/scope.ts";
 import { ventureFile } from "../core/venture-paths.ts";
-import { systemZone, validZone } from "./clock.ts";
+import { systemZone, validZone } from "../platform/clock.ts";
 import { initCalendar } from "./calendar.ts";
 import { goals } from "./canonical.ts";
 import { validateFile } from "../records/validate.ts";

@@ -268,13 +268,13 @@ for (const [file, fn, , verdict, witness] of rows) {
   expect("the sidecar line matches the provenance schema", run(process.execPath, [join(root, "packages/naive/src/records/validate.ts"), "--schema", "provenance-entry.schema.json", "--file", fresh]).status === 0);
   const body = createHash("sha256").update(readFileSync(file)).digest("hex");
   expect("the line's sha256 is the package body", line.sha256 === body);
-  const checked = run(process.execPath, [join(root, "packages/naive/src/checks/check-provenance.ts"), "--package", file]);
+  const checked = run(process.execPath, [join(root, "packages/naive/src/platform/check-provenance.ts"), "--package", file]);
   expect("the sidecar chain holds", checked.status === 0);
   const tampered = once.replace(line.hash ?? "", "0".repeat(64));
   writeFileSync(side, tampered);
-  expect("an edited sidecar line breaks the chain", run(process.execPath, [join(root, "packages/naive/src/checks/check-provenance.ts"), "--package", file]).status !== 0);
+  expect("an edited sidecar line breaks the chain", run(process.execPath, [join(root, "packages/naive/src/platform/check-provenance.ts"), "--package", file]).status !== 0);
   writeFileSync(side, once + once);
-  expect("the same gate line recorded twice fails", run(process.execPath, [join(root, "packages/naive/src/checks/check-provenance.ts"), "--package", file]).status !== 0);
+  expect("the same gate line recorded twice fails", run(process.execPath, [join(root, "packages/naive/src/platform/check-provenance.ts"), "--package", file]).status !== 0);
 }
 {
   const dir = join(tmp, "order");
@@ -282,15 +282,15 @@ for (const [file, fn, , verdict, witness] of rows) {
   const file = join(dir, "pricing-admit.json");
   cpSync(fix("pricing-admit.json"), file);
   const referred = gate(file, "finance", ["--record"]);
-  expect("a gate can be the first line, with no earlier gate", referred.body?.verdict === "refer" && run(process.execPath, [join(root, "packages/naive/src/checks/check-provenance.ts"), "--package", file]).status === 0 && readFileSync(join(dir, "pricing-admit.provenance.jsonl"), "utf8").trim().split("\n").length === 1);
+  expect("a gate can be the first line, with no earlier gate", referred.body?.verdict === "refer" && run(process.execPath, [join(root, "packages/naive/src/platform/check-provenance.ts"), "--package", file]).status === 0 && readFileSync(join(dir, "pricing-admit.provenance.jsonl"), "utf8").trim().split("\n").length === 1);
   const admitted = gate(file, "marketing-and-sales", ["--record"]);
   const text = readFileSync(join(dir, "pricing-admit.provenance.jsonl"), "utf8");
-  expect("a second function on the same body appends a second line", admitted.body?.verdict === "admit" && text.trim().split("\n").length === 2 && run(process.execPath, [join(root, "packages/naive/src/checks/check-provenance.ts"), "--package", file]).status === 0);
+  expect("a second function on the same body appends a second line", admitted.body?.verdict === "admit" && text.trim().split("\n").length === 2 && run(process.execPath, [join(root, "packages/naive/src/platform/check-provenance.ts"), "--package", file]).status === 0);
   expect("re-running the second gate does not append", gate(file, "marketing-and-sales", ["--record"]).status === 0 && readFileSync(join(dir, "pricing-admit.provenance.jsonl"), "utf8") === text);
   const parsed = JSON.parse(readFileSync(file, "utf8")) as { title: string };
   parsed.title = "A different body";
   writeFileSync(file, JSON.stringify(parsed));
-  const warned = run(process.execPath, [join(root, "packages/naive/src/checks/check-provenance.ts"), "--package", file]);
+  const warned = run(process.execPath, [join(root, "packages/naive/src/platform/check-provenance.ts"), "--package", file]);
   expect("a changed body is a warning, and the old line stays", warned.status === 0 && /different body/.test(warned.stderr));
 }
 
@@ -378,7 +378,7 @@ for (let i = 0; i < 15; i++) {
   cpSync(fix("pricing-admit.json"), file);
   await Promise.all(["finance", "marketing-and-sales", "products"].map((fn) => spawnGate(file, fn)));
   const side = join(dir, "pricing-admit.provenance.jsonl");
-  const checked = run(process.execPath, [join(root, "packages/naive/src/checks/check-provenance.ts"), "--package", file]);
+  const checked = run(process.execPath, [join(root, "packages/naive/src/platform/check-provenance.ts"), "--package", file]);
   const count = existsSync(side) ? readFileSync(side, "utf8").trim().split("\n").length : 0;
   if (checked.status !== 0 || count !== 3) races++;
 }

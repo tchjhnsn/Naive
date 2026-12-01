@@ -1096,12 +1096,12 @@
         {
           "field": "sources[].connector",
           "to": "integration",
-          "checked_by": "packages/naive/src/checks/check-sources.ts"
+          "checked_by": "packages/naive/src/platform/check-sources.ts"
         },
         {
           "field": "records",
           "to": "(record types)",
-          "checked_by": "packages/naive/src/checks/check-sources.ts"
+          "checked_by": "packages/naive/src/platform/check-sources.ts"
         }
       ],
       "note": "Which source each record type lives in: the venture's own folder by default, or a connected source such as a GitHub repository (EE-037); its rules are the source-of-truth matrix: a system of record and owner per record type, attribute and context (EE-042)"
@@ -1121,12 +1121,12 @@
         {
           "field": "facts[].parent.route",
           "to": "(record routes)",
-          "checked_by": "packages/naive/src/checks/check-where-used.ts"
+          "checked_by": "packages/naive/src/platform/check-where-used.ts"
         },
         {
           "field": "facts[].children[].source",
           "to": "knowledge-sources",
-          "checked_by": "packages/naive/src/checks/check-where-used.ts"
+          "checked_by": "packages/naive/src/platform/check-where-used.ts"
         }
       ],
       "note": "For each fact kept once in its system of record, every place that repeats it; live children must show the parent's value (EE-042)"
@@ -1241,6 +1241,21 @@
         { "field": "source", "to": "reference", "checked_by": "packages/naive/src/checks/check-roles.ts" }
       ],
       "note": "A compact O*NET reference (EE-232): one release's occupations by code and title, its detailed work activities and each occupation's activity links, with the attribution O*NET's CC BY 4.0 licence asks for. Written by scripts/import-onet.ts; check-roles.ts --complete reads it to suggest occupations for a PCF element no role answers for"
+    },
+    {
+      "id": "naics",
+      "layer": "operations",
+      "function": null,
+      "level": "method",
+      "schema": "packages/naive/src/records/naics.schema.json",
+      "generator": "packages/naive/src/engine/generators/naics.ts",
+      "paths": [
+        "packages/naive/src/functions/naics.json"
+      ],
+      "refs": [
+        { "field": "source", "to": "reference", "checked_by": "packages/naive/src/checks/check-naics.ts" }
+      ],
+      "note": "NAICS 2022 as the US Census Bureau publishes it, levels 2 to 6 (EE-278): each code and its title verbatim from Census, with the three ranged sectors (31-33, 44-45, 48-49) as one code each. Written by scripts/import-naics.ts from the Census file as published and checked by check-naics.ts"
     },
     {
       "id": "spdx-licenses",
@@ -1428,6 +1443,19 @@
         "packages/naive/src/terms/ontology-catalog.json"
       ],
       "note": "The catalog of ontologies (N-050): every name@function scope with its version, owner, status and imports, one per function. Acyclic imports and defined-or-imported terms are checked by packages/naive/src/terms/catalog-test.ts"
+    },
+    {
+      "id": "standard",
+      "layer": "system",
+      "function": null,
+      "level": "method",
+      "schema": "packages/naive/src/records/standard.schema.json",
+      "generator": "packages/naive/src/engine/generators/standard.ts",
+      "form": "json",
+      "paths": [
+        "packages/naive/src/terms/standards/*.json"
+      ],
+      "note": "One outside standard per file (EE-150): what we take from it, its status (adopted, mapped, considered, rejected), the nouns and record types that use it and the gaps found in it. Names, users and status are checked by packages/naive/src/terms/standards-test.ts"
     },
     {
       "id": "golden-ruling",
@@ -2377,7 +2405,7 @@
         {
           "field": "entity",
           "to": "(venture file)",
-          "checked_by": "packages/naive/src/checks/check-provenance.ts"
+          "checked_by": "packages/naive/src/platform/check-provenance.ts"
         }
       ],
       "note": "Who or what wrote each record, how, from what and under which decision: one append-only line per write, hash-chained, after W3C PROV (EE-031). A handoff package's membership gate writes <id>.provenance.jsonl beside the package; the line's sha256 is the package body's, so gates need not run in order, and the same gate on the same body is written once"
@@ -2400,7 +2428,7 @@
         {
           "field": "parent_span_id",
           "to": "trace-span",
-          "checked_by": "packages/naive/src/checks/check-traces.ts"
+          "checked_by": "packages/naive/src/platform/check-traces.ts"
         }
       ],
       "note": "One step of an agent run (an agent or subagent, a model call, a tool call, a router call, a judgment or a trigger), one line per span in traces/<session>.jsonl, after the OpenTelemetry GenAI semantic conventions; hash-chained like provenance. A provenance line made inside a span names it, so what changed points to the step that changed it. Holds names, routes, sizes, times and tokens; inputs and outputs only when the venture turns on traces.content"
@@ -2604,6 +2632,41 @@
         { "field": "submatrices.record", "to": "(record types)", "checked_by": "packages/naive/src/engine/venture-anatomy.ts" }
       ],
       "note": "The Venture Anatomy Matrix (EE-157), the venture's architecture description after ISO/IEC/IEEE 42010:2022: eleven sub-matrices (models), each naming its record types, owning function, the Regulation S-K items it covers, the phase it is expected from and how it nests, and the viewpoints (Lean Canvas, Business Model Canvas, S-1 outline) that select views over them"
+    },
+    {
+      "id": "experiment-catalog",
+      "layer": "purpose",
+      "function": "strategy",
+      "level": "method",
+      "data": "reference",
+      "schema": "packages/naive/src/records/experiment-catalog.schema.json",
+      "generator": "packages/naive/src/engine/generators/experiment-catalog.ts",
+      "paths": [
+        "packages/naive/src/functions/strategy/experiments.json"
+      ],
+      "refs": [
+        {
+          "field": "source",
+          "to": "reference",
+          "checked_by": "packages/naive/src/checks/check-experiments.ts"
+        },
+        {
+          "field": "experiments[].phase",
+          "to": "phase-module",
+          "checked_by": "packages/naive/src/checks/check-experiments.ts"
+        },
+        {
+          "field": "experiments[].page_kind",
+          "to": "marketing-matrix",
+          "checked_by": "packages/naive/src/checks/check-experiments.ts"
+        },
+        {
+          "field": "experiments[].writes",
+          "to": "(record types)",
+          "checked_by": "packages/naive/src/checks/check-experiments.ts"
+        }
+      ],
+      "note": "The experiments a venture runs to test a business idea, from the structure of Bland and Osterwalder, Testing Business Ideas (2019): each one's phase (discovery or validation), the themes it tests (desirability, feasibility, viability), its cost, setup time, run time and evidence strength on the book's five steps, whether it shows the venture's offer to people outside, the site page kind it needs, the record types a run writes, and a pre-registration template in the shape of EE-220 whose thresholds are examples, which packages/naive/src/checks/check-experiments.ts turns into that record and validates, so the shape is checked and not merely claimed. Every title is Naive's working name and every score Naive's estimate until a person checks them against the book, and the catalog holds fewer experiments than the book's 44"
     },
     {
       "id": "customer",
@@ -3965,8 +4028,8 @@
       "reason": "Claude Code project settings for the builder (EE-111): the cursor/plugins marketplace and pstack only. Not a record"
     },
     {
-      "path": "packages/naive/src/checks/direct-writes.json",
-      "reason": "The files outside the router that still write to disk without the shared record writer, each with its reason, read by packages/naive/src/checks/check-direct-writes.ts; repository tooling, not a record"
+      "path": "packages/naive/src/platform/direct-writes.json",
+      "reason": "The files outside the router that still write to disk without the shared record writer, each with its reason, read by packages/naive/src/platform/check-direct-writes.ts; repository tooling, not a record"
     },
     {
       "path": "scripts/dependency-rules.json",
@@ -3999,6 +4062,10 @@
     {
       "path": "tsconfig.json",
       "reason": "TypeScript config for type-checking the repository (packages/naive/src/checks/check-types.ts); not a record"
+    },
+    {
+      "path": "doc-claims.lock.json",
+      "reason": "the hash of the lines each pinned doc claim cites, written and read by packages/naive/src/checks/check-docs-claims.ts (doc-pins.ts); repository tooling, not a record"
     },
     {
       "path": "site/tsconfig.json",

@@ -3,7 +3,7 @@
 //   node scripts/dependency-rules.ts            check, exit 1 on a broken rule
 //   node scripts/dependency-rules.ts --graph    print the import graph between units
 //
-// Four rules:
+// Five rules:
 //
 //   acyclic       Units import each other without cycles. A unit is a folder of packages/naive/src, another folder
 //                 of packages/naive, another package under packages/, or else a tracked top-level folder. Today's cycles are listed in
@@ -15,6 +15,9 @@
 //   leaf          A folder listed under `leaves` in scripts/dependency-rules.json imports nothing in the repository
 //                 outside itself. packages/naive/src/records, the record types' resolver, is one: every unit reads the record
 //                 types through it, so it must sit below them all.
+//   imports only  A folder listed under `imports_only` in scripts/dependency-rules.json imports nothing in the
+//                 repository outside itself and the units it names. packages/naive/src/platform, the record store
+//                 (layer A), is one: it imports only core, records and store.
 //   private       A folder listed under `private` in scripts/dependency-rules.json is imported only by its own files and
 //                 by its front door, the module of the same name beside it (packages/naive/src/engine/signals.ts for
 //                 packages/naive/src/engine/signals). packages/naive/src/engine/signals, the pure signal render, is one:
@@ -31,9 +34,10 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, normalize, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export type Rules = { readonly known_cycles: readonly (readonly string[])[]; readonly leaves?: Readonly<Record<string, string>>; readonly private?: Readonly<Record<string, string>> };
+export type Bound = { readonly units: readonly string[]; readonly why: string };
+export type Rules = { readonly known_cycles: readonly (readonly string[])[]; readonly leaves?: Readonly<Record<string, string>>; readonly imports_only?: Readonly<Record<string, Bound>>; readonly private?: Readonly<Record<string, string>> };
 export type Graph = ReadonlyMap<string, ReadonlyMap<string, number>>;
-export type Finding = { readonly rule: "acyclic" | "one-version" | "leaf" | "private"; readonly detail: string };
+export type Finding = { readonly rule: "acyclic" | "one-version" | "leaf" | "imports-only" | "private"; readonly detail: string };
 
 export const CODE = /\.(mjs|cjs|js|ts|tsx)$/;
 const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|\bimport\s+)["'](\.{1,2}\/[^"']+)["']/g;
@@ -135,23 +139,34 @@ export function checkCycles(found: readonly (readonly string[])[], rules: Rules)
   return out;
 }
 
-/** Findings for the leaf rule: an import from a leaf folder to a file outside it, or a leaf that holds no code. */
-export function checkLeaves(root: string, leaves: Readonly<Record<string, string>>, files = tracked(root)): Finding[] {
+/** Findings for one bounded folder: an import from it to a file outside it and outside the units it may import, or
+ *  the folder holding no code. A leaf is a bounded folder that may import no unit. */
+function checkBound(root: string, folder: string, bound: Bound, rule: "leaf" | "imports-only", list: string, files: readonly string[]): Finding[] {
   const out: Finding[] = [];
-  for (const leaf of Object.keys(leaves).sort()) {
-    const inside = (p: string) => p === leaf || p.startsWith(`${leaf}/`);
-    const code = files.filter((f) => inside(f) && CODE.test(f) && existsSync(join(root, f)));
-    if (!code.length) out.push({ rule: "leaf", detail: `${leaf} holds no code; remove it from leaves in scripts/dependency-rules.json` });
-    for (const file of code) {
-      for (const m of specifiers(readFileSync(join(root, file), "utf8"))) {
-        const target = normalize(join(dirname(file), m[1]));
-        if (inside(target)) continue;
-        if (!target.startsWith("..") && !existsSync(join(root, target))) continue; // names no file
-        out.push({ rule: "leaf", detail: `${file} imports ${target}, but ${leaf} imports nothing outside itself (${leaves[leaf]})` });
-      }
+  const within = (p: string, f: string) => p === f || p.startsWith(`${f}/`);
+  const code = files.filter((f) => within(f, folder) && CODE.test(f) && existsSync(join(root, f)));
+  if (!code.length) out.push({ rule, detail: `${folder} holds no code; remove it from ${list} in scripts/dependency-rules.json` });
+  for (const file of code) {
+    for (const m of specifiers(readFileSync(join(root, file), "utf8"))) {
+      const target = normalize(join(dirname(file), m[1]));
+      if (within(target, folder) || bound.units.some((u) => within(target, u))) continue;
+      if (!target.startsWith("..") && !existsSync(join(root, target))) continue; // names no file
+      const may = bound.units.length ? `imports only ${bound.units.join(", ")}` : "imports nothing outside itself";
+      out.push({ rule, detail: `${file} imports ${target}, but ${folder} ${may} (${bound.why})` });
     }
   }
   return out;
+}
+
+/** Findings for the leaf rule: an import from a leaf folder to a file outside it, or a leaf that holds no code. */
+export function checkLeaves(root: string, leaves: Readonly<Record<string, string>>, files = tracked(root)): Finding[] {
+  return Object.keys(leaves).sort().flatMap((leaf) => checkBound(root, leaf, { units: [], why: leaves[leaf] }, "leaf", "leaves", files));
+}
+
+/** Findings for the imports-only rule: an import from a listed folder to a file outside it and the units it names,
+ *  or a listed folder that holds no code. */
+export function checkImportsOnly(root: string, folders: Readonly<Record<string, Bound>>, files = tracked(root)): Finding[] {
+  return Object.keys(folders).sort().flatMap((folder) => checkBound(root, folder, folders[folder], "imports-only", "imports_only", files));
 }
 
 /** The front doors of a private folder: the module of the same name beside it. */
@@ -224,7 +239,7 @@ export function checkVersions(root: string): Finding[] {
 
 export function check(root: string): Finding[] {
   const rules = JSON.parse(readFileSync(join(root, "scripts/dependency-rules.json"), "utf8")) as Rules;
-  return [...checkCycles(cycles(graph(root)), rules), ...checkLeaves(root, rules.leaves ?? {}), ...checkPrivate(root, rules.private ?? {}), ...checkVersions(root)];
+  return [...checkCycles(cycles(graph(root)), rules), ...checkLeaves(root, rules.leaves ?? {}), ...checkImportsOnly(root, rules.imports_only ?? {}), ...checkPrivate(root, rules.private ?? {}), ...checkVersions(root)];
 }
 
 if (process.argv[1] && relative(process.argv[1], fileURLToPath(import.meta.url)) === "") {
@@ -239,6 +254,6 @@ if (process.argv[1] && relative(process.argv[1], fileURLToPath(import.meta.url))
     const findings = check(root);
     for (const f of findings) console.log(`FAIL  ${f.rule}: ${f.detail}`);
     if (findings.length) process.exit(1);
-    console.log("pass  dependency rules: no new cycle between units, leaf folders import nothing else, private folders are imported only through their front door, one version per shared dependency");
+    console.log("pass  dependency rules: no new cycle between units, leaf folders import nothing else, bounded folders import only the units they name, private folders are imported only through their front door, one version per shared dependency");
   }
 }

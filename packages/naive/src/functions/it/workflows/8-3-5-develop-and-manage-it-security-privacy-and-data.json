@@ -21,7 +21,7 @@
     { "id": "feed-decisions-write", "do": "Record each check and each alert as evidence on the decision it bears on, propose the order of fixes to the product lead, and raise for the founder every widening of access to personal data, every set of data terms and every deletion.", "engine": "person", "skill": "develop-and-manage-it-resilience-and-risk", "writes": ["decisions/*"], "raises": ["set-priorities", "security-loosening", "legal-or-terms", "irreversible-data-change", "spend-money"] }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "connections-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-connections.ts \"$NAIVE_VENTURE\"" },
     { "id": "data-mapped", "kind": "review", "check": "Does every system say what personal or confidential data it holds, under which sourced rule, who may reach it and how long it is kept, and does every security check carry its date and result?", "reviewer": "product-lead" }
   ]

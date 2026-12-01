@@ -60,7 +60,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "restored-to-the-clause", "kind": "review", "check": "Was the site restored to what the lease's clause requires and no more, is the work evidenced with dates and sign-off, and is the landlord's or new operator's acceptance in writing before the deposit was claimed?", "reviewer": "finance-lead" }
   ]
 }

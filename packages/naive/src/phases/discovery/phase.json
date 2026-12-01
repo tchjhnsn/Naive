@@ -142,7 +142,8 @@
     "products/intake",
     "marketing-and-sales/intake",
     "strategy/strategy-review",
-    "strategy/bet-review"
+    "strategy/bet-review",
+    "strategy/run-experiment"
   ],
   "weights": {
     "version": "0.1.0",

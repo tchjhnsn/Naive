@@ -72,7 +72,7 @@ Independent now: P1 and P4. P6 edits the router, so it lands after R3 and coordi
 - [ ] Change: each experiment has an id, a title (marked to confirm against the book), its phase (discovery or validation), themes (desirability, feasibility, viability), cost, setup time, run time and evidence strength as the book scores them, whether it is public (needs the site), the site page kind, the records it writes, and a pre-registration template with example thresholds labelled as examples.
 - [ ] Result: the check fails on an unknown phase or theme, a page kind the site does not have, or a record type the data model lacks.
 - [ ] Unit: the check's test.
-- [ ] Live: the catalog lists at least the experiments the design names for D4 and V2.
+- [ ] Live: the catalog lists every catalog experiment the design names for D4 and V2a. The design named two more that neither source book holds, a paid pilot and a landing page showing the price; the catalog does not invent a provenance for them and the design's lists no longer name them.
 - [ ] Perf: n/a.
 
 ## P5. The experiment workflow

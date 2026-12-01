@@ -50,7 +50,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "nothing-lost-in-the-move", "kind": "review", "check": "After this run, does every registered item name its current location and a custodian who is still with the venture, and is every key, badge or code accounted for?", "reviewer": "finance-lead" }
   ]
 }

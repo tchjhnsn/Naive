@@ -16,7 +16,7 @@
     { "id": "feed-decisions-write", "do": "Record the tested restore and each gap as evidence on the decision it bears on, propose to the product lead which gap to close first, and raise for the founder anything needing a paid plan, new terms or a second provider.", "engine": "person", "skill": "develop-and-manage-it-resilience-and-risk", "writes": ["decisions/*"], "raises": ["set-priorities", "spend-money", "legal-or-terms", "new-dependency-free"] }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "connections-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-connections.ts \"$NAIVE_VENTURE\"" },
     { "id": "restore-tested", "kind": "review", "check": "Does every system say how old its newest usable copy is and who can restore it, and has at least one restore been tested with its date and result recorded?", "reviewer": "product-lead" }
   ]

@@ -168,7 +168,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "future-state-measurable", "kind": "review", "check": "Is the future state written as steps with the measures that will show whether the change took, and is the current state written from actual runs rather than from the process record alone?", "reviewer": "strategy-lead" }
   ]
 }

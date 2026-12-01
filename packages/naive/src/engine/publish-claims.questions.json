@@ -10,7 +10,7 @@
   "state": {
     "leaves_machine": true,
     "consent": "The venture's judge.send with judge.set_by naming a person.",
-    "redaction": "Only the sentences a reader sees are sent, each redacted of secret-shaped strings and email addresses (packages/naive/src/engine/redact.ts); frontmatter is not sent. The page is about to be public, so its words are no secret, but a secret in it is still never sent."
+    "redaction": "Only the sentences a reader sees are sent, each redacted of secret-shaped strings and email addresses (packages/naive/src/platform/redact.ts); frontmatter is not sent. The page is about to be public, so its words are no secret, but a secret in it is still never sent."
   },
   "fills": {
     "s": "the key of one sentence in the state's sentences"

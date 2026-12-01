@@ -17,7 +17,7 @@
     {"id": "feed-decisions-write","do":"Name the open decision each inquiry and each certification bears on and add it there as evidence, and propose to the strategy lead which body is worth joining or answering first.", "engine": "generate","skill":"manage-government-and-industry-relationships","writes":["decisions/*"],"raises":["set-priorities"]}
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "contacts-logged", "kind": "review", "check": "Does the log hold a dated line for every contact with such a body, and does every answer to an inquiry name the record behind each fact?", "reviewer": "strategy-lead" }
   ]
 }

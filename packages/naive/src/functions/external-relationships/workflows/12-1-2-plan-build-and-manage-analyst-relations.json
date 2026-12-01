@@ -16,7 +16,7 @@
     {"id": "feed-decisions-write","do":"Name the open decision each piece of coverage bears on and add it there as evidence, and propose to the strategy lead whether briefing an analyst is worth the founder's hours this quarter.", "engine": "generate","skill":"build-investor-relationships","writes":["decisions/*"],"raises":["set-priorities"]}
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "coverage-dated", "kind": "review", "check": "Does every analyst in the list name the last thing they published and the date it was read, and is every briefing still a draft or approved by the founder?", "reviewer": "strategy-lead" }
   ]
 }

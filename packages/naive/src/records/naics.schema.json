@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "naics.schema.json",
+  "title": "Naics",
+  "description": "The North American Industry Classification System as the US Census Bureau publishes it, at packages/naive/src/functions/naics.json (EE-278): every code of one NAICS version, levels 2 to 6, with its title verbatim from Census, and nothing more (no descriptions, examples or cross-references). A code's level is its number of digits: 2 sector, 3 subsector, 4 industry group, 5 NAICS industry, 6 national industry. Three sectors are published as a range of two-digit codes, 31-33 (Manufacturing), 44-45 (Retail Trade) and 48-49 (Transportation and Warehousing): each is one level 2 entry whose code is the range, the two-digit codes inside it are not codes of their own, and a three-digit code whose first two digits fall inside a range (311, 325, 336) has the range as its parent. Every other code's parent is its code less the last digit. packages/naive/src/engine/naics.ts gives a code's parent, ancestors and children. NAICS is a work of the US government and in the public domain. Written by scripts/import-naics.ts and checked across codes by packages/naive/src/checks/check-naics.ts.",
+  "type": "object",
+  "required": ["version", "source", "codes"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "string", "pattern": "^\\d{4}$", "description": "The NAICS version, the year Census names it by, such as 2022." },
+    "source": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "A reference id in packages/naive/src/records/layers/<layer>/references/references.json." },
+    "note": { "type": "string" },
+    "codes": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Every code of levels 2 to 6, sorted by code as a string, which puts a parent before its children and a range before the subsectors under it.",
+      "items": {
+        "type": "object",
+        "required": ["code", "title", "level"],
+        "additionalProperties": false,
+        "properties": {
+          "code": { "type": "string", "description": "The NAICS code: two to six digits, or a range of two-digit codes (31-33) for a sector Census publishes as one." },
+          "title": { "type": "string", "pattern": "^\\S(.*\\S)?$", "description": "The code's title, verbatim from Census, with no space at either end." },
+          "level": { "enum": [2, 3, 4, 5, 6], "description": "2 sector, 3 subsector, 4 industry group, 5 NAICS industry, 6 national industry: the code's number of digits, and 2 for a range." }
+        },
+        "if": { "properties": { "level": { "const": 2 } } },
+        "then": { "properties": { "code": { "pattern": "^\\d{2}(-\\d{2})?$" } } },
+        "else": { "properties": { "code": { "pattern": "^\\d{3,6}$" } } }
+      }
+    }
+  }
+}

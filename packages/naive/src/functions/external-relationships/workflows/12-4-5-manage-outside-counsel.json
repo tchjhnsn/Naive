@@ -19,7 +19,7 @@
     {"id": "feed-decisions-write","do":"Name the open decision each answer from counsel settles or changes and add it there as evidence, and propose to the strategy lead which matter is worth spending on next.", "engine": "generate","skill":"manage-legal-and-ethical-issues","writes":["decisions/*"],"raises":["set-priorities"]}
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "counsel-spend-checked", "kind": "review", "check": "Is every invoice line checked against the engagement letter's rate and the approved budget before the founder pays, and does the matter record name every deadline inside fourteen days?", "reviewer": "strategy-lead" }
   ]
 }

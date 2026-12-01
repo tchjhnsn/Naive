@@ -33,7 +33,7 @@
 //   node packages/naive/src/engine/run-proof.ts <venture dir> chain [--json]
 //   naive runs [list | verify <run id> | chain]
 //
-// chain checks the run log's hash chain (packages/naive/src/engine/run-chain.ts) and prints where it breaks. It exits
+// chain checks the run log's hash chain (packages/naive/src/platform/run-chain.ts) and prints where it breaks. It exits
 // 0 either way: packages/naive/src/checks/check-runs.ts is the check that fails on a break.
 //
 // The judge's review (EE-261): verify also asks, for each step with evidence, whether the records it wrote do what the
@@ -60,7 +60,7 @@ import { criterionFor } from "./detectors.ts";
 import { LOG as ANSWER_LOG } from "./judge-answers.ts";
 import { functionOfAgent, functionWrites, within, workerOfAgent } from "./agents/reach.ts";
 import { readRuns, routeMatches, workflowsOf, type DueWorkflow, type WorkflowRun } from "./due.ts";
-import { chainText, checkRunChain } from "./run-chain.ts";
+import { chainText, checkRunChain } from "../platform/run-chain.ts";
 import type { FunctionWorkflow } from "../records/types/records.d.ts";
 
 export type Step = FunctionWorkflow["steps"][number];
@@ -97,6 +97,8 @@ export type StepCheck = { step: string; verdict: StepVerdict; required: boolean;
 export type RunVerdict = "verified" | "unverified" | "not-finished";
 export type RunCheck = {
   run: string; workflow: string; at: string; by: string; observed: boolean; verdict: RunVerdict;
+  /** What the run was about, for a workflow that runs once per thing (`subject`), as the run line's `for` names it. */
+  for?: string;
   steps: StepCheck[]; problems: string[];
   counts: Record<StepVerdict, number>;
   /** Steps the judge's review doubts (EE-261), beside the verdict, which they never change. Present once reviewed. */
@@ -181,8 +183,8 @@ export function verifyStep(step: Step, result: StepResult | undefined, run: { ru
 
 /** The verdict on one run against its workflow. Pure. */
 export function verifyRun(run: WorkflowRun, workflow: DueWorkflow | undefined, facts: ProofFacts): RunCheck {
-  const id = run.run ?? `${run.workflow}@${run.at}`;
-  const base = { run: id, workflow: run.workflow, at: run.at, by: run.by, observed: run.observed === true };
+  const id = run.run ?? `${run.workflow}${run.for ? `#${run.for}` : ""}@${run.at}`;
+  const base = { run: id, workflow: run.workflow, ...(run.for ? { for: run.for } : {}), at: run.at, by: run.by, observed: run.observed === true };
   if (run.outcome !== "done") return { ...base, verdict: "not-finished", steps: [], problems: [`the run ${run.outcome === "failed" ? "failed" : "was skipped by a person"}, so it claims no step`], counts: zero() };
   if (!workflow) return { ...base, verdict: "unverified", steps: [], problems: [`${run.workflow} is not a workflow of this venture's functions`], counts: zero() };
   if (!run.results) {
@@ -309,7 +311,7 @@ const reviewText = (r: Review | undefined): string => !r ? "" : r.answer === "no
 
 const mark = (v: StepVerdict) => (OK.has(v) ? "✓" : v === "skipped" || v === "missing" ? "○" : "✗");
 export const runText = (r: RunCheck): string => [
-  `${r.verdict === "verified" ? "verified" : r.verdict === "not-finished" ? "not finished" : "NOT VERIFIED"}  ${r.workflow}  run ${r.run}  ${r.at.slice(0, 16)}  by ${r.by}${r.observed ? " (observed)" : " (reported)"}`,
+  `${r.verdict === "verified" ? "verified" : r.verdict === "not-finished" ? "not finished" : "NOT VERIFIED"}  ${r.workflow}${r.for ? ` for ${r.for}` : ""}  run ${r.run}  ${r.at.slice(0, 16)}  by ${r.by}${r.observed ? " (observed)" : " (reported)"}`,
   ...r.steps.map((s) => `  ${mark(s.verdict)} ${s.step}: ${s.verdict}${s.evidence.length ? `, ${s.evidence.length} line${s.evidence.length === 1 ? "" : "s"}${s.evidence.some((e) => e.held) ? " (held for a person)" : ""}` : ""}${s.problems.length ? `\n      ${s.problems.join("\n      ")}` : s.why && s.verdict !== "proven" ? `\n      ${s.why}` : ""}${reviewText(s.review)}`),
   ...(r.steps.length ? [] : r.problems.map((p) => `  ${p}`)),
   ...(r.flags?.length ? ["  flags from the judge's review (the verdict above stands):", ...r.flags.map((f) => `    ${f}`)] : []),
