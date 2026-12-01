@@ -53,7 +53,8 @@ Each run ends by making the next run better. One change per run, measured, kept 
 ## Guardrails
 
 - **Never trade quality for speed silently.** Removing a gate needs evidence that it caught nothing the remaining gates miss. Name the evidence in the ledger line.
-- **Never weaken safety:** permissions, security rules, the independent verifier, or the rule that a person merges changes to `.github/workflows`. To change those, propose to Torian with the numbers.
+- **Never weaken safety:** permissions, security rules, the independent verifier, or the rule that a person merges changes under `.github/`, `.claude/` or `scripts/ship/`, and to `packages/naive/src/checks/check-docs-claims.ts`, under a file's old path as well as its new one. To change those, propose to Torian with the numbers.
+- **Never edit what judges you.** A gate, a check, a verifier's rubric, a test registry or a metric you are measured on stays untouched, even when the lesson is about it: put the proposed diff in the PR body and say a person must apply it. The one exception is appending a single dated line to a Lessons or Ledger list.
 - **One change per run,** so each effect can be measured on its own.
 - **Reversible changes go ahead.** Global rules (`~/.claude/CLAUDE.md`, `~/.claude/rules/`), hooks and settings are persistent configuration: propose them, and apply only after Torian says yes.
 - **Never edit under `~/.claude/plugins/cache/`.**

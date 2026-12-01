@@ -52,17 +52,17 @@ When one item causes a second failure, encode it as a script or check (pstack: E
 - **merge** (script, no model): when the test workflow finishes green, or the owner comments PASS, it squash-merges a PR that has every check green and an owner PASS naming that exact head commit (format in step 5 above). The verifier's PASS comment is the trigger, so a session's job ends at posting PASS. The merge passes `sha`, so a push that lands between the guards and the merge fails the merge instead of landing unverified code.
 - **Dispatch before merge.** `test.yml` runs on `pull_request: ready_for_review` and by hand, so a commit pushed after that has no run of its own and there is nothing for the steward to read. When every other guard passes and the head commit has no green `test` check, the merge job starts `test.yml` on the head branch (`actions: write`, `createWorkflowDispatch`), comments why, and stops. That run's completion fires the steward's `workflow_run` trigger, and the merge job reads the head's checks again and merges. So a PASS on a pushed commit is enough: nobody has to mark the PR draft and ready again to get a run. Two things follow from it. A dispatched run carries no `workflow_run.pull_requests`, so both the merge and fix jobs find the PR by the run's head branch. And the dispatch uses the branch's own `test.yml`, so a branch that predates `workflow_dispatch` in that file is refused, and the steward reports it as the blocker: merge main into the branch and PASS again.
 - **retarget** (script): when a PR merges, its children move to main, so a stack never closes. Events raised by GITHUB_TOKEN start no workflow, so the `pull_request: closed` job only ever sees a merge a person made. The merge job retargets its own merges itself, in the same job, right after merging.
-- **fix** (Claude): when the test workflow fails on a PR, Claude fixes it, at most twice per PR, and never merges. It runs the head's own code with the token, so it acts only on a PR from this repository whose head commit Torian authored.
+- **fix** (Claude): when the test workflow fails on a PR, Claude fixes it, at most twice per PR, and never merges. It runs the head's own code with the token, so it acts only on a PR from this repository whose head commit Torian authored, or that the fix job itself made: `claude[bot]`'s commit carrying a `Steward-Fix:` trailer, which is what lets the second try run on top of the first. It checks out that exact commit rather than the branch tip, and the push step refuses the fix when the branch moved while Claude was working.
 - **learn** (Claude, daily): runs this skill's "Learn one lesson per run" against `scripts/ship/cycle-times.sh` and opens one PR. It never merges, and it cannot: see the person-only paths below.
 
-**What a person merges.** The steward merges only a PR Torian opened, and only when it touches none of these paths:
+**What a person merges.** The steward merges only a PR Torian opened, and only when it touches none of these paths, under a file's old path as well as its new one, so moving a file out of a guarded path is guarded too:
 
 - `.github/` — the steward itself and every other workflow and gate.
 - `.claude/` — the skills that tell the steward and the learn job what to do.
 - `scripts/ship/` — the metric the learn job is scored on.
 - `packages/naive/src/checks/check-docs-claims.ts` — a gate that runs on every PR.
 
-So the optimizer cannot change its own judge. A learn PR is from `claude[bot]` and touches `.claude/`, which fails both rules, so it always waits for a person. When the lesson is a change to a gate, a check, the verifier's rubric, a metric or a skill beyond one appended Lessons or Ledger line, the learn job puts the proposed diff in the PR body instead of editing the file.
+So the optimizer cannot change its own judge. A learn PR is from `claude[bot]`, and the author rule alone is enough to keep it waiting for a person; when its lesson appends a Lessons or Ledger line under `.claude/`, it fails the path rule too. When the lesson is a change to a gate, a check, the verifier's rubric, a metric or a skill beyond one appended Lessons or Ledger line, the learn job puts the proposed diff in the PR body instead of editing the file.
 
 It also never merges a PR carrying the `hold` label. A merge made with GITHUB_TOKEN starts no workflow on main. To keep a PR out of its hands, label it `hold`.
 
@@ -74,7 +74,7 @@ At the end of any run that merged or opened PRs, run:
 scripts/ship/cycle-times.sh <owner/repo> <since YYYY-MM-DD>
 ```
 
-It reports the median and p90 hours from open to merge, the open PRs oldest first, and each CI workflow's median wall-clock minutes with failure and cancellation counts. Wall clock runs from a run's creation to its last update, so it includes queue time and is not billed Actions minutes. It reads every run in the window and warns in its own output when it hits the run limit, so a truncated window is never silent. Read it from GitHub every time, and never log by hand.
+It reports the median and p90 hours from open to merge, the open PRs oldest first, and each CI workflow's median wall-clock minutes with failure and cancellation counts. Wall clock runs from a run's creation to its last update, so it includes queue time and is not billed Actions minutes. The runs API returns at most 1000 results for any `created` filter, so it reads the window one UTC day at a time and sums the days: every run in the window is counted, and a day that reaches 1000 is named in the output as undercounting. Read it from GitHub every time, and never log by hand.
 
 ## Learn one lesson per run (the recursive part)
 
