@@ -1,6 +1,7 @@
 // Runs every test and check in the repository and reports each one (EE-017).
 //
 //   node test.ts
+//   node test.ts --shard 2/4    # one quarter of the steps, as CI runs them
 //
 // Needs Node 22.19 or later (EE-158), npm install (typescript), and python3 with the jsonschema package. Exit code 1 if any fails.
 // Generated files are checked for staleness by regenerating them into memory and comparing.
@@ -414,14 +415,24 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }));
   };
 
-  console.log(`${workers} workers`);
-  await runAll(cheap, workers);
+  // --shard <i>/<n> runs one nth of the suite, so CI can run the shards side by side (.github/workflows/test.yml). Shard 1 runs
+  // the cheap checks; every shard builds dist/ first, which the packed install tests need; the exclusive steps run in the last shard.
+  const shardArg = process.argv.indexOf("--shard");
+  const [shard, shards] = shardArg >= 0 ? (process.argv[shardArg + 1] ?? "").split("/").map(Number) : [1, 1];
+  if (!(Number.isInteger(shard) && Number.isInteger(shards) && shard >= 1 && shard <= shards)) {
+    console.error("--shard takes <i>/<n>, for example --shard 2/4");
+    process.exit(2);
+  }
+  const build = cheap.filter(([name]) => name.startsWith("the compiled package"));
+  const mine = steps.filter(([name]) => !exclusive.has(name)).filter((_, i) => i % shards === shard - 1);
+  console.log(`${workers} workers${shards > 1 ? `, shard ${shard} of ${shards}` : ""}`);
+  await runAll(shard === 1 ? cheap : build, workers);
   if (failed && process.env.CI) {
     console.log(`\n${failed} failing (cheap checks; the remaining steps did not run)`);
     process.exit(1);
   }
-  await runAll(steps.filter(([name]) => !exclusive.has(name)), workers);
-  await runAll(steps.filter(([name]) => exclusive.has(name)), 1);
+  await runAll(mine, workers);
+  if (shard === shards) await runAll(steps.filter(([name]) => exclusive.has(name)), 1);
   console.log(failed ? `\n${failed} failing` : "\nall passing");
   process.exit(failed ? 1 : 0);
 }
