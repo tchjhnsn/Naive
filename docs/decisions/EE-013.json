@@ -1,0 +1,11 @@
+{
+  "id": "EE-013",
+  "date": "2026-10-27",
+  "decision": "Nouns that meant two things are split. Layer means only the system's seven layers; MAD's four become tiers. A product's place in the portfolio is its portfolio role; a bare role is a person's or agent's job. Wedge keeps its business meaning, a portfolio role (the narrow product used to enter a market), and is not a phase. The proposed for-profit/nonprofit axis is dropped: legal form carries it, with benefit-corp added.",
+  "why": "Founder rejected renaming wedge to on-ramp: in business those are different things.",
+  "status": "in-force",
+  "related": [
+    "EE-012",
+    "EE-014"
+  ]
+}

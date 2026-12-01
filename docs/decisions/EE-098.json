@@ -1,0 +1,52 @@
+{
+  "id": "EE-098",
+  "date": "2026-11-01",
+  "decision": "Restates the names of EE-097 with Torian's corrections. Moses David is the parent company. Mentura is a model, in the position Claude holds at Anthropic; what kind of model it is stays open (the comparison with Jev was not a claim that Mentura is a typed decision model). Mentura has two products besides the model: the Mentura app (one app on web, desktop and mobile, as the Claude app is) and the Mentura console (a venture development platform, as the Claude Console is a developer platform, but for running a venture). The console is the platform, so the platform question of EE-097 is settled. Naive is the framework: where people customise their records, their modules and how their agents act on records; it acts the same whichever agents drive it. Precog is a capability of Mentura, not a product; parts of it are records in Naive and delivery in the app.",
+  "why": "Torian, 2026-11-01 07:14Z, in words, after the Anthropic product records were researched. Checked against records before recording: offering-vocab.ts (18/18) and placement.ts (T1-T3), both built in Lean (Placement.lean, 20 theorems).",
+  "status": "in-force",
+  "supersedes": [
+    "EE-097"
+  ],
+  "related": [
+    "EE-041",
+    "EE-071",
+    "EE-089"
+  ],
+  "affects": [
+    {
+      "kind": "term",
+      "target": "mentura",
+      "expect": "defined"
+    },
+    {
+      "kind": "term",
+      "target": "mentura-app",
+      "expect": "defined"
+    },
+    {
+      "kind": "term",
+      "target": "mentura-console",
+      "expect": "defined"
+    },
+    {
+      "kind": "term",
+      "target": "naive",
+      "expect": "defined"
+    },
+    {
+      "kind": "term",
+      "target": "capability",
+      "expect": "defined"
+    },
+    {
+      "kind": "term",
+      "target": "console",
+      "expect": "defined"
+    },
+    {
+      "kind": "decision",
+      "target": "EE-097",
+      "expect": "superseded"
+    }
+  ]
+}

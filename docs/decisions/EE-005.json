@@ -1,0 +1,6 @@
+{
+  "id": "EE-005",
+  "date": "2026-10-25",
+  "decision": "Docs as code: the method, design docs, schemas, skills and templates live in this repo. An instance keeps its own notes, philosophy and decisions in its own spheres.",
+  "status": "in-force"
+}

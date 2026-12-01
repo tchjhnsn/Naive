@@ -1,0 +1,21 @@
+{
+  "id": "EE-271",
+  "date": "2026-11-29",
+  "decision": "Two doors in. The first: a captured idea becomes a business, and that moment is marked on the idea (founder-idea resolved: the business, when, who), set by naive capture resolve. The second, for a maker who has already made something: strategy/second-door asks 'what did you have in mind?' first, drafts the target from the answer, then reads the baseline and shows the gap.",
+  "why": "Decided with Torian on 2026-11-29 (docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md). A maker has an idea of the thing and the thing made often falls short of it; Naive is the means of course correction between the two.",
+  "status": "in-force",
+  "related": [
+    "EE-114",
+    "EE-266",
+    "EE-267",
+    "EE-269"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

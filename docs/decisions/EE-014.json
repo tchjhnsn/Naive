@@ -1,0 +1,11 @@
+{
+  "id": "EE-014",
+  "date": "2026-10-27",
+  "decision": "The system is highly opinionated, with references at every layer. Standards first: a noun uses an established term with its standard meaning and is coined only when none exists. docs/ontology.json is canonical for nouns (docs/ontology.md is generated from it); schema/check-nouns.mjs fails when a retired noun reappears. Each layer records the sources behind its defaults, and the alternatives weighed, in <layer>/references/references.json with title, authors, year, summary, a URL when one exists and a stance; the find-reference skill fills and re-checks them. The genus of the whole (operating system or operating model) stays open until the first venture runs end to end; files say \"the system\".",
+  "why": "A loosely opinionated system is hard to build; references keep the defaults discoverable. URLs rot, so titles are always recorded too.",
+  "status": "in-force",
+  "related": [
+    "EE-002",
+    "EE-012"
+  ]
+}

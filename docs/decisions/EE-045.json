@@ -1,0 +1,6 @@
+{
+  "id": "EE-045",
+  "date": "2026-10-28",
+  "decision": "Mentura's ideal customer profile: solo entrepreneurs, low- to no-code founders and small teams in the early phases of business development (Discovery and Validation, not yet scaling), who build AI-native with agents as their editors and team members. Defaults are chosen for them first: agents over people as editors, files and skills over hosted tools, one opinionated choice per decision. A choice that only pays off at scale waits until need-now raises it (EE-028).",
+  "status": "proposed"
+}

@@ -1,0 +1,9 @@
+{
+  "id": "EE-006",
+  "date": "2026-10-26",
+  "decision": "A handoff includes a self-proof step (the agent exercises its change for real), allows 3 attempts and a 2-hour run cap before escalating, and ends with a one-line lesson when something failed for a reason that could recur.",
+  "status": "in-force",
+  "related": [
+    "EE-001"
+  ]
+}

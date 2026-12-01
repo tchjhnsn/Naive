@@ -1,0 +1,14 @@
+{
+  "id": "EE-051",
+  "date": "2026-10-28",
+  "decision": "Guiding statements: the records a founder keeps in front of them every day, framed by the Five Ws and How plus whether (Stage-Gate's go/kill decision), with brand beside them. purpose/guiding-statements.json maps each question to attributes of existing records: why (problem, vision), what (mission as the core promise, products), who (the ICP, promised to), how (competence, business models), when (phase, exit criteria), where (markets, channels), whether (must-not; go/kill criteria, planned) and brand (tagline). A new ICP record (purpose/icp.json) holds who the venture serves, one primary profile, linked to the problem's forms. schema/guiding.mjs (route purpose/guiding) reports each statement as confirmed, agent, draft, missing or planned from the provenance log: a statement an agent wrote is not the founder's until a person writes, accepts or confirms it. Confirming and accepting are a danger zone: `mentura confirm <statement>` and `mentura accept` of a record holding a guiding statement show the change and need the person to type its name (--confirm <name> off a terminal); provenance gains a confirm activity. The ICP is gated like the telos. Always-visible presence, a daily review and recall practice, delegation unlocked by confirmed statements, and the whether forecast (environmental scanning, a calibrated probability per go/kill criterion) follow; monitoring is platform.",
+  "why": "Torian, 2026-10-28: some records must always be in front of the founder until they are muscle memory (problem, vision, mission, taglines, ICP, the current phase); they should be hard to write and change, like a danger zone, and completing them should unlock delegation. He chose the frame: what, who, why, how, when and whether, and wants whether to become a constantly monitoring forecast ('likeliness of rain').",
+  "status": "proposed",
+  "related": [
+    "EE-023",
+    "EE-031",
+    "EE-042",
+    "EE-045",
+    "EE-050"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "EE-020",
+  "date": "2026-10-27",
+  "decision": "Vault and repository are universal parts of a workspace. A workspace always has a vault, the folder of documents holding venture folders and records; it has a code folder of repositories (repo, short for repository: a version-controlled store, normally Git) once any venture builds software. venture.json gains repos; a product card gains software (true when the venture builds software for it) and repo. check-ventures fails when a software product's venture, or a parent, lists no repository. Ventures in other industries may have only a vault. Operations skills name the MAD tier they serve in their kit manifest; contract-first moves from knowledge to operations, software engineering tier, beside its catalog entry.",
+  "why": "The owner's workspace already splits vault and code (docs-as-code); the method should say so for every builder, and say when a repo is needed. Contract-first is a development methodology, not knowledge.",
+  "status": "proposed",
+  "related": [
+    "EE-011",
+    "EE-018"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "EE-021",
+  "date": "2026-10-27",
+  "decision": "The client record becomes the account record: accounts/<id>/account.json (account.schema.json), optional, for ventures that keep records per named party. Each account has a relationship: client, customer, user, member, partner or other. Who a product serves in general stays its market, which gains the same relationship (plus audience). 'client' is retired as a record name and kept as one relationship value.",
+  "why": "The owner: clients are not universal; many ventures have customers, users or an audience instead. The record came from a services example. Account is the CRM-standard name for any named party; customer would sit badly over users and audiences who do not pay.",
+  "status": "in-force",
+  "related": [
+    "EE-011",
+    "EE-014"
+  ]
+}

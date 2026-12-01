@@ -1,0 +1,13 @@
+{
+  "id": "EE-039",
+  "date": "2026-10-28",
+  "decision": "Validation evidence comes from how audiences receive a product, irrespective of the repository: website and product analytics (Vercel, Cloudflare, Netlify, Google Analytics, PostHog, Amplitude, or whoever the venture deploys with or keeps its analytics in) and customer research (Listen Labs) are evidence-layer integrations and sources of truth for validation, beside revenue (Stripe). Business operations reads these, not code quality or build speed, which are MAD's. Jev (TypeSafe AI) routes each venture to the connectors that fit its use cases, and also scores validation sub-scores. All are candidates until a connector is built and evaluated against the contract (EE-037). Under EE-041 this is platform: the entries stay as candidate data in the integrations lists, and any connector to these services, and Jev's routing, lives in platform/.",
+  "why": "The owner, 2026-10-28: business operations doesn't need to know how good the code is or how fast it is built; it needs to know how different audiences are receiving it. Separating MAD from Mentura (EE-038) lets Mentura focus on sources of truth that are irrespective of the repo.",
+  "status": "proposed",
+  "related": [
+    "EE-026",
+    "EE-028",
+    "EE-037",
+    "EE-038"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "EE-122",
+  "date": "2026-11-06",
+  "decision": "Agents reach a venture's records as files through Naive's router: ls, read, write, edit, glob and grep, the six operations deep agents work through. A path is a route with a leading slash, a folder is a route prefix or a collection, and a file is one record as JSON. Every operation goes through the router's call, so reads meet access and confidentiality, writes meet the schema, the gate, decision rights and provenance, and a gated agent write comes back as a draft for a person. Each operation is a tool span when the venture keeps traces (EE-121). Naive ships the operations as plain functions and imports no agent framework; an app wraps them as a deepagents backend (EE-041). Text records (Markdown) are read but not written this way, because the router writes records as JSON.",
+  "why": "Torian, 2026-11-06 17:36Z in the master architecture thread: Grokbot's agents do not run end to end; they go through Naive's deterministic layers (subagents, planning, tools, system prompts) built with LangChain deepagents. Deep agents act through file tools, so giving them the router as their filesystem keeps every write under the gate and in provenance. The design is NAIVE_TRACES_AND_LANGCHAIN_2026-11-06.md in the project files.",
+  "status": "in-force",
+  "related": [
+    "EE-121",
+    "EE-041",
+    "EE-030"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "packages/naive/src/router/agent-files.ts",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "EE-054",
+  "date": "2026-10-28",
+  "decision": "Decisions are a core file type. A decision lives in a *.decision.json file beside the record it decides (file-based routing); the EE/D ledger stays the append-only history. Each decision has a boundary: fail closed or fail open. The venture root and the strategic foundation fail closed; products fail open; any other decision inherits its parent's boundary and may override it. Under an open fail-closed parent, child decisions wait and agents only draft. When a parent changes, its children are marked stale and shown to the owner again. A workspace that is a product without a venture fails open. One decisions route renders every open decision as a matrix of layer by phase, with parent links.",
+  "why": "Torian, 2026-10-28: decisions across a venture's layers affect each other like a matrix, some have parent-child links that need fail-closed or fail-open behavior, and a venture (fail closed) is not a product (fail open). He chose every recommended option in the Decision Docket (file beside what it decides; boundaries inherited; children wait and agents draft; mark children stale and show them; product-only fails open).",
+  "status": "proposed",
+  "related": [
+    "EE-052",
+    "EE-053",
+    "EE-028"
+  ]
+}

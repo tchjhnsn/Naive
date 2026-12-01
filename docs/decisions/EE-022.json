@@ -1,0 +1,12 @@
+{
+  "id": "EE-022",
+  "date": "2026-10-27",
+  "decision": "The governance layer owns ownership and control. A venture's governance folder may hold ownership.json (the cap table: share classes with votes, price, liquidation terms and investor rights; holders; grants with vesting; SAFEs and notes), board.json (at most one formal board and any advisory boards: seats, who appoints them, reserved matters), founder-agreement.json with prose beside it, and exit.json (exit paths and sale values to model). Payouts are computed by schema/payouts.mjs, never typed. schema/check-governance.mjs requires a cap table and a formal board with venture-capital funding, a cap table with angel funding, and a founder agreement listing exactly the founder holders once two or more share ownership; it checks grants, classes, vesting, S-corporation single class, seats against appointing holders' board-seat rights, and that payouts add up. Five skills: cofounder-structure, board-design (formal and advisory, advisors), equity-and-share-classes, financing-and-investor-rights, exit-planning. A new decision class, ownership-or-control, is founder-owned at escalate: agents prepare options and documents and never decide. MAD's governance tier keeps governing one project; it should read who decides and funding from these records rather than ask again (to settle with the tier's name).",
+  "why": "The owner: a founder needs tools for whether and how to have cofounders, boards and their powers, share types, advisors, investor rights and exits, and nothing in the system covered ownership and control. It is about the venture, not one system, so it belongs to the layer, not MAD's tier. Comparison: docs/design/GOVERNANCE_LAYER_VS_TIER_2026-10-27.md.",
+  "status": "proposed",
+  "related": [
+    "EE-017",
+    "EE-018",
+    "EE-021"
+  ]
+}

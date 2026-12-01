@@ -1,0 +1,43 @@
+{
+  "id": "EE-252",
+  "date": "2026-11-28",
+  "decision": "Every System 1 judgment Naive asks goes through one judge seam: judge() in packages/naive/src/engine/caching.ts, behind the judgment cache, which asks through askJudge in packages/naive/src/core/effect/host.ts. On a laptop the judge is the command in NAIVE_JUDGE_CMD; hosted it is the host's judge hook, and Naive spawns nothing. Naive never holds a TypeSafe key, never calls TypeSafe's API and pins no model: a Jev client lives outside Naive and is reached as that command or hook. The protocol is one pure module, packages/naive/src/core/judge-protocol.ts: Noul, Choice (1 to 255 options), Score (2 to 10 levels, zero-based) and Box questions over one state, and a response that carries the versioned model id the judge names and the input tokens it read. The seam checks every request against the protocol, answers what it can from the cache, and sends the rest only when the caller passes send after reading a person's consent itself, or when the venture's naive.config.json sets judge.send true with judge.set_by naming a person; otherwise it throws JudgeWithheld and each caller keeps its offline rule (venture type: pick from the list; feedback routing: the keyword fallback; Product Anatomy: exit 3 and fill the answers file; design coverage: use --quick; model steps: the judgment goes to the founder as an uncertain decision). Each answer is logged at .naive/judge-answers.jsonl (record type judge-answer), with the site, the model, the input tokens and the answers unless the request is private. Model steps, the venture type classifier, Product Anatomy, design coverage and feedback routing moved onto the seam, the classifier no longer refuses a hosted run, model steps honours the judge hook, and no request pins a model. The lines stay as they were and are documented where they are used: Noul's default lines 0.7 and 0.3, feedback routing's accept line 0.95 (feedback-accept), the venture type classifier's 0.5, design coverage's 0.5 and model steps' threshold 0.7 on max(p, 1 - p), which is the same pair of lines.",
+  "why": "Item 1 of the design Jev in Naive (docs/design/JEV_IN_NAIVE_2026-11-28.md). Five callers each reached Jev their own way: two read TYPESAFE_API_KEY and called TypeSafe's API with a pinned model id, one refused every hosted run, one ignored the judge hook and one took an injected client that was never built. Each had its own cache or none, and nothing logged what a judge was asked or what it cost. One seam gives one consent rule, one cache, one log and one place for a host to plug its judge in, and keeps the key and the vendor outside the framework, as hosted mode already required.",
+  "status": "in-force",
+  "related": [
+    "EE-073",
+    "EE-125",
+    "EE-255"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "packages/naive/src/core/judge-protocol.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/engine/judge-answers.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/records/judge-answer.schema.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "record",
+      "target": "judge-answer",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "docs/design/JEV_IN_NAIVE_2026-11-28.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

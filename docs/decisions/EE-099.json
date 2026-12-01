@@ -1,0 +1,42 @@
+{
+  "id": "EE-099",
+  "date": "2026-11-01",
+  "decision": "Every record type in Naive's data model names a record generator: a script beside its schema that tells the agent what to ask, drafts one record that passes the schema, and hands it to the write chain without storing anything itself. Records computed from other records name the script that computes them. The data-model check fails a record type that names none. First built for three types: glossary, reference and bug; the other record types without one stay listed as open gaps until built.",
+  "why": "Torian, 2026-11-01 07:55Z ('every endpoint should have an engine next to it') and his pick on the decision card at 07:58Z (require it, pilot on 3 types). A scan of schema/data-model.json found 117 record types, none naming a generator, and 35 with no script anywhere that writes them (naive-design engine-scan.json). The glossary's engine means a part that returns a verdict, so the term is record generator (generator-vocab.ts, 18/18).",
+  "status": "in-force",
+  "supersedes": [],
+  "related": [
+    "EE-018",
+    "EE-073"
+  ],
+  "affects": [
+    {
+      "kind": "term",
+      "target": "record-generator",
+      "expect": "defined"
+    },
+    {
+      "kind": "record",
+      "target": "data-model.generator",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "schema/generators/glossary.mjs",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "schema/generators/reference.mjs",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "schema/generators/bug.mjs",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

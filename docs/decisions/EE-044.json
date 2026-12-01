@@ -1,0 +1,6 @@
+{
+  "id": "EE-044",
+  "date": "2026-10-28",
+  "decision": "A marketing website is business operations (the marketing function), not engineering: it belongs to neither MAD nor a software engineering suite. Many tools build websites; Mentura is opinionated: the site's source lives in GitHub, it deploys from a host the venture chooses with Vercel the default, and it starts from a Vercel template (operations/tooling/integrations.json). These defaults are framework data; deploying through a host's API is platform (EE-041). Its pages are MDX, edited by agents, with skills that define how the site is designed; no CMS by default, since a CMS is an editor for people and Mentura is opinionated towards AI-native building, in business operations too (Torian, 2026-10-28). An MDX page may read facts from their system of record at build (a price component), so it never drifts (EE-042). Research on MDX for marketing pages is pending.",
+  "status": "proposed"
+}

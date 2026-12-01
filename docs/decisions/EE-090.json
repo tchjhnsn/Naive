@@ -1,0 +1,54 @@
+{
+  "id": "EE-090",
+  "date": "2026-11-01",
+  "decision": "Every venture has a top-level functions/ folder with one folder per function, named for the 13 functions of the catalog (strategy, products, marketing-and-sales, supply-chain, service-delivery, customer-service, human-capital, it, finance, assets, risk-and-compliance, external-relationships, capabilities); venture.json lists them. A function exists even when it is empty. Departments are not part of Naive's core: a department is how one venture groups functions, so it is an optional add-on module on top of the schema, and operations/departments.json leaves the core. This narrows EE-048: function folders always exist, even empty; every other part (departments included) still gets a folder only when the venture lists it. Not built yet: ventures have no functions/ folder, and operations/departments.json and the department schemas are still core.",
+  "why": "Torian, 2026-11-01 (card): a department is a sibling of a function, not a function; ventures group functions differently across org charts. Running the org vocabulary through the term engine (prototype outside this repository, lands with the glossary PR; issue #143) classed the 13 catalog entries as functions. This supersedes EE-047 and records the 2026-10-28 decision that departments are functions with their own team.",
+  "status": "in-force",
+  "supersedes": [
+    "EE-047"
+  ],
+  "related": [
+    "EE-047",
+    "EE-048"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "functions/*/",
+      "root": "venture",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "operations/departments.json",
+      "root": "repo",
+      "expect": "absent"
+    },
+    {
+      "kind": "path",
+      "target": "**/departments/**",
+      "root": "venture",
+      "expect": "absent"
+    },
+    {
+      "kind": "record",
+      "target": "venture.departments",
+      "expect": "absent"
+    },
+    {
+      "kind": "term",
+      "target": "function",
+      "expect": "defined"
+    },
+    {
+      "kind": "term",
+      "target": "department",
+      "expect": "defined"
+    },
+    {
+      "kind": "decision",
+      "target": "EE-048",
+      "expect": "narrowed"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "EE-015",
+  "date": "2026-10-27",
+  "decision": "Kits have a scope. A product card may name its scope (the whole system, one layer, or one tier of the operations layer) and the kits it is part of (part_of); a part can still be its own product. The Everything Ecosystem's own schema and method skills are one offering, the system kit; some skills, such as the five-step algorithm skill, are also products by themselves.",
+  "why": "Found by the first venture run: skills and schema tied as flagship, and the owner confirmed they are one offering while some skills stand alone and some kits serve one layer or tier.",
+  "status": "in-force",
+  "related": [
+    "EE-011",
+    "EE-013"
+  ]
+}

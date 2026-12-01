@@ -1,0 +1,30 @@
+{
+  "id": "EE-092",
+  "date": "2026-11-01",
+  "decision": "A venture is born from the founder's ideas, not created first. The blank venture template lives in the founder suite as a venture draft, filled as ideas arrive. It becomes a venture when it is a minimally viable venture: a founder, a stated identity (who it is for and its essential why), a root problem someone has, every function addressed (a position or an explicit null) and Discovery exit criteria. Then it enters Discovery. A legal entity comes later and is not required. Not built yet: the founder suite has no venture draft and create-venture does not check the minimally viable venture. founders/ lands in PR #135 (EE-094).",
+  "why": "Torian, 2026-11-01 (card): an idea or a succession of ideas produces a venture; the minimally viable venture is the venture's equivalent of a minimum viable product. The terms venture draft, minimally viable venture and legal venture were run through the term engine in a prototype outside this repository (4/4 predictions confirmed); they land with the glossary PR (issue #143).",
+  "status": "in-force",
+  "related": [
+    "EE-082",
+    "EE-090",
+    "EE-091"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "founders/*/drafts/**",
+      "root": "workspace",
+      "expect": "exists"
+    },
+    {
+      "kind": "term",
+      "target": "venture-draft",
+      "expect": "defined"
+    },
+    {
+      "kind": "term",
+      "target": "minimally-viable-venture",
+      "expect": "defined"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "id": "EE-259",
+  "date": "2026-11-28",
+  "decision": "A guardrail screen runs before untrusted text enters a record or an agent's prompt: raw sources at their write, signals pulled from a source that is not a folder, the new or changed text a sync pull brings down, site pages a site reader passes in, and a migrated project's files. Code first: secret-shaped content (findSecrets in packages/naive/src/platform/redact.ts, less email addresses and long hex or base64 strings) quarantines the text and it is never sent. Then, when a person set judge.send and judge.set_by, each chunk of up to 8000 characters, redacted, is asked three Nouls in one request (packages/naive/src/core/guardrails.questions.json, detector guardrail-screen, Typesafe's screen pattern lines 0.7 and 0.3): prompt injection, instructions to the agent and off-topic. A yes at or above the yes line quarantines the text through each site's own path, never silently: an agent's raw source write is refused with the reason and a person's lands with the reason on its answer and provenance line; a remote signal is left out of the pull and named; a sync record keeps its local copy and an open conflict decision holds the store's; a site page is marked not read with the reason; a migrate file is left behind with the reason. Between the lines the text passes and is listed for a quick look. With no judge or no consent only the code check runs, and each site says what was not screened. packages/naive/src/engine/screen.ts holds the screen and packages/naive/src/core/guardrails.ts its questions and how answers are read.",
+  "why": "Build item 7 of the design \"Jev in Naive\", approved on 2026-11-28. Text from outside the venture reached records and agent prompts with only shape checks, so a page that told an agent to act could steer it. A cheap screen before the text is read, held by the paths each site already has for a person to decide, closes that gap without sending a secret anywhere.",
+  "status": "in-force",
+  "related": [
+    "EE-178",
+    "EE-192",
+    "EE-252",
+    "EE-253"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "packages/naive/src/core/guardrails.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/core/guardrails.questions.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/engine/screen.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/template/governance/detectors/guardrail-screen.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/interfaces/tests/guardrails-test.ts",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

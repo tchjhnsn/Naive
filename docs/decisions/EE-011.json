@@ -1,0 +1,14 @@
+{
+  "id": "EE-011",
+  "date": "2026-10-27",
+  "decision": "The venture is the unit of an instance, replacing the sphere. A venture is anything a builder undertakes, from a hobby to a company, and ventures can hold ventures. Each keeps a venture.json beside its venture profile (the readable companion, replacing the entity profile). Products are cards in products/, holding their own market, job, technology, offering and business model; venture.json keeps only what is true of the whole venture (phase, ambition, form, industry, core product). Clients are records in clients/ inside the venture that serves them, no longer units. The company template is renamed the venture template.",
+  "why": "\"A venture is a venture\": the plain word needs no new noun. Product-level fields were checked against Product Anatomy, where markets, jobs and business models already vary by product and phase.",
+  "status": "in-force",
+  "supersedes": [
+    "EE-008"
+  ],
+  "related": [
+    "EE-009",
+    "EE-010"
+  ]
+}

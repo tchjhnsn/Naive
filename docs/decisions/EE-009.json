@@ -1,0 +1,14 @@
+{
+  "id": "EE-009",
+  "date": "2026-10-27",
+  "decision": "Personal life is out of scope. A sphere is a venture or a client inside a venture; there is no personal root, and household, employer, community and learning kinds are dropped, with values and purpose weights. Top-level spheres are ventures. Personal knowledge management will be a separate system, built on its own, that can later read from or share with an instance through links.",
+  "why": "Keeps the schema about what a builder builds. The personal system has different needs (values, axiology, life areas) and is better designed on its own, then joined.",
+  "status": "in-force",
+  "supersedes": [
+    "EE-003"
+  ],
+  "related": [
+    "EE-004",
+    "EE-008"
+  ]
+}
