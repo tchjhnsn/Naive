@@ -83,6 +83,7 @@ Every command below is dispatched from [`cli/naive.ts`](./cli/naive.ts) or [`cli
 - `naive check` also runs `check-citations`, which judges every APQC citation in `departments.json` and `ontology.json` (EE-199).
 - `naive check` also runs `check-authorship`, which reads every licence and contributor list a product card or an artifact records against the committed SPDX release and the 14 CRediT roles (EE-264).
 - `naive check` also runs `check-venture-mode`, which judges `venture.json` `mode` through the conduct terms (EE-193): absence passes as unknown, `observed` and `run` pass their own term, and any other value is illegal.
+- `naive check` also runs `check-observed`, which judges every `decision_maker` and every `reports_to` in the venture through the maker and org terms (EE-193): an absent or null maker is open, a named one is a person on the roster or a role in the registry and never the acting agent, and a missing person or a reporting cycle fails.
 - `naive memory propose <meeting>` runs [`meeting-memory.ts`](../engine/meeting-memory.ts): what a closed meeting should be remembered for, filed as open decisions a person decides (EE-263).
 
 ## Run and test

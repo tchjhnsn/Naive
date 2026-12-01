@@ -13,6 +13,7 @@ import Naive.Generated.WorkerCases
 import Naive.Generated.Ontology
 import Naive.Labels
 import Naive.Layer
+import Naive.Org
 import Naive.Recipes
 import Naive.Signals
 import Naive.Sources
