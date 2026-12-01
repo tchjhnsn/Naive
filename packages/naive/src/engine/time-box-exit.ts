@@ -35,6 +35,7 @@ import { resolve } from "../records/routes/routes.ts";
 import { readGoals } from "./goals.ts";
 import { gatherFacts } from "./prerequisites.ts";
 import type { Goal, TimeBox } from "../records/types/records.d.ts";
+import { now as clockNow } from "../platform/clock.ts";
 
 /** One exit criterion, as the schema defines it. */
 export type ExitCriterion = NonNullable<TimeBox["exit_criteria"]>[number];
@@ -189,7 +190,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const flag = (name: string): string | undefined => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1]; };
   const valued = ["--at"];
   const [dir, cmd = "list"] = args.filter((a, i) => !a.startsWith("--") && !valued.includes(args[i - 1]));
-  const at = flag("--at") ?? new Date().toISOString();
+  const at = flag("--at") ?? clockNow().toISOString();
   const usage = "usage: node packages/naive/src/engine/time-box-exit.ts <venture dir> [list] [--at <iso>] [--json]";
   const program: Effect.Effect<void, NaiveError, "naive/VentureFs"> = Effect.gen(function* () {
     if (!dir || cmd !== "list" || Number.isNaN(Date.parse(at))) return yield* new CannotRun({ message: usage });

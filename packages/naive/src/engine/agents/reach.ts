@@ -25,6 +25,7 @@ import { ventureFile } from "../../core/venture-paths.ts";
 import { reachOf } from "./worker-state.ts";
 import { isPersonRole, loadRoles } from "../../roles/roles.ts";
 import type { DataModel, Worker } from "../../records/types/records.d.ts";
+import { nowIso } from "../../platform/clock.ts";
 
 const cache = new Map<string, string[]>();
 
@@ -185,7 +186,7 @@ export function reachRefusal({ role, route, table, dir, now }: { role?: string |
   const refuse = (why: string, writes: string[] = []) => ({ then: "refuse" as const, rule: "worker-reach", source: "digital worker", matched: ["worker-reach"], writes, why });
   const rec = readWorker(dir, role as string);
   if (!rec) return refuse(`${role} may not write ${route}: a digital worker writes only the reach its deployment record gives it, and ${dir ? `this venture has no ${WORKERS}/${role}.json` : "no venture folder was given to read it from"}; deploy one with naive workers deploy or naive agent spawn, or a person writes it`);
-  const { writes, gone } = workerReach(rec, dir, now ?? new Date().toISOString());
+  const { writes, gone } = workerReach(rec, dir, now ?? nowIso());
   if (gone) return refuse(`${role} may not write ${route}: its reach is gone because ${gone}; a person activates it or deploys a new worker, or a person writes it`);
   if (matches(writes)) return null;
   return refuse(`${role} may not write ${route}: the worker ${role} of ${rec.role} writes only ${writes.join(", ")}, the reach its deployment gives it inside its role's and ${rec.deployed_by}'s; hand the change back to ${rec.deployed_by}, or a person writes it`, writes);

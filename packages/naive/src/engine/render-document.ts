@@ -28,6 +28,7 @@ import { gatherFacts, judge, requirementsIn } from "./prerequisites.ts";
 import { readDataModel, venturePaths } from "../records/index.ts";
 import type { Artifact, DocumentCatalog } from "../records/types/records.d.ts";
 import { writeRecordEffect, programWriter } from "../store/record-write.ts";
+import { nowIso } from "../platform/clock.ts";
 
 /** What a render produced, or what stands in its way. */
 export type Rendered = { kind: string; rung: string; format: string; output?: string; record?: string; instructions: string[] };
@@ -98,7 +99,7 @@ const unmet = (venture: string, kindId: string, below: string | null, needs: Req
 });
 
 /** Renders one document kind in one format, or refuses with what stands in the way. */
-export const render = (venture: string, kindId: string, want: string, { now = new Date().toISOString() }: { now?: string } = {}) =>
+export const render = (venture: string, kindId: string, want: string, { now = nowIso() }: { now?: string } = {}) =>
   Effect.gen(function* () {
     const fs = yield* VentureFs;
     const c: DocumentCatalog = catalog();

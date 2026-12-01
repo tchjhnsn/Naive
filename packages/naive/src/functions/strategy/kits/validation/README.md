@@ -13,3 +13,7 @@ Purpose layer, second kit (EE-026). How probable it is that a venture is validat
 | Behaviors | `features/problem-assessment.feature` with its step definitions beside it, run as a test by `node packages/naive/src/engine/bdd.ts packages/naive/src/functions/strategy/kits/validation/features/problem-assessment.feature` (EE-050) |
 
 Sub-scores: problem, solution, product-market fit, pricing, go-to-market, team, operations readiness per MAD tier.
+
+## Time
+
+Code here reads business time from the one clock, `packages/naive/src/platform/clock.ts` (`now`, `nowMs`, `nowIso`), so `NAIVE_NOW` pins it for a simulation or a test, and reads `wallClock()` only for elapsed time, timeouts, lock staleness and unique names (EE-279). `node packages/naive/src/checks/check-clock.ts` fails on a direct read of the system clock.

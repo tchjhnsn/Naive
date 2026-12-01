@@ -46,6 +46,7 @@ import { checkCitations, parseCited, type Support } from "../engine/citations.ts
 import { globRegExp, readDataModel, venturePaths } from "../records/index.ts";
 import { documentLadderErrors, type Document } from "./check-documents.ts";
 import type { Adapter, Artifact, DataModel, DocumentCatalog, MarketingBrand, MarketingBrandRule, NaiveConfig } from "../records/types/records.d.ts";
+import { now } from "../platform/clock.ts";
 
 export type Family = "protocol" | "design";
 export type Level = "off" | "warn" | "error";
@@ -320,7 +321,7 @@ export const supportFindings = (dir: string, inputs: LintInput[], level: Level, 
 });
 
 /** Lints every artifact the venture holds and appends every finding to the log. */
-export const lintVenture = (dir: string, { at = new Date().toISOString(), config, judge }: { at?: string; config?: NaiveConfig; judge?: { cmd?: string | string[]; send?: boolean } } = {}) => Effect.gen(function* () {
+export const lintVenture = (dir: string, { at = now().toISOString(), config, judge }: { at?: string; config?: NaiveConfig; judge?: { cmd?: string | string[]; send?: boolean } } = {}) => Effect.gen(function* () {
   const { inputs, ctx, skipped } = yield* readArtifacts(dir);
   const lv = levels(config ?? inheritedConfig(dir));
   const supported = yield* supportFindings(dir, inputs, lv["section-supported"], judge);

@@ -166,9 +166,9 @@ function evidenceOf(rec: Loose): Loose[] {
   return Array.isArray(rec.evidence) ? (rec.evidence as unknown[]).filter(usable) : [];
 }
 
-export function lint(dir: string, { now = new Date() }: { now?: Date | string | number } = {}): { ok: boolean, rules: typeof RULES, findings: Finding[] } {
+export function lint(dir: string, { now = clockNow() }: { now?: Date | string | number } = {}): { ok: boolean, rules: typeof RULES, findings: Finding[] } {
   const today = now instanceof Date ? now : new Date(now);
-  const t = Number.isNaN(today.getTime()) ? new Date() : today;
+  const t = Number.isNaN(today.getTime()) ? clockNow() : today;
   const nowMs = t.getTime();
   const cfg = get(get(read(dir, "naive.config.json"), "validation_lint"), "rules") ?? {};
   const rules = RULES.map((r) => {
@@ -240,6 +240,7 @@ export function lint(dir: string, { now = new Date() }: { now?: Date | string | 
 }
 
 export { validationCommands } from "../records/routes/commands.ts";
+import { now as clockNow } from "../platform/clock.ts";
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);

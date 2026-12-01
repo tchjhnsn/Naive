@@ -10,6 +10,7 @@ import type { AnatomyCellEnumCell, AnatomyCellNumberCell } from "../../records/t
 
 type Cell = AnatomyCellNumberCell | AnatomyCellEnumCell;
 import type { IndustryAnatomy } from "../../records/types/records.d.ts";
+import { now } from "../../platform/clock.ts";
 
 export const record = "industry-anatomy";
 const DERIVED = ["venture", "updated"];
@@ -22,7 +23,7 @@ export function draft(a: Answers = {}, opts: { venture?: string } = {}) {
   const v0 = opts.venture ? readJson(join(opts.venture, "venture.json")) as { id?: string } | null : null;
   const id = slug(a.id ?? (a.naics ? `naics-${a.naics}` : "primary")) || "primary";
   const rec = drop({ venture: a.venture ?? v0?.id ?? "venture", id, name: a.name ?? "unknown", naics: a.naics,
-    updated: a.updated ?? new Date().toISOString().slice(0, 10), cells: allCells(record, a.cells) }) as IndustryAnatomy;
+    updated: a.updated ?? now().toISOString().slice(0, 10), cells: allCells(record, a.cells) }) as IndustryAnatomy;
   const v = validate(record, rec);
   return { ok: v.ok, record, route: `industries/${id}`, draft: rec, errors: v.errors };
 }

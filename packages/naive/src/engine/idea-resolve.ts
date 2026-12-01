@@ -31,6 +31,7 @@ import { validateValue } from "../records/validate.ts";
 import { writeRecordEffect } from "../store/record-write.ts";
 import { refusedPerson } from "./decisions.ts";
 import type { FounderIdea } from "../records/types/records.d.ts";
+import { now as clockNow } from "../platform/clock.ts";
 
 /** The resolution an idea carries. */
 export type Resolution = NonNullable<FounderIdea["resolved"]>;
@@ -85,7 +86,7 @@ export const resolveIdeaEffect = (root: string, o: ResolveInput): Effect.Effect<
   if (before && !o.override) {
     return yield* new Refused({ rule: "idea-resolved", message: `${path} was resolved into ${before.venture} by ${before.by} at ${before.at}. To resolve it again, pass --override with your reason (--why), which is recorded` });
   }
-  const resolved: Resolution = { venture, at: (o.now ?? new Date()).toISOString(), by: o.by, ...(before ? { replaces: { venture: before.venture, at: before.at, by: before.by } } : {}) };
+  const resolved: Resolution = { venture, at: (o.now ?? clockNow()).toISOString(), by: o.by, ...(before ? { replaces: { venture: before.venture, at: before.at, by: before.by } } : {}) };
   const next: FounderIdea = { ...idea, status: "in-venture", resolved };
   const checked = validateValue("founder-idea.schema.json", next);
   if (checked.status !== 0) return yield* new SchemaInvalid({ schema: "founder-idea.schema.json", errors: (checked.stdout || checked.stderr).trim().split("\n").filter(Boolean) });

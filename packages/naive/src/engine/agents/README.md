@@ -72,3 +72,7 @@ flowchart LR
 ## Run and test
 
 - `node packages/naive/src/engine/agents/agents-test.ts`, `node packages/naive/src/engine/agents/assignments-test.ts`, `node packages/naive/src/engine/agents/worker-state-test.ts`, `node packages/naive/src/engine/agents/teams-test.ts` and `node packages/naive/src/interfaces/tests/workers-test.ts`; `node packages/naive/src/engine/agents/worker-cases.ts --check` checks the generated Lean cases. `node test.ts` runs them all. The MCP tools are tested in [`mcp-agent-brief-test.ts`](../../interfaces/tests/mcp-agent-brief-test.ts).
+
+## Time
+
+A worker's reach, its spawn and end times and the brief's live workers read business time from the one clock, `nowIso()` in [`clock.ts`](../../platform/clock.ts) (EE-279), so a run with `NAIVE_NOW` set sees the simulated instant.

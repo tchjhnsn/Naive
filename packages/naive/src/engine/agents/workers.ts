@@ -50,13 +50,14 @@ import type { Actor, Phase, WorkerEvent } from "./worker-state.ts";
 import type { Role, Worker } from "../../records/types/records.d.ts";
 
 export { WORKERS, readWorker, workerOfAgent, workerReach } from "./reach.ts";
+import { now as clockNow } from "../../platform/clock.ts";
 
 /** Naive's defaults: unvalidated priors a venture overrides under `workers` in naive.config.json. */
 export const DEFAULTS = "packages/naive/src/engine/workers.json";
 export type WorkerConfig = { default_ttl: string; default_level: number; promote_after: number };
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const stamp = (at?: string): string => new Date(at ?? new Date().toISOString()).toISOString();
+const stamp = (at?: string): string => new Date(at ?? clockNow().toISOString()).toISOString();
 
 /** Naive's shipped priors, from its data. */
 export const shipped = (): WorkerConfig => {
@@ -187,7 +188,7 @@ export function deployPlan(input: DeployInput, ctx: DeployContext): Plan<Worker>
   if (!writes.length) return no("never-wider", `${role} has no write reach ${by} may give`, ctx.byIsLead ? `${role}'s reach is outside ${by}'s portfolio.` : undefined);
   const level = input.level ?? ctx.roleRecord?.level ?? ctx.config.default_level;
   if (!Number.isInteger(level) || level < 1 || level > 7) return no("level", `${level} is not a level`, "A whole number from 1 to 7, SFIA's scale.");
-  const at = input.at ?? new Date().toISOString();
+  const at = input.at ?? clockNow().toISOString();
   if (Number.isNaN(Date.parse(at))) return no("time", `${at} is not a time`);
   const started_at = stamp(at);
   let expires: string | undefined;
@@ -528,7 +529,7 @@ export function main(argv: string[]): number {
   const json = rest.includes("--json");
   const by = flag("--by") ?? process.env.MENTURA_ACTOR_ID ?? "";
   const out = (v: unknown, text: string): void => console.log(json ? JSON.stringify(v, null, 2) : text);
-  const now = new Date().toISOString();
+  const now = clockNow().toISOString();
   if (cmd === "list") {
     const all = runSync(readWorkers(dir)).filter((w) => rest.includes("--all") || w.status !== "ended");
     out(all, all.length ? all.map((w) => `${w.id.padEnd(40)} ${w.status.padEnd(9)} ${w.role} (${w.mode}, level ${w.level}), sponsor ${w.sponsor}${w.expires ? `, ${Date.parse(w.expires) <= Date.parse(now) && w.status !== "ended" ? "expired" : "until"} ${w.expires}` : ""}`).join("\n") : "no live workers");

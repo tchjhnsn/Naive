@@ -95,3 +95,7 @@ Each registry entry is one of three kinds, and the entry carries the reason, so 
 - `unwired`: it decides a term and does not reach the engine yet. This is reviewed debt, printed on every run, and the list only shrinks. `check-governance.ts` and `check-people.ts` are the two left, both deciding who is a founder from a label.
 
 The guard is a tripwire on the wiring. It does not prove that an import of the engine is used for the decision, or that a named theorem proves what the check does.
+
+## Time
+
+Code here reads business time from the one clock, `packages/naive/src/platform/clock.ts` (`now`, `nowMs`, `nowIso`), so `NAIVE_NOW` pins it for a simulation or a test, and reads `wallClock()` only for elapsed time, timeouts, lock staleness and unique names (EE-279). `node packages/naive/src/checks/check-clock.ts` fails on a direct read of the system clock.

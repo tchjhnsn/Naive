@@ -47,6 +47,7 @@ import { criterionFor } from "./detectors.ts";
 import type { DueWorkflow } from "./due.ts";
 import { shareable, WORK, type Step, type StepResult } from "./run-proof.ts";
 import { WEEKLY_SITES } from "./weekly-judges.ts";
+import { now } from "../platform/clock.ts";
 
 const repo = new URL("../../../../", import.meta.url).pathname;
 /** The feed-decisions site, by its question file's site. */
@@ -199,7 +200,7 @@ export async function judgeStep(dir: string, step: Step, run: string, session: s
   const file = loadQuestions(join(repo, q));
   const site = SITES[file.site];
   if (!site) return { kind: "fallback", why: `the runner builds no state for the judge site ${file.site} yet (not built)` };
-  const started = new Date().toISOString();
+  const started = now().toISOString();
   const c = criterionFor(dir, step.judge?.detector ?? file.detector)?.criterion;
   const line: Line = { yes: c?.yes ?? file.line.yes, no: c?.no ?? file.line.no ?? 1 - file.line.yes };
   const to = takerOf(step, flow);
@@ -207,7 +208,7 @@ export async function judgeStep(dir: string, step: Step, run: string, session: s
   const prepared = site.prepare({ dir, run, step, flow, since: lastFinished(dir, flow), file });
   if ("rule" in prepared) {
     const why = prepared.rule;
-    return { kind: "judged", result: { ...base, status: "nothing-to-record", why, ended: new Date().toISOString() }, handoff: { from: step.id, site: file.site, call: "none", p: 1, line: null, why, task: "", to, rest: !!site.screen } };
+    return { kind: "judged", result: { ...base, status: "nothing-to-record", why, ended: now().toISOString() }, handoff: { from: step.id, site: file.site, call: "none", p: 1, line: null, why, task: "", to, rest: !!site.screen } };
   }
   const answers: Record<string, JudgeAnswer> = {};
   const lines: string[] = [];
@@ -228,7 +229,7 @@ export async function judgeStep(dir: string, step: Step, run: string, session: s
   const why = `${v.said}; ${cited} of .naive/judge-answers.jsonl. The judge step writes nothing itself: ${v.call === "none" ? (site.screen ? "the work it screens is not needed, so every later step records nothing to record" : "there is nothing to record") : `the step ${to ?? "after it"} acts on it`}.`;
   return {
     kind: "judged",
-    result: { ...base, engine: { declared: "judge", by: "judge" }, status: "nothing-to-record", why, ended: new Date().toISOString(), ...(first ? { judged: { site: file.site, line: first, call: v.call } } : {}) },
+    result: { ...base, engine: { declared: "judge", by: "judge" }, status: "nothing-to-record", why, ended: now().toISOString(), ...(first ? { judged: { site: file.site, line: first, call: v.call } } : {}) },
     handoff: { from: step.id, site: file.site, call: v.call, p: v.p, line: first, why: v.said, task: v.task, to, rest: !!site.screen && v.call === "none" },
   };
 }

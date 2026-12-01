@@ -84,3 +84,7 @@ stateDiagram-v2
 
 - The router, the engine and the rest of the checks are not written in Effect yet; each unit moves in its own pull request.
 - The venture layer holds `VentureFs`, `NaiveConfig`, `Provenance`, `HostRuntime`, `Judge` and the tracer. `RecordValidator` (`../../records/record-validator.ts`) and `Connectors` (`../../store/connectors/service.ts`) are references with defaults in their own units, because those units import core and not the other way, so they need no layer. The other services in [the design](../../../../../docs/design/TYPESCRIPT_AND_EFFECT_RUNTIME_2026-11-22.md) (`Clock`, and `WorkflowEngine` as a venture service: durable handoffs build their own engine in `packages/naive/src/router/orchestration/durable-handoff.ts`) are not built, and the CLIs, the MCP server and the local API do not boot a venture runtime of their own yet (the code among them written as Effects runs through the process's runtime in `run.ts`).
+
+## Time
+
+Code here sits below `packages/naive/src/platform`, which imports `core`, `records` and `store`, so it cannot import the one clock (`packages/naive/src/platform/clock.ts`, EE-279) without a cycle between units. It reads the system clock directly, and `packages/naive/src/core` is one folder entry in the `ALLOW` list of [`check-clock.ts`](../../checks/check-clock.ts), carrying that reason for everything under it. Moving the clock below `core` would let these modules read business time too, and until then a run with `NAIVE_NOW` set writes real times here.
