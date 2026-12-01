@@ -151,6 +151,13 @@ t("the example ideas pass: a contradicts relation, a builds-on, and an amends sc
   ok(r.status === 0 && /typed-link passes/.test(r.stdout), r.stdout + r.stderr);
 });
 
+// An idea's profile (EE-279) sits beside it as <id>.profile.json. It is not an idea, so check never reads it as one:
+// read as an idea it would carry the idea's own id and be reported as a second record holding it.
+t("check leaves an idea's profile alone, so a profile beside an idea is neither an idea nor a duplicate id", async () => {
+  const r = await checkFiles({ "a.json": { id: "a", text: "x", captured: "2026-11-05" }, "a.profile.json": { idea: "a", slots: {} } });
+  ok(r.status === 0 && /^1 ideas, /m.test(r.stdout), r.stdout + r.stderr);
+});
+
 t("check refuses an id that does not name its file, so a second record with one id cannot hide a cycle", async () => {
   const r = await checkFiles({ "a.json": { id: "a", text: "x", captured: "2026-11-05", relations: [{ relation: "broader", to: "b" }] }, "az.json": { id: "a", text: "x", captured: "2026-11-05" },
     "b.json": { id: "b", text: "y", captured: "2026-11-05", relations: [{ relation: "broader", to: "a" }] } });

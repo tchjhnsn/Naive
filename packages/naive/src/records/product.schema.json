@@ -172,6 +172,11 @@
       },
       "description": "Pattern ids: the block ids of packages/naive/library/patterns/st-gallen-business-models.json, the St. Gallen Business Model Navigator's 55 (subscription, freemium, add-on and so on), plus the named extras in packages/naive/src/records/vocab/business-models.json such as open-core"
     },
+    "revenue_description": {
+      "type": "string",
+      "minLength": 1,
+      "description": "How the product makes money, in the person's own words (EE-279): \"a few dollars a month\", \"we take a cut of each sale\". It is what someone says before they know the pattern's name, so it stands beside business_model and never instead of it: a maker says this first, and the St. Gallen blocks are matched to it later (EE-268). A conversation-first onboarding puts the revenue slot of the idea profile here when a person resolves their idea into a business"
+    },
     "allowed_from": {
       "enum": [
         "validation",

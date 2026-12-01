@@ -5615,6 +5615,34 @@
       ]
     },
     {
+      "id": "EE-276",
+      "date": "2026-11-30",
+      "status": "in-force",
+      "decision": "A venture's teams are a record type of their own, team, at operations/teams/<id>.json (route operations/teams/[id], packages/naive/src/records/team.schema.json), as Team Topologies defines a team: a name, one of four topologies (stream-aligned, platform, enabling, complicated-subsystem), a mission, what it owns (its bounded context, after Evans: functions, record types and routes), a lead (a role or a person), its members as seats ({ seat: role, worker?, person?, why? }, several seats of one role allowed) and its interactions with other teams ({ team, mode }, mode collaboration, x-as-a-service or facilitating), with its references. check-team.ts checks every venture's teams through teamErrors (packages/naive/src/engine/agents/teams.ts): the topology and modes are those values, every seat and a lead role is a role the library or the venture has, a person is in people/people.json, a seat's worker exists and holds that role, an owned function, record type or route exists and a record type or route belongs to one team at most, and an interaction names another team that exists, never itself, once, in the mode the other team names too. team is a noun in the ontology, broader party, after Team Topologies. The relay example has a platform team for the record store (lead product-lead; seats database-architect, computer-systems-engineer and information-security-analyst) and a stream-aligned CLI team that uses it as x-as-a-service.",
+      "why": "Torian on 2026-11-29 asked for teams formalized the way Team Topologies defines them, with workers that belong to a team. The team plan (EE-029) could not hold it without changing what it is: it is one file per venture listing the roles the venture needs, by phase, with authority and human loops, and a role appears in it once. A team is a different thing, one of several per venture, each with an identity a worker can name, a topology, a bounded context and interactions, in which one role may hold several seats. Extending team-plan would have put two concepts in one record and broken its one-entry-per-role rule, so team is new and team-plan keeps saying which roles are needed and when; neither repeats the other's facts. A team spans functions, so the type names none and no function agent's reach holds it.",
+      "related": [
+        "EE-014",
+        "EE-029",
+        "EE-229",
+        "EE-235",
+        "EE-275"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/team.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/agents/teams.ts",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
       "id": "EE-278",
       "date": "2026-11-30",
       "status": "in-force",
@@ -5659,6 +5687,45 @@
         {
           "kind": "path",
           "target": "packages/naive/src/records/standard.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-279",
+      "date": "2026-11-30",
+      "status": "in-force",
+      "decision": "Business onboarding is conversation-first: a person says what they want to do in their own words, a model reads the idea generator's slots out of what they said, and the person confirms them. It is not a form of fields, so a slot is not a value but a reading: it carries its value, how sure the reading is from 0 to 1, whether the model inferred it or the person stated it, whether a person has confirmed it and who did when, and the words it was read from. The readings sit in a new idea-profile record beside the person's idea (EE-278, EE-114), people/<person-id>/ideas/<id>.profile.json, with ten slots: industry, offering, customer, problem, revenue, place, team, practice, resources and ambition. A value the person stated themselves is certain, an inferred value always quotes the words it was read from, a slot nobody filled is absent rather than guessed, and only a person confirms one. Two fields follow elsewhere, because a person says these in their own words before anything classifies them: revenue_description on a product card, how the product makes money, beside the business model blocks and never instead of them, and skills (plain words, not O*NET ids) with hours_per_week on each person of a venture's people record.",
+      "why": "Torian chose conversation-first on 2026-11-30 over a form that asks for each of the generator's components in turn. A form makes a person answer in the system's words; a conversation keeps their own, which EE-114 already required of the idea text and which is what lets a reading be checked against what they said (EE-260). Confidence and source sit on each slot and not on the record, because one sentence can settle several slots at different strengths. Only a person decides (EE-058), so the model that read a slot never confirms it, and no reading is shown as a score of the idea (EE-050).",
+      "related": [
+        "EE-050",
+        "EE-058",
+        "EE-099",
+        "EE-114",
+        "EE-260",
+        "EE-271",
+        "EE-278"
+      ],
+      "affects": [
+        {
+          "kind": "record",
+          "target": "idea-profile",
+          "expect": "exists"
+        },
+        {
+          "kind": "record",
+          "target": "product.revenue_description",
+          "expect": "exists"
+        },
+        {
+          "kind": "record",
+          "target": "people.skills",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/idea-profile.schema.json",
           "root": "repo",
           "expect": "exists"
         }

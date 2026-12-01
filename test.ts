@@ -12,14 +12,15 @@ import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const root = new URL(".", import.meta.url).pathname;
 
 /** A step: its name, the command and its arguments, and, for a generated file, whether the output matches the committed copy. */
-type Step = [name: string, cmd: string, args: string[], matches?: (stdout: string) => boolean];
-type Result = { ok: boolean, output: string };
+export type Step = [name: string, cmd: string, args: string[], matches?: (stdout: string) => boolean];
+export type Result = { ok: boolean, output: string };
 
-const steps: Step[] = [
+export const steps: Step[] = [
   ["schema records are valid (validate.ts)", "node", ["packages/naive/src/records/validate.ts"]],
   ["validate.ts agrees with Python's jsonschema: same verdicts and failing paths on every record and its mutants", "node", ["packages/naive/src/records/validate-test.ts"]],
   ["RecordValidator and record views: every example record decodes, a broken one fails with the validator lines, an unknown schema cannot run, another registry", "node", ["packages/naive/src/records/record-validator-test.ts"]],
@@ -111,6 +112,7 @@ const steps: Step[] = [
   ["the element graph: edges from workflow reads and writes, feeds with their evidence, upstream and downstream, unfed and unread routes, determinism, and naive graph (EE-188)", "node", ["packages/naive/src/engine/element-graph-test.ts"]],
   ["element state: the statechart over every state and event, capability levels, propagation over feeds with a chain and cycles, determinism and the what-if (EE-190)", "node", ["packages/naive/src/engine/element-state-test.ts"]],
   ["digital worker state: the statechart over every phase, event and actor, ended absorbing, only a person activating, and reach only while active (EE-235)", "node", ["packages/naive/src/engine/agents/worker-state-test.ts"]],
+  ["teams: Team Topologies' four topologies and three interaction modes, seats that are known roles (several of one role allowed), a seat's worker of that role, people the venture names, a record type or route owned by one team, interactions between two teams that exist in one mode, and the relay example's platform and stream-aligned teams (EE-276)", "node", ["packages/naive/src/engine/agents/teams-test.ts"]],
   ["element effects: state, level and effects from a venture's provenance, run log, schedules and freshness, and naive effects (EE-190)", "node", ["packages/naive/src/engine/element-effects-test.ts"]],
   ["what is due: each workflow trigger kind against the run log and the provenance log, cadence arithmetic, the route match, and naive due with record (EE-182)", "node", ["packages/naive/src/engine/due-test.ts"]],
   ["a time box write is refused unless it ends after it starts, an agent never writes one, and a closed one names who closed it (EE-186, EE-264)", "node", ["packages/naive/src/interfaces/tests/time-box-write-test.ts"]],
@@ -357,7 +359,7 @@ const rendered = (path: string, marker: string) => (md: string) => {
   return doc.slice(doc.indexOf(marker)).trim() === md.trim();
 };
 
-const cheap: Step[] = [
+export const cheap: Step[] = [
   // ESLint is not skipped when missing: that hid real lint errors while the suite said "all passing" (02d5581).
   ["eslint (npm run lint)", "npm", ["run", "lint", "--silent"]],
   ["types (tsc checkJs, every file)", "node", ["packages/naive/src/checks/check-types.ts"]],
@@ -373,18 +375,16 @@ const cheap: Step[] = [
 ];
 
 // The first two write the same repo files (site/generated/venture-facts.json, site/artifact). The third touched .naive in the venture.
-const exclusive = new Set([
+export const exclusive = new Set([
   "publishing gate: field visibility, leak canaries, internal terms",
   "leak canaries: every internal record seeded, facts and both artifacts built through the publish build, only known leaks",
 ]);
 
 for (const name of exclusive) if (!steps.some(([n]) => n === name)) throw new Error(`no step named: ${name}`);
 
-const workers = Math.max(1, Math.floor(Number(process.env.TEST_WORKERS) || availableParallelism()));
-let failed = 0;
-
-const run = ([, cmd, args, matches]: Step) => new Promise<Result>((resolve) => {
-  const child = spawn(cmd, args, { cwd: root, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" } });
+// scripts/quick-check.ts imports the lists above and runs only the steps a change touches; the whole suite runs when this file is run.
+export const run = ([, cmd, args, matches]: Step, cwd = root) => new Promise<Result>((resolve) => {
+  const child = spawn(cmd, args, { cwd, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" } });
   let stdout = "", stderr = "";
   child.stdout.setEncoding("utf8").on("data", (d) => { stdout += d; });
   child.stderr.setEncoding("utf8").on("data", (d) => { stderr += d; });
@@ -392,31 +392,36 @@ const run = ([, cmd, args, matches]: Step) => new Promise<Result>((resolve) => {
   child.on("close", (code) => resolve({ ok: matches ? matches(stdout) : code === 0, output: stdout + stderr }));
 });
 
-const report = ([name]: Step, { ok, output }: Result) => {
-  if (!ok) failed++;
-  console.log(`${ok ? "pass" : "FAIL"}  ${name}`);
-  if (!ok) console.log(output.trim().split("\n").filter((l) => /FAIL|✗|error|Error|not /.test(l)).slice(0, 8).map((l) => `      ${l}`).join("\n"));
-};
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const workers = Math.max(1, Math.floor(Number(process.env.TEST_WORKERS) || availableParallelism()));
+  let failed = 0;
 
-const runAll = async (list: Step[], size: number) => {
-  const results: Result[] = [];
-  let next = 0, reported = 0;
-  await Promise.all(Array.from({ length: size }, async () => {
-    while (next < list.length) {
-      const i = next++;
-      results[i] = await run(list[i]);
-      for (; results[reported]; reported++) report(list[reported], results[reported]);
-    }
-  }));
-};
+  const report = ([name]: Step, { ok, output }: Result) => {
+    if (!ok) failed++;
+    console.log(`${ok ? "pass" : "FAIL"}  ${name}`);
+    if (!ok) console.log(output.trim().split("\n").filter((l) => /FAIL|✗|error|Error|not /.test(l)).slice(0, 8).map((l) => `      ${l}`).join("\n"));
+  };
 
-console.log(`${workers} workers`);
-await runAll(cheap, workers);
-if (failed && process.env.CI) {
-  console.log(`\n${failed} failing (cheap checks; the remaining steps did not run)`);
-  process.exit(1);
+  const runAll = async (list: Step[], size: number) => {
+    const results: Result[] = [];
+    let next = 0, reported = 0;
+    await Promise.all(Array.from({ length: size }, async () => {
+      while (next < list.length) {
+        const i = next++;
+        results[i] = await run(list[i]);
+        for (; results[reported]; reported++) report(list[reported], results[reported]);
+      }
+    }));
+  };
+
+  console.log(`${workers} workers`);
+  await runAll(cheap, workers);
+  if (failed && process.env.CI) {
+    console.log(`\n${failed} failing (cheap checks; the remaining steps did not run)`);
+    process.exit(1);
+  }
+  await runAll(steps.filter(([name]) => !exclusive.has(name)), workers);
+  await runAll(steps.filter(([name]) => exclusive.has(name)), 1);
+  console.log(failed ? `\n${failed} failing` : "\nall passing");
+  process.exit(failed ? 1 : 0);
 }
-await runAll(steps.filter(([name]) => !exclusive.has(name)), workers);
-await runAll(steps.filter(([name]) => exclusive.has(name)), 1);
-console.log(failed ? `\n${failed} failing` : "\nall passing");
-process.exit(failed ? 1 : 0);

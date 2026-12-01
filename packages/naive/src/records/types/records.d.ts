@@ -3320,6 +3320,148 @@ export type IdeaGraph = {
   [key: string]: unknown;
 };
 
+/** What a conversation-first onboarding read out of a person's own words about one idea of theirs (EE-279), at people/<person-id>/ideas/<id>.profile.json, beside the founder-idea it belongs to. The idea's text stays in that record, verbatim (EE-114); this one holds the ten slots the idea generator asks for, each with the value, how sure the reading is, whether the person or the model put it there, whether the person has confirmed it, and the words it came from. A slot nobody filled is absent, never guessed. Only a person confirms a slot, so confirmed, confirmed_by and confirmed_at are a person's to set; no write path enforces that yet (not built), because the router serves no workspace-level record and this record type is the schema alone until the idea engine and its CLI are built (docs/design/IDEA_GENERATOR_2026-11-30.md, plan items 5 and 6). The slots are also where the business's own records come from when a person runs naive capture resolve: industry seeds venture.json industry, revenue the product card's revenue_description, team the people record's skills and hours_per_week, and ambition the scale goal. */
+export type IdeaProfile = {
+  /** The founder-idea this profile belongs to: the id in people/<person-id>/ideas/<id>.json, which is also the file's own name before .profile.json. */
+  idea: string;
+  /**
+   * When a slot last changed.
+   * @format date-time
+   */
+  updated?: string;
+  /** The ten slots of the idea generator's asked components (docs/design/IDEA_GENERATOR_2026-11-30.md). An absent slot is one nobody has filled. */
+  slots: {
+    /** What the business would produce, as a NAICS code. */
+    industry?: IdeaProfileSlot & {
+      value?: IdeaProfileIndustry;
+      [key: string]: unknown;
+    };
+    /** What it would sell, in plain words. NAPCS codes are not built (plan item 2). */
+    offering?: IdeaProfileSlot & {
+      value?: string[];
+      [key: string]: unknown;
+    };
+    /** Who would buy it. */
+    customer?: IdeaProfileSlot & {
+      value?: IdeaProfileCustomer;
+      [key: string]: unknown;
+    };
+    /** The problem it would solve, in the person's words. It becomes foundation/problem.json as a hypothesis on resolve, never as a finding. */
+    problem?: IdeaProfileSlot & {
+      value?: string;
+      [key: string]: unknown;
+    };
+    /** How it would make money, in the person's words. The same words become the product card's revenue_description on resolve; the St. Gallen business model blocks are matched later (EE-268). */
+    revenue?: IdeaProfileSlot & {
+      value?: string;
+      [key: string]: unknown;
+    };
+    /** Where it would work. */
+    place?: IdeaProfileSlot & {
+      value?: IdeaProfilePlace;
+      [key: string]: unknown;
+    };
+    /** Who would do the work, with their skills and hours a week. */
+    team?: IdeaProfileSlot & {
+      value?: IdeaProfileMember[];
+      [key: string]: unknown;
+    };
+    /** How the work would be done, across industry codes: regenerative, organic, mobile. A practices vocabulary with its certifying bodies is not built (plan item 4), so this is a plain term. */
+    practice?: IdeaProfileSlot & {
+      value?: string;
+      [key: string]: unknown;
+    };
+    /** What the person already has and the month they need income by. */
+    resources?: IdeaProfileSlot & {
+      value?: IdeaProfileResources;
+      [key: string]: unknown;
+    };
+    /** How far the business means to go. The tiers of the ambition-tier framework, as venture.json ambition holds them; it becomes the scale goal on resolve. */
+    ambition?: IdeaProfileSlot & {
+      value?: "hobby" | "survival" | "lifestyle" | "managed-growth" | "aggressive-growth";
+      [key: string]: unknown;
+    };
+  };
+};
+
+/** One slot of the profile: what was read, how sure the reading is, and the words behind it. */
+export type IdeaProfileSlot = {
+  /** What the slot holds. Each slot names its own shape; this base leaves it open. */
+  value: unknown;
+  /** How sure the reading is, from 0 to 1. It is the model's own number, so a value the person stated themselves (source person) is 1. */
+  confidence: number;
+  /** inferred: a model read it out of what the person said. person: the person stated or picked it. */
+  source: "inferred" | "person";
+  /** The person has looked at this value and stands behind it. Only a person sets it. */
+  confirmed?: boolean;
+  /** The person who confirmed it, by their person id or name. Only a person sets it. */
+  confirmed_by?: string;
+  /**
+   * When the person confirmed it.
+   * @format date-time
+   */
+  confirmed_at?: string;
+  /** The person's own words this value was read from, quoted verbatim. An inferred value always carries them, so no reading in the profile rests on the model alone. */
+  words?: string;
+};
+
+/** What the business would produce, as an industry code. The same shape as venture.json industry, so resolve copies it across: NAICS at any level from two to six digits. Census publishes three sectors as a range (31-33, 44-45, 48-49), which no business records, so a person who says "manufacturing" narrows to a subsector. */
+export type IdeaProfileIndustry = {
+  /** NAICS (North American Industry Classification System), production-oriented. The codes are packages/naive/src/functions/naics.json. */
+  system: "naics";
+  /** The NAICS code, two to six digits. */
+  code: string;
+  /** The code's title, as the person reads it. */
+  label?: string;
+};
+
+/** Who would buy: the customer type the market record uses, and the segment in the person's own words. */
+export type IdeaProfileCustomer = {
+  /** The customer_type of the market record (packages/naive/src/records/market-anatomy.schema.json). */
+  type: "business" | "consumer" | "government" | "mixed";
+  /** Which of them, in the person's words: households, restaurants, county road crews. */
+  segment?: string;
+};
+
+/** Where the business would work. Online has no place; anything else is a free label until the places reference is built (docs/design/IDEA_GENERATOR_2026-11-30.md, plan item 3), after which a label becomes a country, state, metro or county code. */
+export type IdeaProfilePlace = {
+  /** The business has no place of its own: it works wherever its customers are. */
+  kind: "online";
+} | {
+  /** A place in the person's own words, with no code behind it yet. */
+  kind: "label";
+  /** The place as the person said it: "near Austin", "the Rio Grande Valley". */
+  label: string;
+};
+
+/** One person who would do the work. The same two fields the business's people record keeps (skills and hours_per_week), because a confirmed team seeds it on resolve. */
+export type IdeaProfileMember = {
+  /** What the person calls them. A person of the workspace may not exist yet, so this is a name and not an id. */
+  name: string;
+  /** What they can do, in plain words. O*NET skill ids are not imported (not built). */
+  skills?: string[];
+  /** Hours a week they would give the business. */
+  hours_per_week?: number;
+};
+
+/** What the person already has and what they need. Every field is optional: what nobody said is absent, not zero. */
+export type IdeaProfileResources = {
+  /** Money the person can put in now. */
+  money_on_hand?: {
+    amount: number;
+    /** ISO 4217 code, such as USD. */
+    currency: string;
+  };
+  /** Land they hold, in their words: "five acres outside Elgin". */
+  land?: string;
+  /** Equipment they hold, in their words. */
+  equipment?: string[];
+  /** Who already buys from them, in their words. A business that has none says so, and a slot nobody filled is absent. */
+  existing_customers?: string;
+  /** The month the business has to pay the person by, as YYYY-MM. A month and not a date, because that is how people say it. */
+  income_needed_by?: string;
+};
+
 /** The industry a venture's market sits in, described on standard dimensions (Porter's five forces, regulation, cost of error, capital intensity, clockspeed) so that how strict its phase gates should be is derived from it rather than fixed (EE-157). Cells hold a value with status known, estimated or unknown (never null), cited evidence and when it was true. Kept per venture for now; shared across ventures in Mentura later. */
 export type IndustryAnatomy = {
   venture: string;
@@ -5558,6 +5700,10 @@ export type People = {
     role: string;
     /** The functions this person owns. In the structured layout (EE-086) hats are read from the org chart in venture.json and not stored here */
     hats?: ("strategy" | "products" | "marketing-and-sales" | "supply-chain" | "service-delivery" | "customer-service" | "human-capital" | "it" | "finance" | "assets" | "risk-and-compliance" | "external-relationships" | "capabilities")[];
+    /** What this person can do, in plain words (EE-279): "welding", "talking to buyers". Plain words and not ids, because a person says what they can do before anything classifies it; O*NET skill ids are not imported (not built), and the role library says what a role needs, not what a person has. A conversation-first onboarding puts the team slot of the idea profile here when a person resolves their idea into a business */
+    skills?: string[];
+    /** Hours a week this person gives the venture (EE-279). 0 is an answer: someone on the team who has no time for it yet */
+    hours_per_week?: number;
     founder_file?: string;
   }[];
   /** The founder agreement, once there is one (governance/founder-agreement.json) */
@@ -6079,6 +6225,8 @@ export type Product = {
   part_of?: string[];
   /** Pattern ids: the block ids of packages/naive/library/patterns/st-gallen-business-models.json, the St. Gallen Business Model Navigator's 55 (subscription, freemium, add-on and so on), plus the named extras in packages/naive/src/records/vocab/business-models.json such as open-core */
   business_model?: string[];
+  /** How the product makes money, in the person's own words (EE-279): "a few dollars a month", "we take a cut of each sale". It is what someone says before they know the pattern's name, so it stands beside business_model and never instead of it: a maker says this first, and the St. Gallen blocks are matched to it later (EE-268). A conversation-first onboarding puts the revenue slot of the idea profile here when a person resolves their idea into a business */
+  revenue_description?: string;
   /** The first phase in which it may lead (a standing decision can hold a product back) */
   allowed_from?: "validation" | "beachhead" | "scale" | "platform";
   /** Products this one sends users, data or revenue to; Product Anatomy computes spillover from these */
@@ -7723,6 +7871,61 @@ export type TeamPlan = {
     /** The agent role that drafts, searches and screens */
     assisted_by?: string;
   }[];
+};
+
+/** One team of the venture as Team Topologies defines it (Skelton and Pais; EE-276), at <venture>/operations/teams/<id>.json (route operations/teams/[id]): a long-lived group with one topology, a mission, the part of the venture it owns (its bounded context, after Evans), a lead, its members as seats and how it interacts with other teams. A seat is a role, held by a digital worker, a person, or nobody yet. The team plan (operations/team-plan.json, EE-029) says which roles the venture needs and when; a team says who works together on what. Checked by packages/naive/src/checks/check-team.ts. */
+export type Team = {
+  /** The file name without .json */
+  id: string;
+  name: string;
+  /** Team Topologies' four team types. stream-aligned: aligned to one stream of work, such as a product or a customer segment. platform: gives other teams a service they use with little help. enabling: helps another team gain a capability, then steps back. complicated-subsystem: owns a part that needs specialist knowledge */
+  topology: "stream-aligned" | "platform" | "enabling" | "complicated-subsystem";
+  /** What the team is for, in one or two sentences. A worker on the team reads it in its brief */
+  mission: string;
+  /** The team's bounded context: what it answers for. A record type or a route belongs to one team at most */
+  owns: {
+    /** Ids in packages/naive/src/functions/departments.json */
+    functions?: string[];
+    /** Record type ids in packages/naive/src/records/data-model.json */
+    record_types?: string[];
+    /** Globs over routes, such as it/connections/*, each matching at least one route */
+    routes?: string[];
+  };
+  /** Who leads the team: a role, or a person of the venture */
+  lead: {
+    /** A role in the role library or the venture's governance/roles */
+    role?: string;
+    /** An id in the venture's people/people.json */
+    person?: string;
+  } & ({
+    /** A role in the role library or the venture's governance/roles */
+    role: string;
+  } | {
+    /** An id in the venture's people/people.json */
+    person: string;
+  });
+  /** The team's seats. Several seats may share a role */
+  members: {
+    /** The role the seat is for: a role in the role library or the venture's governance/roles */
+    seat: string;
+    /** The digital worker that holds the seat, an id in operations/workers/, whose role is the seat's */
+    worker?: string;
+    /** The person who holds the seat, an id in the venture's people/people.json */
+    person?: string;
+    /** What the seat does on this team, such as engineer or verifier */
+    why?: string;
+  }[];
+  /** How the team works with other teams, in Team Topologies' three interaction modes. When two teams both name each other, they name the same mode */
+  interactions?: {
+    /** Another team of the venture, by id */
+    team: string;
+    /** collaboration: the two teams work closely together for a while. x-as-a-service: one team uses what the other provides with little contact. facilitating: one team helps the other learn */
+    mode: "collaboration" | "x-as-a-service" | "facilitating";
+    why?: string;
+  }[];
+  /** The sources behind the team's design, as reference ids in packages/naive/src/records/layers/<layer>/references/references.json */
+  references?: string[];
+  note?: string;
 };
 
 /** One usage event, one line of <venture>/.naive/telemetry.jsonl; the one schema the plugin beta and Mentura share. Opt-in only (telemetry.enabled in naive.config.json). An event carries no record contents and no _private path: only which capability ran, when, for how long and how it ended. It leaves the machine only when telemetry.send is true and a person set it (packages/naive/src/engine/telemetry.ts). */
