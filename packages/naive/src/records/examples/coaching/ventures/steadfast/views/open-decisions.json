@@ -1,0 +1,13 @@
+{
+  "id": "open-decisions",
+  "title": "Decisions waiting on Maya",
+  "record": "decision-record",
+  "scope": "personal",
+  "owner": "p-maya",
+  "layout": "table",
+  "fields": ["question", "class", "due", "door"],
+  "filters": [{ "field": "status", "op": "eq", "value": "open" }],
+  "sort": [{ "field": "due" }],
+  "drafted_by": { "kind": "person" },
+  "note": "Only a person decides, so this is Maya's queue."
+}

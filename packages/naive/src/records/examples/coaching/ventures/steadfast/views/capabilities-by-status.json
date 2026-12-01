@@ -1,0 +1,15 @@
+{
+  "id": "capabilities-by-status",
+  "title": "Coaching capabilities by status",
+  "record": "product-capability",
+  "scope": "function",
+  "function": "products",
+  "owner": "p-maya",
+  "layout": "board",
+  "fields": ["name", "kind", "since", "summary"],
+  "filters": [{ "field": "product", "op": "eq", "value": "coaching" }],
+  "sort": [{ "field": "name" }],
+  "group_by": "status",
+  "drafted_by": { "kind": "person" },
+  "note": "What the coaching service does, from live to building."
+}

@@ -1,0 +1,13 @@
+{
+  "id": "goals",
+  "title": "Goals",
+  "record": "goal",
+  "scope": "function",
+  "function": "strategy",
+  "owner": "p-maya",
+  "layout": "gallery",
+  "fields": ["statement", "status", "due", "owner"],
+  "sort": [{ "field": "due" }],
+  "drafted_by": { "kind": "person" },
+  "note": "The business's goals as cards, the nearest first."
+}

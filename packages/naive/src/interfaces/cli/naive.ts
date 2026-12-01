@@ -174,6 +174,9 @@
 //                                                   cover each, how they score on visibility and ownership, and the
 //                                                   blind spots; --propose files one open decision per function for a
 //                                                   person (EE-222)
+//   naive obsidian [<venture dir>] --out <folder in a vault> [--json]
+//                                                   the business as Obsidian notes, one per record, with a Bases
+//                                                   table per record type and per saved view; derived, read-only
 //   naive languages [criteria | score <file.json>] [--json]
 //   naive openapi
 //                                                   the language rubric's criteria, or a ranking of a system's
@@ -674,6 +677,10 @@ else if (cmd === "build" || cmd === "start") {
   const [what, ...more] = args;
   if (what !== "recommend") { console.error("usage: naive tools recommend [--goal <id>] [--activity <id>] [--function <id>] [--json] [--propose] [--venture <dir>]"); process.exit(2); }
   process.exit(run("packages/naive/src/engine/tool-recommendations.ts", [here(), ...more]));
+} else if (cmd === "obsidian") {
+  // A business folder as Obsidian notes and Bases views (packages/naive/src/interfaces/harness/obsidian.ts): one note
+  // per record and one Bases file per record type and saved view, written under --out. The records stay the source.
+  process.exit(run("packages/naive/src/interfaces/harness/obsidian.ts", rest.length && !rest[0].startsWith("--") ? rest : [here(), ...rest]));
 } else if (cmd === "languages") {
   // The language rubric as a command (packages/naive/src/engine/languages.ts, EE-189): its criteria, or a ranking of a
   // system's candidates from a score file. It needs no venture and writes nothing.

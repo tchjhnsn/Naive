@@ -1,0 +1,13 @@
+{
+  "id": "meetings",
+  "title": "Meetings",
+  "record": "meeting",
+  "scope": "function",
+  "function": "capabilities",
+  "owner": "p-maya",
+  "layout": "calendar",
+  "fields": ["title", "status", "facilitator"],
+  "date_field": "opened_at",
+  "drafted_by": { "kind": "person" },
+  "note": "Every meeting by the day it opened."
+}

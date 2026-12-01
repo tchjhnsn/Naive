@@ -224,6 +224,10 @@
     "packages/naive/src/terms/operating-rules.ts": {
       "writes": 1,
       "why": "A temporary file for the schema validator"
+    },
+    "packages/naive/src/interfaces/harness/obsidian.ts": {
+      "writes": 2,
+      "why": "With naive obsidian, a derived mirror of a business written into a person's Obsidian vault, outside any venture, and the list of files it wrote; no record"
     }
   }
 }
