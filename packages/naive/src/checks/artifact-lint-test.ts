@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { catalog } from "../engine/documents.ts";
+import { catalog, passagePath, renderMarkdown } from "../engine/documents.ts";
 import { adapters } from "../engine/adapters.ts";
 import { readDataModel, schemaFile } from "../records/index.ts";
 import { validateValue } from "../records/validate.ts";
@@ -150,6 +150,31 @@ t("section-supported: with no judge only the code check runs and the run says th
   unjudged.support?.asked === false && /not asked/.test(unjudged.support?.why ?? "") && supportedOf(unjudged).length === 1 && /unresolved/.test(supportedOf(unjudged)[0]?.message ?? ""), unjudged.support);
 const quiet = await runPromise(lintVenture(fresh("quiet"), { config: { artifact_lint: { rules: { "section-supported": "off" } } }, judge: { cmd: ["node", standIn], send: true } }));
 t("section-supported: set off, nothing is read or asked", supportedOf(quiet).length === 0 && quiet.support === undefined);
+
+// EE-282: a list, a table, entries, a written passage and a filled hole render the way section-cited expects.
+{
+  const plan = structuredClone(c);
+  const base = plan.kinds.find((k) => k.id === "one-pager") ?? plan.kinds[0];
+  plan.kinds.push({ ...structuredClone(base), id: "plan", title: "Plan", words_per_page: undefined, pages: undefined, sections: [
+    { id: "offers", title: "Offers", from: "service-delivery/offers/*.json", as: "list", field: "name" },
+    { id: "prices", title: "Prices", from: "service-delivery/offers/*.json", as: "table", columns: [{ title: "Offer", field: "name" }, { title: "Price", field: "price" }] },
+    { id: "colors", title: "Colours", from: "marketing/brand.json", as: "entries", field: "colors" },
+    { id: "summary", title: "Summary", write: "Say what the business does." },
+    { id: "story", title: "Story", write: "Say why you started it." },
+    { id: "market", title: "Market", hole: "How many customers there are." },
+  ] });
+  const recs: Record<string, { path: string; body: unknown }[]> = {
+    "service-delivery/offers/*.json": [{ path: "service-delivery/offers/a.json", body: { name: "Coaching", price: 120 } }, { path: "service-delivery/offers/b.json", body: { name: "Plan", price: 40 } }],
+    "marketing/brand.json": [{ path: "marketing/brand.json", body: { colors: { ink: "#111" } } }],
+    [passagePath("plan")]: [{ path: passagePath("plan"), body: { kind: "plan", sections: { summary: { text: "We coach runners.", by: "T", at: "2026-12-01T00:00:00Z" }, market: { text: "About 40,000.", by: "T", at: "2026-12-01T00:00:00Z" } } } }],
+  };
+  const text = renderMarkdown(plan, "plan", (p) => recs[p] ?? [], { at: "2026-12-01T00:00:00Z" });
+  const planCtx: LintContext = { ...branded, catalog: plan };
+  const planDoc = (body: string) => run({ path: "artifacts/plan-reading-copy.json", ref: { document_kind: "plan" }, format: "md", text: body, output: "artifacts/plan-reading-copy.md" }, planCtx).filter((f) => f.rule === "section-cited");
+  t("a list, a table, entries, a written passage and a filled hole pass section-cited (EE-282)", planDoc(text).length === 0, [planDoc(text), text]);
+  t("a filled passage citing another record is refused", planDoc(text.replace("Source: `documents/plan.json` (`sections.summary.text`)", "Source: `foundation/problem.json` (`sections.summary.text`)")).some((f) => /not a record it reads \(documents\/plan\.json\)/.test(f.message)), planDoc(text));
+  t("a written section with words and no Source is refused", planDoc(text.replace("_To write: Say why you started it._", "I just did.")).some((f) => /is written and must show its passage/.test(f.message)), planDoc(text));
+}
 
 rmSync(tmp, { recursive: true, force: true });
 console.log(failed ? `${failed} failed` : "artifact lint: all pass");

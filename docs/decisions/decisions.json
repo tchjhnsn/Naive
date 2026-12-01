@@ -5932,6 +5932,43 @@
           "expect": "exists"
         }
       ]
+    },
+    {
+      "id": "EE-282",
+      "date": "2026-12-01",
+      "status": "in-force",
+      "decision": "Documents are the surface and records their parts. Every passage in a document is a field of a record, and an edit to a document is a write to the record behind the passage, through the router, so it meets the gate, the one-writer rule and provenance. A section of a document kind is one of three kinds: bound (from and field, reading a record), written (write, one sentence saying what the person writes, prose no other record type holds) or a hole (a fact no record type holds yet, EE-230). A written section and a filled hole are kept in the document's own record, record type document-passages at documents/<kind>.json (route documents/[id]), so a rebuild never loses them and an edit in chat or in the file lands in one place. A bound section shows its records as text, a list, a table (columns, one row per record or per item at items, a column starting with ^ reading the record an item sits in) or entries (a map of key to value as a Key and Value table). packages/naive/src/engine/documents.ts renders each kind, renderSections gives each section's kind, sources, Markdown and value, and markers wrap each section and name a table's rows for the read-back. The catalog is to carry the standard documents of a business, one or more per function, after a recognised standard where one exists (the US Small Business Administration's business plan for the business plan). The Obsidian mirror is to lead with documents, each function folder opening with its documents and the records one level down, and naive obsidian --read is to write each edited section back through the router as the person. Editing a table row into existence or out of it, reordering, and editing a section that reads several records as text are refused with a reason.",
+      "why": "Torian on 2026-12-01, after seeing the Steadfast Coaching example in Obsidian: what good are the records if they are not the documents? That was the whole point of the records, that they are the building blocks of the documents. The catalog's fifteen kinds were mostly product and engineering documents, a section could quote only a string or a list of strings, and a document was read-only, so the business folder read as a database rather than the documents a person running a business prepares. The design is docs/design/BUSINESS_DOCUMENTS_2026-12-01.md.",
+      "related": [
+        "EE-218",
+        "EE-230",
+        "EE-216"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/document-passages.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "record",
+          "target": "document-passages",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/documents-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "docs/design/BUSINESS_DOCUMENTS_2026-12-01.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
     }
   ]
 }

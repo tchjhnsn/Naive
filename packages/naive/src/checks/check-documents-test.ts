@@ -7,7 +7,7 @@
 // whose rung below is missing or unapproved. The render cases run naive render against a copy of the software example.
 
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { Artifact, DocumentCatalog } from "../records/types/records.d.ts";
@@ -32,9 +32,11 @@ const STYLE_SCHEMAS = ["marketing-brand", "marketing-design-system"].flatMap((id
   const schema = readDataModel().records.find((r) => r.id === id)?.schema;
   return typeof schema === "string" ? [schema] : [];
 });
+// Every record schema, so a section's fields are checked against the record types it reads (EE-282).
+const RECORD_SCHEMAS = readdirSync(join(repo, "packages/naive/src/records")).filter((f) => f.endsWith(".schema.json")).map((f) => `packages/naive/src/records/${f}`);
 /** A small copy of the repository: the catalog, what it cites, and every function's decisions.json for the classes a rung may require. */
 function copyRoot(root: string) {
-  for (const f of [CATALOG, DEPARTMENTS, DATA_MODEL, ARTIFACT_SCHEMA, ...STYLE_SCHEMAS]) { mkdirSync(dirname(join(root, f)), { recursive: true }); cpSync(join(repo, f), join(root, f)); }
+  for (const f of [CATALOG, DEPARTMENTS, DATA_MODEL, ARTIFACT_SCHEMA, ...STYLE_SCHEMAS, ...RECORD_SCHEMAS]) { mkdirSync(dirname(join(root, f)), { recursive: true }); cpSync(join(repo, f), join(root, f)); }
   cpSync(join(repo, FUNCTIONS), join(root, FUNCTIONS), { recursive: true, filter: (src) => !/\/(skills|templates|frameworks|workflows)(\/|$)/.test(src) });
 }
 
@@ -106,6 +108,26 @@ fails("a design-system field the schema does not define", (c) => { kind(c, "pitc
   const r = run(CHECK, [], { EE_ROOT: root });
   t("a style record type the data model no longer has", r.status === 1 && /styled by marketing-design-system, which no record type in .*data-model\.json names with a schema/.test(r.out), r);
 }
+// Sections bound, written and holes, shown as text, a list, a table or entries (EE-282).
+type Sec = DocumentCatalog["kinds"][number]["sections"][number];
+const addSection = (c: DocumentCatalog, s: Sec) => { kind(c, "one-pager").sections.push(s); };
+{
+  const r = broken((c) => {
+    addSection(c, { id: "plan-offers", title: "Offers", from: "service-delivery/offers/*.json", as: "table", columns: [{ title: "Offer", field: "name" }] });
+    addSection(c, { id: "plan-summary", title: "Summary", write: "Say what the business does." });
+    addSection(c, { id: "plan-colors", title: "Colours", from: "marketing/brand.json", as: "entries", field: "colors" });
+  });
+  t("a table, a written section and entries over real fields pass", r.status === 0, r);
+}
+fails("a table with no columns", (c) => addSection(c, { id: "x", title: "X", from: "service-delivery/offers/*.json", as: "table" }), /section x is a table with no columns/);
+fails("a list with no field", (c) => addSection(c, { id: "x", title: "X", from: "service-delivery/offers/*.json", as: "list" }), /section x is a list with no field/);
+fails("entries with no field", (c) => addSection(c, { id: "x", title: "X", from: "marketing/brand.json", as: "entries" }), /section x shows entries with no field/);
+fails("a bound field the record type's schema does not define", (c) => { kind(c, "one-pager").sections[0].field = "nonsense"; }, /reads the field nonsense, which is not a field of the validation-problem schema|reads the field nonsense, which is not a field of the .* schema/);
+fails("a column field the record type's schema does not define", (c) => addSection(c, { id: "x", title: "X", from: "service-delivery/offers/*.json", as: "table", columns: [{ title: "Colour", field: "colour" }] }), /section x has the column Colour reading colour, which is not a field of the service-offer schema/);
+fails("an items path the record type's schema does not define", (c) => addSection(c, { id: "x", title: "X", from: "service-delivery/offers/*.json", as: "table", items: "rows", columns: [{ title: "Name", field: "^name" }] }), /section x reads items at rows, which is not a field/);
+fails("a ^ column in a table with no items", (c) => addSection(c, { id: "x", title: "X", from: "service-delivery/offers/*.json", as: "table", columns: [{ title: "Name", field: "^name" }] }), /a \^ field reads the record an item sits in and the table names no items/);
+fails("a written section that says how to show records", (c) => addSection(c, { id: "x", title: "X", write: "Say it.", as: "table" }), /section x is written and names as/);
+fails("a written section that also reads a record", (c) => addSection(c, { id: "x", title: "X", write: "Say it.", from: "foundation/problem.json" } as Sec), /valid under each of more than one given schema|section x is written and also reads/);
 fails("a first rung with no format Naive renders itself", (c) => { const f = c.formats.find((x) => x.id === "md"); if (f) f.renderer = "harness"; }, /has no format Naive renders itself/);
 
 // A venture's own documents against the ladder.

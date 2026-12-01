@@ -1875,26 +1875,61 @@ export type DocumentCatalog = {
       /** A dotted path to a field that record type's schema defines, such as voice.rules or components. */
       field: string;
     }[];
-    /** The reading copy's sections, in order. Each names the record it reads, so every claim in the rendered document cites a record, or is a hole that says which fact no record holds yet. */
+    /** The reading copy's sections, in order (EE-282). Each is bound, written or a hole. A bound section names the records it reads (from, field), so every claim in the rendered document cites a record. A written section (write) is prose a person writes that no other record type holds, kept in the document's own record, document-passages at documents/<kind>.json. A hole names a fact no record type holds yet, and a passage in documents/<kind>.json fills it until one does. A bound section shows its records as text, a list or a table. */
     sections: ({
       id: string;
       title: string;
       /** The logical path of the record it reads, such as foundation/problem.json. A path with * reads every record it matches, one block each. */
       from?: string;
-      /** A dotted path to a string or a list of strings in that record. Without it the section names the record and leaves the words to the writer. */
+      /** A dotted path to a string or a list of strings in that record, or in each item at items for a list. Without it the section names the record and leaves the words to the writer. A table reads its columns instead. */
       field?: string;
       /** True when a hole is left out instead of shown: a missing record, or a record with nothing in the field, leaves the section out rather than printing what is not recorded. */
       optional?: boolean;
-      /** In place of from: a fact the document needs that no record type holds yet, said in one plain sentence with the record that would hold it (EE-230). The reading copy always shows it as a hole, so the gap stays visible until a record type is added and the section reads it. */
+      /** In place of from: a fact the document needs that no record type holds yet, said in one plain sentence with the record that would hold it (EE-230). The reading copy shows it as a hole, so the gap stays visible until a record type is added and the section reads it, unless the document's own record (documents/<kind>.json) holds a passage for the section, which the copy shows and cites instead (EE-282). */
       hole?: string;
+      /** In place of from and hole: one plain sentence saying what the person writes here, prose no other record type holds (EE-282). The passage is kept in the document's own record, documents/<kind>.json, under this section's id; until it is written the reading copy shows the sentence as what to write. */
+      write?: string;
+      /** How a bound section shows its records (EE-282). text, the default, quotes a string or a list of strings from each record. list shows one bullet per string: the field of each record, or of each item at items. table shows one row per record, or per item at items, with one cell per column. entries reads a field that is a map of key to value, such as a brand's colour tokens, and shows it as a two-column table, Key and Value, each key made readable. */
+      as?: "text" | "list" | "table" | "entries";
+      /** The columns of a table section, in order, each a title and a dotted field read from the row (the record, or the item at items). A field starting with ^ reads the record the item sits in, so a row from items can show which record it belongs to. A cell that is a list of strings is joined with commas, and a true or false shows as Yes or No. A table needs columns; packages/naive/src/checks/check-documents.ts fails a table with none. */
+      columns?: {
+        title: string;
+        /** A dotted field of the row, or with a leading ^ of the record a row from items sits in. */
+        field: string;
+      }[];
+      /** A dotted path to an array inside each record whose items become the rows of a table or the bullets of a list, such as lines in a budget. Without it each record is one row. */
+      items?: string;
     } & ({
       /** The logical path of the record it reads, such as foundation/problem.json. A path with * reads every record it matches, one block each. */
       from: string;
     } | {
-      /** In place of from: a fact the document needs that no record type holds yet, said in one plain sentence with the record that would hold it (EE-230). The reading copy always shows it as a hole, so the gap stays visible until a record type is added and the section reads it. */
+      /** In place of from: a fact the document needs that no record type holds yet, said in one plain sentence with the record that would hold it (EE-230). The reading copy shows it as a hole, so the gap stays visible until a record type is added and the section reads it, unless the document's own record (documents/<kind>.json) holds a passage for the section, which the copy shows and cites instead (EE-282). */
       hole: string;
+    } | {
+      /** In place of from and hole: one plain sentence saying what the person writes here, prose no other record type holds (EE-282). The passage is kept in the document's own record, documents/<kind>.json, under this section's id; until it is written the reading copy shows the sentence as what to write. */
+      write: string;
     }))[];
   }[];
+};
+
+/** The passages of one document that no other record holds (EE-282), at <venture>/documents/<kind>.json (route documents/[id]), where <kind> is a document kind of packages/naive/src/functions/documents.json. A document is the surface a person works on and records are its parts: a bound section reads another record's field, and this record keeps the rest, the prose of each written section and a passage that fills a hole until a record type holds that fact. Each passage is keyed by its section id and says who wrote it and when, so a rebuild never loses it and an edit in chat or in the file lands in one place. packages/naive/src/engine/documents.ts renders each passage in its section and cites this record. */
+export type DocumentPassages = {
+  /** The document kind these passages belong to, which is also the file name. */
+  kind: string;
+  /** One passage per section id of that kind, each a written section or a hole the person filled. */
+  sections: {
+    [key: string]: {
+      /** The passage as the person wrote it, in Markdown. */
+      text: string;
+      /** Who wrote it: a person of the venture, or the agent role whose write a person accepted. */
+      by: string;
+      /**
+       * When it was written.
+       * @format date-time
+       */
+      at: string;
+    };
+  };
 };
 
 /** The accountable owner a venture names for an element of APQC's Process Classification Framework (EE-187): a category, process group, process, activity or task in packages/naive/src/functions/pcf.json. An element with no entry takes its parent's owner, and a category with none is owned by its function's agent. The owner is accountable, the one who answers for the element; who performs an activity is in operations/activity-assignments.json. The file is operations/element-owners.json, and packages/naive/src/engine/element-owners.ts resolves it. */

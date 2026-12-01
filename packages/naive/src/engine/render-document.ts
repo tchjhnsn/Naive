@@ -10,7 +10,8 @@
 //                                    renderers are the harness's (its adapter names the skill), not Naive's
 //
 // The reading copy is Markdown, rendered in house, so the framework carries no document dependency. Every section
-// cites the record it came from; a record that is missing is shown as missing and never filled in.
+// cites the record it came from; a record that is missing is shown as missing and never filled in. A written section,
+// or a hole a person filled, shows the passage kept in documents/<kind>.json and cites it (EE-282).
 //
 // It fails closed on the ladder: a format above the reading copy is refused until the rung below it is a live
 // artifact a person approved, and the live rung also needs what the catalog's rung requires (EE-217). Rendering is
@@ -22,7 +23,7 @@ import { Refused } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { runMain } from "../core/effect/run.ts";
 import { ventureFile } from "../core/venture-paths.ts";
-import { artifactPath, catalog, climbTo, kind, outputPath, prerequisites, rung, format as formatOf, renderMarkdown, type Requires } from "./documents.ts";
+import { artifactPath, catalog, climbTo, kind, outputPath, passagePath, prerequisites, rung, format as formatOf, renderMarkdown, type Requires } from "./documents.ts";
 import { decisionFiles } from "./decisions.ts";
 import { gatherFacts, judge, requirementsIn } from "./prerequisites.ts";
 import { readDataModel, venturePaths } from "../records/index.ts";
@@ -129,6 +130,8 @@ export const render = (venture: string, kindId: string, want: string, { now = no
     // Read every section's records once, then render from what was read, so the document cites exactly those bytes.
     const found = new Map<string, { path: string; body: unknown }[]>();
     for (const s of k.sections) if (s.from !== undefined && !found.has(s.from)) found.set(s.from, yield* readSection(venture, s.from));
+    // The document's own passages (EE-282): the written sections and the holes a person filled, read when any section is one.
+    if (k.sections.some((s) => s.write !== undefined || s.hole !== undefined)) found.set(passagePath(k.id), yield* readSection(venture, passagePath(k.id)));
     const md = renderMarkdown(c, k.id, (from) => found.get(from) ?? [], { at: now });
     const cited = new Map([...found.values()].flat().map((s) => [s.path, s.body] as const));
 

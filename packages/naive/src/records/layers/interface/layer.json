@@ -42,7 +42,8 @@
     "document-catalog",
     "container-catalog",
     "beta-capabilities",
-    "saved-view"
+    "saved-view",
+    "document-passages"
   ],
   "reads": [
     "integration"
