@@ -1,0 +1,29 @@
+{
+  "version": "0.1.0",
+  "venture": "steadfast",
+  "id": "home-next-step",
+  "kind": "cta-primary",
+  "text": "Book a free 20-minute intro call",
+  "label": "What to do next",
+  "page": "/",
+  "item": "next-step",
+  "destination": {
+    "kind": "path",
+    "value": "/contact"
+  },
+  "cites": [
+    {
+      "record": "service-delivery/offers/twelve-week-reset.json",
+      "field": "prerequisites",
+      "why": "The intro call is where a new client starts the health questionnaire the offer requires."
+    },
+    {
+      "record": "foundation/requirements/health-intake.json",
+      "field": "statement",
+      "why": "No client starts before the health questionnaire, so the first step is a call, not a checkout."
+    }
+  ],
+  "audience": [
+    "busy-parents"
+  ]
+}

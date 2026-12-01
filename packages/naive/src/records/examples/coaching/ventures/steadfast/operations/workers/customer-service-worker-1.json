@@ -1,0 +1,18 @@
+{
+  "id": "customer-service-worker-1",
+  "role": "customer-service-agent",
+  "mode": "durable",
+  "level": 2,
+  "sponsor": "p-maya",
+  "writes": [
+    "support/cases/*",
+    "decisions/*",
+    "operations/handoff/*"
+  ],
+  "started_at": "2026-10-01T13:00:00Z",
+  "status": "active",
+  "deployed_by": "p-maya",
+  "activated_by": "p-maya",
+  "activated_at": "2026-10-01T13:05:00Z",
+  "note": "Triages client questions and drafts replies; billing and health questions go to Maya."
+}

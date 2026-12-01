@@ -1,0 +1,113 @@
+{
+  "id": "products-intake",
+  "title": "Products intake",
+  "goal": "Describe the coaching service as a product card with its customer, the job it does and the evidence for each of the four risks.",
+  "outcome_expected": [
+    "A product card for coaching",
+    "The evidence or the gap for each of the four risks"
+  ],
+  "workflow": "products/intake",
+  "called_by": "p-maya",
+  "facilitator": "products-agent",
+  "attendees": [
+    {
+      "id": "p-maya",
+      "kind": "person"
+    },
+    {
+      "id": "products-agent",
+      "kind": "agent"
+    }
+  ],
+  "status": "closed",
+  "scheduled_for": "2026-04-05T14:00:00Z",
+  "opened_at": "2026-04-05T14:01:00Z",
+  "closed_at": "2026-04-05T15:05:00Z",
+  "agenda": [
+    {
+      "id": "read-what-exists",
+      "step": "read-what-exists",
+      "title": "Read what exists",
+      "owner": "products-agent",
+      "status": "done",
+      "result": "The agent read the 21 interviews so far and the problem, and found no product card."
+    },
+    {
+      "id": "ask-products",
+      "step": "ask-products",
+      "title": "What the product is",
+      "owner": "p-maya",
+      "ask": true,
+      "status": "done",
+      "result": "Maya described one product, monthly online coaching with a program in the training app, a weekly video check-in and a group chat.",
+      "writes": [
+        "product/coaching"
+      ]
+    },
+    {
+      "id": "ask-risks",
+      "step": "ask-risks",
+      "title": "Evidence for the four risks",
+      "owner": "p-maya",
+      "ask": true,
+      "status": "done",
+      "result": "Value has strong evidence from the interviews, usability and feasibility are untested, and viability rests on the $150 price test.",
+      "writes": [
+        "product/coaching"
+      ]
+    },
+    {
+      "id": "ask-bugs",
+      "step": "ask-bugs",
+      "title": "Known defects",
+      "owner": "p-maya",
+      "ask": true,
+      "status": "done",
+      "result": "No client uses the service yet, so there are no defects to record."
+    },
+    {
+      "id": "summarize",
+      "step": "summarize",
+      "title": "Summarize for the founder",
+      "owner": "products-agent",
+      "status": "done",
+      "result": "The agent named usability as the risk with least evidence and suggested the founding cohort as the test."
+    }
+  ],
+  "minutes": [
+    {
+      "at": "2026-04-05T14:20:00Z",
+      "by": "p-maya",
+      "item": "ask-products",
+      "text": "It is one service. The app holds the program, I hold the relationship."
+    },
+    {
+      "at": "2026-04-05T14:50:00Z",
+      "by": "products-agent",
+      "item": "ask-risks",
+      "text": "Usability is untested: no parent has used the weekly check-in yet."
+    }
+  ],
+  "outcome": {
+    "reached": "yes",
+    "summary": "The coaching product card exists with its customer and job, and each of the four risks names its evidence or the lack of it.",
+    "records": [
+      "product/coaching"
+    ],
+    "follow_up": "Maya starts the founding cohort on 2026-04-20 to test usability."
+  },
+  "takeaways": [
+    {
+      "attendee": "p-maya",
+      "text": "Usability is the weakest risk, so watch how the founding cohort uses the weekly check-in."
+    },
+    {
+      "attendee": "products-agent",
+      "text": "Steadfast has one product, coaching, and its capabilities are the program, the weekly check-in, the nutrition guide and the group chat."
+    }
+  ],
+  "recording": {
+    "tool": "agent run",
+    "transcript": "operations/meetings/products-intake.json"
+  }
+}

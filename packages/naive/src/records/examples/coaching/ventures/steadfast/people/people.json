@@ -1,0 +1,47 @@
+{
+  "venture": "steadfast",
+  "mode": "team",
+  "updated": "2026-10-06",
+  "people": [
+    {
+      "id": "p-maya",
+      "name": "Maya Okafor",
+      "role": "founder",
+      "hats": [
+        "strategy",
+        "service-delivery",
+        "marketing-and-sales",
+        "customer-service",
+        "finance",
+        "products",
+        "human-capital",
+        "risk-and-compliance",
+        "it",
+        "supply-chain",
+        "capabilities",
+        "assets"
+      ],
+      "skills": [
+        "writing strength programs",
+        "coaching lifting form on video",
+        "nutrition coaching for families",
+        "talking to parents about their week",
+        "running a small business"
+      ],
+      "hours_per_week": 45,
+      "founder_file": "people/founders/p-maya.json"
+    },
+    {
+      "id": "p-daniel",
+      "name": "Daniel Reyes",
+      "role": "operator",
+      "hats": [],
+      "skills": [
+        "coaching lifting form on video",
+        "answering weekly check-ins",
+        "adjusting programs around injuries"
+      ],
+      "hours_per_week": 15
+    }
+  ]
+}

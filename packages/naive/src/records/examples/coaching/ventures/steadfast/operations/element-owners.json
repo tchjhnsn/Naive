@@ -1,0 +1,37 @@
+{
+  "owners": {
+    "1.0": {
+      "person": "Maya Okafor"
+    },
+    "3.0": {
+      "role": "growth-lead"
+    },
+    "3.5": {
+      "role": "marketing-and-sales-agent"
+    },
+    "5.0": {
+      "person": "Maya Okafor"
+    },
+    "5.2": {
+      "role": "service-delivery-agent"
+    },
+    "6.0": {
+      "role": "growth-lead"
+    },
+    "6.2": {
+      "role": "customer-service-agent"
+    },
+    "7.0": {
+      "person": "Maya Okafor"
+    },
+    "9.0": {
+      "role": "finance-lead"
+    },
+    "9.2": {
+      "role": "finance-agent"
+    },
+    "11.0": {
+      "person": "Maya Okafor"
+    }
+  }
+}

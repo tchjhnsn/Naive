@@ -1,0 +1,29 @@
+{
+  "id": "twelve-week-reset",
+  "name": "Twelve-Week Reset",
+  "outcome": "After 12 weeks the client trains three times a week on their own program and lifts more than when they started.",
+  "includes": [
+    "A health questionnaire and an intake video call",
+    "A 12-week program of three program blocks in the training app",
+    "A weekly check-in answered within 24 hours",
+    "The nutrition guide",
+    "A place in the private group chat"
+  ],
+  "excludes": [
+    "In-person sessions",
+    "Meal plans for medical conditions",
+    "Coaching after week 12 unless the client moves to monthly coaching"
+  ],
+  "price_model": "fixed",
+  "price": 499,
+  "currency": "USD",
+  "duration_days": 84,
+  "prerequisites": [
+    "A completed health questionnaire",
+    "Access to dumbbells at home or a gym membership"
+  ],
+  "runbook": "programs/service-delivery.md",
+  "product": "coaching",
+  "status": "offered",
+  "note": "Paid once, up front. Most clients move to monthly coaching after it."
+}

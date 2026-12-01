@@ -1,0 +1,44 @@
+{
+  "id": "price-monthly",
+  "question": "What should monthly coaching cost for new clients?",
+  "decides": {
+    "record": "validation-pricing",
+    "path": "validation/pricing.json"
+  },
+  "class": "public-commitment",
+  "needed_in": "validation",
+  "status": "decided",
+  "options": [
+    "$149 a month",
+    "$189 a month",
+    "$229 a month"
+  ],
+  "answer": "$189 a month",
+  "decided_by": "p-maya",
+  "decided_at": "2026-06-01T15:00:00Z",
+  "note": "Set after the May price test: $189 converted almost as well as $149 (6 of 11 against 7 of 12). Founding clients keep $120.",
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "finance-agent"
+    },
+    "approved_by": "p-maya",
+    "approved_at": "2026-06-01T15:00:00Z",
+    "phase": "validation",
+    "signer": "unverified",
+    "wording": "approved",
+    "via": "cli"
+  },
+  "outcomes": [
+    {
+      "id": "conversion-holds",
+      "projected": "At least half of qualified prospects still sign up at $189",
+      "by": "2026-09-30",
+      "measure": "Sign-ups over qualified prospects, June to September",
+      "actual": "29 of 54 signed up (54 percent)",
+      "result": "met",
+      "recorded_by": "p-maya",
+      "recorded_at": "2026-10-01T15:00:00Z"
+    }
+  ]
+}

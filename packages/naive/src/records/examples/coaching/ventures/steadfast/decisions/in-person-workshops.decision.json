@@ -1,0 +1,62 @@
+{
+  "id": "in-person-workshops",
+  "question": "Should Steadfast run quarterly in-person workshops in Columbus?",
+  "decides": {
+    "record": "bet",
+    "path": "foundation/bets/workshops-reduce-churn.json"
+  },
+  "class": "strategy-or-constitution",
+  "needed_in": "beachhead",
+  "status": "open",
+  "options": [
+    "Not now"
+  ],
+  "candidates": [
+    {
+      "id": "pilot-one",
+      "label": "Run one pilot workshop in Columbus in March 2027, then decide",
+      "why": "Twelve active clients live within an hour of Columbus; one Saturday workshop costs about $400 for the room and tests whether attendees cancel less before committing to four a year",
+      "proposed_by": {
+        "kind": "agent",
+        "id": "strategy-agent"
+      },
+      "created": "2026-11-26T15:00:00Z",
+      "evidence": [
+        "foundation/bets/workshops-reduce-churn.json",
+        "foundation/goals/retention.json"
+      ]
+    },
+    {
+      "id": "quarterly",
+      "label": "Commit to four workshops a year starting March 2027",
+      "why": "Clients in the group chat asked to meet; a fixed calendar lets them plan around family weekends",
+      "proposed_by": {
+        "kind": "agent",
+        "id": "marketing-and-sales-agent"
+      },
+      "created": "2026-11-26T15:30:00Z",
+      "evidence": [
+        "validation/product-market-fit.json"
+      ]
+    }
+  ],
+  "answer": null,
+  "decided_by": null,
+  "decided_at": null,
+  "note": "Open. Maya wants the retention numbers for December before she decides.",
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "strategy-agent"
+    }
+  },
+  "outcomes": [
+    {
+      "id": "churn-attendees",
+      "projected": "Clients who attend cancel less often than invited clients who do not",
+      "by": "2027-06-30",
+      "measure": "The workshops-reduce-churn bet",
+      "result": "pending"
+    }
+  ]
+}

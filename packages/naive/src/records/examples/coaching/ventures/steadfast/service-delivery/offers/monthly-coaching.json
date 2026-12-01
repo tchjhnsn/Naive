@@ -1,0 +1,26 @@
+{
+  "id": "monthly-coaching",
+  "name": "Monthly Coaching",
+  "outcome": "Each month the client keeps training three hours a week on a program their coach adjusts to their life.",
+  "includes": [
+    "A program in the training app, adjusted every program block",
+    "A weekly check-in answered within 24 hours",
+    "The nutrition guide",
+    "A place in the private group chat"
+  ],
+  "excludes": [
+    "In-person sessions",
+    "Meal plans for medical conditions"
+  ],
+  "price_model": "subscription",
+  "price": 189,
+  "currency": "USD",
+  "duration_days": 30,
+  "prerequisites": [
+    "A completed health questionnaire"
+  ],
+  "runbook": "programs/service-delivery.md",
+  "product": "coaching",
+  "status": "offered",
+  "note": "Billed monthly and cancelled any time before the next billing date. Price set by decision price-monthly."
+}

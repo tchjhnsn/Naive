@@ -1,0 +1,19 @@
+{
+  "id": "reply-24h",
+  "venture": "steadfast",
+  "statement": "Every weekly check-in is answered within 24 hours",
+  "derives_from": [
+    "retention/monthly-churn"
+  ],
+  "must_hold_by": "beachhead",
+  "constrains": [
+    "service-delivery",
+    "customer-service"
+  ],
+  "verified_by": {
+    "kind": "evidence",
+    "ref": "The weekly review counts check-ins answered later than 24 hours"
+  },
+  "weight": 2,
+  "updated": "2026-08-01"
+}

@@ -1,0 +1,53 @@
+{
+  "id": "r-18",
+  "venture": "steadfast",
+  "at": "2026-04-03",
+  "person": "r-18",
+  "icp": "busy-parents",
+  "consent": {
+    "given": true,
+    "at": "2026-04-03T14:00:00Z",
+    "method": "form"
+  },
+  "transcript": {
+    "source": "raw/sources/interview-r-18"
+  },
+  "bottlenecks": [
+    "Every plan assumes an hour at the gym",
+    "I lose a week and feel I have to start again"
+  ],
+  "current_solutions": [
+    {
+      "for": "Every plan assumes an hour at the gym",
+      "what_it_does": "Runs when the children are at their grandparents'",
+      "what_it_doesnt": "Build strength"
+    }
+  ],
+  "chosen_problem": "Every plan assumes an hour at the gym",
+  "problems": [
+    {
+      "problem": "plans-too-long",
+      "raised": "unprompted",
+      "ranked_first": true
+    },
+    {
+      "problem": "missed-week-reset",
+      "raised": "unprompted"
+    },
+    {
+      "problem": "gym-hours",
+      "raised": "prompted"
+    }
+  ],
+  "prediction": {
+    "with_naive": "He joins the founding cohort and trains through the summer",
+    "status_quo": "He runs once a week and stays where he is"
+  },
+  "follow_up": {
+    "date": "2026-07-20",
+    "outcome_vs_prediction": "matched",
+    "evidence": [
+      "deposits"
+    ]
+  }
+}

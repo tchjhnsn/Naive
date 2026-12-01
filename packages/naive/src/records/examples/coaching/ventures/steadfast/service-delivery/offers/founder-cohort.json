@@ -1,0 +1,22 @@
+{
+  "id": "founder-cohort",
+  "name": "Founding Cohort",
+  "outcome": "Each month the client keeps training three hours a week on a program their coach adjusts to their life, at the founder price.",
+  "includes": [
+    "Everything in monthly coaching"
+  ],
+  "excludes": [
+    "New clients: the cohort closed on 2026-06-01"
+  ],
+  "price_model": "subscription",
+  "price": 120,
+  "currency": "USD",
+  "duration_days": 30,
+  "prerequisites": [
+    "A place in the founding cohort, which started on 2026-04-20"
+  ],
+  "runbook": "programs/service-delivery.md",
+  "product": "coaching",
+  "status": "retired",
+  "note": "Closed to new clients by decision close-founder-cohort. The clients already in it keep the price."
+}

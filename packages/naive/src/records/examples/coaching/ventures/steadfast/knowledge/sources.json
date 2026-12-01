@@ -1,0 +1,37 @@
+{
+  "sources": [],
+  "records": {},
+  "truth": "local",
+  "functions": {
+    "service-delivery": {
+      "systems": [
+        {
+          "system": "local-folder",
+          "address": "the training app's monthly export, saved to a local folder",
+          "status": "pointed"
+        }
+      ],
+      "note": "Programs and check-in logs live in the training app. I export them once a month."
+    },
+    "risk-and-compliance": {
+      "systems": [
+        {
+          "system": "local-folder",
+          "address": "an encrypted local folder of signed health questionnaires",
+          "status": "pointed"
+        }
+      ],
+      "note": "Health questionnaires never leave the encrypted folder and never go to a model."
+    },
+    "legal": {
+      "systems": [
+        {
+          "system": "local-folder",
+          "address": "a local folder holding the LLC filing and the insurance policy",
+          "status": "pointed"
+        }
+      ]
+    }
+  },
+  "note": "Every Steadfast record lives in this business folder. The training app, the payments processor and the accounting software are systems of record Naive only points to; none is connected by code yet."
+}

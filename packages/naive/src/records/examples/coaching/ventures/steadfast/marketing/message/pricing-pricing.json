@@ -1,0 +1,30 @@
+{
+  "version": "0.1.0",
+  "venture": "steadfast",
+  "id": "pricing-pricing",
+  "kind": "body",
+  "text": "Twelve-Week Reset: $499, paid once. Monthly coaching: $189 a month, and you can stop before any billing date. A full refund if you cancel the reset in its first 14 days.",
+  "label": "Pricing",
+  "page": "/pricing",
+  "item": "pricing",
+  "cites": [
+    {
+      "record": "decisions/price-monthly.decision.json",
+      "field": "answer",
+      "why": "Maya set the monthly price on 2026-06-01."
+    },
+    {
+      "record": "service-delivery/offers/twelve-week-reset.json",
+      "field": "price",
+      "why": "The reset's list price."
+    },
+    {
+      "record": "support/policy.json",
+      "field": "refunds",
+      "why": "The refund rule customers rely on."
+    }
+  ],
+  "audience": [
+    "busy-parents"
+  ]
+}

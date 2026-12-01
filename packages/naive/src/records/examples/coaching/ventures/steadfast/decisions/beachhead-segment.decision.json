@@ -1,0 +1,41 @@
+{
+  "id": "beachhead-segment",
+  "question": "Which segment should Steadfast win first?",
+  "decides": {
+    "record": "icp",
+    "path": "foundation/icp/busy-parents.json"
+  },
+  "class": "strategy-or-constitution",
+  "needed_in": "beachhead",
+  "status": "decided",
+  "options": [
+    "Midwest parents found through Instagram and referrals",
+    "Parents anywhere in the US through paid ads",
+    "Columbus parents only, in person and online"
+  ],
+  "answer": "Midwest parents found through Instagram and referrals",
+  "decided_by": "p-maya",
+  "decided_at": "2026-08-01T15:00:00Z",
+  "note": "Referrals and Instagram brought most clients in May to July, and Midwest clients share a time zone for check-ins.",
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "strategy-agent"
+    },
+    "approved_by": "p-maya",
+    "approved_at": "2026-08-01T15:00:00Z",
+    "phase": "beachhead",
+    "signer": "unverified",
+    "wording": "approved",
+    "via": "cli"
+  },
+  "outcomes": [
+    {
+      "id": "seventy-in-segment",
+      "projected": "70 active clients, most of them in the Midwest segment",
+      "by": "2027-01-31",
+      "measure": "Active clients and their state, from the client list",
+      "result": "pending"
+    }
+  ]
+}

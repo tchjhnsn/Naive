@@ -1,0 +1,14 @@
+{
+  "id": "video-calls",
+  "vendor": "Video call service",
+  "purpose": "Video calls for the weekly check-ins and the intake call.",
+  "amount": 15,
+  "currency": "USD",
+  "cadence": "monthly",
+  "renewal_date": "2026-12-08",
+  "last_charged": "2026-11-08",
+  "account": "card",
+  "function": "service-delivery",
+  "cluster": "messaging-delivery",
+  "status": "active"
+}

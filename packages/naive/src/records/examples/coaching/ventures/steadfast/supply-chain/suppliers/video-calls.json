@@ -1,0 +1,17 @@
+{
+  "id": "video-calls",
+  "name": "Video call service",
+  "supplies": [
+    "video calls for check-ins"
+  ],
+  "kind": "service",
+  "status": "approved",
+  "approved_on": "2026-04-15",
+  "approved_by": "p-maya",
+  "review_due": "2027-04-15",
+  "risk_class": "routine",
+  "single_source": false,
+  "country": "US",
+  "lead_time_days": 0,
+  "note": "Any video call service would do; the phone is the fallback."
+}

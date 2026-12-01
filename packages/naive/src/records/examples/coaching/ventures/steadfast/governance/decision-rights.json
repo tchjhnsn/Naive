@@ -1,0 +1,96 @@
+{
+  "register": "decision-rights",
+  "updated": "2026-10-06",
+  "extends": "packages/naive/template/governance/decision-rights.json",
+  "note": "Steadfast is one owner with agents that draft and an assistant coach who coaches. Maya decides every class that commits money, words or the business, and agents only recommend. These are the classes Steadfast uses, with its own client-health-data class added.",
+  "classes": [
+    {
+      "id": "accept-verified-work",
+      "description": "Accept work an agent drafted whose done-criteria pass",
+      "owner": "founder",
+      "level": "decide",
+      "condition": "Maya reads the draft and accepts it; an agent never accepts its own work",
+      "decision": "Team rule: agents draft, Maya approves"
+    },
+    {
+      "id": "set-priorities",
+      "description": "The order in which work is taken up across roles and handoffs",
+      "owner": "founder",
+      "level": "decide-inform",
+      "condition": "Set at the weekly review"
+    },
+    {
+      "id": "spend-money",
+      "description": "Any paid service, plan change or purchase",
+      "owner": "founder",
+      "level": "escalate"
+    },
+    {
+      "id": "legal-or-terms",
+      "description": "Accepting terms, licences with obligations, legal positions",
+      "owner": "founder",
+      "level": "escalate"
+    },
+    {
+      "id": "ownership-or-control",
+      "description": "Who owns or controls the business, including admitting a member or selling it",
+      "owner": "founder",
+      "level": "escalate"
+    },
+    {
+      "id": "public-commitment",
+      "description": "Publishing, announcing, or sending anything outside on the business's behalf, including every post, ad and email to clients",
+      "owner": "founder",
+      "level": "escalate",
+      "condition": "Every publication passes the publication policy"
+    },
+    {
+      "id": "strategy-or-constitution",
+      "description": "Strategy, offers, the beachhead segment and the business's structure",
+      "owner": "founder",
+      "level": "escalate"
+    },
+    {
+      "id": "continue-or-stop",
+      "description": "Whether to start, keep or stop an offer",
+      "owner": "founder",
+      "level": "escalate"
+    },
+    {
+      "id": "change-direction",
+      "description": "Changing the offer, customer or business model when evidence shows the current direction is wrong",
+      "owner": "founder",
+      "level": "escalate"
+    },
+    {
+      "id": "spend-register-upkeep",
+      "description": "Record statements, tag charges, flag anomalies",
+      "owner": "finance-agent",
+      "level": "decide-inform",
+      "condition": "Maya reads each month's changes at the monthly close",
+      "decision": "Tightened from decide so Maya sees every change"
+    },
+    {
+      "id": "cancel-or-downgrade",
+      "description": "Cancel, downgrade or change the plan of a paid service",
+      "owner": "finance-agent",
+      "level": "recommend-approve",
+      "condition": "Maya approves; a service clients use in their programs is never cancelled mid-program"
+    },
+    {
+      "id": "move-payment-method",
+      "description": "Move an existing subscription to the business card or account",
+      "owner": "finance-agent",
+      "level": "recommend-approve",
+      "condition": "Maya performs the change in the vendor account"
+    },
+    {
+      "id": "client-health-data",
+      "description": "Reading, sharing, exporting or deleting a client's health questionnaire or injury notes",
+      "owner": "founder",
+      "level": "escalate",
+      "condition": "Only Maya and the coach of that client read it; nothing leaves the training app without Maya",
+      "decision": "Added by Maya on 2026-04-20 with the first clients"
+    }
+  ]
+}

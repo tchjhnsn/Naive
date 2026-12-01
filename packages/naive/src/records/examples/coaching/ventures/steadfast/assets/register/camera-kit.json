@@ -1,0 +1,18 @@
+{
+  "id": "camera-kit",
+  "name": "Camera and lighting kit for filming demonstrations",
+  "category": "production-equipment",
+  "holds_data": true,
+  "custodian": "p-maya",
+  "location": "Maya's home gym in Columbus",
+  "acquired": "2026-05-14",
+  "cost": 1225,
+  "currency": "USD",
+  "ownership": "owned",
+  "capitalized": false,
+  "useful_life_months": 48,
+  "warranty_end": "2027-05-14",
+  "spend": "camera-kit",
+  "status": "in-use",
+  "note": "Expensed under the $2,500 capitalization threshold Maya set with the finance agent. Its memory card can hold client footage, so it is wiped before the kit leaves the business."
+}

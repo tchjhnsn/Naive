@@ -1,0 +1,59 @@
+{
+  "id": "steadfast",
+  "name": "Steadfast Coaching",
+  "scope": "project",
+  "type": "services-business",
+  "parent": null,
+  "phase": "beachhead",
+  "industry": {
+    "system": "naics",
+    "code": "611620",
+    "label": "Sports and Recreation Instruction"
+  },
+  "form": {
+    "legal_form": "llc"
+  },
+  "core": {
+    "promise": "We help busy parents get strong again in three hours a week, at home or in any gym.",
+    "promised_to": "Parents aged 30 to 50 who stopped training after having children",
+    "must_not": "A plan that needs more than three hours a week or punishes a missed week",
+    "competence": "Writing strength programs that fit around a family’s week"
+  },
+  "brand": {
+    "tagline": "Strong again, three hours a week."
+  },
+  "owner": "self",
+  "status": "active",
+  "profile": "profile.md",
+  "layers": {
+    "purpose": {
+      "location": "purpose/"
+    },
+    "knowledge": {
+      "location": "knowledge/"
+    },
+    "operations": {
+      "location": "operations/"
+    },
+    "evidence": {
+      "location": "evidence/"
+    },
+    "governance": {
+      "location": "governance/"
+    }
+  },
+  "departments": [
+    "strategy",
+    "service-delivery",
+    "marketing-and-sales",
+    "customer-service",
+    "finance",
+    "products",
+    "human-capital",
+    "risk-and-compliance",
+    "it",
+    "supply-chain",
+    "capabilities",
+    "assets"
+  ]
+}

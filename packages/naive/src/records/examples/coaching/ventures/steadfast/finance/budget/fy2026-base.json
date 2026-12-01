@@ -1,0 +1,339 @@
+{
+  "id": "fy2026-base",
+  "title": "FY2026 base budget",
+  "currency": "USD",
+  "scenario": "base",
+  "start": "2026-04",
+  "end": "2026-12",
+  "opening_cash": {
+    "amount": 5000,
+    "as_of": "2026-04-06",
+    "source": "money/operating"
+  },
+  "lines": [
+    {
+      "category": "coaching-revenue",
+      "period": "2026-04",
+      "kind": "revenue",
+      "amount": 3000,
+      "source": "assumption: founding cohort of 9 at $120 a month from April, then $189 a month for new clients from June and about 8 new clients a month (validation/pricing)"
+    },
+    {
+      "category": "coaching-revenue",
+      "period": "2026-05",
+      "kind": "revenue",
+      "amount": 4500,
+      "source": "assumption: the April line's client growth carried forward"
+    },
+    {
+      "category": "coaching-revenue",
+      "period": "2026-06",
+      "kind": "revenue",
+      "amount": 6000,
+      "source": "assumption: the April line's client growth carried forward"
+    },
+    {
+      "category": "coaching-revenue",
+      "period": "2026-07",
+      "kind": "revenue",
+      "amount": 7000,
+      "source": "assumption: the April line's client growth carried forward"
+    },
+    {
+      "category": "coaching-revenue",
+      "period": "2026-08",
+      "kind": "revenue",
+      "amount": 8000,
+      "source": "assumption: the April line's client growth carried forward"
+    },
+    {
+      "category": "coaching-revenue",
+      "period": "2026-09",
+      "kind": "revenue",
+      "amount": 9000,
+      "source": "assumption: the April line's client growth carried forward"
+    },
+    {
+      "category": "coaching-revenue",
+      "period": "2026-10",
+      "kind": "revenue",
+      "amount": 10000,
+      "source": "assumption: the April line's client growth carried forward"
+    },
+    {
+      "category": "coaching-revenue",
+      "period": "2026-11",
+      "kind": "revenue",
+      "amount": 11000,
+      "source": "assumption: the April line's client growth carried forward"
+    },
+    {
+      "category": "coaching-revenue",
+      "period": "2026-12",
+      "kind": "revenue",
+      "amount": 13500,
+      "source": "assumption: the April line's client growth carried forward"
+    },
+    {
+      "category": "software",
+      "period": "2026-04",
+      "kind": "spend",
+      "amount": 221,
+      "source": "finance/spend/training-app, finance/spend/video-calls, finance/spend/scheduling, finance/spend/website-host, finance/spend/accounting-software"
+    },
+    {
+      "category": "software",
+      "period": "2026-05",
+      "kind": "spend",
+      "amount": 221,
+      "source": "finance/spend/training-app, finance/spend/video-calls, finance/spend/scheduling, finance/spend/website-host, finance/spend/accounting-software"
+    },
+    {
+      "category": "software",
+      "period": "2026-06",
+      "kind": "spend",
+      "amount": 221,
+      "source": "finance/spend/training-app, finance/spend/video-calls, finance/spend/scheduling, finance/spend/website-host, finance/spend/accounting-software"
+    },
+    {
+      "category": "software",
+      "period": "2026-07",
+      "kind": "spend",
+      "amount": 221,
+      "source": "finance/spend/training-app, finance/spend/video-calls, finance/spend/scheduling, finance/spend/website-host, finance/spend/accounting-software"
+    },
+    {
+      "category": "software",
+      "period": "2026-08",
+      "kind": "spend",
+      "amount": 221,
+      "source": "finance/spend/training-app, finance/spend/video-calls, finance/spend/scheduling, finance/spend/website-host, finance/spend/accounting-software"
+    },
+    {
+      "category": "software",
+      "period": "2026-09",
+      "kind": "spend",
+      "amount": 221,
+      "source": "finance/spend/training-app, finance/spend/video-calls, finance/spend/scheduling, finance/spend/website-host, finance/spend/accounting-software"
+    },
+    {
+      "category": "software",
+      "period": "2026-10",
+      "kind": "spend",
+      "amount": 221,
+      "source": "finance/spend/training-app, finance/spend/video-calls, finance/spend/scheduling, finance/spend/website-host, finance/spend/accounting-software"
+    },
+    {
+      "category": "software",
+      "period": "2026-11",
+      "kind": "spend",
+      "amount": 221,
+      "source": "finance/spend/training-app, finance/spend/video-calls, finance/spend/scheduling, finance/spend/website-host, finance/spend/accounting-software"
+    },
+    {
+      "category": "software",
+      "period": "2026-12",
+      "kind": "spend",
+      "amount": 221,
+      "source": "finance/spend/training-app, finance/spend/video-calls, finance/spend/scheduling, finance/spend/website-host, finance/spend/accounting-software"
+    },
+    {
+      "category": "payment-fees",
+      "period": "2026-04",
+      "kind": "spend",
+      "amount": 93,
+      "source": "finance/spend/payments-processing at about 3.1% of the month's revenue"
+    },
+    {
+      "category": "payment-fees",
+      "period": "2026-05",
+      "kind": "spend",
+      "amount": 140,
+      "source": "finance/spend/payments-processing at about 3.1% of the month's revenue"
+    },
+    {
+      "category": "payment-fees",
+      "period": "2026-06",
+      "kind": "spend",
+      "amount": 186,
+      "source": "finance/spend/payments-processing at about 3.1% of the month's revenue"
+    },
+    {
+      "category": "payment-fees",
+      "period": "2026-07",
+      "kind": "spend",
+      "amount": 217,
+      "source": "finance/spend/payments-processing at about 3.1% of the month's revenue"
+    },
+    {
+      "category": "payment-fees",
+      "period": "2026-08",
+      "kind": "spend",
+      "amount": 248,
+      "source": "finance/spend/payments-processing at about 3.1% of the month's revenue"
+    },
+    {
+      "category": "payment-fees",
+      "period": "2026-09",
+      "kind": "spend",
+      "amount": 279,
+      "source": "finance/spend/payments-processing at about 3.1% of the month's revenue"
+    },
+    {
+      "category": "payment-fees",
+      "period": "2026-10",
+      "kind": "spend",
+      "amount": 310,
+      "source": "finance/spend/payments-processing at about 3.1% of the month's revenue"
+    },
+    {
+      "category": "payment-fees",
+      "period": "2026-11",
+      "kind": "spend",
+      "amount": 341,
+      "source": "finance/spend/payments-processing at about 3.1% of the month's revenue"
+    },
+    {
+      "category": "payment-fees",
+      "period": "2026-12",
+      "kind": "spend",
+      "amount": 418,
+      "source": "finance/spend/payments-processing at about 3.1% of the month's revenue"
+    },
+    {
+      "category": "insurance",
+      "period": "2026-04",
+      "kind": "spend",
+      "amount": 42,
+      "source": "finance/spend/liability-insurance"
+    },
+    {
+      "category": "insurance",
+      "period": "2026-05",
+      "kind": "spend",
+      "amount": 42,
+      "source": "finance/spend/liability-insurance"
+    },
+    {
+      "category": "insurance",
+      "period": "2026-06",
+      "kind": "spend",
+      "amount": 42,
+      "source": "finance/spend/liability-insurance"
+    },
+    {
+      "category": "insurance",
+      "period": "2026-07",
+      "kind": "spend",
+      "amount": 42,
+      "source": "finance/spend/liability-insurance"
+    },
+    {
+      "category": "insurance",
+      "period": "2026-08",
+      "kind": "spend",
+      "amount": 42,
+      "source": "finance/spend/liability-insurance"
+    },
+    {
+      "category": "insurance",
+      "period": "2026-09",
+      "kind": "spend",
+      "amount": 42,
+      "source": "finance/spend/liability-insurance"
+    },
+    {
+      "category": "insurance",
+      "period": "2026-10",
+      "kind": "spend",
+      "amount": 42,
+      "source": "finance/spend/liability-insurance"
+    },
+    {
+      "category": "insurance",
+      "period": "2026-11",
+      "kind": "spend",
+      "amount": 42,
+      "source": "finance/spend/liability-insurance"
+    },
+    {
+      "category": "insurance",
+      "period": "2026-12",
+      "kind": "spend",
+      "amount": 42,
+      "source": "finance/spend/liability-insurance"
+    },
+    {
+      "category": "ads",
+      "period": "2026-08",
+      "kind": "spend",
+      "amount": 600,
+      "source": "finance/spend/social-ads"
+    },
+    {
+      "category": "ads",
+      "period": "2026-09",
+      "kind": "spend",
+      "amount": 600,
+      "source": "finance/spend/social-ads"
+    },
+    {
+      "category": "ads",
+      "period": "2026-10",
+      "kind": "spend",
+      "amount": 600,
+      "source": "finance/spend/social-ads"
+    },
+    {
+      "category": "ads",
+      "period": "2026-11",
+      "kind": "spend",
+      "amount": 600,
+      "source": "finance/spend/social-ads"
+    },
+    {
+      "category": "ads",
+      "period": "2026-12",
+      "kind": "spend",
+      "amount": 600,
+      "source": "finance/spend/social-ads"
+    },
+    {
+      "category": "contractors",
+      "period": "2026-10",
+      "kind": "spend",
+      "amount": 1650,
+      "source": "finance/spend/assistant-coach",
+      "note": "Daniel started 2026-10-06, so October is part of a month."
+    },
+    {
+      "category": "contractors",
+      "period": "2026-11",
+      "kind": "spend",
+      "amount": 1950,
+      "source": "finance/spend/assistant-coach"
+    },
+    {
+      "category": "contractors",
+      "period": "2026-12",
+      "kind": "spend",
+      "amount": 1950,
+      "source": "finance/spend/assistant-coach"
+    },
+    {
+      "category": "equipment",
+      "period": "2026-04",
+      "kind": "spend",
+      "amount": 350,
+      "source": "finance/spend/squat-rack"
+    },
+    {
+      "category": "equipment",
+      "period": "2026-05",
+      "kind": "spend",
+      "amount": 1225,
+      "source": "finance/spend/camera-kit"
+    }
+  ],
+  "note": "The LLC was formed on 2026-04-02, so the budget starts in April. Planned revenue for 2026 is $72,000. Actual revenue through November was $68,400 against $58,500 planned, read from the accounting software. Maya's owner draw is not a budget line: she draws what is left after costs. Maya set the plan on 2026-04-10 and the finance agent keeps the source of each line current."
+}

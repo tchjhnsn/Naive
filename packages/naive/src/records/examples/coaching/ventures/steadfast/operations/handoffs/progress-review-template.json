@@ -1,0 +1,50 @@
+{
+  "id": "progress-review-template",
+  "title": "Steadfast Coaching: the progress review page",
+  "venture": "steadfast",
+  "products": [
+    "coaching"
+  ],
+  "governed_by": [
+    "product/versions/v1-1.json"
+  ],
+  "inputs": [
+    "packages/naive/src/records/examples/coaching/ventures/steadfast/product/capabilities/progress-review.json"
+  ],
+  "role": "product-design-lead",
+  "brief": "progress-review-template.md",
+  "decision_classes": [
+    "experience-design"
+  ],
+  "done_criteria": [
+    {
+      "id": "ventures-hold",
+      "kind": "conformance",
+      "check": "node packages/naive/src/checks/check-ventures.ts packages/naive/src/records/examples/coaching"
+    },
+    {
+      "id": "three-clients",
+      "kind": "self-proof",
+      "check": "Render the review for three real clients, one of whom missed a week, and attach the three pages"
+    },
+    {
+      "id": "maya-approves",
+      "kind": "review",
+      "check": "Does one page show a client their lifts, the sessions they kept and what changes next, with a missed week shown as a pause and not a loss?",
+      "reviewer": "founder"
+    }
+  ],
+  "status": "in-progress",
+  "ready_check": {
+    "at": "2026-11-02T15:00:00Z",
+    "by": "p-maya",
+    "version": "example",
+    "items": 6
+  },
+  "claimed_by": "w-delivery-1",
+  "requested_by": "founder",
+  "attempts": 1,
+  "max_attempts": 3,
+  "run_cap": "4h",
+  "lesson": "A chart that counts a missed week as zero breaks the missed-week requirement, so the review reads the program, not only the log."
+}

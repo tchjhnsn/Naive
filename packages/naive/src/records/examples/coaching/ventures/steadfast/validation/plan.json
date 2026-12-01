@@ -1,0 +1,42 @@
+{
+  "venture": "steadfast",
+  "updated": "2026-04-16",
+  "assumptions": [
+    {
+      "id": "pay-150",
+      "statement": "At least 10 of 25 parents will pay $150 a month",
+      "item": "economic-signal",
+      "test": "Pre-registration paid-demand",
+      "pass": "10 or more say yes and 5 or more pay a deposit",
+      "by": "2026-04-15",
+      "status": "passed"
+    },
+    {
+      "id": "time-blocker",
+      "statement": "Time, not motivation, is why parents stop",
+      "item": "problem",
+      "test": "Code the 25 interviews for the reason they last stopped",
+      "pass": "More than half name time unprompted",
+      "by": "2026-04-15",
+      "status": "passed"
+    },
+    {
+      "id": "founders-stay",
+      "statement": "Founding clients keep paying after three months",
+      "item": "solution-fit",
+      "test": "Count founding clients still paying on 2026-07-20",
+      "pass": "7 or more of 9",
+      "by": "2026-07-20",
+      "status": "passed"
+    },
+    {
+      "id": "instagram-reaches",
+      "statement": "Instagram and referrals reach parents outside Maya's own circle",
+      "item": "channel",
+      "test": "Track the source of each new client from May to July",
+      "pass": "At least 10 new clients who did not know Maya before",
+      "by": "2026-07-31",
+      "status": "passed"
+    }
+  ]
+}

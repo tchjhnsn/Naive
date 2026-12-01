@@ -1,0 +1,73 @@
+{
+  "id": "check-ins-unanswered-2026-07",
+  "title": "Weekly check-ins went unanswered for three days",
+  "date": "2026-07-14",
+  "trigger": "customer-visible-failure",
+  "process": "weekly-check-in",
+  "summary": "From 2026-07-14 to 2026-07-17 no weekly check-in was answered because the only coach was ill, and nothing in the process moved the work to anyone else or told clients.",
+  "impact": "31 of 34 active clients waited between two and three days for a reply. Two clients cancelled in the following fortnight and named the silence as a reason.",
+  "timeline": [
+    {
+      "at": "2026-07-14",
+      "event": "Maya fell ill with a fever. 12 check-ins arrived that day."
+    },
+    {
+      "at": "2026-07-15",
+      "event": "Check-ins kept arriving. No reply went out and no client was told why."
+    },
+    {
+      "at": "2026-07-16",
+      "event": "Three clients asked in the group chat whether coaching had stopped."
+    },
+    {
+      "at": "2026-07-17",
+      "event": "Maya posted in the group chat, then answered every waiting check-in by evening."
+    },
+    {
+      "at": "2026-07-31",
+      "event": "The second of two clients cancelled, naming the unanswered week."
+    }
+  ],
+  "contributing_causes": [
+    "The weekly check-in process had one coach and no step that moved a waiting check-in to anyone else.",
+    "No reply time was stated or measured, so a late reply raised no alarm.",
+    "Clients had no message telling them when to expect a reply or what to do if they did not get one."
+  ],
+  "actions": [
+    {
+      "action": "State the 24 hour reply rule as the requirement reply-24h and measure every reply against it.",
+      "kind": "corrective",
+      "owner": "p-maya",
+      "due": "2026-08-01",
+      "status": "done"
+    },
+    {
+      "action": "Add an escalation step at 20 hours to the weekly check-in process.",
+      "kind": "preventive",
+      "owner": "service-delivery-agent",
+      "due": "2026-08-15",
+      "status": "done"
+    },
+    {
+      "action": "Contract a second coach so a check-in always has someone to answer it.",
+      "kind": "preventive",
+      "owner": "p-maya",
+      "due": "2026-10-15",
+      "status": "done"
+    },
+    {
+      "action": "Send clients an automatic message when a reply will be late, naming when it will come.",
+      "kind": "mitigation",
+      "owner": "customer-service-agent",
+      "due": "2026-08-15",
+      "status": "done"
+    }
+  ],
+  "lessons": [
+    "Any process with one person in it needs a named second, even before the business can afford one full time.",
+    "A promise to clients needs a measured number behind it, or nobody notices it break."
+  ],
+  "status": "closed",
+  "reviewed_by": "p-maya",
+  "note": "This postmortem led to the requirement reply-24h and to the decision hire-assistant."
+}

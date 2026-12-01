@@ -1,0 +1,21 @@
+{
+  "id": "validation-would-pay-interview-priya-2026-03-12",
+  "package": "validation",
+  "step": "would-pay",
+  "kind": "noul",
+  "item": "interview-priya-2026-03-12",
+  "question": "Does the parent in {raw/sources/interview-priya-2026-03-12/text.md} say they would pay $150 a month for coached strength training in three hours a week?",
+  "reads": [
+    "raw/sources/interview-priya-2026-03-12/text.md"
+  ],
+  "outcome": "answer",
+  "answer": true,
+  "confidence": 0.93,
+  "threshold": 0.7,
+  "why": "She said she would pay $150 a month if someone checked on her every week, and asked how to pay a deposit.",
+  "by": {
+    "kind": "model",
+    "model": "example-system-1"
+  },
+  "asked_at": "2026-03-12T19:30:00Z"
+}

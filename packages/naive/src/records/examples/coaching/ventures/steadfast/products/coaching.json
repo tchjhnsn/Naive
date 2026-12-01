@@ -1,0 +1,61 @@
+{
+  "id": "coaching",
+  "name": "Steadfast Coaching",
+  "description": "Online strength and nutrition coaching for busy parents: a 12-week program, then month-to-month coaching, delivered through a training app, weekly video check-ins and a private group chat.",
+  "market": {
+    "customer": "b2c",
+    "relationship": "client",
+    "segment": "parents aged 30 to 50 who stopped training after having children",
+    "geography": "United States, first the Midwest",
+    "vertical": false
+  },
+  "job": "Get strong again in three hours a week without a plan that falls apart when a week goes wrong",
+  "technology": "A coach-written program in a training app, weekly video check-ins and a group chat",
+  "ai": "none",
+  "offering": "service",
+  "software": false,
+  "business_model": [
+    "subscription"
+  ],
+  "revenue_description": "Clients pay $189 a month for coaching, or $499 up front for the 12-week program.",
+  "allowed_from": "validation",
+  "status": "live",
+  "offered_to": [
+    "busy-parents"
+  ],
+  "features": [
+    {
+      "id": "program-design",
+      "name": "Program design",
+      "job": "Get strong again without giving up family time"
+    },
+    {
+      "id": "weekly-check-in",
+      "name": "Weekly check-in",
+      "job": "Have someone notice when they slip"
+    },
+    {
+      "id": "progress-review",
+      "name": "Progress review",
+      "job": "Keep going through a bad week without starting over"
+    }
+  ],
+  "contributors": [
+    {
+      "id": "p-maya",
+      "kind": "person",
+      "roles": [
+        "conceptualization",
+        "methodology",
+        "supervision"
+      ]
+    },
+    {
+      "id": "p-daniel",
+      "kind": "person",
+      "roles": [
+        "investigation"
+      ]
+    }
+  ]
+}

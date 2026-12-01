@@ -1,0 +1,25 @@
+{
+  "version": "0.1.0",
+  "venture": "steadfast",
+  "id": "about-mission",
+  "kind": "body",
+  "text": "We believe parents can get strong again without giving up their family's week. Steadfast exists to write the plan that fits the week you have.",
+  "label": "Mission",
+  "page": "/about",
+  "item": "mission",
+  "cites": [
+    {
+      "record": "foundation/telos.json",
+      "field": "statement",
+      "why": "The telos holds why the business exists."
+    },
+    {
+      "record": "venture.json",
+      "field": "core.competence",
+      "why": "The core competence is writing programs that fit a family's week."
+    }
+  ],
+  "audience": [
+    "busy-parents"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "version": "0.1.0",
+  "venture": "steadfast",
+  "id": "home-who-for",
+  "kind": "value-proposition",
+  "text": "For parents in their thirties and forties who stopped training when the kids arrived and want their strength back.",
+  "label": "Who it is for",
+  "page": "/",
+  "item": "who-for",
+  "cites": [
+    {
+      "record": "foundation/icp/busy-parents.json",
+      "field": "who",
+      "why": "The ideal customer profile names the parents Steadfast is for."
+    },
+    {
+      "record": "venture.json",
+      "field": "core.promised_to",
+      "why": "The core names who the promise is made to."
+    }
+  ],
+  "audience": [
+    "busy-parents"
+  ]
+}

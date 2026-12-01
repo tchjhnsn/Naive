@@ -1,0 +1,18 @@
+{
+  "id": "squat-rack",
+  "name": "Squat rack used for filming",
+  "category": "production-equipment",
+  "holds_data": false,
+  "custodian": "p-maya",
+  "location": "Maya's home gym in Columbus",
+  "acquired": "2026-04-12",
+  "cost": 350,
+  "currency": "USD",
+  "ownership": "owned",
+  "capitalized": false,
+  "useful_life_months": 120,
+  "warranty_end": null,
+  "spend": "squat-rack",
+  "status": "in-use",
+  "note": "Bought used from a private seller. Expensed under the capitalization threshold."
+}

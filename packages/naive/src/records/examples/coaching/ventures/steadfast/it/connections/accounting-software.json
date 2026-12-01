@@ -1,0 +1,77 @@
+{
+  "id": "accounting-software",
+  "title": "Accounting software",
+  "cluster": "money-and-books",
+  "system": "the accounting software",
+  "status": "connected",
+  "authoritative_for": [],
+  "sync": {
+    "direction": "tool-to-repo",
+    "references_only": true
+  },
+  "access": {
+    "reads": [
+      {
+        "what": "categorized transactions, the profit and loss report and the balance sheet",
+        "scope": "read-only reports access"
+      }
+    ],
+    "writes": []
+  },
+  "events": [
+    {
+      "name": "month closed",
+      "signature": {
+        "method": "hmac-sha256",
+        "secret": "ACCOUNTING_WEBHOOK_SECRET"
+      }
+    }
+  ],
+  "external_id": {
+    "field": "transaction id",
+    "provenance": true,
+    "last_synced": "2026-11-30T23:00:00Z"
+  },
+  "actions": [
+    {
+      "id": "categorize-transaction",
+      "kind": "update",
+      "approval": "spend-register-upkeep",
+      "note": "The finance agent tags charges and Maya reads them at the monthly close"
+    },
+    {
+      "id": "pay-bill",
+      "kind": "payment",
+      "approval": "spend-money",
+      "note": "Maya pays every bill herself"
+    }
+  ],
+  "idempotency": {
+    "key": "the transaction id",
+    "retries": {
+      "max": 3,
+      "backoff": "exponential from 60 seconds"
+    },
+    "reconciliation": {
+      "cadence": "weekly",
+      "compares": "the spend register against categorized charges on the operating account and the card"
+    }
+  },
+  "exit": {
+    "deletion": "The books are kept seven years, then deleted in the software.",
+    "export": "A yearly export of the general ledger and reports, kept with the tax returns.",
+    "disconnect": "Revoke the reports access and the webhook; the books stay in the software."
+  },
+  "failure": {
+    "stale": [
+      "money/_summary",
+      "finance/budget/fy2026-base"
+    ],
+    "blocks": [
+      "the quarterly estimated tax amount"
+    ],
+    "degrades": [
+      "the monthly close, done by hand from the bank statement"
+    ]
+  }
+}

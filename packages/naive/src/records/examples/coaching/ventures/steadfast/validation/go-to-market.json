@@ -1,0 +1,58 @@
+{
+  "venture": "steadfast",
+  "updated": "2026-10-20",
+  "path": "market-first",
+  "motion": "marketing-led",
+  "channels": [
+    {
+      "id": "referral",
+      "kind": "referral",
+      "cost_per_customer": 0,
+      "currency": "USD",
+      "conversion": 0.4
+    },
+    {
+      "id": "instagram",
+      "kind": "social",
+      "cost_per_customer": 86,
+      "currency": "USD",
+      "conversion": 0.04
+    }
+  ],
+  "evidence": [
+    {
+      "id": "fall-reset-sources",
+      "kind": "behavior",
+      "summary": "During the Fall Reset campaign 11 of 18 new clients came through referrals and 7 through Instagram",
+      "source": {
+        "title": "Fall Reset campaign report",
+        "path": "validation/product-market-fit.json"
+      },
+      "audience": "target",
+      "sample": {
+        "n": 18
+      },
+      "collected": "2026-10-20"
+    },
+    {
+      "id": "ad-cost",
+      "kind": "behavior",
+      "summary": "$600 of Instagram ads in October brought 7 new clients, about $86 each",
+      "source": {
+        "title": "Ad account report, October 2026",
+        "path": "validation/product-market-fit.json"
+      },
+      "audience": "target",
+      "sample": {
+        "n": 7
+      },
+      "collected": "2026-10-31"
+    }
+  ],
+  "probability": {
+    "p": 0.6,
+    "by": "owner",
+    "scored": "2026-10-20",
+    "note": "Referrals carry the channel; ads are not yet proven past $600 a month"
+  }
+}

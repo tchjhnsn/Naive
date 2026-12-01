@@ -1,0 +1,52 @@
+{
+  "id": "r-03",
+  "venture": "steadfast",
+  "at": "2026-03-12",
+  "person": "r-03",
+  "icp": "busy-parents",
+  "consent": {
+    "given": true,
+    "at": "2026-03-12T14:00:00Z",
+    "method": "written"
+  },
+  "transcript": {
+    "source": "raw/sources/interview-r-03"
+  },
+  "bottlenecks": [
+    "Programs online want five sessions a week",
+    "Gym is busiest at bedtime"
+  ],
+  "current_solutions": [
+    {
+      "for": "Programs online want five sessions a week",
+      "what_it_does": "A cheap app gives a new plan every day",
+      "what_it_doesnt": "Fit three short sessions or adjust when a week is lost"
+    }
+  ],
+  "chosen_problem": "Programs online want five sessions a week",
+  "problems": [
+    {
+      "problem": "plans-too-long",
+      "raised": "unprompted",
+      "ranked_first": true,
+      "pays_for_workaround": true,
+      "note": "Pays $15 a month for an app she opened twice last month"
+    },
+    {
+      "problem": "gym-hours",
+      "raised": "unprompted",
+      "note": "Gym membership unused since September"
+    }
+  ],
+  "prediction": {
+    "with_naive": "With a three-hour plan she trains at least twice a week for the first month",
+    "status_quo": "She keeps the app and stops again within three weeks"
+  },
+  "follow_up": {
+    "date": "2026-05-20",
+    "outcome_vs_prediction": "matched",
+    "evidence": [
+      "deposits"
+    ]
+  }
+}

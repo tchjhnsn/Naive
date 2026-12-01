@@ -1,0 +1,119 @@
+{
+  "level": "business",
+  "concept_of_operations": {
+    "id": "concept-of-operations",
+    "slot": {
+      "record": "foundation/telos"
+    },
+    "origin": {
+      "kind": "original"
+    },
+    "accepted_by": "p-maya",
+    "accepted_at": "2026-04-16T15:00:00Z",
+    "why": "The end everything else serves"
+  },
+  "parts": [
+    {
+      "id": "customer-reach",
+      "slot": {
+        "anatomy": "customer",
+        "cell": "motion"
+      },
+      "value": "marketing-led",
+      "origin": {
+        "kind": "original"
+      },
+      "accepted_by": "p-maya",
+      "accepted_at": "2026-08-01T15:00:00Z",
+      "why": "Instagram and referrals bring clients; Maya does not sell one to one"
+    },
+    {
+      "id": "consumer-market",
+      "slot": {
+        "anatomy": "market",
+        "cell": "customer_type"
+      },
+      "value": "consumer",
+      "origin": {
+        "kind": "original"
+      },
+      "accepted_by": "p-maya",
+      "accepted_at": "2026-08-01T15:00:00Z",
+      "why": "Parents pay for themselves; no employer or insurer in between"
+    },
+    {
+      "id": "subscription",
+      "slot": {
+        "anatomy": "business-model",
+        "cell": "model"
+      },
+      "value": "subscription",
+      "origin": {
+        "kind": "adopted",
+        "block": "st-gallen-business-models/subscription"
+      },
+      "accepted_by": "p-maya",
+      "accepted_at": "2026-06-01T15:00:00Z",
+      "why": "Coaching is ongoing, so a monthly fee matches the work"
+    },
+    {
+      "id": "lean-industry",
+      "slot": {
+        "anatomy": "industry",
+        "cell": "capital_intensity"
+      },
+      "value": "low",
+      "origin": {
+        "kind": "original"
+      },
+      "accepted_by": "p-maya",
+      "accepted_at": "2026-04-16T15:00:00Z",
+      "why": "Bootstrapped: no investment, so nothing that needs capital before revenue"
+    },
+    {
+      "id": "revenue-goal",
+      "slot": {
+        "record": "foundation/goals/revenue-12k"
+      },
+      "origin": {
+        "kind": "original"
+      },
+      "accepted_by": "p-maya",
+      "accepted_at": "2026-08-01T15:00:00Z"
+    },
+    {
+      "id": "three-hours",
+      "slot": {
+        "record": "foundation/requirements/three-hours"
+      },
+      "origin": {
+        "kind": "original"
+      },
+      "accepted_by": "p-maya",
+      "accepted_at": "2026-04-16T15:00:00Z"
+    },
+    {
+      "id": "two-coaches",
+      "slot": {
+        "anatomy": "team"
+      },
+      "value": "A head coach and one assistant coach, with agents drafting the back office and Maya approving",
+      "origin": {
+        "kind": "original"
+      },
+      "accepted_by": "p-maya",
+      "accepted_at": "2026-09-28T15:00:00Z",
+      "why": "Daniel takes 20 clients so check-ins stay within 24 hours"
+    },
+    {
+      "id": "workshops",
+      "slot": {
+        "record": "foundation/bets/workshops-reduce-churn"
+      },
+      "origin": {
+        "kind": "original"
+      },
+      "why": "Proposed by strategy-agent with the in-person-workshops decision; Maya has not accepted it"
+    }
+  ]
+}

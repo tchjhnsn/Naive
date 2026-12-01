@@ -1,0 +1,30 @@
+{
+  "id": "workshops-reduce-churn",
+  "venture": "steadfast",
+  "kind": "causal",
+  "statement": "Clients who attend a quarterly in-person workshop cancel less often than clients who do not.",
+  "status": "proposed",
+  "claim": {
+    "population": "Active clients within an hour's drive of Columbus",
+    "measure": "Monthly churn in the three months after a workshop",
+    "comparator": "<",
+    "compared_with": "Active clients within an hour's drive of Columbus who were invited and did not attend",
+    "resolves_by": "2027-06-30",
+    "source": "The client list and workshop attendance"
+  },
+  "falsified_by": "Churn among attendees is the same or higher than among invited clients who did not attend, read on 2027-06-30",
+  "premises": [],
+  "rivals": [
+    {
+      "statement": "Clients who would stay anyway are the ones who come to workshops",
+      "separates": "Comparing attendees with invited non-attendees who had the same tenure and check-in rate before the workshop"
+    }
+  ],
+  "intends_to_cause": true,
+  "used_by": [
+    "decisions/in-person-workshops"
+  ],
+  "owner": "p-maya",
+  "note": "Proposed by strategy-agent from the in-person-workshops decision; Maya has not registered it or set a line.",
+  "updated": "2026-11-26"
+}

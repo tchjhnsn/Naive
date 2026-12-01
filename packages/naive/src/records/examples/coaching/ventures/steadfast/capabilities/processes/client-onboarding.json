@@ -1,0 +1,77 @@
+{
+  "id": "client-onboarding",
+  "name": "Client onboarding",
+  "purpose": "Take a new client from payment to a first session on a program that fits their week and their health.",
+  "owner": "p-maya",
+  "trigger": "A new client pays for the twelve-week reset or monthly coaching.",
+  "functions": [
+    "marketing-and-sales",
+    "service-delivery",
+    "risk-and-compliance",
+    "finance"
+  ],
+  "suppliers": [
+    "payments processor",
+    "scheduling",
+    "training app"
+  ],
+  "inputs": [
+    "Payment confirmation",
+    "Health questionnaire (PAR-Q+)",
+    "Intake call notes: schedule, equipment, goals"
+  ],
+  "outputs": [
+    "A signed health questionnaire on file",
+    "A program in the training app",
+    "A booked first weekly check-in",
+    "An invitation to the group chat"
+  ],
+  "customers": [
+    "The new client",
+    "The coach who takes the client"
+  ],
+  "steps": [
+    {
+      "id": "send-welcome",
+      "do": "Send the welcome message with the health questionnaire and the intake call link.",
+      "by": "customer-service-agent"
+    },
+    {
+      "id": "check-health-intake",
+      "do": "Read the completed health questionnaire and stop onboarding until any yes answer is cleared by the client's doctor.",
+      "by": "p-maya",
+      "control_point": true
+    },
+    {
+      "id": "intake-call",
+      "do": "Hold a 30 minute intake call about the client's week, equipment, injuries and goals.",
+      "by": "p-maya"
+    },
+    {
+      "id": "draft-program",
+      "do": "Draft the first four weeks of the program from the intake notes, never more than three hours a week.",
+      "by": "service-delivery-agent"
+    },
+    {
+      "id": "approve-program",
+      "do": "Review and approve the draft program before the client sees it.",
+      "by": "p-maya",
+      "control_point": true
+    },
+    {
+      "id": "load-and-book",
+      "do": "Load the program into the training app, book the first weekly check-in and invite the client to the group chat.",
+      "by": "service-delivery-agent"
+    }
+  ],
+  "measures": {
+    "runs": 18,
+    "cycle_time_days": 3,
+    "rework_rate": 0.11,
+    "first_pass_yield": 0.89,
+    "as_of": "2026-10-31"
+  },
+  "status": "active",
+  "last_reviewed": "2026-11-03",
+  "note": "Measured over the 18 clients who joined in the Fall Reset. Two programs were sent back for more rest days."
+}

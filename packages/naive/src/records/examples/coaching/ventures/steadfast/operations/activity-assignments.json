@@ -1,0 +1,48 @@
+{
+  "activities": {
+    "3.5.1.2": {
+      "performer": "agent",
+      "approval": "none"
+    },
+    "3.5.1.8": {
+      "performer": "person",
+      "approval": "none"
+    },
+    "5.4.1.2": {
+      "performer": "person",
+      "approval": "none"
+    },
+    "5.4.1.7": {
+      "performer": "agent",
+      "approval": "person"
+    },
+    "5.4.2.2": {
+      "performer": "person",
+      "approval": "none"
+    },
+    "5.4.2.7": {
+      "performer": "agent",
+      "approval": "none"
+    },
+    "5.4.3.1": {
+      "performer": "person",
+      "approval": "none"
+    },
+    "6.2.2.1": {
+      "performer": "agent",
+      "approval": "none"
+    },
+    "6.2.2.4": {
+      "performer": "agent",
+      "approval": "person"
+    },
+    "9.2.2.2": {
+      "performer": "agent",
+      "approval": "none"
+    },
+    "9.2.2.5": {
+      "performer": "agent",
+      "approval": "person"
+    }
+  }
+}

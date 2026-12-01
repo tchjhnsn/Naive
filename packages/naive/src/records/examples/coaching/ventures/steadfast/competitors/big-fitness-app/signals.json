@@ -1,0 +1,29 @@
+{
+  "competitor": "big-fitness-app",
+  "first_seen": "2026-11-02",
+  "last_seen": "2026-11-20",
+  "prices": [
+    {
+      "signal": "39e0105a8dfe5c1e0843a137",
+      "support": "supported",
+      "plan": "Monthly",
+      "amount": 15,
+      "currency": "USD"
+    }
+  ],
+  "launches": [
+    {
+      "signal": "b5d88427bc85014517aa8cdb",
+      "support": "supported",
+      "name": "Family plan for two adults",
+      "date": "2026-11-18"
+    }
+  ],
+  "hiring": [
+    {
+      "signal": "7a059e4bb47efc2d9a7241f9",
+      "support": "supported",
+      "title": "Head of human coaching"
+    }
+  ]
+}

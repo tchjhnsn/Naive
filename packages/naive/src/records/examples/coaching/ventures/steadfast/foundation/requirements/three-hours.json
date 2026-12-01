@@ -1,0 +1,19 @@
+{
+  "id": "three-hours",
+  "venture": "steadfast",
+  "statement": "A program never asks a client for more than three hours of training a week",
+  "derives_from": [
+    "retention/monthly-churn"
+  ],
+  "must_hold_by": "validation",
+  "constrains": [
+    "service-delivery",
+    "products"
+  ],
+  "verified_by": {
+    "kind": "check",
+    "ref": "Each program's weekly plan sums to 180 minutes or less before it is sent"
+  },
+  "weight": 3,
+  "updated": "2026-08-01"
+}

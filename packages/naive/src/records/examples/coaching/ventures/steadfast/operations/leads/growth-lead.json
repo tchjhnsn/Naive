@@ -1,0 +1,32 @@
+{
+  "lead": "growth-lead",
+  "portfolio": [
+    "marketing-and-sales",
+    "customer-service"
+  ],
+  "measures": [
+    "active-clients"
+  ],
+  "bets": [
+    {
+      "id": "referral-first",
+      "statement": "Asking every client at week six for one referral brings more new clients per month than the $600 monthly ad spend, which the bet referrals-beat-ads tests.",
+      "measures": [
+        "active-clients"
+      ],
+      "handoffs": [],
+      "status": "active"
+    },
+    {
+      "id": "answer-leads-same-day",
+      "statement": "Answering every Instagram enquiry the same day turns more enquiries into booked intake calls.",
+      "measures": [
+        "active-clients"
+      ],
+      "handoffs": [],
+      "status": "active"
+    }
+  ],
+  "review_cadence": "weekly",
+  "next_review": "2026-12-07"
+}

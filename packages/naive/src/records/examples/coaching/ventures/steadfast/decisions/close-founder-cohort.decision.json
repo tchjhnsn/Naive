@@ -1,0 +1,43 @@
+{
+  "id": "close-founder-cohort",
+  "question": "Should the founder cohort at $120 a month close to new clients?",
+  "decides": {
+    "record": "validation-pricing",
+    "path": "validation/pricing.json"
+  },
+  "class": "public-commitment",
+  "needed_in": "validation",
+  "status": "decided",
+  "options": [
+    "Close it on 2026-06-01",
+    "Keep it open until 20 clients"
+  ],
+  "answer": "Close it on 2026-06-01",
+  "decided_by": "p-maya",
+  "decided_at": "2026-06-01T15:10:00Z",
+  "note": "The nine founding clients keep $120 for as long as they stay; new clients pay $189.",
+  "provenance": {
+    "drafted_by": {
+      "kind": "person",
+      "id": "p-maya"
+    },
+    "approved_by": "p-maya",
+    "approved_at": "2026-06-01T15:10:00Z",
+    "phase": "validation",
+    "signer": "unverified",
+    "wording": "own",
+    "via": "cli"
+  },
+  "outcomes": [
+    {
+      "id": "founders-kept",
+      "projected": "No founding client leaves because of the price change",
+      "by": "2026-09-30",
+      "measure": "Founding clients who cancel and give price as the reason",
+      "actual": "None; all eight founding clients who stayed past June are still paying",
+      "result": "met",
+      "recorded_by": "p-maya",
+      "recorded_at": "2026-11-01T15:00:00Z"
+    }
+  ]
+}

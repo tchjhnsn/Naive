@@ -1,0 +1,26 @@
+{
+  "version": "0.1.0",
+  "venture": "steadfast",
+  "id": "about-team",
+  "kind": "body",
+  "text": "Maya Okafor, founder and head coach, is a certified strength and conditioning coach with nine years of coaching in gyms and two children of her own. An assistant coach works with her, on her programs.",
+  "label": "Who is behind it",
+  "page": "/about",
+  "item": "team",
+  "cites": [
+    {
+      "record": "people/people.json",
+      "field": "people",
+      "why": "The people record names Maya and the assistant coach."
+    },
+    {
+      "record": "people/founders/p-maya.json",
+      "field": "profile",
+      "why": "Maya's founder record holds her coaching background."
+    }
+  ],
+  "audience": [
+    "busy-parents"
+  ],
+  "note": "The assistant coach is not named, per the private marks in marketing/publish-terms.json."
+}

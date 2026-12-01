@@ -1,0 +1,72 @@
+{
+  "venture": "steadfast",
+  "updated": "2026-11-30",
+  "needed": [
+    {
+      "skill": "strength program design",
+      "by_phase": "discovery"
+    },
+    {
+      "skill": "nutrition coaching",
+      "by_phase": "validation"
+    },
+    {
+      "skill": "coaching capacity past 40 clients",
+      "by_phase": "beachhead",
+      "why": "One coach can answer about 40 weekly check-ins within 24 hours"
+    },
+    {
+      "skill": "bookkeeping",
+      "by_phase": "beachhead"
+    },
+    {
+      "skill": "social content",
+      "by_phase": "beachhead"
+    }
+  ],
+  "held": [
+    {
+      "skill": "strength program design",
+      "by": "founder"
+    },
+    {
+      "skill": "nutrition coaching",
+      "by": "founder"
+    },
+    {
+      "skill": "coaching capacity past 40 clients",
+      "by": "assistant-coach"
+    },
+    {
+      "skill": "bookkeeping",
+      "by": "agent:finance-agent"
+    },
+    {
+      "skill": "social content",
+      "by": "agent:marketing-and-sales-agent"
+    }
+  ],
+  "cofounder_sought": false,
+  "evidence": [
+    {
+      "id": "daniel-capacity",
+      "kind": "behavior",
+      "summary": "Since 2026-10-06 the assistant coach has coached 20 clients, and check-ins answered within 24 hours rose from 81 to 96 percent",
+      "source": {
+        "title": "Weekly review, 2026-11-24",
+        "path": "foundation/requirements/reply-24h.json"
+      },
+      "audience": "target",
+      "sample": {
+        "n": 20
+      },
+      "collected": "2026-11-24"
+    }
+  ],
+  "probability": {
+    "p": 0.7,
+    "by": "owner",
+    "scored": "2026-11-30",
+    "note": "Maya is still a single point of failure for program design"
+  }
+}

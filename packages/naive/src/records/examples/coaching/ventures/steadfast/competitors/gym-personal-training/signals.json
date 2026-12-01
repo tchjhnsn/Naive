@@ -1,0 +1,14 @@
+{
+  "competitor": "gym-personal-training",
+  "first_seen": "2026-10-15",
+  "last_seen": "2026-10-15",
+  "prices": [
+    {
+      "signal": "995fefdbfb337718fe80be23",
+      "support": "supported",
+      "plan": "Single session",
+      "amount": 60,
+      "currency": "USD"
+    }
+  ]
+}

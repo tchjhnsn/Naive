@@ -1,0 +1,29 @@
+{
+  "id": "revenue-12k",
+  "venture": "steadfast",
+  "statement": "Reach $12,000 in monthly revenue",
+  "kind": "function",
+  "status": "active",
+  "status_by": "p-maya",
+  "status_at": "2026-08-01T15:00:00Z",
+  "due": "2026-12-31",
+  "horizon": "2026-12-31",
+  "end_state": "Monthly revenue pays Maya and the assistant coach and leaves money to save",
+  "parent": "clients-70",
+  "why": "At $12,000 a month the business pays two coaches and builds three months of costs in the bank",
+  "measures": [
+    {
+      "id": "monthly-revenue",
+      "statement": "Revenue collected in the month, in US dollars",
+      "target": 12000,
+      "unit": "USD",
+      "primary": true
+    }
+  ],
+  "owner": "p-maya",
+  "sources": [
+    "decisions/beachhead-segment",
+    "foundation/telos"
+  ],
+  "updated": "2026-11-30"
+}

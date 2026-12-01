@@ -1,0 +1,20 @@
+{
+  "id": "program-design",
+  "venture": "steadfast",
+  "name": "Program design",
+  "product": "coaching",
+  "kind": "capability",
+  "parent": "coaching-service",
+  "owner": "program-design-agent",
+  "status": "live",
+  "summary": "Maya writes each client a strength program of program blocks that fits three hours a week, at home or in any gym.",
+  "since": "2026-04-20",
+  "goals": [
+    "clients-70",
+    "retention"
+  ],
+  "requirements": [
+    "three-hours",
+    "missed-week"
+  ]
+}

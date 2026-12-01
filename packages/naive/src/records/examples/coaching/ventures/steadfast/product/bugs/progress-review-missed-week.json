@@ -1,0 +1,15 @@
+{
+  "id": "progress-review-missed-week",
+  "venture": "steadfast",
+  "title": "The draft progress review shows a missed week as a zero and drags the average down",
+  "severity": "P1",
+  "status": "open",
+  "found_in": "1.1.0-draft",
+  "repro": [
+    "Open the draft progress review for a client who missed a week",
+    "Look at the sessions kept chart",
+    "The missed week counts as zero sessions, which reads as going backwards"
+  ],
+  "fixed_in": null,
+  "capability": "progress-review"
+}

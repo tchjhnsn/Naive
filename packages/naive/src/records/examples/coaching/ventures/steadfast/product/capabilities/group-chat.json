@@ -1,0 +1,15 @@
+{
+  "id": "group-chat",
+  "venture": "steadfast",
+  "name": "Group chat",
+  "product": "coaching",
+  "kind": "capability",
+  "parent": "coaching-service",
+  "owner": "group-chat-agent",
+  "status": "live",
+  "summary": "A private group chat where clients share wins and questions, and coaches answer within the day.",
+  "since": "2026-04-20",
+  "goals": [
+    "retention"
+  ]
+}

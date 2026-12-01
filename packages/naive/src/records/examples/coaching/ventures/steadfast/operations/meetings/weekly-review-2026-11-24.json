@@ -1,0 +1,118 @@
+{
+  "id": "weekly-review-2026-11-24",
+  "title": "Weekly review, week of 2026-11-24",
+  "goal": "Review the week's clients, check-ins, money and open decisions, and name who does what next week.",
+  "outcome_expected": [
+    "Each goal measure read against last week",
+    "Next week's actions with an owner each"
+  ],
+  "called_by": "p-maya",
+  "facilitator": "p-maya",
+  "attendees": [
+    {
+      "id": "p-maya",
+      "kind": "person"
+    },
+    {
+      "id": "p-daniel",
+      "kind": "person"
+    },
+    {
+      "id": "service-delivery-agent",
+      "kind": "agent"
+    },
+    {
+      "id": "customer-service-agent",
+      "kind": "agent"
+    },
+    {
+      "id": "finance-agent",
+      "kind": "agent"
+    }
+  ],
+  "status": "closed",
+  "scheduled_for": "2026-11-24T15:00:00Z",
+  "opened_at": "2026-11-24T15:00:00Z",
+  "closed_at": "2026-11-24T15:45:00Z",
+  "agenda": [
+    {
+      "id": "measures",
+      "title": "Goal measures",
+      "owner": "finance-agent",
+      "status": "done",
+      "result": "58 active clients, November revenue on track for $10,140, churn 4.2% a month."
+    },
+    {
+      "id": "check-ins",
+      "title": "Check-in replies",
+      "owner": "service-delivery-agent",
+      "status": "done",
+      "result": "Every check-in this week was answered within 24 hours; the slowest took 19 hours."
+    },
+    {
+      "id": "support",
+      "title": "Support cases",
+      "owner": "customer-service-agent",
+      "status": "done",
+      "result": "Three cases, all about moving a check-in time over the holiday, all closed."
+    },
+    {
+      "id": "workshops",
+      "title": "In-person workshops",
+      "owner": "p-maya",
+      "ask": true,
+      "status": "skipped",
+      "result": "Maya wants the churn numbers for December before deciding, so the decision stays open.",
+      "decisions": [
+        "in-person-workshops"
+      ]
+    },
+    {
+      "id": "next-week",
+      "title": "Next week",
+      "owner": "p-maya",
+      "status": "done",
+      "result": "Daniel takes four more clients from the waitlist, and the delivery agent drafts the December progress reviews for Maya to approve."
+    }
+  ],
+  "minutes": [
+    {
+      "at": "2026-11-24T15:10:00Z",
+      "by": "p-daniel",
+      "item": "check-ins",
+      "text": "My 20 clients all had replies the same day. Two asked for shorter sessions over the holiday."
+    },
+    {
+      "at": "2026-11-24T15:30:00Z",
+      "by": "p-maya",
+      "item": "workshops",
+      "text": "Not yet. I want to see whether churn falls with the progress review before I add workshops."
+    }
+  ],
+  "outcome": {
+    "reached": "yes",
+    "summary": "Every measure was read and next week's actions have owners; the workshop decision was left open on purpose.",
+    "decisions": [
+      "in-person-workshops"
+    ],
+    "follow_up": "Maya opens the next weekly review on 2026-12-01."
+  },
+  "takeaways": [
+    {
+      "attendee": "p-daniel",
+      "text": "Take four more clients from the waitlist next week, up to 24."
+    },
+    {
+      "attendee": "service-delivery-agent",
+      "text": "Draft the December progress reviews and hold them for Maya's approval."
+    },
+    {
+      "attendee": "finance-agent",
+      "text": "November revenue is expected at $10,140; reconcile it on 2026-12-01."
+    }
+  ],
+  "recording": {
+    "tool": "video calls",
+    "transcript": "operations/meetings/weekly-review-2026-11-24.json"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "id": "gym-personal-training",
+  "name": "Personal training at local gyms",
+  "kind": "competitor",
+  "basis": "interview",
+  "offering": "One-to-one sessions with a trainer at a gym, booked by the session or in packs.",
+  "for": "Gym members who want a trainer in person",
+  "price": {
+    "text": "About $60 a session, or $440 for a pack of eight",
+    "url": "https://example.com/local-gym/training",
+    "read": "2026-10-15"
+  },
+  "does": [
+    "A trainer in the room, correcting form",
+    "Fixed appointments that hold people to a time"
+  ],
+  "does_not": [
+    "Fits the gym's hours, not a parent's",
+    "Costs more than most families will spend on one parent",
+    "Nothing between sessions"
+  ],
+  "sources": [
+    {
+      "url": "https://example.com/local-gym/training",
+      "read": "2026-10-15",
+      "by": "strategy-agent"
+    }
+  ],
+  "stance": "Maya came from here. Parents who can afford it and get to a gym are not the segment.",
+  "next_move": {
+    "prediction": "Local gyms will sell small-group training at a lower price per person",
+    "wrong_if": "No Columbus gym lists small-group training by 2027-06-30",
+    "written": "2026-10-15"
+  }
+}

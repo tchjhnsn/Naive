@@ -1,0 +1,88 @@
+{
+  "venture": "steadfast",
+  "updated": "2026-11-30",
+  "product": "coaching",
+  "segment": "Parents aged 30 to 50 in Ohio and the Midwest found through Instagram and referrals",
+  "retention": {
+    "period": "month",
+    "cohorts": [
+      {
+        "start": "2026-04-20",
+        "size": 9,
+        "active": [
+          9,
+          9,
+          8,
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "start": "2026-09-15",
+        "size": 18,
+        "active": [
+          17,
+          16
+        ]
+      }
+    ]
+  },
+  "ellis": {
+    "asked": 40,
+    "very_disappointed": 21,
+    "collected": "2026-11-15"
+  },
+  "evidence": [
+    {
+      "id": "founding-retention",
+      "kind": "behavior",
+      "summary": "8 of the 9 founding clients were still paying after seven months, and the curve has been flat since the second month",
+      "source": {
+        "title": "Client records and churn report, April to November 2026",
+        "path": "validation/product-market-fit.json"
+      },
+      "audience": "target",
+      "sample": {
+        "n": 9
+      },
+      "collected": "2026-11-30"
+    },
+    {
+      "id": "ellis-survey",
+      "kind": "stated",
+      "summary": "21 of 40 active clients asked (53 percent) would be very disappointed if Steadfast stopped",
+      "source": {
+        "title": "Client survey, November 2026",
+        "path": "validation/product-market-fit.json"
+      },
+      "audience": "target",
+      "sample": {
+        "n": 40
+      },
+      "specificity": "specific",
+      "collected": "2026-11-15"
+    },
+    {
+      "id": "churn-november",
+      "kind": "behavior",
+      "summary": "Monthly churn was 4.2 percent in November across 58 active clients",
+      "source": {
+        "title": "Client records and churn report, April to November 2026",
+        "path": "foundation/goals/retention.json"
+      },
+      "audience": "target",
+      "sample": {
+        "n": 58
+      },
+      "collected": "2026-11-30"
+    }
+  ],
+  "probability": {
+    "p": 0.65,
+    "by": "owner",
+    "scored": "2026-11-30",
+    "note": "Retention holds, but churn is still above the 4 percent goal"
+  }
+}

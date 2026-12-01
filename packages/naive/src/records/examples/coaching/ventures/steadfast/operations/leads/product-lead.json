@@ -1,0 +1,34 @@
+{
+  "lead": "product-lead",
+  "portfolio": [
+    "products",
+    "service-delivery",
+    "supply-chain",
+    "it"
+  ],
+  "measures": [
+    "monthly-churn"
+  ],
+  "bets": [
+    {
+      "id": "progress-review-ships",
+      "statement": "Shipping the monthly progress review in version 1.1 shows clients what they have gained and brings monthly churn under 4%.",
+      "measures": [
+        "monthly-churn"
+      ],
+      "handoffs": [],
+      "status": "active"
+    },
+    {
+      "id": "reply-within-a-day",
+      "statement": "Answering every weekly check-in within 24 hours, now that Daniel covers 20 clients, stops the silent cancellations that follow an unanswered week.",
+      "measures": [
+        "monthly-churn"
+      ],
+      "handoffs": [],
+      "status": "active"
+    }
+  ],
+  "review_cadence": "fortnightly",
+  "next_review": "2026-12-08"
+}

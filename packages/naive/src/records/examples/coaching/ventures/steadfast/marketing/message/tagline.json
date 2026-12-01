@@ -1,0 +1,19 @@
+{
+  "version": "0.1.0",
+  "venture": "steadfast",
+  "id": "tagline",
+  "kind": "tagline",
+  "text": "Strong again, three hours a week.",
+  "label": "Name and tagline",
+  "item": "tagline",
+  "cites": [
+    {
+      "record": "venture.json",
+      "field": "core.promise",
+      "why": "The promise names the result and the three hours a week."
+    }
+  ],
+  "audience": [
+    "busy-parents"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "marketing-and-sales-worker-1",
+  "role": "marketing-and-sales-agent",
+  "mode": "durable",
+  "level": 2,
+  "sponsor": "p-maya",
+  "writes": [
+    "customers/*",
+    "sales/opportunities/*",
+    "marketing/content/*",
+    "decisions/*",
+    "operations/handoff/*"
+  ],
+  "started_at": "2026-10-01T13:00:00Z",
+  "status": "active",
+  "deployed_by": "p-maya",
+  "activated_by": "p-maya",
+  "activated_at": "2026-10-01T13:05:00Z",
+  "note": "Drafts posts and answers Instagram enquiries; Maya approves anything public."
+}

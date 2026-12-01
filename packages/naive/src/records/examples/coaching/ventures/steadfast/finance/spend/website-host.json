@@ -1,0 +1,13 @@
+{
+  "id": "website-host",
+  "vendor": "Website host",
+  "purpose": "Hosts the Steadfast website and its sign-up form.",
+  "amount": 23,
+  "currency": "USD",
+  "cadence": "monthly",
+  "renewal_date": "2026-12-15",
+  "last_charged": "2026-11-15",
+  "account": "card",
+  "function": "marketing-and-sales",
+  "status": "active"
+}

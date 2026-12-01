@@ -1,0 +1,28 @@
+{
+  "id": "one-pager-reading-copy",
+  "kind": "document",
+  "title": "Steadfast Coaching one-pager",
+  "function": "strategy",
+  "action": "render",
+  "audience": "partners, such as gym owners who might refer clients",
+  "document_kind": "one-pager",
+  "format": "md",
+  "role": "strategy-agent",
+  "approved_by": "p-maya",
+  "published": false,
+  "built_at": "2026-11-30T18:00:00Z",
+  "built_from": [
+    {
+      "record": "venture.json",
+      "sha256": "1ef7e68cd7a0bb9e9238620c54b40ba81ca56199e6576bc5dd073fc61e2a18e2"
+    },
+    {
+      "record": "foundation/problem.json",
+      "sha256": "bb451998a21b7f32123dcb008918b740efc773958d07f63da707b383514c15e4"
+    }
+  ],
+  "output": {
+    "path": "artifacts/one-pager-reading-copy.md",
+    "sha256": "56c0ea37b17891790931e7090edbba7905792ed180923942cea8b9756e63068d"
+  }
+}

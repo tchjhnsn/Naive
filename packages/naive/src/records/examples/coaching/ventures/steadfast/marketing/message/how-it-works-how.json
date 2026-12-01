@@ -1,0 +1,30 @@
+{
+  "version": "0.1.0",
+  "venture": "steadfast",
+  "id": "how-it-works-how",
+  "kind": "body",
+  "text": "Your program lives in the training app: three sessions of about an hour each week. Each Sunday you send a check-in and a coach replies within 24 hours. A missed week never resets your progress; you pick up where you left off.",
+  "label": "How a coaching week works",
+  "page": "/how-it-works",
+  "item": "how",
+  "cites": [
+    {
+      "record": "product/capabilities/weekly-check-in.json",
+      "field": "summary",
+      "why": "The weekly check-in is the rhythm of the week."
+    },
+    {
+      "record": "foundation/requirements/three-hours.json",
+      "field": "statement",
+      "why": "Three sessions of about an hour keep the week under three hours."
+    },
+    {
+      "record": "foundation/requirements/missed-week.json",
+      "field": "statement",
+      "why": "The missed-week rule is a requirement every program meets."
+    }
+  ],
+  "audience": [
+    "busy-parents"
+  ]
+}

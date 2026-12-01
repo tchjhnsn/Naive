@@ -1,0 +1,96 @@
+{
+  "id": "training-app",
+  "title": "Training app",
+  "cluster": "runtime-and-data",
+  "system": "the training app",
+  "status": "connected",
+  "authoritative_for": [],
+  "sync": {
+    "direction": "both",
+    "references_only": true
+  },
+  "access": {
+    "reads": [
+      {
+        "what": "client session logs and check-in completion",
+        "scope": "coach account, read access to each coach's own clients"
+      }
+    ],
+    "writes": [
+      {
+        "what": "program assignments",
+        "scope": "coach account, write access to each coach's own clients"
+      }
+    ]
+  },
+  "events": [
+    {
+      "name": "session logged",
+      "signature": {
+        "method": "hmac-sha256",
+        "secret": "TRAINING_APP_WEBHOOK_SECRET"
+      }
+    },
+    {
+      "name": "check-in submitted",
+      "signature": {
+        "method": "hmac-sha256",
+        "secret": "TRAINING_APP_WEBHOOK_SECRET"
+      },
+      "note": "Starts the 24-hour reply clock (requirement reply-24h)."
+    }
+  ],
+  "external_id": {
+    "field": "client id",
+    "provenance": true,
+    "last_synced": "2026-11-30T22:00:00Z"
+  },
+  "actions": [
+    {
+      "id": "assign-program",
+      "kind": "create",
+      "approval": "accept-verified-work",
+      "note": "The client's coach reviews the program the service delivery agent drafted"
+    },
+    {
+      "id": "send-check-in-reply",
+      "kind": "send",
+      "approval": "public-commitment",
+      "note": "Sent by the client's coach; an agent's drafted reply waits for the coach"
+    },
+    {
+      "id": "export-health-answers",
+      "kind": "other",
+      "approval": "client-health-data",
+      "note": "Only Maya exports a client's health questionnaire"
+    }
+  ],
+  "idempotency": {
+    "key": "the client id plus the program week",
+    "retries": {
+      "max": 2,
+      "backoff": "exponential from 30 seconds"
+    },
+    "reconciliation": {
+      "cadence": "daily",
+      "compares": "active clients in the app against active subscriptions at the payments processor"
+    }
+  },
+  "exit": {
+    "deletion": "A client's data is deleted 90 days after they leave, unless they ask sooner.",
+    "export": "A monthly export of programs and session logs, without health answers.",
+    "disconnect": "Give clients 30 days' notice, export their programs, then close the coach accounts."
+  },
+  "failure": {
+    "stale": [
+      "customer session counts"
+    ],
+    "blocks": [
+      "new program assignments"
+    ],
+    "degrades": [
+      "weekly check-ins, which move to video calls and the group chat"
+    ]
+  },
+  "note": "Health questionnaire answers stay in the app and never come into the repository."
+}

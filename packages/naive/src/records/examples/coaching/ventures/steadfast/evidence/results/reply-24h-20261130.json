@@ -1,0 +1,27 @@
+{
+  "id": "reply-24h-20261130",
+  "subject": {
+    "kind": "suite",
+    "id": "reply-24h",
+    "version": "2026-11"
+  },
+  "ran_at": "2026-11-30T23:00:00Z",
+  "runner": "service-delivery-agent",
+  "results": [
+    {
+      "criterion": "reply-24h/every-check-in",
+      "kind": "conformance",
+      "passed": true,
+      "command": "Compare each November check-in's submit time with its first coach reply in the training app export.",
+      "output": "231 check-ins in November. Every one was answered within 24 hours. Median reply 14 hours, slowest 22 hours."
+    },
+    {
+      "criterion": "reply-24h/escalations",
+      "kind": "conformance",
+      "passed": true,
+      "command": "Count check-ins escalated at 20 hours.",
+      "output": "6 check-ins were escalated to the other coach, and all 6 were answered within 24 hours."
+    }
+  ],
+  "passed": true
+}

@@ -1,0 +1,117 @@
+{
+  "venture": "steadfast",
+  "updated": "2026-04-16",
+  "statement": "I stopped training after the kids, and every program I try wants more time than my week has, so I fall off and feel I have to start over",
+  "segment": "Parents aged 30 to 50 in Ohio and the Midwest who trained regularly before having children and have not trained regularly since",
+  "frequency": "Every week; most tried and quit again two or three times in the last year",
+  "cost": "Lost strength and energy, back and knee pain, and money spent on gym memberships and apps they stopped using",
+  "workarounds": [
+    "A gym membership used a few times a month",
+    "A cheap fitness app followed for two or three weeks",
+    "Free workout videos at home, with nobody checking in",
+    "Running when there is time"
+  ],
+  "why_now": "Short, coached home and gym programs can be delivered entirely online now, with a training app and a weekly video call, so a coach can serve parents who cannot come to a gym at fixed hours",
+  "forms": [
+    {
+      "id": "plans-too-long",
+      "statement": "Programs ask for five or six sessions a week, and no week with small children has that much time.",
+      "status": "target"
+    },
+    {
+      "id": "missed-week-reset",
+      "statement": "One missed week makes the program feel broken, so they start over or quit."
+    },
+    {
+      "id": "no-one-checks",
+      "statement": "Nobody notices when they stop, so a missed week turns into a missed month.",
+      "cause_of": [
+        "missed-week-reset"
+      ]
+    },
+    {
+      "id": "gym-hours",
+      "statement": "The gym's busy hours are bedtime and school runs, so the only free hour is at home.",
+      "parent": "plans-too-long"
+    },
+    {
+      "id": "trainer-cost",
+      "statement": "A personal trainer at $60 a session costs more than the family will spend on one parent.",
+      "segment": "Parents who already tried a personal trainer",
+      "status": "parked"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "quit-programs",
+      "kind": "behavior",
+      "summary": "21 of 25 parents had started and stopped a program at least twice in the last year, and named its time demand as why",
+      "source": {
+        "title": "Validation interviews, March and April 2026",
+        "path": "validation/interviews/r-03.json"
+      },
+      "audience": "target",
+      "sample": {
+        "n": 25
+      },
+      "specificity": "specific",
+      "collected": "2026-04-10",
+      "assumption": "exists",
+      "form": "plans-too-long"
+    },
+    {
+      "id": "paid-unused",
+      "kind": "behavior",
+      "summary": "17 of 25 were paying for a gym membership or app they had used fewer than four times in the last month",
+      "source": {
+        "title": "Validation interviews, March and April 2026",
+        "path": "validation/interviews/r-07.json"
+      },
+      "audience": "target",
+      "sample": {
+        "n": 25
+      },
+      "specificity": "specific",
+      "collected": "2026-04-10",
+      "assumption": "hurts"
+    },
+    {
+      "id": "missed-week",
+      "kind": "stated",
+      "summary": "14 of 25 described quitting after one missed week, unprompted",
+      "source": {
+        "title": "Validation interviews, March and April 2026",
+        "path": "validation/interviews/r-18.json"
+      },
+      "audience": "target",
+      "sample": {
+        "n": 25
+      },
+      "specificity": "specific",
+      "collected": "2026-04-10",
+      "assumption": "segment",
+      "form": "missed-week-reset"
+    },
+    {
+      "id": "deposits",
+      "kind": "commitment",
+      "summary": "9 parents paid a $50 deposit for the April cohort",
+      "source": {
+        "title": "Pre-registration paid-demand",
+        "path": "foundation/pre-registration/paid-demand.json"
+      },
+      "audience": "target",
+      "sample": {
+        "n": 9
+      },
+      "collected": "2026-04-15",
+      "assumption": "hurts"
+    }
+  ],
+  "probability": {
+    "p": 0.85,
+    "by": "owner",
+    "scored": "2026-04-16",
+    "note": "Maya's own estimate after the interviews"
+  }
+}

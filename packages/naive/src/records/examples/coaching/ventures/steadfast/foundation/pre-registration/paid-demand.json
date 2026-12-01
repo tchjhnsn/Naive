@@ -1,0 +1,147 @@
+{
+  "id": "paid-demand",
+  "venture": "steadfast",
+  "title": "Will busy parents pay $150 a month for coaching?",
+  "status": "judged",
+  "thesis": {
+    "statement": "At least 10 of 25 parents interviewed will pay $150 a month for coached strength training they can do in three hours a week.",
+    "falsified_if": "Fewer than 10 of the 25 parents say yes to the price when asked directly, or fewer than 5 put down a deposit"
+  },
+  "tests": [
+    "parents-pay-150"
+  ],
+  "assumptions": [
+    {
+      "id": "time-is-the-blocker",
+      "statement": "Parents stopped training because programs ask for more time than their week has, not because they stopped wanting to",
+      "criticality": "high",
+      "uncertainty": "medium",
+      "measures": [
+        "said-yes"
+      ],
+      "source": "Maya's nine years coaching parents in gyms"
+    },
+    {
+      "id": "will-pay-coach",
+      "statement": "Parents will pay a coach monthly when cheap apps exist",
+      "criticality": "high",
+      "uncertainty": "high",
+      "measures": [
+        "said-yes",
+        "deposits"
+      ]
+    },
+    {
+      "id": "online-is-enough",
+      "statement": "Coaching online with a weekly video check-in is enough contact to keep them training",
+      "criticality": "medium",
+      "uncertainty": "high",
+      "measures": [
+        "deposits"
+      ]
+    }
+  ],
+  "method": {
+    "who": "Parents aged 30 to 50 in Ohio who trained regularly before having children and have not trained regularly since",
+    "how_many": 25,
+    "recruitment": "Maya's former gym clients, school-gate and local parents' group contacts, and their referrals. Warm introductions, said so in the results",
+    "asked_or_observed": "A 30-minute interview about the last time they tried to train again and why it stopped, then the offer: a coached three-hour program at $150 a month, with a $50 deposit to hold a place in the April cohort",
+    "analysis": "Count the parents who say yes to the price without haggling, and count the deposits paid by 2026-04-15"
+  },
+  "measures": [
+    {
+      "id": "said-yes",
+      "statement": "Parents who say yes to $150 a month when asked directly",
+      "threshold": {
+        "operator": ">=",
+        "value": 10,
+        "unit": "parents",
+        "set_by": "p-maya"
+      },
+      "judged_by": "2026-04-15",
+      "source": "validation/interviews"
+    },
+    {
+      "id": "deposits",
+      "statement": "Parents who pay the $50 deposit",
+      "threshold": {
+        "operator": ">=",
+        "value": 5,
+        "unit": "parents",
+        "set_by": "p-maya"
+      },
+      "judged_by": "2026-04-15",
+      "source": "The payments processor's deposit report"
+    }
+  ],
+  "exclusions": [
+    {
+      "statement": "Friends and family saying it is a great idea",
+      "why": "Compliments cost nothing and predict nothing"
+    },
+    {
+      "statement": "A yes that depends on a lower price or a discount",
+      "why": "The test is the price as stated"
+    },
+    {
+      "statement": "People without children or who already train three times a week",
+      "why": "They are not the segment"
+    }
+  ],
+  "on_pass": {
+    "action": "persevere",
+    "what": "Form the LLC, open the founding cohort at a founder price, and keep testing the price upward"
+  },
+  "on_fail": {
+    "action": "pivot",
+    "what": "Test a group program at a lower price before spending anything more"
+  },
+  "registered_at": "2026-03-08T14:00:00Z",
+  "registered_by": "p-maya",
+  "results": [
+    {
+      "measure": "said-yes",
+      "observed": 13,
+      "evidence": [
+        "validation/interviews/r-03",
+        "validation/interviews/r-07",
+        "validation/interviews/r-12",
+        "validation/interviews/r-18",
+        "validation/interviews/r-22"
+      ],
+      "verdict": "pass",
+      "at": "2026-04-15T17:00:00Z",
+      "by": "p-maya",
+      "note": "13 of 25 said yes to $150 a month; 5 interviews are recorded in detail"
+    },
+    {
+      "measure": "deposits",
+      "observed": 9,
+      "evidence": [
+        "The payments processor's deposit report, 2026-04-15"
+      ],
+      "verdict": "pass",
+      "at": "2026-04-15T17:00:00Z",
+      "by": "p-maya"
+    }
+  ],
+  "deviations": [
+    {
+      "at": "2026-03-20T16:00:00Z",
+      "what": "Three interviews were held by video instead of in person",
+      "why": "The parents could not leave their children at home in the evening",
+      "by": "p-maya",
+      "affects": [
+        "said-yes"
+      ]
+    }
+  ],
+  "verdict": {
+    "outcome": "pass",
+    "action_taken": "persevere",
+    "why": "Both measures passed their lines; the founding cohort opened at $120 a month to reward the first nine",
+    "at": "2026-04-15T18:00:00Z",
+    "by": "p-maya"
+  },
+  "note": "Registered before the first interview on 2026-03-10."
+}

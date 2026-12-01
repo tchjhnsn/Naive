@@ -48,6 +48,8 @@ export type Weights = {
 export type ScoredRecord = { probability?: number | null, weight: number };
 
 export const SUBSCORES = ["problem", "solution", "product-market-fit", "pricing", "go-to-market", "team", "operations-readiness"];
+/** Records that sit in the validation folder and are not sub-scores: the validation plan (record type validation-plan). */
+const NOT_SUBSCORES = new Set(["plan"]);
 
 // Operations readiness grades as its weakest tier; every other record from its own evidence.
 export function grade(name: string, rec: SubScoreRecord, today = now()): Graded {
@@ -123,6 +125,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       if (seen.has(name)) continue;
       seen.add(name);
       const rec = load<SubScoreRecord>(file);
+      if (NOT_SUBSCORES.has(name)) continue;
       if (!SUBSCORES.includes(name)) { errors.push(`${at}: not a validation sub-score (${SUBSCORES.join(", ")})`); continue; }
       const all = name === "operations-readiness" ? (rec as ValidationOperationsReadiness).tiers.flatMap((t) => t.evidence) : rec.evidence ?? [];
       const ids = all.map((e) => e.id);

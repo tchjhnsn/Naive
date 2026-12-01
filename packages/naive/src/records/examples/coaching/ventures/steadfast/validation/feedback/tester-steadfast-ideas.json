@@ -1,0 +1,18 @@
+{
+  "id": "tester-steadfast-ideas",
+  "venture": "steadfast",
+  "at": "2026-03-02T16:10:00Z",
+  "tester": "tester-steadfast",
+  "capability": "ideas",
+  "checkpoint": "ideas-mapped",
+  "answers": {
+    "found_home": true,
+    "lost": "The workshop idea landed under service delivery; I expected it under products, but it can stay."
+  },
+  "routed_to": "validation/feedback",
+  "routing": {
+    "model": "keyword-fallback",
+    "confidence": 0.62,
+    "fallback": true
+  }
+}

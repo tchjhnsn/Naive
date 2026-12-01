@@ -1,0 +1,28 @@
+{
+  "id": "free-videos",
+  "name": "Free workout videos online",
+  "kind": "alternative",
+  "basis": "interview",
+  "offering": "Free workout videos on video sites and social media, followed at home.",
+  "for": "Anyone with a phone and a living room",
+  "price": {
+    "text": "Free, paid for by ads"
+  },
+  "does": [
+    "Costs nothing",
+    "Can be done at home at any hour"
+  ],
+  "does_not": [
+    "No plan from one week to the next",
+    "No one checks whether the parent trained"
+  ],
+  "sources": [
+    {
+      "url": "https://example.com/videos/home-workouts",
+      "read": "2026-10-15",
+      "by": "strategy-agent"
+    }
+  ],
+  "stance": "What parents do when they give up on paying. Our free posts should be better than these, and point to coaching.",
+  "notes": "Named as a past workaround in 15 of 25 validation interviews."
+}

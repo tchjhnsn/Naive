@@ -254,6 +254,7 @@ const problemOf = (d: string) => join(d, "purpose/validation/problem.json");
   expect("facts: team gaps are skills needed with no holder", facts("team", { needed: [{ skill: "sales", by_phase: "validation" }], held: [] }).gaps.length === 1);
 }
 expect("check-validation passes on the examples", run("check-validation.ts", [join(root, "packages/naive/src/records/examples/workspace")]).status === 0);
+expect("check-validation passes on the coaching example, whose validation plan sits beside its sub-scores", run("check-validation.ts", [join(root, "packages/naive/src/records/examples/coaching")]).status === 0);
 valBroken("a source file that does not exist fails", (d) => edit(problemOf(d), (p: ValidationProblem) => { p.evidence[0].source.path = "knowledge/nope.md"; }), /source knowledge\/nope.md not found/);
 valBroken("a url with no checked date fails", (d) => edit(problemOf(d), (p: ValidationProblem) => { p.evidence[0].source = { url: "https://example.com/report" }; }), /cites a url with no checked date/);
 valBroken("a file that is not a sub-score fails", (d) => writeFileSync(join(d, "purpose/validation/vibes.json"), "{}"), /not a validation sub-score/);

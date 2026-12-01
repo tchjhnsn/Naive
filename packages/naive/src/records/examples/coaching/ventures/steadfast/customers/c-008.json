@@ -1,0 +1,14 @@
+{
+  "id": "c-008",
+  "name": "Sofia M.",
+  "summary": "Left on 2026-10-31 because her work schedule changed.",
+  "city": "Detroit",
+  "state": "MI",
+  "country": "US",
+  "icp": "busy-parents",
+  "offer": "monthly-coaching",
+  "since": "2026-05-18",
+  "status": "churned",
+  "churned": "2026-10-31",
+  "churn_reason": "Schedule changed"
+}

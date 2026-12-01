@@ -1,0 +1,29 @@
+{
+  "version": "0.1.0",
+  "venture": "steadfast",
+  "id": "contact-contact",
+  "kind": "contact",
+  "text": "Book a free 20-minute intro call, or email hello@example.com. We answer within one working day.",
+  "label": "How to reach us",
+  "page": "/contact",
+  "item": "contact",
+  "destination": {
+    "kind": "email",
+    "value": "hello@example.com"
+  },
+  "cites": [
+    {
+      "record": "support/policy.json",
+      "field": "channels",
+      "why": "The support policy sets the email hours."
+    },
+    {
+      "record": "support/policy.json",
+      "field": "targets",
+      "why": "The first-response target is 24 hours."
+    }
+  ],
+  "audience": [
+    "busy-parents"
+  ]
+}

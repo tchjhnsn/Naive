@@ -1,0 +1,100 @@
+{
+  "venture": "steadfast",
+  "updated": "2026-10-06",
+  "note": "Two people and five agent roles. Maya holds every escalate class. Agents draft and Maya approves. Daniel coaches under Maya's programs.",
+  "roles": [
+    {
+      "id": "founder",
+      "occupant": "person",
+      "needed_by": "discovery",
+      "status": "filled",
+      "why": "Maya Okafor: owner and head coach; decides strategy, money, public words and client health data",
+      "tasks": [
+        {
+          "capability": "sign-or-commit-the-venture"
+        }
+      ]
+    },
+    {
+      "id": "operator",
+      "name": "Assistant coach",
+      "occupant": "person",
+      "needed_by": "beachhead",
+      "status": "filled",
+      "why": "Daniel Reyes, contractor from 2026-10-06 for 15 hours a week, coaches 20 clients so check-ins are answered within 24 hours (decision hire-assistant)"
+    },
+    {
+      "id": "marketing-and-sales-agent",
+      "name": "Marketing and sales agent",
+      "occupant": "agent",
+      "needed_by": "validation",
+      "status": "filled",
+      "why": "Drafts posts, ads, emails and site copy for Maya to approve",
+      "tasks": [
+        {
+          "capability": "draft-records-from-sources",
+          "human_loop": "founder"
+        }
+      ]
+    },
+    {
+      "id": "customer-service-agent",
+      "name": "Customer service agent",
+      "occupant": "agent",
+      "needed_by": "beachhead",
+      "status": "filled",
+      "why": "Triages client messages and drafts replies about scheduling and billing",
+      "tasks": [
+        {
+          "capability": "draft-records-from-sources",
+          "human_loop": "founder"
+        }
+      ]
+    },
+    {
+      "id": "finance-agent",
+      "occupant": "agent",
+      "needed_by": "validation",
+      "status": "filled",
+      "why": "Keeps the spend register, the budget and the money summary, and prepares tax amounts",
+      "authority": [
+        "spend-register-upkeep",
+        "cancel-or-downgrade"
+      ],
+      "tasks": [
+        {
+          "capability": "draft-records-from-sources",
+          "human_loop": "founder"
+        }
+      ]
+    },
+    {
+      "id": "service-delivery-agent",
+      "name": "Service delivery agent",
+      "occupant": "agent",
+      "needed_by": "beachhead",
+      "status": "filled",
+      "why": "Drafts weekly check-in summaries and program adjustments for the client's coach to review",
+      "tasks": [
+        {
+          "capability": "draft-records-from-sources",
+          "human_loop": "founder"
+        }
+      ]
+    },
+    {
+      "id": "strategy-agent",
+      "name": "Strategy agent",
+      "occupant": "agent",
+      "needed_by": "discovery",
+      "status": "filled",
+      "why": "Drafts goals, bets and the weekly review pack from the records",
+      "tasks": [
+        {
+          "capability": "draft-records-from-sources",
+          "human_loop": "founder"
+        }
+      ]
+    }
+  ]
+}

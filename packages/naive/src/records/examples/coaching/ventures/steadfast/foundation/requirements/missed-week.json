@@ -1,0 +1,19 @@
+{
+  "id": "missed-week",
+  "venture": "steadfast",
+  "statement": "A missed week never resets a client's progress: the next week picks up where they left off",
+  "derives_from": [
+    "retention/monthly-churn"
+  ],
+  "must_hold_by": "validation",
+  "constrains": [
+    "service-delivery",
+    "products"
+  ],
+  "verified_by": {
+    "kind": "person",
+    "ref": "p-maya"
+  },
+  "weight": 3,
+  "updated": "2026-08-01"
+}

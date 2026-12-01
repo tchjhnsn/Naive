@@ -1,0 +1,14 @@
+{
+  "id": "camera-kit",
+  "vendor": "Local camera and lighting shop",
+  "purpose": "A camera, lens, lights, tripod and microphone for filming exercise demonstrations.",
+  "amount": 1225,
+  "currency": "USD",
+  "cadence": "one-time",
+  "renewal_date": null,
+  "last_charged": "2026-05-10",
+  "account": "card",
+  "function": "marketing-and-sales",
+  "status": "active",
+  "note": "Purchase order po-2026-001. Registered as asset camera-kit."
+}

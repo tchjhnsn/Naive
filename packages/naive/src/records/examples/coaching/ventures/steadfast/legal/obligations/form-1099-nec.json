@@ -1,0 +1,16 @@
+{
+  "id": "form-1099-nec",
+  "title": "Form 1099-NEC for Daniel Reyes's 2026 contract pay",
+  "kind": "filing",
+  "authority": "Internal Revenue Service",
+  "basis": "26 U.S.C. 6041A and the Form 1099-NEC instructions: a business reports $600 or more paid to a contractor in a year.",
+  "recurrence": "annual",
+  "due_date": "2027-02-01",
+  "prep_days": 3,
+  "owner": "p-maya",
+  "cure": "late-fee",
+  "status": "upcoming",
+  "last_met": null,
+  "evidence": "The filing receipt and the copy sent to Daniel",
+  "note": "January 31, 2027 falls on a Sunday, so the form is due on the next business day. Daniel's W-9 is on file in the accounting software."
+}

@@ -1,0 +1,20 @@
+{
+  "phase": "discovery",
+  "venture": "steadfast",
+  "updated": "2026-04-15",
+  "criteria": [
+    {
+      "id": "paid-demand-passed",
+      "statement": "The paid-demand pre-registration passes: at least 10 of 25 parents say they will pay $150 a month",
+      "serves": [
+        "first-ten/paying-clients"
+      ],
+      "evidence": "foundation/pre-registration/paid-demand.json",
+      "met": {
+        "by": "p-maya",
+        "at": "2026-04-15T18:00:00Z",
+        "evidence": "13 of 25 said yes and 9 paid a deposit"
+      }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "opp-instagram-dayton",
+  "title": "Twelve-Week Reset for a parent from Instagram",
+  "icp": "busy-parents",
+  "pipeline_stage": "lost",
+  "source": "inbound",
+  "channel": "Instagram",
+  "created": "2026-10-02T21:00:00Z",
+  "first_response": "2026-10-02T21:35:00Z",
+  "value": {
+    "amount": 499,
+    "currency": "USD",
+    "cadence": "one-time"
+  },
+  "expected_close": null,
+  "qualification": {
+    "pain": "Wants to train again after a long break",
+    "economic_buyer": "The parent",
+    "decision_criteria": "Price against a big fitness app"
+  },
+  "next_step": "None: closed",
+  "outcome": {
+    "reason": "Chose a $15 a month fitness app because the price was lower.",
+    "category": "price",
+    "from": "buyer",
+    "competitor": "big-fitness-app"
+  },
+  "owner": "marketing-and-sales-agent"
+}

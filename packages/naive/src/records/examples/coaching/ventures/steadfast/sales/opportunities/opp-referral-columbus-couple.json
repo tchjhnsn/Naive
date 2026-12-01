@@ -1,0 +1,27 @@
+{
+  "id": "opp-referral-columbus-couple",
+  "title": "Monthly coaching for two parents referred by Priya S.",
+  "icp": "busy-parents",
+  "pipeline_stage": "proposal",
+  "source": "referral",
+  "channel": "client referrals",
+  "created": "2026-11-21T17:00:00Z",
+  "first_response": "2026-11-21T17:40:00Z",
+  "value": {
+    "amount": 378,
+    "currency": "USD",
+    "cadence": "monthly"
+  },
+  "expected_close": "2026-12-05",
+  "qualification": {
+    "metrics": "Train together three times a week by January",
+    "economic_buyer": "Both parents, who share the household budget",
+    "decision_criteria": "Fits school drop-off and a home with one set of dumbbells",
+    "decision_process": "Intro call, then both complete the health questionnaire, then pay",
+    "pain": "Both stopped training after their second child and feel weaker each year",
+    "champion": "Priya S., the client who referred them"
+  },
+  "next_step": "Intro call booked for 2026-12-02",
+  "owner": "marketing-and-sales-agent",
+  "note": "Two monthly coaching clients at $189 each."
+}

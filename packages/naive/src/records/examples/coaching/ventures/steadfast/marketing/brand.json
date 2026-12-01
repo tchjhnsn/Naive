@@ -1,0 +1,77 @@
+{
+  "version": "0.1.0",
+  "venture": "steadfast",
+  "name": "Steadfast Coaching",
+  "colors": {
+    "ink": "#1f2a33",
+    "paper": "#faf7f2",
+    "accent": "#c4572b",
+    "accent-soft": "#f3dfd3",
+    "muted": "#5f6b73",
+    "rule": "#e3ddd3"
+  },
+  "typefaces": [
+    {
+      "id": "body",
+      "family": "system-ui",
+      "source": "system",
+      "fallback": [
+        "-apple-system",
+        "Segoe UI",
+        "sans-serif"
+      ]
+    },
+    {
+      "id": "heading",
+      "family": "Georgia",
+      "source": "system",
+      "fallback": [
+        "Times New Roman",
+        "serif"
+      ]
+    }
+  ],
+  "fonts": {
+    "body": "body",
+    "heading": "heading"
+  },
+  "voice": {
+    "tone": [
+      "plain",
+      "warm",
+      "honest about time",
+      "never shaming"
+    ],
+    "rules": [
+      {
+        "id": "no-shame",
+        "avoid": [
+          "no excuses",
+          "beast mode",
+          "bikini body"
+        ],
+        "use": "Say what the client gets and how long it takes.",
+        "why": "The promise rules out a plan that punishes a missed week, and the words should not punish either."
+      },
+      {
+        "id": "no-transformation",
+        "avoid": [
+          "transformation",
+          "before and after"
+        ],
+        "use": "Name the strength result, such as lifting more or training three times a week.",
+        "why": "Steadfast sells strength and a habit, not a body."
+      },
+      {
+        "id": "no-medical",
+        "avoid": [
+          "cure",
+          "rehab",
+          "physical therapy"
+        ],
+        "use": "Say a coach adjusts the program, and refer medical questions to a clinician.",
+        "why": "Maya is a strength coach, not a clinician."
+      }
+    ]
+  }
+}

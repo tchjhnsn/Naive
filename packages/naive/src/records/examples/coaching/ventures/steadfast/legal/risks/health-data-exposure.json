@@ -1,0 +1,28 @@
+{
+  "id": "health-data-exposure",
+  "title": "A client's health answers are seen by someone who should not see them",
+  "cause": "A shared login, a screenshot in the group chat, or health notes copied out of the training app.",
+  "consequence": "A client's privacy is broken, trust is lost, and the business may owe the client notice.",
+  "category": "privacy",
+  "owner": "p-maya",
+  "likelihood": {
+    "low": 0.02,
+    "high": 0.1
+  },
+  "impact": {
+    "low": 300,
+    "high": 8000,
+    "currency": "USD",
+    "estimate": {
+      "basis": "From a lost client to legal advice and notice letters for a wider exposure.",
+      "by": "p-maya"
+    }
+  },
+  "treatment": "reduce",
+  "treatment_plan": "Health answers stay in the training app and nowhere else. Each coach has a personal login, and only Maya decides to read, share or delete them (decision class client-health-data). The group chat rules forbid health details.",
+  "status": "treating",
+  "review_date": "2027-02-28",
+  "related": [
+    "it/connections/training-app"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "case-2026-11-03-app-login",
+  "opened": "2026-11-03T13:10:00Z",
+  "channel": "email",
+  "kind": "problem",
+  "customer": "c-007",
+  "external_id": "helpdesk-4182",
+  "summary": "Cannot log in to the training app after changing phones.",
+  "reason": "app-access",
+  "status": "closed",
+  "first_response": "2026-11-03T15:02:00Z",
+  "resolved": "2026-11-03T16:40:00Z",
+  "resolution": "Sent a new invite from the training app; the old invite was tied to the previous phone.",
+  "root_cause": "App invites are single-device until the client sets a password.",
+  "capability": "program-design",
+  "severity": "P2"
+}

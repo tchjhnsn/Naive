@@ -1,0 +1,26 @@
+{
+  "id": "in-person-workshops",
+  "venture": "steadfast",
+  "name": "In-person workshops",
+  "product": "coaching",
+  "kind": "capability",
+  "parent": "coaching-service",
+  "owner": "in-person-workshops-agent",
+  "status": "building",
+  "summary": "A quarterly half-day workshop in Columbus to coach lifting technique in person.",
+  "since": "2026-11-16",
+  "goals": [
+    "retention"
+  ],
+  "note": "Not offered yet. Whether to run it waits on the open decision in-person-workshops, and the bet workshops-reduce-churn is the claim it would test.",
+  "rice": {
+    "reach": 20,
+    "reach_unit": "clients per quarter",
+    "impact": 1,
+    "confidence": 0.5,
+    "effort": 2,
+    "set_by": "p-maya",
+    "at": "2026-11-16",
+    "note": "Reach assumes clients within driving distance of Columbus."
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "id": "referrals-beat-ads",
+  "venture": "steadfast",
+  "kind": "forecast",
+  "statement": "From December 2026 to February 2027, referrals bring more new clients than paid Instagram ads.",
+  "status": "registered",
+  "status_by": "p-maya",
+  "status_at": "2026-11-24T16:00:00Z",
+  "claim": {
+    "population": "New clients who start a paid plan between 2026-12-01 and 2027-02-28",
+    "measure": "Share of new clients whose intake form names a referral as how they found Steadfast",
+    "comparator": ">",
+    "threshold": {
+      "value": 50,
+      "unit": "percent",
+      "set_by": "p-maya"
+    },
+    "resolves_by": "2027-02-28",
+    "source": "The 'how did you find us' answer on each intake form",
+    "denominator": "Every new client who started in the window"
+  },
+  "falsified_by": "Half or fewer of the new clients started from December to February name a referral, read on 2027-03-01",
+  "rivals": [
+    {
+      "statement": "Paid ads bring more new clients than referrals once the ad budget passes $600 a month",
+      "separates": "The source split in a month with a larger ad budget"
+    }
+  ],
+  "evidence": [
+    {
+      "ref": "validation/go-to-market.json",
+      "supports": true,
+      "note": "During the Fall Reset 11 of 18 new clients came through referrals",
+      "found": "2026-10-20"
+    }
+  ],
+  "confidence": [
+    {
+      "p": 0.65,
+      "set_by": "p-maya",
+      "at": "2026-11-24T16:00:00Z",
+      "data_seen": "before-data-exists",
+      "why": "Referrals led the Fall Reset, but winter is when ads are cheapest"
+    }
+  ],
+  "intends_to_cause": true,
+  "used_by": [
+    "validation/go-to-market.json"
+  ],
+  "owner": "p-maya",
+  "registered_at": "2026-11-24T16:00:00Z",
+  "registered_by": "p-maya",
+  "updated": "2026-11-24"
+}

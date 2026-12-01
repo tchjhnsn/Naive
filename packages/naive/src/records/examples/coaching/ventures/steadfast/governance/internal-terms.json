@@ -1,0 +1,36 @@
+{
+  "note": "Steadfast's own internal terms, on top of Naive's. Maya edits this list.",
+  "updated": "2026-11-20",
+  "owner": "Maya Okafor",
+  "patterns": [
+    {
+      "id": "client-id",
+      "kind": "record-path",
+      "regex": "\\bc-[0-9]{3}\\b",
+      "why": "client record ids never appear in public copy",
+      "severity": "fail"
+    },
+    {
+      "id": "person-id",
+      "kind": "record-path",
+      "regex": "\\bp-(maya|daniel)\\b",
+      "why": "people record ids are internal",
+      "severity": "fail"
+    },
+    {
+      "id": "founder-price",
+      "kind": "other",
+      "regex": "\\$120\\b",
+      "why": "the founder cohort price is closed and is not offered in public",
+      "severity": "fail"
+    },
+    {
+      "id": "codename-saturday-lift",
+      "kind": "codename",
+      "regex": "\\bSaturday Lift\\b",
+      "why": "the working name for the in-person workshops, still an open decision",
+      "severity": "warn",
+      "until": "Maya decides in-person-workshops and announces them"
+    }
+  ]
+}

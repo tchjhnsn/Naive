@@ -1,0 +1,14 @@
+{
+  "id": "liability-insurance",
+  "vendor": "Insurance broker",
+  "purpose": "Professional and general liability insurance for online coaching.",
+  "amount": 42,
+  "currency": "USD",
+  "cadence": "monthly",
+  "renewal_date": "2026-12-02",
+  "last_charged": "2026-11-02",
+  "account": "operating",
+  "function": "risk-and-compliance",
+  "status": "active",
+  "note": "Treats the client injury risk (legal/risks/client-injury)."
+}

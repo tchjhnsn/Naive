@@ -1,0 +1,37 @@
+{
+  "id": "james-monthly",
+  "client": "c-004",
+  "offer": "monthly-coaching",
+  "title": "James W.: monthly coaching",
+  "sow_signed": "2026-09-20",
+  "start": "2026-09-22",
+  "end": null,
+  "deliverables": [
+    {
+      "id": "intake",
+      "description": "Health questionnaire and intake call",
+      "acceptance": "The questionnaire is complete and the intake call is held before the first session",
+      "due": "2026-09-22",
+      "status": "accepted"
+    },
+    {
+      "id": "block-3",
+      "description": "Program block 3, four weeks of three home sessions",
+      "acceptance": "James keeps at least two sessions a week and says in his check-in that the plan fits",
+      "due": "2026-12-15",
+      "status": "in-progress"
+    },
+    {
+      "id": "first-review",
+      "description": "His first progress review",
+      "acceptance": "James reads it on the check-in call and agrees on the next block",
+      "due": "2026-12-15",
+      "status": "planned"
+    }
+  ],
+  "price_model": "subscription",
+  "budget": 189,
+  "currency": "USD",
+  "status": "active",
+  "note": "Joined in the Fall Reset campaign. Coached by Daniel under Maya's program."
+}

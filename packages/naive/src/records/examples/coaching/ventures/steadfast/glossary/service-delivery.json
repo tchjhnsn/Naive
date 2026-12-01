@@ -1,0 +1,30 @@
+{
+  "package": "service-delivery",
+  "terms": [
+    {
+      "term": "check-in",
+      "meaning": "The short weekly report a client sends each Sunday on sessions kept, how they felt and the week ahead. A coach answers it within 24 hours.",
+      "export": true
+    },
+    {
+      "term": "program block",
+      "meaning": "Four weeks of a client's program with the same main lifts, ending in a deload or a progress review.",
+      "export": true
+    },
+    {
+      "term": "deload",
+      "meaning": "A planned lighter week in a program block, with less weight and fewer sets, so the body recovers.",
+      "export": true
+    },
+    {
+      "term": "missed week",
+      "meaning": "A week in which a client kept no sessions. The client picks the block up where they left it; it never resets their progress.",
+      "export": true
+    },
+    {
+      "term": "founding cohort",
+      "meaning": "The first nine paying clients, who started on 2026-04-20 at $120 a month. The cohort closed to new clients on 2026-06-01.",
+      "export": true
+    }
+  ]
+}

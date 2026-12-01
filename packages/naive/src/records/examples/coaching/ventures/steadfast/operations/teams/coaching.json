@@ -1,0 +1,37 @@
+{
+  "id": "coaching",
+  "name": "Coaching",
+  "topology": "stream-aligned",
+  "mission": "Coach every client through the program and answer every weekly check-in within 24 hours, so busy parents keep training.",
+  "owns": {
+    "functions": [
+      "service-delivery"
+    ],
+    "record_types": [
+      "engagement"
+    ]
+  },
+  "lead": {
+    "person": "p-maya"
+  },
+  "members": [
+    {
+      "seat": "founder",
+      "person": "p-maya",
+      "why": "head coach: writes every program and coaches the clients Daniel does not"
+    },
+    {
+      "seat": "operator",
+      "person": "p-daniel",
+      "why": "assistant coach: coaches 20 clients on Maya's programs, 15 hours a week"
+    },
+    {
+      "seat": "service-delivery-agent",
+      "worker": "service-delivery-worker-1",
+      "why": "tracks check-ins and flags any unanswered after 20 hours"
+    }
+  ],
+  "references": [
+    "skelton-pais-team-topologies"
+  ]
+}
