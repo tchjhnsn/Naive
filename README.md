@@ -107,7 +107,7 @@ Mentura lives in its own repository and depends on Naive by version (EE-118). Na
 | [`packages/naive/`](./packages/naive/README.md) | The framework: [`src/`](./packages/naive/src/README.md) (the code in units), [`lean/`](./packages/naive/lean/README.md), [`library/`](./packages/naive/library/README.md), [`template/`](./packages/naive/template/README.md) and [`test/`](./packages/naive/test/README.md) |
 | [`packages/create-venture/`](./packages/create-venture/README.md) | The generator, `npx create-venture` |
 | [`agents/`](./agents/README.md) | Naive's own roles, which work on this repository, and the chief of staff agent that ships with it (EE-238) |
-| `docs/` | `decisions/decisions.json` (the `EE-NNN` log), `design/`, `reference/ROUTES.md`, `upgrades/`, `reviews/` and [`readme-template.md`](./docs/readme-template.md) |
+| `docs/` | `decisions/` (the `EE-NNN` log, one `EE-<NNN>.json` per decision, with `decisions.json` generated from them by `node scripts/decisions.ts`), `design/`, `reference/ROUTES.md`, `upgrades/`, `reviews/` and [`readme-template.md`](./docs/readme-template.md) |
 | [`frameworks/`](./frameworks/README.md), `beta/` | The frameworks Naive ships beside the function modules, and the plugin beta's capabilities |
 | `scripts/` | The build, the dependency rules, the importers for APQC, O\*NET and SciNet, and the TypeScript converter |
 | `schema/` | `venture-paths.mjs`, a re-export kept for one release for an installed create-venture that imports it by path |
@@ -131,5 +131,5 @@ From a clone, add it by path instead: `/plugin marketplace add /path/to/naive`, 
 
 - [`AGENTS.md`](./AGENTS.md) is the fullest map of this repository, and every check it runs. An agent reads it first.
 - [`packages/naive/src/README.md`](./packages/naive/src/README.md) is the code, unit by unit.
-- `docs/decisions/decisions.json` is the decision log. Every decision here is cited by id (`EE-NNN`), never by a vault path, because this repository may be cloned alone.
+- `docs/decisions/` is the decision log, one file per decision. To add one, write `docs/decisions/EE-<NNN>.json` and run `node scripts/decisions.ts`, which regenerates `docs/decisions/decisions.json`: that file is generated and checked, never edited by hand, and a decision file of its own is what keeps two pull requests from conflicting. Every decision here is cited by id (`EE-NNN`), never by a vault path, because this repository may be cloned alone.
 - [`docs/readme-template.md`](./docs/readme-template.md) is the shape of every README here. `node packages/naive/src/checks/check-docs-claims.ts` checks that each command, path, route and link they name exists.
