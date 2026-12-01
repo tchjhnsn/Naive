@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Measure how fast PRs ship in a repo, straight from GitHub. No manual logging.
 # Usage: cycle-times.sh <owner/repo> [since YYYY-MM-DD, default 7 days ago]
-# CI_RUN_LIMIT caps how many workflow runs are read (default 5000).
+# The runs are read one UTC day at a time, because the runs API returns at most 1000 results for
+# any `created` filter. CI_RUN_CHUNK lowers that per-day cap (default 1000), for testing.
 set -euo pipefail
 REPO=${1:?owner/repo}
 SINCE=${2:-$(date -u -v-7d +%Y-%m-%d 2>/dev/null || date -u -d '7 days ago' +%Y-%m-%d)}
@@ -17,19 +18,37 @@ echo "== Open PRs, oldest first (anything over 24h is backlog)"
 gh pr list --repo "$REPO" --state open --limit 200 --json number,createdAt,isDraft,title --jq '
   sort_by(.createdAt)[] | "\(((now-(.createdAt|fromdate))/3600)|floor)h\t#\(.number)\t\(if .isDraft then "draft" else "ready" end)\t\(.title[0:60])"'
 
-# gh pages the runs API internally up to --limit, newest first, so a window with more runs than
-# the limit silently drops its oldest. Read every run in the window by default, and say so when
-# the limit is still reached, because a truncated window undercounts.
-RUN_LIMIT=${CI_RUN_LIMIT:-5000}
-RUNS=$(gh run list --repo "$REPO" --created ">=$SINCE" --limit "$RUN_LIMIT" \
-  --json workflowName,conclusion,status,createdAt,updatedAt)
-RUN_COUNT=$(jq 'length' <<<"$RUNS")
+# The runs API returns at most 1000 results for any query with a `created` filter, whatever
+# --limit says, so one query over a week silently drops everything past the first 1000 and no
+# --limit can reach the rest. Read the window one UTC day at a time and add the days up: each
+# query stays under the cap, and a day that reaches it names itself. (The API's own total_count
+# saturates at 2500 on this endpoint, so the per-day counts are the only exact measure.)
+CHUNK_CAP=${CI_RUN_CHUNK:-1000}
+TODAY=$(date -u +%Y-%m-%d)
+next_day() {
+  date -u -j -v+1d -f %Y-%m-%d "$1" +%Y-%m-%d 2>/dev/null || date -u -d "$1 + 1 day" +%Y-%m-%d
+}
+
+RUNS="[]"
+RUN_COUNT=0
+CAPPED_DAYS=""
+DAY=$SINCE
+while [[ ! "$DAY" > "$TODAY" ]]; do
+  DAY_RUNS=$(gh run list --repo "$REPO" --created "$DAY" --limit "$CHUNK_CAP" \
+    --json workflowName,conclusion,status,createdAt,updatedAt)
+  DAY_COUNT=$(jq 'length' <<<"$DAY_RUNS")
+  RUN_COUNT=$((RUN_COUNT + DAY_COUNT))
+  if [ "$DAY_COUNT" -ge "$CHUNK_CAP" ]; then CAPPED_DAYS="$CAPPED_DAYS $DAY"; fi
+  RUNS=$(jq -s 'add' <<<"$RUNS
+$DAY_RUNS")
+  DAY=$(next_day "$DAY")
+done
 
 echo "== CI workflow runs since $SINCE: wall-clock minutes from a run's creation to its last update"
-echo "   ($RUN_COUNT runs read; wall clock includes queue time, so it is not billed Actions minutes)"
-if [ "$RUN_COUNT" -ge "$RUN_LIMIT" ]; then
-  echo "   WARNING: hit the $RUN_LIMIT-run limit, so only the $RUN_LIMIT newest runs since $SINCE are counted."
-  echo "   The numbers below undercount. Rerun with CI_RUN_LIMIT=$((RUN_LIMIT * 2))."
+echo "   ($RUN_COUNT runs read, one day at a time through $TODAY; wall clock includes queue time, so it is not billed Actions minutes)"
+if [ -n "$CAPPED_DAYS" ]; then
+  echo "   WARNING: these days reached the $CHUNK_CAP-run cap, so they undercount:$CAPPED_DAYS"
+  echo "   The numbers below undercount. Read those days in hour slices (gh run list --created '<day>T00:00:00..<day>T11:59:59')."
 fi
 jq -r '
   map(select(.status=="completed" and .conclusion!="skipped"))
