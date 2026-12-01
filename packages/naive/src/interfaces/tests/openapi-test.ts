@@ -89,8 +89,9 @@ await test("route segments become path parameters", () => {
 
 await test("every route the server serves has its verbs", () => {
   const verbs: [string, string, string][] = [["read", "", "get"], ["write", "", "put"], ["view", "/view", "get"], ["layout", "/layout", "get"], ["check", "/check", "post"], ["run", "/run", "post"]];
-  for (const r of routes() as { route: string; actions?: string[] }[]) {
+  for (const r of routes() as { route: string; actions?: string[]; collection?: string }[]) {
     const base = `/ventures/{venture}/${openapiPath(r.route).path}`;
+    if (r.collection === "list" && (r.actions ?? []).includes("read")) assert.ok((doc.paths[`${base}/rows`] as Obj | undefined)?.get, `${r.route} has no rows endpoint`);
     for (const [action, suffix, verb] of verbs) {
       if (!(r.actions ?? []).includes(action)) continue;
       const item = doc.paths[`${base}${suffix}`] as Obj | undefined;

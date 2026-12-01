@@ -54,6 +54,7 @@ const steps: Step[] = [
   ["one CLI: naive new, and every record command through naive", "node", ["packages/naive/src/interfaces/tests/naive-cli-test.ts"]],
   ["naive api: the HTTP API started as a harness keeps the beta gate's route lock", "node", ["packages/naive/src/interfaces/tests/naive-api-test.ts"]],
   ["the HTTP API's OpenAPI 3.1 contract: every schema a component, every served route's verbs, every $ref resolves, served at /openapi.json and printed by naive openapi", "node", ["packages/naive/src/interfaces/tests/openapi-test.ts"]],
+  ["records as tables: columns from a record schema, rows filtered, searched, sorted and paged, and the API's schema and rows endpoints on a real venture", "node", ["packages/naive/src/interfaces/tests/tables-test.ts"]],
   ["naive agent: list, brief and run an agent from the terminal", "node", ["packages/naive/src/interfaces/tests/naive-agent-test.ts"]],
   ["skill suggestion for an agent's brief: a Choice over skill groups, then over the group's skills, the brief narrowed to them, and the full list kept with why when there is no judge, no consent or no confident pick (EE-263)", "node", ["packages/naive/src/engine/agents/skill-suggest-test.ts"]],
   ["the setup page (people, sources of truth, the docket, a discovery goal)", "node", ["packages/naive/src/interfaces/dev/test.ts"]],
