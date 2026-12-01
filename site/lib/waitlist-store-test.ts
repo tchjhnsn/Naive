@@ -33,7 +33,7 @@ expect("public waitlist labels point at /waitlist", destinations.length >= 5 && 
 expect("no waitlist label uses a hash or sign-in", sources.every((text) => !text.includes('href="#') && !/Waitlist[\s\S]{0,80}sign-in|sign-in[\s\S]{0,80}Waitlist/.test(text)));
 const page = read("../content/marketing/waitlist.mdx");
 expect("the waitlist page posts interest to the enrollment route", page.includes('action="/waitlist/enroll"') || read("../components/waitlist-form.tsx").includes('action="/waitlist/enroll"'));
-// The home page is its frozen containers (EE-279), so its link is the call to action's approved message.
+// The home page is its frozen containers (EE-280), so its link is the call to action's approved message.
 const facts = JSON.parse(read("../facts/venture-facts.json")) as { messages?: Record<string, { destination?: { value?: string } }>; layout?: { pages: Record<string, { kind: string; slots: Record<string, string> }[]> } };
 const action = facts.layout?.pages["/"]?.find((c) => c.kind === "CallToAction")?.slots.action;
 expect("the home page links to /waitlist", action !== undefined && facts.messages?.[action]?.destination?.value === "/waitlist");

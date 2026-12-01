@@ -241,7 +241,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const mapOf = (d: string) => parse(readFileSync(join(d, MAP), "utf8"));
   if (a === "request") console.log(JSON.stringify(request(mapOf(b).ideas, venture(b))));
   else if (a === "check" && b) {
-    const files = readdirSync(b).filter((f) => f.endsWith(".json")).sort();
+    // <id>.profile.json beside an idea is that idea's profile (EE-279), not an idea of its own, so it is not checked here.
+    const files = readdirSync(b).filter((f) => f.endsWith(".json") && !f.endsWith(".profile.json")).sort();
     const records = files.map((f) => load(join(b, f)) as { id: string, relations?: unknown[], scope?: { scope: string, via: string } });
     // Facts are keyed by id, so a second record with one id would hide the first one's links. An id names its file.
     const holders = new Map<string, string[]>();

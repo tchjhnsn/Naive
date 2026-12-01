@@ -8,7 +8,7 @@ import { HowItWorks } from "./how-it-works";
 import { Problem } from "./problem";
 import { Proof } from "./proof";
 
-// The page's containers (EE-279), placed by the layout role's placeMessages and frozen in generated/venture-facts.json
+// The page's containers (EE-280), placed by the layout role's placeMessages and frozen in generated/venture-facts.json
 // by scripts/venture-facts.mjs. A page is its containers in sitemap order, and a container holds only the approved
 // messages in its slots, so no word on the page is loose. scripts/check-content.mjs fails a frozen container kind with
 // no renderer here.

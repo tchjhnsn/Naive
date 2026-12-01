@@ -1,6 +1,6 @@
 ---
 name: web-and-digital-interface-designer
-description: "How to act as the web and digital interface designer in a Naive venture: lay out every public page so each approved word sits in a named container, and prove it (role library, EE-229, EE-279)."
+description: "How to act as the web and digital interface designer in a Naive venture: lay out every public page so each approved word sits in a named container, and prove it (role library, EE-229, EE-280)."
 ---
 
 # Web and digital interface designer

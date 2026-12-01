@@ -1,4 +1,4 @@
-// Tests for the layout role's proof code (EE-279): the shipped catalog holds against the shipped matrix, a broken
+// Tests for the layout role's proof code (EE-280): the shipped catalog holds against the shipped matrix, a broken
 // catalog is named, a business's messages land in their containers in sitemap order (the Hero gathering who-for and next-step), every word that has no container
 // or no slot is a problem, and a container's source is refused for a forbidden framework, a stylesheet or a raw colour.
 //

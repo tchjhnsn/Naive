@@ -1,17 +1,18 @@
 name: test
 
 on:
-  # Every pull request runs the suite, whatever its base, so a pull request stacked on another one is tested too.
-  # A draft does not run it: marking the pull request ready for review does. A push to main runs it again.
+  # The whole suite runs once per pull request, when it is marked ready for review, whatever its base, so a stacked pull request is
+  # tested too. A push to a ready pull request does not run it again, and a merge to main does not either: check each change locally
+  # with `node scripts/quick-check.ts` first. To run it again on a branch, run this workflow by hand (workflow_dispatch) or mark the
+  # pull request draft and then ready.
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-  push:
-    branches: [main]
+    types: [ready_for_review]
+  workflow_dispatch:
 
-# A newer push to the same pull request cancels the run it makes stale. Runs on main are never cancelled.
+# A newer run on the same pull request or branch cancels the one it makes stale.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:

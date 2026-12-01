@@ -68,6 +68,32 @@
       "note": "An idea owned by a person, verbatim, at people/<person-id>/ideas/ (EE-114; founders/<handle>/ideas/ until the founders folder moves); a venture cites the idea it grew from"
     },
     {
+      "id": "idea-profile",
+      "layer": "system",
+      "function": "strategy",
+      "level": "workspace",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/idea-profile.schema.json",
+      "generator": "packages/naive/src/engine/generators/idea-profile.ts",
+      "paths": [
+        "instance/people/*/ideas/*.profile.json",
+        "packages/naive/src/records/examples/workspace/people/*/ideas/*.profile.json"
+      ],
+      "refs": [
+        {
+          "field": "idea",
+          "to": "founder-idea",
+          "checked_by": null
+        },
+        {
+          "field": "slots.industry.value.code",
+          "to": "naics",
+          "checked_by": null
+        }
+      ],
+      "note": "What a conversation-first onboarding read out of a person's own words about one idea of theirs (EE-279), beside the idea at people/<person-id>/ideas/<id>.profile.json: ten slots, each with its value, how sure the reading is, whether the person or the model put it there, whether the person confirmed it, and the words it came from. Only a person confirms a slot, and no write path enforces that yet. The slots seed the business's own records when a person runs naive capture resolve"
+    },
+    {
       "id": "founder-reference",
       "layer": "system",
       "function": null,
@@ -1562,7 +1588,7 @@
           "checked_by": "packages/naive/src/roles/web-and-digital-interface-designer/layout.ts"
         }
       ],
-      "note": "The containers a public page is built from, owned by the web and digital interface designer role (EE-279): one kind per component the marketing matrix names plus the chrome, each with its landmark element, its layout from a fixed set and its slots with the message kinds each takes, and the stack every container is built with and the frameworks it may not use. layout.ts beside it proves the catalog against the matrix, places a business's approved messages into containers in sitemap order, and checks a container's source"
+      "note": "The containers a public page is built from, owned by the web and digital interface designer role (EE-280): one kind per component the marketing matrix names plus the chrome, each with its landmark element, its layout from a fixed set and its slots with the message kinds each takes, and the stack every container is built with and the frameworks it may not use. layout.ts beside it proves the catalog against the matrix, places a business's approved messages into containers in sitemap order, and checks a container's source"
     },
     {
       "id": "scaffold",
@@ -1738,6 +1764,42 @@
         "packages/naive/src/records/examples/**/operations/workers/*.json"
       ],
       "note": "One digital worker (EE-235): a role deployed as a running agent, with its mode (temporary or durable), level, sponsor, write reach, status and who deployed and activated it. The record is the reach, and the router narrows it to the role's reach and the deployer's on every write, only while the worker is active (reachRefusal in packages/naive/src/engine/agents/reach.ts). Its status follows the statechart in packages/naive/src/engine/agents/worker-state.ts, and only a person activates one. Temporary specialists (EE-213) became temporary workers. Any function's role can be deployed, so the type names none (function null). Written by naive workers and naive agent spawn; through the router an agent only proposes, suspends or ends one (workerWriteRefusal in packages/naive/src/engine/agents/workers.ts). Route operations/workers/[id]"
+    },
+    {
+      "id": "team",
+      "layer": "operations",
+      "function": null,
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/team.schema.json",
+      "generator": "packages/naive/src/engine/generators/team.ts",
+      "paths": [
+        "instance/**/operations/teams/*.json",
+        "packages/naive/src/records/examples/**/operations/teams/*.json"
+      ],
+      "refs": [
+        {
+          "field": "members.seat",
+          "to": "role",
+          "checked_by": "packages/naive/src/checks/check-team.ts"
+        },
+        {
+          "field": "members.worker",
+          "to": "worker",
+          "checked_by": "packages/naive/src/checks/check-team.ts"
+        },
+        {
+          "field": "lead.role",
+          "to": "role",
+          "checked_by": "packages/naive/src/checks/check-team.ts"
+        },
+        {
+          "field": "interactions.team",
+          "to": "team",
+          "checked_by": "packages/naive/src/checks/check-team.ts"
+        }
+      ],
+      "note": "One team as Team Topologies defines it (EE-276): one of four topologies (stream-aligned, platform, enabling, complicated-subsystem), a mission, what it owns (its bounded context: functions, record types and routes, each record type and route owned by one team at most), a lead (a role or a person), its seats (a role, held by a worker, a person or nobody yet, several of one role allowed) and its interactions with other teams in one of three modes (collaboration, x-as-a-service, facilitating). The team plan says which roles the venture needs and when; a team says who works together on what. A team spans functions, so the type names none (function null), and no function agent's reach holds it. Route operations/teams/[id]"
     },
     {
       "id": "activity",

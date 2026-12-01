@@ -36,7 +36,7 @@ const allow = new Set([
   "Decisions", "Page", "Statement", "Section", "Features", "Feature", "Closing", "CTA", "Fact",
   "FactList", "Lifecycle", "WaitlistForm", "Changelog", "Day", "Entry", "Stage", "Stages",
 ]);
-// The container components (EE-279): the renderers the home page has, and each file held to the layout role's source rules.
+// The container components (EE-280): the renderers the home page has, and each file held to the layout role's source rules.
 const CONTAINERS = new URL("../components/containers/", import.meta.url).pathname;
 const registry = readFileSync(join(CONTAINERS, "index.tsx"), "utf8").match(/export const renderers\b[^\n]*?=\s*\{([^}]*)\}/);
 const renderers = new Set((registry?.[1] ?? "").split(",").map((x) => x.trim()).filter(Boolean));
@@ -126,7 +126,7 @@ for (const file of walk(root).filter((f) => f.endsWith(".mdx"))) {
   if (levels.some((level) => level === 1)) fail(rel, "body has an H1");
   // Page renders the home page's containers, whose Hero holds the page h1, and the template drops its own only there.
   if (/<Page\b/.test(prose) && rel !== join("marketing", "index.mdx")) fail(rel, "Page is only for the home page");
-  // The home page is its containers (EE-279): marketing-message records a person approved (EE-216), placed by the
+  // The home page is its containers (EE-280): marketing-message records a person approved (EE-216), placed by the
   // layout role into the container each sitemap section names. It holds nothing else.
   if (rel === join("marketing", "index.mdx")) homePageProblems(prose).forEach((m) => fail(rel, m));
   let previous = 1;

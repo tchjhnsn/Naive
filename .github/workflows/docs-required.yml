@@ -1,9 +1,10 @@
 name: docs required
 on:
-  # A draft does not run it: marking the pull request ready for review does.
+  # A draft does not run it: marking the pull request ready for review does. An edit of the body does not: a push, or running
+  # the failed job again, checks the new body.
   pull_request:
-    types: [opened, edited, synchronize, reopened, ready_for_review]
-# A newer push or body edit cancels the run it makes stale.
+    types: [opened, synchronize, reopened, ready_for_review]
+# A newer push cancels the run it makes stale.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
