@@ -114,6 +114,26 @@
       "method": "standards"
     },
     {
+      "id": "census-naics-2022-codes",
+      "title": "2022 NAICS: 2-6 digit codes",
+      "authors": [
+        "US Census Bureau"
+      ],
+      "year": 2022,
+      "kind": "dataset",
+      "summary": "The US Census Bureau's list of every 2022 NAICS code from two to six digits with its title, published as one spreadsheet (2-6 digit_2022_Codes.xlsx, one sheet with columns Seq. No., 2022 NAICS US Code and 2022 NAICS US Title): 2,125 codes, 20 sectors, 96 subsectors, 308 industry groups, 689 NAICS industries and 1,012 national industries. Three sectors are listed as a range of two-digit codes (31-33, 44-45, 48-49). A work of the US government and in the public domain.",
+      "url": "https://www.census.gov/naics/2022NAICS/2-6%20digit_2022_Codes.xlsx",
+      "checked": "2026-11-30",
+      "informs": [
+        "field:naics.codes"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "NAICS is Naive's industry classification (naics-2022), and this file is the published list of its codes and titles: scripts/import-naics.ts reads it as published, so a later item can fill a code's ancestors and list its children (EE-278)."
+      },
+      "method": "standards"
+    },
+    {
       "id": "parshall-lopez-luzuriaga-2026-cdr",
       "title": "Measuring AI's Economic Reach: A Multi-Dimensional Task Taxonomy",
       "authors": [
@@ -315,11 +335,12 @@
       "url": "https://sre.google/sre-book/table-of-contents/",
       "checked": "2026-11-26",
       "informs": [
+        "field:role.standards",
         "rule:language-rubric-operability"
       ],
       "stance": {
         "is": "adopted",
-        "why": "The operability criterion counts build, release and debugging work on every release as a cost of the language, as the book counts release engineering and toil."
+        "why": "The operability criterion counts build, release and debugging work on every release as a cost of the language, as the book counts release engineering and toil. The library's site reliability engineer works to its service level objectives, error budgets, toil limit and blameless postmortems."
       }
     },
     {
@@ -378,6 +399,93 @@
       "stance": {
         "is": "adopted",
         "why": "The library's change and release manager follows its scope: every change to a system the business runs on, built or bought, is assessed, authorised and scheduled."
+      }
+    },
+    {
+      "id": "skelton-pais-team-topologies",
+      "title": "Team Topologies: Organizing Business and Technology for Fast Flow of Value, 2nd Edition",
+      "authors": [
+        "Matthew Skelton",
+        "Manuel Pais"
+      ],
+      "year": 2025,
+      "kind": "book",
+      "method": "practitioner",
+      "summary": "Four fundamental team types (stream-aligned, platform, enabling and complicated-subsystem) and three interaction modes (collaboration, X-as-a-Service and facilitating). A team is a long-lived unit that owns its part of the system and keeps its cognitive load bounded. The first edition was published by IT Revolution in 2019; the second, published on 23 September 2025, keeps the four types and three modes and adds case studies.",
+      "url": "https://itrevolution.com/product/team-topologies-second-edition/",
+      "checked": "2026-11-29",
+      "informs": [
+        "noun:team",
+        "field:team.topology",
+        "field:team.interactions",
+        "rule:team-topology"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "A team record takes its topology from the four types and each interaction from the three modes, by their standard names, and check-team fails any other value."
+      }
+    },
+    {
+      "id": "evans-2003-domain-driven-design",
+      "title": "Domain-Driven Design: Tackling Complexity in the Heart of Software",
+      "authors": [
+        "Eric Evans"
+      ],
+      "year": 2003,
+      "kind": "book",
+      "method": "practitioner",
+      "summary": "A bounded context is the boundary within which one model and its language apply consistently, owned by one team; context maps name how bounded contexts relate.",
+      "url": "https://www.domainlanguage.com/ddd/",
+      "checked": "2026-11-29",
+      "informs": [
+        "field:team.owns",
+        "rule:team-owns-once"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "What a team owns is its bounded context: the functions, record types and routes it answers for. A record type or a route belongs to one team, so check-team fails one that two teams own."
+      }
+    },
+    {
+      "id": "lewis-fowler-2014-microservices",
+      "title": "Microservices: a definition of this new architectural term",
+      "authors": [
+        "James Lewis",
+        "Martin Fowler"
+      ],
+      "year": 2014,
+      "kind": "article",
+      "method": "practitioner",
+      "summary": "Services organized around business capabilities, each owned by one cross-functional team for its whole life (products, not projects), with decentralized data management.",
+      "url": "https://martinfowler.com/articles/microservices.html",
+      "checked": "2026-11-29",
+      "informs": [
+        "field:team.owns",
+        "field:team.mission"
+      ],
+      "stance": {
+        "is": "adapted",
+        "why": "A team owns a business capability for its life, so a team names its mission and what it owns. Naive's records are not services, so the ownership is over record types and routes rather than deployable services."
+      }
+    },
+    {
+      "id": "dama-dmbok-2017",
+      "title": "DAMA-DMBOK: Data Management Body of Knowledge, 2nd Edition",
+      "authors": [
+        "DAMA International"
+      ],
+      "year": 2017,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The data management body of knowledge. Its data governance chapter separates the data owner, accountable for a data domain, the data steward, who looks after the definitions, quality and proper use of data on the business's behalf, and the data custodian, who runs the systems that hold it. DAMA began a revision of the second edition in 2024.",
+      "url": "https://www.dama.org/cpages/body-of-knowledge",
+      "checked": "2026-11-29",
+      "informs": [
+        "field:role.standards"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "The library's data steward is DAMA's steward: it defines data, watches its quality and audits its use; the database architect, accountable for 8.4, is the owner's side, and the systems that hold the data are the custodian's."
       }
     }
   ]

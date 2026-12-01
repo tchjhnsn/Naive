@@ -18,7 +18,7 @@
     { "id": "feed-decisions-write", "do": "Record the report and every failure as evidence on the decision it bears on, and name on the handoff each requirement the venture is choosing not to meet yet, with the date that choice was made.", "engine": "generate", "skill": "develop-and-manage-it-resilience-and-risk", "writes": ["decisions/*"], "raises": ["domain-fact", "set-priorities"] }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "connections-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-connections.ts \"$NAIVE_VENTURE\"" },
     { "id": "results-are-evidence", "kind": "review", "check": "Does every control carry a dated result and the evidence it was tested against, is no control reported as met because a fix is planned, and did the founder answer anything sent outside the venture?", "reviewer": "product-lead" }
   ]

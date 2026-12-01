@@ -8,10 +8,10 @@
 // JSON. A rerun of the same conflict on the same values leaves the decision as it is.
 
 import { createHash } from "node:crypto";
-import type { Conflict, Json } from "./merge.ts";
-import { pathText } from "./merge.ts";
+import type { Conflict, Json } from "../platform/merge.ts";
+import { pathText } from "../platform/merge.ts";
 import { decisionFile, propose } from "./decisions.ts";
-import type { ConflictMeta, SyncConflict } from "./sync-apply.ts";
+import type { ConflictMeta, SyncConflict } from "../platform/sync-apply.ts";
 
 /** The agent id conflicts are proposed under. */
 export const SYNC_AGENT = "sync";

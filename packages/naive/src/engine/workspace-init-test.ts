@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { addEvent, events, fromICS, toICS } from "./calendar.ts";
-import { due, inDays, localDate, overdue, toInstant, zoneOf } from "./clock.ts";
+import { due, inDays, localDate, overdue, toInstant, zoneOf } from "../platform/clock.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 
 const repo = new URL("../../../..", import.meta.url).pathname;

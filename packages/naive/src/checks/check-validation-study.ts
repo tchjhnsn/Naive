@@ -8,16 +8,18 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { manifest } from "../engine/beta-gate.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import type { BetaCapabilities, Bug, ValidationFeedback, ValidationInterview } from "../records/types/records.d.ts";
 
+// The plugin beta's capability order (beta/capabilities.json), read as data: the gate itself is a harness's
+// (packages/naive/src/interfaces/beta-gate.ts), and no check imports a harness.
+const manifest = (): BetaCapabilities => JSON.parse(readFileSync(new URL("../../../../beta/capabilities.json", import.meta.url), "utf8"));
 const list = <T>(d: string): { f: string, r: T }[] => existsSync(d) ? readdirSync(d).filter((f) => f.endsWith(".json")).map((f) => ({ f, r: JSON.parse(readFileSync(join(d, f), "utf8")) as T })) : [];
 const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.name === "node_modules" || e.name.startsWith(".") ? [] : e.isDirectory() ? walk(join(d, e.name)) : e.name === "venture.json" ? [d] : []);
 
 export function check(dir: string): string[] {
   const problems: string[] = [];
-  const m = manifest() as BetaCapabilities;
+  const m = manifest();
   for (const { f, r } of list<ValidationInterview>(ventureFile(dir, "validation/interviews"))) {
     if (r.id !== f.replace(/\.json$/, "")) problems.push(`validation/interviews/${f}: id ${r.id} is not the file name`);
     if (!r.consent?.given) problems.push(`validation/interviews/${f}: no consent given; keep only the raw source until there is`);

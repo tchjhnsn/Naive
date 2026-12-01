@@ -13,7 +13,7 @@
 // Compiling: tsc with noCheck (type checking is check-types.ts's job). Every compiled file is .mjs, so a module
 // converted from .mjs to .ts keeps the path an app already imports it by. After tsc, a string literal that names a
 // compiled .ts file by its path from the file or from the package root (import "./x.ts", or
-// "packages/naive/src/engine/trace-cli.ts", a script to spawn) is renamed to .mjs, found by parsing each output
+// "packages/naive/src/interfaces/cli/trace-cli.ts", a script to spawn) is renamed to .mjs, found by parsing each output
 // file, never by a text search. The build then fails if a relative import in
 // dist/ names a file that is not there.
 //

@@ -16,7 +16,7 @@
     {"id": "feed-decisions-write","do":"Name the open decision each membership bears on and add what it produced there as evidence, and propose to the strategy lead which group is worth the founder's hours this quarter.", "engine": "generate","skill":"manage-government-and-industry-relationships","writes":["decisions/*"],"raises":["set-priorities"]}
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "memberships-earn-their-keep", "kind": "review", "check": "Does every group the venture belongs to name what it cost and what it produced since joining, and does every renewal inside ninety days carry an option set the founder can decide?", "reviewer": "strategy-lead" }
   ]
 }

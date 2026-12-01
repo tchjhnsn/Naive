@@ -16,7 +16,7 @@
     {"id": "feed-decisions-write","do":"Name the open decision each rule bears on and add it there as evidence, and propose to the strategy lead which rule to adopt first, the one a waiting decision needs.", "engine": "generate","skill":"manage-legal-and-ethical-issues","writes":["decisions/*"],"raises":["set-priorities"]}
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "rules-bite", "kind": "review", "check": "Does every rule name a real case it would have decided differently, and does the record say who hears a concern and what happens next?", "reviewer": "strategy-lead" }
   ]
 }

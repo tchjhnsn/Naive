@@ -14,7 +14,7 @@
     { "id": "route", "do": "Send a reproducible defect to products and buying interest to marketing and sales as handoffs, as case triage's route answer says, and link them from the case.", "engine": "judge", "judge": { "questions": "packages/naive/src/engine/case-triage.questions.json", "detector": "case-triage" }, "writes": ["operations/handoff/[id]", "support/cases/[id]"], "raises": ["defer-or-route"] }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "triaged", "kind": "review", "check": "Does the case have a kind and a reason, and is its reply drafted or its escalation open as a decision within the policy's first response target?", "reviewer": "growth-lead" }
   ]
 }

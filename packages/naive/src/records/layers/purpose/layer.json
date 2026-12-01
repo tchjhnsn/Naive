@@ -23,6 +23,10 @@
       "path": "packages/naive/src/functions/strategy/skills/pre-registration/SKILL.md"
     },
     {
+      "id": "run-experiment",
+      "path": "packages/naive/src/functions/strategy/skills/run-experiment/SKILL.md"
+    },
+    {
       "id": "telos",
       "path": "packages/naive/src/functions/strategy/skills/telos/SKILL.md"
     },
@@ -71,6 +75,7 @@
     "problem-priority",
     "venture-anatomy",
     "pattern-catalog",
+    "experiment-catalog",
     "market-anatomy",
     "industry-anatomy",
     "strategic-foundation",

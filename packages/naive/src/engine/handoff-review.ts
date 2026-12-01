@@ -26,7 +26,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { ventureFile } from "../core/venture-paths.ts";
 import { supportCheck, type Verdict } from "./citations.ts";
-import { redact } from "./redact.ts";
+import { redact } from "../platform/redact.ts";
 import type { Evidence, Handoff } from "../records/types/records.d.ts";
 
 /** At most this much of a criterion's evidence output goes to the judge. */

@@ -13,9 +13,27 @@ Each entry carries a rank and an area. The rank says how much you must care, and
 
 <Changelog>
 
+<Day date="2026-11-30">
+
+## 2026-11-30
+
+<Entry rank="feature" pr={308}>
+
+Naive carries the NAICS 2022 industry list (EE-278), 2,125 codes from the Census Bureau's file with their titles and levels, at `packages/naive/src/functions/naics.json`. `node packages/naive/src/checks/check-naics.ts` checks it, and `scripts/import-naics.ts` writes it again from the Census workbook. It is the first piece of the idea generator, which lets a person narrow an industry from a sector down to one national industry. ([#308](https://github.com/tchjhnsn/Naive/pull/308))
+
+</Entry>
+
+</Day>
+
 <Day date="2026-11-29">
 
 ## 2026-11-29
+
+<Entry rank="breaking" pr={303}>
+
+The harness scripts moved out of `packages/naive/src/engine/`: the plugin beta's gate is `packages/naive/src/interfaces/beta-gate.ts`, and the scripts behind `naive trace` and `naive start` are in `packages/naive/src/interfaces/cli/`. The commands are unchanged; code that imports `naive-framework/src/engine/beta-gate.ts`, `trace-cli.ts` or `start-release.ts` must use the new paths. The router no longer imports the beta gate: the CLI and the MCP server register it with `lockRoutes`, so the HTTP API started on its own no longer refuses beta-locked routes. ([#303](https://github.com/tchjhnsn/Naive/pull/303))
+
+</Entry>
 
 <Entry rank="feature" pr={277}>
 

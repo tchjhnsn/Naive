@@ -31,19 +31,19 @@ t("a path npm 11 lists with a UUID redacted as *** is matched to the real file i
   eq(unredact(root, "gone/***.json"), ["gone/***.json"]);
 });
 
-const compiled = new Set(["packages/naive/src/engine/trace-cli.ts", "packages/naive/src/terms/admit.ts"]);
-const outputs = new Set(["packages/naive/src/engine/trace-cli.mjs", "packages/naive/src/terms/admit.mjs", "packages/naive/src/terms/engine.mjs"]);
+const compiled = new Set(["packages/naive/src/interfaces/cli/trace-cli.ts", "packages/naive/src/terms/admit.ts"]);
+const outputs = new Set(["packages/naive/src/interfaces/cli/trace-cli.mjs", "packages/naive/src/terms/admit.mjs", "packages/naive/src/terms/engine.mjs"]);
 const file = "packages/naive/src/terms/run.mjs";
 
 t("a string that names a compiled .ts file, from the package root or from the file, is renamed to .mjs", () => {
-  const r = rewrite(file, `run("packages/naive/src/engine/trace-cli.ts"); spawn(new URL('./admit.ts', import.meta.url));\n`, compiled, outputs);
-  eq(r.text, `run("packages/naive/src/engine/trace-cli.mjs"); spawn(new URL('./admit.mjs', import.meta.url));\n`);
+  const r = rewrite(file, `run("packages/naive/src/interfaces/cli/trace-cli.ts"); spawn(new URL('./admit.ts', import.meta.url));\n`, compiled, outputs);
+  eq(r.text, `run("packages/naive/src/interfaces/cli/trace-cli.mjs"); spawn(new URL('./admit.mjs', import.meta.url));\n`);
   eq(r.missing, []);
 });
 
 t("a JSON string that names a compiled .ts file from the package root is renamed, and nothing else changes", () => {
-  const json = '{\n  "module": "packages/naive/src/engine/trace-cli.ts",\n  "other": "packages/naive/src/engine/missing.ts",\n  "note": "see trace-cli.ts"\n}\n';
-  eq(rewriteJson(json, compiled), '{\n  "module": "packages/naive/src/engine/trace-cli.mjs",\n  "other": "packages/naive/src/engine/missing.ts",\n  "note": "see trace-cli.ts"\n}\n');
+  const json = '{\n  "module": "packages/naive/src/interfaces/cli/trace-cli.ts",\n  "other": "packages/naive/src/engine/missing.ts",\n  "note": "see trace-cli.ts"\n}\n';
+  eq(rewriteJson(json, compiled), '{\n  "module": "packages/naive/src/interfaces/cli/trace-cli.mjs",\n  "other": "packages/naive/src/engine/missing.ts",\n  "note": "see trace-cli.ts"\n}\n');
 });
 
 t("a .ts string that names no compiled file is left: a suffix, a recipe, a declaration, an escaped or a template one", () => {
@@ -57,7 +57,7 @@ t("a relative import, export, import() or require() that names no file in the ou
 });
 
 t("an import of a compiled .ts module is renamed to .mjs, the name every compiled file has", () => {
-  eq(rewrite(file, `import { run } from "./admit.ts";\nexport * from "../engine/trace-cli.ts";\n`, compiled, outputs).text, `import { run } from "./admit.mjs";\nexport * from "../engine/trace-cli.mjs";\n`);
+  eq(rewrite(file, `import { run } from "./admit.ts";\nexport * from "../interfaces/cli/trace-cli.ts";\n`, compiled, outputs).text, `import { run } from "./admit.mjs";\nexport * from "../interfaces/cli/trace-cli.mjs";\n`);
 });
 
 process.exit(failed ? 1 : 0);

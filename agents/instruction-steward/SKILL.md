@@ -36,5 +36,5 @@ Naive's own records only, which here means the code. Ask first: does the command
 
 ## Checks
 
-- `node packages/naive/src/checks/check-docs-claims.ts` fails when a doc names a command, flag, path or route the code lacks, or a link that does not resolve.
+- `node packages/naive/src/checks/check-docs-claims.ts` fails when a doc names a command, flag, path or route the code lacks, or a link that does not resolve. It also answers this role's question for every claim pinned to source lines: a claim whose lines changed fails until you read the lines and confirm it (`--confirm <doc>:<line> --by instruction-steward`), revise it or retract it. Pin a claim whose truth rests on a few lines, and record it with `--fix-pins --by instruction-steward`.
 - `node packages/naive/src/checks/check-roles.ts` checks this role with the rest of Naive's own roles.

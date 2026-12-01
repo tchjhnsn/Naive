@@ -43,7 +43,7 @@ const symbolic: Entry = { kind: "symbolic" };
 const plain = (reason: string): Entry => ({ kind: "not-symbolic", reason });
 
 export const REGISTRY: Registry = {
-  "packages/naive/src/engine/beta-gate.ts": plain("unlocks beta capabilities in order from feedback records; it decides access, not a term"),
+  "packages/naive/src/interfaces/beta-gate.ts": plain("unlocks beta capabilities in order from feedback records; it decides access, not a term"),
   "packages/naive/src/engine/phase-gate.ts": plain("gate strength (EE-156): grades each gate item's evidence by GRADE arithmetic, counts consenting interviews, compares levels with a policy's minimums and checks required fields are filled; it decides no term"),
   "packages/naive/src/engine/phase-gate-test.ts": plain("tests the gate strength ladders, policies and lifecycle enforcement on temp ventures"),
   "packages/naive/src/engine/spec-gates.ts": plain("SAD's 0A to 1B gate questions (EE-236): checks that named record fields are filled, listed values are present, counts meet a minimum and open decisions touch no listed path; it compares fields and decides no term"),
@@ -72,14 +72,14 @@ export const REGISTRY: Registry = {
   "packages/naive/src/checks/check-connections.ts": plain("the capability cluster catalog and connection records: schema shape, unique ids, references to departments, gap kinds, clusters, integrations and decision classes, a fixed map from action kind to approval class, and source map resolution by resolve.ts; it does not decide what a thing is"),
   "packages/naive/src/checks/check-functions.ts": plain("the function modules: schema shape, ids that match folders, references to decision classes, capability clusters, workflows, skills and owned routes, and a fixed rule that one-way doors and never-redelegated classes are escalate"),
   "packages/naive/src/checks/check-functions-test.ts": plain("proves the function modules check breaks on each rule on copies"),
-  "packages/naive/src/checks/check-phases.ts": plain("the phase modules: schema shape, ids and steps that match the phase list, references to function workflows, record types and departments, weights that sum to 1, need-now priors present for each phase, and that a gate name is defined once; it compares ids and adds numbers, it does not decide what a thing is"),
+  "packages/naive/src/checks/check-phases.ts": plain("the phase modules: schema shape, ids and steps that match the phase list, references to function workflows, record routes, record types and departments, subphase ids that are unique, parallel groups whose regions sit together and are joined in order, one gate subphase last per phase, weights that sum to 1, need-now priors present for each phase, and that a gate name is defined once; it compares ids and adds numbers, it does not decide what a thing is"),
   "packages/naive/src/checks/check-phases-test.ts": plain("proves the phase modules check breaks on each rule on copies, and tests the phase loader and generator"),
   "packages/naive/src/checks/check-connections-test.ts": plain("proves the connections check breaks on each rule on copies"),
   "packages/naive/src/checks/check-tools.ts": plain("the tool catalog: schema shape, unique ids and titles, process group ids that start with their function's APQC number, references to departments, process groups, data model record types and capability clusters, and coverage of every function and group; it compares ids, it does not decide what a thing is"),
   "packages/naive/src/checks/check-tools-test.ts": plain("proves the tools check breaks on each rule on copies"),
   "packages/naive/src/checks/check-activities.ts": plain("the activity catalog: schema shape, unique ids, statements unique per process group and scope, word and sentence counts and a fixed list of first words that are not verbs, process ids that start with their process group's and are level 3 hierarchy ids in pcf.json, references to tool catalog process groups and reference ids, and ratings inside the ranges the catalog's scales give; it compares ids and numbers, it does not decide what a thing is"),
   "packages/naive/src/checks/check-activities-test.ts": plain("proves the activities check breaks on each rule on copies"),
-  "packages/naive/src/checks/check-records.ts": plain("one business's records against their JSON Schemas: which record type a file is by its logical path, then schema validation; no term is decided"),
+  "packages/naive/src/platform/check-records.ts": plain("one business's records against their JSON Schemas: which record type a file is by its logical path, then schema validation; no term is decided"),
   "packages/naive/src/checks/check-records-test.ts": plain("proves the records check passes a new business, fails a broken record and skips a draft"),
   "packages/naive/src/checks/check-owners.ts": plain("they resolve each element's owner by a fixed precedence and compare role ids, so no term is decided"),
   "packages/naive/src/checks/check-owners-test.ts": plain("proves the owners check breaks on each rule on copies"),
@@ -89,10 +89,14 @@ export const REGISTRY: Registry = {
   "packages/naive/src/checks/check-citations-test.ts": plain("runs the citation check on the repository and on copies with a wrong element id, a 7.4 version and a wrong name"),
   "packages/naive/src/checks/check-patterns.ts": plain("the pattern library as data (EE-268): schema shape, an id that is the file name, unique block ids, requires and conflicts that name blocks of the same catalog, symmetric conflicts, no block requiring one it conflicts with, slots that are sub-matrix ids of the Venture Anatomy Matrix, refs that are reference ids, and a vocabulary whose catalog exists and whose extras repeat no block id; it compares ids and references, it does not decide what a business model is"),
   "packages/naive/src/checks/check-patterns-test.ts": plain("proves the pattern library check breaks on each rule on copies"),
+  "packages/naive/src/checks/check-experiments.ts": plain("the experiment catalog as data: schema shape, unique scale, theme and experiment ids, scale ranges that ascend, a count no greater than the book's, every theme tested, phases that are phase module directories, themes the catalog lists, scores inside their scale's range, page kinds the site's marketing matrix has and only on a public experiment, record types the data model has, a locator on a confirmed title, and operators and actions that pre-registration.schema.json allows; every rule compares an id, a number or a flag against a list read from the file that owns it, and decides no term"),
+  "packages/naive/src/checks/check-experiments-test.ts": plain("proves the experiment catalog check breaks on each rule on copies"),
   "packages/naive/src/checks/check-target.ts": plain("the target architecture as data (EE-266): schema shape, a level and product that match the file, a product target nested under the business target, slots that are sub-matrix ids, Product Anatomy column ids or linked records that exist, adopted blocks that are library ids on the block's sub-matrix, unique part ids, and an accepted_by that names a person of the venture; it compares ids, paths and names, it does not decide what a part means"),
   "packages/naive/src/checks/check-target-test.ts": plain("proves the target architecture check breaks on each rule on copies"),
   "packages/naive/src/checks/check-pcf.ts": plain("APQC's PCF as data: schema shape, an attribution that names APQC, a source that is a reference id, unique hierarchy ids, levels that agree with an id's number of parts, parents that exist, sibling numbers 1 to n with no gap and 13 categories, and a drift report that compares the tool catalog's process group ids, names and element ids with the PCF's; it compares ids, strings and counts, it does not decide what a thing is. EE-199 records the debt: this comparison should move onto the pcf-citation term, and this check is not moved"),
   "packages/naive/src/checks/check-pcf-test.ts": plain("proves the PCF check breaks on each rule on copies"),
+  "packages/naive/src/checks/check-naics.ts": plain("the Census NAICS list as data (EE-278): schema shape, a source that is a reference id, unique codes, levels that agree with a code's digits and every parent present, so no term is decided"),
+  "packages/naive/src/checks/check-naics-test.ts": plain("proves the NAICS check breaks on each rule on copies"),
   "packages/naive/src/checks/check-runs.ts": plain("proof of work for workflow runs (EE-227): it matches each step result's evidence against provenance line hashes, sessions, roles, times, route patterns and blob hashes; it compares hashes, strings and times, it does not decide what a thing is"),
   "packages/naive/src/checks/check-pcf-coverage.ts": plain("coverage of APQC's PCF by the function modules (EE-226): it matches a workflow's process, a skill's process_group and a step's activity against hierarchy ids, levels and id prefixes in pcf.json and counts what matched; it compares ids and counts, it does not decide what a thing is. Like check-pcf.ts it carries the debt EE-199 records"),
   "packages/naive/src/checks/check-pcf-coverage-test.ts": plain("proves the coverage check counts and fails on each rule, on a small PCF and on copies"),
@@ -116,10 +120,10 @@ export const REGISTRY: Registry = {
   "packages/naive/src/checks/check-nextjs-status.ts": plain("status ledger rows cite files and pages that exist"),
   "packages/naive/src/checks/check-nouns.ts": symbolic,
   "packages/naive/src/checks/check-people.ts": { kind: "unwired", reason: "decides who is a founder from the role label (role.founder), and EE-095 records that founder records are not yet checked against the founder term" },
-  "packages/naive/src/checks/check-private.ts": plain("private records never reach a use_model step"),
-  "packages/naive/src/checks/check-provenance.ts": plain("the hash chain of the provenance log"),
+  "packages/naive/src/platform/check-private.ts": plain("private records never reach a use_model step"),
+  "packages/naive/src/platform/check-provenance.ts": plain("the hash chain of the provenance log"),
   "packages/naive/src/checks/check-seams.ts": plain("seam sensors: counts where IT's connection records and the spend register disagree, by ids, statuses and references between two record folders; it does not decide what a thing is"),
-  "packages/naive/src/checks/check-traces.ts": plain("the hash chain, fields and span links of the trace files, and that provenance names spans that exist"),
+  "packages/naive/src/platform/check-traces.ts": plain("the hash chain, fields and span links of the trace files, and that provenance names spans that exist"),
   "packages/naive/src/engine/check-public.ts": plain("marketing content names its source record, audience and approver, and shares no ten-word run with that record; it compares text and does not decide what a thing is"),
   "packages/naive/src/checks/check-publication.ts": plain("publication policy references, channels and approvals"),
   "packages/naive/src/engine/check-publications.ts": plain("manifest entries match built outputs by sha256 and carry a person as approver"),
@@ -127,17 +131,17 @@ export const REGISTRY: Registry = {
   "packages/naive/src/checks/check-reasons.ts": plain("cited files still match the hash frozen at approval"),
   "packages/naive/src/checks/check-recipes.ts": plain("recipes across files: schema shape, sha addresses, hash chains, window order, budget counts, references to plans, recipes, record types and library signals, and that the sandbox renders the same record again, with and without each noise signal; it compares canonical JSON and checks the projector's labels by ablation, it does not decide what a thing is"),
   "packages/naive/src/checks/check-recipes-test.ts": plain("proves the recipes check breaks on each rule on copies of the example venture"),
-  "packages/naive/src/checks/check-direct-writes-test.ts": plain("proves the direct writes check catches what it must"),
-  "packages/naive/src/checks/check-direct-writes.ts": plain("code outside the router writes files through the shared record writer; it counts write calls by name and compares them with a list"),
+  "packages/naive/src/platform/check-direct-writes-test.ts": plain("proves the direct writes check catches what it must"),
+  "packages/naive/src/platform/check-direct-writes.ts": plain("code outside the router writes files through the shared record writer; it counts write calls by name and compares them with a list"),
   "packages/naive/src/checks/check-roles.ts": plain("the role library check validates each role file against its schema, compares ids with folders, resolves verifier ids and aliases, compares a person role's declared tier with one fixed value, looks PCF ids and O*NET codes up in their files, counts accountable roles per element and compares function ids with a portfolio (EE-232); --complete suggests occupations by word overlap and never decides one, so no term is decided"),
   "packages/naive/src/checks/check-roles-test.ts": plain("proves the role library check breaks on each rule on copies"),
-  "packages/naive/src/checks/check-record-paths-test.ts": plain("proves the record paths check catches what it must"),
-  "packages/naive/src/checks/check-record-paths.ts": plain("code reads schema files and the data model through packages/naive/src/records; it matches path text"),
+  "packages/naive/src/platform/check-record-paths-test.ts": plain("proves the record paths check catches what it must"),
+  "packages/naive/src/platform/check-record-paths.ts": plain("code reads schema files and the data model through packages/naive/src/records; it matches path text"),
   "packages/naive/src/engine/check-roadmap.ts": plain("roadmap steps form no cycle and name known frames and roles"),
   "packages/naive/src/checks/check-sdlc-catalog.ts": plain("catalog ids, decision classes and task references are unique and known"),
   "packages/naive/src/checks/check-signals-test.ts": plain("proves the signals check breaks on each rule on copies"),
   "packages/naive/src/checks/check-signals.ts": plain("signal types, signals and listeners: schema shape, one owner and one reducer per field, worked cases render, content hashes and paths, withdrawal rights, log completeness and listener references"),
-  "packages/naive/src/checks/check-sources.ts": plain("the source map names known connectors and write modes"),
+  "packages/naive/src/platform/check-sources.ts": plain("the source map names known connectors and write modes"),
   "packages/naive/src/checks/check-team.ts": plain("team plan tasks cite known capabilities and keep escalate classes with a person"),
   "packages/naive/src/checks/check-telos.ts": plain("every exit criterion traces to a known measure"),
   "packages/naive/src/checks/check-types-test.ts": plain("proves the type gate catches what it must"),
@@ -146,9 +150,9 @@ export const REGISTRY: Registry = {
   "packages/naive/src/checks/check-validation.ts": plain("grades evidence by GRADE arithmetic"),
   "packages/naive/src/checks/check-ventures.ts": plain("venture ids, parents and links resolve, and no venture is its own ancestor"),
   "packages/naive/src/checks/check-visibility.ts": plain("each public fact came through the visibility gate"),
-  "packages/naive/src/checks/check-where-used.ts": plain("each live child shows its parent's value"),
-  "packages/naive/src/checks/check-write-scope.ts": plain("each path the tests write lies under an allowed root (a path prefix)"),
-  "packages/naive/src/checks/check-write-scope-test.ts": plain("proves the write-scope check fails a write outside the venture"),
+  "packages/naive/src/platform/check-where-used.ts": plain("each live child shows its parent's value"),
+  "packages/naive/src/platform/check-write-scope.ts": plain("each path the tests write lies under an allowed root (a path prefix)"),
+  "packages/naive/src/platform/check-write-scope-test.ts": plain("proves the write-scope check fails a write outside the venture"),
   "packages/naive/src/engine/gate-drafts.ts": plain("stores held writes and their variants"),
   "packages/naive/src/interfaces/tests/gate-test.ts": plain("tests the write gate"),
   "packages/naive/src/engine/gate.ts": plain("the write gate: route rules, pins and role access decide what happens to a write, not a term"),
@@ -287,8 +291,8 @@ function wiring(root: string, file: string, theorems: Set<string>): Wiring | nul
   return theorem ? { via: "lean", theorem } : null;
 }
 
-// The units that held schema/ before EE-118 step 5, the folder this guard scanned.
-const UNITS = ["engine", "checks", "terms", "records"].map((u) => `packages/naive/src/${u}`);
+// The units that held schema/ before EE-118 step 5, the folder this guard scanned, and platform, where some of their files moved.
+const UNITS = ["platform", "engine", "checks", "terms", "records"].map((u) => `packages/naive/src/${u}`);
 
 function discover(root: string): string[] {
   return UNITS.flatMap((unit) => {

@@ -13,6 +13,7 @@ import * as detector from "./detector.ts";
 import * as detectorTrial from "./detector-trial.ts";
 import * as connection from "./connection.ts";
 import * as capabilityCluster from "./capability-cluster.ts";
+import * as standard from "./standard.ts";
 import * as activityCatalog from "./activity-catalog.ts";
 import * as activityAssignments from "./activity-assignments.ts";
 import * as elementOwners from "./element-owners.ts";
@@ -20,6 +21,7 @@ import * as pcf from "./pcf.ts";
 import * as onet from "./onet.ts";
 import * as toolCatalog from "./tool-catalog.ts";
 import * as patternCatalog from "./pattern-catalog.ts";
+import * as experimentCatalog from "./experiment-catalog.ts";
 import * as targetArchitecture from "./target-architecture.ts";
 import * as languageRubric from "./language-rubric.ts";
 import * as questionFile from "./question-file.ts";
@@ -179,6 +181,12 @@ const cc = capabilityCluster.draft({ title: "Physical logistics", functions: ["s
 t("capability-cluster: a new cluster is added to the catalog and passes the schema", cc.ok && cc.added === "physical-logistics" && cc.draft?.clusters.length === 7);
 t("capability-cluster: a cluster already in the catalog is refused", !capabilityCluster.draft({ title: "Messaging delivery", functions: ["products"], gaps: ["runtime"], why: "x" }).ok);
 t("capability-cluster: a vendor field fails the schema", cc.ok && !validate("capability-cluster", { ...cc.draft, clusters: [{ ...cc.draft?.clusters[0], vendor: "Acme" }] }).ok);
+const st = standard.draft({ name: "Unified Modeling Language", issuer: "Object Management Group", url: "https://www.omg.org/spec/UML", status: "considered", copyright: "open", uses: "Class and state diagrams.", checked: "2026-11-19" });
+t("standard: a new standard is drafted as its own file and passes the schema", st.ok && st.file === "packages/naive/src/terms/standards/unified-modeling-language.json" && st.draft?.checked === "2026-11-19" && st.draft?.gaps.length === 0);
+t("standard: a standard already in the catalog is refused", !standard.draft({ id: "bfo", name: "BFO", issuer: "ISO", url: "https://basic-formal-ontology.org/", status: "adopted", copyright: "restricted", uses: "x", checked: "2026-11-19" }).ok);
+t("standard: an unconfirmed standard with no note is refused", !standard.draft({ name: "Some standard", issuer: "X", url: "https://example.org/", status: "considered", copyright: "open", uses: "x" }).ok);
+t("standard: an adopted standard that names no user is refused (S4)", !standard.draft({ name: "Some standard", issuer: "X", url: "https://example.org/", status: "adopted", copyright: "open", uses: "x", checked: "2026-11-30" }).ok);
+t("standard: a mapped standard that names a noun is drafted", standard.draft({ name: "Some standard", issuer: "X", url: "https://example.org/", status: "mapped", copyright: "open", uses: "x", checked: "2026-11-30", used_by: { nouns: ["product"], record_types: [] } }).ok);
 const lrCandidate = { id: "go", language: "Go", scores: { "runtime-fit": 4 }, why: { "runtime-fit": "a fixture" } };
 const lrRated = { by: "generators-test", on: "2026-11-26", basis: "a fixture" };
 const lr = languageRubric.draft({ system: "A webhook relay", target: "server", candidates: [lrCandidate], chosen: "go", decided_by: ["EE-189"], rated: lrRated });
@@ -289,6 +297,30 @@ const patternDraft = patternCatalog.draft(pcBlock);
 t("pattern-catalog: a new block passes and lands in its catalog", patternDraft.ok && patternDraft.added === "usage-tiers" && patternDraft.file === "packages/naive/library/patterns/st-gallen-business-models.json");
 t("pattern-catalog: a block already in the catalog is refused", !patternCatalog.draft({ ...pcBlock, name: "Subscription" }).ok);
 t("pattern-catalog: a block with no pointer to its source is refused", !patternCatalog.draft({ ...pcBlock, pointer: undefined }).ok);
+
+const ecTemplate = {
+  thesis: { statement: "People in the segment answer a short set of closed questions about the problem.", falsified_if: "Almost nobody answers." },
+  assumptions: [{ id: "segment-is-reachable", statement: "The segment can be reached by email.", criticality: "high" as const, uncertainty: "medium" as const }],
+  method: { who: "People in the segment.", recruitment: "From the waitlist, said plainly.", asked_or_observed: "Five closed questions about the last time the work went wrong." },
+  measures: [{ id: "replies", statement: "How many people answer.", example_threshold: { operator: ">=", value: 50, unit: "replies", example: true as const } }],
+  exclusions: [{ statement: "Answers from the founders' own network.", why: "They answer to be kind." }],
+  on_pass: { action: "persevere", what: "Code the answers against the problem." },
+  on_fail: { action: "pivot", what: "Ask the question another way, or interview instead." },
+};
+const ecSource = [{ ref: "kromer-2026-real-startup-book", name: "Focus Groups", match: "same-method" as const, url: "https://kromatic.com/real-startup-book/1-generative-market-research/focus-group/" }];
+const ecExperiment = { title: "Focus group", type: "exploration", themes: ["desirability"], cost: 1, setup_time: 1, run_time: 2, evidence_strength: 2,
+  about: "Put a handful of people from the segment in one room and let them argue about the problem.", writes: ["pre-registration", "raw-source"], sources: ecSource, pre_registration: ecTemplate };
+const ec = experimentCatalog.draft(ecExperiment);
+t("experiment-catalog: a new experiment takes its phase from its type and lands unconfirmed and estimated",
+  ec.ok && ec.added === "focus-group" && ec.draft?.experiments.at(-1)?.phase === "discovery" && ec.draft?.experiments.at(-1)?.title_confirmed === false && ec.draft?.experiments.at(-1)?.scores_estimated === true && ec.draft?.experiments.at(-1)?.page_kind === null);
+t("experiment-catalog: a title is confirmed only once a source says where it was read",
+  experimentCatalog.draft({ ...ecExperiment, title: "Focus group two", sources: [{ ...ecSource[0], locator: "Generative Market Research" }] }).draft?.experiments.at(-1)?.title_confirmed === true);
+t("experiment-catalog: an experiment already in the catalog is refused", !experimentCatalog.draft({ ...ecExperiment, title: "Customer Interview" }).ok);
+t("experiment-catalog: an experiment with no source is refused", !experimentCatalog.draft({ ...ecExperiment, sources: [] }).ok);
+t("experiment-catalog: a type the catalog does not list is refused", !experimentCatalog.draft({ ...ecExperiment, type: "field-trials" }).ok);
+t("experiment-catalog: a 45th experiment from the source book is refused, but one from another book is not",
+  !experimentCatalog.draft({ ...ecExperiment, title: "Another poster experiment", sources: [{ ref: "bland-osterwalder-2019-testing-business-ideas", name: "Another", match: "same-name" as const }] }).ok && ec.ok);
+t("experiment-catalog: an experiment with no scores fails the schema", !experimentCatalog.draft({ ...ecExperiment, cost: undefined }).ok);
 
 const targetDraft = targetArchitecture.draft({ level: "product", product: "shop", parts: [{ id: "promise", slot: { product_anatomy: "promise_delivery" }, value: "Orders arrive the next day.", origin: { kind: "original" }, accepted_by: "Torian", accepted_at: "2026-11-29T00:00:00Z" }] });
 t("target-architecture: a product target passes, names its parent and drops the acceptance it was handed", targetDraft.ok && targetDraft.draft?.parent === "foundation/target" && targetDraft.draft?.parts[0].accepted_by === undefined && targetDraft.route === "foundation/target/products/shop");

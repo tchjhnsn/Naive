@@ -24,7 +24,7 @@
     { "id": "feed-decisions-write", "do": "Record every fail and every could-not-check as evidence on the decision it bears on, propose the order of fixes to the product lead, and raise for the founder anything that needs money, new terms, wider access or deleting data.", "engine": "person", "skill": "develop-and-manage-it-resilience-and-risk", "writes": ["decisions/*"], "raises": ["set-priorities", "spend-money", "legal-or-terms", "security-loosening", "irreversible-data-change"] }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "connections-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-connections.ts \"$NAIVE_VENTURE\"" },
     { "id": "requirements-checked", "kind": "review", "check": "Does every requirement trace to an obligation and carry a dated pass, fail or could-not-check with what was looked at, and is no secret written in any record or message produced by this run?", "reviewer": "product-lead" }
   ]

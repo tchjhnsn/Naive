@@ -16,7 +16,7 @@
     {"id": "feed-decisions-write","do":"Name the open decision each conflict blocks and add it there as evidence, and propose to the strategy lead which governance gap to close first, the one holding up work.", "engine": "generate","skill":"manage-legal-and-ethical-issues","writes":["decisions/*"],"raises":["set-priorities"]}
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "conflicts-named-and-answered", "kind": "review", "check": "Is every conflict between two governance records named with what breaks if nobody fixes it, and does each one carry a proposed change the founder can decide?", "reviewer": "strategy-lead" }
   ]
 }

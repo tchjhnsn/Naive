@@ -16,7 +16,7 @@
     {"id": "feed-decisions-write","do":"Name the open decision each dependency on a place bears on and add it there as evidence, and propose to the strategy lead which dependency to reduce first.", "engine": "generate","skill":"manage-public-relations-program","writes":["decisions/*"],"raises":["set-priorities"]}
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "places-and-sources", "kind": "review", "check": "Does every place the venture depends on name what would stop working there, and does every assessment cite its source and the date it was read?", "reviewer": "strategy-lead" }
   ]
 }

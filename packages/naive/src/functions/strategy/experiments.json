@@ -1,0 +1,4712 @@
+{
+  "version": "0.2.0",
+  "note": "The experiment catalog: the ways a venture tests a business idea. The structure is Bland and Osterwalder, Testing Business Ideas (Wiley, 2019), whose Experiment Library splits 44 experiments into discovery and validation, files each under a type, scores each on cost, setup time, run time and evidence strength from one to five, and marks which of desirability, feasibility and viability it tests. Every title and every score here was read off that library's published poster (strategyzer.com/library/experiment-library) and each experiment records where. The Real Startup Book (Tristan Kromer ed., Kromatic) is the second source, and sources says which books hold each experiment, under what name and how closely the two match. Naive stores names, links, scores and its own descriptions: no text from either book is reproduced here, which is also what keeps The Real Startup Book's ShareAlike terms off Naive's own words. Every threshold in a pre-registration template is an example and is named example_threshold for that reason: Naive ships no threshold, and each venture's own line is settled by a person on its own pre-registration (EE-220). packages/naive/src/checks/check-experiments.ts checks the catalog against the phase modules, the site's page kinds, the data model, the references and the pre-registration schema.",
+  "source": "bland-osterwalder-2019-testing-business-ideas",
+  "book_experiments": 44,
+  "scales": [
+    {
+      "id": "cost",
+      "range": [
+        1,
+        5
+      ],
+      "means": "What one run costs the venture in money and in people's time. 1 is a few hours and nothing spent; 5 is a budget a person has to approve."
+    },
+    {
+      "id": "setup_time",
+      "range": [
+        1,
+        5
+      ],
+      "means": "How long it takes to get ready to run. 1 is same-day; 5 is weeks of building, recruiting or legal work before anything is observed."
+    },
+    {
+      "id": "run_time",
+      "range": [
+        1,
+        5
+      ],
+      "means": "How long the experiment has to run before the measure can be read. 1 is hours; 5 is months."
+    },
+    {
+      "id": "evidence_strength",
+      "range": [
+        1,
+        5
+      ],
+      "means": "How much weight the result carries. 1 is what people say about a hypothetical; 5 is what they did when it cost them money or a signature."
+    }
+  ],
+  "themes": [
+    {
+      "id": "desirability",
+      "means": "Do people want this?"
+    },
+    {
+      "id": "feasibility",
+      "means": "Can we build, deliver and run it?"
+    },
+    {
+      "id": "viability",
+      "means": "Will the money work?"
+    }
+  ],
+  "types": [
+    {
+      "id": "exploration",
+      "phase": "discovery",
+      "means": "Going and asking the people who have the problem, one at a time."
+    },
+    {
+      "id": "data-analysis",
+      "phase": "discovery",
+      "means": "Reading evidence that already exists, without asking anyone."
+    },
+    {
+      "id": "interest-discovery",
+      "phase": "discovery",
+      "means": "Putting something in front of the segment and counting who reaches for it."
+    },
+    {
+      "id": "discussion-prototypes",
+      "phase": "discovery",
+      "means": "Making something to talk around, so the conversation is about a thing and not an idea."
+    },
+    {
+      "id": "preference-and-prioritization-discovery",
+      "phase": "discovery",
+      "means": "Making people choose between options, so the order comes from them."
+    },
+    {
+      "id": "interaction-prototypes",
+      "phase": "validation",
+      "means": "Something people can use for real work, built far enough to be used and no further."
+    },
+    {
+      "id": "call-to-action",
+      "phase": "validation",
+      "means": "Asking for the commitment itself: an address, a signature or the money."
+    },
+    {
+      "id": "simulation",
+      "phase": "validation",
+      "means": "Running the real thing by hand or in miniature, so the result is real even though the machine is not."
+    },
+    {
+      "id": "generative-product-research",
+      "phase": "validation",
+      "means": "The Real Startup Book's group for learning what to build from people using something. Naive places it in Validation, since the venture is showing a built thing to prospects."
+    }
+  ],
+  "experiments": [
+    {
+      "id": "customer-interview",
+      "title": "Customer Interview",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Customer Interview",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Exploration"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Discovery Interviews",
+          "match": "same-method",
+          "locator": "Generative Market Research",
+          "url": "https://kromatic.com/real-startup-book/1-generative-market-research/customer-discovery-interviews/"
+        }
+      ],
+      "phase": "discovery",
+      "type": "exploration",
+      "themes": [
+        "desirability",
+        "viability"
+      ],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 2,
+      "evidence_strength": 1,
+      "scores_estimated": false,
+      "about": "Talk to people in the segment one at a time about how they do the work today and what went wrong the last time, without naming the solution. The run ends in coded interviews, which is the evidence Discovery's gate counts.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "meeting",
+        "raw-source",
+        "validation-interview"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People in the segment raise this problem themselves, before it is named for them.",
+          "falsified_if": "They name other problems first and have to be led to this one."
+        },
+        "assumptions": [
+          {
+            "id": "problem-is-felt",
+            "statement": "The problem happens often enough that people remember the last time.",
+            "criticality": "high",
+            "uncertainty": "high"
+          },
+          {
+            "id": "segment-is-reachable",
+            "statement": "People in the segment will take a call without being paid.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          }
+        ],
+        "method": {
+          "who": "People who do the work the problem is about, named as a population and not as a list of names.",
+          "recruitment": "How each person was found, said plainly, warm introductions included.",
+          "asked_or_observed": "Open questions about the last time the work went wrong, what it cost, and what was done instead. The solution is never mentioned."
+        },
+        "measures": [
+          {
+            "id": "raised-unprompted",
+            "statement": "The share of interviews in which the problem comes up before the interviewer names it.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.6,
+              "unit": "share of interviews",
+              "example": true
+            }
+          },
+          {
+            "id": "interviews-coded",
+            "statement": "How many interviews are coded against the problem.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 15,
+              "unit": "interviews",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Interest in the solution.",
+            "why": "A compliment about an idea says nothing about the problem."
+          },
+          {
+            "statement": "Interviews with friends, colleagues and investors.",
+            "why": "They answer to be kind, or about the market rather than their own work."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Write the problem record from the coded interviews and take them to the Discovery gate."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Rewrite the problem from what people did raise, and interview again."
+        }
+      }
+    },
+    {
+      "id": "expert-stakeholder-interviews",
+      "title": "Expert Stakeholder Interviews",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Expert Stakeholder Interviews",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Exploration"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Ask an Expert",
+          "match": "same-method",
+          "locator": "Generative Product Research",
+          "url": "https://kromatic.com/real-startup-book/3-generative-product-research/ask-an-expert/"
+        }
+      ],
+      "phase": "discovery",
+      "type": "exploration",
+      "themes": [
+        "desirability",
+        "viability"
+      ],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 3,
+      "evidence_strength": 2,
+      "scores_estimated": false,
+      "about": "Ask people who have worked in the field for years what they have seen tried, what failed and why. They are quick to reach and they know the graveyard, so they cut the search short.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "meeting",
+        "raw-source"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "Experts in the field name the same obstacle the venture thinks is the hard part.",
+          "falsified_if": "They name a different obstacle, or they say the hard part has already been solved."
+        },
+        "assumptions": [
+          {
+            "id": "experts-are-current",
+            "statement": "The experts have worked in the field recently enough to know what is true now.",
+            "criticality": "medium",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "obstacle-is-stable",
+            "statement": "The obstacle is a feature of the field and not of one company's situation.",
+            "criticality": "high",
+            "uncertainty": "high"
+          }
+        ],
+        "method": {
+          "who": "People with years in the field, as a population, not the venture's own advisors alone.",
+          "recruitment": "How each was found and what interest they have in the answer, said plainly.",
+          "asked_or_observed": "What has been tried, what failed, why it failed, and what they would need to see before believing it could work now."
+        },
+        "measures": [
+          {
+            "id": "named-the-obstacle",
+            "statement": "The share of experts who name the venture's obstacle unprompted.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.5,
+              "unit": "share of experts",
+              "example": true
+            }
+          },
+          {
+            "id": "experts-seen",
+            "statement": "How many experts were interviewed.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 5,
+              "unit": "experts",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Enthusiasm for the idea.",
+            "why": "Experts are generous with encouragement and it costs them nothing."
+          },
+          {
+            "statement": "Experts who already advise the venture.",
+            "why": "They have heard the idea's case and cannot hear it fresh."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Record the obstacle as a bet and design the experiment that tests it."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Take the obstacle the experts did name and test the problem against that instead."
+        }
+      }
+    },
+    {
+      "id": "partner-supplier-interviews",
+      "title": "Partner & Supplier Interviews",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Partner & Supplier Interviews",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Exploration"
+        }
+      ],
+      "phase": "discovery",
+      "type": "exploration",
+      "themes": [
+        "feasibility",
+        "viability"
+      ],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 3,
+      "evidence_strength": 4,
+      "scores_estimated": false,
+      "about": "Ask the people who would have to supply, carry or integrate the offer whether they would, on what terms and at what price. It is the cheapest way to find out whether the delivery side of the model holds.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "meeting",
+        "raw-source",
+        "supplier"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "The partners and suppliers the model needs will work with the venture on terms it can afford.",
+          "falsified_if": "They will not take it on, or their terms break the unit economics."
+        },
+        "assumptions": [
+          {
+            "id": "partners-exist",
+            "statement": "There are enough partners or suppliers that the venture is not captive to one.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "terms-are-knowable",
+            "statement": "They will quote terms to a venture at this stage.",
+            "criticality": "medium",
+            "uncertainty": "medium"
+          }
+        ],
+        "method": {
+          "who": "The partners, suppliers or channels the business model names, as a population.",
+          "recruitment": "How each was approached and what stage the venture said it was at.",
+          "asked_or_observed": "Whether they would supply or carry it, their minimum volumes, lead times and price, and what would make them say no."
+        },
+        "measures": [
+          {
+            "id": "willing-partners",
+            "statement": "How many name terms the venture could work with.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 3,
+              "unit": "partners",
+              "example": true
+            }
+          },
+          {
+            "id": "cost-within-model",
+            "statement": "The quoted cost against the cost the model assumes.",
+            "example_threshold": {
+              "operator": "<=",
+              "value": 1,
+              "unit": "share of the assumed cost",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Interest with no terms attached.",
+            "why": "A partner who will not quote has not agreed to anything."
+          },
+          {
+            "statement": "Terms that depend on volumes the venture cannot reach for years.",
+            "why": "They price a business that does not exist yet."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Write the supplier records and hold the model's cost line to the quotes."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Change the delivery model to one the available partners can serve, or stop if none can."
+        }
+      }
+    },
+    {
+      "id": "a-day-in-the-life",
+      "title": "A Day in the Life",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "A Day in the Life",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Exploration"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Contextual Inquiry",
+          "match": "same-method",
+          "locator": "Generative Market Research",
+          "url": "https://kromatic.com/real-startup-book/1-generative-market-research/contextual-inquiry/"
+        }
+      ],
+      "phase": "discovery",
+      "type": "exploration",
+      "themes": [
+        "desirability"
+      ],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 3,
+      "evidence_strength": 3,
+      "scores_estimated": false,
+      "about": "Spend a working day beside someone in the segment and watch the job as it really happens. What people do and what they say they do differ, and only watching finds the difference.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "raw-source",
+        "validation-interview"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "The problem shows up in the segment's working day, in a form the venture would recognise.",
+          "falsified_if": "A day beside them passes without the problem arising, or it arises in a form the venture had not imagined."
+        },
+        "assumptions": [
+          {
+            "id": "day-is-typical",
+            "statement": "The day watched is an ordinary one and not a crisis or a quiet spell.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "watching-is-allowed",
+            "statement": "People will let an outsider sit with them while they work.",
+            "criticality": "medium",
+            "uncertainty": "medium"
+          }
+        ],
+        "method": {
+          "who": "People doing the job the problem belongs to, in their own workplace.",
+          "recruitment": "How each host was found and what they were told the observer was looking for.",
+          "asked_or_observed": "What is done, in what order, with what tools, where time is lost, and what is worked around rather than fixed."
+        },
+        "measures": [
+          {
+            "id": "problem-observed",
+            "statement": "The share of days on which the problem is seen happening.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.6,
+              "unit": "share of days",
+              "example": true
+            }
+          },
+          {
+            "id": "days-watched",
+            "statement": "How many working days were watched.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 5,
+              "unit": "days",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "What the host says about the problem while being watched.",
+            "why": "Being watched makes people narrate, and narration is not observation."
+          },
+          {
+            "statement": "Days at the venture's own desk.",
+            "why": "The venture is not the segment."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Write the problem from what was seen, in the segment's own order of work."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Follow the problem that did show up instead, and rewrite the segment if it is a different one."
+        }
+      }
+    },
+    {
+      "id": "discovery-survey",
+      "title": "Discovery Survey",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Discovery Survey",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Exploration"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Open-Ended Survey",
+          "match": "same-method",
+          "locator": "Generative Market Research",
+          "url": "https://kromatic.com/real-startup-book/1-generative-market-research/open-ended-survey/"
+        }
+      ],
+      "phase": "discovery",
+      "type": "exploration",
+      "themes": [
+        "desirability",
+        "viability"
+      ],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 3,
+      "evidence_strength": 1,
+      "scores_estimated": false,
+      "about": "Ask the segment open questions in writing, at a scale interviews cannot reach. It is wide and shallow: good for finding which problems to go and ask about, weak as evidence on its own.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "raw-source"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "Asked openly what gets in their way, the segment writes about this problem more than any other.",
+          "falsified_if": "Other problems come up more often, or too few people answer to tell."
+        },
+        "assumptions": [
+          {
+            "id": "audience-is-the-segment",
+            "statement": "The list the survey goes to is the segment and not a general audience.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "questions-are-open",
+            "statement": "The questions do not name the problem or the solution.",
+            "criticality": "medium",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "People in the segment reachable by one named list or channel.",
+          "recruitment": "The list or channel, how it was built, and any incentive offered, all fixed before the survey goes out.",
+          "asked_or_observed": "Open questions about what gets in the way of the job, what was done about it last time and what it cost."
+        },
+        "measures": [
+          {
+            "id": "answers",
+            "statement": "How many people answer in full.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 100,
+              "unit": "answers",
+              "example": true
+            }
+          },
+          {
+            "id": "problem-named",
+            "statement": "The share of answers that name this problem without being prompted.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.3,
+              "unit": "share of answers",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Answers to any question that names the problem or the solution.",
+            "why": "A leading question returns its own premise."
+          },
+          {
+            "statement": "Answers from people paid enough to answer anything.",
+            "why": "An incentive that large buys completion, not candour."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Use the segment's own words in the interview script and interview the people who wrote them."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Survey the problem that did come up, or go straight to interviews if too few answered."
+        }
+      }
+    },
+    {
+      "id": "search-trend-analysis",
+      "title": "Search Trend Analysis",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Search Trend Analysis",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Data Analysis"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Search Trend Analysis",
+          "match": "same-name",
+          "locator": "Generative Market Research",
+          "url": "https://kromatic.com/real-startup-book/1-generative-market-research/data-mining/search-trend-analysis/"
+        }
+      ],
+      "phase": "discovery",
+      "type": "data-analysis",
+      "themes": [
+        "desirability",
+        "viability"
+      ],
+      "cost": 1,
+      "setup_time": 2,
+      "run_time": 2,
+      "evidence_strength": 3,
+      "scores_estimated": false,
+      "about": "Read what people already search for: the words they use for the problem, how many of them there are and whether the number is growing. It is the cheapest way to find out whether anyone is looking for an answer at all.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "raw-source",
+        "signal"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "Enough people search for this problem each month that a business could be built on finding them.",
+          "falsified_if": "The terms have too little volume to measure, or the volume is falling."
+        },
+        "assumptions": [
+          {
+            "id": "people-search-for-it",
+            "statement": "People look for an answer to this problem online rather than asking someone they know.",
+            "criticality": "high",
+            "uncertainty": "high"
+          },
+          {
+            "id": "terms-are-right",
+            "statement": "The terms searched are the ones the segment actually uses.",
+            "criticality": "high",
+            "uncertainty": "high"
+          }
+        ],
+        "method": {
+          "who": "Everyone searching the chosen terms in the chosen countries.",
+          "recruitment": "None: the data is already there. The terms and the countries are fixed before the numbers are pulled.",
+          "asked_or_observed": "Monthly volume and the direction over the last three years for each term, from one named source, pulled once."
+        },
+        "measures": [
+          {
+            "id": "monthly-volume",
+            "statement": "Monthly searches for the chosen terms in the chosen countries.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 5000,
+              "unit": "searches a month",
+              "example": true
+            }
+          },
+          {
+            "id": "direction",
+            "statement": "The change in volume over three years.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0,
+              "unit": "share change",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Terms chosen after the numbers were seen.",
+            "why": "Picking the term that won is choosing the answer first."
+          },
+          {
+            "statement": "Branded terms for products that already exist.",
+            "why": "They measure a competitor's marketing, not the problem."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Use the terms people actually search in the interview script and on the test page."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Look for the problem where it is discussed instead of searched, and treat demand as unproven."
+        }
+      }
+    },
+    {
+      "id": "web-traffic-analysis",
+      "title": "Web Traffic Analysis",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Web Traffic Analysis",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Data Analysis"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Web Traffic Analysis",
+          "match": "same-name",
+          "locator": "Generative Market Research",
+          "url": "https://kromatic.com/real-startup-book/1-generative-market-research/data-mining/web-traffic-analysis/"
+        }
+      ],
+      "phase": "discovery",
+      "type": "data-analysis",
+      "themes": [
+        "desirability",
+        "viability"
+      ],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 3,
+      "evidence_strength": 2,
+      "scores_estimated": false,
+      "about": "Read the traffic a site already has: where people arrive from, what they look at and where they give up. It needs a site with visitors, so it tells a running business more than a new one.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "raw-source",
+        "telemetry-event"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "The pages about this problem hold people's attention more than the rest of the site.",
+          "falsified_if": "They are read no longer than any other page, or almost nobody reaches them."
+        },
+        "assumptions": [
+          {
+            "id": "traffic-is-enough",
+            "statement": "The site has enough visitors for a difference between pages to be readable.",
+            "criticality": "high",
+            "uncertainty": "low"
+          },
+          {
+            "id": "measurement-is-honest",
+            "statement": "The venture's own visits and bots are excluded from the counts.",
+            "criticality": "medium",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "Visitors to the site in a window fixed before the numbers are pulled.",
+          "recruitment": "None: the data is already there. The window and the pages compared are fixed in advance.",
+          "asked_or_observed": "Arrivals, time on page, scroll depth and exit rate for each page, from the site's own analytics."
+        },
+        "measures": [
+          {
+            "id": "attention",
+            "statement": "Time on the problem pages against the site's median page.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 1.5,
+              "unit": "times the median",
+              "example": true
+            }
+          },
+          {
+            "id": "reach",
+            "statement": "How many visitors reached a problem page in the window.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 500,
+              "unit": "visitors",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Visits from the venture's own people and from bots.",
+            "why": "They inflate every count and none of them is a customer."
+          },
+          {
+            "statement": "Pages compared after the numbers were seen.",
+            "why": "Choosing the comparison afterwards chooses the result."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Put the test page where that traffic already arrives."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Treat the site as no evidence of demand and go and ask the segment directly."
+        }
+      }
+    },
+    {
+      "id": "discussion-forums",
+      "title": "Discussion Forums",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Discussion Forums",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Data Analysis"
+        }
+      ],
+      "phase": "discovery",
+      "type": "data-analysis",
+      "themes": [
+        "viability"
+      ],
+      "cost": 1,
+      "setup_time": 2,
+      "run_time": 3,
+      "evidence_strength": 2,
+      "scores_estimated": false,
+      "about": "Go where the segment already talks and read what they complain about, then ask one question. It is the fastest way to hear the segment's own words, and it carries the least weight of anything here.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "raw-source",
+        "signal"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "The segment raises this problem in its own forums, unprompted, in its own words.",
+          "falsified_if": "The threads are about other problems, or the problem appears only when the founders ask about it."
+        },
+        "assumptions": [
+          {
+            "id": "the-segment-is-there",
+            "statement": "The forums chosen are where the segment actually talks.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "threads-are-recent",
+            "statement": "What was written is recent enough to be current.",
+            "criticality": "medium",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "People posting in the named forums, in a window fixed before the reading starts.",
+          "recruitment": "The forums and the window, both fixed in advance.",
+          "asked_or_observed": "Threads are read and coded against the problem. One question is asked, in the segment's words, and the replies are read too."
+        },
+        "measures": [
+          {
+            "id": "threads-on-the-problem",
+            "statement": "How many separate threads in the window raise the problem without being asked.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 20,
+              "unit": "threads",
+              "example": true
+            }
+          },
+          {
+            "id": "replies-to-the-question",
+            "statement": "How many people answer the question that was asked.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 10,
+              "unit": "replies",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Upvotes and reaction counts.",
+            "why": "They cost nothing and say nothing about the poster."
+          },
+          {
+            "statement": "Threads found by searching for the solution's name.",
+            "why": "Searching for the answer finds the people who already agree."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Recruit interviews from the people who posted, and use their words in the problem record."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Find the forums where the work is actually discussed, or test the problem a stronger way."
+        }
+      }
+    },
+    {
+      "id": "sales-force-feedback",
+      "title": "Sales Force Feedback",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Sales Force Feedback",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Data Analysis"
+        }
+      ],
+      "phase": "discovery",
+      "type": "data-analysis",
+      "themes": [
+        "viability"
+      ],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 2,
+      "evidence_strength": 2,
+      "scores_estimated": false,
+      "about": "Ask the people who sell what buyers ask for, object to and walk away over. They hear the objection a hundred times before anyone else hears it once, and it needs a sales team to exist.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "raw-source",
+        "opportunity"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "The people who sell hear this problem raised by buyers more than any other.",
+          "falsified_if": "They hear it rarely, or they hear it only after the venture has raised it first."
+        },
+        "assumptions": [
+          {
+            "id": "sellers-have-volume",
+            "statement": "The team speaks to enough buyers for a pattern to be real.",
+            "criticality": "high",
+            "uncertainty": "low"
+          },
+          {
+            "id": "sellers-are-candid",
+            "statement": "Nothing about how they are paid makes one answer safer to give.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          }
+        ],
+        "method": {
+          "who": "The people who speak to buyers: sales, pre-sales and account management.",
+          "recruitment": "How each was asked and whether their manager was in the room, said plainly.",
+          "asked_or_observed": "What buyers ask for unprompted, what they object to, and the reason given on the last five deals that were lost."
+        },
+        "measures": [
+          {
+            "id": "raised-by-buyers",
+            "statement": "The share of sellers who put this problem in their top three.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.6,
+              "unit": "share of sellers",
+              "example": true
+            }
+          },
+          {
+            "id": "lost-deals-coded",
+            "statement": "How many lost deals were coded against a reason.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 20,
+              "unit": "deals",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "What the team thinks the product should do.",
+            "why": "That is their roadmap, not the buyer's problem."
+          },
+          {
+            "statement": "Deals lost on price alone with no further reason.",
+            "why": "Price is the reason given when the real one is awkward."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Write the objection as a bet and test it with buyers directly."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Take the objection the team does hear and rewrite the problem around it."
+        }
+      }
+    },
+    {
+      "id": "customer-support-analysis",
+      "title": "Customer Support Analysis",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Customer Support Analysis",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Data Analysis"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Customer Support Analysis",
+          "match": "same-name",
+          "locator": "Generative Market Research",
+          "url": "https://kromatic.com/real-startup-book/1-generative-market-research/data-mining/customer-support-analysis/"
+        }
+      ],
+      "phase": "discovery",
+      "type": "data-analysis",
+      "themes": [
+        "desirability"
+      ],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 3,
+      "evidence_strength": 2,
+      "scores_estimated": false,
+      "about": "Read the support queue. Every ticket is somebody who hit a wall and cared enough to say so, which makes it the cheapest honest signal a running business already owns.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "raw-source",
+        "support-case"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "The support queue is dominated by this problem rather than by faults or misunderstandings.",
+          "falsified_if": "The queue is mostly bugs and how-to questions, and this problem is a long way down it."
+        },
+        "assumptions": [
+          {
+            "id": "queue-is-representative",
+            "statement": "People in the segment do raise tickets rather than give up silently.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "coding-is-blind",
+            "statement": "Whoever codes the tickets does not know which answer the venture is hoping for.",
+            "criticality": "medium",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "Everyone who raised a ticket in a window fixed before the reading starts.",
+          "recruitment": "None: the tickets are already there. The window and the coding scheme are fixed in advance.",
+          "asked_or_observed": "Every ticket in the window, coded to one cause, with the time taken to resolve it."
+        },
+        "measures": [
+          {
+            "id": "share-of-queue",
+            "statement": "The share of tickets coded to this problem.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.2,
+              "unit": "share of tickets",
+              "example": true
+            }
+          },
+          {
+            "id": "tickets-coded",
+            "statement": "How many tickets were coded.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 200,
+              "unit": "tickets",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Tickets raised by the venture's own staff.",
+            "why": "They are testing, not using."
+          },
+          {
+            "statement": "Codes added after the reading began.",
+            "why": "A code invented to fit what was found describes the finding."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Write the problem from the largest code and size it by the time it costs to resolve."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Work the largest code the queue actually shows, whatever the venture expected."
+        }
+      }
+    },
+    {
+      "id": "online-ad",
+      "title": "Online Ad",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Online Ad",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Interest Discovery"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Online Ad Test",
+          "match": "same-name",
+          "locator": "Evaluative Market Experiments",
+          "url": "https://kromatic.com/real-startup-book/2-evaluative-market-experiments/value-proposition-test/online-ad-smoke-test/"
+        }
+      ],
+      "phase": "discovery",
+      "type": "interest-discovery",
+      "themes": [
+        "viability"
+      ],
+      "cost": 3,
+      "setup_time": 2,
+      "run_time": 3,
+      "evidence_strength": 3,
+      "scores_estimated": false,
+      "about": "Buy attention against the words the segment already searches, and count who clicks through to the offer. It buys a readable number quickly, and the money spent is the honest part of the cost.",
+      "public": true,
+      "page_kind": "home",
+      "writes": [
+        "pre-registration",
+        "marketing-content",
+        "telemetry-event"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People searching for this problem click an offer to solve it.",
+          "falsified_if": "They see the ad and scroll past it."
+        },
+        "assumptions": [
+          {
+            "id": "terms-reach-the-segment",
+            "statement": "The terms bought are the ones the segment searches.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "budget-buys-a-reading",
+            "statement": "The budget buys enough impressions for the rate to mean something.",
+            "criticality": "medium",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "People searching the chosen terms in the chosen countries.",
+          "recruitment": "The network, the terms, the targeting and the budget, all fixed before the ad runs.",
+          "asked_or_observed": "Impressions, clicks and what the visitor does on the page the ad points at."
+        },
+        "measures": [
+          {
+            "id": "click-rate",
+            "statement": "Clicks against impressions.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.02,
+              "unit": "share of impressions",
+              "example": true
+            }
+          },
+          {
+            "id": "impressions",
+            "statement": "How many times the ad was shown.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 5000,
+              "unit": "impressions",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Clicks from the venture's own people.",
+            "why": "They are checking the ad, not answering it."
+          },
+          {
+            "statement": "Any term added once the numbers were visible.",
+            "why": "Adding the winner afterwards is choosing the result."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Keep the wording that earned the clicks and ask the traffic for something that costs it more."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Change the offer in the ad, keep the terms, and read the rate again."
+        }
+      }
+    },
+    {
+      "id": "link-tracking",
+      "title": "Link Tracking",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Link Tracking",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Interest Discovery"
+        }
+      ],
+      "phase": "discovery",
+      "type": "interest-discovery",
+      "themes": [
+        "viability"
+      ],
+      "cost": 1,
+      "setup_time": 1,
+      "run_time": 3,
+      "evidence_strength": 3,
+      "scores_estimated": false,
+      "about": "Give each place the offer is mentioned its own link, so what arrives can be told apart. It costs nothing and it is what makes every other outside-facing experiment readable.",
+      "public": true,
+      "page_kind": "home",
+      "writes": [
+        "pre-registration",
+        "telemetry-event"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "One of the channels the venture is using brings materially more interest than the others.",
+          "falsified_if": "Every channel performs the same, so where the effort goes makes no difference."
+        },
+        "assumptions": [
+          {
+            "id": "channels-are-separable",
+            "statement": "Each channel can carry its own link.",
+            "criticality": "medium",
+            "uncertainty": "low"
+          },
+          {
+            "id": "volume-is-enough",
+            "statement": "Each channel sends enough visitors for a difference to be readable.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          }
+        ],
+        "method": {
+          "who": "Everyone arriving at the offer through a tracked link, in a fixed window.",
+          "recruitment": "The channels, their links and the window, all fixed before the links go out.",
+          "asked_or_observed": "Arrivals per link and what each visitor then does."
+        },
+        "measures": [
+          {
+            "id": "best-channel-share",
+            "statement": "The best channel's share of the action taken on the page.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.4,
+              "unit": "share of actions",
+              "example": true
+            }
+          },
+          {
+            "id": "arrivals",
+            "statement": "How many tracked arrivals in the window.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 300,
+              "unit": "arrivals",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Arrivals on untracked links.",
+            "why": "They cannot be attributed and would be assigned to whatever the venture prefers."
+          },
+          {
+            "statement": "Clicks by the venture's own people.",
+            "why": "They are testing the link."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Put the next experiment's budget behind the channel that carried the interest."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Treat the channel mix as unknown and test a channel the venture has not tried."
+        }
+      }
+    },
+    {
+      "id": "404-test",
+      "title": "404 Test",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "404 Test",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Interest Discovery"
+        }
+      ],
+      "phase": "discovery",
+      "type": "interest-discovery",
+      "themes": [
+        "desirability"
+      ],
+      "cost": 1,
+      "setup_time": 1,
+      "run_time": 1,
+      "evidence_strength": 3,
+      "scores_estimated": false,
+      "about": "Advertise something that does not exist yet and count who follows the link to the page that says so. It is the cheapest and bluntest way to learn whether anyone wants the thing at all.",
+      "public": true,
+      "page_kind": "home",
+      "writes": [
+        "pre-registration",
+        "telemetry-event"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People in the segment follow a link to this offer even before it exists.",
+          "falsified_if": "Almost nobody follows it."
+        },
+        "assumptions": [
+          {
+            "id": "link-is-visible",
+            "statement": "The link sits where the segment will actually see it.",
+            "criticality": "high",
+            "uncertainty": "low"
+          },
+          {
+            "id": "page-is-honest",
+            "statement": "The page the link reaches says plainly that the thing is not built yet.",
+            "criticality": "medium",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "People who see the link in the place it was put.",
+          "recruitment": "Where the link was put and how many people saw it, fixed before it goes up.",
+          "asked_or_observed": "Views of the link and clicks on it."
+        },
+        "measures": [
+          {
+            "id": "click-rate",
+            "statement": "Clicks against the number who saw the link.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.05,
+              "unit": "share of viewers",
+              "example": true
+            }
+          },
+          {
+            "id": "viewers",
+            "statement": "How many people saw the link.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 300,
+              "unit": "viewers",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Clicks from people told it was a test.",
+            "why": "They click to help."
+          },
+          {
+            "statement": "Repeat clicks from one person.",
+            "why": "One person's curiosity is one data point, not several."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Replace the page with a real offer and ask the same traffic for an address or money."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Change what the link promises and run it again before building anything."
+        }
+      }
+    },
+    {
+      "id": "feature-stub",
+      "title": "Feature Stub",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Feature Stub",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Interest Discovery"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Fake Door Test",
+          "match": "same-method",
+          "locator": "Evaluative Market Experiments",
+          "url": "https://kromatic.com/real-startup-book/2-evaluative-market-experiments/value-proposition-test/fake-door-smoke-test/"
+        }
+      ],
+      "phase": "discovery",
+      "type": "interest-discovery",
+      "themes": [
+        "desirability"
+      ],
+      "cost": 1,
+      "setup_time": 2,
+      "run_time": 2,
+      "evidence_strength": 4,
+      "scores_estimated": false,
+      "about": "Put the button for a feature into the running product and count who presses it, then tell them honestly it is not built. It asks people who are already working, which is why it carries real weight.",
+      "public": true,
+      "page_kind": "product",
+      "writes": [
+        "pre-registration",
+        "telemetry-event",
+        "product-capability"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "Users who are in the middle of the job press the button for this feature.",
+          "falsified_if": "They pass it by, or they press it once out of curiosity and never again."
+        },
+        "assumptions": [
+          {
+            "id": "button-is-findable",
+            "statement": "The button sits in the path of the job it belongs to.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "users-are-working",
+            "statement": "The people who see it are using the product for real work.",
+            "criticality": "high",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "Users of the running product who reach the screen the button is on.",
+          "recruitment": "Which users saw it and for how long, fixed before the stub ships.",
+          "asked_or_observed": "Who saw the button, who pressed it, and who pressed it again on a later day."
+        },
+        "measures": [
+          {
+            "id": "press-rate",
+            "statement": "The share of users who saw the button and pressed it.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.1,
+              "unit": "share of users",
+              "example": true
+            }
+          },
+          {
+            "id": "came-back",
+            "statement": "The share of those who pressed it again on another day.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.3,
+              "unit": "share of pressers",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Presses by the venture's own staff.",
+            "why": "They know what is behind the door."
+          },
+          {
+            "statement": "The first press by any user.",
+            "why": "The first press is curiosity; the second is demand."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Build the feature for the users who came back and watch whether they keep using it."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Take the button out and put one in for the thing users did reach for."
+        }
+      }
+    },
+    {
+      "id": "email-campaign",
+      "title": "Email Campaign",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Email Campaign",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Interest Discovery"
+        }
+      ],
+      "phase": "discovery",
+      "type": "interest-discovery",
+      "themes": [
+        "desirability",
+        "viability"
+      ],
+      "cost": 1,
+      "setup_time": 2,
+      "run_time": 3,
+      "evidence_strength": 3,
+      "scores_estimated": false,
+      "about": "Write to a list the venture already has and count who opens, clicks and replies. It needs a list, and the quality of the list decides what the numbers are worth.",
+      "public": true,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "marketing-content",
+        "telemetry-event"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People on the venture's list act on an offer to solve this problem.",
+          "falsified_if": "They open the mail and do nothing."
+        },
+        "assumptions": [
+          {
+            "id": "list-is-the-segment",
+            "statement": "The list is people in the segment and not an audience bought in bulk.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "consent-holds",
+            "statement": "Everyone on the list agreed to be written to.",
+            "criticality": "medium",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "People on one named list, as a population.",
+          "recruitment": "How the list was built, when, and what each person agreed to.",
+          "asked_or_observed": "Opens, clicks and replies for one mail with one ask."
+        },
+        "measures": [
+          {
+            "id": "click-rate",
+            "statement": "Clicks against mails delivered.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.03,
+              "unit": "share delivered",
+              "example": true
+            }
+          },
+          {
+            "id": "replies",
+            "statement": "How many people wrote back in their own words.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 10,
+              "unit": "replies",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Opens.",
+            "why": "An open can be a preview pane and says nothing about intent."
+          },
+          {
+            "statement": "Lists bought or scraped.",
+            "why": "Nobody on them asked to hear from the venture."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Interview the people who replied and take the ones who clicked to a stronger ask."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Rewrite the offer, keep the list, and send once more before judging the segment."
+        }
+      }
+    },
+    {
+      "id": "social-media-campaign",
+      "title": "Social Media Campaign",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Social Media Campaign",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Interest Discovery"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Social Media Campaign",
+          "match": "same-name",
+          "locator": "Generative Market Research",
+          "url": "https://kromatic.com/real-startup-book/1-generative-market-research/social-media-campaign/"
+        }
+      ],
+      "phase": "discovery",
+      "type": "interest-discovery",
+      "themes": [
+        "desirability",
+        "viability"
+      ],
+      "cost": 2,
+      "setup_time": 3,
+      "run_time": 5,
+      "evidence_strength": 4,
+      "scores_estimated": false,
+      "about": "Post the offer where the segment gathers and work the replies over weeks. It takes the longest to run of anything in Discovery, and it returns the segment's own language as well as a number.",
+      "public": true,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "marketing-content",
+        "telemetry-event"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "The segment engages with the offer where it already gathers, and some of them follow it off the platform.",
+          "falsified_if": "Posts are ignored, or they are liked and nobody leaves the platform."
+        },
+        "assumptions": [
+          {
+            "id": "segment-is-on-the-platform",
+            "statement": "The segment uses the platform chosen.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "account-is-credible",
+            "statement": "The account posting is not brand new and empty.",
+            "criticality": "medium",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "People who see the posts on the chosen platform, over a fixed run.",
+          "recruitment": "The platform, the posting schedule, any paid promotion and the run's length, fixed before it starts.",
+          "asked_or_observed": "Reach, engagement, clicks off the platform and what the replies say."
+        },
+        "measures": [
+          {
+            "id": "click-through",
+            "statement": "Clicks off the platform against reach.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.01,
+              "unit": "share of reach",
+              "example": true
+            }
+          },
+          {
+            "id": "replies-in-their-words",
+            "statement": "How many replies describe the problem in the writer's own words.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 20,
+              "unit": "replies",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Likes and follows.",
+            "why": "They cost nothing and buy nothing."
+          },
+          {
+            "statement": "Engagement from the founders' own network.",
+            "why": "They are supporting a person, not answering an offer."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Take the language from the replies into the test page and interview the people who clicked."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Change the offer or the platform and run one more fixed window before deciding."
+        }
+      }
+    },
+    {
+      "id": "referral-program",
+      "title": "Referral Program",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Referral Program",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Interest Discovery"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Referral Program Test",
+          "match": "same-name",
+          "locator": "Evaluative Market Experiments",
+          "url": "https://kromatic.com/real-startup-book/2-evaluative-market-experiments/value-proposition-test/referral-program-smoke-test/"
+        }
+      ],
+      "phase": "discovery",
+      "type": "interest-discovery",
+      "themes": [
+        "desirability",
+        "viability"
+      ],
+      "cost": 3,
+      "setup_time": 2,
+      "run_time": 5,
+      "evidence_strength": 4,
+      "scores_estimated": false,
+      "about": "Ask the people who already have the offer to bring someone else, and count who does. Nobody recommends something they do not rate, so a referral is worth far more than a click.",
+      "public": true,
+      "page_kind": "home",
+      "writes": [
+        "pre-registration",
+        "marketing-content",
+        "account"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People who have the offer will put their own name behind it to someone they know.",
+          "falsified_if": "They say they like it and refer nobody."
+        },
+        "assumptions": [
+          {
+            "id": "there-are-users",
+            "statement": "Enough people already have the offer for referrals to be possible.",
+            "criticality": "high",
+            "uncertainty": "low"
+          },
+          {
+            "id": "asking-is-easy",
+            "statement": "Referring takes one step and does not require explaining the product.",
+            "criticality": "medium",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "Everyone who already has the offer, as a population.",
+          "recruitment": "How and when each was asked, fixed before the programme opens.",
+          "asked_or_observed": "Who referred, how many each referred, and how many of those referred arrived and stayed."
+        },
+        "measures": [
+          {
+            "id": "referrers",
+            "statement": "The share of holders who refer at least one person.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.15,
+              "unit": "share of holders",
+              "example": true
+            }
+          },
+          {
+            "id": "arrivals-per-referrer",
+            "statement": "How many referred people arrive per referrer.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 1,
+              "unit": "arrivals",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Referrals to people the referrer has never met.",
+            "why": "A broadcast is not a recommendation."
+          },
+          {
+            "statement": "Referrals bought with a reward worth more than the offer.",
+            "why": "The reward is the product then, not the offer."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Make the referral path part of the product and measure what it brings each month."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Find out from the people who did not refer what stopped them, and fix that before asking again."
+        }
+      }
+    },
+    {
+      "id": "3d-print",
+      "title": "3D Print",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "3D Print",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Discussion Prototypes"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "3D Print",
+          "match": "same-name",
+          "locator": "Evaluative Product Experiments",
+          "url": "https://kromatic.com/real-startup-book/4-evaluative-product-experiments/product-prototyping/3d-print/"
+        }
+      ],
+      "phase": "discovery",
+      "type": "discussion-prototypes",
+      "themes": [
+        "desirability",
+        "feasibility",
+        "viability"
+      ],
+      "cost": 3,
+      "setup_time": 3,
+      "run_time": 3,
+      "evidence_strength": 2,
+      "scores_estimated": false,
+      "about": "Print the object so people can hold it, turn it over and say what is wrong with it. A thing in the hand produces a different and better conversation than a drawing of it.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "validation-feedback"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "Holding the object, people in the segment say it would do the job.",
+          "falsified_if": "They put it down and describe something different."
+        },
+        "assumptions": [
+          {
+            "id": "form-carries-the-idea",
+            "statement": "What matters about the object can be felt in a print rather than only used.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "print-is-close-enough",
+            "statement": "The print is near enough the real size and weight to be judged.",
+            "criticality": "medium",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "People in the segment who have never seen the idea.",
+          "recruitment": "How each was found and what they were told before being handed the object.",
+          "asked_or_observed": "What they do with it unprompted, what they say is missing, and what they compare it to."
+        },
+        "measures": [
+          {
+            "id": "would-use-it",
+            "statement": "The share who say unprompted that they would use it for the job.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.5,
+              "unit": "share of people",
+              "example": true
+            }
+          },
+          {
+            "id": "people-seen",
+            "statement": "How many people handled it.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 8,
+              "unit": "people",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Compliments on the print quality.",
+            "why": "The print is a stand-in and its finish is not the question."
+          },
+          {
+            "statement": "Opinions from people who do not do the job.",
+            "why": "They are judging an object, not a tool."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Take the form people accepted into a working prototype."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Reprint the part they rejected and hand it round again."
+        }
+      }
+    },
+    {
+      "id": "paper-prototype",
+      "title": "Paper Prototype",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Paper Prototype",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Discussion Prototypes"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Paper Prototype",
+          "match": "same-name",
+          "locator": "Evaluative Product Experiments",
+          "url": "https://kromatic.com/real-startup-book/4-evaluative-product-experiments/product-prototyping/paper-prototyping/"
+        }
+      ],
+      "phase": "discovery",
+      "type": "discussion-prototypes",
+      "themes": [
+        "desirability",
+        "viability"
+      ],
+      "cost": 1,
+      "setup_time": 2,
+      "run_time": 2,
+      "evidence_strength": 1,
+      "scores_estimated": false,
+      "about": "Draw the thing on paper and walk one person through a task on it. It finds out whether the idea is understood at all, early enough that redrawing costs nothing, and it is the weakest evidence in Discovery.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "meeting",
+        "validation-feedback"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People in the segment can work out what the thing does and finish the task on paper without being told how.",
+          "falsified_if": "They need the task explained before they can start it."
+        },
+        "assumptions": [
+          {
+            "id": "task-is-the-right-one",
+            "statement": "The task on paper is one the segment actually has to do.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "paper-is-enough",
+            "statement": "The idea does not need motion or data to be understood.",
+            "criticality": "medium",
+            "uncertainty": "medium"
+          }
+        ],
+        "method": {
+          "who": "People in the segment who have never seen the idea.",
+          "recruitment": "How each was found, said plainly.",
+          "asked_or_observed": "The person is given the task and nothing else. What they do, where they stop and what they say while stopped is written down."
+        },
+        "measures": [
+          {
+            "id": "finished-unaided",
+            "statement": "The share of people who finish the task with no help.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.7,
+              "unit": "share of people",
+              "example": true
+            }
+          },
+          {
+            "id": "sessions",
+            "statement": "How many people walked the prototype.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 5,
+              "unit": "people",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Opinions about how the drawing looks.",
+            "why": "The test is whether the task can be done, not whether the sketch is liked."
+          },
+          {
+            "statement": "Sessions where the facilitator pointed at the next step.",
+            "why": "Help makes the result the facilitator's."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Build the one path that worked and test it with something that runs."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Redraw the path at the point people stopped and walk it again."
+        }
+      }
+    },
+    {
+      "id": "storyboard",
+      "title": "Storyboard",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Storyboard",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Discussion Prototypes"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Storyboard the Solution",
+          "match": "same-method",
+          "locator": "Generative Product Research",
+          "url": "https://kromatic.com/real-startup-book/3-generative-product-research/storyboard-the-solution/"
+        }
+      ],
+      "phase": "discovery",
+      "type": "discussion-prototypes",
+      "themes": [
+        "desirability",
+        "viability"
+      ],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 1,
+      "evidence_strength": 2,
+      "scores_estimated": false,
+      "about": "Draw the customer's day as a strip of frames, before and after the offer, and ask where it is wrong. It is the quickest of all these to run, because the thing being tested is a story.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "validation-feedback"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People in the segment recognise their own day in the frames and point to the same frame as the bad one.",
+          "falsified_if": "They say the day does not go like that, or each person points at a different frame."
+        },
+        "assumptions": [
+          {
+            "id": "story-is-ordinary",
+            "statement": "The day drawn is a common one, not the worst case.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "frames-are-neutral",
+            "statement": "The frames do not flatter the offer.",
+            "criticality": "medium",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "People in the segment who do the job the story is about.",
+          "recruitment": "How each was found, said plainly.",
+          "asked_or_observed": "Where they say the story is wrong, which frame they call the worst, and what they would change."
+        },
+        "measures": [
+          {
+            "id": "same-worst-frame",
+            "statement": "The share who pick the same frame as the worst one.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.6,
+              "unit": "share of people",
+              "example": true
+            }
+          },
+          {
+            "id": "people-seen",
+            "statement": "How many people read the storyboard.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 8,
+              "unit": "people",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Agreement with the after frames.",
+            "why": "People agree that a better day would be better."
+          },
+          {
+            "statement": "Readings by anyone who helped draw it.",
+            "why": "They already know which frame is meant to be the bad one."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Make the frame they picked the problem statement and design the experiment for it."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Redraw the day from what they described and read it back to them."
+        }
+      }
+    },
+    {
+      "id": "data-sheet",
+      "title": "Data Sheet",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Data Sheet",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Discussion Prototypes"
+        }
+      ],
+      "phase": "discovery",
+      "type": "discussion-prototypes",
+      "themes": [
+        "desirability",
+        "feasibility",
+        "viability"
+      ],
+      "cost": 1,
+      "setup_time": 2,
+      "run_time": 2,
+      "evidence_strength": 3,
+      "scores_estimated": false,
+      "about": "Write the one-page specification as if the thing shipped, numbers and all, and put it in front of buyers. It forces the venture to commit to figures, and buyers argue with figures.",
+      "public": true,
+      "page_kind": "product",
+      "writes": [
+        "pre-registration",
+        "marketing-content",
+        "validation-feedback"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "Buyers read the specification and say it would meet their requirement.",
+          "falsified_if": "They say the numbers miss what they need, or they cannot tell from the sheet."
+        },
+        "assumptions": [
+          {
+            "id": "buyers-read-specs",
+            "statement": "This segment buys on written specifications.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "numbers-are-committable",
+            "statement": "The venture could actually build to the figures printed.",
+            "criticality": "high",
+            "uncertainty": "high"
+          }
+        ],
+        "method": {
+          "who": "The people who sign off purchases in the segment, as a population.",
+          "recruitment": "How each buyer was reached and what they were told the sheet was.",
+          "asked_or_observed": "Which lines they question, which figures decide it for them, and whether they ask for a quote."
+        },
+        "measures": [
+          {
+            "id": "meets-requirement",
+            "statement": "The share who say the sheet meets their requirement.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.5,
+              "unit": "share of buyers",
+              "example": true
+            }
+          },
+          {
+            "id": "asked-for-more",
+            "statement": "The share who ask for a quote, a trial or a meeting.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.3,
+              "unit": "share of buyers",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Praise for the sheet's clarity.",
+            "why": "The design is not the question."
+          },
+          {
+            "statement": "Answers about a figure the venture could not build to.",
+            "why": "That is a promise, not a test."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Take the buyers who asked for more into a letter of intent or a presale."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Change the figures the buyers rejected and ask the same buyers again."
+        }
+      }
+    },
+    {
+      "id": "brochure",
+      "title": "Brochure",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Brochure",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Discussion Prototypes"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Flyer Test",
+          "match": "same-method",
+          "locator": "Evaluative Market Experiments",
+          "url": "https://kromatic.com/real-startup-book/2-evaluative-market-experiments/value-proposition-test/flyer-smoke-test/"
+        }
+      ],
+      "phase": "discovery",
+      "type": "discussion-prototypes",
+      "themes": [
+        "desirability",
+        "feasibility",
+        "viability"
+      ],
+      "cost": 1,
+      "setup_time": 3,
+      "run_time": 2,
+      "evidence_strength": 3,
+      "scores_estimated": false,
+      "about": "Print the offer as a leaflet and hand it to people where they already are. Paper works where a page cannot reach, and whether someone keeps it is itself a signal.",
+      "public": true,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "marketing-content",
+        "validation-feedback"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People handed the leaflet act on it rather than discard it.",
+          "falsified_if": "They take it politely and nothing follows."
+        },
+        "assumptions": [
+          {
+            "id": "place-is-right",
+            "statement": "The place it is handed out in is where the segment is.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "response-is-traceable",
+            "statement": "The leaflet carries a code or link that identifies it.",
+            "criticality": "medium",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "People in the segment in the place the leaflets are handed out.",
+          "recruitment": "The place, the hours, who handed them out and how many, fixed in advance.",
+          "asked_or_observed": "How many were handed out, how many were acted on through the code, and what people said as they took one."
+        },
+        "measures": [
+          {
+            "id": "response-rate",
+            "statement": "Responses against leaflets handed out.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.02,
+              "unit": "share handed out",
+              "example": true
+            }
+          },
+          {
+            "id": "handed-out",
+            "statement": "How many leaflets were handed out.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 300,
+              "unit": "leaflets",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Leaflets taken from a stand nobody watched.",
+            "why": "A missing leaflet is not a reader."
+          },
+          {
+            "statement": "Responses with no code.",
+            "why": "They cannot be told from traffic the venture already had."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Put the same words on the test page and buy the traffic to it."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Change the offer on the leaflet, keep the place, and hand out one more batch."
+        }
+      }
+    },
+    {
+      "id": "explainer-video",
+      "title": "Explainer Video",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Explainer Video",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Discussion Prototypes"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Video Test",
+          "match": "same-method",
+          "locator": "Evaluative Market Experiments",
+          "url": "https://kromatic.com/real-startup-book/2-evaluative-market-experiments/value-proposition-test/video-smoke-test/"
+        }
+      ],
+      "phase": "discovery",
+      "type": "discussion-prototypes",
+      "themes": [
+        "desirability",
+        "viability"
+      ],
+      "cost": 3,
+      "setup_time": 3,
+      "run_time": 4,
+      "evidence_strength": 3,
+      "scores_estimated": false,
+      "about": "Put a short video of the offer in front of the segment and count what they do next. It tests whether the offer can be understood and wanted before anything is built.",
+      "public": true,
+      "page_kind": "home",
+      "writes": [
+        "pre-registration",
+        "marketing-content",
+        "telemetry-event"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People who watch the offer explained ask to be told when it exists.",
+          "falsified_if": "They watch and leave."
+        },
+        "assumptions": [
+          {
+            "id": "offer-is-clear",
+            "statement": "The offer can be explained in under two minutes.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "traffic-is-the-segment",
+            "statement": "The people who see the video are in the segment.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          }
+        ],
+        "method": {
+          "who": "People in the segment reached through one named channel.",
+          "recruitment": "The channel, its targeting and its budget, fixed before the video goes up.",
+          "asked_or_observed": "Watch-through and whether the viewer takes the one action on the page."
+        },
+        "measures": [
+          {
+            "id": "action-rate",
+            "statement": "The share of viewers who take the page's one action.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.05,
+              "unit": "share of viewers",
+              "example": true
+            }
+          },
+          {
+            "id": "watch-through",
+            "statement": "The share of viewers who reach the end of the video.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.3,
+              "unit": "share of viewers",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Views and shares from people the founders know.",
+            "why": "They watch because they know the founder."
+          },
+          {
+            "statement": "Comments praising the video.",
+            "why": "A reaction to the film is not a reaction to the offer."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Keep the words that worked and run a stronger test that asks for money."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Rewrite the offer, not the video, and test the new wording."
+        }
+      }
+    },
+    {
+      "id": "boomerang",
+      "title": "Boomerang",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Boomerang",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Discussion Prototypes"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Competitor Usability Testing",
+          "match": "same-method",
+          "locator": "Generative Product Research",
+          "url": "https://kromatic.com/real-startup-book/3-generative-product-research/competitor-usability-testing/"
+        }
+      ],
+      "phase": "discovery",
+      "type": "discussion-prototypes",
+      "themes": [
+        "desirability"
+      ],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 2,
+      "evidence_strength": 3,
+      "scores_estimated": false,
+      "about": "Use a competitor's product as the test rig: buy it, run the task on it and watch where it fails the segment. What it does badly is the opening, and what it does well is the bar.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "competitor",
+        "signal"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "The products the segment uses today fail at a step that matters enough for someone to switch.",
+          "falsified_if": "They do the job well enough that the failures found are ones nobody would pay to fix."
+        },
+        "assumptions": [
+          {
+            "id": "competitor-is-the-alternative",
+            "statement": "The product tested is what the segment actually uses.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "failure-is-general",
+            "statement": "The failure is in the product and not in how it was set up.",
+            "criticality": "high",
+            "uncertainty": "high"
+          }
+        ],
+        "method": {
+          "who": "People in the segment, running the task on the competitor's product.",
+          "recruitment": "How each was found, said plainly, and which product each was given.",
+          "asked_or_observed": "Where the task stalls, what the person does instead, and what they say it costs them."
+        },
+        "measures": [
+          {
+            "id": "stalls-at-the-step",
+            "statement": "The share of runs that stall at the step the thesis names.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.5,
+              "unit": "share of runs",
+              "example": true
+            }
+          },
+          {
+            "id": "would-switch",
+            "statement": "The share of people who say what they would give up to have that step work, in their own terms.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.4,
+              "unit": "share of people",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Complaints about price alone.",
+            "why": "Everyone says a product costs too much."
+          },
+          {
+            "statement": "Failures found only by the founders running the product themselves.",
+            "why": "The founders know where they want it to fail."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Write the competitor record and the alternatives, and make the failing step the offer."
+        },
+        "on_fail": {
+          "action": "stop",
+          "what": "Record that the alternatives are good enough and take the finding to the Discovery gate."
+        }
+      }
+    },
+    {
+      "id": "pretend-to-own",
+      "title": "Pretend to Own",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Pretend to Own",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Discussion Prototypes"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Pocket Test",
+          "match": "same-method",
+          "locator": "Generative Product Research",
+          "url": "https://kromatic.com/real-startup-book/3-generative-product-research/pocket-test/"
+        }
+      ],
+      "phase": "discovery",
+      "type": "discussion-prototypes",
+      "themes": [
+        "desirability"
+      ],
+      "cost": 1,
+      "setup_time": 2,
+      "run_time": 4,
+      "evidence_strength": 2,
+      "scores_estimated": false,
+      "about": "Have people live for a while as though they already had the thing, standing in for it by hand. Weeks of pretending surface the moments a demonstration never reaches.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "validation-feedback"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People who live as though they owned the thing reach for it in the moments the venture expected.",
+          "falsified_if": "They forget it is there, or they reach for it at moments the venture had not thought of."
+        },
+        "assumptions": [
+          {
+            "id": "stand-in-is-usable",
+            "statement": "The stand-in can be carried or kept close enough to be reached for.",
+            "criticality": "medium",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "run-is-long-enough",
+            "statement": "The run covers enough days for the real moments to come round.",
+            "criticality": "high",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "People in the segment who agree to carry the stand-in through their ordinary week.",
+          "recruitment": "How each was found and what they agreed to do each day.",
+          "asked_or_observed": "Each time they reached for it, what they were doing, and what they did when the stand-in could not help."
+        },
+        "measures": [
+          {
+            "id": "reaches-per-week",
+            "statement": "How many times a week each person reaches for it.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 3,
+              "unit": "times a week",
+              "example": true
+            }
+          },
+          {
+            "id": "expected-moments",
+            "statement": "The share of reaches that fall in the moments the venture predicted.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.5,
+              "unit": "share of reaches",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Days the person was reminded to use it.",
+            "why": "The reminder is the trigger then, not the need."
+          },
+          {
+            "statement": "The first day.",
+            "why": "The first day is novelty."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Build for the moments people actually reached in, and drop the ones they never did."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Rewrite the job around the moments that did come up and run the week again."
+        }
+      }
+    },
+    {
+      "id": "product-box",
+      "title": "Product Box",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Product Box",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Preference & Prioritization Discovery"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Product Box",
+          "match": "same-name",
+          "locator": "Generative Product Research",
+          "url": "https://kromatic.com/real-startup-book/3-generative-product-research/prioritization-games/product-box/"
+        }
+      ],
+      "phase": "discovery",
+      "type": "preference-and-prioritization-discovery",
+      "themes": [
+        "desirability"
+      ],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 1,
+      "evidence_strength": 2,
+      "scores_estimated": false,
+      "about": "Give people an empty box and have them design the packaging: the headline, the three claims, the picture. What they put on the front is what they would buy it for.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "validation-feedback"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "Asked to sell the thing to their own colleagues, people put the same benefit on the front of the box.",
+          "falsified_if": "Every box leads with something different, or they lead with a feature the venture treats as minor."
+        },
+        "assumptions": [
+          {
+            "id": "participants-are-buyers",
+            "statement": "The people playing would be the ones choosing it.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "box-is-empty",
+            "statement": "They are given no draft copy to react to.",
+            "criticality": "medium",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "People in the segment, in small groups.",
+          "recruitment": "How each group was recruited and who else was in the room.",
+          "asked_or_observed": "What goes on the front, what goes on the back, what is left off, and how they pitch the box to the others."
+        },
+        "measures": [
+          {
+            "id": "same-headline",
+            "statement": "The share of boxes whose headline names the same benefit.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.6,
+              "unit": "share of boxes",
+              "example": true
+            }
+          },
+          {
+            "id": "boxes-made",
+            "statement": "How many boxes were made.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 10,
+              "unit": "boxes",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Boxes made by the venture's own staff.",
+            "why": "They are selling the roadmap."
+          },
+          {
+            "statement": "Anything added after the group heard the venture's own pitch.",
+            "why": "They are repeating it back."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Lead with that benefit everywhere, starting with the test page."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Lead with what people actually put on the front, even if it is not the venture's favourite."
+        }
+      }
+    },
+    {
+      "id": "speed-boat",
+      "title": "Speed Boat",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Speed Boat",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Preference & Prioritization Discovery"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Speed Boat",
+          "match": "same-name",
+          "locator": "Generative Product Research",
+          "url": "https://kromatic.com/real-startup-book/3-generative-product-research/prioritization-games/speed-boat/"
+        }
+      ],
+      "phase": "discovery",
+      "type": "preference-and-prioritization-discovery",
+      "themes": [
+        "desirability",
+        "feasibility"
+      ],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 1,
+      "evidence_strength": 3,
+      "scores_estimated": false,
+      "about": "Draw a boat and have people hang anchors on it for everything slowing them down, weighted by how heavy each one is. It turns a vague list of complaints into an order.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "validation-feedback"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "The segment hangs its heaviest anchor on the problem the venture means to solve.",
+          "falsified_if": "The heaviest anchors are elsewhere, and this problem is a light one."
+        },
+        "assumptions": [
+          {
+            "id": "anchors-are-theirs",
+            "statement": "The anchors are written by the players, not chosen from the venture's list.",
+            "criticality": "high",
+            "uncertainty": "low"
+          },
+          {
+            "id": "weights-are-forced",
+            "statement": "Players must rank the weights rather than call everything heavy.",
+            "criticality": "medium",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "People in the segment who do the job, in small groups.",
+          "recruitment": "How each group was recruited and who else was in the room.",
+          "asked_or_observed": "Every anchor written, its weight, and which anchors the group argues about."
+        },
+        "measures": [
+          {
+            "id": "top-anchor-share",
+            "statement": "The share of groups whose heaviest anchor is this problem.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.5,
+              "unit": "share of groups",
+              "example": true
+            }
+          },
+          {
+            "id": "groups-run",
+            "statement": "How many groups played.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 4,
+              "unit": "groups",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Anchors suggested by the facilitator.",
+            "why": "The facilitator's anchors are the venture's."
+          },
+          {
+            "statement": "Sessions where one person wrote most of the anchors.",
+            "why": "That is one opinion, recorded several times."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Take the heaviest anchor as the problem and size it with interviews."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Work the anchor the groups did hang heaviest, and re-examine the segment."
+        }
+      }
+    },
+    {
+      "id": "card-sorting",
+      "title": "Card Sorting",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Card Sorting",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Preference & Prioritization Discovery"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Card Sorting (Features)",
+          "match": "same-name",
+          "locator": "Generative Product Research",
+          "url": "https://kromatic.com/real-startup-book/3-generative-product-research/prioritization-games/card-sorting-features/"
+        }
+      ],
+      "phase": "discovery",
+      "type": "preference-and-prioritization-discovery",
+      "themes": [
+        "desirability"
+      ],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 1,
+      "evidence_strength": 2,
+      "scores_estimated": false,
+      "about": "Write each capability on a card and have people group and rank them. It shows the shape the segment already has in its head, which is rarely the shape of the product.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "validation-feedback",
+        "product-capability"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People in the segment sort the capabilities into the same groups, and put the same ones on top.",
+          "falsified_if": "Every sort is different, which means the venture's categories are its own and not theirs."
+        },
+        "assumptions": [
+          {
+            "id": "cards-are-neutral",
+            "statement": "Card wording uses the segment's words, not the product's.",
+            "criticality": "high",
+            "uncertainty": "low"
+          },
+          {
+            "id": "sorting-is-open",
+            "statement": "Players make their own groups rather than filling the venture's.",
+            "criticality": "medium",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "People in the segment who would use the capabilities.",
+          "recruitment": "How each was recruited and whether they had seen the product.",
+          "asked_or_observed": "The groups made, their names, the ranking inside each, and the cards nobody could place."
+        },
+        "measures": [
+          {
+            "id": "agreement",
+            "statement": "The share of pairs of players who put the top card in the same group.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.6,
+              "unit": "share of pairs",
+              "example": true
+            }
+          },
+          {
+            "id": "sorts",
+            "statement": "How many people sorted the cards.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 12,
+              "unit": "people",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Sorts by people who know the product's menu structure.",
+            "why": "They are reproducing the menu."
+          },
+          {
+            "statement": "Cards the venture reworded between sessions.",
+            "why": "The sessions are then not comparable."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Shape the product around the groups the segment made and name them their way."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Rewrite the cards in the words people reached for and sort again."
+        }
+      }
+    },
+    {
+      "id": "buy-a-feature",
+      "title": "Buy a Feature",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Buy a Feature",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Discovery, Preference & Prioritization Discovery"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Buy a Feature",
+          "match": "same-name",
+          "locator": "Generative Product Research",
+          "url": "https://kromatic.com/real-startup-book/3-generative-product-research/prioritization-games/buy-a-feature/"
+        }
+      ],
+      "phase": "discovery",
+      "type": "preference-and-prioritization-discovery",
+      "themes": [
+        "desirability",
+        "viability"
+      ],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 1,
+      "evidence_strength": 2,
+      "scores_estimated": false,
+      "about": "Price each capability, hand people a budget too small for all of them, and make them choose. Spending forces the trade-off that asking never does.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "validation-feedback",
+        "product-capability"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "Given a budget that cannot buy everything, the segment spends it on the same few capabilities.",
+          "falsified_if": "Spending is spread evenly, which means nothing on the list matters much more than anything else."
+        },
+        "assumptions": [
+          {
+            "id": "budget-forces-choice",
+            "statement": "The budget buys no more than a third of the list.",
+            "criticality": "high",
+            "uncertainty": "low"
+          },
+          {
+            "id": "prices-are-plausible",
+            "statement": "The prices roughly track what each capability would cost to build.",
+            "criticality": "medium",
+            "uncertainty": "medium"
+          }
+        ],
+        "method": {
+          "who": "People in the segment who would use the capabilities, in small groups.",
+          "recruitment": "How each group was recruited, and whether they pooled budgets.",
+          "asked_or_observed": "What each person bought, in what order, and what they argued to buy together."
+        },
+        "measures": [
+          {
+            "id": "top-three-share",
+            "statement": "The share of the total budget spent on the top three capabilities.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.6,
+              "unit": "share of budget",
+              "example": true
+            }
+          },
+          {
+            "id": "players",
+            "statement": "How many people played.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 12,
+              "unit": "people",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Spending by people who will not use the product.",
+            "why": "They are spending someone else's money on someone else's problem."
+          },
+          {
+            "statement": "Rounds re-run after the venture argued for a capability.",
+            "why": "The argument is then what was bought."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Build the top three and leave the rest out of the first version."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Reprice the list and play again if the spending told the venture nothing."
+        }
+      }
+    },
+    {
+      "id": "clickable-prototype",
+      "title": "Clickable Prototype",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Clickable Prototype",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Validation, Interaction Prototypes"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Clickable Prototype",
+          "match": "same-name",
+          "locator": "Evaluative Product Experiments",
+          "url": "https://kromatic.com/real-startup-book/4-evaluative-product-experiments/product-prototyping/clickable-prototype/"
+        }
+      ],
+      "phase": "validation",
+      "type": "interaction-prototypes",
+      "themes": [
+        "desirability"
+      ],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 2,
+      "evidence_strength": 2,
+      "scores_estimated": false,
+      "about": "Wire the screens together so a person can click through the job without anything real behind them. It catches the places people get lost, cheaply, before any of it is built.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "validation-feedback"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People in the segment finish the job by clicking through, without being told where to click.",
+          "falsified_if": "They stall at the same screen, or they ask what to do next."
+        },
+        "assumptions": [
+          {
+            "id": "flow-is-the-real-one",
+            "statement": "The clickable path is the job as it would really be done.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "fidelity-is-enough",
+            "statement": "The screens look finished enough that people judge the flow, not the drawing.",
+            "criticality": "medium",
+            "uncertainty": "medium"
+          }
+        ],
+        "method": {
+          "who": "People in the segment who have not seen the product.",
+          "recruitment": "How each was recruited and what they were told before starting.",
+          "asked_or_observed": "Where each person clicks, where they stop, what they say while stopped, and whether they finish."
+        },
+        "measures": [
+          {
+            "id": "finished-unaided",
+            "statement": "The share who finish with no help.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.7,
+              "unit": "share of people",
+              "example": true
+            }
+          },
+          {
+            "id": "sessions",
+            "statement": "How many people clicked through.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 8,
+              "unit": "people",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Opinions about the visual design.",
+            "why": "The flow is the question."
+          },
+          {
+            "statement": "Sessions where the facilitator named the next screen.",
+            "why": "The facilitator finished it, not the person."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Build the flow that worked and put something real behind it."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Redraw the screen people stalled on and run the same job again."
+        }
+      }
+    },
+    {
+      "id": "single-feature-mvp",
+      "title": "Single Feature MVP",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Single Feature MVP",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Validation, Interaction Prototypes"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Single Feature MVP",
+          "match": "same-name",
+          "locator": "Evaluative Product Experiments",
+          "url": "https://kromatic.com/real-startup-book/4-evaluative-product-experiments/product-prototyping/single-feature-mvp/"
+        }
+      ],
+      "phase": "validation",
+      "type": "interaction-prototypes",
+      "themes": [
+        "desirability",
+        "feasibility",
+        "viability"
+      ],
+      "cost": 4,
+      "setup_time": 3,
+      "run_time": 4,
+      "evidence_strength": 5,
+      "scores_estimated": false,
+      "about": "Build one capability properly, ship it, and let nothing else in. It costs more than anything else in Discovery or Validation, and it is the only experiment that finds out whether people will use the real thing.",
+      "public": true,
+      "page_kind": "product",
+      "writes": [
+        "pre-registration",
+        "product-capability",
+        "validation-feedback",
+        "validation-solution"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "One capability, done properly, is enough for people in the segment to use it week after week.",
+          "falsified_if": "They use it once, or they ask for a second capability before they will use the first."
+        },
+        "assumptions": [
+          {
+            "id": "one-feature-is-enough",
+            "statement": "The job can be finished with this capability alone.",
+            "criticality": "high",
+            "uncertainty": "high"
+          },
+          {
+            "id": "the-feature-is-the-right-one",
+            "statement": "This is the capability the earlier experiments pointed at.",
+            "criticality": "high",
+            "uncertainty": "high"
+          }
+        ],
+        "method": {
+          "who": "People in the segment who get access, as a population.",
+          "recruitment": "Where the users come from, fixed before it ships.",
+          "asked_or_observed": "Use per person per week, and what people say is missing when they stop."
+        },
+        "measures": [
+          {
+            "id": "weekly-use",
+            "statement": "The share of users who use it in each of the first four weeks.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.3,
+              "unit": "share of users",
+              "example": true
+            }
+          },
+          {
+            "id": "finished-the-job",
+            "statement": "The share of users who finish the job with this capability and nothing else.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.5,
+              "unit": "share of users",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Sign-ups with no use.",
+            "why": "An account is not a user."
+          },
+          {
+            "statement": "Use by the venture's own people.",
+            "why": "They are testing it, not doing the job."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Write the product-market-fit record from the retention and take it to the Validation gate."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Build the one thing users said was missing, or go back to a cheaper experiment on the job itself."
+        }
+      }
+    },
+    {
+      "id": "mash-up",
+      "title": "Mash-Up",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Mash-Up",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Validation, Interaction Prototypes"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Mash-up",
+          "match": "same-name",
+          "locator": "Evaluative Product Experiments",
+          "url": "https://kromatic.com/real-startup-book/4-evaluative-product-experiments/product-prototyping/mash-up/"
+        }
+      ],
+      "phase": "validation",
+      "type": "interaction-prototypes",
+      "themes": [
+        "desirability",
+        "feasibility",
+        "viability"
+      ],
+      "cost": 3,
+      "setup_time": 3,
+      "run_time": 4,
+      "evidence_strength": 5,
+      "scores_estimated": false,
+      "about": "Wire existing services together into something that delivers the outcome, without building the parts. It proves the outcome is wanted and shows what the real thing would have to do.",
+      "public": true,
+      "page_kind": "product",
+      "writes": [
+        "pre-registration",
+        "product-capability",
+        "validation-feedback"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People use the stitched-together version for real work and keep coming back.",
+          "falsified_if": "They try it and stop, or the seams between the services break the job."
+        },
+        "assumptions": [
+          {
+            "id": "services-cover-the-job",
+            "statement": "The services available between them do everything the job needs.",
+            "criticality": "high",
+            "uncertainty": "high"
+          },
+          {
+            "id": "seams-hold",
+            "statement": "The handovers between services are reliable enough not to be the story.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          }
+        ],
+        "method": {
+          "who": "People in the segment given access, as a population.",
+          "recruitment": "How access was given and what each person was told about how it works.",
+          "asked_or_observed": "Completed jobs per person per week, where the seams fail, and what it costs per job in service fees."
+        },
+        "measures": [
+          {
+            "id": "weekly-use",
+            "statement": "The share of users who complete a job in each of the first four weeks.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.3,
+              "unit": "share of users",
+              "example": true
+            }
+          },
+          {
+            "id": "cost-per-job",
+            "statement": "Service fees per completed job against what the venture could charge.",
+            "example_threshold": {
+              "operator": "<=",
+              "value": 0.5,
+              "unit": "share of price",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Jobs completed by the venture on a user's behalf.",
+            "why": "That is a concierge run, which is a different experiment."
+          },
+          {
+            "statement": "Weeks when a service was down.",
+            "why": "They measure the stand-in, not the offer."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Replace the most expensive seam with something built and keep the rest stitched."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Change the outcome to the one people did come back for."
+        }
+      }
+    },
+    {
+      "id": "concierge",
+      "title": "Concierge",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Concierge",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Validation, Interaction Prototypes"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Concierge Test",
+          "match": "same-name",
+          "locator": "Generative Product Research",
+          "url": "https://kromatic.com/real-startup-book/3-generative-product-research/concierge-test/"
+        }
+      ],
+      "phase": "validation",
+      "type": "interaction-prototypes",
+      "themes": [
+        "desirability",
+        "feasibility",
+        "viability"
+      ],
+      "cost": 1,
+      "setup_time": 2,
+      "run_time": 3,
+      "evidence_strength": 5,
+      "scores_estimated": false,
+      "about": "Deliver the outcome by hand for a few customers, openly, with no product in between. It shows what the work really takes and what people will accept, which is what tells you whether the product is worth building.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "validation-feedback",
+        "validation-solution"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "Delivering the outcome by hand gets people the result they wanted, and they keep asking for it.",
+          "falsified_if": "They accept it once and do not come back, or the outcome cannot be delivered by hand at all."
+        },
+        "assumptions": [
+          {
+            "id": "outcome-is-the-point",
+            "statement": "People want the outcome and do not care how it is produced.",
+            "criticality": "high",
+            "uncertainty": "high"
+          },
+          {
+            "id": "work-is-learnable",
+            "statement": "Doing it by hand teaches what the product would have to do.",
+            "criticality": "medium",
+            "uncertainty": "medium"
+          }
+        ],
+        "method": {
+          "who": "A small number of named customers in the segment, as a population.",
+          "recruitment": "How each was found and what each was told, including that the work is done by hand.",
+          "asked_or_observed": "Every request, what it took to serve, what the customer did with the result, and whether they asked again."
+        },
+        "measures": [
+          {
+            "id": "repeat-requests",
+            "statement": "The share of customers who ask a second time.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.6,
+              "unit": "share of customers",
+              "example": true
+            }
+          },
+          {
+            "id": "hours-per-delivery",
+            "statement": "Hours of the venture's own work per delivery.",
+            "example_threshold": {
+              "operator": "<=",
+              "value": 8,
+              "unit": "hours",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Thanks for the service.",
+            "why": "People thank a person who did work for them by hand."
+          },
+          {
+            "statement": "Customers served free who would not have paid.",
+            "why": "A free outcome tests neither price nor need."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Automate the one step that took the most hours and run it as a Wizard of Oz."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Change the outcome to the one people did come back for, or stop if nothing was repeated."
+        }
+      }
+    },
+    {
+      "id": "life-sized-prototype",
+      "title": "Life-Sized Prototype",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Life-Sized Prototype",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Validation, Interaction Prototypes"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Life-Sized Prototype",
+          "match": "same-name",
+          "locator": "Evaluative Product Experiments",
+          "url": "https://kromatic.com/real-startup-book/4-evaluative-product-experiments/product-prototyping/life-sized-prototype/"
+        }
+      ],
+      "phase": "validation",
+      "type": "interaction-prototypes",
+      "themes": [
+        "desirability",
+        "feasibility",
+        "viability"
+      ],
+      "cost": 5,
+      "setup_time": 4,
+      "run_time": 3,
+      "evidence_strength": 5,
+      "scores_estimated": false,
+      "about": "Build the thing at full size, even if it does not work, so people can walk into it and use it as they would. It costs more than anything else here, and nothing else answers questions about space and scale.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "validation-feedback",
+        "validation-solution"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "At full size, people move through the thing the way the design assumed they would.",
+          "falsified_if": "They move through it differently, or they cannot work out where to go."
+        },
+        "assumptions": [
+          {
+            "id": "scale-matters",
+            "statement": "The questions left are about size, distance or movement, which drawings cannot answer.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "mock-is-faithful",
+            "statement": "The dimensions match what would actually be built.",
+            "criticality": "high",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "People in the segment, using the full-size mock as they would the real thing.",
+          "recruitment": "How each was recruited and what they were told before entering.",
+          "asked_or_observed": "The path each person takes, where they hesitate, what they touch, and what they say is in the wrong place."
+        },
+        "measures": [
+          {
+            "id": "expected-path",
+            "statement": "The share who take the path the design assumed.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.6,
+              "unit": "share of people",
+              "example": true
+            }
+          },
+          {
+            "id": "people-through",
+            "statement": "How many people used the mock.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 15,
+              "unit": "people",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Comments on the mock's finish.",
+            "why": "It is unfinished on purpose."
+          },
+          {
+            "statement": "Runs by anyone who helped build it.",
+            "why": "They know where everything is."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Fix the places people hesitated and take the layout to build."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Rebuild the part that sent people the wrong way and run it again before committing."
+        }
+      }
+    },
+    {
+      "id": "simple-landing-page",
+      "title": "Simple Landing Page",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Simple Landing Page",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Validation, Call to Action"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Landing Page Test",
+          "match": "same-method",
+          "locator": "Evaluative Market Experiments",
+          "url": "https://kromatic.com/real-startup-book/2-evaluative-market-experiments/value-proposition-test/landing-page-smoke-test/"
+        }
+      ],
+      "phase": "validation",
+      "type": "call-to-action",
+      "themes": [
+        "desirability",
+        "viability"
+      ],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 3,
+      "evidence_strength": 2,
+      "scores_estimated": false,
+      "about": "One page that states the offer and asks for one thing, usually an address for a waitlist. Traffic comes from a named channel and the page is the whole product. There is no waitlist record type yet, so the addresses land as a raw source and the rate is read on the pre-registration.",
+      "public": true,
+      "page_kind": "home",
+      "writes": [
+        "pre-registration",
+        "marketing-content",
+        "raw-source"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People who read the offer give an address to be told when it exists.",
+          "falsified_if": "They read the page and give nothing."
+        },
+        "assumptions": [
+          {
+            "id": "words-carry-the-offer",
+            "statement": "The offer can be understood from one page with no demonstration.",
+            "criticality": "high",
+            "uncertainty": "high"
+          },
+          {
+            "id": "channel-reaches-the-segment",
+            "statement": "The channel brings people from the segment and not passers-by.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          }
+        ],
+        "method": {
+          "who": "People in the segment arriving from one named channel.",
+          "recruitment": "The channel, its targeting and its budget, fixed before the page goes live.",
+          "asked_or_observed": "Visits, and the share of visitors who leave an address."
+        },
+        "measures": [
+          {
+            "id": "signup-rate",
+            "statement": "The share of visitors who leave an address.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.1,
+              "unit": "share of visitors",
+              "example": true
+            }
+          },
+          {
+            "id": "visitors",
+            "statement": "How many people from the segment saw the page.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 500,
+              "unit": "visitors",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Sign-ups from people the founders know, and from the founders' own network.",
+            "why": "They sign up for the founder, not the offer."
+          },
+          {
+            "statement": "Traffic the page did not pay for or plan for.",
+            "why": "An unplanned source makes the rate unreadable."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Ask the waitlist for money or a signature, which is stronger evidence."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Change the offer on the page, keep the channel, and read the rate again."
+        }
+      }
+    },
+    {
+      "id": "crowdfunding",
+      "title": "Crowdfunding",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Crowdfunding",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Validation, Call to Action"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Crowdfunding Test",
+          "match": "same-name",
+          "locator": "Evaluative Market Experiments",
+          "url": "https://kromatic.com/real-startup-book/2-evaluative-market-experiments/value-proposition-test/crowdfunding-smoke-test/"
+        }
+      ],
+      "phase": "validation",
+      "type": "call-to-action",
+      "themes": [
+        "desirability",
+        "viability"
+      ],
+      "cost": 5,
+      "setup_time": 4,
+      "run_time": 4,
+      "evidence_strength": 5,
+      "scores_estimated": false,
+      "about": "Put the offer on a funding platform with a target and a deadline and see whether strangers pay. The campaign page belongs to the platform, so the venture's own site is not what gates it; the money taken is, and that is a person's decision. It is the most expensive experiment in the catalog.",
+      "public": true,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "validation-pricing",
+        "raise"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "Strangers fund the offer to its target inside the campaign window.",
+          "falsified_if": "The campaign closes short of the target."
+        },
+        "assumptions": [
+          {
+            "id": "platform-has-the-segment",
+            "statement": "The platform's audience includes the segment.",
+            "criticality": "high",
+            "uncertainty": "high"
+          },
+          {
+            "id": "target-is-the-real-number",
+            "statement": "The target is what the offer needs, not a number chosen to be reachable.",
+            "criticality": "medium",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "The platform's audience, plus the traffic the campaign brings itself.",
+          "recruitment": "The platform, the campaign window, the target and every channel driving to it, all fixed before launch.",
+          "asked_or_observed": "Money pledged, backers, and how much came from the platform rather than from the venture's own channels."
+        },
+        "measures": [
+          {
+            "id": "funded-share",
+            "statement": "Money pledged against the target.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 1,
+              "unit": "share of target",
+              "example": true
+            }
+          },
+          {
+            "id": "backers-from-the-platform",
+            "statement": "The share of backers who came from the platform and not from the venture's own list.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.5,
+              "unit": "share of backers",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Pledges from founders, staff and their families.",
+            "why": "They are funding the people, not the offer."
+          },
+          {
+            "statement": "A target lowered once the campaign was running.",
+            "why": "Moving the line after the evidence arrives admits whatever arrived."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Deliver to the backers and write the pricing record from what they paid."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Read which reward tiers drew money, change the offer to match, and decide before running a second campaign."
+        }
+      }
+    },
+    {
+      "id": "split-test",
+      "title": "Split Test",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Split Test",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Validation, Call to Action"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "A/B Testing",
+          "match": "same-method",
+          "locator": "Out of the Box",
+          "url": "https://kromatic.com/real-startup-book/5-out-of-the-box/ab-testing/"
+        }
+      ],
+      "phase": "validation",
+      "type": "call-to-action",
+      "themes": [
+        "desirability",
+        "viability"
+      ],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 3,
+      "evidence_strength": 3,
+      "scores_estimated": false,
+      "about": "Show two versions of the same page to comparable traffic and let the difference decide. It answers which wording works, not whether anyone wants the thing.",
+      "public": true,
+      "page_kind": "home",
+      "writes": [
+        "pre-registration",
+        "marketing-content",
+        "telemetry-event"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "One version of the offer converts materially better than the other.",
+          "falsified_if": "The two versions convert the same, so the wording is not what is holding it back."
+        },
+        "assumptions": [
+          {
+            "id": "one-difference",
+            "statement": "The versions differ in one thing, so the result names a cause.",
+            "criticality": "high",
+            "uncertainty": "low"
+          },
+          {
+            "id": "traffic-is-split-fairly",
+            "statement": "Visitors are assigned at random and neither version gets the better source.",
+            "criticality": "high",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "Visitors arriving from one named channel, split at random.",
+          "recruitment": "The channel, the split, the single difference and the stopping rule, all fixed before the test runs.",
+          "asked_or_observed": "Visitors and conversions per version, read only at the planned stop."
+        },
+        "measures": [
+          {
+            "id": "lift",
+            "statement": "The better version's conversion rate against the other.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 1.3,
+              "unit": "times the other",
+              "example": true
+            }
+          },
+          {
+            "id": "visitors-per-version",
+            "statement": "How many visitors each version was shown to.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 1000,
+              "unit": "visitors",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Any reading taken before the planned stop.",
+            "why": "Stopping when the numbers look good is choosing the result."
+          },
+          {
+            "statement": "Traffic from a source that only one version received.",
+            "why": "That is a channel difference, not a wording one."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Keep the winning version and spend the next test on a bigger question than wording."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Treat the wording as settled and test the offer itself instead."
+        }
+      }
+    },
+    {
+      "id": "presale",
+      "title": "Presale",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Presale",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Validation, Call to Action"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Pre-Sales Test",
+          "match": "same-name",
+          "locator": "Evaluative Market Experiments",
+          "url": "https://kromatic.com/real-startup-book/2-evaluative-market-experiments/value-proposition-test/pre-sales-smoke-test/"
+        }
+      ],
+      "phase": "validation",
+      "type": "call-to-action",
+      "themes": [
+        "desirability",
+        "viability"
+      ],
+      "cost": 3,
+      "setup_time": 2,
+      "run_time": 3,
+      "evidence_strength": 5,
+      "scores_estimated": false,
+      "about": "Sell the offer before it exists and take the money, with the delivery date and the refund terms said plainly. Payment is the strongest evidence in the catalog, and taking it is a person's decision.",
+      "public": true,
+      "page_kind": "pricing",
+      "writes": [
+        "pre-registration",
+        "opportunity",
+        "validation-pricing"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People in the segment pay for the offer before it exists, at the price the pricing hypothesis names.",
+          "falsified_if": "They say yes and do not pay, or pay only at a price that does not work."
+        },
+        "assumptions": [
+          {
+            "id": "price-is-close",
+            "statement": "The price in the pricing hypothesis is near what the segment expects to pay.",
+            "criticality": "high",
+            "uncertainty": "high"
+          },
+          {
+            "id": "delivery-is-credible",
+            "statement": "The venture can deliver by the date it names.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          }
+        ],
+        "method": {
+          "who": "People in the segment with the budget to buy, named as a population.",
+          "recruitment": "The channel or list each buyer came from, fixed before the page goes live.",
+          "asked_or_observed": "The offer, its price, its delivery date and its refund terms are shown, and payment is taken."
+        },
+        "measures": [
+          {
+            "id": "paid",
+            "statement": "How many buyers pay.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 10,
+              "unit": "buyers",
+              "example": true
+            }
+          },
+          {
+            "id": "conversion",
+            "statement": "The share of people shown the price who pay.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.02,
+              "unit": "share of visitors",
+              "example": true
+            }
+          },
+          {
+            "id": "refunds",
+            "statement": "The share of buyers who ask for the money back before delivery.",
+            "example_threshold": {
+              "operator": "<=",
+              "value": 0.2,
+              "unit": "share of buyers",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Promises to buy with no money taken.",
+            "why": "A letter of intent is a different experiment with weaker evidence."
+          },
+          {
+            "statement": "Purchases by people the founders know.",
+            "why": "They are paying the founder."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Deliver what was sold, write the pricing record from what was paid, and take it to the Validation gate."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Refund everyone, change the price or the offer, and run it once more before deciding."
+        }
+      }
+    },
+    {
+      "id": "validation-survey",
+      "title": "Validation Survey",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Validation Survey",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Validation, Call to Action"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Closed-Ended Survey",
+          "match": "same-method",
+          "locator": "Evaluative Market Experiments",
+          "url": "https://kromatic.com/real-startup-book/2-evaluative-market-experiments/closed-end-survey/"
+        }
+      ],
+      "phase": "validation",
+      "type": "call-to-action",
+      "themes": [
+        "desirability",
+        "viability"
+      ],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 3,
+      "evidence_strength": 2,
+      "scores_estimated": false,
+      "about": "Ask closed questions of people who have already used or bought the thing, so the answers can be counted. It is cheap and wide, and what people say still ranks below what they did.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "raw-source",
+        "validation-feedback"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People who have used the offer say in numbers that it did the job for them.",
+          "falsified_if": "They answer in the middle of every scale, or too few answer to tell."
+        },
+        "assumptions": [
+          {
+            "id": "respondents-have-used-it",
+            "statement": "Everyone answering has actually used the offer.",
+            "criticality": "high",
+            "uncertainty": "low"
+          },
+          {
+            "id": "questions-are-closed",
+            "statement": "Every question has a fixed scale so answers can be counted.",
+            "criticality": "medium",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "People who have used the offer, as a population.",
+          "recruitment": "How the list was built and what, if anything, was offered for answering.",
+          "asked_or_observed": "A fixed set of closed questions about whether the job got done, asked once."
+        },
+        "measures": [
+          {
+            "id": "did-the-job",
+            "statement": "The share who say the offer did the job.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.6,
+              "unit": "share of answers",
+              "example": true
+            }
+          },
+          {
+            "id": "answers",
+            "statement": "How many people answered in full.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 60,
+              "unit": "answers",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Answers from people who have not used it.",
+            "why": "They are rating an idea."
+          },
+          {
+            "statement": "Free-text praise.",
+            "why": "This experiment counts answers; prose belongs to an interview."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Write the feedback record and go on to measure retention."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Interview the people who answered in the middle and find out what the scale hid."
+        }
+      }
+    },
+    {
+      "id": "wizard-of-oz",
+      "title": "Wizard of Oz",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Wizard of Oz",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Validation, Simulation"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Wizard of Oz",
+          "match": "same-name",
+          "locator": "Evaluative Product Experiments",
+          "url": "https://kromatic.com/real-startup-book/4-evaluative-product-experiments/wizard-of-oz/"
+        }
+      ],
+      "phase": "validation",
+      "type": "simulation",
+      "themes": [
+        "desirability",
+        "feasibility",
+        "viability"
+      ],
+      "cost": 2,
+      "setup_time": 3,
+      "run_time": 3,
+      "evidence_strength": 5,
+      "scores_estimated": false,
+      "about": "Show a front that looks finished and do the work behind it by hand. The customer sees a product; the venture learns what the product would have to do, without building it.",
+      "public": true,
+      "page_kind": "product",
+      "writes": [
+        "pre-registration",
+        "validation-feedback",
+        "validation-solution"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People use the thing as if it were finished, and keep using it.",
+          "falsified_if": "They try it once and stop, or the hand work cannot keep up with the requests."
+        },
+        "assumptions": [
+          {
+            "id": "front-is-believable",
+            "statement": "The front is complete enough that nobody looks behind it.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "hand-work-keeps-up",
+            "statement": "Requests arrive slowly enough to be served by hand within the promised time.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          }
+        ],
+        "method": {
+          "who": "People in the segment given access, as a population.",
+          "recruitment": "How access was given and what each person was told.",
+          "asked_or_observed": "Every request through the front, the time to serve it by hand, and whether the person comes back."
+        },
+        "measures": [
+          {
+            "id": "returning-users",
+            "statement": "The share of people who use it again in the second week.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.4,
+              "unit": "share of users",
+              "example": true
+            }
+          },
+          {
+            "id": "served-in-time",
+            "statement": "The share of requests served within the time the front promises.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.9,
+              "unit": "share of requests",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Use by anyone who knows the work is done by hand.",
+            "why": "Knowing it changes how patiently they wait."
+          },
+          {
+            "statement": "Sessions during an outage of the hand process.",
+            "why": "They measure the stand-in, not the offer."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Build the step the hand work spent most time on and keep the rest by hand."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Change what the front offers to the part people did come back for."
+        }
+      }
+    },
+    {
+      "id": "mock-sale",
+      "title": "Mock Sale",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Mock Sale",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Validation, Simulation"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Mock Sale Test",
+          "match": "same-name",
+          "locator": "Evaluative Market Experiments",
+          "url": "https://kromatic.com/real-startup-book/2-evaluative-market-experiments/value-proposition-test/mock-sale-smoke-test/"
+        }
+      ],
+      "phase": "validation",
+      "type": "simulation",
+      "themes": [
+        "desirability",
+        "viability"
+      ],
+      "cost": 1,
+      "setup_time": 1,
+      "run_time": 3,
+      "evidence_strength": 3,
+      "scores_estimated": false,
+      "about": "Run the whole buying path up to the payment and stop there, telling the buyer honestly that the offer is not ready. It measures intent to buy at a price without taking money, and it is the cheapest and fastest thing to set up in Validation.",
+      "public": true,
+      "page_kind": "pricing",
+      "writes": [
+        "pre-registration",
+        "validation-pricing"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People in the segment reach the payment step at the price named.",
+          "falsified_if": "They leave at the price."
+        },
+        "assumptions": [
+          {
+            "id": "path-is-believable",
+            "statement": "The buying path reads as real up to the moment it stops.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "price-is-visible",
+            "statement": "The price is shown before the last step, so leaving is a decision about it.",
+            "criticality": "medium",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "People in the segment arriving from one named channel.",
+          "recruitment": "The channel and its budget, fixed before the path goes live.",
+          "asked_or_observed": "How far each visitor goes, and whether they reach the payment step."
+        },
+        "measures": [
+          {
+            "id": "reached-payment",
+            "statement": "The share of visitors who reach the payment step.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.03,
+              "unit": "share of visitors",
+              "example": true
+            }
+          },
+          {
+            "id": "left-at-price",
+            "statement": "The share of visitors who leave on the page that first shows the price.",
+            "example_threshold": {
+              "operator": "<=",
+              "value": 0.6,
+              "unit": "share of visitors",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Reaching the payment step as evidence of revenue.",
+            "why": "Nobody paid. This measures intent and nothing more."
+          },
+          {
+            "statement": "Visitors told in advance that the offer is not ready.",
+            "why": "Knowing it is a test changes what they do."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Turn the path into a presale and ask for the money."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Change the price or what the price buys, and run the path again."
+        }
+      }
+    },
+    {
+      "id": "letter-of-intent",
+      "title": "Letter of Intent",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Letter of Intent",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Validation, Simulation"
+        }
+      ],
+      "phase": "validation",
+      "type": "simulation",
+      "themes": [
+        "desirability",
+        "feasibility",
+        "viability"
+      ],
+      "cost": 1,
+      "setup_time": 1,
+      "run_time": 2,
+      "evidence_strength": 3,
+      "scores_estimated": false,
+      "about": "Ask a buyer to sign a short non-binding statement that they intend to buy, at a price, by a date. A signature from someone who can spend money is far above a verbal yes, and it is negotiated one to one rather than on a page.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "opportunity",
+        "validation-pricing"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "People who can approve the spend sign for the offer at the price and the date named.",
+          "falsified_if": "They will meet and talk but will not put a name to a price."
+        },
+        "assumptions": [
+          {
+            "id": "buyer-can-sign",
+            "statement": "The person in the room can commit the budget, or can name who does.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "terms-are-short",
+            "statement": "The statement is short enough to sign without legal review.",
+            "criticality": "medium",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "Named buying roles inside organizations in the segment, as a population.",
+          "recruitment": "How each organization was reached, said plainly, warm introductions included.",
+          "asked_or_observed": "The offer, the price and the date are put in writing and a signature is asked for in the meeting."
+        },
+        "measures": [
+          {
+            "id": "signed",
+            "statement": "How many letters are signed by someone who can approve the spend.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 5,
+              "unit": "letters",
+              "example": true
+            }
+          },
+          {
+            "id": "signed-share",
+            "statement": "The share of buyers asked who sign.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.3,
+              "unit": "share of buyers",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Letters signed by someone with no budget.",
+            "why": "Enthusiasm without authority buys nothing."
+          },
+          {
+            "statement": "Verbal agreement recorded as a signature.",
+            "why": "The experiment is the signature."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Turn the letters into first orders and write the pricing record from the prices signed."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Find out from the refusals what the offer is missing, change it, and ask again."
+        }
+      }
+    },
+    {
+      "id": "pop-up-store",
+      "title": "Pop-Up Store",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Pop-Up Store",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Validation, Simulation"
+        },
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Pop-Up Store Test",
+          "match": "same-name",
+          "locator": "Evaluative Market Experiments",
+          "url": "https://kromatic.com/real-startup-book/2-evaluative-market-experiments/value-proposition-test/pop-up-store-smoke-test/"
+        }
+      ],
+      "phase": "validation",
+      "type": "simulation",
+      "themes": [
+        "desirability",
+        "feasibility",
+        "viability"
+      ],
+      "cost": 4,
+      "setup_time": 3,
+      "run_time": 2,
+      "evidence_strength": 5,
+      "scores_estimated": false,
+      "about": "Take a short lease somewhere the segment passes and sell for a few days. It puts the offer, the price and a real till in front of strangers, and the takings are the answer.",
+      "public": true,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "validation-pricing",
+        "opportunity"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "Strangers walking past stop, look and buy at the price on the label.",
+          "falsified_if": "They look and walk on, or they buy only when the price is cut."
+        },
+        "assumptions": [
+          {
+            "id": "footfall-is-the-segment",
+            "statement": "The people passing are the segment, not whoever happens to be there.",
+            "criticality": "high",
+            "uncertainty": "high"
+          },
+          {
+            "id": "stock-is-enough",
+            "statement": "There is enough to sell that running out does not end the test.",
+            "criticality": "medium",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "People passing the shop during the opening hours.",
+          "recruitment": "The site, the days, the hours and the price, all fixed before opening.",
+          "asked_or_observed": "Footfall, how many stop, how many buy, at what price, and what the ones who did not buy said."
+        },
+        "measures": [
+          {
+            "id": "conversion",
+            "statement": "Buyers against people who stopped.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.15,
+              "unit": "share of people who stopped",
+              "example": true
+            }
+          },
+          {
+            "id": "takings-per-day",
+            "statement": "Takings per day against the day's cost of being open.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 1,
+              "unit": "times the daily cost",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Sales to people the venture invited.",
+            "why": "They came for the venture, not the shop."
+          },
+          {
+            "statement": "Sales at a discount announced after takings looked thin.",
+            "why": "That tests a different price."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Write the pricing record from what was paid and plan the next site."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Change the price or the site and open once more before deciding."
+        }
+      }
+    },
+    {
+      "id": "extreme-programming-spike",
+      "title": "Extreme Programming Spike",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "bland-osterwalder-2019-testing-business-ideas",
+          "name": "Extreme Programming Spike",
+          "match": "same-name",
+          "locator": "Experiment Library poster, Validation, Simulation"
+        }
+      ],
+      "phase": "validation",
+      "type": "simulation",
+      "themes": [
+        "feasibility"
+      ],
+      "cost": 2,
+      "setup_time": 1,
+      "run_time": 2,
+      "evidence_strength": 5,
+      "scores_estimated": false,
+      "about": "Give the hard technical question a short, timeboxed build whose only job is to answer it, then throw the code away. It is set up faster than anything else in Validation and it answers can-we-build-it and nothing else.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "validation-solution"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "The part of the system nobody is sure about can be built to the standard the offer needs.",
+          "falsified_if": "The timebox ends without a working answer, or the answer is too slow, too costly or too fragile to ship."
+        },
+        "assumptions": [
+          {
+            "id": "question-is-technical",
+            "statement": "What is uncertain is whether it can be built, not whether anyone wants it.",
+            "criticality": "high",
+            "uncertainty": "low"
+          },
+          {
+            "id": "timebox-is-honest",
+            "statement": "The box is short enough that failing inside it is cheap.",
+            "criticality": "medium",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "The venture's own engineers; this experiment has no outside participants.",
+          "recruitment": "None: the spike is run in-house. The timebox, the question and the standard are fixed before it starts.",
+          "asked_or_observed": "Whether the spike meets the standard inside the box, and what it cost in time."
+        },
+        "measures": [
+          {
+            "id": "met-the-standard",
+            "statement": "Whether the spike meets the written standard inside the timebox.",
+            "example_threshold": {
+              "operator": "==",
+              "value": "yes",
+              "example": true
+            }
+          },
+          {
+            "id": "time-spent",
+            "statement": "Days spent against the timebox.",
+            "example_threshold": {
+              "operator": "<=",
+              "value": 1,
+              "unit": "times the timebox",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "A spike that met the standard only on the author's machine.",
+            "why": "The standard is production, not a laptop."
+          },
+          {
+            "statement": "A timebox extended once it ran out.",
+            "why": "Extending it answers a different question."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Throw the spike away, write what was learned into the design, and build it properly."
+        },
+        "on_fail": {
+          "action": "stop",
+          "what": "Record that the approach does not hold and take the finding to the Validation gate."
+        }
+      }
+    },
+    {
+      "id": "demo-pitch",
+      "title": "Demo Pitch",
+      "title_confirmed": true,
+      "sources": [
+        {
+          "ref": "kromer-2026-real-startup-book",
+          "name": "Demo Pitch",
+          "match": "same-name",
+          "locator": "Generative Product Research",
+          "url": "https://kromatic.com/real-startup-book/3-generative-product-research/demo-pitch/"
+        }
+      ],
+      "phase": "validation",
+      "type": "generative-product-research",
+      "themes": [
+        "desirability",
+        "viability"
+      ],
+      "cost": 2,
+      "setup_time": 2,
+      "run_time": 2,
+      "evidence_strength": 3,
+      "scores_estimated": true,
+      "about": "Demonstrate the solution live to a real prospect and end by asking them to commit: to buy, to sign, to put a date on it. The demonstration is only the setup; the ask is the experiment, and what the prospect does with it is the result. The Experiment Library does not hold this one, so its scores are Naive's own estimates.",
+      "public": false,
+      "page_kind": null,
+      "writes": [
+        "pre-registration",
+        "meeting",
+        "opportunity",
+        "validation-pricing"
+      ],
+      "pre_registration": {
+        "thesis": {
+          "statement": "Prospects who see the solution demonstrated will commit to buying it when they are asked outright.",
+          "falsified_if": "They praise the demonstration and will not commit to anything when asked."
+        },
+        "assumptions": [
+          {
+            "id": "prospect-can-commit",
+            "statement": "The person in the room can commit the budget, or can name who does.",
+            "criticality": "high",
+            "uncertainty": "medium"
+          },
+          {
+            "id": "ask-is-made",
+            "statement": "Every demonstration ends in the same explicit ask, not a vague offer to follow up.",
+            "criticality": "high",
+            "uncertainty": "low"
+          }
+        ],
+        "method": {
+          "who": "People in the segment who could buy, as a population, not a list of friendly names.",
+          "recruitment": "How each prospect was found and what they were told the meeting was for.",
+          "asked_or_observed": "What is demonstrated, the ask made at the end in the same words every time, and the answer given."
+        },
+        "measures": [
+          {
+            "id": "committed",
+            "statement": "The share of prospects who commit when asked.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 0.3,
+              "unit": "share of prospects",
+              "example": true
+            }
+          },
+          {
+            "id": "pitches",
+            "statement": "How many prospects saw the demonstration and were asked.",
+            "example_threshold": {
+              "operator": ">=",
+              "value": 10,
+              "unit": "prospects",
+              "example": true
+            }
+          }
+        ],
+        "exclusions": [
+          {
+            "statement": "Praise for the demonstration.",
+            "why": "People are kind to someone who just showed them their work, and kindness is not a commitment."
+          },
+          {
+            "statement": "Meetings that ended without the ask being made.",
+            "why": "The ask is the experiment; a meeting without it tested nothing."
+          }
+        ],
+        "on_pass": {
+          "action": "persevere",
+          "what": "Write the opportunities from the commitments and take them to a presale or a letter of intent."
+        },
+        "on_fail": {
+          "action": "pivot",
+          "what": "Find out from the refusals what the offer is missing, change it, and pitch again."
+        }
+      }
+    }
+  ]
+}

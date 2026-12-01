@@ -376,7 +376,7 @@ const brand = {
 {
   expect("the brand check passes on the finished venture", checkBrand(dir).ok, checkBrand(dir).errors);
   expect("the assets check passes on the finished venture", checkAssets(dir).ok, checkAssets(dir).errors);
-  const p = spawnSync("node", [join(repo, "packages/naive/src/checks/check-provenance.ts"), dir], { encoding: "utf8" });
+  const p = spawnSync("node", [join(repo, "packages/naive/src/platform/check-provenance.ts"), dir], { encoding: "utf8" });
   expect("every write and confirmation kept the provenance chain", p.status === 0, p.stdout + p.stderr);
   for (const f of ["marketing/brand.json", "public/assets.json", "glossary/finance.json", "raw/sources/cc-photo/source.json", "marketing/sitemap.json"]) {
     const map: Record<string, string> = { "marketing/brand.json": "marketing-brand.schema.json", "public/assets.json": "public-assets.schema.json", "glossary/finance.json": "glossary.schema.json", "raw/sources/cc-photo/source.json": "raw-source.schema.json", "marketing/sitemap.json": "marketing-sitemap.schema.json" };

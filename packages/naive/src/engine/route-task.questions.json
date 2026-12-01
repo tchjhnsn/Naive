@@ -10,7 +10,7 @@
   "state": {
     "leaves_machine": true,
     "consent": "The venture's judge.send with judge.set_by naming a person, or the person's own command (naive agent route --send).",
-    "redaction": "The task's words pass through engine/redact.ts before they are sent; the venture's records are not sent."
+    "redaction": "The task's words pass through platform/redact.ts before they are sent; the venture's records are not sent."
   },
   "fills": {
     "functions": "the 13 function ids of departments.json, each with what it governs and runs, and none",

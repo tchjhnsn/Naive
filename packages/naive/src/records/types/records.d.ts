@@ -527,7 +527,7 @@ export type Bet = {
   conversation?: ConversationRef[];
 };
 
-/** The plugin beta's capabilities in the order they unlock, at beta/capabilities.json. Core capabilities start unlocked. Every other capability unlocks once the tester has given the checkpoint feedback of the one before it (packages/naive/src/engine/beta-gate.ts). */
+/** The plugin beta's capabilities in the order they unlock, at beta/capabilities.json. Core capabilities start unlocked. Every other capability unlocks once the tester has given the checkpoint feedback of the one before it (packages/naive/src/interfaces/beta-gate.ts). */
 export type BetaCapabilities = {
   $schema?: string;
   version: string;
@@ -2055,6 +2055,138 @@ export type Exit = {
   }[];
 };
 
+/** The catalog of experiments at packages/naive/src/functions/strategy/experiments.json. An experiment is one way to test a business idea. The structure is Bland and Osterwalder, Testing Business Ideas (Wiley, 2019), whose Experiment Library splits 44 experiments into discovery and validation, groups each under a type, scores each on cost, setup time, run time and evidence strength from one to five, and marks which of desirability, feasibility and viability it tests. The Real Startup Book (Tristan Kromer ed., Kromatic) is the second source, and an experiment names which books hold it in sources. Naive stores names, links, scores and its own descriptions only: no text from either book is reproduced here. Each experiment carries a pre-registration template in the shape of pre-registration.schema.json (EE-220) whose thresholds are examples, since Naive ships no threshold. Every object allows only the properties listed. packages/naive/src/checks/check-experiments.ts checks it across files. */
+export type ExperimentCatalog = {
+  version: string;
+  note?: string;
+  /** The reference id of the book the catalog's structure comes from, in packages/naive/src/records/layers/<layer>/references/references.json. Its Experiment Library is what book_experiments counts and what a confirmed title and an unestimated score are checked against. */
+  source: string;
+  /** How many experiments that book holds. Only experiments naming it in sources count against this, so an experiment from another book does not use up the budget, and a catalog that claimed more of them than the book has would mean one was invented rather than read. */
+  book_experiments: number;
+  /** The scales every experiment is scored on. Each scale's id is the name of the field that carries its score on an experiment, so a new scale is one entry here and one field there. */
+  scales: {
+    id: "cost" | "setup_time" | "run_time" | "evidence_strength";
+    /** The lowest and highest score, inclusive. The Experiment Library draws five dots, so the range is 1 to 5. */
+    range: number[];
+    /** What the scale measures, and what its ends mean. */
+    means: string;
+  }[];
+  /** What an experiment can test. An experiment names one or more. */
+  themes: {
+    id: string;
+    /** The question the theme asks. */
+    means: string;
+  }[];
+  /** The groups the Experiment Library files its experiments under, each inside one phase. An experiment names the type it is filed under, and its phase must be that type's phase. */
+  types: {
+    id: string;
+    /** A phase module id in packages/naive/src/phases/<id>/phase.json. */
+    phase: string;
+    /** What the experiments under this type have in common, in Naive's own words. */
+    means: string;
+  }[];
+  experiments: {
+    id: string;
+    /** What the experiment is called, as the source that names it calls it. A title is a name, not a quotation of the source's text. */
+    title: string;
+    /** True once a person has found this title in a source and recorded where. A confirmed title needs a source carrying a locator. */
+    title_confirmed: boolean;
+    /** Which books hold this experiment. A source records only the name it goes by there, where to find it and how closely it matches, never any of the source's own words. */
+    sources: {
+      /** A reference id in packages/naive/src/records/layers/<layer>/references/references.json. */
+      ref: string;
+      /** What this source calls the experiment. */
+      name: string;
+      /** same-name: the source calls it by this catalog's title, give or take a trailing Test or Testing or a parenthetical. same-method: the source describes the same method under a different name, which is a reader's judgment and is why it is recorded. */
+      match: "same-name" | "same-method";
+      /** Where in the source it is, such as the page or the part of a poster it sits in. What makes a title confirmed. */
+      locator?: string;
+      /**
+       * The source's own page for it, where one exists.
+       * @format uri
+       */
+      url?: string;
+    }[];
+    /** The lifecycle phase the experiment belongs to: a phase module id in packages/naive/src/phases/<id>/phase.json, and the phase of the type it is filed under. */
+    phase: string;
+    /** The type id the experiment is filed under, from types above. */
+    type: string;
+    /** The themes this experiment tests, each a theme id the catalog lists. */
+    themes: string[];
+    /** What it costs to run, on the cost scale. */
+    cost: number;
+    /** How long it takes to set up, on the setup_time scale. */
+    setup_time: number;
+    /** How long it takes to run, on the run_time scale. */
+    run_time: number;
+    /** How strong the evidence it produces is, on the evidence_strength scale. */
+    evidence_strength: number;
+    /** True while the four scores are Naive's own estimates. False once they are read off the Experiment Library, which needs a source for that book carrying a locator. */
+    scores_estimated: boolean;
+    /** What the experiment does, in Naive's own words. Never a quotation from a source. */
+    about: string;
+    /** True when the experiment shows the venture's offer to people outside it. A public experiment waits for the checkpoint that unlocks outside-facing work. */
+    public: boolean;
+    /** The kind of page the experiment needs on the venture's own site, from the page kinds in packages/naive/src/functions/marketing-and-sales/marketing/site/matrix.json, or null when it needs no page of the venture's own. Only a public experiment needs a page. */
+    page_kind: string | null;
+    /** The record types a run of this experiment writes, each an id in packages/naive/src/records/data-model.json. Every experiment writes its results onto its pre-registration, so pre-registration is always among them. */
+    writes: string[];
+    pre_registration: ExperimentCatalogTemplate;
+  }[];
+};
+
+/** A starting point for the pre-registration this experiment needs, in the shape pre-registration.schema.json requires of a registered plan (EE-220). An agent fills it with the venture's own words and a person registers it. The thresholds here are examples and nothing reads them as values. packages/naive/src/checks/check-experiments.ts turns each template into that record, with every example_threshold becoming a threshold and the envelope a venture fills in supplied, and validates it, so the shape is checked and not merely claimed. */
+export type ExperimentCatalogTemplate = {
+  /** The claim this experiment can fail, written as a pattern for the venture to fill in. */
+  thesis: {
+    statement: string;
+    falsified_if: string;
+  };
+  /** What the thesis rests on when this experiment is the test. criticality and uncertainty are required on every assumption of a pre-registration in any status, so a template without them could not become the record it is a template for. */
+  assumptions: {
+    id: string;
+    statement: string;
+    /** How far the thesis falls if the assumption is false. The values pre-registration.schema.json allows. */
+    criticality: "high" | "medium" | "low";
+    /** How little is known about it before the run. The values pre-registration.schema.json allows. */
+    uncertainty: "high" | "medium" | "low";
+  }[];
+  /** How this experiment runs, in the three fields a registered plan must carry. */
+  method: {
+    who: string;
+    recruitment: string;
+    asked_or_observed: string;
+  };
+  /** What this experiment counts. Each measure carries an example threshold and never a threshold: the venture's own line is settled by a person on its pre-registration. */
+  measures: {
+    id: string;
+    statement: string;
+    /** An example of the line this measure could be held to, and nothing more. Naive ships no threshold: the field is named example_threshold so no reader and no code mistakes it for the venture's own. */
+    example_threshold: {
+      /** One of the operators pre-registration.schema.json allows on a threshold. */
+      operator: string;
+      value: number | string;
+      unit?: string;
+      /** Always true. The value above is an example a person replaces before registering the plan. */
+      example: true;
+    };
+  }[];
+  /** What does not count as evidence from this experiment, fixed before it runs. */
+  exclusions: {
+    statement: string;
+    why?: string;
+  }[];
+  on_pass: ExperimentCatalogAction;
+  on_fail: ExperimentCatalogAction;
+};
+
+/** What the venture does with this result, in the shape pre-registration.schema.json requires: one of the actions it allows, and what that means here. */
+export type ExperimentCatalogAction = {
+  /** One of the actions pre-registration.schema.json allows on on_pass and on_fail. */
+  action: string;
+  what: string;
+};
+
 /** One line of a recipe's experiment log, <pattern>.experiments.jsonl beside the recipe (autoresearch design, everything-ecosystem docs/design/AUTORESEARCH_RECORDS_2026-11-06.md, "Keep and discard through the router"). An experiment line is one write of the recipe, scored inside the write: keep (it becomes the tip as a held draft), discard (refused with this verdict) or fail (lint, a throw, a timeout or invalid output; logged and not counted against the budget). A holdout line is one holdout check a person's accept ran: one pass or fail bit. The log is append-only and hash-chained like provenance, written by the evaluator only, so an agent cannot supply a score. The dev evaluations and holdout checks spent under a plan are counted from it. Nothing writes it yet: scoring and the router hook are build plan items 5 and 6. */
 export type Experiment = {
   /** experiment: one write of the recipe, scored. holdout: one holdout check, run when a person accepts the tip */
@@ -2585,7 +2717,7 @@ export type FunctionModule = {
   note?: string;
 };
 
-/** One recurring piece of a function's work, at packages/naive/src/functions/<id>/workflows/<workflow id>.json: what the run is for (goal) and which telos measure kinds it moves (measures), what starts it, the steps the function's agent takes, the records each step writes through the router, the decision classes a step may raise, the activity a step performs, whether a step is required or one to consider, and the done criteria in the handoff's form (handoff.schema.json done_criteria), so a workflow run can be handed off and verified like any other work. Every route a step writes must be in the function's write reach, and every class it raises must have a row in the function's decisions.json and every activity a step names must be an APQC activity or a catalog activity under the function's APQC category, every measure must be one of the function's in function.json, and every workflow has a goal, a done criterion and at least one required step (packages/naive/src/checks/check-functions.ts). */
+/** One recurring piece of a function's work, at packages/naive/src/functions/<id>/workflows/<workflow id>.json: what the run is for (goal) and which telos measure kinds it moves (measures), what one run is about when the workflow runs once per thing (subject), what starts it, the steps the function's agent takes, the records each step writes through the router, the decision classes a step may raise, the activity a step performs, whether a step is required or one to consider, and the done criteria in the handoff's form (handoff.schema.json done_criteria), so a workflow run can be handed off and verified like any other work. Every route a step writes must be in the function's write reach, and every class it raises must have a row in the function's decisions.json and every activity a step names must be an APQC activity or a catalog activity under the function's APQC category, every measure must be one of the function's in function.json, and every workflow has a goal, a done criterion and at least one required step (packages/naive/src/checks/check-functions.ts). */
 export type FunctionWorkflow = {
   /** The file's name without .json. */
   id: string;
@@ -2595,6 +2727,17 @@ export type FunctionWorkflow = {
   process?: string;
   /** What one run is for, in one plain sentence: the state the venture's records are in when the run is done. The title names the work; the goal names the outcome, so an agent can tell a finished run from a performed one. */
   goal: string;
+  /** What one run is about, for a workflow that runs once per thing rather than once for the venture. A run names the subject by id (naive workflow run <function>/<workflow> --for <id>), the runner refuses an id the list does not hold, every step's task names it, and the run log line carries it as `for`, so several runs of one workflow are open at once, one per subject, each with its own proof (packages/naive/src/engine/workflow-subject.ts). check-functions.ts requires the list to resolve to ids in this repository. */
+  subject?: {
+    /** What the subject is, such as experiment. */
+    kind: string;
+    /** The file in this repository whose list holds the subjects, by its path from the repository root, such as packages/naive/src/functions/strategy/experiments.json. */
+    from: string;
+    /** The array in that file whose items' ids are the subjects, such as experiments. */
+    list: string;
+    /** What naming a subject means for the run, in one plain sentence. */
+    means: string;
+  };
   /** The telos measure kinds this workflow moves (foundation/telos measures[].kind), each one of its function's measures in function.json. This is how an agent says which of the venture's goals its work serves: a goal binds a measure, and a lead weighs the workflow by it. */
   measures: string[];
   trigger: {
@@ -4242,6 +4385,24 @@ export type MoneySummary = {
   note?: string;
 };
 
+/** The North American Industry Classification System as the US Census Bureau publishes it, at packages/naive/src/functions/naics.json (EE-278): every code of one NAICS version, levels 2 to 6, with its title verbatim from Census, and nothing more (no descriptions, examples or cross-references). A code's level is its number of digits: 2 sector, 3 subsector, 4 industry group, 5 NAICS industry, 6 national industry. Three sectors are published as a range of two-digit codes, 31-33 (Manufacturing), 44-45 (Retail Trade) and 48-49 (Transportation and Warehousing): each is one level 2 entry whose code is the range, the two-digit codes inside it are not codes of their own, and a three-digit code whose first two digits fall inside a range (311, 325, 336) has the range as its parent. Every other code's parent is its code less the last digit. packages/naive/src/engine/naics.ts gives a code's parent, ancestors and children. NAICS is a work of the US government and in the public domain. Written by scripts/import-naics.ts and checked across codes by packages/naive/src/checks/check-naics.ts. */
+export type Naics = {
+  /** The NAICS version, the year Census names it by, such as 2022. */
+  version: string;
+  /** A reference id in packages/naive/src/records/layers/<layer>/references/references.json. */
+  source: string;
+  note?: string;
+  /** Every code of levels 2 to 6, sorted by code as a string, which puts a parent before its children and a range before the subsectors under it. */
+  codes: {
+    /** The NAICS code: two to six digits, or a range of two-digit codes (31-33) for a sector Census publishes as one. */
+    code: string;
+    /** The code's title, verbatim from Census, with no space at either end. */
+    title: string;
+    /** 2 sector, 3 subsector, 4 industry group, 5 NAICS industry, 6 national industry: the code's number of digits, and 2 for a range. */
+    level: 2 | 3 | 4 | 5 | 6;
+  }[];
+};
+
 /** A venture's overrides to Naive's defaults, at the venture root (P-2, like next.config.js): the gate (fail-closed routes, rules over the router's path patterns, which package rules it imports), function owners, check settings (P-7, like eslint.config.mjs), thresholds, which System 1 questions run, pinned package versions (U-4) and how strictly the acting role is checked (M-18). Every field is optional; a missing one keeps the default in packages/naive/src/engine/naive-config.ts. node packages/naive/src/checks/check-config.ts <venture dir> checks it. */
 export type NaiveConfig = {
   /** What this venture adds to, or takes off, the prerequisites its workflows ship with (EE-217, packages/naive/src/engine/prerequisites.ts, naive blocked). The lock fails closed, so only a person opens it: `set_by` is required, and a block whose person is empty is ignored. packages/naive/src/checks/check-config.ts holds each workflow and entry to the venture's own. */
@@ -4345,7 +4506,7 @@ export type NaiveConfig = {
     spans?: boolean;
     content?: boolean;
   };
-  /** The plugin beta's gate (packages/naive/src/engine/beta-gate.ts): capabilities in beta/capabilities.json unlock in order, each after checkpoint feedback. Off by default. */
+  /** The plugin beta's gate (packages/naive/src/interfaces/beta-gate.ts): capabilities in beta/capabilities.json unlock in order, each after checkpoint feedback. Off by default. */
   beta?: {
     enabled?: boolean;
     /** Opt-in for routing feedback through the judge (packages/naive/src/engine/feedback-route.ts): send lets feedback text leave the machine, and requires set_by naming the person who turned it on. A judge alone sends nothing; judge.send also lets feedback through. */
@@ -5452,7 +5613,7 @@ export type PhaseGatePoliciesLevel = "very low" | "low" | "moderate" | "high";
 
 export type PhaseGatePoliciesId = string;
 
-/** The manifest of one lifecycle phase as a module (EE-126), at packages/naive/src/phases/<id>/phase.json: the phase's question, its stage gate (what the gate asks, after Cooper's stage-gate) and the exit evidence the gate requires, the function workflows active in the phase and the weights that rank decisions across the 13 functions. A phase module has no agent and owns no records. It is the one place a phase's name, question and gate are defined: packages/naive/src/engine/lifecycle.ts, the route table and Product Anatomy read them from here. Its need-now priors are not held here: packages/naive/src/phases/phases.ts derives them from packages/naive/src/engine/need-now.json and packages/naive/src/functions/departments.json. packages/naive/src/checks/check-phases.ts checks every module. */
+/** The manifest of one lifecycle phase as a module (EE-126), at packages/naive/src/phases/<id>/phase.json: the phase's question, its subphases with their entry and exit checkpoints, its stage gate (what the gate asks, after Cooper's stage-gate) and the exit evidence the gate requires, the function workflows active in the phase and the weights that rank decisions across the 13 functions. A phase module has no agent and owns no records. It is the one place a phase's name, question, subphases and gate are defined: packages/naive/src/engine/lifecycle.ts, the route table and Product Anatomy read them from here. Its need-now priors are not held here: packages/naive/src/phases/phases.ts derives them from packages/naive/src/engine/need-now.json and packages/naive/src/functions/departments.json. packages/naive/src/checks/check-phases.ts checks every module. */
 export type PhaseModule = {
   /** The phase (EE-012), the same as the folder's name. */
   id: "discovery" | "validation" | "beachhead" | "scale" | "platform";
@@ -5465,6 +5626,26 @@ export type PhaseModule = {
   binding_constraint?: string;
   /** Source ids in packages/naive/src/records/layers/purpose/references/references.json. */
   references: string[];
+  /** The phase's subphases, in the order they are walked (docs/design/PHASES_SUBPHASES_AND_PLAYBOOKS_2026-11-30.md). A phase is a compound state after Harel's statecharts and W3C SCXML: a subphase either runs in order, starting when the one before it has exited, or is a region of a parallel group whose regions start together and must all exit before the next in-order subphase, which is the group's join. Each subphase names an exit checkpoint, an entry checkpoint when it needs more than the structure gives it, and the capability ids its exit unlocks. The last subphase of a phase is its gate, whose exit is the phase gate above, settled by a person, so no subphase repeats it. */
+  subphases: {
+    /** The subphase's id, unique across every phase module, such as d2-customer. */
+    id: string;
+    title: string;
+    /** In order (a sequential substate) or in parallel (an orthogonal region of the named group). */
+    runs: "in-order" | {
+      /** The region group's id. Its regions sit together in this list, and the in-order subphase after them is its join. */
+      parallel: string;
+    };
+    /** What the subphase needs beyond the structure before it starts. Left out when the subphase before it exiting is the whole entry. */
+    entry?: PhaseModuleCheckpoint;
+    /** What shows the subphase is done. Required on every subphase but the gate, whose exit is the phase gate. */
+    exit?: PhaseModuleCheckpoint;
+    /** This subphase is the phase gate: its exit is the gate above, a person's go, recycle or stop decision, so it carries no exit of its own. Exactly one subphase per phase has it, and it is the last one, in order. */
+    gate?: true;
+    /** The capability ids this subphase's exit unlocks, such as site-build, site-publish, booking, outreach or payments. Plain strings until the capability registry registers them and the router enforces them. Empty on a gate subphase: moving on is the gate's decision, not a capability. */
+    unlocks: string[];
+    note?: string;
+  }[];
   /** The stage gate at the end of the phase: its name, the questions a person answers at the gate, and the exit evidence the gate requires whatever lifecycle playbook the venture follows. A playbook may rename the gate and add the evidence its own ordering needs. */
   gate: {
     /** The gate's name, such as Problem-solution fit. */
@@ -5492,6 +5673,13 @@ export type PhaseModule = {
       };
     };
   };
+  note?: string;
+};
+
+/** A milestone inside a phase: what must exist for it to be met. Its `requires` is the shape the EE-217 prerequisites lock already reads, so a checkpoint and a workflow's ground are read by one piece of code. */
+export type PhaseModuleCheckpoint = {
+  requires: FunctionWorkflowRequires;
+  /** What the `requires` shape cannot say, such as a count a pre-registration sets or a field a record must carry. */
   note?: string;
 };
 
@@ -5586,6 +5774,8 @@ export type PreRegistration = {
     /** What would show the claim is wrong. A claim with no such state is not a thesis */
     falsified_if?: string;
   };
+  /** The experiment of the catalog this plan was drafted from, by its id in packages/naive/src/functions/strategy/experiments.json (record type experiment-catalog), when it came from one. It is one of the registered fields, so a registered plan cannot be pointed at a different experiment afterwards, and it is how the subphase that runs several experiments at once tells each plan's result and verdict from the next (docs/design/PHASES_SUBPHASES_AND_PLAYBOOKS_2026-11-30.md). A plan a venture wrote for a test the catalog does not hold names none */
+  experiment?: string;
   /** The bets this plan tests, by id (foundation/bets/<id>.json, EE-221). It is one of the registered fields, so a registered plan cannot be pointed at a different claim afterwards, and registering the plan fixes each named bet's claim as the plan was written against it. A plan may name none, for a thesis the venture has not written as a bet */
   tests?: string[];
   /** What the thesis rests on, after discovery-driven planning's assumption checklist. The ones that are critical and uncertain are the ones to test first */
@@ -5933,7 +6123,7 @@ export type ProfileAttributes = {
   }[];
 };
 
-/** One line of a venture's provenance log (<venture>/provenance.jsonl, EE-031), after W3C PROV: the entity (a record file) was generated by an activity, attributed to an agent (a person or an AI agent), derived from other entities, under a decision. The log is append-only: each line carries the hash of the line before, so an edited or deleted line breaks the chain. Git history is the implicit provenance for anything written outside the log. packages/naive/src/checks/check-provenance.ts checks it. */
+/** One line of a venture's provenance log (<venture>/provenance.jsonl, EE-031), after W3C PROV: the entity (a record file) was generated by an activity, attributed to an agent (a person or an AI agent), derived from other entities, under a decision. The log is append-only: each line carries the hash of the line before, so an edited or deleted line breaks the chain. Git history is the implicit provenance for anything written outside the log. packages/naive/src/platform/check-provenance.ts checks it. */
 export type ProvenanceEntry = {
   /**
    * When the activity ended (prov:endedAtTime)
@@ -7221,6 +7411,37 @@ export type StakeholderUpdate = {
   note?: string;
 };
 
+/** One outside standard the Everything Ecosystem uses, maps to, has considered or has rejected, one file per standard at packages/naive/src/terms/standards/<id>.json (EE-150). It says what we take from the standard, which of our nouns and record types use it, and the gaps we found in it. That the id matches the file name, that every noun and record type it names exists, and that an adopted or mapped standard names at least one user are checked by node packages/naive/src/terms/standards-test.ts, not here. A citation of a specific source (a book, paper or page) stays a reference record (reference.schema.json); a standard is the thing many references and nouns rest on. */
+export type Standard = {
+  /** The file name without .json. */
+  id: string;
+  name: string;
+  /** Who publishes it: ISO, W3C, OMG, a foundry or a project. */
+  issuer: string;
+  /** Its formal number, such as ISO/IEC 21838-2:2021, when it has one. */
+  identifier?: string;
+  /** The version we checked against. */
+  version?: string;
+  url: string;
+  /** adopted: we use its terms as our own. mapped: our terms map onto it, but we keep our own names. considered: we plan to use it or looked at it, and nothing uses it yet. rejected: looked at and not used; say why in note. */
+  status: "adopted" | "mapped" | "considered" | "rejected";
+  /** The date a person or agent last opened the url and confirmed the standard says what this record claims, or null when it was written from memory and is not yet confirmed. */
+  checked: string | null;
+  /** open: its text may be quoted. restricted: cite clause numbers and names and paraphrase, never copy its text (ISO standards). */
+  copyright: "open" | "restricted";
+  /** What we take from it, in a sentence or two. */
+  uses: string;
+  used_by: {
+    /** Nouns in packages/naive/src/terms/ontology.json that rest on it. */
+    nouns: string[];
+    /** Record type ids in packages/naive/src/records/data-model.json that rest on it. */
+    record_types: string[];
+  };
+  /** What the standard does not cover that we need, each in a sentence. Empty when we found none. */
+  gaps: string[];
+  note?: string;
+};
+
 /** The framework's map of strategic foundation (EE-051): per question of the Five Ws and How plus whether, the record attributes that answer it. */
 export type StrategicFoundation = {
   version: string;
@@ -7701,7 +7922,7 @@ export type ToolCatalog = {
   }[];
 };
 
-/** One step of an agent run, one line of <venture>/traces/<session>.jsonl, after the OpenTelemetry GenAI semantic conventions (a span with a trace id, a span id, its parent, a name, a start and an end, and gen_ai.* attributes), so any OpenTelemetry tool can read it. The file is append-only: each line carries the hash of the line before, as the provenance log does, so an edited or deleted line breaks the chain. A provenance line written inside a span names it in its span field. Spans hold names, routes, sizes, times and tokens; inputs and outputs only when the venture turns on traces.content in naive.config.json. packages/naive/src/checks/check-traces.ts checks it. */
+/** One step of an agent run, one line of <venture>/traces/<session>.jsonl, after the OpenTelemetry GenAI semantic conventions (a span with a trace id, a span id, its parent, a name, a start and an end, and gen_ai.* attributes), so any OpenTelemetry tool can read it. The file is append-only: each line carries the hash of the line before, as the provenance log does, so an edited or deleted line breaks the chain. A provenance line written inside a span names it in its span field. Spans hold names, routes, sizes, times and tokens; inputs and outputs only when the venture turns on traces.content in naive.config.json. packages/naive/src/platform/check-traces.ts checks it. */
 export type TraceSpan = {
   /** The run the span belongs to; every span of one top-level run shares it */
   trace_id: string;
@@ -7902,7 +8123,7 @@ export type ValidationEvidence = {
   form?: string;
 };
 
-/** One tester's answers at one beta checkpoint, at <venture>/validation/feedback/<id>.json. The beta gate (packages/naive/src/engine/beta-gate.ts) unlocks the next capability only once this record exists for the previous one. routed_to is where the feedback went and routing how that was decided. */
+/** One tester's answers at one beta checkpoint, at <venture>/validation/feedback/<id>.json. The beta gate (packages/naive/src/interfaces/beta-gate.ts) unlocks the next capability only once this record exists for the previous one. routed_to is where the feedback went and routing how that was decided. */
 export type ValidationFeedback = {
   id: string;
   venture?: string;
@@ -8391,7 +8612,7 @@ export type Venture = {
   parent: string | null;
   /** How far the venture has come (EE-012). discovery: does a real problem exist, and who has it. validation: will people adopt this solution and keep using it. beachhead: can it win one segment repeatably at a profitable cost. scale: how fast can it take the mass market. platform: what will others build on. Gates and references: the phase modules, packages/naive/src/phases/<phase>/phase.json. */
   phase: "discovery" | "validation" | "beachhead" | "scale" | "platform";
-  /** The venture's IANA time zone, when it differs from its workspace's (packages/naive/src/engine/clock.ts); its dates, activity days and derived calendar events are read in it. Unset: the workspace's, else the system's */
+  /** The venture's IANA time zone, when it differs from its workspace's (packages/naive/src/platform/clock.ts); its dates, activity days and derived calendar events are read in it. Unset: the workspace's, else the system's */
   timeZone?: string;
   /** The lifecycle playbook the venture follows (packages/naive/src/functions/products/frameworks/product-anatomy/playbooks/<id>.json): the order of its decisions and the evidence that clears each phase gate. Absent means product-first, Naive's default. */
   lifecycle_playbook?: string;
@@ -8667,7 +8888,7 @@ export type VisibilityRubric = {
   }[];
 };
 
-/** A venture's where-used list (<venture>/knowledge/where-used.json, EE-042): for each fact kept once in its system of record (a parent, such as a product's price), every place that repeats it (its children: a pricing page, a newsletter, a payment provider, a constant in code). Update the parent once and the children show what must follow. The framework checks live children offline and reports drift (packages/naive/src/checks/check-where-used.ts); delivering the change into a vendor's system is the platform's (coexistence or centralized style). Written for a fast model to read: every field present. */
+/** A venture's where-used list (<venture>/knowledge/where-used.json, EE-042): for each fact kept once in its system of record (a parent, such as a product's price), every place that repeats it (its children: a pricing page, a newsletter, a payment provider, a constant in code). Update the parent once and the children show what must follow. The framework checks live children offline and reports drift (packages/naive/src/platform/check-where-used.ts); delivering the change into a vendor's system is the platform's (coexistence or centralized style). Written for a fast model to read: every field present. */
 export type WhereUsed = {
   facts: {
     id: string;
@@ -8832,7 +9053,7 @@ export type Workspace = {
   };
   /** The founder record, relative to the workspace (normally founders/<handle>/founder.json, packages/naive/src/engine/founders.ts) */
   founder?: string;
-  /** The workspace's IANA time zone (for example America/New_York): the clock's zone (packages/naive/src/engine/clock.ts). Set when the workspace is initiated, from the system's zone unless given; a venture.json timeZone overrides it for that venture */
+  /** The workspace's IANA time zone (for example America/New_York): the clock's zone (packages/naive/src/platform/clock.ts). Set when the workspace is initiated, from the system's zone unless given; a venture.json timeZone overrides it for that venture */
   timeZone?: string;
   /** The calendar folder, relative to the workspace (calendar/): calendars/<id>.json and events/<uid>.json (packages/naive/src/engine/calendar.ts). Created with the workspace */
   calendar?: string;

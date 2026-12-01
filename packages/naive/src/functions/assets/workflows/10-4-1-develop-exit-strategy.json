@@ -41,7 +41,7 @@
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "every-aging-item-has-a-proposal", "kind": "review", "check": "Does every item past or near the end of its useful life, warranty or lease have a costed keep, repair, replace or do-without proposal in front of the founder, with its resale value named?", "reviewer": "finance-lead" }
   ]
 }

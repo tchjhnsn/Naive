@@ -2,7 +2,7 @@
 // venture's static shell (C-11): every record a person confirmed, frozen in as it was confirmed,
 // with named holes for what must stay live (open decisions, streams, money, attributes another
 // system of record masters, and answers computed per call). It is written to <venture>/.release/
-// and read without the router (packages/naive/src/engine/release-read.ts, packages/naive/src/engine/start-release.ts).
+// and read without the router (packages/naive/src/engine/release-read.ts, packages/naive/src/interfaces/cli/start-release.ts).
 //
 //   build(dir, { now })        check every open package can be released and write the release
 //   add(dir, route, { now })   add one new item to the release without rebuilding the rest (C-18)
@@ -417,7 +417,7 @@ export function cardOf(dir: string, m: Manifest): Card {
 
 function checks(dir: string): Check[] {
   const fails: Check[] = [];
-  for (const c of ["packages/naive/src/checks/check-provenance.ts", "packages/naive/src/checks/check-private.ts"]) {
+  for (const c of ["packages/naive/src/platform/check-provenance.ts", "packages/naive/src/platform/check-private.ts"]) {
     const p = spawnSync("node", [join(repo, c), dir], { encoding: "utf8" });
     if (p.status !== 0) fails.push({ check: c, output: (p.stderr || p.stdout).trim().split("\n").slice(0, 5).join("\n") });
   }

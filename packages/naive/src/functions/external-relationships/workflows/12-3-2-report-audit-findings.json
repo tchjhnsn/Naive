@@ -17,7 +17,7 @@
     {"id": "feed-decisions-write","do":"Name the open decision each unfixed finding bears on and add it there as evidence, and propose to the strategy lead which finding to fix first, worst cost of doing nothing first.", "engine": "generate","skill":"manage-relations-with-board-of-directors","writes":["decisions/*"],"raises":["set-priorities"]}
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/checks/check-records.ts \"$NAIVE_VENTURE\"" },
+    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
     { "id": "findings-owned-and-ordered", "kind": "review", "check": "Does every finding name what was checked, what failed, its owner and the date the fix is due, and are they ordered by the cost of doing nothing?", "reviewer": "strategy-lead" }
   ]
 }

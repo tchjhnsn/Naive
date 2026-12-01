@@ -66,6 +66,13 @@ expect("the order is the framework's: function, then process group, then activit
 expect("the same runs in any order give the same list",
   JSON.stringify(skipped([review, sell], [...both.length ? [run("f/review", "2026-06-09T00:00:00.000Z", "skipped"), run("g/sell", "2026-06-14T00:00:00.000Z", "done", []), run("f/review", "2026-06-14T00:00:00.000Z", "done", ["first"])] : []], now, h).map((i) => i.id)) === JSON.stringify(both.map((i) => i.id)));
 
+// A workflow that runs once per thing: each subject's work left behind is its own (the run line's `for`).
+const perThing: SkippedWorkflow = { ...flow("try", "f", [{ id: "ask", do: "Ask the founder.", engine: "person" }, { id: "write", do: "Write it down.", engine: "generate" }]), subject: { kind: "experiment", from: "packages/naive/src/functions/strategy/experiments.json", list: "experiments", means: "One run tests one experiment." } };
+const forOne = (at: string, subject: string, steps: string[]): WorkflowRun => ({ ...run("f/try", at, "done", steps), for: subject });
+const perSubject = skipped([perThing], [forOne("2026-06-13T00:00:00.000Z", "a", ["write"]), forOne("2026-06-14T00:00:00.000Z", "b", ["ask", "write"])], now, h);
+expect("one subject's finished step does not clear what another left behind, and each item names its subject",
+  perSubject.map((i) => i.id).join(" ") === "f/try@a#ask" && perSubject[0].subject === "a" && / for a /.test(perSubject[0].why), perSubject.map((i) => [i.id, i.subject, i.why]));
+expect("a subject's handback decision id holds its subject and is still a decision id", handbackId({ id: "f/try@a#ask" }) === "skipped-f-try-a-ask");
 expect("an item's handback decision id is its own id, flattened", handbackId({ id: "f/review#deep" }) === "skipped-f-review-deep");
 
 // One venture folder: two functions in Discovery, read from the shipped function modules.

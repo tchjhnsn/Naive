@@ -12,7 +12,7 @@
 
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
-import { globsOf, mayReadItem, mayReadSome, roleOf, teamPlan } from "../engine/access.ts";
+import { globsOf, mayReadItem, mayReadSome, roleOf, teamPlan } from "../platform/access.ts";
 import { configFor } from "../engine/naive-config.ts";
 import type { Answer, CallArgs } from "./router.ts";
 

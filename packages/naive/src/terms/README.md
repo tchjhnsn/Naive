@@ -4,7 +4,7 @@ Up: [src](../README.md)
 
 ## What this is
 
-The EE-095 term engine: every term is admitted through one pipeline with a valid test, cross-runs and the Lean theorems it names. Also the ontology (the canonical nouns), the catalog of ontologies and Naive's operating rules. Nothing symbolic bypasses it (`bypass-guard-test.ts`).
+The EE-095 term engine: every term is admitted through one pipeline with a valid test, cross-runs and the Lean theorems it names. Also the ontology (the canonical nouns), the catalog of ontologies, the catalog of outside standards and Naive's operating rules. Nothing symbolic bypasses it (`bypass-guard-test.ts`).
 
 The ontology has seven top categories, each mapped to a BFO class: information artifact, party, capacity, process, characteristic, material object and place. A product is a role (a capacity) that a thing bears, so one thing can be a product and a supply at once; what kind of thing bears it (software, a material object, a service) picks the framework that builds it. No noun sits under material object or place yet, and role records (who bears which role, in what context, for how long) are not built.
 
@@ -14,7 +14,7 @@ The ontology has seven top categories, each mapped to a BFO class: information a
 |---|---|
 | [`admit.ts`](./admit.ts) | Admit every term through the same pipeline: a valid test, the cross-runs and the Lean theorems it names (Torian, 2026-10-31). |
 | [`admitted.json`](./admitted.json) | The admitted terms, written by `admit.ts`. |
-| [`bypass-guard-test.ts`](./bypass-guard-test.ts) | Fails the suite when a symbolic check bypasses the EE-095 term engine and the Lean proofs. Plain checks, such as `check-traces.ts` (hash chains and links) and `check-write-scope.ts` (path prefixes) and `check-detectors.ts` (ledger chains, references and arithmetic) `check-signals.ts` (schema shape, field owners and reducers, content hashes, paths and references) and `check-recipes.ts` (chains, references, budget counts and renders compared again) and `check-patterns.ts` (block references, symmetric conflicts, matrix slots and reference ids, EE-268) and `check-target.ts` (slots, links, adopted blocks, nesting and who accepted, EE-266), are registered with a reason. |
+| [`bypass-guard-test.ts`](./bypass-guard-test.ts) | Fails the suite when a symbolic check bypasses the EE-095 term engine and the Lean proofs. Plain checks, such as `check-phases.ts` (schema shape, references to routes and workflows, subphase ids, parallel groups and their joins, and arithmetic on weights) and `check-traces.ts` (hash chains and links) and `check-write-scope.ts` (path prefixes) and `check-detectors.ts` (ledger chains, references and arithmetic) `check-signals.ts` (schema shape, field owners and reducers, content hashes, paths and references) and `check-recipes.ts` (chains, references, budget counts and renders compared again) and `check-patterns.ts` (block references, symmetric conflicts, matrix slots and reference ids, EE-268) and `check-target.ts` (slots, links, adopted blocks, nesting and who accepted, EE-266) and `check-naics.ts` (unique codes, levels by digits and parents present, EE-278), are registered with a reason. |
 | [`catalog-test.ts`](./catalog-test.ts) | Checks the catalog of ontologies (N-050). |
 | [`engine-test.ts`](./engine-test.ts) | Tests the term engine, including the cross-run that confirms the four data labels are pairwise disjoint. |
 | [`evals.ts`](./evals.ts) | Builds the facts for one eval item and runs held-out-item and person-label (EE-198). |
@@ -30,6 +30,8 @@ The ontology has seven top categories, each mapped to a BFO class: information a
 | [`lean-agreement-test.ts`](./lean-agreement-test.ts) | Runs `lean-agreement.ts` as a test: fails the suite when the term engine and the Lean proofs disagree about which terms and theorems exist. |
 | [`levels.ts`](./levels.ts) | The levels terms are defined at, each with its facts and a seeded case generator. The detector and trial levels hold the signal detection terms. The reception level (one signal arriving at one listener) holds the signal library terms; its signals and listeners come from pools, so one signal reaches many listeners. The experiment, plan and settlement levels hold the autoresearch terms. The data level holds sourced, estimated, synthetic, gold, held-out-item and person-label. `dataCases` draws the six label flags and the eval flags on their own, so each property passes and fails. The source level holds allowed-source. `sourceCases` draws hostDenied and loggedOff on their own. |
 | [`ontology-catalog.json`](./ontology-catalog.json) | The catalog of ontologies, one scope per function (N-050). |
+| [`standards/`](./standards/README.md) | The catalog of outside standards, one record per standard: status, users and gaps (EE-150). |
+| [`standards-test.ts`](./standards-test.ts) | Checks the catalog of standards: ids, the nouns and record types named, and status (EE-150). |
 | [`ontology-gate-test.ts`](./ontology-gate-test.ts) | Behavior of the membership gate. |
 | [`ontology-gate.ts`](./ontology-gate.ts) | The membership gate (the first gate of the handoff pipeline). |
 | [`ontology-metamodel-test.ts`](./ontology-metamodel-test.ts) | Behavior of the ontology metamodel (N-048). |
@@ -84,7 +86,7 @@ The operating-rules loader and the ontology gate check a module or a handoff aga
 
 ## The bypass guard
 
-A symbolic check decides membership (does this thing fall under a term), relation (how two terms relate) or label (which term names this thing). Every symbolic check must reach EE-095: import [`engine.ts`](./engine.ts) at run time, run [`admit.ts`](./admit.ts), or name a Lean theorem that a file in [`../../lean/Naive/`](../../lean/README.md) declares. `bypass-guard-test.ts` scans the four units `packages/naive/src/engine/`, `checks/`, `terms/` and `records/` for every `check-*` file and every file whose name holds `gate`, and fails when one is not in its `REGISTRY`, so a new check cannot slip past by being left out. A file in another unit may be registered too, and is then held to the same wiring.
+A symbolic check decides membership (does this thing fall under a term), relation (how two terms relate) or label (which term names this thing). Every symbolic check must reach EE-095: import [`engine.ts`](./engine.ts) at run time, run [`admit.ts`](./admit.ts), or name a Lean theorem that a file in [`../../lean/Naive/`](../../lean/README.md) declares. `bypass-guard-test.ts` scans the five units `packages/naive/src/platform/`, `engine/`, `checks/`, `terms/` and `records/` for every `check-*` file and every file whose name holds `gate`, and fails when one is not in its `REGISTRY`, so a new check cannot slip past by being left out. A file in another unit may be registered too, and is then held to the same wiring.
 
 Each registry entry is one of three kinds, and the entry carries the reason, so the file is the list:
 

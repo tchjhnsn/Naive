@@ -10,6 +10,74 @@
     "andreessen-2007-only-thing-that-matters",
     "dixon-2010-thin-edge-of-the-wedge"
   ],
+  "subphases": [
+    {
+      "id": "v1-offer",
+      "title": "Define the offer",
+      "runs": "in-order",
+      "exit": {
+        "requires": {
+          "records": [
+            "validation/solution",
+            "product",
+            "validation/pricing",
+            "foundation/pre-registration"
+          ],
+          "meetings": [
+            "products/intake"
+          ]
+        },
+        "note": "A solution, a product card, a pricing hypothesis and a registered pre-registration per experiment. The product card and the risks on it are drafted in the products intake, so that meeting comes before the offer stands."
+      },
+      "unlocks": [
+        "product-page",
+        "trial-signup"
+      ],
+      "note": "Entering the phase is the whole entry: the Discovery gate decision is what put the venture here."
+    },
+    {
+      "id": "v2-experiments",
+      "title": "Validation experiments",
+      "runs": { "parallel": "v2-run" },
+      "exit": {
+        "requires": { "records": ["evidence"] },
+        "note": "A result for each experiment, its verdict a field on that experiment's pre-registration. One region per experiment, named when the experiment is registered."
+      },
+      "unlocks": [
+        "payments"
+      ],
+      "note": "Payments open here, and a pre-sale, a deposit or a paid pilot is still a person-approved spend or charge decision class."
+    },
+    {
+      "id": "v2-usage",
+      "title": "Usage and feedback",
+      "runs": { "parallel": "v2-run" },
+      "entry": {
+        "requires": { "records": ["customers"] },
+        "note": "The first users, who come from the experiments in v2-experiments, so this region starts later than the one beside it."
+      },
+      "exit": {
+        "requires": {
+          "records": [
+            "validation/feedback",
+            "validation/product-market-fit"
+          ]
+        },
+        "note": "Feedback records and a product-market fit record whose evidence is the measured retention."
+      },
+      "unlocks": [
+        "customer-service-intake"
+      ]
+    },
+    {
+      "id": "v3-decide",
+      "title": "Decide",
+      "runs": "in-order",
+      "gate": true,
+      "unlocks": [],
+      "note": "The join of v2-run and the phase gate: a person decides on product-market fit."
+    }
+  ],
   "gate": {
     "name": "Product-market fit: retention holds",
     "asks": [
@@ -46,7 +114,8 @@
     "finance/intake",
     "strategy/intake",
     "strategy/strategy-review",
-    "strategy/bet-review"
+    "strategy/bet-review",
+    "strategy/run-experiment"
   ],
   "weights": {
     "version": "0.1.0",
