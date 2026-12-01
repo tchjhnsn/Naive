@@ -17,6 +17,11 @@
 //     handoffs that exist. A lead plan whose lead is not a lead fails.
 // Also checks the register: ids unique; an entry with a url has a checked date; not-allowed cites
 // a decision class that exists; an eval file exists.
+// Teams (EE-276, operations/teams/<id>.json, with or without a team plan): teamErrors in
+// packages/naive/src/engine/agents/teams.ts. The topology and each interaction mode are Team Topologies' values; every
+// seat and a lead role is a known role; a person is in people/people.json; a seat's worker exists and holds the seat's
+// role; what a team owns exists, and a record type or a route is owned by one team at most; an interaction names
+// another team, never itself, and two teams that name each other name the same mode; every reference resolves.
 //
 //   node packages/naive/src/checks/check-team.ts <workspace or venture dir>
 
@@ -24,8 +29,11 @@ import { ventureFile } from "../core/venture-paths.ts";
 import { measures } from "../engine/canonical.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import type { AgentCapability, DecisionRights, LeadPlan, TeamPlan, Venture } from "../records/types/records.d.ts";
+import type { AgentCapability, DecisionRights, LeadPlan, TeamPlan, Venture, Worker } from "../records/types/records.d.ts";
 import { isPersonRole, loadRoles } from "../roles/roles.ts";
+import { readTeams, teamErrors } from "../engine/agents/teams.ts";
+import { catalog } from "../engine/departments.ts";
+import { readDataModel } from "../records/index.ts";
 
 const dir = process.argv[2];
 if (!dir) { console.error("usage: node packages/naive/src/checks/check-team.ts <workspace or venture dir>"); process.exit(2); }
@@ -60,9 +68,30 @@ for (const c of caps.capabilities) for (const b of c.basis) {
 for (const c of caps.capabilities) if (c.status === "not-allowed" && !c.basis.some((b) => b.decision_class)) errors.push(`agent-capabilities.json: ${c.id} is not-allowed but cites no decision class`);
 const cap = new Map(caps.capabilities.map((c) => [c.id, c]));
 
-let checked = 0;
+// What the team rules read once: the functions, the record types and every layer's reference ids.
+const functionIds = new Set(catalog().map((d) => d.id));
+const recordTypes = new Set(readDataModel().records.map((r: { id: string }) => r.id));
+const LAYERS = join(repo, "packages/naive/src/records/layers");
+const references = new Set(readdirSync(LAYERS).flatMap((l) => {
+  const f = join(LAYERS, l, "references/references.json");
+  return existsSync(f) ? load<{ references: { id: string }[] }>(f).references.map((r) => r.id) : [];
+}));
+const jsonIn = (d: string): string[] => existsSync(d) ? readdirSync(d).filter((f) => f.endsWith(".json")) : [];
+
+let checked = 0, teamCount = 0;
 for (const root of walk(dir)) {
   const v = load<Venture>(ventureFile(root, "venture.json"));
+  const teams = readTeams(root);
+  if (teams.length) {
+    teamCount += teams.length;
+    const peopleFile = ventureFile(root, "people/people.json");
+    const workersDir = ventureFile(root, "operations/workers");
+    const workers = new Map(jsonIn(workersDir).map((f) => load<Worker>(join(workersDir, f))).map((w) => [w.id, w]));
+    for (const e of teamErrors(teams, {
+      roles: new Set(loadRoles(root).keys()), people: existsSync(peopleFile) ? new Set(load<{ people: { id: string }[] }>(peopleFile).people.map((x) => x.id)) : null,
+      workers, functions: functionIds, recordTypes, reachesRoute, references,
+    })) errors.push(`${v.id}/${e}`);
+  }
   const pPath = [ventureFile(root, "people/team-plan.json"), ventureFile(root, "operations/team-plan.json")].find((p) => existsSync(p)) ?? ventureFile(root, "operations/team-plan.json");
   if (!existsSync(pPath)) continue;
   checked++;
@@ -145,4 +174,4 @@ for (const root of walk(dir)) {
 
 for (const w of warnings) console.warn(`warning: ${w}`);
 if (errors.length) { console.error(errors.join("\n")); process.exit(1); }
-console.log(`${checked} ventures with a team plan: every agent task has its human loop${recruitNow.length ? `; recruit now: ${recruitNow.join(", ")}` : ""}.`);
+console.log(`${checked} ventures with a team plan: every agent task has its human loop${recruitNow.length ? `; recruit now: ${recruitNow.join(", ")}` : ""}.${teamCount ? ` ${teamCount} teams: every topology and mode Team Topologies', every seat a known role, every record type and route owned once.` : ""}`);

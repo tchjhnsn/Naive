@@ -214,6 +214,10 @@ def «role» : Concept Placement := ⟨[
 def «teamPlan» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
 
+/-- [D] team (new). A long-lived group of people and digital workers with one topology (stream-aligned, platform, enabling or complicated-subsystem), a mission, the part of the venture it owns (its bounded context) and seats for roles; it works with other teams by collaboration, x-as-a-service or facilitating (operations/teams/<id>.json, EE-276). Never the team plan, which says which roles the venture needs and when. Standard: Team Topologies (Skelton and Pais): four team types and three interaction modes; bounded context (Evans, Domain-Driven Design). Fields: broader ["party"]; handoff_type false; references ["skelton-pais-team-topologies","evans-2003-domain-driven-design"]. -/
+def «team» : Concept Placement := ⟨[
+  ("level operations", fun f => Decidable.decide (f.level = Level.«operations»))]⟩
+
 /-- [D] lead (proposed). A role over a portfolio of functions, bound to one or more telos measures, that plans and verifies the venture's cross-function work. It reads every record and writes only its lead plan, decisions and handoffs; work on a function's records goes to that function's agent through a handoff the lead requested and verifies, so the builder is never the verifier. It holds no one-way door and no never-redelegated class. A lead is not a function: the template ships four (growth-lead, product-lead, finance-lead, strategy-lead; lead agents design, 2026-11-08). Standard: portfolio management (PMI, The Standard for Portfolio Management); accountable role in RACI. Fields: broader ["role"]; handoff_type false. -/
 def «lead» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
