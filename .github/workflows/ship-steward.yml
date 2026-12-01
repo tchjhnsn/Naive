@@ -1,23 +1,30 @@
 # The ship steward (.claude/skills/ship-loop/SKILL.md). It moves PRs to main and learns from each run, so that
 # PRs ship faster and use fewer Actions minutes. Its four jobs run only on events, never on a poll:
 #   merge     When the test workflow finishes, or someone comments PASS, it squash-merges a PR that has every check
-#             green and a PASS from the repo owner newer than its head commit. The suite runs once per pull request,
-#             when it is marked ready for review, so a commit pushed afterwards has no run of its own: when every
-#             other guard passes and the head has no green test check, the steward starts test.yml on the head branch
-#             and stops, and that run's completion brings it back here to merge. Plain script, with no model.
-#   retarget  When a PR merges, open PRs whose base was that PR's branch move their base to main, so a stack never
-#             closes when a base branch is deleted. Plain script.
+#             green and a PASS from the repo owner naming that exact head commit (`PASS <sha>` or `PASS+NOTES <sha>`
+#             on the comment's first line). The suite runs once per pull request, when it is marked ready for review,
+#             so a commit pushed afterwards has no run of its own: when every other guard passes and the head has no
+#             green test check, the steward starts test.yml on the head branch and stops, and that run's completion
+#             brings it back here to merge. It merges with sha pinned to the verified head, so a push that lands
+#             between the guards and the merge fails the merge. Right after a merge it moves that PR's children to
+#             main itself, because events raised by GITHUB_TOKEN start no workflow and the retarget job below never
+#             sees the steward's own merges. Plain script, with no model.
+#   retarget  When a person merges a PR, open PRs whose base was that PR's branch move their base to main, so a stack
+#             never closes when a base branch is deleted. Plain script.
 #   fix       When the test workflow fails on a PR, Claude reads the failing log, makes the smallest fix and pushes it,
 #             at most twice per PR (labels steward-fix-1 and steward-fix-2). It never merges.
 #   learn     Once a day, Claude measures cycle time and CI minutes with scripts/ship/cycle-times.sh and opens one PR
 #             that removes the slowest stage, following the skill's "Learn one lesson per run".
-# Limits: it acts only on PRs from this repository by an author in STEWARD_AUTHORS. It never merges a PR that changes
-# .github/workflows, or one labelled hold. A merge made with GITHUB_TOKEN starts no workflow on main, so main is not
-# tested twice. workflow_dispatch is the one event GITHUB_TOKEN may raise that still starts a run, which is what lets
-# the merge job start the suite. Such a run carries no workflow_run.pull_requests, so merge and fix both fall back to
-# finding the PR by the run's head branch.
+# Limits: it acts only on PRs from this repository, and it merges only a PR STEWARD_OWNER opened, so a PR from the
+# learn job (claude[bot]) always waits for a person. It never merges a PR that touches a STEWARD_PERSON_ONLY path
+# (the workflows, the skills that instruct the steward, the ship scripts it is measured on, and the docs-claims
+# check), so the optimizer cannot land a change to its own judge, and it never merges a PR labelled hold. A merge
+# made with GITHUB_TOKEN starts no workflow on main, so main is not tested twice. workflow_dispatch is the one event
+# GITHUB_TOKEN may raise that still starts a run, which is what lets the merge job start the suite. Such a run
+# carries no workflow_run.pull_requests, so merge and fix both fall back to finding the PR by the run's head branch.
 # fix runs the PR's own code with secrets (workflow_run runs this file from main). That is acceptable only because
-# the author allowlist and the same-repository check keep out anyone else's code. Keep both guards.
+# the same-repository check, the author allowlist and the head-commit author check keep out anyone else's code.
+# Keep all three guards.
 name: ship-steward
 
 on:
@@ -33,7 +40,16 @@ on:
   workflow_dispatch:
 
 env:
+  # The person. Only a PR this login opened merges without a person, and the fix job only runs
+  # a head commit this login authored, because it runs that commit's code with the token.
+  STEWARD_OWNER: "tchjhnsn"
+  # Who may have opened a PR the fix job works on. Pushing to a branch is not merging, so the
+  # learn job's own PRs are in scope here.
   STEWARD_AUTHORS: "tchjhnsn,claude[bot],claude"
+  # Paths a person merges: the workflows, the skills and rules that instruct the steward, the
+  # ship scripts the learn job is measured on, and the docs-claims check. The optimizer may
+  # propose a change to its own gates, checks, rubric or metrics, and never land one itself.
+  STEWARD_PERSON_ONLY: ".github/,.claude/,scripts/ship/,packages/naive/src/checks/check-docs-claims.ts"
 
 concurrency:
   group: ship-steward-${{ github.event.workflow_run.head_sha || github.event.issue.number || github.event.pull_request.number || github.event_name }}
@@ -60,15 +76,21 @@ jobs:
       - uses: actions/github-script@v7
         with:
           script: |
-            const authors = process.env.STEWARD_AUTHORS.split(",");
+            const owner = process.env.STEWARD_OWNER;
+            const personOnly = process.env.STEWARD_PERSON_ONLY.split(",");
             const own = new Set(["merge", "retarget", "fix", "learn"]);
             for (const pull_number of await openPulls()) {
-              const why = await blocker(pull_number);
+              const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number });
+              const why = await blocker(pr);
               if (why) { core.notice(`#${pull_number} not merged: ${why}`); continue; }
-              await github.rest.pulls.merge({ ...context.repo, pull_number, merge_method: "squash" });
+              // sha pins the merge to the commit the PASS named. A push that lands between the
+              // guards above and this call fails the merge instead of landing unverified code.
+              await github.rest.pulls.merge(
+                { ...context.repo, pull_number, merge_method: "squash", sha: pr.head.sha });
               await github.rest.issues.createComment({ ...context.repo, issue_number: pull_number,
-                body: "Merged by the ship steward: verifier PASS and every check green." });
+                body: `Merged by the ship steward: verifier PASS for \`${pr.head.sha.slice(0, 7)}\` and every check green.` });
               core.notice(`#${pull_number} merged`);
+              await retargetChildren(pr);
             }
 
             // A run the steward started by hand carries no pull_requests, so fall back to the
@@ -84,17 +106,18 @@ jobs:
               return open.map((p) => p.number);
             }
 
-            async function blocker(pull_number) {
-              const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number });
+            async function blocker(pr) {
+              const pull_number = pr.number;
               if (pr.state !== "open") return "not open";
               if (pr.draft) return "draft";
               if (pr.base.ref !== "main") return `base is ${pr.base.ref}`;
               if (pr.head.repo?.full_name !== `${context.repo.owner}/${context.repo.repo}`) return "from another repository";
-              if (!authors.includes(pr.user.login)) return `author ${pr.user.login} is not in STEWARD_AUTHORS`;
+              if (pr.user.login !== owner) return `author ${pr.user.login} is not ${owner}, so a person merges this`;
               if (pr.labels.some((l) => l.name === "hold")) return "labelled hold";
               if (pr.mergeable === false) return "conflicts with main";
               const files = await github.paginate(github.rest.pulls.listFiles, { ...context.repo, pull_number });
-              if (files.some((f) => f.filename.startsWith(".github/workflows/"))) return "changes .github/workflows, which a person merges";
+              const guarded = files.find((f) => personOnly.some((p) => f.filename.startsWith(p)));
+              if (guarded) return `changes ${guarded.filename}, which a person merges`;
 
               const sha = pr.head.sha;
               const runs = (await github.paginate(github.rest.checks.listForRef, { ...context.repo, ref: sha }))
@@ -104,12 +127,17 @@ jobs:
               const { data: status } = await github.rest.repos.getCombinedStatusForRef({ ...context.repo, ref: sha });
               if (status.statuses.some((s) => s.state !== "success")) return "a commit status is not success";
 
-              const { data: commit } = await github.rest.repos.getCommit({ ...context.repo, ref: sha });
-              const since = new Date(commit.commit.committer.date);
+              // A PASS counts only for the commit it names. A commit date would not do it: the
+              // author's machine sets that when the commit is made, so a verifier that started on
+              // an earlier head can post a PASS that looks newer than a commit pushed meanwhile.
               const comments = await github.paginate(github.rest.issues.listComments, { ...context.repo, issue_number: pull_number });
-              const pass = comments.some((c) => c.author_association === "OWNER" && /^\s*(\*\*)?PASS/.test(c.body ?? "")
-                && new Date(c.created_at) >= since);
-              if (!pass) return "no PASS from the owner newer than the head commit";
+              const byOwner = comments.filter((c) => c.author_association === "OWNER");
+              const passes = byOwner.filter((c) => namesHead(c.body, sha));
+              if (!passes.length) return `no PASS from the owner naming the head commit ${sha.slice(0, 7)}`;
+              const pass = passes[passes.length - 1];
+              const fail = byOwner.find((c) => /^\s*(\*\*)?FAIL\b/.test(c.body ?? "")
+                && new Date(c.created_at) > new Date(pass.created_at));
+              if (fail) return `the owner posted FAIL after the PASS (comment ${fail.id})`;
 
               // The suite runs once per pull request, when it is marked ready for review, so a
               // commit pushed afterwards has no run of its own. Everything else is green and the
@@ -119,6 +147,29 @@ jobs:
               // green scan above holds, so this never starts a second one.
               if (!runs.some((r) => r.name === "test" && r.conclusion === "success")) return startTest(pr);
               return null;
+            }
+
+            // The first line of a verifier's verdict is `PASS <sha>` or `PASS+NOTES <sha>`, with at
+            // least 7 hex characters that prefix the sha it verified. Bold and backticks are
+            // tolerated; anything after the sha is free text.
+            function namesHead(body, sha) {
+              const first = (body ?? "").split("\n", 1)[0].trim().replace(/^\*\*/, "");
+              const named = /^PASS(\+NOTES)?\s+`?([0-9a-fA-F]{7,40})`?/.exec(first);
+              return Boolean(named) && sha.startsWith(named[2].toLowerCase());
+            }
+
+            // Events raised by GITHUB_TOKEN start no workflow, so the retarget job below never sees
+            // a merge the steward made. Move the children here, in the job that merged. The merged
+            // PR is from this repository, because blocker() refused it otherwise.
+            async function retargetChildren(pr) {
+              const children = await github.paginate(github.rest.pulls.list,
+                { ...context.repo, state: "open", base: pr.head.ref });
+              for (const child of children) {
+                await github.rest.pulls.update({ ...context.repo, pull_number: child.number, base: pr.base.ref });
+                await github.rest.issues.createComment({ ...context.repo, issue_number: child.number,
+                  body: `The ship steward moved this PR's base to ${pr.base.ref}, because #${pr.number} merged.` });
+                core.notice(`#${child.number} retargeted to ${pr.base.ref}`);
+              }
             }
 
             async function startTest(pr) {
@@ -143,7 +194,14 @@ jobs:
       - uses: actions/github-script@v7
         with:
           script: |
+            // Only a merge a person made reaches this job, and only this repository's branches own
+            // the names children point at. A fork PR whose branch happens to share a name here
+            // would otherwise retarget unrelated PRs.
             const merged = context.payload.pull_request;
+            if (merged.head.repo?.full_name !== `${context.repo.owner}/${context.repo.repo}`) {
+              core.notice(`#${merged.number} came from another repository; nothing to retarget.`);
+              return;
+            }
             const children = await github.paginate(github.rest.pulls.list,
               { ...context.repo, state: "open", base: merged.head.ref });
             for (const child of children) {
@@ -188,6 +246,13 @@ jobs:
             const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: number });
             if (pr.state !== "open" || pr.head.sha !== run.head_sha) { core.notice("The PR moved on; nothing to fix."); return; }
             if (!authors.includes(pr.user.login)) { core.notice(`author ${pr.user.login} is not allowed`); return; }
+            // This job checks out the head and runs `npm ci` with the token, so who opened the PR
+            // is not enough: require the head commit itself to be the owner's.
+            const { data: head } = await github.rest.repos.getCommit({ ...context.repo, ref: pr.head.sha });
+            if (head.author?.login !== process.env.STEWARD_OWNER) {
+              core.notice(`head commit ${pr.head.sha.slice(0, 7)} is by ${head.author?.login ?? "an unknown account"}, not ${process.env.STEWARD_OWNER}`);
+              return;
+            }
             const labels = pr.labels.map((l) => l.name);
             if (labels.includes("hold")) { core.notice("labelled hold"); return; }
             const tries = labels.filter((l) => /^steward-fix-\d$/.test(l)).length;
@@ -227,7 +292,7 @@ jobs:
             2. If this PR did not cause the failure (a flaky test or a runner problem), run `gh run rerun ${{ steps.pr.outputs.run }} --failed` once, comment on the PR saying why, and stop.
             3. Otherwise make the smallest correct fix. Run only the failing tests and the checks for the files you changed, plus the type gate. Never run the full `node test.ts`.
             4. Commit with a conventional message, push to ${{ steps.pr.outputs.branch }}, and comment on the PR with the cause and the fix in two or three sentences.
-            Never merge, never force-push, never edit .github/workflows, never weaken or delete a test to make it pass. If the fix needs a design decision, comment what you found and stop.
+            Never merge, never force-push, never weaken or delete a test to make it pass. Never edit a workflow under .github/, a skill under .claude/, or anything in scripts/ship/: a person merges those paths, so a fix that touches one strands the PR. If the fix needs a design decision, or needs one of those files, comment what you found and stop.
 
   learn:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -254,8 +319,9 @@ jobs:
             You are the ship steward. Read .claude/skills/self-improve/SKILL.md and .claude/skills/ship-loop/SKILL.md first. Run the self-improve loop for shipping and CI cost, following ship-loop's "Learn one lesson per run" section.
             1. Run `bash scripts/ship/cycle-times.sh ${{ github.repository }} $(date -u -d '7 days ago' +%Y-%m-%d)`.
             2. Compare it with the newest line under Lessons in the skill. Say whether the last lesson moved its number.
-            3. Name the single slowest stage, with its number, and the one change that removes it. Prefer a script, check or CI change over more prose.
+            3. Name the single slowest stage, with its number, and the one change that removes it. Prefer a structural change over more prose.
             4. Make that change on a new branch `ship-loop/lesson-$(date -u +%Y%m%d)`. Add one dated line to ship-loop's Lessons and to self-improve's Ledger, with the number before, the change and the metric to watch. Fill in the result on earlier ledger lines whose metric you can now read. Open a PR ready for review whose body leads with the numbers.
-            If the change must edit .github/workflows, you cannot push it: put the exact proposed diff in the PR body, change only the skill, and say a person must apply it.
+            You may not change what judges you. Leave alone every gate and check (scripts/quick-check.ts, check-docs-claims, docs-required, the test registries and the test workflows), the verifier's rubric, the metrics and scripts/ship/, every workflow under .github/, and the skill files under .claude/. The one exception is appending a single dated line to ship-loop's Lessons or self-improve's Ledger, which step 4 asks for. If the change you named lives in any of those, do not edit the file: put the exact proposed diff in the PR body and say a person must apply it.
+            Your PR always needs a person to merge, and the steward refuses it by path and by author, so never ask for it to be merged and never merge it.
             If nothing is slower than last time and no stage stands out, open no PR, and print the measurement.
             Never merge.
