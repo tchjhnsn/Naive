@@ -362,7 +362,7 @@ async function dev(dir: string): Promise<void> {
 // Every checker that takes a venture folder is here. A checker of Naive's own files (the data model, nouns, the docs)
 // is not: node test.ts runs those. checks.off and checks.warn in naive.config.json are honoured, by the checker's
 // path in Naive (packages/naive/src/checks/check-telos.ts), as the router's check action honours them.
-const CHECKS = ["check-ventures", "check-config", "check-people", "check-owners", "check-departments", "check-team", "check-roles", "check-delegation", "check-governance",
+const CHECKS = ["check-ventures", "check-venture-mode", "check-config", "check-people", "check-owners", "check-departments", "check-team", "check-roles", "check-delegation", "check-governance",
   "check-provenance", "check-traces", "check-sources", "check-records", "check-data-packages", "check-where-used", "check-private", "check-connections", "check-signals",
   "check-telos", "check-goals", "check-derivation", "check-runs", "check-problems", "check-validation", "check-pre-registration", "check-execution", "check-detectors", "check-documents",
   "check-bets", "check-target", "check-reasons", "check-validation-study", "check-recipes", "check-assets", "check-brand", "check-publication", "check-citations", "check-authorship",
