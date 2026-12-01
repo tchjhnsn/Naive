@@ -7,6 +7,7 @@
 //
 //   node packages/naive/src/interfaces/api/server.ts [--port 4330]
 //
+//   GET  /openapi.json                              this API's contract, OpenAPI 3.1 (openapi.ts)
 //   GET  /routes, /groups                           the route table; route groups by phase
 //   GET  /ventures                                  ventures in the workspace
 //   GET  /templates/<route>                         a record's template
@@ -25,6 +26,7 @@
 
 import { createServer, type IncomingHttpHeaders } from "node:http";
 import { call, groups, resolve, routes, ventureDir, ventures } from "../../router/router.ts";
+import { openapiDocument } from "./openapi.ts";
 
 const status = (r: { ok: boolean, error?: string }): number => r.ok ? 200 : /^no (route|venture)/.test(r.error ?? "") ? 404 : /has no action/.test(r.error ?? "") ? 405 : / may not /.test(r.error ?? "") ? 403 : 422;
 const VERBS: Record<string, string> = { check: "POST", run: "POST", view: "GET", layout: "GET" };
@@ -32,6 +34,7 @@ const VERBS: Record<string, string> = { check: "POST", run: "POST", view: "GET",
 /** Answers one request: [status code, JSON body]. */
 export async function route(method: string | undefined, url: string | undefined, body?: unknown, headers: IncomingHttpHeaders = {}): Promise<[number, unknown]> {
   const path = decodeURIComponent(new URL(url ?? "", "http://x").pathname).replace(/\/+$/, "");
+  if (method === "GET" && path === "/openapi.json") return [200, openapiDocument()];
   if (method === "GET" && path === "/routes") return [200, routes()];
   if (method === "GET" && path === "/ventures") return [200, ventures().map(({ id, name, phase }) => ({ id, name, phase }))];
   let m = path.match(/^\/templates\/(.+)$/);

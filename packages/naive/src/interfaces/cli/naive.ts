@@ -172,6 +172,7 @@
 //                                                   blind spots; --propose files one open decision per function for a
 //                                                   person (EE-222)
 //   naive languages [criteria | score <file.json>] [--json]
+//   naive openapi
 //                                                   the language rubric's criteria, or a ranking of a system's
 //                                                   candidates on it; a person decides (EE-189)
 //   naive graph [--venture <dir>] [--function <id> | --element <id> | --role <id>] [--json] [--mermaid]
@@ -668,6 +669,10 @@ else if (cmd === "build" || cmd === "start") {
   // The language rubric as a command (packages/naive/src/engine/languages.ts, EE-189): its criteria, or a ranking of a
   // system's candidates from a score file. It needs no venture and writes nothing.
   process.exit(run("packages/naive/src/engine/languages.ts", rest));
+} else if (cmd === "openapi") {
+  // The HTTP API's contract as OpenAPI 3.1, generated from the route table and record schemas
+  // (packages/naive/src/interfaces/api/openapi.ts). It needs no venture and prints the document, writing nothing.
+  process.exit(run("packages/naive/src/interfaces/api/openapi.ts", rest));
 } else if (cmd === "memory") {
   // Simple memory for meetings (packages/naive/src/engine/meeting-memory.ts, EE-263). --send and --json pass through.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");

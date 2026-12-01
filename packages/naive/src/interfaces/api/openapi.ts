@@ -1,0 +1,197 @@
+#!/usr/bin/env node
+// The HTTP API's contract as an OpenAPI 3.1 document, generated from the route table and the record
+// schemas so it cannot drift from what the server answers (docs/design/WORKSPACE_KNOWLEDGE_REPOSITORIES_2026-11-30.md, step 1).
+// OpenAPI 3.1 uses JSON Schema 2020-12, the dialect every record schema is written in, so each record
+// schema becomes a component as it is, with its references rewritten to point inside the document.
+//
+//   node packages/naive/src/interfaces/api/openapi.ts > openapi.json
+//   naive openapi > openapi.json
+//
+// It covers what `server.ts` serves and nothing more: the fixed endpoints, and per route the verbs its
+// actions allow (read GET, write PUT, view and layout GET, check and run POST).
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { listSchemas, readSchema, ROOT } from "../../records/index.ts";
+import { routes } from "../../router/router.ts";
+
+type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
+type Obj = { [k: string]: Json };
+
+interface RouteEntry {
+  kind: string;
+  route: string;
+  record?: string;
+  schema?: string | null;
+  note?: string;
+  actions?: string[];
+  collection?: string;
+  decision_class?: string | null;
+}
+
+export const DIALECT = "https://json-schema.org/draft/2020-12/schema";
+const COMPONENT = "#/components/schemas/";
+
+/** The component name for a schema file: `lease.schema.json` is `lease`. */
+export function componentName(file: string): string {
+  return file.replace(/^.*\//, "").replace(/\.schema\.json$/, "");
+}
+
+/** Rewrites every `$ref` in one schema so it resolves inside the OpenAPI document. */
+export function rewriteRefs(node: Json, self: string): Json {
+  if (Array.isArray(node)) return node.map((x) => rewriteRefs(x, self));
+  if (!node || typeof node !== "object") return node;
+  const out: Obj = {};
+  for (const [k, v] of Object.entries(node)) {
+    if (k === "$ref" && typeof v === "string") out[k] = refTarget(v, self);
+    else out[k] = rewriteRefs(v, self);
+  }
+  return out;
+}
+
+function refTarget(ref: string, self: string): string {
+  if (ref.startsWith("#")) return `${COMPONENT}${self}${ref.slice(1)}`;
+  const [file, pointer = ""] = ref.split("#");
+  return `${COMPONENT}${componentName(file)}${pointer}`;
+}
+
+/** Every record schema as a component, without `$id` and `$schema`, which the document's dialect replaces. */
+export function schemaComponents(): Obj {
+  const out: Obj = {};
+  for (const file of listSchemas() as string[]) {
+    const name = componentName(file);
+    const rest = { ...(readSchema(name) as Obj) };
+    delete rest.$id;
+    delete rest.$schema;
+    out[name] = rewriteRefs(rest, name);
+  }
+  return out;
+}
+
+/** `assets/leases/[id]` becomes `assets/leases/{id}`; a catch-all `[...pattern]` becomes `{pattern}`. */
+export function openapiPath(route: string): { path: string; params: string[] } {
+  const params: string[] = [];
+  const path = route
+    .split("/")
+    .map((seg) => {
+      const m = /^\[(?:\.\.\.)?([^\]]+)\]$/.exec(seg);
+      if (!m) return seg;
+      let name = m[1];
+      while (params.includes(name)) name = `${name}_${params.length}`;
+      params.push(name);
+      return `{${name}}`;
+    })
+    .join("/");
+  return { path, params };
+}
+
+const ventureParam: Obj = {
+  name: "venture",
+  in: "path",
+  required: true,
+  description: "A venture id. A nested venture is named by its folder path, so the server also accepts slashes here (studio/print).",
+  schema: { type: "string" },
+};
+
+const answer = (result: Json = {}): Obj => ({
+  description: "The router's answer: ok, and the result or the reason it failed.",
+  content: { "application/json": { schema: { allOf: [{ $ref: `${COMPONENT}Answer` }, { type: "object", properties: { result } }] } } },
+});
+
+const failures: Obj = {
+  "403": { description: "The actor may not do this.", content: { "application/json": { schema: { $ref: `${COMPONENT}Answer` } } } },
+  "404": { description: "No such route or venture.", content: { "application/json": { schema: { $ref: `${COMPONENT}Answer` } } } },
+  "405": { description: "The route has no such action.", content: { "application/json": { schema: { $ref: `${COMPONENT}Answer` } } } },
+  "422": { description: "Refused: the schema, the gate or a check said no, with the reason in error.", content: { "application/json": { schema: { $ref: `${COMPONENT}Answer` } } } },
+};
+
+const provenanceHeaders: Json[] = [
+  ["x-mentura-actor", "The role acting, checked against the team plan's routes."],
+  ["x-mentura-derived-from", "Comma-separated records this write was derived from."],
+  ["x-mentura-decision", "The decision this write carries out."],
+  ["x-mentura-model", "The model that produced the write."],
+  ["x-mentura-confidence", "A confidence score computed before the write, for the gate's confidence rules."],
+].map(([name, description]) => ({ name, in: "header", required: false, description, schema: { type: "string" } }));
+
+/** The OpenAPI 3.1 document for the HTTP API. Pure apart from reading the route table and schemas. */
+export function openapiDocument(): Obj {
+  const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { version?: string };
+  const schemas = schemaComponents();
+  schemas.Answer = {
+    type: "object",
+    required: ["ok"],
+    properties: { ok: { type: "boolean" }, error: { type: "string" }, result: {} },
+    additionalProperties: true,
+    description: "Every endpoint answers with this envelope. Extra fields carry provenance, freshness and drafts.",
+  };
+
+  const paths: Obj = {
+    "/openapi.json": { get: { operationId: "openapi", summary: "This document.", responses: { "200": { description: "The OpenAPI document.", content: { "application/json": { schema: { type: "object" } } } } } } },
+    "/routes": { get: { operationId: "listRoutes", summary: "The route table.", responses: { "200": { description: "Every route.", content: { "application/json": { schema: { type: "array", items: { type: "object" } } } } } } } },
+    "/groups": { get: { operationId: "listGroups", summary: "Route groups by phase.", responses: { "200": { description: "The groups.", content: { "application/json": { schema: { type: "object" } } } } } } },
+    "/ventures": {
+      get: {
+        operationId: "listVentures",
+        summary: "Ventures in the workspace.",
+        responses: { "200": { description: "Each venture's id, name and phase.", content: { "application/json": { schema: { type: "array", items: { type: "object", properties: { id: { type: "string" }, name: { type: "string" }, phase: { type: "string" } } } } } } } },
+      },
+    },
+    "/templates/{route}": {
+      parameters: [{ name: "route", in: "path", required: true, description: "A route, slashes included.", schema: { type: "string" } }],
+      get: { operationId: "readTemplate", summary: "A record's template.", responses: { "200": answer({ type: "string" }), ...failures } },
+    },
+    "/ventures/{venture}": { parameters: [ventureParam], get: { operationId: "ventureOverview", summary: "The venture overview (system/overview).", responses: { "200": answer(), ...failures } } },
+  };
+
+  const seen = new Set<string>();
+  for (const r of routes() as RouteEntry[]) {
+    const { path, params } = openapiPath(r.route);
+    const base = `/ventures/{venture}/${path}`;
+    const parameters: Json[] = [ventureParam, ...params.map((name) => ({ name, in: "path", required: true, schema: { type: "string" } }))];
+    const schemaRef: Json = r.schema ? { $ref: `${COMPONENT}${componentName(r.schema)}` } : {};
+    const result: Json = r.collection === "list" ? { type: "object", additionalProperties: schemaRef } : schemaRef;
+    const actions = new Set(r.actions ?? []);
+    const tag = r.route.split("/")[0];
+    const opId = (verb: string) => `${verb}_${r.route.replace(/\[\.{0,3}([^\]]+)\]/g, "$1").replace(/[^a-zA-Z0-9]+/g, "_")}`;
+    const summary = r.note ?? r.record ?? r.route;
+
+    if (!seen.has(base)) {
+      const item: Obj = { parameters };
+      if (actions.has("read")) item.get = { operationId: opId("read"), tags: [tag], summary: `Read ${r.record ?? r.route}`, description: summary, responses: { "200": answer(result), ...failures } };
+      if (actions.has("write"))
+        item.put = {
+          operationId: opId("write"),
+          tags: [tag],
+          summary: `Write ${r.record ?? r.route}`,
+          description: `${summary}${r.decision_class ? ` Gated as ${r.decision_class}: an agent's write may be held as a draft for a person.` : ""}`,
+          parameters: provenanceHeaders,
+          requestBody: { required: true, content: { "application/json": { schema: schemaRef } } },
+          responses: { "200": answer({ type: "object", properties: { written: { type: "string" }, draft: { type: "boolean" }, provenance: { type: "string" } } }), ...failures },
+        };
+      if (item.get || item.put) paths[base] = item;
+      for (const [action, verb] of [["view", "get"], ["layout", "get"], ["check", "post"], ["run", "post"]] as const) {
+        if (!actions.has(action)) continue;
+        const op: Obj = { operationId: opId(action), tags: [tag], summary: `${action[0].toUpperCase()}${action.slice(1)} ${r.record ?? r.route}`, description: summary, responses: { "200": answer(), ...failures } };
+        if (action === "run") op.requestBody = { required: false, content: { "application/json": { schema: { type: "object", properties: { value: {} } } } } };
+        paths[`${base}/${action}`] = { parameters, [verb]: op };
+      }
+      seen.add(base);
+    }
+  }
+
+  return {
+    openapi: "3.1.0",
+    jsonSchemaDialect: DIALECT,
+    info: {
+      title: "Naive HTTP API",
+      version: pkg.version ?? "0.0.0",
+      description: "The router over HTTP. Local only: it binds to 127.0.0.1 with no authentication, and every caller is treated as an agent, so gated records are written as drafts for a person to accept. Generated from the route table and record schemas by `naive openapi`.",
+    },
+    servers: [{ url: "http://127.0.0.1:4330" }],
+    paths,
+    components: { schemas },
+  };
+}
+
+// It prints the document and writes no file, so the caller chooses where it goes.
+if (import.meta.url === `file://${process.argv[1]}`) process.stdout.write(`${JSON.stringify(openapiDocument(), null, 2)}\n`);
