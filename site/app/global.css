@@ -4,6 +4,30 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* The design tokens as Tailwind theme values (EE-280). A page container (components/containers/) styles itself with
+   these utilities only: bg-band, text-fg, border-rule, font-headline and the rest. The band is the inverted colours. */
+:root {
+  --band: var(--naive-ink);
+  --band-on: var(--naive-paper);
+}
+
+.dark {
+  --band: var(--naive-paper);
+  --band-on: var(--naive-ink);
+}
+
+@theme inline {
+  --color-fg: var(--header-text);
+  --color-muted: var(--header-muted);
+  --color-rule: var(--header-border);
+  --color-move: var(--naive-move);
+  --color-move-on: var(--naive-move-on);
+  --color-band: var(--band);
+  --color-band-on: var(--band-on);
+  --font-headline: var(--font-display-stack);
+  --font-label: var(--x-font-mono);
+}
+
 html {
   --x-font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --x-font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -310,92 +334,8 @@ article td {
 
 /* Marketing pages. Brand direction: high contrast black and white, one bold accent for the
    next move (--naive-move), a heavy condensed display face for headlines, a clean sans for body. */
-.naive-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  max-width: 90rem;
-  margin: 0 auto;
-  padding: 4.5rem 1.5rem 5.5rem;
-  text-align: center;
-}
 
-.naive-wordmark {
-  margin: 0;
-  font-family: var(--font-display-stack);
-  font-size: clamp(6rem, 24vw, 22rem);
-  line-height: 0.85;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  color: transparent;
-  -webkit-text-stroke: 2px var(--naive-move);
-  mask-image: linear-gradient(to bottom, #000 35%, transparent 95%);
-  user-select: none;
-}
-
-.naive-hero h1 {
-  max-width: 22ch;
-  margin: -0.15em 0 0;
-  font-size: clamp(2.5rem, 6vw, 5.5rem);
-}
-
-.naive-hero-lede {
-  max-width: 38rem;
-  margin-top: 1.75rem;
-  color: var(--header-muted);
-  font-size: clamp(1.05rem, 1.8vw, 1.3rem);
-  line-height: 1.55;
-}
-
-.naive-hero-lede p {
-  margin: 0;
-}
-
-.naive-hero-lede strong {
-  color: var(--header-text);
-  font-weight: 600;
-}
-
-.naive-command {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  max-width: 100%;
-  margin-top: 2.25rem;
-  border: 1px solid var(--header-border);
-  border-radius: 999px;
-  padding: 0.45rem 0.5rem 0.45rem 1.1rem;
-  font-family: var(--x-font-mono);
-  font-size: 0.95rem;
-}
-
-.naive-command > span {
-  color: var(--header-muted);
-}
-
-.naive-command code {
-  overflow-x: auto;
-  white-space: nowrap;
-  background: none;
-  font: inherit;
-}
-
-.naive-command button {
-  border: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--header-text) 8%, transparent);
-  color: var(--header-text);
-  padding: 0.3rem 0.75rem;
-  font: 500 0.8rem var(--x-font-sans);
-  cursor: pointer;
-}
-
-.naive-hero-action {
-  margin: 1.5rem 0 0;
-}
-
-.naive-move,
-.naive-home .naive-cta a {
+.naive-move {
   display: inline-block;
   border-radius: 999px;
   background: var(--naive-move);
@@ -406,17 +346,10 @@ article td {
   transition: transform 150ms ease, opacity 150ms ease;
 }
 
-.naive-move:hover,
-.naive-home .naive-cta a:hover {
+.naive-move:hover {
   text-decoration: none;
   transform: translateY(-1px);
   opacity: 0.86;
-}
-
-.naive-home .naive-cta-secondary a {
-  background: transparent;
-  color: var(--header-text);
-  box-shadow: inset 0 0 0 1px var(--header-border);
 }
 
 .naive-statement {
@@ -466,7 +399,6 @@ article td {
 }
 
 /* After .naive-section h2, so the display face wins at equal specificity. */
-.naive-hero h1,
 .naive-statement h2,
 .naive-section-wide h2,
 .naive-closing h2 {
@@ -707,42 +639,8 @@ article td {
   opacity: 0.6;
 }
 
-/* Motion. Kept small: the hero rises once on load, and actions answer a hover.
-   Nothing waits on scroll, so every page is complete when it has loaded. */
-@keyframes naive-rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.naive-hero > * {
-  animation: naive-rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
-.naive-hero > *:nth-child(2) {
-  animation-delay: 90ms;
-}
-
-.naive-hero > *:nth-child(3) {
-  animation-delay: 180ms;
-}
-
-.naive-hero > *:nth-child(n + 4) {
-  animation-delay: 270ms;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .naive-hero > * {
-    animation: none;
-  }
-
   .naive-move,
-  .naive-home .naive-cta a,
   .naive-feature strong span {
     transition: none;
   }

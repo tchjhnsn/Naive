@@ -42,6 +42,7 @@ import { checkCitations, problems, type Cited, type Support } from "../../../eng
 import { agentPrompt } from "../../../engine/agents/run.ts";
 import { envCommand } from "../../../core/runtime.ts";
 import { ventureFile } from "../../../core/venture-paths.ts";
+import { elementId } from "../../../core/message-element.ts";
 import { validateValue } from "../../../records/validate.ts";
 import { routes } from "../../../records/routes/routes.ts";
 import { MATRIX } from "./site/presence.ts";
@@ -91,8 +92,7 @@ const draftOf = (file: string): string => `_drafts/${file.replace(/\//g, "__")}.
 const slug = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 /** The element id of a page's section, the one name the records and the report agree on: home-what, about-team. */
-export const elementId = (page: string | null | undefined, item: string): string =>
-  slug([page && page !== "/" ? page.replace(/^\//, "") : page ? "home" : "", item].filter(Boolean).join("-"));
+export { elementId };
 /** The record file of an element. */
 export const elementFile = (id: string): string => `${MESSAGES}/${id}.json`;
 /** The decision that settles one element's words. */

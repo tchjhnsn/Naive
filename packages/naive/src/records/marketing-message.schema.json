@@ -14,10 +14,7 @@
       "pattern": "^[a-z0-9][a-z0-9-]*$",
       "description": "The file's name without .json. The element of a sitemap section is <page>-<item>, as the gap report names it (home-what, about-team); an element of the site's chrome keeps the chrome item's id (tagline)."
     },
-    "kind": {
-      "enum": ["positioning", "tagline", "headline", "subhead", "value-proposition", "cta-primary", "cta-secondary", "proof-point", "objection", "body", "footer", "contact"],
-      "description": "Where the element sits in the messaging hierarchy. positioning is the one statement the rest agree with; a cta and the contact line carry a destination."
-    },
+    "kind": { "$ref": "#/$defs/kind" },
     "text": { "type": "string", "minLength": 1, "description": "The words themselves, as a reader sees them. One element holds one piece of text, so a person approves or rejects it on its own." },
     "label": { "type": "string", "description": "What to call this element when a person is asked about it (Name and tagline, What to do next)." },
     "page": { "type": "string", "description": "The sitemap page this fills: a path in marketing/sitemap pages[].path, such as / or /about. Absent for the site's chrome, which every page shows." },
@@ -50,5 +47,11 @@
     },
     "audience": { "type": "array", "items": { "type": "string" }, "description": "Whom the words are for: audiences of the marketing matrix, or ICP profile ids." },
     "note": { "type": "string", "description": "Anything a person should know before approving these words, such as a claim that is not yet evidenced." }
+  },
+  "$defs": {
+    "kind": {
+      "enum": ["positioning", "tagline", "headline", "subhead", "value-proposition", "cta-primary", "cta-secondary", "proof-point", "objection", "body", "footer", "contact"],
+      "description": "Where the element sits in the messaging hierarchy. positioning is the one statement the rest agree with; a cta and the contact line carry a destination. The layout's container catalog (container-catalog.schema.json) names these kinds for each slot."
+    }
   }
 }

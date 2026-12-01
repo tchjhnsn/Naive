@@ -1,6 +1,5 @@
 import Link from "next/link";
 import facts from "../generated/venture-facts.json";
-import { Command } from "./command";
 
 export function Fact({ name }) {
   const fact = facts[name];
@@ -34,24 +33,6 @@ export function Lifecycle() {
         </li>
       ))}
     </ol>
-  );
-}
-
-// The home page hero: an outlined wordmark, what Naive is as the headline, who it serves under it,
-// and the primary next move. `command` is optional. The public home page does not show an install command.
-export function Hero({ title, command, href, action, children }) {
-  return (
-    <header className="naive-hero">
-      <p className="naive-wordmark" aria-hidden="true">Naive</p>
-      <h1>{title}</h1>
-      <div className="naive-hero-lede">{children}</div>
-      {command ? <Command command={command} /> : null}
-      {href && action ? (
-        <p className="naive-hero-action">
-          <Link href={href} className="naive-move">{action} <span aria-hidden="true">→</span></Link>
-        </p>
-      ) : null}
-    </header>
   );
 }
 
