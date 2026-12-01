@@ -252,8 +252,46 @@ const sectionSchemasFor = (c: DocumentCatalog, model: unknown) => Effect.gen(fun
   for (const r of records) {
     const globs = venturePaths(r).map(globRegExp);
     if (typeof r.schema !== "string" || !froms.some((f) => globs.some((g) => g.test(f)))) continue;
-    if (yield* fs.exists(join(root, r.schema))) out.set(r.id, yield* read(r.schema));
+    if (yield* fs.exists(join(root, r.schema))) out.set(r.id, yield* inlineRefs(yield* read(r.schema), r.schema));
   }
+  return out;
+});
+
+/**
+ * A schema with every reference to another schema file (`anatomy-cell.schema.json#/$defs/numberCell`) replaced by the
+ * part it names, so schemaHasField can follow a field into it. A reference inside the part it pulls in is resolved
+ * against that file. Local references (`#/$defs/x`) are left for schemaHasField; depth is bounded.
+ */
+const inlineRefs = (schema: unknown, file: string, depth = 0): Effect.Effect<unknown, CannotRun, VentureFs> => Effect.gen(function* () {
+  if (depth > 6 || schema === null || typeof schema !== "object") return schema;
+  if (Array.isArray(schema)) {
+    const out: unknown[] = [];
+    for (const x of schema) out.push(yield* inlineRefs(x, file, depth));
+    return out;
+  }
+  const o = schema as Record<string, unknown>;
+  const ref = o.$ref;
+  if (typeof ref === "string" && !ref.startsWith("#")) {
+    const [target, pointer = ""] = ref.split("#");
+    const other = join(file, "..", target);
+    const body = yield* read(other).pipe(Effect.orElseSucceed(() => null));
+    let at: unknown = body;
+    for (const key of pointer.split("/").filter(Boolean)) at = isObject(at) ? at[key] : undefined;
+    const local = (x: unknown, hops = 0): unknown => {
+      if (hops > 8) return x;
+      if (Array.isArray(x)) return x.map((y) => local(y, hops));
+      if (!isObject(x)) return x;
+      if (typeof x.$ref === "string" && x.$ref.startsWith("#") && isObject(body)) {
+        let t: unknown = body;
+        for (const key of x.$ref.slice(1).split("/").filter(Boolean)) t = isObject(t) ? t[key] : undefined;
+        return t === undefined ? x : local(t, hops + 1);
+      }
+      return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, local(v, hops)]));
+    };
+    return at === undefined ? o : yield* inlineRefs(local(at), other, depth + 1);
+  }
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(o)) out[k] = yield* inlineRefs(v, file, depth);
   return out;
 });
 
