@@ -1,0 +1,78 @@
+{
+  "venture": "steadfast",
+  "updated": "2026-11-30",
+  "tiers": [
+    {
+      "tier": "governance",
+      "ready_on": "2026-04-02",
+      "evidence": [
+        {
+          "id": "llc-formed",
+          "kind": "behavior",
+          "summary": "Steadfast Coaching LLC formed in Ohio, with liability insurance and decision rights that keep every decision with Maya",
+          "source": {
+            "title": "LLC formation and insurance",
+            "path": "foundation/constraints.json"
+          },
+          "audience": "target",
+          "collected": "2026-04-02"
+        }
+      ]
+    },
+    {
+      "tier": "delivery",
+      "ready_on": "2026-04-20",
+      "evidence": [
+        {
+          "id": "intake-flow",
+          "kind": "behavior",
+          "summary": "Every one of the 58 active clients completed the health questionnaire before the first session",
+          "source": {
+            "title": "Intake records",
+            "path": "foundation/requirements/health-intake.json"
+          },
+          "audience": "target",
+          "sample": {
+            "n": 58
+          },
+          "collected": "2026-11-30"
+        }
+      ]
+    },
+    {
+      "tier": "automation",
+      "ready_on": "2026-10-01",
+      "evidence": [
+        {
+          "id": "agents-draft",
+          "kind": "behavior",
+          "summary": "Four agents draft check-in replies, invoices, posts and support answers, and Maya approves each before it goes out",
+          "source": {
+            "title": "Weekly review, 2026-11-24",
+            "path": "people/team.json"
+          },
+          "audience": "target",
+          "collected": "2026-11-24"
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "weekly-review",
+      "kind": "behavior",
+      "summary": "The weekly review has run every week since 2026-08-03 and its actions are tracked",
+      "source": {
+        "title": "Weekly review, 2026-11-24",
+        "path": "people/team.json"
+      },
+      "audience": "target",
+      "collected": "2026-11-24"
+    }
+  ],
+  "probability": {
+    "p": 0.7,
+    "by": "owner",
+    "scored": "2026-11-30"
+  }
+}

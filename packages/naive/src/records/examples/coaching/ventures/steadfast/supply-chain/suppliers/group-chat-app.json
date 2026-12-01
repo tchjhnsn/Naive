@@ -1,0 +1,17 @@
+{
+  "id": "group-chat-app",
+  "name": "Group chat app",
+  "supplies": [
+    "private client group chat"
+  ],
+  "kind": "service",
+  "status": "approved",
+  "approved_on": "2026-04-18",
+  "approved_by": "p-maya",
+  "review_due": "2027-04-15",
+  "risk_class": "routine",
+  "single_source": false,
+  "country": "US",
+  "lead_time_days": 0,
+  "note": "The free plan. Health details are not allowed in the chat."
+}

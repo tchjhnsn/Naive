@@ -1,0 +1,21 @@
+{
+  "id": "camera-shop",
+  "name": "Local camera and lighting shop",
+  "supplies": [
+    "camera",
+    "lens",
+    "lights",
+    "tripod",
+    "microphone"
+  ],
+  "kind": "distributor",
+  "status": "approved",
+  "approved_on": "2026-05-09",
+  "approved_by": "p-maya",
+  "review_due": null,
+  "risk_class": "routine",
+  "single_source": false,
+  "country": "US",
+  "lead_time_days": 4,
+  "note": "A one-off supplier for the filming kit in Columbus. No re-evaluation is due because no further orders are planned."
+}

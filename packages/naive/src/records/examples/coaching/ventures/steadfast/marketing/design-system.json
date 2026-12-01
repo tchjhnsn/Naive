@@ -1,0 +1,115 @@
+{
+  "venture": "steadfast",
+  "updated": "2026-08-10",
+  "brand": "marketing/brand.json",
+  "ethos": {
+    "statement": "Strength that fits a family's week: calm, plain and forgiving of a missed week.",
+    "traits": [
+      "calm",
+      "warm",
+      "plain",
+      "steady"
+    ],
+    "avoid": [
+      "loud gym culture",
+      "shame",
+      "medical claims"
+    ],
+    "from": [
+      "mission",
+      "icp:busy-parents"
+    ]
+  },
+  "audiences": [
+    "busy-parents"
+  ],
+  "choices": [
+    {
+      "area": "color",
+      "choice": "Warm paper background with dark ink and one rust accent",
+      "tokens": [
+        "colors.paper",
+        "colors.ink",
+        "colors.accent"
+      ],
+      "why": "Parents read the site late in the evening on a phone; warm low-contrast paper is restful, and one accent keeps the call to action obvious.",
+      "from": [
+        "icp:busy-parents"
+      ],
+      "alternatives": [
+        "Black and neon, which reads as a hard gym"
+      ]
+    },
+    {
+      "area": "typography",
+      "choice": "Serif headings and the phone's own sans for body text",
+      "tokens": [
+        "fonts.heading",
+        "fonts.body"
+      ],
+      "why": "System fonts load at once on a slow phone, and a serif heading feels steady rather than aggressive.",
+      "from": [
+        "icp:busy-parents",
+        "mission"
+      ]
+    },
+    {
+      "area": "voice",
+      "choice": "Plain, warm sentences that name the time a thing takes",
+      "tokens": [
+        "voice.tone",
+        "voice.rules"
+      ],
+      "why": "The core promise is about three hours a week, so every page says how long things take and never shames a missed week.",
+      "from": [
+        "mission",
+        "problem"
+      ]
+    },
+    {
+      "area": "imagery",
+      "choice": "Photos of ordinary home and gym setups, never posed bodies",
+      "why": "Clients train in garages and living rooms; showing that is more honest than a studio.",
+      "from": [
+        "icp:busy-parents",
+        "competitor:gym-personal-training"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "hero",
+      "purpose": "The headline and the one call to action",
+      "tokens": [
+        "colors.paper",
+        "colors.accent",
+        "fonts.heading"
+      ],
+      "reads": [
+        "venture"
+      ]
+    },
+    {
+      "id": "how-it-works",
+      "purpose": "Three numbered steps of a coaching week",
+      "tokens": [
+        "colors.ink",
+        "fonts.body"
+      ],
+      "reads": [
+        "product/capabilities"
+      ]
+    },
+    {
+      "id": "pricing-card",
+      "purpose": "One card per offered program with its price",
+      "tokens": [
+        "colors.rule",
+        "colors.accent-soft"
+      ],
+      "reads": [
+        "service-delivery/offers"
+      ]
+    }
+  ]
+}

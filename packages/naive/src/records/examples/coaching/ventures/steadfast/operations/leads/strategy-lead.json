@@ -1,0 +1,24 @@
+{
+  "lead": "strategy-lead",
+  "portfolio": [
+    "strategy",
+    "capabilities",
+    "human-capital"
+  ],
+  "measures": [
+    "paying-clients"
+  ],
+  "bets": [
+    {
+      "id": "first-ten-before-spending",
+      "statement": "Ten paying clients before any money goes on growth shows parents pay for the program, which the first-ten goal met on 2026-04-24 with 11.",
+      "measures": [
+        "paying-clients"
+      ],
+      "handoffs": [],
+      "status": "done"
+    }
+  ],
+  "review_cadence": "quarterly",
+  "next_review": "2027-01-15"
+}

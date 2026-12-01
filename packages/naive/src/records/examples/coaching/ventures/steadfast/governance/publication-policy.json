@@ -1,0 +1,199 @@
+{
+  "venture": "steadfast",
+  "updated": "2026-09-10",
+  "note": "Three channels: the website, Instagram and email to clients and leads. Agents draft and run the checks. Maya approves every publication, and only Maya or Daniel answer clients in public.",
+  "guidelines": [
+    {
+      "id": "brand-voice",
+      "title": "Steadfast brand voice: plain, warm, never shaming a missed week",
+      "kind": "brand",
+      "owner": "founder",
+      "path": "pillars/brand.md"
+    },
+    {
+      "id": "no-health-claims",
+      "title": "No medical or weight-loss promises, and no client result without the client's written consent",
+      "kind": "editorial",
+      "owner": "founder",
+      "path": "pillars/brand.md"
+    },
+    {
+      "id": "endorsement-rules",
+      "title": "US federal rules on endorsements and testimonials",
+      "kind": "disclosure",
+      "url": "https://example.com/rules/endorsements-and-testimonials",
+      "checked": "2026-09-10"
+    },
+    {
+      "id": "social-platform-rules",
+      "title": "The photo platform's community guidelines and ad policies",
+      "kind": "platform",
+      "url": "https://example.com/rules/photo-platform-community-guidelines",
+      "checked": "2026-09-10"
+    },
+    {
+      "id": "email-rules",
+      "title": "US commercial email rules: a real sender, a postal address and a working unsubscribe",
+      "kind": "legal",
+      "url": "https://example.com/rules/commercial-email",
+      "checked": "2026-09-10"
+    }
+  ],
+  "channels": [
+    {
+      "id": "website",
+      "name": "Steadfast website",
+      "kind": "website",
+      "destination": "https://example.com",
+      "audience": "Parents aged 30 to 50 looking for a way back into training",
+      "guidelines": [
+        "brand-voice",
+        "no-health-claims",
+        "endorsement-rules"
+      ],
+      "rules": [
+        {
+          "content": "offer and pricing pages",
+          "from_layers": [
+            "purpose",
+            "operations"
+          ],
+          "drafters": [
+            "marketing-lead",
+            "web-and-digital-interface-designer"
+          ],
+          "approvers": [
+            "founder"
+          ]
+        },
+        {
+          "content": "client stories",
+          "from_layers": [
+            "evidence"
+          ],
+          "drafters": [
+            "marketing-lead"
+          ],
+          "approvers": [
+            "founder"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "id": "copy-gate",
+          "check": "naive copy check",
+          "kind": "conformance"
+        },
+        {
+          "id": "consent-on-file",
+          "check": "Maya confirms every client story has the client's written consent on file",
+          "kind": "review"
+        }
+      ],
+      "preview": "Build the site and open the preview link before it goes live"
+    },
+    {
+      "id": "instagram",
+      "name": "Steadfast on Instagram",
+      "kind": "social",
+      "platform": "instagram",
+      "destination": "the Steadfast Coaching account",
+      "audience": "Parents in Ohio and the Midwest",
+      "guidelines": [
+        "brand-voice",
+        "no-health-claims",
+        "endorsement-rules",
+        "social-platform-rules"
+      ],
+      "rules": [
+        {
+          "content": "posts and short videos",
+          "from_layers": [
+            "operations"
+          ],
+          "drafters": [
+            "marketing-lead"
+          ],
+          "approvers": [
+            "founder"
+          ]
+        },
+        {
+          "content": "paid ads",
+          "from_layers": [
+            "operations"
+          ],
+          "drafters": [
+            "advertising-and-promotions-manager"
+          ],
+          "approvers": [
+            "founder"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "id": "voice-read",
+          "check": "Maya reads the caption aloud and checks it never shames a missed week",
+          "kind": "review"
+        }
+      ],
+      "preview": "The draft post with its caption in the scheduling queue",
+      "replies": {
+        "mode": "delegated",
+        "delegates": [
+          "founder",
+          "operator"
+        ],
+        "note": "Maya and Daniel answer comments and messages themselves. A health question is moved to a private message and answered by the client's coach."
+      }
+    },
+    {
+      "id": "client-email",
+      "name": "Email to clients and leads",
+      "kind": "email",
+      "destination": "the client and lead list in the email service",
+      "audience": "Active clients and parents who asked to hear from Steadfast",
+      "guidelines": [
+        "brand-voice",
+        "no-health-claims",
+        "email-rules"
+      ],
+      "rules": [
+        {
+          "content": "campaign emails",
+          "from_layers": [
+            "operations"
+          ],
+          "drafters": [
+            "marketing-lead"
+          ],
+          "approvers": [
+            "founder"
+          ]
+        },
+        {
+          "content": "service notices to clients",
+          "from_layers": [
+            "operations"
+          ],
+          "drafters": [
+            "customer-service-representative"
+          ],
+          "approvers": [
+            "founder"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "id": "unsubscribe",
+          "check": "The test send shows the sender, the postal address and a working unsubscribe link",
+          "kind": "review"
+        }
+      ],
+      "preview": "A test send to Maya's own inbox"
+    }
+  ]
+}

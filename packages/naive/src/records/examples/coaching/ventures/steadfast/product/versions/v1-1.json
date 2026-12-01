@@ -1,0 +1,47 @@
+{
+  "id": "v1-1",
+  "venture": "steadfast",
+  "version": "1.1.0",
+  "product": "coaching",
+  "vision": {
+    "statement": "A client can see their own progress every four weeks, so a missed week never feels like starting over.",
+    "record": "foundation/telos"
+  },
+  "includes": [
+    {
+      "kind": "capability",
+      "id": "program-design"
+    },
+    {
+      "kind": "capability",
+      "id": "weekly-check-in"
+    },
+    {
+      "kind": "capability",
+      "id": "nutrition-guide"
+    },
+    {
+      "kind": "capability",
+      "id": "group-chat"
+    },
+    {
+      "kind": "capability",
+      "id": "progress-review"
+    },
+    {
+      "kind": "requirement",
+      "id": "missed-week"
+    }
+  ],
+  "excludes": [
+    {
+      "kind": "capability",
+      "id": "in-person-workshops",
+      "why": "Whether to run workshops is still an open decision"
+    }
+  ],
+  "status": "committed",
+  "committed_by": "p-maya",
+  "committed_at": "2026-10-12T14:00:00Z",
+  "summary": "Adds the four-weekly progress review, aimed at the monthly churn goal."
+}

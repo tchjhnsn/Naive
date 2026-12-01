@@ -1,0 +1,65 @@
+{
+  "level": "product",
+  "product": "coaching",
+  "parent": "foundation/target",
+  "parts": [
+    {
+      "id": "promise",
+      "slot": {
+        "product_anatomy": "promise_delivery"
+      },
+      "value": "A parent who follows the plan trains three hours a week or less and gets stronger every month, missed weeks included",
+      "origin": {
+        "kind": "original"
+      },
+      "accepted_by": "p-maya",
+      "accepted_at": "2026-04-16T15:00:00Z"
+    },
+    {
+      "id": "revenue",
+      "slot": {
+        "product_anatomy": "revenue"
+      },
+      "value": "$189 a month, or $499 for the twelve-week reset",
+      "origin": {
+        "kind": "original"
+      },
+      "accepted_by": "p-maya",
+      "accepted_at": "2026-06-01T15:00:00Z"
+    },
+    {
+      "id": "competence",
+      "slot": {
+        "product_anatomy": "competence_draw"
+      },
+      "value": "Writing strength programs that fit around a family's week",
+      "origin": {
+        "kind": "original"
+      },
+      "accepted_by": "p-maya",
+      "accepted_at": "2026-04-16T15:00:00Z"
+    },
+    {
+      "id": "missed-week",
+      "slot": {
+        "record": "foundation/requirements/missed-week"
+      },
+      "origin": {
+        "kind": "original"
+      },
+      "accepted_by": "p-maya",
+      "accepted_at": "2026-04-16T15:00:00Z"
+    },
+    {
+      "id": "reply-24h",
+      "slot": {
+        "record": "foundation/requirements/reply-24h"
+      },
+      "origin": {
+        "kind": "original"
+      },
+      "accepted_by": "p-maya",
+      "accepted_at": "2026-09-28T15:00:00Z"
+    }
+  ]
+}

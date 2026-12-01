@@ -1,0 +1,46 @@
+{
+  "id": "fall-reset",
+  "kind": "campaign",
+  "title": "Fall Reset",
+  "goal": "Bring in at least 15 new clients who start the twelve-week reset when the school year begins.",
+  "starts": "2026-09-15T04:00:00Z",
+  "ends": "2026-10-15T04:00:00Z",
+  "status": "closed",
+  "functions": [
+    "marketing-and-sales"
+  ],
+  "workflows": [
+    "marketing-and-sales/campaign-daily-review"
+  ],
+  "loop_mode": "ask",
+  "set_by": {
+    "person": "p-maya",
+    "at": "2026-09-14T22:00:00Z"
+  },
+  "exit_criteria": [
+    {
+      "id": "fifteen-new-clients",
+      "statement": "At least 15 new clients started the twelve-week reset or monthly coaching during the campaign.",
+      "judged_by": "person",
+      "confirmed_by": {
+        "person": "p-maya",
+        "at": "2026-10-15T21:00:00Z"
+      }
+    },
+    {
+      "id": "health-intake-for-all",
+      "statement": "Every new client from the campaign completed the health questionnaire before the first session.",
+      "judged_by": "person",
+      "confirmed_by": {
+        "person": "p-maya",
+        "at": "2026-10-15T21:00:00Z"
+      }
+    }
+  ],
+  "closed_by": {
+    "person": "p-maya",
+    "at": "2026-10-15T21:30:00Z"
+  },
+  "owner": "p-maya",
+  "note": "18 new clients started during the campaign: 11 on the twelve-week reset and 7 on monthly coaching. Every one completed the health questionnaire first."
+}

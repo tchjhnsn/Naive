@@ -1,0 +1,35 @@
+{
+  "paths": [
+    {
+      "kind": "hold",
+      "stance": "preferred",
+      "note": "Maya means to run Steadfast for many years and pay herself from it. It is bootstrapped and will never raise."
+    },
+    {
+      "kind": "acquisition",
+      "stance": "open",
+      "note": "Another coaching business could buy the client book and the programs if Maya ever stops."
+    },
+    {
+      "kind": "management-buyout",
+      "stance": "open",
+      "note": "An assistant coach could buy the business over time."
+    },
+    {
+      "kind": "wind-down",
+      "stance": "open",
+      "note": "Clients would get 60 days' notice, their full programs and a refund of any unused prepaid weeks."
+    },
+    {
+      "kind": "ipo",
+      "stance": "ruled-out"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "sell-client-book",
+      "value": 60000,
+      "note": "About six months of revenue, the sort of price a small coaching business sells for. An estimate by Maya, not a valuation."
+    }
+  ]
+}

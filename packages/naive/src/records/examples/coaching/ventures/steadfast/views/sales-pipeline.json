@@ -1,0 +1,14 @@
+{
+  "id": "sales-pipeline",
+  "title": "Sales pipeline",
+  "record": "opportunity",
+  "scope": "function",
+  "function": "marketing-and-sales",
+  "owner": "p-maya",
+  "layout": "board",
+  "fields": ["title", "channel", "source", "created", "owner"],
+  "sort": [{ "field": "created", "desc": true }],
+  "group_by": "pipeline_stage",
+  "drafted_by": { "kind": "person" },
+  "note": "Every opportunity, one column per pipeline stage."
+}

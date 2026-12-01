@@ -1,0 +1,14 @@
+{
+  "id": "squat-rack",
+  "vendor": "Private seller",
+  "purpose": "A used squat rack for the home gym where Maya films demonstrations.",
+  "amount": 350,
+  "currency": "USD",
+  "cadence": "one-time",
+  "renewal_date": null,
+  "last_charged": "2026-04-12",
+  "account": "operating",
+  "function": "assets",
+  "status": "active",
+  "note": "Registered as asset squat-rack."
+}

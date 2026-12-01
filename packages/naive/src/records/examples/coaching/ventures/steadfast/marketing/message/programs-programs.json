@@ -1,0 +1,25 @@
+{
+  "version": "0.1.0",
+  "venture": "steadfast",
+  "id": "programs-programs",
+  "kind": "body",
+  "text": "Start with the Twelve-Week Reset: twelve weeks, three program blocks and a closing call. Or go straight to monthly coaching, where your coach adjusts your program every block. Both include the weekly check-in, the nutrition guide and the group chat.",
+  "label": "The programs on offer",
+  "page": "/programs",
+  "item": "programs",
+  "cites": [
+    {
+      "record": "service-delivery/offers/twelve-week-reset.json",
+      "field": "includes",
+      "why": "The reset's scope."
+    },
+    {
+      "record": "service-delivery/offers/monthly-coaching.json",
+      "field": "includes",
+      "why": "Monthly coaching's scope."
+    }
+  ],
+  "audience": [
+    "busy-parents"
+  ]
+}

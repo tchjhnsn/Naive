@@ -1,0 +1,15 @@
+{
+  "id": "nutrition-guide",
+  "venture": "steadfast",
+  "name": "Nutrition guide",
+  "product": "coaching",
+  "kind": "capability",
+  "parent": "coaching-service",
+  "owner": "nutrition-guide-agent",
+  "status": "live",
+  "summary": "A plain guide to eating for strength with a busy family, with a few meals that take under 20 minutes.",
+  "since": "2026-05-04",
+  "goals": [
+    "retention"
+  ]
+}

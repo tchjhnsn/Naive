@@ -1,0 +1,45 @@
+{
+  "id": "missed-week-rules",
+  "title": "Steadfast Coaching: missed-week rules in every program block",
+  "venture": "steadfast",
+  "products": [
+    "coaching"
+  ],
+  "governed_by": [
+    "foundation/requirements/missed-week.json"
+  ],
+  "role": "domain-lead",
+  "brief": "missed-week-rules.md",
+  "decision_classes": [
+    "domain-fact"
+  ],
+  "done_criteria": [
+    {
+      "id": "ventures-hold",
+      "kind": "conformance",
+      "check": "node packages/naive/src/checks/check-ventures.ts packages/naive/src/records/examples/coaching"
+    },
+    {
+      "id": "block-shows-rule",
+      "kind": "self-proof",
+      "check": "Show one program block from the training app with the missed-week rule written under week one"
+    },
+    {
+      "id": "maya-approves",
+      "kind": "review",
+      "check": "Does every program block say what a client does after a missed week, without starting the block again?",
+      "reviewer": "founder"
+    }
+  ],
+  "status": "ready",
+  "ready_check": {
+    "at": "2026-11-28T16:00:00Z",
+    "by": "p-maya",
+    "version": "example",
+    "items": 6
+  },
+  "requested_by": "founder",
+  "attempts": 0,
+  "max_attempts": 3,
+  "run_cap": "2h"
+}

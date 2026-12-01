@@ -1,0 +1,29 @@
+{
+  "updated": "2026-04-02",
+  "unit": "units",
+  "currency": "USD",
+  "classes": [
+    {
+      "id": "membership-units",
+      "name": "Membership units",
+      "kind": "units",
+      "votes_per_share": 1
+    }
+  ],
+  "holders": [
+    {
+      "id": "p-maya",
+      "name": "Maya Okafor",
+      "kind": "founder",
+      "role": "founder"
+    }
+  ],
+  "grants": [
+    {
+      "holder": "p-maya",
+      "class": "membership-units",
+      "amount": 100,
+      "granted": "2026-04-02"
+    }
+  ]
+}

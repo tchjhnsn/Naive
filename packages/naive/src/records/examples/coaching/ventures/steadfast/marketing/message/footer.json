@@ -1,0 +1,24 @@
+{
+  "version": "0.1.0",
+  "venture": "steadfast",
+  "id": "footer",
+  "kind": "footer",
+  "text": "Steadfast Coaching LLC, Columbus, Ohio. Online strength coaching for busy parents.",
+  "label": "Footer line",
+  "item": "footer",
+  "cites": [
+    {
+      "record": "venture.json",
+      "field": "core.promise",
+      "why": "The footer restates what the business does."
+    },
+    {
+      "record": "venture.json",
+      "field": "form.legal_form",
+      "why": "The footer names the business as an LLC."
+    }
+  ],
+  "audience": [
+    "busy-parents"
+  ]
+}

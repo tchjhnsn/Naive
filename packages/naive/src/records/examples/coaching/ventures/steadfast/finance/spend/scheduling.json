@@ -1,0 +1,14 @@
+{
+  "id": "scheduling",
+  "vendor": "Scheduling service",
+  "purpose": "The booking page clients use to pick a check-in time.",
+  "amount": 16,
+  "currency": "USD",
+  "cadence": "monthly",
+  "renewal_date": "2026-12-10",
+  "last_charged": "2026-11-10",
+  "account": "card",
+  "function": "customer-service",
+  "cluster": "messaging-delivery",
+  "status": "active"
+}

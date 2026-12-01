@@ -1,0 +1,40 @@
+{
+  "id": "first-ten",
+  "venture": "steadfast",
+  "statement": "Get 10 paying clients",
+  "kind": "learning",
+  "status": "met",
+  "status_by": "p-maya",
+  "status_at": "2026-04-24T20:00:00Z",
+  "due": "2026-05-01",
+  "horizon": "validation",
+  "why": "Ten parents paying shows the interviews were not only polite",
+  "measures": [
+    {
+      "id": "paying-clients",
+      "statement": "Clients who have paid for their first month",
+      "target": 10,
+      "unit": "clients",
+      "primary": true
+    }
+  ],
+  "result": {
+    "note": "Nine founding clients paid on 2026-04-20 and two more joined by 2026-04-24.",
+    "measures": [
+      {
+        "id": "paying-clients",
+        "value": 11,
+        "evidence": [
+          "foundation/pre-registration/paid-demand.json"
+        ]
+      }
+    ],
+    "by": "p-maya",
+    "at": "2026-04-24T20:00:00Z"
+  },
+  "owner": "p-maya",
+  "sources": [
+    "foundation/pre-registration/paid-demand"
+  ],
+  "updated": "2026-04-24"
+}

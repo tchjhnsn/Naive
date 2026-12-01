@@ -1,0 +1,17 @@
+{
+  "id": "case-2026-11-18-knee-pain",
+  "opened": "2026-11-18T19:45:00Z",
+  "channel": "in-app",
+  "kind": "question",
+  "customer": "c-002",
+  "external_id": "app-msg-9930",
+  "summary": "Asks whether to keep squatting after a sore knee; sent to Maya under the injury rule.",
+  "reason": "injury-or-health",
+  "status": "resolved",
+  "first_response": "2026-11-18T20:05:00Z",
+  "resolved": "2026-11-19T14:30:00Z",
+  "resolution": "Maya paused squats, swapped in a pain-free variation for the block and asked the client to see a clinician before returning to full squats.",
+  "capability": "weekly-check-in",
+  "severity": "P1",
+  "note": "Escalated to p-maya by customer-service-agent within 20 minutes, as the support policy requires. No health details are kept here."
+}

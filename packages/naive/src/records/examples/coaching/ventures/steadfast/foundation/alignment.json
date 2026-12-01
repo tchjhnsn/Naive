@@ -1,0 +1,58 @@
+{
+  "venture": "steadfast",
+  "updated": "2026-08-01",
+  "principles": [
+    {
+      "id": "three-hours-max",
+      "statement": "Never send a plan that asks for more than three hours a week",
+      "applies_to": [
+        "coaching",
+        "agents"
+      ],
+      "source": "Maya, 2026-03-01 (raw/dump.md)",
+      "check": "foundation/requirements/three-hours.json"
+    },
+    {
+      "id": "no-reset",
+      "statement": "After a missed week, pick up where the client left off; never tell them to start again",
+      "applies_to": [
+        "coaching",
+        "agents",
+        "team"
+      ],
+      "source": "Maya, 2026-03-02 strategy intake",
+      "check": null
+    },
+    {
+      "id": "agents-draft-only",
+      "statement": "Agents draft replies, posts and invoices; nothing reaches a client until Maya or the assistant coach approves it",
+      "applies_to": [
+        "agents"
+      ],
+      "source": "Maya, 2026-10-01",
+      "check": null
+    },
+    {
+      "id": "no-medical-advice",
+      "statement": "Never give medical advice; refer the client to a doctor or a registered dietitian",
+      "applies_to": [
+        "coaching",
+        "agents",
+        "team"
+      ],
+      "source": "Maya, 2026-04-02",
+      "check": null
+    },
+    {
+      "id": "health-data-private",
+      "statement": "A client's health answers and photos stay inside the coaching team",
+      "applies_to": [
+        "coaching",
+        "agents",
+        "team"
+      ],
+      "source": "Maya, 2026-04-02",
+      "check": null
+    }
+  ]
+}

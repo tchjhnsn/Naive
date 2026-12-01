@@ -1,0 +1,57 @@
+{
+  "id": "r-07",
+  "venture": "steadfast",
+  "at": "2026-03-19",
+  "person": "r-07",
+  "icp": "busy-parents",
+  "consent": {
+    "given": true,
+    "at": "2026-03-19T14:00:00Z",
+    "method": "verbal-recorded"
+  },
+  "transcript": {
+    "source": "raw/sources/interview-r-07"
+  },
+  "bottlenecks": [
+    "After a sick week the plan felt ruined",
+    "Nobody notices when I stop"
+  ],
+  "current_solutions": [
+    {
+      "for": "After a sick week the plan felt ruined",
+      "what_it_does": "Free videos at home cost nothing",
+      "what_it_doesnt": "Pick up where she left off or tell anyone she stopped"
+    }
+  ],
+  "chosen_problem": "After a sick week the plan felt ruined",
+  "problems": [
+    {
+      "problem": "missed-week-reset",
+      "raised": "unprompted",
+      "ranked_first": true,
+      "note": "Quit two programs after a child was sick"
+    },
+    {
+      "problem": "no-one-checks",
+      "raised": "prompted",
+      "pays_for_workaround": false
+    },
+    {
+      "problem": "plans-too-long",
+      "raised": "prompted",
+      "pays_for_workaround": true,
+      "note": "Pays for a gym she visits twice a month"
+    }
+  ],
+  "prediction": {
+    "with_naive": "A weekly check-in brings her back after a missed week instead of a restart",
+    "status_quo": "She quits again after the next sick week"
+  },
+  "follow_up": {
+    "date": "2026-06-15",
+    "outcome_vs_prediction": "better",
+    "evidence": [
+      "quit-programs"
+    ]
+  }
+}

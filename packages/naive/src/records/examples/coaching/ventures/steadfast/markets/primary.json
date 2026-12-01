@@ -1,0 +1,107 @@
+{
+  "venture": "steadfast",
+  "id": "primary",
+  "segment": "Parents aged 30 to 50 in Ohio and the Midwest who stopped training after having children and find Steadfast through Instagram and referrals",
+  "icp": "busy-parents",
+  "primary": true,
+  "industry": "primary",
+  "updated": "2026-11-30",
+  "cells": {
+    "customer_type": {
+      "status": "known",
+      "value": "consumer",
+      "valid_from": "2026-03-01",
+      "evidence": [
+        {
+          "id": "parents-pay",
+          "kind": "behavior",
+          "summary": "Every one of the 58 active clients pays for themselves from the family budget",
+          "source": {
+            "title": "Client records, November 2026",
+            "path": "validation/pricing.json"
+          },
+          "audience": "target",
+          "sample": {
+            "n": 58
+          },
+          "collected": "2026-11-30"
+        }
+      ]
+    },
+    "reachable_buyers": {
+      "status": "estimated",
+      "value": 40000,
+      "low": 20000,
+      "high": 80000,
+      "valid_from": "2026-08-01",
+      "note": "Parents aged 30 to 50 in the Midwest who follow fitness accounts the ads can target, from the ad tool's audience estimate"
+    },
+    "serviceable_market_usd": {
+      "status": "estimated",
+      "value": 9000000,
+      "low": 4500000,
+      "high": 18000000,
+      "valid_from": "2026-08-01",
+      "note": "Reachable buyers times one in ten who would pay, times a year at $189 a month, rounded; a guess, not a study"
+    },
+    "deal_size_usd": {
+      "status": "known",
+      "value": 2268,
+      "valid_from": "2026-06-01",
+      "note": "$189 a month for twelve months",
+      "evidence": [
+        {
+          "id": "price-set",
+          "kind": "behavior",
+          "summary": "Monthly coaching is $189 since 2026-06-01",
+          "source": {
+            "title": "Pricing record",
+            "path": "validation/pricing.json"
+          },
+          "audience": "target",
+          "collected": "2026-06-01"
+        }
+      ]
+    },
+    "sales_cycle_days": {
+      "status": "estimated",
+      "value": 9,
+      "valid_from": "2026-10-01",
+      "note": "Median days from first message to first payment in the Fall Reset"
+    },
+    "buying_roles": {
+      "status": "known",
+      "value": 1,
+      "valid_from": "2026-04-20",
+      "note": "The parent decides and pays; sometimes they ask their partner first"
+    },
+    "purchase_frequency": {
+      "status": "known",
+      "value": "monthly",
+      "valid_from": "2026-04-20"
+    },
+    "switching_cost": {
+      "status": "estimated",
+      "value": "low",
+      "valid_from": "2026-08-01",
+      "note": "Month to month, cancel any time"
+    },
+    "network_effects": {
+      "status": "estimated",
+      "value": "none",
+      "valid_from": "2026-08-01",
+      "note": "The group chat helps clients stay, but a new client does not make coaching better for the others"
+    },
+    "maturity": {
+      "status": "estimated",
+      "value": "growth",
+      "valid_from": "2026-08-01"
+    },
+    "concentration": {
+      "status": "estimated",
+      "value": "fragmented",
+      "valid_from": "2026-08-01",
+      "note": "Thousands of independent coaches online; no one holds a large share of coached training for parents"
+    }
+  }
+}

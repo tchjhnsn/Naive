@@ -1,0 +1,66 @@
+{
+  "venture": "steadfast",
+  "updated": "2026-06-01",
+  "product": "coaching",
+  "model": "subscription",
+  "buyer": "The parent being coached, from the family budget",
+  "points": [
+    {
+      "name": "Monthly coaching",
+      "amount": 189,
+      "cost": 46,
+      "currency": "USD",
+      "period": "month"
+    },
+    {
+      "name": "Twelve-week reset",
+      "amount": 499,
+      "cost": 138,
+      "currency": "USD",
+      "period": "once"
+    },
+    {
+      "name": "Founder cohort (closed to new clients 2026-06-01)",
+      "amount": 120,
+      "cost": 46,
+      "currency": "USD",
+      "period": "month"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "paid-150",
+      "kind": "commitment",
+      "summary": "13 of 25 parents said yes to $150 a month and 9 paid a deposit",
+      "source": {
+        "title": "Pre-registration paid-demand",
+        "path": "foundation/pre-registration/paid-demand.json"
+      },
+      "audience": "target",
+      "sample": {
+        "n": 25
+      },
+      "collected": "2026-04-15"
+    },
+    {
+      "id": "price-test-may",
+      "kind": "behavior",
+      "summary": "In May, 6 of 11 new prospects offered $189 a month signed up, against 7 of 12 offered $149",
+      "source": {
+        "title": "Price test, May 2026",
+        "path": "decisions/price-monthly.decision.json"
+      },
+      "audience": "target",
+      "sample": {
+        "n": 23
+      },
+      "collected": "2026-05-31"
+    }
+  ],
+  "probability": {
+    "p": 0.7,
+    "by": "owner",
+    "scored": "2026-06-01",
+    "note": "Maya's estimate when she set $189"
+  }
+}

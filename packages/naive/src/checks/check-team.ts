@@ -32,7 +32,7 @@ import { measures } from "../engine/canonical.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { AgentCapability, DecisionRights, LeadPlan, TeamPlan, Venture, Worker, WorkerMemory } from "../records/types/records.d.ts";
-import { isPersonRole, loadRoles } from "../roles/roles.ts";
+import { isPersonRole, knownRoles, loadRoles } from "../roles/roles.ts";
 import { readTeams, teamErrors, workerTeamErrors } from "../engine/agents/teams.ts";
 import { catalog } from "../engine/departments.ts";
 import { readDataModel } from "../records/index.ts";
@@ -93,7 +93,7 @@ for (const root of walk(dir)) {
     teamCount += teams.length;
     const peopleFile = ventureFile(root, "people/people.json");
     for (const e of teamErrors(teams, {
-      roles: new Set(loadRoles(root).keys()), people: existsSync(peopleFile) ? new Set(load<{ people: { id: string }[] }>(peopleFile).people.map((x) => x.id)) : null,
+      roles: knownRoles(root), people: existsSync(peopleFile) ? new Set(load<{ people: { id: string }[] }>(peopleFile).people.map((x) => x.id)) : null,
       workers, functions: functionIds, recordTypes, reachesRoute, references,
     })) errors.push(`${v.id}/${e}`);
   }

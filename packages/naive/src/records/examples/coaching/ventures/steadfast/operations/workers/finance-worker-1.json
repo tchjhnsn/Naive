@@ -1,0 +1,20 @@
+{
+  "id": "finance-worker-1",
+  "role": "finance-agent",
+  "mode": "durable",
+  "level": 2,
+  "sponsor": "p-maya",
+  "writes": [
+    "money/*",
+    "finance/spend/*",
+    "finance/budget/*",
+    "decisions/*",
+    "operations/handoff/*"
+  ],
+  "started_at": "2026-10-01T13:00:00Z",
+  "status": "active",
+  "deployed_by": "p-maya",
+  "activated_by": "p-maya",
+  "activated_at": "2026-10-01T13:05:00Z",
+  "note": "Reconciles the operating account and the card each month and keeps the spend register."
+}

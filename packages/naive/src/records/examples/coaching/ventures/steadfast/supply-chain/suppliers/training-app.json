@@ -1,0 +1,19 @@
+{
+  "id": "training-app",
+  "name": "Training app supplier",
+  "supplies": [
+    "client training app seats",
+    "exercise video hosting",
+    "session logs"
+  ],
+  "kind": "service",
+  "status": "approved",
+  "approved_on": "2026-04-08",
+  "approved_by": "p-maya",
+  "review_due": "2027-04-15",
+  "risk_class": "strategic",
+  "single_source": true,
+  "country": "US",
+  "lead_time_days": 0,
+  "note": "Every program and session log lives here. Moving clients to another app would take weeks, so Maya keeps a monthly export."
+}

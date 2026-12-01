@@ -1,0 +1,16 @@
+{
+  "id": "estimated-tax-q4",
+  "title": "Federal and Ohio estimated income tax, fourth quarter of 2026",
+  "kind": "tax",
+  "authority": "Internal Revenue Service and the Ohio Department of Taxation",
+  "basis": "26 U.S.C. 6654 and Ohio Revised Code 5747.09. A single-member LLC's profit is taxed on Maya's own return, so she pays estimated tax each quarter.",
+  "recurrence": "quarterly",
+  "due_date": "2027-01-15",
+  "prep_days": 5,
+  "owner": "p-maya",
+  "cure": "late-fee",
+  "status": "upcoming",
+  "last_met": "2026-09-15",
+  "evidence": "The payment confirmations, saved in the accounting software",
+  "note": "The finance agent prepares the amount from the books. Maya pays it."
+}

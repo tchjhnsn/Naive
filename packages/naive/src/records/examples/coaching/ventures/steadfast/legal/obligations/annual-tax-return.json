@@ -1,0 +1,16 @@
+{
+  "id": "annual-tax-return",
+  "title": "2026 federal and Ohio income tax returns with the business on Schedule C",
+  "kind": "tax",
+  "authority": "Internal Revenue Service and the Ohio Department of Taxation",
+  "basis": "26 U.S.C. 6012 and Ohio Revised Code 5747.08. A single-member LLC is disregarded for federal tax, so its profit goes on Maya's Form 1040, Schedule C and Schedule SE, and on her Ohio return.",
+  "recurrence": "annual",
+  "due_date": "2027-04-15",
+  "prep_days": 21,
+  "owner": "p-maya",
+  "cure": "late-fee",
+  "status": "upcoming",
+  "last_met": null,
+  "evidence": "The filed returns and their acceptance notices",
+  "note": "Ohio asks no annual report of an LLC. Maya's understanding is that online coaching is not subject to Ohio sales tax; that is her reading, not legal advice, and she will confirm it with the tax preparer when she files."
+}

@@ -1,0 +1,79 @@
+{
+  "venture": "steadfast",
+  "id": "primary",
+  "name": "Sports and Recreation Instruction",
+  "naics": "611620",
+  "updated": "2026-11-30",
+  "cells": {
+    "regulation": {
+      "status": "estimated",
+      "value": "light",
+      "valid_from": "2026-04-02",
+      "note": "No license is required to coach strength in Ohio; Maya holds a CSCS certification and liability insurance. This is the founder's understanding, not legal advice"
+    },
+    "cost_of_error": {
+      "status": "estimated",
+      "value": "costly",
+      "valid_from": "2026-04-02",
+      "note": "A bad program can injure a client; the health questionnaire and insurance are the mitigation"
+    },
+    "capital_intensity": {
+      "status": "known",
+      "value": "low",
+      "valid_from": "2026-04-02",
+      "note": "About $260 a month of software before the assistant coach and ads",
+      "evidence": [
+        {
+          "id": "monthly-costs",
+          "kind": "behavior",
+          "summary": "Software and insurance cost $263 in November 2026",
+          "source": {
+            "title": "Bank statement, November 2026",
+            "path": "validation/pricing.json"
+          },
+          "audience": "target",
+          "collected": "2026-11-30"
+        }
+      ]
+    },
+    "time_to_revenue_days": {
+      "status": "known",
+      "value": 50,
+      "valid_from": "2026-04-20",
+      "note": "From the idea on 2026-03-01 to the first payment on 2026-04-20"
+    },
+    "clockspeed": {
+      "status": "estimated",
+      "value": "medium",
+      "valid_from": "2026-08-01"
+    },
+    "supplier_power": {
+      "status": "estimated",
+      "value": "low",
+      "valid_from": "2026-08-01",
+      "note": "Several training apps and video tools could replace each supplier within a month"
+    },
+    "buyer_power": {
+      "status": "estimated",
+      "value": "medium",
+      "valid_from": "2026-08-01"
+    },
+    "threat_of_entrants": {
+      "status": "estimated",
+      "value": "high",
+      "valid_from": "2026-08-01",
+      "note": "Any certified coach can start online in a week"
+    },
+    "threat_of_substitutes": {
+      "status": "estimated",
+      "value": "high",
+      "valid_from": "2026-08-01",
+      "note": "Cheap apps and free videos"
+    },
+    "rivalry": {
+      "status": "estimated",
+      "value": "high",
+      "valid_from": "2026-08-01"
+    }
+  }
+}

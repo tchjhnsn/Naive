@@ -1,0 +1,25 @@
+{
+  "version": "0.1.0",
+  "venture": "steadfast",
+  "id": "home-what",
+  "kind": "headline",
+  "text": "Online strength coaching for busy parents, built around three hours a week.",
+  "label": "What it is, in one line",
+  "page": "/",
+  "item": "what",
+  "cites": [
+    {
+      "record": "venture.json",
+      "field": "core.promise",
+      "why": "The promise says what Steadfast does and for how long each week."
+    },
+    {
+      "record": "products/coaching.json",
+      "field": "description",
+      "why": "The product card says the coaching is online."
+    }
+  ],
+  "audience": [
+    "busy-parents"
+  ]
+}

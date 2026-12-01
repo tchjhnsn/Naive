@@ -1,0 +1,79 @@
+{
+  "id": "p-maya",
+  "name": "Maya Okafor",
+  "role": "founder",
+  "hats": [
+    "strategy",
+    "service-delivery",
+    "marketing-and-sales",
+    "customer-service",
+    "finance",
+    "products",
+    "human-capital",
+    "risk-and-compliance",
+    "it",
+    "supply-chain",
+    "capabilities",
+    "assets"
+  ],
+  "joined": "2026-03-01",
+  "profile": {
+    "template": "default",
+    "summary": "A certified strength and conditioning coach with nine years in gyms who stopped training herself after her second child and found her way back. She builds plans around a family's week, not the other way round, and she would rather lose a client than shame one.",
+    "attributes": {
+      "puzzles": [
+        {
+          "text": "Why do parents who used to train never come back, even when they want to?",
+          "type": "professional"
+        }
+      ],
+      "passions": [
+        {
+          "text": "Watching someone lift more than they thought they could, at forty, in their garage.",
+          "type": "craft"
+        }
+      ],
+      "telos": [
+        {
+          "text": "A business that pays my family's way and still lets me be home at five.",
+          "type": "family"
+        }
+      ],
+      "ambitions": [
+        {
+          "text": "Coach a hundred parents at a time with a small team I trust.",
+          "type": "venture"
+        }
+      ],
+      "strengths": [
+        {
+          "text": "Writing programs that fit three hours a week.",
+          "type": "venture-function",
+          "function": "service-delivery"
+        },
+        {
+          "text": "People tell me things about their week they tell no one else.",
+          "type": "general"
+        }
+      ],
+      "weaknesses": [
+        {
+          "text": "Bookkeeping and anything with a tax form.",
+          "type": "venture-function",
+          "function": "finance"
+        },
+        {
+          "text": "Saying no to one more client.",
+          "type": "general"
+        }
+      ],
+      "values": [
+        {
+          "text": "A missed week is not a failure, and I never sell a promise about weight.",
+          "type": "integrity"
+        }
+      ]
+    },
+    "confirmed": true
+  }
+}

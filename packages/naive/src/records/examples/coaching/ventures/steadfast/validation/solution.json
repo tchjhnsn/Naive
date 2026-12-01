@@ -1,0 +1,50 @@
+{
+  "venture": "steadfast",
+  "updated": "2026-07-31",
+  "statement": "A coach writes each parent a strength program of three hours a week or less, checks in by video every week, and moves the plan forward after a missed week instead of starting over",
+  "problem": "plans-too-long",
+  "product": "coaching",
+  "alternatives": [
+    "A large fitness app with plans written by software, about $15 a month",
+    "Personal training at a local gym, about $60 a session",
+    "Free workout videos online",
+    "Doing nothing"
+  ],
+  "difference": "A real coach who knows their week, for less than three trainer sessions a month, on a plan that survives a missed week",
+  "evidence": [
+    {
+      "id": "founders-stayed",
+      "kind": "behavior",
+      "summary": "8 of the 9 founding clients were still paying three months after they started",
+      "source": {
+        "title": "Client records and churn report, April to November 2026",
+        "path": "validation/product-market-fit.json"
+      },
+      "audience": "target",
+      "sample": {
+        "n": 9
+      },
+      "collected": "2026-07-20"
+    },
+    {
+      "id": "sessions-done",
+      "kind": "behavior",
+      "summary": "Founding clients completed a median of 2.6 of 3 planned sessions a week from May to July",
+      "source": {
+        "title": "Client records and churn report, April to November 2026",
+        "path": "validation/product-market-fit.json"
+      },
+      "audience": "target",
+      "sample": {
+        "n": 9
+      },
+      "collected": "2026-07-31"
+    }
+  ],
+  "probability": {
+    "p": 0.8,
+    "by": "owner",
+    "scored": "2026-07-31",
+    "note": "Maya's own estimate"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "coaching-service",
+  "venture": "steadfast",
+  "name": "Coaching service",
+  "product": "coaching",
+  "kind": "category",
+  "parent": null,
+  "owner": "service-delivery-agent",
+  "status": "live",
+  "summary": "Everything a client gets from Steadfast coaching, from the first program to the weekly check-in.",
+  "since": "2026-04-20"
+}

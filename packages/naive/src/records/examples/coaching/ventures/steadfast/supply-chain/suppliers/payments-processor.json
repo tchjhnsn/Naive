@@ -1,0 +1,19 @@
+{
+  "id": "payments-processor",
+  "name": "Payments processor",
+  "supplies": [
+    "card payments",
+    "subscription billing",
+    "payouts to the operating account"
+  ],
+  "kind": "service",
+  "status": "approved",
+  "approved_on": "2026-04-15",
+  "approved_by": "p-maya",
+  "review_due": "2027-04-15",
+  "risk_class": "leverage",
+  "single_source": true,
+  "country": "US",
+  "lead_time_days": 0,
+  "note": "Fees are 2.9% plus $0.30 a payment. A second processor is not set up."
+}

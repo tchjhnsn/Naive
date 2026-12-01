@@ -1,0 +1,77 @@
+{
+  "id": "parents-pay-150",
+  "venture": "steadfast",
+  "kind": "empirical",
+  "statement": "At least 10 of 25 Ohio parents who stopped training after children will pay $150 a month for three-hour coaching.",
+  "status": "supported",
+  "status_by": "p-maya",
+  "status_at": "2026-04-15T18:00:00Z",
+  "claim": {
+    "population": "Parents aged 30 to 50 in Ohio who trained before children and have not trained regularly since, reached through warm introductions",
+    "measure": "Parents of 25 interviewed who say yes to $150 a month",
+    "comparator": ">=",
+    "threshold": {
+      "value": 10,
+      "unit": "parents",
+      "set_by": "p-maya"
+    },
+    "resolves_by": "2026-04-15",
+    "source": "validation/interviews and the deposit report",
+    "denominator": "25 parents interviewed"
+  },
+  "falsified_by": "Fewer than 10 of the 25 say yes to the price by 2026-04-15",
+  "rivals": [
+    {
+      "statement": "Parents say yes to be polite but will not pay",
+      "separates": "Whether those who said yes also pay a deposit"
+    }
+  ],
+  "evidence": [
+    {
+      "ref": "foundation/pre-registration/paid-demand",
+      "supports": true,
+      "note": "13 of 25 said yes and 9 paid a deposit",
+      "found": "2026-04-15"
+    },
+    {
+      "ref": "validation/interviews/r-12",
+      "supports": false,
+      "note": "One parent said $150 was more than the family could spend on herself",
+      "found": "2026-03-28"
+    }
+  ],
+  "confidence": [
+    {
+      "p": 0.55,
+      "set_by": "p-maya",
+      "at": "2026-03-08T14:00:00Z",
+      "data_seen": "before-data-exists",
+      "why": "Parents at the gym paid for training before children, but cheap apps are everywhere"
+    },
+    {
+      "p": 0.9,
+      "set_by": "p-maya",
+      "at": "2026-04-15T18:00:00Z",
+      "data_seen": "after-analysis",
+      "why": "13 yes and 9 deposits"
+    }
+  ],
+  "resolution": {
+    "outcome": "happened",
+    "observed": 13,
+    "evidence": [
+      "foundation/pre-registration/paid-demand"
+    ],
+    "at": "2026-04-15T18:00:00Z",
+    "by": "p-maya"
+  },
+  "intends_to_cause": false,
+  "used_by": [
+    "foundation/goals/first-ten",
+    "validation/pricing.json"
+  ],
+  "owner": "p-maya",
+  "registered_at": "2026-03-08T14:00:00Z",
+  "registered_by": "p-maya",
+  "updated": "2026-04-15"
+}

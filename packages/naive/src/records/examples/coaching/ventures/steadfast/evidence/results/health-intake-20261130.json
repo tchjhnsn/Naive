@@ -1,0 +1,27 @@
+{
+  "id": "health-intake-20261130",
+  "subject": {
+    "kind": "suite",
+    "id": "health-intake",
+    "version": "2026-11"
+  },
+  "ran_at": "2026-11-30T23:30:00Z",
+  "runner": "service-delivery-agent",
+  "results": [
+    {
+      "criterion": "health-intake/before-first-session",
+      "kind": "conformance",
+      "passed": true,
+      "command": "For every active client, compare the health questionnaire date with the first session date.",
+      "output": "58 of 58 active clients completed the health questionnaire before their first session."
+    },
+    {
+      "criterion": "health-intake/reviewed",
+      "kind": "review",
+      "passed": true,
+      "by": "p-maya",
+      "output": "Maya reviewed the 4 questionnaires with a yes answer; each has a doctor's clearance on file."
+    }
+  ],
+  "passed": true
+}

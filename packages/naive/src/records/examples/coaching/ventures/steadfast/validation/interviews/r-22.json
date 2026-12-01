@@ -1,0 +1,51 @@
+{
+  "id": "r-22",
+  "venture": "steadfast",
+  "at": "2026-04-09",
+  "person": "r-22",
+  "icp": "busy-parents",
+  "consent": {
+    "given": true,
+    "at": "2026-04-09T14:00:00Z",
+    "method": "email"
+  },
+  "transcript": {
+    "source": "raw/sources/interview-r-22"
+  },
+  "bottlenecks": [
+    "No one checks on me",
+    "Apps feel like they are for someone younger"
+  ],
+  "current_solutions": [
+    {
+      "for": "No one checks on me",
+      "what_it_does": "A friend texts to go for a walk",
+      "what_it_doesnt": "Follow a strength plan"
+    }
+  ],
+  "chosen_problem": "No one checks on me",
+  "problems": [
+    {
+      "problem": "no-one-checks",
+      "raised": "unprompted",
+      "ranked_first": true
+    },
+    {
+      "problem": "plans-too-long",
+      "raised": "unprompted",
+      "pays_for_workaround": true,
+      "note": "Paid for a year of an app and used it for a month"
+    }
+  ],
+  "prediction": {
+    "with_naive": "A coach who answers every week keeps her training past the first month",
+    "status_quo": "She stops by the second month"
+  },
+  "follow_up": {
+    "date": "2026-06-30",
+    "outcome_vs_prediction": "mixed",
+    "evidence": [
+      "missed-week"
+    ]
+  }
+}

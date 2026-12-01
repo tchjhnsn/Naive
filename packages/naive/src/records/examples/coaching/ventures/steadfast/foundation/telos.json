@@ -1,0 +1,124 @@
+{
+  "statement": "Busy parents across the Midwest get strong again and stay strong, on a plan that fits the week they really have",
+  "end_state": "A parent in the Midwest who wants to train again can find a coach whose plan takes three hours a week, survives a missed week, and keeps them training for years",
+  "horizon": 2030,
+  "measures": [
+    {
+      "id": "active-clients",
+      "statement": "Clients training on an active Steadfast plan at the end of the month",
+      "target": "300 clients",
+      "kind": "usage_or_adoption",
+      "primary": true
+    },
+    {
+      "id": "monthly-revenue",
+      "statement": "Revenue collected in the month",
+      "target": "50,000 USD a month",
+      "kind": "revenue"
+    },
+    {
+      "id": "monthly-churn",
+      "statement": "Share of clients who cancel in the month",
+      "target": "under 3 percent",
+      "kind": "usage_or_adoption"
+    },
+    {
+      "id": "paying-clients",
+      "statement": "Clients who have paid for at least one month",
+      "target": "1,000 clients over the life of the business",
+      "kind": "usage_or_adoption"
+    }
+  ],
+  "owner_outcome": {
+    "path": "hold",
+    "why": "Maya means to keep and run the business herself, paid from its profit, with no investors to repay"
+  },
+  "phases": [
+    {
+      "phase": "discovery",
+      "exit_criteria": [
+        {
+          "id": "paid-demand-passed",
+          "statement": "The paid-demand pre-registration passes: at least 10 of 25 parents interviewed say they will pay $150 a month",
+          "serves": [
+            "paying-clients"
+          ],
+          "evidence": "foundation/pre-registration/paid-demand.json",
+          "met": {
+            "at": "2026-04-15T18:00:00Z",
+            "by": "p-maya",
+            "evidence": "13 of 25 said yes and 9 paid a deposit (foundation/pre-registration/paid-demand.json)"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "validation",
+      "exit_criteria": [
+        {
+          "id": "first-ten-paying",
+          "statement": "Ten clients pay for coaching",
+          "serves": [
+            "paying-clients"
+          ],
+          "evidence": "foundation/goals/first-ten.json",
+          "met": {
+            "at": "2026-04-24T20:00:00Z",
+            "by": "p-maya",
+            "evidence": "11 paying clients on 2026-04-24"
+          }
+        },
+        {
+          "id": "founders-stay",
+          "statement": "At least 7 of the 9 founding clients are still paying three months after they started",
+          "serves": [
+            "active-clients",
+            "monthly-churn"
+          ],
+          "evidence": "validation/product-market-fit.json",
+          "met": {
+            "at": "2026-07-31T18:00:00Z",
+            "by": "p-maya",
+            "evidence": "8 of 9 founding clients still paying on 2026-07-20 (validation/product-market-fit.json)"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "beachhead",
+      "exit_criteria": [
+        {
+          "id": "seventy-clients",
+          "statement": "70 active clients in the Midwest segment, most of them found through Instagram and referrals",
+          "serves": [
+            "active-clients"
+          ],
+          "evidence": "foundation/goals/clients-70.json"
+        },
+        {
+          "id": "churn-under-four",
+          "statement": "Monthly churn under 4 percent for three months in a row",
+          "serves": [
+            "monthly-churn"
+          ],
+          "evidence": "foundation/goals/retention.json"
+        },
+        {
+          "id": "revenue-covers-two",
+          "statement": "Monthly revenue pays Maya and the assistant coach with three months of costs in the bank",
+          "serves": [
+            "monthly-revenue"
+          ],
+          "evidence": "foundation/goals/revenue-12k.json"
+        }
+      ]
+    }
+  ],
+  "steering": {
+    "go_decision": "test-hypotheses-first",
+    "review": "fixed-period",
+    "review_period": "monthly",
+    "change_of_direction": "owner-decides",
+    "note": "Maya reviews the numbers each month at the weekly review that falls in the last week"
+  }
+}

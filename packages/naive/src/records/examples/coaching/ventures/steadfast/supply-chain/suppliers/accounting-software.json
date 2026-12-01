@@ -1,0 +1,17 @@
+{
+  "id": "accounting-software",
+  "name": "Accounting software supplier",
+  "supplies": [
+    "bookkeeping software",
+    "bank and card feeds"
+  ],
+  "kind": "service",
+  "status": "approved",
+  "approved_on": "2026-04-15",
+  "approved_by": "p-maya",
+  "review_due": "2027-04-15",
+  "risk_class": "leverage",
+  "single_source": false,
+  "country": "US",
+  "lead_time_days": 0
+}

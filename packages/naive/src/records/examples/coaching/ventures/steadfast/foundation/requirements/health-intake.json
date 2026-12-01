@@ -1,0 +1,19 @@
+{
+  "id": "health-intake",
+  "venture": "steadfast",
+  "statement": "Every client completes a health questionnaire (PAR-Q+) before the first session",
+  "derives_from": [
+    "clients-70/active-clients"
+  ],
+  "must_hold_by": "validation",
+  "constrains": [
+    "service-delivery",
+    "risk-and-compliance"
+  ],
+  "verified_by": {
+    "kind": "evidence",
+    "ref": "A signed questionnaire on file for each active client"
+  },
+  "weight": 3,
+  "updated": "2026-08-01"
+}

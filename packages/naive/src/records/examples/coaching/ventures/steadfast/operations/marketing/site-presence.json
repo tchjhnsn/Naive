@@ -1,0 +1,778 @@
+{
+  "version": "0.1.0",
+  "site": "https://example.com/steadfast",
+  "venture": "steadfast",
+  "read_via": "fetch",
+  "read_at": "2026-11-28T15:00:00Z",
+  "judged_by": "keywords",
+  "facts": {
+    "raising": false,
+    "hiring": true,
+    "contributors": false
+  },
+  "icp": {
+    "text": "Parents aged 30 to 50 who stopped training after having children",
+    "source": "record",
+    "says": [
+      "built for the week you really have",
+      "Designed for parents in their thirties and forties who stopped training when the kids arrived and want their strength back",
+      "used by fifty-eight parents today"
+    ],
+    "cite": "foundation/icp/busy-parents.json",
+    "types": [
+      {
+        "id": "consumer",
+        "label": "Consumers",
+        "p": 1
+      }
+    ]
+  },
+  "score": 83,
+  "audiences": {
+    "customers": {
+      "weight": 1,
+      "score": 94
+    },
+    "investors": {
+      "weight": 0.15,
+      "score": 79
+    },
+    "talent": {
+      "weight": 0.8,
+      "score": 68
+    },
+    "contributors": {
+      "weight": 0.1,
+      "score": 52
+    },
+    "partners": {
+      "weight": 0.3,
+      "score": 86
+    },
+    "press": {
+      "weight": 0.2,
+      "score": 78
+    }
+  },
+  "pages": [
+    {
+      "path": "/",
+      "title": "Steadfast Coaching",
+      "type": "home",
+      "level": "home"
+    },
+    {
+      "path": "/how-it-works",
+      "title": "How it works",
+      "type": "product",
+      "level": "nav"
+    },
+    {
+      "path": "/programs",
+      "title": "Programs",
+      "type": "other",
+      "level": "nav"
+    },
+    {
+      "path": "/pricing",
+      "title": "Pricing",
+      "type": "pricing",
+      "level": "nav"
+    },
+    {
+      "path": "/about",
+      "title": "About",
+      "type": "about",
+      "level": "nav"
+    },
+    {
+      "path": "/contact",
+      "title": "Contact",
+      "type": "contact",
+      "level": "nav"
+    }
+  ],
+  "sitemap": [
+    {
+      "path": "/",
+      "parent": null,
+      "label": "Home",
+      "type": "home",
+      "level": "home",
+      "read": true,
+      "rating": 100,
+      "expected": [
+        "what",
+        "who-for",
+        "problem",
+        "how",
+        "proof",
+        "next-step"
+      ],
+      "found": [
+        "what",
+        "who-for",
+        "problem",
+        "how",
+        "proof",
+        "next-step"
+      ],
+      "missing": []
+    },
+    {
+      "path": "/how-it-works",
+      "parent": "/",
+      "label": "How it works",
+      "type": "product",
+      "level": "nav",
+      "read": true,
+      "rating": 100,
+      "expected": [
+        "how"
+      ],
+      "found": [
+        "how"
+      ],
+      "missing": []
+    },
+    {
+      "path": "/programs",
+      "parent": "/",
+      "label": "Programs",
+      "type": "other",
+      "level": "nav",
+      "read": true,
+      "rating": null,
+      "expected": [],
+      "found": [],
+      "missing": []
+    },
+    {
+      "path": "/pricing",
+      "parent": "/",
+      "label": "Pricing",
+      "type": "pricing",
+      "level": "nav",
+      "read": true,
+      "rating": 100,
+      "expected": [
+        "pricing"
+      ],
+      "found": [
+        "pricing"
+      ],
+      "missing": []
+    },
+    {
+      "path": "/about",
+      "parent": "/",
+      "label": "About",
+      "type": "about",
+      "level": "nav",
+      "read": true,
+      "rating": 100,
+      "expected": [
+        "team",
+        "mission"
+      ],
+      "found": [
+        "team",
+        "mission"
+      ],
+      "missing": []
+    },
+    {
+      "path": "/contact",
+      "parent": "/",
+      "label": "Contact",
+      "type": "contact",
+      "level": "nav",
+      "read": true,
+      "rating": 100,
+      "expected": [
+        "contact"
+      ],
+      "found": [
+        "contact"
+      ],
+      "missing": []
+    },
+    {
+      "path": "/careers",
+      "parent": "/",
+      "label": "Careers (suggested)",
+      "type": "careers",
+      "level": "nav",
+      "read": false,
+      "rating": 0,
+      "expected": [
+        "hiring"
+      ],
+      "found": [],
+      "missing": [
+        "hiring"
+      ],
+      "ghost": true
+    },
+    {
+      "path": "/trust",
+      "parent": "/",
+      "label": "Trust (suggested)",
+      "type": "trust",
+      "level": "nav",
+      "read": false,
+      "rating": 0,
+      "expected": [
+        "trust"
+      ],
+      "found": [],
+      "missing": [
+        "trust"
+      ],
+      "ghost": true
+    }
+  ],
+  "items": [
+    {
+      "id": "hiring",
+      "label": "Whether they are hiring",
+      "record": "team-plan",
+      "need": 0.8,
+      "required": "nav",
+      "for": [
+        "talent"
+      ],
+      "at": null,
+      "score": 0,
+      "found": [],
+      "note": "Not on the pages read. Candidates need it in the home page's header or navigation; there is no careers page.",
+      "evidence": [
+        {
+          "audience": "talent",
+          "weight": 0.8,
+          "importance": 1,
+          "need": 0.8,
+          "why": "candidates look for open roles and how to apply",
+          "source": "matrix"
+        }
+      ]
+    },
+    {
+      "id": "trust",
+      "label": "Trust and privacy",
+      "record": "alignment",
+      "need": 0.4,
+      "required": "nav",
+      "for": [
+        "customers"
+      ],
+      "at": null,
+      "score": 0,
+      "found": [],
+      "note": "Not on the pages read. Customers need it in the home page's header or navigation; there is no trust page.",
+      "evidence": [
+        {
+          "audience": "customers",
+          "weight": 1,
+          "importance": 0.4,
+          "need": 0.4,
+          "why": "Consumers (0.4): buyers handing over data look for how it is protected",
+          "source": "customer types"
+        },
+        {
+          "audience": "partners",
+          "weight": 0.3,
+          "importance": 0.4,
+          "need": 0.12,
+          "why": "partners check that the venture handles shared data responsibly",
+          "source": "matrix"
+        }
+      ]
+    },
+    {
+      "id": "press",
+      "label": "News and press",
+      "record": "publication-policy",
+      "need": 0.2,
+      "required": "linked",
+      "for": [],
+      "at": null,
+      "score": 0,
+      "found": [],
+      "note": "Not on the pages read, which is fine while press and investors are not a priority.",
+      "evidence": [
+        {
+          "audience": "press",
+          "weight": 0.2,
+          "importance": 1,
+          "need": 0.2,
+          "why": "journalists look for news and a press kit",
+          "source": "matrix"
+        }
+      ]
+    },
+    {
+      "id": "raising",
+      "label": "Information for investors",
+      "record": "business-models",
+      "need": 0.15,
+      "required": "anywhere",
+      "for": [],
+      "at": null,
+      "score": 0,
+      "found": [],
+      "note": "Not on the pages read, which is fine while investors are not a priority.",
+      "evidence": [
+        {
+          "audience": "investors",
+          "weight": 0.15,
+          "importance": 1,
+          "need": 0.15,
+          "why": "investors need to know the venture is raising and how to reach it",
+          "source": "matrix"
+        }
+      ]
+    },
+    {
+      "id": "contribute",
+      "label": "How to contribute",
+      "record": "team-plan",
+      "need": 0.1,
+      "required": "anywhere",
+      "for": [],
+      "at": null,
+      "score": 0,
+      "found": [],
+      "note": "Not on the pages read, which is fine while contributors and community are not a priority.",
+      "evidence": [
+        {
+          "audience": "contributors",
+          "weight": 0.1,
+          "importance": 1,
+          "need": 0.1,
+          "why": "contributors need to know how to start",
+          "source": "matrix"
+        }
+      ]
+    },
+    {
+      "id": "what",
+      "label": "What it is, in one line",
+      "record": "venture",
+      "need": 1,
+      "required": "home",
+      "for": [
+        "customers",
+        "talent"
+      ],
+      "at": "home",
+      "score": 1,
+      "found": [
+        {
+          "path": "/",
+          "type": "home"
+        }
+      ],
+      "note": "Present on the home page.",
+      "evidence": [
+        {
+          "audience": "customers",
+          "weight": 1,
+          "importance": 1,
+          "need": 1,
+          "why": "Consumers (1): every visitor has to learn what it is before anything else",
+          "source": "customer types"
+        },
+        {
+          "audience": "talent",
+          "weight": 0.8,
+          "importance": 0.6,
+          "need": 0.48,
+          "why": "candidates need to know what they would work on",
+          "source": "matrix"
+        },
+        {
+          "audience": "partners",
+          "weight": 0.3,
+          "importance": 0.6,
+          "need": 0.18,
+          "why": "partners need to know what they would integrate with or resell",
+          "source": "matrix"
+        },
+        {
+          "audience": "press",
+          "weight": 0.2,
+          "importance": 0.8,
+          "need": 0.16,
+          "why": "journalists need the one-line story",
+          "source": "matrix"
+        },
+        {
+          "audience": "investors",
+          "weight": 0.15,
+          "importance": 0.8,
+          "need": 0.12,
+          "why": "investors decide in one line whether to read further",
+          "source": "matrix"
+        }
+      ]
+    },
+    {
+      "id": "who-for",
+      "label": "Who it is for",
+      "record": "icp",
+      "need": 1,
+      "required": "home",
+      "for": [
+        "customers"
+      ],
+      "at": "home",
+      "score": 1,
+      "found": [
+        {
+          "path": "/",
+          "type": "home"
+        }
+      ],
+      "note": "Present on the home page.",
+      "evidence": [
+        {
+          "audience": "customers",
+          "weight": 1,
+          "importance": 1,
+          "need": 1,
+          "why": "Consumers (1): visitors decide in seconds whether it is for them",
+          "source": "customer types"
+        },
+        {
+          "audience": "partners",
+          "weight": 0.3,
+          "importance": 0.5,
+          "need": 0.15,
+          "why": "partners check whether the customers overlap with theirs",
+          "source": "matrix"
+        }
+      ]
+    },
+    {
+      "id": "next-step",
+      "label": "A clear next step",
+      "record": "validation-go-to-market",
+      "need": 1,
+      "required": "home",
+      "for": [
+        "customers"
+      ],
+      "at": "home",
+      "score": 1,
+      "found": [
+        {
+          "path": "/",
+          "type": "home"
+        }
+      ],
+      "note": "Present on the home page.",
+      "evidence": [
+        {
+          "audience": "customers",
+          "weight": 1,
+          "importance": 1,
+          "need": 1,
+          "why": "Consumers (1): a visitor who is convinced needs one obvious thing to do",
+          "source": "customer types"
+        }
+      ]
+    },
+    {
+      "id": "pricing",
+      "label": "Pricing",
+      "record": "validation-pricing",
+      "need": 0.9,
+      "required": "nav",
+      "for": [
+        "customers"
+      ],
+      "at": "nav",
+      "score": 1,
+      "found": [
+        {
+          "path": "/pricing",
+          "type": "pricing"
+        }
+      ],
+      "note": "Present in the home page's header or navigation.",
+      "evidence": [
+        {
+          "audience": "customers",
+          "weight": 1,
+          "importance": 0.9,
+          "need": 0.9,
+          "why": "Consumers (0.9): consumers compare prices before anything else",
+          "source": "customer types"
+        }
+      ]
+    },
+    {
+      "id": "problem",
+      "label": "The problem it solves",
+      "record": "validation-problem",
+      "need": 0.8,
+      "required": "home",
+      "for": [
+        "customers"
+      ],
+      "at": "home",
+      "score": 1,
+      "found": [
+        {
+          "path": "/",
+          "type": "home"
+        }
+      ],
+      "note": "Present on the home page.",
+      "evidence": [
+        {
+          "audience": "customers",
+          "weight": 1,
+          "importance": 0.8,
+          "need": 0.8,
+          "why": "Consumers (0.8): buyers recognise themselves in the problem before the product",
+          "source": "customer types"
+        },
+        {
+          "audience": "investors",
+          "weight": 0.15,
+          "importance": 0.7,
+          "need": 0.11,
+          "why": "investors back a painful problem before a product",
+          "source": "matrix"
+        },
+        {
+          "audience": "press",
+          "weight": 0.2,
+          "importance": 0.5,
+          "need": 0.1,
+          "why": "stories start from the problem",
+          "source": "matrix"
+        }
+      ]
+    },
+    {
+      "id": "how",
+      "label": "How it works",
+      "record": "validation-solution",
+      "need": 0.8,
+      "required": "home",
+      "for": [
+        "customers"
+      ],
+      "at": "home",
+      "score": 1,
+      "found": [
+        {
+          "path": "/",
+          "type": "home"
+        },
+        {
+          "path": "/how-it-works",
+          "type": "product"
+        }
+      ],
+      "note": "Present on the home page.",
+      "evidence": [
+        {
+          "audience": "customers",
+          "weight": 1,
+          "importance": 0.8,
+          "need": 0.8,
+          "why": "Consumers (0.8): buyers want to see how it would work for them",
+          "source": "customer types"
+        },
+        {
+          "audience": "partners",
+          "weight": 0.3,
+          "importance": 0.5,
+          "need": 0.15,
+          "why": "partners need to see where they would fit",
+          "source": "matrix"
+        }
+      ]
+    },
+    {
+      "id": "proof",
+      "label": "Proof",
+      "record": "evidence",
+      "need": 0.8,
+      "required": "home",
+      "for": [
+        "customers"
+      ],
+      "at": "home",
+      "score": 1,
+      "found": [
+        {
+          "path": "/",
+          "type": "home"
+        }
+      ],
+      "note": "Present on the home page.",
+      "evidence": [
+        {
+          "audience": "customers",
+          "weight": 1,
+          "importance": 0.8,
+          "need": 0.8,
+          "why": "Consumers (0.8): consumers lean on reviews and ratings from people like them",
+          "source": "customer types"
+        },
+        {
+          "audience": "investors",
+          "weight": 0.15,
+          "importance": 0.8,
+          "need": 0.12,
+          "why": "traction is what investors look for first",
+          "source": "matrix"
+        }
+      ]
+    },
+    {
+      "id": "mission",
+      "label": "Mission and vision",
+      "record": "telos",
+      "need": 0.64,
+      "required": "nav",
+      "for": [
+        "talent"
+      ],
+      "at": "nav",
+      "score": 1,
+      "found": [
+        {
+          "path": "/about",
+          "type": "about"
+        }
+      ],
+      "note": "Present in the home page's header or navigation.",
+      "evidence": [
+        {
+          "audience": "talent",
+          "weight": 0.8,
+          "importance": 0.8,
+          "need": 0.64,
+          "why": "candidates choose ventures whose mission they share",
+          "source": "matrix"
+        },
+        {
+          "audience": "press",
+          "weight": 0.2,
+          "importance": 0.5,
+          "need": 0.1,
+          "why": "the mission is often the story's angle",
+          "source": "matrix"
+        }
+      ]
+    },
+    {
+      "id": "team",
+      "label": "Who is behind it",
+      "record": "validation-team",
+      "need": 0.56,
+      "required": "nav",
+      "for": [
+        "talent"
+      ],
+      "at": "nav",
+      "score": 1,
+      "found": [
+        {
+          "path": "/about",
+          "type": "about"
+        }
+      ],
+      "note": "Present in the home page's header or navigation.",
+      "evidence": [
+        {
+          "audience": "talent",
+          "weight": 0.8,
+          "importance": 0.7,
+          "need": 0.56,
+          "why": "candidates want to know who they would work with",
+          "source": "matrix"
+        },
+        {
+          "audience": "investors",
+          "weight": 0.15,
+          "importance": 0.9,
+          "need": 0.14,
+          "why": "early-stage investors back the team as much as the idea",
+          "source": "matrix"
+        },
+        {
+          "audience": "press",
+          "weight": 0.2,
+          "importance": 0.6,
+          "need": 0.12,
+          "why": "journalists name and quote founders",
+          "source": "matrix"
+        },
+        {
+          "audience": "customers",
+          "weight": 1,
+          "importance": 0.1,
+          "need": 0.1,
+          "why": "Consumers (0.1): consumers buy the product; they rarely look up who founded it",
+          "source": "customer types"
+        }
+      ]
+    },
+    {
+      "id": "contact",
+      "label": "How to reach them",
+      "record": "venture",
+      "need": 0.3,
+      "required": "linked",
+      "for": [
+        "customers"
+      ],
+      "at": "nav",
+      "score": 1,
+      "found": [
+        {
+          "path": "/contact",
+          "type": "contact"
+        }
+      ],
+      "note": "Present in the home page's header or navigation.",
+      "evidence": [
+        {
+          "audience": "customers",
+          "weight": 1,
+          "importance": 0.3,
+          "need": 0.3,
+          "why": "Consumers (0.3): consumers expect self-serve help more than a contact",
+          "source": "customer types"
+        },
+        {
+          "audience": "partners",
+          "weight": 0.3,
+          "importance": 0.8,
+          "need": 0.24,
+          "why": "partners need a person to start a conversation with",
+          "source": "matrix"
+        },
+        {
+          "audience": "press",
+          "weight": 0.2,
+          "importance": 0.8,
+          "need": 0.16,
+          "why": "journalists need someone to contact",
+          "source": "matrix"
+        }
+      ]
+    }
+  ],
+  "fix_first": [
+    "hiring",
+    "trust"
+  ]
+}

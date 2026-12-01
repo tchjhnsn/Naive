@@ -1,0 +1,44 @@
+{
+  "register": "delegation",
+  "updated": "2026-10-06",
+  "extends": "packages/naive/template/governance/delegation.json",
+  "note": "Maya holds the founder role and every class. The one grant is the spend register's upkeep and cancel-or-downgrade recommendations to the finance agent over finance/. The marketing and sales, customer service, service delivery and strategy agents hold no grant: they draft into held drafts and Maya approves each one. Daniel coaches under Maya's programs and decides no class. No one-way door is delegated.",
+  "root": "founder",
+  "founder": [
+    "Maya Okafor"
+  ],
+  "never_redelegated": [
+    "strategy-or-constitution",
+    "experience-design",
+    "public-commitment",
+    "spend-money",
+    "cancel-or-downgrade",
+    "move-payment-method",
+    "spend-register-upkeep"
+  ],
+  "one_way_doors": [
+    "irreversible-data-change",
+    "ownership-or-control",
+    "legal-or-terms",
+    "continue-or-stop",
+    "change-direction",
+    "contradicts-ledger",
+    "production-ship"
+  ],
+  "grants": [
+    {
+      "id": "founder-to-finance-agent",
+      "from": "founder",
+      "to": "finance-agent",
+      "classes": [
+        "spend-register-upkeep",
+        "cancel-or-downgrade"
+      ],
+      "scope": "finance/",
+      "may_redelegate": false,
+      "may_merge": false,
+      "expires": null,
+      "decision": "Maya granted it on 2026-04-20 when the finance agent began keeping the spend register"
+    }
+  ]
+}

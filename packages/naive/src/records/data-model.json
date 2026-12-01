@@ -20,7 +20,8 @@
       "paths": [
         "instance/workspace.json",
         "packages/naive/src/records/examples/workspace/workspace.json",
-        "packages/naive/src/records/examples/software/workspace.json"
+        "packages/naive/src/records/examples/software/workspace.json",
+        "packages/naive/src/records/examples/coaching/workspace.json"
       ],
       "contains": [
         "venture"
@@ -572,7 +573,9 @@
       "generator": "packages/naive/src/engine/generators/target-architecture.ts",
       "paths": [
         "instance/**/foundation/target/business.json",
-        "instance/**/foundation/target/products/*.json"
+        "instance/**/foundation/target/products/*.json",
+        "packages/naive/src/records/examples/**/foundation/target/business.json",
+        "packages/naive/src/records/examples/**/foundation/target/products/*.json"
       ],
       "refs": [
         {
@@ -1060,6 +1063,7 @@
         "instance/**/product/anatomy/answers*.json",
         "instance/**/product/anatomy.answers*.json",
         "instance/**/purpose/anatomy.answers*.json",
+        "packages/naive/src/records/examples/**/product/anatomy/answers*.json",
         "packages/naive/src/functions/products/frameworks/product-anatomy/examples/*.json",
         "packages/naive/src/functions/products/frameworks/product-anatomy/examples/*/*.json"
       ],
@@ -3988,7 +3992,8 @@
       "generator": "packages/naive/src/engine/generators/competitor.ts",
       "paths": [
         "instance/**/competitors/*.json",
-        "packages/naive/src/records/examples/signals/competitors/*.json"
+        "packages/naive/src/records/examples/signals/competitors/*.json",
+        "packages/naive/src/records/examples/coaching/**/competitors/*.json"
       ],
       "note": "A person's master record for one competitor (Porter 1980). The signal projector may create it once from a signal's organization part and never writes it again"
     },
@@ -4004,7 +4009,8 @@
       "writer": "projection",
       "paths": [
         "instance/**/competitors/*/signals.json",
-        "packages/naive/src/records/examples/signals/competitors/*/signals.json"
+        "packages/naive/src/records/examples/signals/competitors/*/signals.json",
+        "packages/naive/src/records/examples/coaching/**/competitors/*/signals.json"
       ],
       "refs": [
         {
@@ -4370,6 +4376,11 @@
     {"path": "instance/**/AGENTS.md", "kind": "record", "reason": "The venture's map for agents, written whole"},
     {"path": "instance/**/.gitkeep", "kind": "record", "reason": "An empty marker that keeps a folder in git"},
     {"path": "instance/**/.gitignore", "kind": "record", "reason": "A venture folder's git ignore rules, such as money/.gitignore for synced bank streams"},
+    {
+      "path": "instance/**/artifacts/*.md",
+      "kind": "derived",
+      "reason": "An artifact's rendered reading copy beside its record, built from the records the artifact names; packages/naive/src/checks/artifact-lint.ts reads it"
+    },
     {"path": "instance/**/operations/handoffs/*.md", "kind": "record", "reason": "A handoff's brief beside its handoff record, read by packages/naive/src/checks/check-execution.ts"},
     {"path": "instance/**/governance/departments/**/charter.md", "kind": "record", "reason": "A department's charter in prose beside its department record"},
     {"path": "instance/**/governance/founder-agreement.md", "kind": "record", "reason": "The founder agreement in prose beside governance/founder-agreement.json"},

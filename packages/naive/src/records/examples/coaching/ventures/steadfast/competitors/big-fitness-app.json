@@ -1,0 +1,43 @@
+{
+  "id": "big-fitness-app",
+  "name": "Big fitness app",
+  "domain": "bigfitness.example.com",
+  "kind": "competitor",
+  "basis": "interview",
+  "offering": "A large fitness app that writes workout plans with software and adjusts them from what the user logs.",
+  "for": "Anyone who wants a workout plan on their phone",
+  "price": {
+    "text": "$15 a month, or $120 a year",
+    "url": "https://example.com/big-fitness-app/pricing",
+    "read": "2026-11-02"
+  },
+  "does": [
+    "Gives a new workout every day",
+    "Tracks sets and weights",
+    "Costs a tenth of Steadfast"
+  ],
+  "does_not": [
+    "Has no human coach who checks in",
+    "Its plans start at four sessions a week",
+    "Does not change the plan around a missed week; it restarts the block"
+  ],
+  "sources": [
+    {
+      "url": "https://example.com/big-fitness-app/pricing",
+      "read": "2026-11-02",
+      "by": "strategy-agent"
+    },
+    {
+      "url": "https://example.com/big-fitness-app/news",
+      "read": "2026-11-20",
+      "by": "strategy-agent"
+    }
+  ],
+  "stance": "The cheap option most clients tried first. Do not compete on price; compete on a coach who notices.",
+  "next_move": {
+    "prediction": "It will add a paid tier with chat from human coaches within a year",
+    "wrong_if": "No human coaching tier is announced by 2027-11-30",
+    "written": "2026-11-20"
+  },
+  "notes": "Named as a past workaround in 11 of 25 validation interviews."
+}

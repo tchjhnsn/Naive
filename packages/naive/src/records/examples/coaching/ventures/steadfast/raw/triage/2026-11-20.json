@@ -1,0 +1,58 @@
+{
+  "id": "2026-11-20",
+  "entry": "raw/dump/2026-11-20.md",
+  "at": "2026-11-20T22:00:00Z",
+  "model": "example-system-1",
+  "line": 0.8,
+  "labels": [
+    {
+      "key": "kind:idea",
+      "kind": "noul",
+      "p": 0.94,
+      "sure": true
+    },
+    {
+      "key": "kind:reference",
+      "kind": "noul",
+      "p": 0.06,
+      "sure": true
+    },
+    {
+      "key": "urgency",
+      "kind": "score",
+      "p": 0.4,
+      "sure": true
+    },
+    {
+      "key": "venture:f1:steadfast",
+      "kind": "noul",
+      "p": 0.97,
+      "sure": true
+    },
+    {
+      "key": "function:f1:service-delivery",
+      "kind": "noul",
+      "p": 0.91,
+      "sure": true
+    },
+    {
+      "key": "function:f3:strategy",
+      "kind": "noul",
+      "p": 0.62,
+      "sure": false
+    },
+    {
+      "key": "function:f4:marketing-and-sales",
+      "kind": "noul",
+      "p": 0.88,
+      "sure": true
+    }
+  ],
+  "filed": [],
+  "held": [
+    "function:f3:strategy"
+  ],
+  "to_person": false,
+  "status": "held",
+  "note": "Four fragments: the holiday plan (f1), Daniel taking the waitlist (f2), workshops after the progress review (f3) and referrals against ads (f4). Whether the workshop fragment belongs to strategy is held for Maya, because it bears on the open decision in-person-workshops."
+}

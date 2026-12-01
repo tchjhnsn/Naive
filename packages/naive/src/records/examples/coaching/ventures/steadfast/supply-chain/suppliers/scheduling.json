@@ -1,0 +1,16 @@
+{
+  "id": "scheduling",
+  "name": "Scheduling service",
+  "supplies": [
+    "client booking page"
+  ],
+  "kind": "service",
+  "status": "approved",
+  "approved_on": "2026-04-15",
+  "approved_by": "p-maya",
+  "review_due": "2027-04-15",
+  "risk_class": "routine",
+  "single_source": false,
+  "country": "US",
+  "lead_time_days": 0
+}

@@ -1,0 +1,28 @@
+{
+  "id": "progress-review",
+  "venture": "steadfast",
+  "name": "Progress review",
+  "product": "coaching",
+  "kind": "capability",
+  "parent": "coaching-service",
+  "owner": "progress-review-agent",
+  "status": "building",
+  "summary": "Every four weeks the client gets one page showing their lifts, how many sessions they kept and what changes next.",
+  "since": "2026-10-12",
+  "goals": [
+    "retention/monthly-churn"
+  ],
+  "requirements": [
+    "missed-week"
+  ],
+  "rice": {
+    "reach": 58,
+    "reach_unit": "clients per quarter",
+    "impact": 2,
+    "confidence": 0.8,
+    "effort": 1,
+    "set_by": "p-maya",
+    "at": "2026-10-12",
+    "note": "Clients who left said they could not see their progress."
+  }
+}

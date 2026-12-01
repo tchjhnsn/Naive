@@ -1,0 +1,51 @@
+{
+  "id": "r-12",
+  "venture": "steadfast",
+  "at": "2026-03-28",
+  "person": "r-12",
+  "icp": "busy-parents",
+  "consent": {
+    "given": true,
+    "at": "2026-03-28T14:00:00Z",
+    "method": "written"
+  },
+  "transcript": {
+    "source": "raw/sources/interview-r-12"
+  },
+  "bottlenecks": [
+    "A trainer costs too much",
+    "No time after the school run"
+  ],
+  "current_solutions": [
+    {
+      "for": "A trainer costs too much",
+      "what_it_does": "A personal trainer twice a month at $60 a session",
+      "what_it_doesnt": "Keep her going between sessions"
+    }
+  ],
+  "chosen_problem": "A trainer costs too much",
+  "problems": [
+    {
+      "problem": "trainer-cost",
+      "raised": "unprompted",
+      "ranked_first": true,
+      "pays_for_workaround": true,
+      "note": "Spends $120 a month on two trainer sessions"
+    },
+    {
+      "problem": "plans-too-long",
+      "raised": "prompted"
+    }
+  ],
+  "prediction": {
+    "with_naive": "She would pay only if the price is under $100 a month",
+    "status_quo": "She keeps two trainer sessions a month"
+  },
+  "follow_up": {
+    "date": "2026-05-15",
+    "outcome_vs_prediction": "matched",
+    "evidence": [
+      "paid-unused"
+    ]
+  }
+}

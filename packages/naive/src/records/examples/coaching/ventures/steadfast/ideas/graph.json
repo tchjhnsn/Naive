@@ -1,0 +1,372 @@
+{
+  "version": "0.1.0",
+  "venture": "steadfast",
+  "phase": "discovery",
+  "created": "2026-03-02T15:05:00Z",
+  "source": "ideas/map.mdx",
+  "root": "c25a5c2c14620323",
+  "judged_by": "convention",
+  "weights": {
+    "need": 0.35,
+    "unblocks": 0.25,
+    "concrete": 0.25,
+    "emphasis": 0.15
+  },
+  "nodes": [
+    {
+      "id": "i-01",
+      "hash": "0d4f48e3e873fa79",
+      "text": "Most parents I coached at the gym stopped coming after their first or second child, and none of them stopped because they stopped caring.",
+      "section": "Steadfast ideas, 2026-03-01",
+      "pillar": "business",
+      "departments": [
+        "strategy"
+      ],
+      "records": [
+        "validation-problem",
+        "icp"
+      ],
+      "exists": false,
+      "depth": 0,
+      "builds_on": [],
+      "signal": 0.84,
+      "parts": {
+        "need": 0.9,
+        "unblocks": 1,
+        "concrete": 0.5,
+        "emphasis": 1
+      },
+      "lane": "lane-1"
+    },
+    {
+      "id": "i-02",
+      "hash": "c23a6e5f4c64892e",
+      "text": "They tell me the same thing: the programs they find online want five or six sessions a week, and a missed week makes them feel they have to start over.",
+      "section": "Steadfast ideas, 2026-03-01",
+      "pillar": "business",
+      "departments": [
+        "strategy"
+      ],
+      "records": [
+        "validation-problem"
+      ],
+      "exists": false,
+      "depth": 0,
+      "builds_on": [],
+      "signal": 0.84,
+      "parts": {
+        "need": 0.9,
+        "unblocks": 1,
+        "concrete": 0.5,
+        "emphasis": 1
+      },
+      "lane": "lane-1"
+    },
+    {
+      "id": "i-09",
+      "hash": "51479df00a811035",
+      "text": "Never sell a plan that asks for more than three hours a week.",
+      "section": "Steadfast ideas, 2026-03-01",
+      "pillar": "business",
+      "departments": [
+        "strategy"
+      ],
+      "records": [
+        "alignment",
+        "venture-core"
+      ],
+      "exists": false,
+      "depth": 1,
+      "builds_on": [
+        "i-01",
+        "i-02"
+      ],
+      "signal": 0.61,
+      "parts": {
+        "need": 0.6,
+        "unblocks": 0.5,
+        "concrete": 0.5,
+        "emphasis": 1
+      },
+      "lane": "lane-1"
+    },
+    {
+      "id": "i-03",
+      "hash": "175b7054ced487af",
+      "text": "What if a coach wrote a plan that fits in three hours a week and never punishes a missed week?",
+      "section": "Steadfast ideas, 2026-03-01",
+      "pillar": "product",
+      "departments": [
+        "products"
+      ],
+      "records": [
+        "validation-solution",
+        "venture-core"
+      ],
+      "exists": false,
+      "depth": 0,
+      "builds_on": [],
+      "signal": 0.59,
+      "parts": {
+        "need": 0.4,
+        "unblocks": 1,
+        "concrete": 0.5,
+        "emphasis": 0.5
+      },
+      "lane": "lane-2"
+    },
+    {
+      "id": "i-04",
+      "hash": "ceb63c6efb3abcfb",
+      "text": "Coach them online: a training app with the program, a short video check-in every week, and a group chat with other parents.",
+      "section": "Steadfast ideas, 2026-03-01",
+      "pillar": "product",
+      "departments": [
+        "service-delivery",
+        "products"
+      ],
+      "records": [
+        "product",
+        "validation-solution"
+      ],
+      "exists": false,
+      "depth": 1,
+      "builds_on": [
+        "i-03"
+      ],
+      "signal": 0.53,
+      "parts": {
+        "need": 0.6,
+        "unblocks": 0.5,
+        "concrete": 0.5,
+        "emphasis": 0.5
+      },
+      "lane": "lane-2"
+    },
+    {
+      "id": "i-05",
+      "hash": "949083b4552ea96d",
+      "text": "Start with parents I already know in Columbus, then go wider through Instagram and referrals.",
+      "section": "Steadfast ideas, 2026-03-01",
+      "pillar": "brand",
+      "departments": [
+        "marketing-and-sales"
+      ],
+      "records": [
+        "validation-go-to-market",
+        "icp"
+      ],
+      "exists": false,
+      "depth": 0,
+      "builds_on": [],
+      "signal": 0.44,
+      "parts": {
+        "need": 0.8,
+        "unblocks": 0,
+        "concrete": 0.5,
+        "emphasis": 0.25
+      },
+      "lane": "lane-3"
+    },
+    {
+      "id": "i-07",
+      "hash": "03088e8ddc2668ff",
+      "text": "Big fitness apps are cheap but nobody checks on you, and personal training at a gym costs too much for most families.",
+      "section": "Steadfast ideas, 2026-03-01",
+      "pillar": "business",
+      "departments": [
+        "strategy"
+      ],
+      "records": [
+        "validation-solution"
+      ],
+      "exists": false,
+      "depth": 2,
+      "builds_on": [
+        "i-09"
+      ],
+      "signal": 0.42,
+      "parts": {
+        "need": 0.4,
+        "unblocks": 0,
+        "concrete": 0.5,
+        "emphasis": 1
+      },
+      "lane": "lane-1"
+    },
+    {
+      "id": "i-10",
+      "hash": "cfbf36549111e962",
+      "text": "Later maybe run in-person workshops in Columbus a few times a year.",
+      "section": "Steadfast ideas, 2026-03-01",
+      "pillar": "product",
+      "departments": [
+        "service-delivery"
+      ],
+      "records": [
+        "product"
+      ],
+      "exists": false,
+      "depth": 2,
+      "builds_on": [
+        "i-04"
+      ],
+      "signal": 0.41,
+      "parts": {
+        "need": 0.6,
+        "unblocks": 0,
+        "concrete": 0.5,
+        "emphasis": 0.5
+      },
+      "lane": "lane-2"
+    },
+    {
+      "id": "i-08",
+      "hash": "3c6beaa35fabe66a",
+      "text": "I have nine years of coaching and my CSCS, and I am a parent of two, so I know the week they have.",
+      "section": "Steadfast ideas, 2026-03-01",
+      "pillar": "business",
+      "departments": [
+        "human-capital"
+      ],
+      "records": [
+        "validation-team"
+      ],
+      "exists": true,
+      "depth": 0,
+      "builds_on": [],
+      "signal": 0.39,
+      "parts": {
+        "need": 0.3,
+        "unblocks": 0,
+        "concrete": 1,
+        "emphasis": 0.25
+      },
+      "lane": "lane-4"
+    },
+    {
+      "id": "i-06",
+      "hash": "f6c6e1727acffb06",
+      "text": "Charge a monthly fee, maybe around 150 dollars, and test it before I quit my gym hours.",
+      "section": "Steadfast ideas, 2026-03-01",
+      "pillar": "business",
+      "departments": [
+        "finance"
+      ],
+      "records": [
+        "validation-pricing"
+      ],
+      "exists": false,
+      "depth": 0,
+      "builds_on": [],
+      "signal": 0.2,
+      "parts": {
+        "need": 0.1,
+        "unblocks": 0,
+        "concrete": 0.5,
+        "emphasis": 0.25
+      },
+      "lane": "lane-5"
+    }
+  ],
+  "edges": [
+    {
+      "from": "i-01",
+      "to": "i-09",
+      "p": 0.8,
+      "by": "convention",
+      "relation": "builds-on"
+    },
+    {
+      "from": "i-02",
+      "to": "i-09",
+      "p": 0.8,
+      "by": "convention",
+      "relation": "builds-on"
+    },
+    {
+      "from": "i-03",
+      "to": "i-04",
+      "p": 0.8,
+      "by": "convention",
+      "relation": "builds-on"
+    },
+    {
+      "from": "i-04",
+      "to": "i-10",
+      "p": 0.8,
+      "by": "convention",
+      "relation": "builds-on"
+    },
+    {
+      "from": "i-09",
+      "to": "i-07",
+      "p": 0.8,
+      "by": "convention",
+      "relation": "builds-on"
+    }
+  ],
+  "dropped": [],
+  "lanes": [
+    {
+      "id": "lane-1",
+      "mode": "sync",
+      "ideas": [
+        "i-01",
+        "i-02",
+        "i-09",
+        "i-07"
+      ],
+      "department": "strategy",
+      "signal": 0.84,
+      "why": "4 ideas that build on each other: they move in order"
+    },
+    {
+      "id": "lane-2",
+      "mode": "sync",
+      "ideas": [
+        "i-03",
+        "i-04",
+        "i-10"
+      ],
+      "department": "service-delivery",
+      "signal": 0.59,
+      "why": "3 ideas that build on each other: they move in order"
+    },
+    {
+      "id": "lane-3",
+      "mode": "async",
+      "ideas": [
+        "i-05"
+      ],
+      "department": "marketing-and-sales",
+      "signal": 0.44,
+      "why": "stands alone: it can move on its own, beside the other lanes"
+    },
+    {
+      "id": "lane-4",
+      "mode": "async",
+      "ideas": [
+        "i-08"
+      ],
+      "department": "human-capital",
+      "signal": 0.39,
+      "why": "stands alone: it can move on its own, beside the other lanes"
+    },
+    {
+      "id": "lane-5",
+      "mode": "async",
+      "ideas": [
+        "i-06"
+      ],
+      "department": "finance",
+      "signal": 0.2,
+      "why": "stands alone: it can move on its own, beside the other lanes"
+    }
+  ],
+  "next": [
+    "i-01",
+    "i-02",
+    "i-03"
+  ]
+}

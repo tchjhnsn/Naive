@@ -1,0 +1,27 @@
+{
+  "id": "first-ten-20260424",
+  "subject": {
+    "kind": "product",
+    "id": "coaching",
+    "version": "goal first-ten"
+  },
+  "ran_at": "2026-04-24T21:00:00Z",
+  "runner": "finance-agent",
+  "results": [
+    {
+      "criterion": "first-ten/paying-clients",
+      "kind": "conformance",
+      "passed": true,
+      "command": "Count clients with a settled first payment in the payments processor export of 2026-04-24.",
+      "output": "11 paying clients on 2026-04-24, against a target of 10 by 2026-05-01."
+    },
+    {
+      "criterion": "first-ten/confirmed",
+      "kind": "review",
+      "passed": true,
+      "by": "p-maya",
+      "output": "Maya checked the 11 names against her client list and confirmed the count."
+    }
+  ],
+  "passed": true
+}

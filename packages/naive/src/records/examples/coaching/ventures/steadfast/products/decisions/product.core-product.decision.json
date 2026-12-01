@@ -1,0 +1,34 @@
+{
+  "id": "core-product",
+  "parent": "product-exists",
+  "question": "What is the core product: what anyone can claim from this venture, who it is promised to, what it must never deliver, and the competence that makes it deliverable?",
+  "decides": {
+    "record": "venture",
+    "path": "venture.json"
+  },
+  "unlocks": [
+    {
+      "activity": "Judge the products against the core (Product Anatomy)",
+      "routes": [
+        "product/anatomy/*",
+        "product/anatomy-answers"
+      ]
+    }
+  ],
+  "layer": "purpose",
+  "boundary": "fail-closed",
+  "needed_in": "beachhead",
+  "status": "decided",
+  "provenance": {
+    "drafted_by": {
+      "kind": "framework",
+      "id": "naive"
+    },
+    "approved_by": "p-maya",
+    "approved_at": "2026-08-01T14:00:00Z",
+    "phase": "beachhead",
+    "wording": "own",
+    "via": "cli"
+  },
+  "answer": "coaching: Steadfast Coaching is the core product. It delivers the promise in venture.json core to parents aged 30 to 50 who stopped training after having children, never with a plan that needs more than three hours a week or punishes a missed week."
+}

@@ -1,0 +1,33 @@
+{
+  "lead": "finance-lead",
+  "portfolio": [
+    "finance",
+    "assets",
+    "risk-and-compliance"
+  ],
+  "measures": [
+    "monthly-revenue"
+  ],
+  "bets": [
+    {
+      "id": "hold-the-price",
+      "statement": "Keeping monthly coaching at $189 and offering the $499 twelve-week reset upfront lifts monthly revenue past $12,000 by the end of December without discounting.",
+      "measures": [
+        "monthly-revenue"
+      ],
+      "handoffs": [],
+      "status": "active"
+    },
+    {
+      "id": "trim-tool-costs",
+      "statement": "Reviewing each tool subscription once a quarter keeps fixed costs under $300 a month while revenue grows.",
+      "measures": [
+        "monthly-revenue"
+      ],
+      "handoffs": [],
+      "status": "proposed"
+    }
+  ],
+  "review_cadence": "monthly",
+  "next_review": "2026-12-31"
+}

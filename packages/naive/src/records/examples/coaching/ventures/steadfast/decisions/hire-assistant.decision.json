@@ -1,0 +1,107 @@
+{
+  "id": "hire-assistant",
+  "question": "Should Steadfast bring on help so every check-in is answered within 24 hours as clients pass 45?",
+  "decides": {
+    "record": "team-plan",
+    "path": "people/team-plan.json"
+  },
+  "layer": "operations",
+  "class": "spend-money",
+  "boundary": "fail-open",
+  "needed_in": "beachhead",
+  "status": "decided",
+  "options": [
+    "Contract an assistant coach for 15 hours a week",
+    "Cap the business at 45 clients and stay solo",
+    "Hire a part-time employee coach"
+  ],
+  "answer": "Contract an assistant coach for 15 hours a week",
+  "decided_by": "p-maya",
+  "decided_at": "2026-09-28T19:30:00Z",
+  "door": "two-way",
+  "requirements": [
+    {
+      "id": "reply-24h",
+      "relation": "satisfies"
+    }
+  ],
+  "reasons": [
+    {
+      "claim": "The Fall Reset brought 18 new clients and pushed the active count past 45, and check-in replies slipped past 24 hours in the last week of September.",
+      "kind": "context",
+      "citations": [
+        {
+          "ref": "foundation/requirements/reply-24h.json"
+        }
+      ]
+    },
+    {
+      "claim": "A contractor at $30 an hour for 15 hours a week costs about $1,950 a month, which revenue above $8,000 a month covers.",
+      "kind": "for",
+      "citations": [
+        {
+          "ref": "finance/budget/fy2026-base.json",
+          "locator": "lines contractors"
+        }
+      ]
+    },
+    {
+      "claim": "A second coach lowers the founder burnout risk, the single point of failure.",
+      "kind": "for",
+      "citations": [
+        {
+          "ref": "legal/risks/founder-burnout.json"
+        }
+      ]
+    },
+    {
+      "claim": "Capping at 45 clients would keep costs flat but miss the 70-client goal.",
+      "kind": "against",
+      "citations": [
+        {
+          "ref": "foundation/goals/clients-70.json"
+        }
+      ]
+    }
+  ],
+  "outcomes": [
+    {
+      "id": "replies-on-time",
+      "projected": "Every weekly check-in is answered within 24 hours again",
+      "by": "2026-11-30",
+      "measure": "Share of check-ins answered within 24 hours in November",
+      "actual": "98% of November check-ins were answered within 24 hours",
+      "result": "met",
+      "recorded_by": "p-maya",
+      "recorded_at": "2026-11-30T21:00:00Z"
+    },
+    {
+      "id": "room-to-grow",
+      "projected": "Capacity for 70 active clients without Maya working more hours",
+      "by": "2027-01-31",
+      "measure": "Active clients against goal clients-70",
+      "actual": null,
+      "result": "pending"
+    }
+  ],
+  "unlocks": [
+    {
+      "activity": "Onboard the assistant coach to the training app with a personal login",
+      "for": [
+        "founder"
+      ]
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "strategy-agent"
+    },
+    "approved_by": "p-maya",
+    "approved_at": "2026-09-28T19:30:00Z",
+    "phase": "beachhead",
+    "wording": "changed",
+    "via": "the weekly review"
+  },
+  "note": "Daniel Reyes started on 2026-10-06 as a contractor. The contract is month to month."
+}

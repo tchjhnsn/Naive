@@ -1,0 +1,446 @@
+{
+  "version": "0.1.0",
+  "venture": "steadfast",
+  "name": "Steadfast Coaching",
+  "phase": "beachhead",
+  "planned_at": "2026-11-14T15:00:00Z",
+  "planned_by": "conventions",
+  "facts": {
+    "raising": false,
+    "hiring": true,
+    "contributors": false
+  },
+  "offerings": [
+    {
+      "id": "coaching",
+      "name": "Steadfast Coaching",
+      "offering": "service",
+      "status": "live",
+      "offered_to": [
+        "busy-parents"
+      ],
+      "serves": [],
+      "from": "product record"
+    }
+  ],
+  "audience": {
+    "offered_to": [
+      "busy-parents"
+    ],
+    "partner_led": false,
+    "types": [
+      "consumer"
+    ],
+    "weights": {
+      "customers": 1,
+      "investors": 0.15,
+      "talent": 0.8,
+      "contributors": 0.1,
+      "partners": 0.3,
+      "press": 0.2
+    },
+    "note": "The site's customers are the busy-parents profile the coaching product is offered to."
+  },
+  "pages": [
+    {
+      "path": "/",
+      "parent": null,
+      "label": "Home",
+      "type": "home",
+      "level": "home",
+      "sections": [
+        {
+          "item": "what",
+          "label": "What it is, in one line",
+          "component": "Hero",
+          "need": 1,
+          "required": "home",
+          "for": [
+            "customers",
+            "talent"
+          ],
+          "why": [
+            "Customers: Customers in general (1): every visitor has to learn what it is before anything else",
+            "Candidates: candidates need to know what they would work on"
+          ],
+          "source": {
+            "record": "venture",
+            "file": "venture.json",
+            "exists": true
+          },
+          "variant": "marketing/content/home/what.mdx",
+          "draft_copy": {
+            "text": "Online strength coaching for busy parents, built around three hours a week.",
+            "status": "published",
+            "sources": [
+              "venture.json",
+              "products/coaching.json"
+            ],
+            "by": "marketing-and-sales-agent",
+            "at": "2026-11-14T16:00:00Z"
+          }
+        },
+        {
+          "item": "who-for",
+          "label": "Who it is for",
+          "component": "ForWhom",
+          "need": 1,
+          "required": "home",
+          "for": [
+            "customers"
+          ],
+          "why": [
+            "Customers: Customers in general (1): visitors decide in seconds whether it is for them"
+          ],
+          "source": {
+            "record": "icp",
+            "file": "foundation/icp/busy-parents.json",
+            "exists": true
+          },
+          "variant": "marketing/content/home/who-for.mdx",
+          "draft_copy": {
+            "text": "For parents in their thirties and forties who stopped training when the kids arrived and want their strength back.",
+            "status": "published",
+            "sources": [
+              "foundation/icp/busy-parents.json",
+              "venture.json"
+            ],
+            "by": "marketing-and-sales-agent",
+            "at": "2026-11-14T16:00:00Z"
+          }
+        },
+        {
+          "item": "next-step",
+          "label": "A clear next step",
+          "component": "CallToAction",
+          "need": 1,
+          "required": "home",
+          "for": [
+            "customers"
+          ],
+          "why": [
+            "Customers: Customers in general (1): a visitor who is convinced needs one obvious thing to do"
+          ],
+          "source": {
+            "record": "service-offer",
+            "file": "service-delivery/offers/twelve-week-reset.json",
+            "exists": true
+          },
+          "variant": "marketing/content/home/next-step.mdx",
+          "draft_copy": {
+            "text": "Book a free 20-minute intro call",
+            "status": "published",
+            "sources": [
+              "service-delivery/offers/twelve-week-reset.json",
+              "foundation/requirements/health-intake.json"
+            ],
+            "by": "marketing-and-sales-agent",
+            "at": "2026-11-14T16:00:00Z"
+          }
+        },
+        {
+          "item": "problem",
+          "label": "The problem it solves",
+          "component": "Problem",
+          "need": 0.8,
+          "required": "home",
+          "for": [
+            "customers"
+          ],
+          "why": [
+            "Customers: Customers in general (0.8): buyers recognise themselves in the problem before the product"
+          ],
+          "source": {
+            "record": "requirement",
+            "file": "foundation/requirements/missed-week.json",
+            "exists": true
+          },
+          "variant": "marketing/content/home/problem.mdx",
+          "draft_copy": {
+            "text": "Most training plans expect an hour a day. Then a sick child or a late meeting eats a week, the plan starts over, and so do you.",
+            "status": "published",
+            "sources": [
+              "foundation/problem.json",
+              "foundation/requirements/three-hours.json",
+              "foundation/requirements/missed-week.json"
+            ],
+            "by": "marketing-and-sales-agent",
+            "at": "2026-11-14T16:00:00Z"
+          }
+        },
+        {
+          "item": "how",
+          "label": "How it works",
+          "component": "HowItWorks",
+          "need": 0.8,
+          "required": "home",
+          "for": [
+            "customers"
+          ],
+          "why": [
+            "Customers: Customers in general (0.8): buyers want to see how it would work for them"
+          ],
+          "source": {
+            "record": "product-capability",
+            "file": "product/capabilities/program-design.json",
+            "exists": true
+          },
+          "variant": "marketing/content/home/how.mdx",
+          "draft_copy": {
+            "text": "Maya writes your program for the week you really have, at home or in any gym. Each Sunday you send a short check-in, and a coach replies within a day with next week's changes.",
+            "status": "published",
+            "sources": [
+              "product/capabilities/program-design.json",
+              "product/capabilities/weekly-check-in.json",
+              "foundation/requirements/reply-24h.json"
+            ],
+            "by": "marketing-and-sales-agent",
+            "at": "2026-11-14T16:00:00Z"
+          }
+        },
+        {
+          "item": "proof",
+          "label": "Proof",
+          "component": "Proof",
+          "need": 0.7,
+          "required": "home",
+          "for": [
+            "customers"
+          ],
+          "why": [
+            "Customers: Customers in general (0.7): buyers look for others like them who use it"
+          ],
+          "source": {
+            "record": "goal",
+            "file": "foundation/goals/clients-70.json",
+            "exists": true
+          },
+          "variant": "marketing/content/home/proof.mdx",
+          "draft_copy": {
+            "text": "Steadfast started in April 2026 with nine parents. Fifty-eight parents train with us today.",
+            "status": "published",
+            "sources": [
+              "foundation/goals/clients-70.json",
+              "foundation/pre-registration/paid-demand.json"
+            ],
+            "by": "marketing-and-sales-agent",
+            "at": "2026-11-14T16:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/how-it-works",
+      "parent": "/",
+      "label": "How it works",
+      "type": "product",
+      "level": "nav",
+      "sections": [
+        {
+          "item": "how",
+          "label": "How a coaching week works",
+          "component": "HowItWorks",
+          "need": 0.8,
+          "required": "nav",
+          "for": [
+            "customers"
+          ],
+          "why": [
+            "Customers: busy parents want to see what a week of coaching asks of them before they book a call"
+          ],
+          "source": {
+            "record": "product-capability",
+            "file": "product/capabilities/weekly-check-in.json",
+            "exists": true
+          },
+          "variant": "marketing/content/how-it-works/how.mdx"
+        }
+      ]
+    },
+    {
+      "path": "/programs",
+      "parent": "/",
+      "label": "Programs",
+      "type": "product",
+      "level": "nav",
+      "sections": [
+        {
+          "item": "programs",
+          "label": "The programs on offer",
+          "component": "Offerings",
+          "need": 0.7,
+          "required": "nav",
+          "for": [
+            "customers"
+          ],
+          "why": [
+            "Customers: a parent compares the Twelve-Week Reset with monthly coaching before choosing"
+          ],
+          "source": {
+            "record": "service-offer",
+            "file": "service-delivery/offers/monthly-coaching.json",
+            "exists": true
+          },
+          "variant": "marketing/content/programs/programs.mdx"
+        }
+      ]
+    },
+    {
+      "path": "/pricing",
+      "parent": "/",
+      "label": "Pricing",
+      "type": "pricing",
+      "level": "nav",
+      "sections": [
+        {
+          "item": "pricing",
+          "label": "Pricing",
+          "component": "Pricing",
+          "need": 0.8,
+          "required": "nav",
+          "for": [
+            "customers"
+          ],
+          "why": [
+            "Customers: Customers in general (0.8): most buyers check the price before they talk to anyone"
+          ],
+          "source": {
+            "record": "decision-record",
+            "file": "decisions/price-monthly.decision.json",
+            "exists": true
+          },
+          "variant": "marketing/content/pricing/pricing.mdx"
+        }
+      ]
+    },
+    {
+      "path": "/about",
+      "parent": "/",
+      "label": "About",
+      "type": "about",
+      "level": "nav",
+      "sections": [
+        {
+          "item": "mission",
+          "label": "Mission and vision",
+          "component": "Mission",
+          "need": 0.64,
+          "required": "nav",
+          "for": [
+            "talent"
+          ],
+          "why": [
+            "Candidates: candidates choose ventures whose mission they share"
+          ],
+          "source": {
+            "record": "telos",
+            "file": "foundation/telos.json",
+            "exists": true
+          },
+          "variant": "marketing/content/about/mission.mdx",
+          "when": "while the venture is hiring"
+        },
+        {
+          "item": "team",
+          "label": "Who is behind it",
+          "component": "Team",
+          "need": 0.56,
+          "required": "nav",
+          "for": [
+            "talent",
+            "customers"
+          ],
+          "why": [
+            "Candidates: candidates want to know who they would work with",
+            "Customers: Customers in general (0.3): most buyers judge the product, not the people behind it"
+          ],
+          "source": {
+            "record": "people",
+            "file": "people/people.json",
+            "exists": true
+          },
+          "variant": "marketing/content/about/team.mdx"
+        }
+      ]
+    },
+    {
+      "path": "/contact",
+      "parent": "/",
+      "label": "Contact",
+      "type": "contact",
+      "level": "nav",
+      "sections": [
+        {
+          "item": "contact",
+          "label": "How to reach them",
+          "component": "Contact",
+          "need": 0.5,
+          "required": "nav",
+          "for": [
+            "customers"
+          ],
+          "why": [
+            "Customers: Customers in general (0.5): some buyers want a person to ask",
+            "Partners: partners need a person to start a conversation with"
+          ],
+          "source": {
+            "record": "venture",
+            "file": "venture.json",
+            "exists": true
+          },
+          "variant": "marketing/content/contact/contact.mdx"
+        }
+      ]
+    }
+  ],
+  "omitted": [
+    {
+      "item": "raising",
+      "label": "Information for investors",
+      "why": "Investors are not a priority now (need 0.15)",
+      "when": "show it while the venture is raising"
+    },
+    {
+      "item": "contribute",
+      "label": "How to contribute",
+      "why": "Contributors and community are not a priority now (need 0.1)",
+      "when": "show it while the venture invites contributors"
+    },
+    {
+      "item": "hiring",
+      "label": "Whether they are hiring",
+      "why": "Maya hires coaches through referrals from coaches she knows, as she did for the assistant coach in October 2026, so the site has no careers page yet",
+      "when": "show it when a role is advertised in public"
+    },
+    {
+      "item": "trust",
+      "label": "Trust and privacy",
+      "why": "Client health questionnaires stay in the training app and are never on the site; the privacy note sits on the contact page for now",
+      "when": "give it its own page when a second channel collects client data"
+    },
+    {
+      "item": "press",
+      "label": "News and press",
+      "why": "Press is not a priority for a coaching business at this size (need 0.2)",
+      "when": "show it after the first press mention"
+    }
+  ],
+  "handoff": {
+    "to": "engineering",
+    "note": "Part of the marketing package: engineering builds the site from this plan, the content variants and the brand; it does not decide what goes where (EE-065).",
+    "variants": [
+      "marketing/content/home/what.mdx",
+      "marketing/content/home/who-for.mdx",
+      "marketing/content/home/next-step.mdx",
+      "marketing/content/home/problem.mdx",
+      "marketing/content/home/how.mdx",
+      "marketing/content/home/proof.mdx",
+      "marketing/content/how-it-works/how.mdx",
+      "marketing/content/programs/programs.mdx",
+      "marketing/content/pricing/pricing.mdx",
+      "marketing/content/about/mission.mdx",
+      "marketing/content/about/team.mdx",
+      "marketing/content/contact/contact.mdx"
+    ]
+  }
+}

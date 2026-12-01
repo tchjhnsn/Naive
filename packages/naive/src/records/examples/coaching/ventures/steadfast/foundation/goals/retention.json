@@ -1,0 +1,28 @@
+{
+  "id": "retention",
+  "venture": "steadfast",
+  "statement": "Keep monthly churn under 4 percent",
+  "kind": "product",
+  "status": "active",
+  "status_by": "p-maya",
+  "status_at": "2026-08-01T15:00:00Z",
+  "due": "2027-01-31",
+  "horizon": "2027-01-31",
+  "parent": "clients-70",
+  "end_state": "Fewer than 4 in every 100 clients cancel in a month",
+  "why": "Every client who stays is one Maya does not have to find again; churn was 4.2 percent in November",
+  "measures": [
+    {
+      "id": "monthly-churn",
+      "statement": "Clients who cancelled in the month as a percent of clients at its start",
+      "target": 4,
+      "unit": "percent",
+      "primary": true
+    }
+  ],
+  "owner": "p-maya",
+  "sources": [
+    "decisions/beachhead-segment"
+  ],
+  "updated": "2026-11-30"
+}

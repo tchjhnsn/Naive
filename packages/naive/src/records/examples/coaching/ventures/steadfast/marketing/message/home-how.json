@@ -1,0 +1,30 @@
+{
+  "version": "0.1.0",
+  "venture": "steadfast",
+  "id": "home-how",
+  "kind": "body",
+  "text": "Maya writes your program for the week you really have, at home or in any gym. Each Sunday you send a short check-in, and a coach replies within a day with next week's changes.",
+  "label": "How it works",
+  "page": "/",
+  "item": "how",
+  "cites": [
+    {
+      "record": "product/capabilities/program-design.json",
+      "field": "summary",
+      "why": "Program design is how the program is written."
+    },
+    {
+      "record": "product/capabilities/weekly-check-in.json",
+      "field": "summary",
+      "why": "The weekly check-in is how a coach adjusts each week."
+    },
+    {
+      "record": "foundation/requirements/reply-24h.json",
+      "field": "statement",
+      "why": "The reply time is a requirement the business holds itself to."
+    }
+  ],
+  "audience": [
+    "busy-parents"
+  ]
+}

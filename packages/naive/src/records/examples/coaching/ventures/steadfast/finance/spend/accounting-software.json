@@ -1,0 +1,15 @@
+{
+  "id": "accounting-software",
+  "vendor": "Accounting software supplier",
+  "purpose": "The books: it pulls the operating account and the card, and keeps the records for the tax returns.",
+  "amount": 38,
+  "currency": "USD",
+  "cadence": "monthly",
+  "renewal_date": "2026-12-01",
+  "last_charged": "2026-11-01",
+  "account": "card",
+  "function": "finance",
+  "cluster": "money-and-books",
+  "connection": "accounting-software",
+  "status": "active"
+}

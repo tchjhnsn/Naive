@@ -1,0 +1,58 @@
+{
+  "id": "v1",
+  "venture": "steadfast",
+  "version": "1.0.0",
+  "product": "coaching",
+  "vision": {
+    "statement": "A busy parent gets a strength program that fits three hours a week and a coach who answers every week.",
+    "record": "foundation/telos"
+  },
+  "includes": [
+    {
+      "kind": "capability",
+      "id": "program-design"
+    },
+    {
+      "kind": "capability",
+      "id": "weekly-check-in"
+    },
+    {
+      "kind": "capability",
+      "id": "nutrition-guide"
+    },
+    {
+      "kind": "capability",
+      "id": "group-chat"
+    },
+    {
+      "kind": "requirement",
+      "id": "three-hours"
+    },
+    {
+      "kind": "requirement",
+      "id": "reply-24h"
+    },
+    {
+      "kind": "requirement",
+      "id": "health-intake"
+    }
+  ],
+  "excludes": [
+    {
+      "kind": "capability",
+      "id": "progress-review",
+      "why": "Maya wanted three months of check-ins from the founding cohort before deciding what a review should show",
+      "planned_for": "1.1.0"
+    },
+    {
+      "kind": "capability",
+      "id": "in-person-workshops",
+      "why": "All delivery is online until the business can show it holds clients without meeting them"
+    }
+  ],
+  "status": "shipped",
+  "committed_by": "p-maya",
+  "committed_at": "2026-04-12T15:00:00Z",
+  "shipped_at": "2026-04-20T13:00:00Z",
+  "summary": "The service the founding cohort started on: a program, a weekly check-in, a nutrition guide and a group chat."
+}

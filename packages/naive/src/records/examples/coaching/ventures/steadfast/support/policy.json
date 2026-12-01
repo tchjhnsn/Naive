@@ -1,0 +1,59 @@
+{
+  "channels": [
+    {
+      "channel": "email",
+      "hours": "Monday to Friday, 8 am to 6 pm US Eastern"
+    },
+    {
+      "channel": "chat",
+      "hours": "The group chat, every day, 7 am to 9 pm US Eastern"
+    },
+    {
+      "channel": "in-app",
+      "hours": "Messages in the training app, Monday to Saturday"
+    }
+  ],
+  "targets": [
+    {
+      "channel": "email",
+      "first_response_hours": 24,
+      "resolution_hours": 72
+    },
+    {
+      "channel": "chat",
+      "first_response_hours": 12,
+      "resolution_hours": 48
+    },
+    {
+      "channel": "in-app",
+      "first_response_hours": 24,
+      "resolution_hours": 72
+    }
+  ],
+  "refunds": {
+    "rule": "A client who cancels in the first 14 days of the Twelve-Week Reset gets a full refund. Monthly coaching is not refunded for a month already started, but it stops before the next billing date.",
+    "limit": {
+      "amount": 499,
+      "currency": "USD"
+    }
+  },
+  "escalate_when": [
+    "safety",
+    "complaint",
+    "refund-above-limit",
+    "data-request",
+    "legal-threat",
+    "repeat-contact"
+  ],
+  "reasons": [
+    "billing",
+    "program-change",
+    "app-access",
+    "scheduling",
+    "injury-or-health",
+    "nutrition-question",
+    "cancellation"
+  ],
+  "reviewed": "2026-10-06",
+  "note": "Reviewed by Maya when Daniel started, so both coaches answer to the same targets. Safety covers any report of pain, an injury or a health change: the case goes to Maya the same day and that part of the training pauses until she replies."
+}

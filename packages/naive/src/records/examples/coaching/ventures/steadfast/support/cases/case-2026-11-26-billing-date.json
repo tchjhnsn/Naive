@@ -1,0 +1,13 @@
+{
+  "id": "case-2026-11-26-billing-date",
+  "opened": "2026-11-26T12:00:00Z",
+  "channel": "chat",
+  "kind": "request",
+  "customer": "c-005",
+  "summary": "Wants to move the monthly billing date from the 8th to the 1st.",
+  "reason": "billing",
+  "status": "waiting-on-customer",
+  "first_response": "2026-11-26T13:15:00Z",
+  "resolved": null,
+  "note": "Proposed a one-time prorated charge; waiting for the client to confirm."
+}

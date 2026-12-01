@@ -1,0 +1,30 @@
+{
+  "version": "0.1.0",
+  "venture": "steadfast",
+  "id": "home-problem",
+  "kind": "body",
+  "text": "Most training plans expect an hour a day. Then a sick child or a late meeting eats a week, the plan starts over, and so do you.",
+  "label": "The problem it solves",
+  "page": "/",
+  "item": "problem",
+  "cites": [
+    {
+      "record": "foundation/problem.json",
+      "field": "statement",
+      "why": "The problem statement, in a parent's words, is a plan that wants more time than the week has and a fall back to the start."
+    },
+    {
+      "record": "foundation/requirements/three-hours.json",
+      "field": "statement",
+      "why": "The three-hour limit answers plans that ask for too much time."
+    },
+    {
+      "record": "foundation/requirements/missed-week.json",
+      "field": "statement",
+      "why": "The missed-week rule answers plans that reset after a bad week."
+    }
+  ],
+  "audience": [
+    "busy-parents"
+  ]
+}

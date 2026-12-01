@@ -1,0 +1,15 @@
+{
+  "id": "training-app",
+  "vendor": "Training app supplier",
+  "purpose": "The training app that delivers each client's program, logs their sessions and holds the exercise videos.",
+  "amount": 129,
+  "currency": "USD",
+  "cadence": "monthly",
+  "renewal_date": "2026-12-03",
+  "last_charged": "2026-11-03",
+  "account": "card",
+  "function": "service-delivery",
+  "cluster": "runtime-and-data",
+  "connection": "training-app",
+  "status": "active"
+}

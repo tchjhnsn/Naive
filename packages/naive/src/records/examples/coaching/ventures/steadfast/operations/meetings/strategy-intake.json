@@ -1,0 +1,145 @@
+{
+  "id": "strategy-intake",
+  "title": "Strategy intake",
+  "goal": "Write down what Steadfast Coaching is for, the problem it solves, who it serves and the first test of whether parents will pay.",
+  "outcome_expected": [
+    "A pre-registration of the first test",
+    "The problem and the primary customer profile drafted",
+    "The first quarter's goal and its exit criterion drafted"
+  ],
+  "workflow": "strategy/intake",
+  "called_by": "p-maya",
+  "facilitator": "strategy-agent",
+  "attendees": [
+    {
+      "id": "p-maya",
+      "kind": "person"
+    },
+    {
+      "id": "strategy-agent",
+      "kind": "agent"
+    }
+  ],
+  "status": "closed",
+  "scheduled_for": "2026-03-02T14:00:00Z",
+  "opened_at": "2026-03-02T14:02:00Z",
+  "closed_at": "2026-03-02T15:20:00Z",
+  "agenda": [
+    {
+      "id": "read-what-exists",
+      "step": "read-what-exists",
+      "title": "Read what exists",
+      "owner": "strategy-agent",
+      "status": "done",
+      "result": "Only the idea dump of 2026-03-01 existed, so the agent read it and listed every foundation record as missing."
+    },
+    {
+      "id": "pre-register-the-first-test",
+      "step": "pre-register-the-first-test",
+      "title": "Pre-register the first test",
+      "owner": "p-maya",
+      "ask": true,
+      "status": "done",
+      "result": "Maya chose to interview 25 parents and set the line at 10 who would pay $150 a month, judged by 2026-04-15.",
+      "writes": [
+        "foundation/pre-registration/paid-demand"
+      ]
+    },
+    {
+      "id": "ask-telos",
+      "step": "ask-telos",
+      "title": "What the business is for",
+      "owner": "p-maya",
+      "ask": true,
+      "status": "done",
+      "result": "Maya said the business exists to get parents strong again without asking more than three hours a week."
+    },
+    {
+      "id": "ask-problem-and-customer",
+      "step": "ask-problem-and-customer",
+      "title": "The problem and the customer",
+      "owner": "p-maya",
+      "ask": true,
+      "status": "done",
+      "result": "The agent drafted the problem and the busy-parents profile from Maya's words.",
+      "writes": [
+        "foundation/problem",
+        "foundation/icp/busy-parents"
+      ]
+    },
+    {
+      "id": "ask-limits",
+      "step": "ask-limits",
+      "title": "Hard limits",
+      "owner": "p-maya",
+      "ask": true,
+      "status": "done",
+      "result": "Maya set her limits: no outside money, keep gym hours until 10 clients pay, no plan over three hours a week."
+    },
+    {
+      "id": "ask-goals-and-kill-criteria",
+      "step": "ask-goals-and-kill-criteria",
+      "title": "This quarter's goal and when to stop",
+      "owner": "p-maya",
+      "ask": true,
+      "status": "done",
+      "result": "The goal is 10 paying clients by 2026-05-01, and the bet ends if fewer than 10 of 25 parents say they would pay.",
+      "writes": [
+        "foundation/goals/first-ten"
+      ]
+    },
+    {
+      "id": "summarize",
+      "step": "summarize",
+      "title": "Summarize for the founder",
+      "owner": "strategy-agent",
+      "status": "done",
+      "result": "The agent listed what Maya confirmed and what was still a draft for her to read."
+    }
+  ],
+  "minutes": [
+    {
+      "at": "2026-03-02T14:10:00Z",
+      "by": "p-maya",
+      "item": "pre-register-the-first-test",
+      "text": "If fewer than 10 of 25 parents would pay $150 a month, I keep my gym hours and drop the idea."
+    },
+    {
+      "at": "2026-03-02T14:35:00Z",
+      "by": "strategy-agent",
+      "item": "ask-problem-and-customer",
+      "text": "Drafted the problem as parents who stopped training after children because programs ask too much time and punish a missed week."
+    },
+    {
+      "at": "2026-03-02T15:15:00Z",
+      "by": "p-maya",
+      "item": "summarize",
+      "text": "The drafts read right. I will register the test before the first interview."
+    }
+  ],
+  "outcome": {
+    "reached": "yes",
+    "summary": "The first test was pre-registered and the problem, customer profile and first goal were drafted for Maya to confirm.",
+    "records": [
+      "foundation/pre-registration/paid-demand",
+      "foundation/problem",
+      "foundation/icp/busy-parents",
+      "foundation/goals/first-ten"
+    ],
+    "follow_up": "Maya registers paid-demand and books the first interviews."
+  },
+  "takeaways": [
+    {
+      "attendee": "p-maya",
+      "text": "Register paid-demand before the first interview, and judge it on 2026-04-15 whatever happens."
+    },
+    {
+      "attendee": "strategy-agent",
+      "text": "Maya's hard limits are three hours a week, no outside money and no plan that punishes a missed week."
+    }
+  ],
+  "recording": {
+    "tool": "agent run",
+    "transcript": "operations/meetings/strategy-intake.json"
+  }
+}

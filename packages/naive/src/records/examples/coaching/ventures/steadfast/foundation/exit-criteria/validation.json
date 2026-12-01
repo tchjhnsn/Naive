@@ -1,0 +1,34 @@
+{
+  "phase": "validation",
+  "venture": "steadfast",
+  "updated": "2026-07-31",
+  "criteria": [
+    {
+      "id": "first-ten-paying",
+      "statement": "Ten clients pay for coaching",
+      "serves": [
+        "first-ten/paying-clients"
+      ],
+      "evidence": "foundation/goals/first-ten.json",
+      "met": {
+        "by": "p-maya",
+        "at": "2026-04-24T20:00:00Z",
+        "evidence": "11 paying clients on 2026-04-24"
+      }
+    },
+    {
+      "id": "founders-stay",
+      "statement": "At least 7 of the 9 founding clients are still paying three months after they started",
+      "serves": [
+        "clients-70/active-clients",
+        "retention/monthly-churn"
+      ],
+      "evidence": "validation/product-market-fit.json",
+      "met": {
+        "by": "p-maya",
+        "at": "2026-07-31T18:00:00Z",
+        "evidence": "8 of 9 founding clients still paying on 2026-07-20"
+      }
+    }
+  ]
+}

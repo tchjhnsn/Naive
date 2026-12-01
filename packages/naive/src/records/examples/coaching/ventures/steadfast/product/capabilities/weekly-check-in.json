@@ -1,0 +1,18 @@
+{
+  "id": "weekly-check-in",
+  "venture": "steadfast",
+  "name": "Weekly check-in",
+  "product": "coaching",
+  "kind": "capability",
+  "parent": "coaching-service",
+  "owner": "weekly-check-in-agent",
+  "status": "live",
+  "summary": "Each client sends a weekly check-in and a coach answers it, with changes to the next week, within 24 hours.",
+  "since": "2026-04-20",
+  "goals": [
+    "retention/monthly-churn"
+  ],
+  "requirements": [
+    "reply-24h"
+  ]
+}

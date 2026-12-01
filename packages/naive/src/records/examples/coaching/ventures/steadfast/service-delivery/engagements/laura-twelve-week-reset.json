@@ -1,0 +1,46 @@
+{
+  "id": "laura-twelve-week-reset",
+  "client": "c-006",
+  "offer": "twelve-week-reset",
+  "title": "Laura B.: Twelve-Week Reset",
+  "sow_signed": "2026-06-12",
+  "start": "2026-06-15",
+  "end": "2026-09-06",
+  "deliverables": [
+    {
+      "id": "intake",
+      "description": "Health questionnaire and intake call",
+      "acceptance": "The questionnaire is complete and the intake call is held before the first session",
+      "due": "2026-06-15",
+      "status": "accepted"
+    },
+    {
+      "id": "program",
+      "description": "Three program blocks over 12 weeks",
+      "acceptance": "Laura trains at least twice a week in ten of the twelve weeks",
+      "due": "2026-09-06",
+      "status": "accepted"
+    },
+    {
+      "id": "handover",
+      "description": "A closing call and a plan for after week 12",
+      "acceptance": "Laura chooses to move to monthly coaching or leaves with a plan she can run alone",
+      "due": "2026-09-06",
+      "status": "accepted"
+    }
+  ],
+  "changes": [
+    {
+      "id": "travel-week",
+      "change": "Week 7 swapped for a hotel-room plan while Laura travelled",
+      "price_impact": 0,
+      "days_impact": 0,
+      "status": "approved"
+    }
+  ],
+  "price_model": "fixed",
+  "budget": 499,
+  "currency": "USD",
+  "status": "closed",
+  "review": "Laura trained in eleven of twelve weeks. The travel week worked because the plan was swapped before the trip, not after. She moved to monthly coaching on 2026-09-07."
+}

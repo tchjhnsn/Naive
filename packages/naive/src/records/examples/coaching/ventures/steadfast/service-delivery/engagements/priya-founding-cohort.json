@@ -1,0 +1,33 @@
+{
+  "id": "priya-founding-cohort",
+  "client": "c-001",
+  "offer": "founder-cohort",
+  "title": "Priya S.: founding cohort coaching",
+  "sow_signed": "2026-04-18",
+  "start": "2026-04-20",
+  "end": null,
+  "deliverables": [
+    {
+      "id": "intake",
+      "description": "Health questionnaire and intake call",
+      "acceptance": "The questionnaire is complete and the intake call is held before the first session",
+      "due": "2026-04-20",
+      "status": "accepted"
+    },
+    {
+      "id": "block-9",
+      "description": "Program block 9, four weeks of three sessions",
+      "acceptance": "Priya confirms in her check-in that every session fits her week",
+      "due": "2026-12-14",
+      "status": "in-progress"
+    }
+  ],
+  "price_model": "subscription",
+  "budget": 120,
+  "currency": "USD",
+  "handoffs": [
+    "missed-week-rules"
+  ],
+  "status": "active",
+  "note": "Coached by Maya."
+}

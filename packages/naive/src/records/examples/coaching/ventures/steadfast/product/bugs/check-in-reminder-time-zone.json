@@ -1,0 +1,15 @@
+{
+  "id": "check-in-reminder-time-zone",
+  "venture": "steadfast",
+  "title": "Check-in reminders reach clients outside Eastern time an hour early",
+  "severity": "P2",
+  "status": "fixed",
+  "found_in": "1.0.0",
+  "repro": [
+    "Set a client's time zone to America/Chicago in the scheduling tool",
+    "Wait for the Sunday check-in reminder",
+    "The reminder arrives at 7:00 local time instead of 8:00"
+  ],
+  "fixed_in": "1.0.0",
+  "capability": "weekly-check-in"
+}

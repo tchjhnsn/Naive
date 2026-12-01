@@ -1,0 +1,45 @@
+{
+  "venture": "steadfast",
+  "updated": "2026-08-01",
+  "decision": "decisions/beachhead-segment",
+  "id": "busy-parents",
+  "who": "Parents aged 30 to 50 in Ohio and the Midwest who trained regularly before having children, have not trained regularly since, and follow fitness accounts on Instagram",
+  "short": "Parents aged 30 to 50 who stopped training after having children",
+  "primary": true,
+  "customer": "b2c",
+  "traits": [
+    "Has at least one child under 12 at home",
+    "Trained two or more times a week before children",
+    "Has three hours a week, but not in one block",
+    "Can train at home or has a gym membership"
+  ],
+  "jobs": [
+    "Get strong again without giving up family time",
+    "Keep going through a bad week without starting over",
+    "Have someone notice when they slip"
+  ],
+  "problem_forms": [
+    "plans-too-long",
+    "missed-week-reset",
+    "no-one-checks",
+    "gym-hours"
+  ],
+  "core_problem": "plans-too-long",
+  "where_to_find": [
+    "Instagram, through fitness and parenting accounts in Ohio",
+    "Referrals from current clients",
+    "School and parents' groups in Columbus"
+  ],
+  "not": [
+    "Competitive athletes training for an event, who need more than three hours",
+    "Parents with an injury that needs a physical therapist first",
+    "People without children, who are served by every other program"
+  ],
+  "buying_roles": [
+    "initiator",
+    "user",
+    "decider",
+    "buyer"
+  ],
+  "reached_through": []
+}

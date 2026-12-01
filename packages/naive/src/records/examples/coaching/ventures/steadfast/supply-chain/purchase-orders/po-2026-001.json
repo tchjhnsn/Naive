@@ -1,0 +1,43 @@
+{
+  "id": "po-2026-001",
+  "supplier": "camera-shop",
+  "lines": [
+    {
+      "item": "Mirrorless camera body",
+      "quantity": 1,
+      "unit": "each",
+      "unit_price": 650
+    },
+    {
+      "item": "Wide zoom lens",
+      "quantity": 1,
+      "unit": "each",
+      "unit_price": 280
+    },
+    {
+      "item": "LED panel light with stand",
+      "quantity": 2,
+      "unit": "each",
+      "unit_price": 95
+    },
+    {
+      "item": "Tripod",
+      "quantity": 1,
+      "unit": "each",
+      "unit_price": 60
+    },
+    {
+      "item": "Clip-on microphone",
+      "quantity": 1,
+      "unit": "each",
+      "unit_price": 45
+    }
+  ],
+  "currency": "USD",
+  "total": 1225,
+  "ordered_on": "2026-05-10",
+  "delivery_date": "2026-05-14",
+  "payment_terms": "Paid in full on the business card when ordered",
+  "status": "closed",
+  "note": "A home gym camera and lighting kit for filming exercise demonstrations. Maya approved the spend herself on 2026-05-10, so no separate decision record was filed. Received on 2026-05-14 and matched to the card statement (finance/spend/camera-kit)."
+}

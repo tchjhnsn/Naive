@@ -1,0 +1,105 @@
+{
+  "id": "payments-processor",
+  "title": "Payments processor",
+  "cluster": "money-and-books",
+  "system": "the payments processor",
+  "status": "connected",
+  "authoritative_for": [],
+  "sync": {
+    "direction": "tool-to-repo",
+    "references_only": true
+  },
+  "access": {
+    "reads": [
+      {
+        "what": "payments, subscriptions and payouts",
+        "scope": "read-only restricted key"
+      }
+    ],
+    "writes": [
+      {
+        "what": "refunds",
+        "scope": "restricted key with refund permission only"
+      }
+    ]
+  },
+  "events": [
+    {
+      "name": "payment succeeded",
+      "signature": {
+        "method": "hmac-sha256",
+        "secret": "PAYMENTS_WEBHOOK_SECRET"
+      }
+    },
+    {
+      "name": "payment failed",
+      "signature": {
+        "method": "hmac-sha256",
+        "secret": "PAYMENTS_WEBHOOK_SECRET"
+      },
+      "note": "Raised to the customer service agent to draft a friendly note for Maya to send."
+    },
+    {
+      "name": "subscription cancelled",
+      "signature": {
+        "method": "hmac-sha256",
+        "secret": "PAYMENTS_WEBHOOK_SECRET"
+      }
+    }
+  ],
+  "external_id": {
+    "field": "customer id",
+    "provenance": true,
+    "last_synced": "2026-11-30T23:00:00Z"
+  },
+  "actions": [
+    {
+      "id": "refund",
+      "kind": "payment",
+      "approval": "spend-money",
+      "note": "Maya approves every refund"
+    },
+    {
+      "id": "send-receipt",
+      "kind": "send",
+      "approval": "public-commitment",
+      "note": "The processor's own receipt email, worded once and approved by Maya"
+    },
+    {
+      "id": "pause-subscription",
+      "kind": "update",
+      "approval": "accept-verified-work",
+      "note": "A client's own request to pause, which Maya accepts"
+    }
+  ],
+  "idempotency": {
+    "key": "the decision id plus the payment id, so a retried refund is never paid twice",
+    "retries": {
+      "max": 3,
+      "backoff": "exponential from 30 seconds"
+    },
+    "reconciliation": {
+      "cadence": "daily",
+      "compares": "payouts against deposits in the operating account, and active subscriptions against active clients"
+    }
+  },
+  "exit": {
+    "deletion": "Client card details live only at the processor and are deleted there when the account closes.",
+    "export": "A CSV of payments and subscriptions, exported monthly into the accounting software.",
+    "disconnect": "Revoke the restricted keys and the webhook, then move subscriptions to a new processor before the old one closes."
+  },
+  "failure": {
+    "stale": [
+      "money/_summary",
+      "finance/spend/payments-processing"
+    ],
+    "blocks": [
+      "new client sign-ups",
+      "refunds"
+    ],
+    "degrades": [
+      "the monthly close, which waits for the payout report"
+    ]
+  },
+  "note": "Authoritative for nothing in the repository: it keeps only references. The bank statement is the system of record for amounts."
+}

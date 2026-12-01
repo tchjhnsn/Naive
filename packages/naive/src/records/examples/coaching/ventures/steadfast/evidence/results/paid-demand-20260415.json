@@ -1,0 +1,29 @@
+{
+  "id": "paid-demand-20260415",
+  "subject": {
+    "kind": "product",
+    "id": "coaching",
+    "version": "pre-registration paid-demand"
+  },
+  "ran_at": "2026-04-15T20:00:00Z",
+  "runner": "p-maya",
+  "results": [
+    {
+      "criterion": "paid-demand/would-pay",
+      "kind": "conformance",
+      "passed": true,
+      "command": "Count interviews coded as would pay $150 a month, against the registered line of 10 of 25.",
+      "output": "13 of 25 parents said yes. The line was 10, so the measure passes.",
+      "artifact": "validation/interviews/"
+    },
+    {
+      "criterion": "paid-demand/deposit",
+      "kind": "conformance",
+      "passed": true,
+      "command": "Count deposits received by 2026-04-15.",
+      "output": "9 parents paid a deposit by 2026-04-15.",
+      "artifact": "money/operating.json"
+    }
+  ],
+  "passed": true
+}

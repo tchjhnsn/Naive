@@ -1,0 +1,36 @@
+{
+  "venture": "steadfast",
+  "updated": "2026-08-01",
+  "must_not": [
+    {
+      "id": "over-three-hours",
+      "statement": "Never sell a plan that asks for more than three hours a week",
+      "why": "It is the promise, and the reason parents left other programs",
+      "source": "raw/dump.md (Maya, 2026-03-01)"
+    },
+    {
+      "id": "punish-missed-week",
+      "statement": "Never make a client start over after a missed week",
+      "why": "A reset is what made parents quit before",
+      "source": "Maya, 2026-03-02 strategy intake"
+    },
+    {
+      "id": "medical-advice",
+      "statement": "Never give medical or diet-for-a-condition advice; refer the client to a doctor or a registered dietitian",
+      "why": "A coach is not licensed to treat; the liability insurance covers coaching only",
+      "source": "Maya, 2026-04-02"
+    },
+    {
+      "id": "share-health-data",
+      "statement": "Never share a client's health answers or photos outside the coaching team",
+      "why": "Clients trust Steadfast with their health; it stays private",
+      "source": "Maya, 2026-04-02"
+    },
+    {
+      "id": "outside-capital",
+      "statement": "Never take outside investment",
+      "why": "Maya means to keep the business and grow it from its own revenue",
+      "source": "Maya, 2026-03-02 strategy intake"
+    }
+  ]
+}

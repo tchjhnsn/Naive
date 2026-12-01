@@ -1,0 +1,29 @@
+{
+  "id": "client-injury",
+  "title": "A client is hurt doing a programmed exercise",
+  "cause": "A client trains alone at home with poor form, too much load or a health condition the coach did not know about.",
+  "consequence": "The client is hurt, may claim against the business, and others lose trust in it.",
+  "category": "legal",
+  "owner": "p-maya",
+  "likelihood": {
+    "low": 0.03,
+    "high": 0.15
+  },
+  "impact": {
+    "low": 500,
+    "high": 25000,
+    "currency": "USD",
+    "estimate": {
+      "basis": "The low end is a refund and a month of free coaching. The high end is the policy deductible and legal time on a claim the insurance covers.",
+      "by": "p-maya"
+    }
+  },
+  "treatment": "reduce",
+  "treatment_plan": "Every client completes the PAR-Q+ health questionnaire before the first session (requirement health-intake). New exercises come with a form video and a form check on the weekly call. Liability insurance transfers the rest (finance/spend/liability-insurance).",
+  "status": "treating",
+  "review_date": "2027-01-15",
+  "related": [
+    "foundation/requirements/health-intake",
+    "finance/spend/liability-insurance"
+  ]
+}

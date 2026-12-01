@@ -1,0 +1,20 @@
+{
+  "id": "service-delivery-worker-1",
+  "role": "service-delivery-agent",
+  "team": "coaching",
+  "mode": "durable",
+  "level": 2,
+  "sponsor": "p-maya",
+  "writes": [
+    "service-delivery/engagements/*",
+    "operations/activity/*",
+    "decisions/*",
+    "operations/handoff/*"
+  ],
+  "started_at": "2026-10-01T13:00:00Z",
+  "status": "active",
+  "deployed_by": "p-maya",
+  "activated_by": "p-maya",
+  "activated_at": "2026-10-01T13:05:00Z",
+  "note": "Tracks every client's weekly check-in and flags any not answered within 24 hours."
+}
