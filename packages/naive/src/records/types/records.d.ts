@@ -7721,6 +7721,61 @@ export type TeamPlan = {
   }[];
 };
 
+/** One team of the venture as Team Topologies defines it (Skelton and Pais; EE-276), at <venture>/operations/teams/<id>.json (route operations/teams/[id]): a long-lived group with one topology, a mission, the part of the venture it owns (its bounded context, after Evans), a lead, its members as seats and how it interacts with other teams. A seat is a role, held by a digital worker, a person, or nobody yet. The team plan (operations/team-plan.json, EE-029) says which roles the venture needs and when; a team says who works together on what. Checked by packages/naive/src/checks/check-team.ts. */
+export type Team = {
+  /** The file name without .json */
+  id: string;
+  name: string;
+  /** Team Topologies' four team types. stream-aligned: aligned to one stream of work, such as a product or a customer segment. platform: gives other teams a service they use with little help. enabling: helps another team gain a capability, then steps back. complicated-subsystem: owns a part that needs specialist knowledge */
+  topology: "stream-aligned" | "platform" | "enabling" | "complicated-subsystem";
+  /** What the team is for, in one or two sentences. A worker on the team reads it in its brief */
+  mission: string;
+  /** The team's bounded context: what it answers for. A record type or a route belongs to one team at most */
+  owns: {
+    /** Ids in packages/naive/src/functions/departments.json */
+    functions?: string[];
+    /** Record type ids in packages/naive/src/records/data-model.json */
+    record_types?: string[];
+    /** Globs over routes, such as it/connections/*, each matching at least one route */
+    routes?: string[];
+  };
+  /** Who leads the team: a role, or a person of the venture */
+  lead: {
+    /** A role in the role library or the venture's governance/roles */
+    role?: string;
+    /** An id in the venture's people/people.json */
+    person?: string;
+  } & ({
+    /** A role in the role library or the venture's governance/roles */
+    role: string;
+  } | {
+    /** An id in the venture's people/people.json */
+    person: string;
+  });
+  /** The team's seats. Several seats may share a role */
+  members: {
+    /** The role the seat is for: a role in the role library or the venture's governance/roles */
+    seat: string;
+    /** The digital worker that holds the seat, an id in operations/workers/, whose role is the seat's */
+    worker?: string;
+    /** The person who holds the seat, an id in the venture's people/people.json */
+    person?: string;
+    /** What the seat does on this team, such as engineer or verifier */
+    why?: string;
+  }[];
+  /** How the team works with other teams, in Team Topologies' three interaction modes. When two teams both name each other, they name the same mode */
+  interactions?: {
+    /** Another team of the venture, by id */
+    team: string;
+    /** collaboration: the two teams work closely together for a while. x-as-a-service: one team uses what the other provides with little contact. facilitating: one team helps the other learn */
+    mode: "collaboration" | "x-as-a-service" | "facilitating";
+    why?: string;
+  }[];
+  /** The sources behind the team's design, as reference ids in packages/naive/src/records/layers/<layer>/references/references.json */
+  references?: string[];
+  note?: string;
+};
+
 /** One usage event, one line of <venture>/.naive/telemetry.jsonl; the one schema the plugin beta and Mentura share. Opt-in only (telemetry.enabled in naive.config.json). An event carries no record contents and no _private path: only which capability ran, when, for how long and how it ended. It leaves the machine only when telemetry.send is true and a person set it (packages/naive/src/engine/telemetry.ts). */
 export type Telemetry = {
   /** The event, e.g. route.write, beta.unlock */
