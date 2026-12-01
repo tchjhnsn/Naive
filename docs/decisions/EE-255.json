@@ -1,0 +1,26 @@
+{
+  "id": "EE-255",
+  "date": "2026-11-28",
+  "decision": "NAIVE_AGENT_CMD is the one agent harness Naive runs: the command that reads a prompt on stdin and prints the answer, bare or as claude -p --output-format json wraps it. It replaces MENTURA_AGENT_CMD (the migrate agent) and MENTURA_MODEL_CMD (model steps' drafts), which Naive no longer reads, with no deprecated fallback: a shipped venture holds no environment variables, so removing them breaks no venture, only an operator's shell. naive migrate no longer falls back to claude -p: with no NAIVE_AGENT_CMD it prints the prompt and plans nothing, and --answer <file> reads the answer a person got by pasting that prompt into any agent. Hosted, NAIVE_AGENT_CMD is ignored like every environment command. The kit schema says NAIVE_AGENT_CMD replaces a kit's default agent; Mentura's agent-upgrade kit, in Mentura's repository, still reads MENTURA_AGENT_CMD until it moves.",
+  "why": "Three names meant one thing. naive agent run, the loop, the workflow runner and the copy drafts already ran through NAIVE_AGENT_CMD, while migrate read MENTURA_AGENT_CMD and model steps MENTURA_MODEL_CMD, and migrate silently started claude -p when neither was set, which named a vendor and spent a person's account without asking. One name, and printing the prompt when it is missing, matches what naive agent run already does.",
+  "status": "in-force",
+  "related": [
+    "EE-073",
+    "EE-076",
+    "EE-252"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "packages/naive/src/router/orchestration/migrate-venture.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/router/orchestration/model-steps.ts",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

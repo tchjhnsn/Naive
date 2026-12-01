@@ -1,0 +1,10 @@
+{
+  "id": "EE-055",
+  "date": "2026-10-28",
+  "decision": "Compliance scope: record and connect. Naive records which compliance frameworks apply to a venture and when; Mentura connects vendors such as Drata or Vanta. Neither audits nor monitors controls itself.",
+  "why": "Torian chose \"Record and connect\" in the Decision Docket, 2026-10-28. This settles the discovery exit criterion scope-decided for compliance.",
+  "status": "proposed",
+  "related": [
+    "EE-054"
+  ]
+}

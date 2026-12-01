@@ -1,0 +1,26 @@
+{
+  "id": "EE-091",
+  "date": "2026-10-30",
+  "decision": "A venture's foundation/ records move to identity/ (JSON). venture.json stays the manifest. Old foundation/ routes resolve through an alias during the upgrade. Not built yet: ventures still keep foundation/, and no alias exists.",
+  "why": "Torian, 2026-10-30 22:05Z (card in the phases thread). Recorded on 2026-11-01: it was decided but never written as a decision record, which is one of the causes in the decision-decay problem record.",
+  "status": "in-force",
+  "affects": [
+    {
+      "kind": "path",
+      "target": "foundation/**",
+      "root": "venture",
+      "expect": "absent"
+    },
+    {
+      "kind": "path",
+      "target": "identity/**",
+      "root": "venture",
+      "expect": "exists"
+    },
+    {
+      "kind": "term",
+      "target": "identity",
+      "expect": "defined"
+    }
+  ]
+}

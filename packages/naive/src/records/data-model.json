@@ -4195,6 +4195,14 @@
       "reason": "Archived records kept for their history: EE-229 archived the agent and venture role registers when the role library replaced them. Read by no code, not live records"
     },
     {
+      "path": "docs/decisions/EE-*.json",
+      "reason": "One decision of the schema's log, the source scripts/decisions.ts generates docs/decisions/decisions.json from, so that two pull requests adding a decision write different files. The log is the record the decision type covers and the file every reader loads; an entry of it is not a record of its own"
+    },
+    {
+      "path": "docs/decisions/log.json",
+      "reason": "The envelope of the schema's decision log (log, prefix), read by scripts/decisions.ts and written into docs/decisions/decisions.json, which is the decision record; not a record itself"
+    },
+    {
       "path": "docs/design/preserved/**/*.json",
       "reason": "Copies preserved byte for byte by the ontology program's stage 1 and not reconciled; each has a .preserved.md sidecar naming its source, sha256 and ledger row. Records of off-main sources, not live records"
     },

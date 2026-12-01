@@ -1,0 +1,41 @@
+{
+  "id": "EE-115",
+  "date": "2026-11-05",
+  "decision": "A venture's functions are declared once in venture.json, which is their source of truth, and the top-level functions/ folder is generated from that declaration. Neither EE-086 nor EE-090 is dropped; each is narrowed. EE-086 holds for where functions are declared: venture.json lists them, and packages and records inherit their function from it. EE-090 holds for the folder: every venture has functions/ with one folder per declared function, but the folder is derived from venture.json and never edited by hand. Not built yet: no generator writes functions/ from venture.json, and ventures have no functions/ folder.",
+  "why": "Torian, 2026-11-05 14:31Z, ruling on gate G1 of the ontology program (docs/design/CLAUDE_HANDOFF_ONTOLOGY_PROGRAM.md) on a decision card in the ontology program thread: he chose 'Both: declared, then mirrored'. G1 named the conflict between EE-090 (a top-level functions/ folder, N-158) and EE-086 (functions declared in venture.json, N-159), and it blocked the naive@function scope in S3-PR5. EE-114 is the last id on main, open pull requests 225 and 227 hold EE-116, and no branch holds EE-115.",
+  "status": "in-force",
+  "related": [
+    "EE-048",
+    "EE-086",
+    "EE-090",
+    "EE-113"
+  ],
+  "affects": [
+    {
+      "kind": "record",
+      "target": "venture.functions",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "functions/*/",
+      "root": "venture",
+      "expect": "exists"
+    },
+    {
+      "kind": "term",
+      "target": "function",
+      "expect": "defined"
+    },
+    {
+      "kind": "decision",
+      "target": "EE-086",
+      "expect": "narrowed"
+    },
+    {
+      "kind": "decision",
+      "target": "EE-090",
+      "expect": "narrowed"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "EE-019",
+  "date": "2026-10-27",
+  "decision": "Execution checks a handoff before executing it: its definition of ready. schema/check-ready.mjs fails unless the brief has an Outcome and a Work section with no placeholders (TBD, TODO, template markers); every product, governing decision, input file and criterion script it names exists; it names the methodology assignment it runs under (an A-NNN, ratified) or says none; its role exists and owns every decision class it carries; no escalation is open; attempts remain; and it has conformance and self-proof criteria and reviewers other than the holder. A handoff starts as draft; check-ready --record writes ready_check and moves it to ready. check-execution refuses an in-progress handoff without ready_check. Handoffs gain assignment and inputs, which is how Operations (MAD's choice) reaches Execution.",
+  "why": "The owner: a handoff that reaches execution with something missing produces ambiguity, and its execution fails. Gaps must surface as questions to the author before work starts. Running the check on the three existing handoffs found one real defect: anatomy-json-output cited its methodology assignment as a governing decision.",
+  "status": "proposed",
+  "related": [
+    "EE-006",
+    "EE-017",
+    "EE-018"
+  ]
+}

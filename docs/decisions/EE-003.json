@@ -1,0 +1,10 @@
+{
+  "id": "EE-003",
+  "date": "2026-10-27",
+  "decision": "A workspace is made of spheres. Each person has one personal sphere as the root, holding their values. Every other sphere (household, employer, venture, client, community, learning) has a parent; clients exist only inside the venture that serves them. Every sphere has the same layers at the depth it needs, records its purpose as weights over the root's values, and links one way: no sphere reads the root.",
+  "why": "Named after sphere sovereignty (each sphere governs itself; borders are kept). \"Domain\" was rejected because it already means a subject area in domain design and in MAD.",
+  "status": "superseded",
+  "related": [
+    "EE-002"
+  ]
+}

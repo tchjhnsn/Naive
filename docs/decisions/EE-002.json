@@ -1,0 +1,9 @@
+{
+  "id": "EE-002",
+  "date": "2026-10-27",
+  "decision": "The Everything Ecosystem is a schema, described as the AI-Native OS for Builders. An instance is one person's workspace, declared by a workspace.json naming the schema version it follows. The schema does not depend on any instance.",
+  "status": "in-force",
+  "related": [
+    "EE-001"
+  ]
+}

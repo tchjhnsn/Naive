@@ -1,0 +1,57 @@
+{
+  "id": "EE-257",
+  "date": "2026-11-28",
+  "decision": "Two judge sites before an agent's work lands. Task routing rule 1 asks the judge: classifyTask in packages/naive/src/engine/classify-task.ts sends one request per task written in plain words, with a Choice over the 13 function ids and none, a Choice over the decision classes the delegation names and none, and a Noul for a one-way door (packages/naive/src/engine/route-task.questions.json, detector route-task, Typesafe's default lines). Code reads the answers: every function and class at or above the no line is a label, a lone function below the yes line widens the route to the lead whose portfolio holds it, and a one-way door above the no line, or one the judge left unanswered, goes to a person. The pure routing rules 2 to 5 in route-task.ts stay code. mentura_route_task takes task in place of functions, and naive agent route says who takes a task; with functions given, or with no judge, they route as before and say so. The independent write check (packages/naive/src/router/write-check.ts, write-check.questions.json, detector gate-confidence) is one Effect step in the router's writeRecord before the gate: when a person set judge.send and judge.set_by, the writer is an agent and a gate rule with confidence_below covers the write, it asks two Nouls over the record, redacted (does it do what its record type is for at its route, and does it state something unbacked), and sets confidence to the lower of p(satisfies) and 1 - p(unsupported) with confidence_by judge. The agent's own number is kept as agent_confidence and never wins. The gate, the detection ledger and the provenance line read that number; provenance lines now carry confidence, confidence_by and agent_confidence. A person's write is never checked, and with no judge the agent's number stands, marked confidence_by agent, and the answer says why. The gate never calls a model.",
+  "why": "Build item 5 of the design \"Jev in Naive\", approved on 2026-11-28. Routing leaned on whichever agent called to label the task, and the gate read a confidence the writing agent gave itself, so the one number that holds a write for a person was self-graded. An independent judgment upstream of the gate replaces self-grading at the price of one cached request, while the gate stays code.",
+  "status": "in-force",
+  "related": [
+    "EE-073",
+    "EE-123",
+    "EE-252",
+    "EE-253"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "packages/naive/src/engine/classify-task.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/engine/route-task.questions.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/template/governance/detectors/route-task.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/router/write-check.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/router/write-check.questions.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/interfaces/tests/classify-task-test.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/interfaces/tests/write-check-test.ts",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

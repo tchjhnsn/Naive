@@ -1,0 +1,9 @@
+{
+  "id": "EE-007",
+  "date": "2026-10-26",
+  "decision": "Each layer lists its tools in <layer>/tooling/integrations.json. Choosing tools is opt-in: when someone wants help, the agent asks situation questions from the layer's principles and examples, and scores with Jev plus a reasoning model; people who name their tools just have them recorded.",
+  "status": "in-force",
+  "related": [
+    "EE-001"
+  ]
+}

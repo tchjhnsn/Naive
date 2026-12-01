@@ -1,0 +1,21 @@
+{
+  "id": "EE-273",
+  "date": "2026-11-29",
+  "decision": "The role library gains the change and release manager (packages/naive/src/roles/release-manager/, alias change-manager, function it): accountable for APQC 8.6.3 Manage change deployment control and responsible for 8.6.5 Perform service and solution rollout, for any business, whether it builds the systems it runs on or buys them, after ITIL 4 change enablement. It records each change with its impact, its way back and who authorised it, sends changes out one at a time in an order it sets, and keeps the release record. Naive's own release manager (agents/release-manager/) extends it by the same id and inherits its PCF links and its release record. In a business that keeps code, a change is a pull request: parallel pull requests stay drafts, one is made ready when it is next, main is brought into it once, and it merges on green. A code-only digital worker of this role that runs that merge train, under its own GitHub App, is the next step and is not built.",
+  "why": "Decided with Torian on 2026-11-29. Ten parallel pull requests on shared files each re-ran CI after every merge to main, and he asked that this work be one agent's responsibility, tied into the roles, even as a dedicated GitHub bot. The release manager already answered for 8.6.3, but only for Naive; the work under it is cross-industry, so the general role belongs in the library and Naive's role extends it.",
+  "status": "in-force",
+  "related": [
+    "EE-229",
+    "EE-235",
+    "EE-238",
+    "EE-254"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "packages/naive/src/roles/release-manager/role.json",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

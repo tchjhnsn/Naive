@@ -1,0 +1,10 @@
+{
+  "id": "EE-008",
+  "date": "2026-10-27",
+  "decision": "The sphere is the unit of an instance, and \"sphere\" is the name used in files and in conversation. Each sphere keeps a sphere.json (machine fields) beside a human-readable profile (narrative, pillars, changelog), named by sphere.json's profile field. Products and systems inside a venture are not spheres; product cards describe them.",
+  "why": "Sphere reads plainly to a person and avoids \"domain\", which already means a subject area in domain design and in MAD.",
+  "status": "superseded",
+  "related": [
+    "EE-003"
+  ]
+}

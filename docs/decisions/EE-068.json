@@ -1,0 +1,11 @@
+{
+  "id": "EE-068",
+  "date": "2026-10-28",
+  "decision": "Site presence reads the ICP from the site, never from a box the founder fills in: what the site says outright about who it is for (built for, trusted by, used by...) first, else what its opening implies, marked as inferred. The ICP the venture's records state is kept beside it, unscored, for a later clarity score that compares who the founder says the customers are with who the site seems to be for.",
+  "why": "Torian, 2026-10-28 20:43Z: 'we shouldn't have that section for the user to enter their ICPs. We should be able to find their ICPs on their site... a tool for users to evaluate their websites based off who they say their ICPs are versus what their ICPs seem to be... some sort of clarity rating or clarity score... or we can wait until later.' The clarity score waits.",
+  "status": "proposed",
+  "related": [
+    "EE-062",
+    "EE-063"
+  ]
+}

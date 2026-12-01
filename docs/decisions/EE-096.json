@@ -1,0 +1,27 @@
+{
+  "id": "EE-096",
+  "date": "2026-11-01",
+  "decision": "\"Harness\" takes its industry sense, the one Anthropic's S-1 uses: the software around a model that runs it, giving it context and tools and carrying out what it asks (the Agent SDK, Claude Managed Agents, Claude Code). AI harness and agent harness are kinds of harness. The tool a person works through across at least four of the six layers, which EE-093 called harness, is renamed \"workbench\"; custom harness becomes custom workbench. The ontology, the integration schema, interface/layer.json and the operator console README use the new words. The sixth layer keeps its folder name, interface/. Not built yet: harness and workbench are not yet terms in schema/terms.",
+  "why": "Torian, 2026-11-01 (card), after reading Anthropic's S-1 (filed 2026-10-26). The term engine found the S-1's harness and EE-093's harness overlap, not equal: the Agent SDK is a harness no person works through, and a coding agent used on one layer is an agent harness but not an EE-093 harness. Standards first (EE-014): the standard sense keeps the word. The code and docs already used harness in this sense (interface/harness, adapters, provenance). Workbench narrows the industry workbench (Eclipse; Fowler). Engine and Lean runs are a prototype outside this repository (s1-vocab.ts, S1.lean) that lands with the glossary PR (issue #143).",
+  "status": "in-force",
+  "supersedes": [
+    "EE-093"
+  ],
+  "affects": [
+    {
+      "kind": "term",
+      "target": "harness",
+      "expect": "defined"
+    },
+    {
+      "kind": "term",
+      "target": "workbench",
+      "expect": "defined"
+    },
+    {
+      "kind": "term",
+      "target": "interface",
+      "expect": "defined"
+    }
+  ]
+}

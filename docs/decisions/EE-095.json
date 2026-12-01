@@ -1,0 +1,61 @@
+{
+  "id": "EE-095",
+  "date": "2026-10-31",
+  "decision": "Every new or contested glossary term goes through one admission: its meaning is written as properties checked on facts (never on the label), frozen by hash, checked as a valid test, cross-run against every admitted term at its level, and recorded as proposed in schema/terms/admitted.json, with the Lean theorems it names present in lean/Naive. A definition dispute is settled by running this, not by asking. Lean lives in lean/ in this repository, built in CI by the lean job. Not built yet: admission does not check that a named theorem proves the current properties (only that it exists), and founder records are not yet checked against the founder term.",
+  "why": "Torian, 2026-10-31 21:07Z: every new term runs the full pipeline (definition tests, cross-run, verified in code, proved in Lean) without being asked; 21:13Z (card): Lean lives in lean/ in everything-ecosystem.",
+  "status": "in-force",
+  "related": [
+    "EE-014",
+    "EE-094"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "schema/terms/engine.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "schema/terms/admit.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "schema/terms/admitted.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "schema/terms/terms.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "lean/Naive/Concept.lean",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "lean/Naive/Terms.lean",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": ".github/workflows/lean.yml",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "schema/ontology-gate.ts",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

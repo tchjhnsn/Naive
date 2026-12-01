@@ -79,6 +79,8 @@ const renderedFrom: [string, string[]][] = [
   ["packages/naive/src/terms/ontology.md", ["packages/naive/src/terms", "packages/naive/src/checks/check-nouns.ts"]],
   ["docs/design/LAYERS_AND_KITS", ["packages/naive/src/records", "packages/naive/src/functions", "packages/naive/library", "packages/naive/src/checks/check-data-model.ts"]],
   ["docs/reference/ROUTES.md", ["packages/naive/src/records", "packages/naive/src/functions", "packages/naive/library", "packages/naive/src/router"]],
+  // The generator reads every decision file in the folder and names none of them, so the --check rule below would not select it.
+  ["docs/decisions/decisions.json", ["docs/decisions"]],
 ];
 const needed = (step: Step) => {
   const sources = renderedFrom.find(([doc]) => step[0].includes(doc))?.[1];
@@ -99,6 +101,7 @@ const dataChecks: [string, string[]][] = [
   ["packages/naive/src/roles", ["packages/naive/src/checks/check-roles.ts"]],
   ["agents", ["packages/naive/src/checks/check-roles.ts"]],
   ["packages/naive/src/phases", ["packages/naive/src/checks/check-phases.ts"]],
+  ["docs/decisions", ["packages/naive/src/checks/check-decisions-test.ts"]],
 ];
 for (const [folder, scripts] of dataChecks) {
   if (!changed.some((f) => under(f, folder) && !code(f) && !/\.md$/.test(f))) continue;

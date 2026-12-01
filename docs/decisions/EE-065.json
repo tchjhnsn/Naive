@@ -1,0 +1,12 @@
+{
+  "id": "EE-065",
+  "date": "2026-10-28",
+  "decision": "Amends EE-044 (Torian withdrew the part that made marketing responsible for web design). Marketing designs the elements a site uses: the sitemap, the content variants, the MDX components and their order, and the brand assets including the brand voice. Engineering implements the web design and builds the site. The marketing package is the handoff between the business side and the engineering side: the sitemap (marketing-sitemap), the public content variants (marketing-content) and the brand, handed to an engineering agent that builds from it and does not decide what goes where. Planning the sitemap and designing the site are separate agents. 'Team' here means record conventions: how files and folders are organized and routed; agents live in those folders and are triggered by commands.",
+  "why": "Torian, 2026-10-28 20:25Z: 'I want to redact that decision and say that the marketing team is designed for certain elements that are utilized within the web design. However, the engineering team should still be responsible for the actual implementation.' The sitemap is a marketing record handed to engineering; separate agents develop the sitemap and design the website; marketing records hold the brand assets including the voice; the marketing kit is a handoff between the business and engineering sides.",
+  "status": "proposed",
+  "related": [
+    "EE-044",
+    "EE-064",
+    "EE-038"
+  ]
+}

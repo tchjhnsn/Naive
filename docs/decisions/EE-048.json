@@ -1,0 +1,6 @@
+{
+  "id": "EE-048",
+  "date": "2026-10-28",
+  "decision": "A venture holds only what it uses, when it needs it (Torian). Schemas stay in the framework and are never copied into a venture; a venture imports what it uses by listing it in venture.json, the way package.json lists dependencies, and gets folders only for what it lists. Need-now (EE-028) says when a part becomes needed, and the agent suggests it then; `mentura add <department> --venture <id>` (schema/add-department.mjs) imports a department. Departments are the first part imported this way; layers already start off until needed (EE-012), and the same rule applies across the system. The list is data an agent edits rather than imports in code, which suits the ICP (EE-045); a typed config file can come later for developers. Torian's line 'What you need, when you need it' is proposed as Naive's tagline, Mentura keeping 'A mentor for your journey' (EE-046).",
+  "status": "proposed"
+}

@@ -1,0 +1,20 @@
+{
+  "id": "EE-277",
+  "date": "2026-11-30",
+  "decision": "A digital worker may belong to a team and keeps its own memory. The worker record gains team, an id in operations/teams/, fixed once the worker is proposed. naive workers deploy <role> --team <id> takes the team's first vacant seat of the role, one no person or live worker holds, and writes the worker's id into it; a missing team or no vacant seat refuses the deployment, so several workers of one role are active at once only on seats of their own. Each worker's memory is a record type of its own, worker-memory, at operations/workers/<id>/memory.json beside its deployment record (route operations/worker-memory/[id]): { worker, entries: [{ at, by, text, source }] }, each entry dated and citing where it came from. The worker writes its memory whenever it has reach, beside its record's globs, and a person writes it; the router refuses every other agent, another worker, a lead and a function agent included, before the schema (rule worker-memory in packages/naive/src/engine/agents/reach.ts). A worker's brief and prompt carry its team's name, topology, mission, what it owns, its seat and interactions, and its own memory and no other worker's, and tell it to work on what its team owns and hand the rest on. check-team.ts holds the three to one another (workerTeamErrors): a live worker's team exists and seats it, a seat's worker names that team, no worker sits on two teams, and a memory names its own worker. The Lean worker model (packages/naive/lean/Naive/Workers.lean) is unchanged: a team and a memory add no status, event or write glob to the statechart, and a memory write still needs reach, which only an active worker has.",
+  "why": "Torian on 2026-11-29 asked that digital workers belong to a team, keep their own memory and focus only on that team's work, with several workers of one role allowed (two data architects on two teams). The seat on the team and the team on the worker say the same thing from both sides: the worker's own field lets its brief and the router read its team without scanning every team, the seat lets a team show who holds it, and check-team fails them when they disagree. Memory is a record of its own, not a field on the worker record, because the worker record is the reach and only a person or the statechart changes it (EE-235), while the memory changes as the worker works. Keeping the memory outside the worker's write globs, as a privilege of its own, leaves every existing reach unchanged. The team's bounded context does not narrow the worker's reach yet: the brief asks the worker to keep to it, and narrowing the reach to it is a later decision.",
+  "status": "in-force",
+  "related": [
+    "EE-235",
+    "EE-236",
+    "EE-276"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "packages/naive/src/records/worker-memory.schema.json",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

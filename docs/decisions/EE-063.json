@@ -1,0 +1,11 @@
+{
+  "id": "EE-063",
+  "date": "2026-10-28",
+  "decision": "What customers look for on a site depends on who they are, and every rating shows why. The marketing matrix gains customer types (consumers, small-business owners, teams inside companies, enterprise buyers, developers, regulated professionals, creators, public sector), each with how much each item matters to it and the reason, a claim to test rather than a finding. The ICP comes from the founder's own sentence, the venture's ICP record, or failing both the home page (marked inferred). Jev places it into types (a type counts at 0.25 or more and within 0.6 of the strongest, since Jev answers 'mainly' conservatively), and the customer's need for an item is the strongest of its types'. Every item carries its evidence: each audience's weight, the item's importance to it and why. Site presence is shown as the site's sitemap (React Flow): the home page, the pages in its navigation, the pages linked elsewhere (the footer), and each page's own routes, each read route rated on the items that belong there, with ghost routes for pages the venture's priorities call for and the site lacks. Clicking a route shows what belongs there, what is missing and why.",
+  "why": "Torian, 2026-10-28 20:02Z: 'who is behind it' is not something customers of every product type care about; it depends on the customer. The rating must give evidence for who the ICP is, what they prefer, and why we believe they look for this information. Present site presence as the layout of the sitemap, with a rating for each route, shown visually as its structure.",
+  "status": "proposed",
+  "related": [
+    "EE-062",
+    "EE-045"
+  ]
+}

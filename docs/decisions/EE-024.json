@@ -1,0 +1,11 @@
+{
+  "id": "EE-024",
+  "date": "2026-10-27",
+  "decision": "The genus of the Everything Ecosystem is proposed as a venture development framework, in the same genus as web development frameworks, instead of operating system or operating model (left open by EE-014). The likeness is structural: conventions over configuration (one opinionated default per choice, each with references), a fixed project structure (workspace, venture folders, layers, record types in schema/data-model.json), generators (init-venture), checks run like a test suite (node test.mjs), packages that plug in (kits, by layer and tier), and inversion of control (the framework's checks and runners call on the venture's records, as a web framework calls the application's code). An operating model describes how one organization runs; a framework is reused by many builders to build their own.",
+  "why": "The owner, after the first ventures ran end to end through handoffs, evidence, governance and telos: 'I would like to consider this as a venture development framework. It would put it in a close genus with web development frameworks.'",
+  "status": "proposed",
+  "related": [
+    "EE-014",
+    "EE-018"
+  ]
+}
