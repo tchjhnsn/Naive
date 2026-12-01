@@ -4,6 +4,8 @@
 export type Account = {
   id: string;
   name: string;
+  /** The shared party record it is a relationship with: a party id in parties/ (party.schema.json) */
+  party?: string;
   /** How the venture stands to this party (EE-021). client: served under a professional relationship; customer: buys; user: uses, may not pay; member: belongs (a club, community or cooperative); partner: works with the venture; other: say which in the note */
   relationship: "client" | "customer" | "user" | "member" | "partner" | "other";
   status: "prospect" | "active" | "paused" | "closed";
@@ -938,6 +940,8 @@ export type DataMaster = {
   id: string;
   name?: string;
   summary?: string;
+  /** The shared party record it is a relationship with: a party id in parties/ (party.schema.json) */
+  party?: string;
   [key: string]: unknown;
 };
 
@@ -5463,6 +5467,31 @@ export type Ownership = {
   }[];
 };
 
+/** One organization or person the business deals with, at parties/<id>.json (route parties/[id]): the master record that each function's relationship record points to with its party field (an account, a customer, an investor, a supplier), so one party is named once however many functions deal with it. It follows master data management's party model (DAMA-DMBOK) and the W3C Organization Ontology for membership (org:memberOf). A person's member_of names organizations only, and every party a record names is one of the venture's parties (node packages/naive/src/checks/check-ventures.ts). Names only: no email, phone or address, as people.json keeps no personal details. */
+export type Party = {
+  /** The party's id, the file name without .json */
+  id: string;
+  /** An organization (a company, a fund, a public body) or a person */
+  kind: "organization" | "person";
+  /** The name the business uses for it */
+  name: string;
+  /** An organization's registered name, where it differs from name */
+  legal_name?: string;
+  /** An organization's website */
+  website?: string;
+  /** A person's organizations, each a party id of kind organization (W3C ORG memberOf) */
+  member_of?: string[];
+  /** Where it is based, as an ISO 3166-1 alpha-2 code */
+  country?: string;
+  /** Identifiers other registers give it, such as an LEI (ISO 17442), a DUNS number or a VAT number */
+  identifiers?: {
+    /** The register, for example LEI, DUNS or VAT */
+    scheme: string;
+    value: string;
+  }[];
+  note?: string;
+};
+
 /** One catalog of the pattern library (EE-268), packages/naive/library/patterns/<id>.json: reusable building blocks a business can adopt into one slot of its Venture Anatomy Matrix. TOGAF 10 calls the abstract block an architecture building block and a business's own adopted copy a solution building block. Each block names the slot it fills, a summary in Naive's own words (never the source's text), the blocks it requires and the blocks it conflicts with, companies that use it (kept as evidence, never as patterns) and a pointer to the source's own entry. packages/naive/src/checks/check-patterns.ts checks the catalog across files. A maker adopts a block into a target architecture as a part whose origin is adopted (packages/naive/src/engine/target.ts), and packages/naive/src/engine/borrowed-parts.ts recommends blocks for an empty slot of the business target, as candidates only a person adopts. */
 export type PatternCatalog = {
   /** The catalog's id, the name of its file without .json */
@@ -6978,6 +7007,52 @@ export type RouteAliases = {
   }[];
 };
 
+/** One saved view over one record type, at views/<id>.json (route views/[id]): which fields it shows, how its rows are filtered and sorted, and how they are laid out as a table, a board grouped by a select field, a calendar by a date field, a timeline from a start date to an end date, or a gallery (docs/design/WORKSPACE_KNOWLEDGE_REPOSITORIES_2026-11-30.md, enhancement 2). It is a definition and never code: every field it names is a column of the viewed record type's schema, a board groups by a select column, a calendar and a timeline read date or datetime columns, and each filter's op suits its column's type (viewProblems in packages/naive/src/records/views.ts, which node packages/naive/src/checks/check-ventures.ts runs). The HTTP API serves its rows at GET /ventures/<venture>/views/<id>/rows. A view is a record, so it has provenance and an owner like any other. */
+export type SavedView = {
+  /** The view's id, the file name without .json */
+  id: string;
+  title: string;
+  /** The record type it views: a record type id in packages/naive/src/records/data-model.json whose records form a list collection */
+  record: string;
+  /** personal: its owner's own view; function: a view the named function shares */
+  scope: "personal" | "function";
+  /** The function that shares it, an id in packages/naive/src/functions/departments.json. Required when scope is function */
+  function?: string;
+  /** Who keeps it: a person id in people/people.json or a role id */
+  owner: string;
+  layout: "table" | "board" | "calendar" | "timeline" | "gallery";
+  /** The fields it shows, in order, each a column key of the viewed record type. The id is always shown */
+  fields: string[];
+  /** Every filter a row must pass, with the ops of the HTTP API's rows endpoint (packages/naive/src/records/tables.ts). in splits its value on | */
+  filters?: {
+    field: string;
+    op: "eq" | "ne" | "contains" | "in" | "gt" | "gte" | "lt" | "lte" | "empty" | "present";
+    value?: string;
+  }[];
+  /** Sort keys, first key first. Empty values sort last */
+  sort?: {
+    field: string;
+    desc?: boolean;
+  }[];
+  /** A board's columns: a select column of the viewed record type */
+  group_by?: string;
+  /** A calendar's day: a date or datetime column */
+  date_field?: string;
+  /** Where a timeline bar starts: a date or datetime column */
+  start_field?: string;
+  /** Where a timeline bar ends: a date or datetime column */
+  end_field?: string;
+  /** Who drafted it: a person, or an agent from a person's words */
+  drafted_by?: {
+    kind: "person" | "agent";
+    /** The agent's role */
+    role?: string;
+    /** The words the agent drafted it from */
+    prompt?: string;
+  };
+  note?: string;
+};
+
 /** Naive's knowledge of the software development life cycle (R-26), after ISO/IEC/IEEE 12207: process groups, processes, activities and tasks, each task with the decision classes it needs, the phase it is first needed in and its owning role. It holds no execution detail: MAD owns how (R-27) and the agent router owns who does it (R-25). A task is referred to as <mad_module>/<activity>/<task>, the form MAD's method-request uses. Checked across files by packages/naive/src/checks/check-sdlc-catalog.ts. */
 export type SdlcCatalog = {
   sdlc_catalog: "0.2.0";
@@ -7531,6 +7606,8 @@ export type Supplier = {
   id: string;
   /** The supplier's trading name */
   name: string;
+  /** The shared party record it is a relationship with: a party id in parties/ (party.schema.json) */
+  party?: string;
   /** What the supplier may supply: parts, materials, assembly, packaging, freight, warehousing */
   supplies: string[];
   /** What sort of supplier it is; a third-party logistics provider (3PL) is warehouse or logistics */

@@ -1,0 +1,9 @@
+{
+  "id": "fabrikam",
+  "name": "Fabrikam platform team",
+  "party": "fabrikam",
+  "relationship": "customer",
+  "status": "active",
+  "opened": "2026-10-15",
+  "products": ["cli"]
+}
