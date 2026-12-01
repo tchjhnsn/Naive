@@ -291,6 +291,10 @@
       "maturity": "preview",
       "since": "2026-11-28"
     },
+    "naive need-now": {
+      "maturity": "preview",
+      "since": "2026-11-30"
+    },
     "naive new": {
       "maturity": "stable",
       "since": "2026-11-24"

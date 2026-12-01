@@ -5588,6 +5588,33 @@
       ]
     },
     {
+      "id": "EE-275",
+      "date": "2026-11-30",
+      "status": "in-force",
+      "decision": "The role library gains two it roles, so a platform team can seat every role it needs. The site reliability engineer (packages/naive/src/roles/site-reliability-engineer/, alias sre, kind agent) is accountable for APQC 8.1.5 Develop and manage IT service levels and 8.3.7 Develop and execute IT resilience and continuity operations and responsible for 8.1.7 and 8.7.6, works to Google's Site Reliability Engineering book (service level objectives, error budgets, blameless postmortems, a limit on toil), makes the postmortem record and is verified by the information security analyst. The data steward (packages/naive/src/roles/data-steward/, kind either) is accountable for 8.4.2.4 Establish data ownership and stewardship responsibilities and 8.4.4.1 Monitor and control business information and responsible for 8.4.3.1 and 8.4.4.3, works to DAMA-DMBOK's split of data owner, steward and custodian, and is verified by the database architect. Neither links an O*NET occupation, because O*NET 31.0 has none that matches; each SKILL.md says why and names the nearest occupations it rejected. The operations references gain Team Topologies (Skelton and Pais, 2nd edition, 2025), Domain-Driven Design (Evans, 2003), Microservices (Lewis and Fowler, 2014) and DAMA-DMBOK (2nd edition, 2017); the SRE book was already there and now informs role standards too.",
+      "why": "Torian on 2026-11-29 asked for teams formalized the way Team Topologies defines them, with every role a platform team needs in the role library. The platform team's lead, architect, engineer and verifier seats were already roles (product-lead, database-architect, computer-systems-engineer, information-security-analyst, release-manager); reliability and stewardship were not. A role's references are its standards field, which check-roles already resolves against the layer references, so no second field was added.",
+      "related": [
+        "EE-229",
+        "EE-232",
+        "EE-246",
+        "EE-273"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/site-reliability-engineer/role.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/roles/data-steward/role.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
       "id": "EE-278",
       "date": "2026-11-30",
       "status": "in-force",
@@ -5607,6 +5634,31 @@
         {
           "kind": "path",
           "target": "docs/design/IDEA_GENERATOR_2026-11-30.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-150",
+      "date": "2026-11-19",
+      "status": "in-force",
+      "decision": "Outside standards are catalogued one record per standard in packages/naive/src/terms/standards/<id>.json (record type standard): what we take from it, its status (adopted, mapped, considered or rejected), the nouns and record types that use it, the gaps we found in it, and the date it was last confirmed at its url, or null with a reason. The catalog lives in Naive beside the ontology because the checks that read it live here, and it moves when the parts shared by every framework of the Everything Ecosystem move out of Naive. A citation of one source stays a reference record. A noun's standard field becoming a catalog id is not built.",
+      "why": "Torian, 2026-11-19 04:19Z in the Everything Ecosystem redesign: citations and the catalog of standards we use were scattered across a free-text field on each noun, per-layer reference files and an ontology catalog with empty imports, and we need one place for them, so we can say which standards we use and where they leave gaps. He chose Naive now, moving later, on a decision card at 04:22Z. EE-123 is taken in tchjhnsn/everything-ecosystem, so this record skips it.",
+      "related": [
+        "EE-014",
+        "EE-095"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/terms/standards-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/standard.schema.json",
           "root": "repo",
           "expect": "exists"
         }
