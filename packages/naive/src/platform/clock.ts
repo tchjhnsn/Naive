@@ -12,8 +12,6 @@
 //   wallClock()                   the system clock in epoch milliseconds, never pinned: only for elapsed
 //                                 time, timeouts, lock staleness against file mtimes and unique names,
 //                                 which must follow real time even in a simulation
-//   naiveClock                    Effect's Clock service reading now(), so Effect code agrees with the rest
-//   withNaiveClock               provides naiveClock to an Effect
 //   zoneOf(dir)                   the IANA zone for a venture or workspace folder
 //   systemZone()                  the machine's zone
 //   localDate(instant, zone)      "YYYY-MM-DD" in that zone
@@ -28,8 +26,10 @@
 // ran on the wall clock would write wrong times into its records. Hosted runs (NAIVE_RUNTIME=hosted) ignore
 // NAIVE_NOW, because a tenant's real records must carry real times. `node
 // packages/naive/src/checks/check-clock.ts` fails on a module that reads the system clock any other way.
+//
+// This module imports no package, so a checker that runs on a bare checkout can read business time:
+// `clock-effect.ts` beside it holds `naiveClock` and `withNaiveClock`, Effect's Clock over the same time.
 
-import { Clock, Effect } from "effect";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { isHosted } from "../core/runtime.ts";
@@ -56,23 +56,6 @@ export const now = (): Date => new Date(nowMs());
 
 /** The current business time as an ISO 8601 string. */
 export const nowIso = (): string => now().toISOString();
-
-// The system's Clock, whose sleep the naive clock borrows, so sleeping still waits in real time.
-const system: Clock.Clock = Clock.Clock.defaultValue();
-
-/** Effect's Clock, reading business time. Sleeping still waits in real time. */
-export const naiveClock: Clock.Clock = {
-  currentTimeMillisUnsafe: () => nowMs(),
-  currentTimeMillis: Effect.sync(() => nowMs()),
-  currentTimeNanosUnsafe: () => BigInt(nowMs()) * 1_000_000n,
-  currentTimeNanos: Effect.sync(() => BigInt(nowMs()) * 1_000_000n),
-  monotonicTimeNanosUnsafe: () => process.hrtime.bigint(),
-  monotonicTimeNanos: Effect.sync(() => process.hrtime.bigint()),
-  sleep: (duration) => system.sleep(duration),
-};
-
-/** Runs an Effect with naiveClock as its Clock. */
-export const withNaiveClock = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> => Effect.provideService(effect, Clock.Clock, naiveClock);
 
 export const systemZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 

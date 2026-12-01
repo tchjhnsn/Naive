@@ -7,7 +7,8 @@
 
 import { Clock, Effect } from "effect";
 import { allowed, findings } from "./check-clock.ts";
-import { localDate, naiveClock, now, nowIso, nowMs, pinned, wallClock, withNaiveClock } from "../platform/clock.ts";
+import { naiveClock, withNaiveClock } from "../platform/clock-effect.ts";
+import { localDate, now, nowIso, nowMs, pinned, wallClock } from "../platform/clock.ts";
 
 let failed = 0;
 const expect = (name: string, ok: unknown, detail: unknown = "") => { console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : `  ${JSON.stringify(detail)}`}`); if (!ok) failed++; };
