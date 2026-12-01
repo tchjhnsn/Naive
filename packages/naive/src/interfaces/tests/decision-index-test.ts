@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { decisions, ownScore, propose } from "../../engine/decisions.ts";
-import { phaseWeight, rankHistory, read, rebuild, update, type DecisionIndex, type IndexEntry } from "../../engine/decision-index.ts";
+import { phaseWeight, rankHistory, read, rebuild, scored, update, violations, type DecisionIndex, type IndexedRequirement, type IndexEntry } from "../../engine/decision-index.ts";
 import { read as readAnswer } from "./answer.ts";
 import { record } from "../../core/provenance.ts";
 import { call } from "../../router/router.ts";
@@ -91,6 +91,11 @@ try {
   expect("the lifted, flagged decision now ranks first", idx.entries[0].id === "shop-scale", idx.entries.map((e: Entry) => e.id));
   const s = spawnSync(process.execPath, [join(repo, "packages/naive/src/records/validate.ts"), "--schema", "decision-record.schema.json", "--file", join(v, "product/decisions/shop-scale.decision.json")], { encoding: "utf8" });
   expect("the requirements field matches the decision-record schema", s.status === 0, s.stdout + s.stderr);
+  // A deleted requirement constrains nothing: a decision naming it is told who deleted it and why.
+  const cut = new Map<string, IndexedRequirement>([["cut", { id: "cut", file: "foundation/requirements/cut.json", statement: "Use one vendor", status: "deleted", deleted: { by: "Torian", at: "2026-11-19T05:00:00Z", why: "No goal needs it." }, check: { answer_must_not_match: "two" } } as IndexedRequirement]]);
+  const gone = violations({ answer: "two vendors", requirements: [{ id: "cut", relation: "constrains" }] }, cut);
+  expect("a decision naming a deleted requirement is told who deleted it, and its check no longer runs", gone.length === 1 && gone[0].requirement === "cut" && gone[0].deleted?.by === "Torian" && gone[0].deleted?.why === "No goal needs it.", gone);
+  expect("deleting a requirement never raises the rank of a decision that named it", scored(gone).length === 0, gone);
 
   // --since counts events from a time.
   idx = update(v, { since: "2000-01-01T00:00:00Z" });
@@ -135,5 +140,29 @@ try {
     expect("a one-way door ranks above every framework placeholder", placeholders.length > 0 && Math.min(rankOf("who-owns"), rankOf("licence")) > Math.max(...placeholders), { ranks: ds.map((x) => [x.id, x.rank]) });
     expect("it says why", (ds.find((x) => x.id === "who-owns")?.why ?? []).some((w) => /one-way door/.test(w)));
   } finally { rmSync(w2, { recursive: true, force: true }); }
+}
+// The score itself, measured: a deleted requirement constrains nothing, so deleting one must never raise
+// the score of a decision that names it, and such a decision scores exactly as if it named no requirement.
+{
+  const w3 = mkdtempSync(join(tmpdir(), "dindex-deleted-"));
+  const d3 = join(w3, "cut");
+  try {
+    mkdirSync(join(d3, "foundation/requirements"), { recursive: true });
+    writeFileSync(join(d3, "venture.json"), JSON.stringify({ id: "cut", name: "Cut", type: "software-startup", parent: null, phase: "discovery", owner: "self", status: "active", layers: { purpose: true, knowledge: true, operations: false, evidence: false, governance: true, interface: false } }));
+    const req = { id: "one-vendor", statement: "Use one vendor", owner: "Torian", derives_from: ["focus"], constrains: ["product"] };
+    const reqFile = join(d3, "foundation/requirements/one-vendor.json");
+    const putReq = (r: object): void => writeFileSync(reqFile, JSON.stringify(r, null, 2) + "\n");
+    putReq(req);
+    propose(d3, { at: "product", id: "vendor", question: "Which vendor?", answer: "one vendor, chosen on price", requirements: [{ id: "one-vendor", relation: "constrains" }] }, { agentId: "cos" });
+    const live = entryOf(rebuild(d3), "vendor").score;
+    putReq({ ...req, status: "deleted", deleted: { by: "Torian", at: "2026-11-19T05:00:00Z", why: "No goal needs it." } });
+    const gone = entryOf(rebuild(d3), "vendor");
+    const file = join(d3, "product/decisions/vendor.decision.json");
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), requirements: [] }, null, 2) + "\n");
+    const none = entryOf(rebuild(d3), "vendor").score;
+    expect("deleting a requirement never raises the score of a decision that names it", gone.score <= live, { live, deleted: gone.score });
+    expect("a decision naming a deleted requirement scores as if it named none", gone.score === none, { deleted: gone.score, names_none: none });
+    expect("the reader is still told who deleted it and why", gone.flags.length === 1 && gone.flags[0].deleted?.by === "Torian" && /Torian deleted/.test(gone.flags[0].why), gone.flags);
+  } finally { rmSync(w3, { recursive: true, force: true }); }
 }
 if (failed) { console.log(`\n${failed} failing`); process.exit(1); }
