@@ -1,6 +1,7 @@
 {
   "id": "service-delivery-worker-1",
   "role": "service-delivery-agent",
+  "team": "coaching",
   "mode": "durable",
   "level": 2,
   "sponsor": "p-maya",
