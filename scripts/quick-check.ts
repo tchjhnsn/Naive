@@ -28,6 +28,9 @@ const git = (...a: string[]) => {
 };
 
 const base = baseArg >= 0 ? args[baseArg + 1] : git("rev-parse", "--verify", "-q", "origin/main") ? "origin/main" : "main";
+// Mid-merge, the working tree holds every change the merge brings in, which would select most of the suite.
+const merging = git("rev-parse", "-q", "--verify", "MERGE_HEAD");
+if (merging?.length) { console.error("quick check: a merge is in progress; commit it first, then run the quick check"); process.exit(2); }
 const committed = git("diff", "--name-only", `${base}...HEAD`);
 if (!committed) { console.error(`quick check: cannot compare with ${base}; pass --base <ref>`); process.exit(2); }
 const changed = [...new Set([
