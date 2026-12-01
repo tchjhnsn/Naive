@@ -1,7 +1,10 @@
 # The ship steward (.claude/skills/ship-loop/SKILL.md). It moves PRs to main and learns from each run, so that
 # PRs ship faster and use fewer Actions minutes. Its four jobs run only on events, never on a poll:
 #   merge     When the test workflow finishes, or someone comments PASS, it squash-merges a PR that has every check
-#             green and a PASS from the repo owner newer than its head commit. This is plain script, with no model.
+#             green and a PASS from the repo owner newer than its head commit. The suite runs once per pull request,
+#             when it is marked ready for review, so a commit pushed afterwards has no run of its own: when every
+#             other guard passes and the head has no green test check, the steward starts test.yml on the head branch
+#             and stops, and that run's completion brings it back here to merge. Plain script, with no model.
 #   retarget  When a PR merges, open PRs whose base was that PR's branch move their base to main, so a stack never
 #             closes when a base branch is deleted. Plain script.
 #   fix       When the test workflow fails on a PR, Claude reads the failing log, makes the smallest fix and pushes it,
@@ -10,7 +13,9 @@
 #             that removes the slowest stage, following the skill's "Learn one lesson per run".
 # Limits: it acts only on PRs from this repository by an author in STEWARD_AUTHORS. It never merges a PR that changes
 # .github/workflows, or one labelled hold. A merge made with GITHUB_TOKEN starts no workflow on main, so main is not
-# tested twice.
+# tested twice. workflow_dispatch is the one event GITHUB_TOKEN may raise that still starts a run, which is what lets
+# the merge job start the suite. Such a run carries no workflow_run.pull_requests, so merge and fix both fall back to
+# finding the PR by the run's head branch.
 # fix runs the PR's own code with secrets (workflow_run runs this file from main). That is acceptable only because
 # the author allowlist and the same-repository check keep out anyone else's code. Keep both guards.
 name: ship-steward
@@ -38,7 +43,8 @@ jobs:
   merge:
     if: >-
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
-        && github.event.workflow_run.event == 'pull_request')
+        && (github.event.workflow_run.event == 'pull_request'
+          || github.event.workflow_run.event == 'workflow_dispatch'))
       || (github.event_name == 'issue_comment' && github.event.issue.pull_request
         && github.event.comment.author_association == 'OWNER'
         && startsWith(github.event.comment.body, 'PASS'))
@@ -49,22 +55,33 @@ jobs:
       pull-requests: write
       checks: read
       statuses: read
+      actions: write
     steps:
       - uses: actions/github-script@v7
         with:
           script: |
             const authors = process.env.STEWARD_AUTHORS.split(",");
             const own = new Set(["merge", "retarget", "fix", "learn"]);
-            const numbers = context.eventName === "issue_comment"
-              ? [context.payload.issue.number]
-              : (context.payload.workflow_run.pull_requests ?? []).map((p) => p.number);
-            for (const pull_number of numbers) {
+            for (const pull_number of await openPulls()) {
               const why = await blocker(pull_number);
               if (why) { core.notice(`#${pull_number} not merged: ${why}`); continue; }
               await github.rest.pulls.merge({ ...context.repo, pull_number, merge_method: "squash" });
               await github.rest.issues.createComment({ ...context.repo, issue_number: pull_number,
                 body: "Merged by the ship steward: verifier PASS and every check green." });
               core.notice(`#${pull_number} merged`);
+            }
+
+            // A run the steward started by hand carries no pull_requests, so fall back to the
+            // branch the run was on. GitHub fills pull_requests only for runs an event on the PR
+            // itself raised.
+            async function openPulls() {
+              if (context.eventName === "issue_comment") return [context.payload.issue.number];
+              const run = context.payload.workflow_run;
+              const listed = (run.pull_requests ?? []).map((p) => p.number);
+              if (listed.length || !run.head_branch) return listed;
+              const open = await github.paginate(github.rest.pulls.list,
+                { ...context.repo, state: "open", head: `${context.repo.owner}:${run.head_branch}` });
+              return open.map((p) => p.number);
             }
 
             async function blocker(pull_number) {
@@ -84,7 +101,6 @@ jobs:
                 .filter((r) => !own.has(r.name));
               const bad = runs.filter((r) => r.status !== "completed" || !["success", "skipped", "neutral"].includes(r.conclusion));
               if (bad.length) return `checks not green: ${bad.map((r) => `${r.name}=${r.conclusion ?? r.status}`).join(", ")}`;
-              if (!runs.some((r) => r.name === "test" && r.conclusion === "success")) return "no passing test check on the head";
               const { data: status } = await github.rest.repos.getCombinedStatusForRef({ ...context.repo, ref: sha });
               if (status.statuses.some((s) => s.state !== "success")) return "a commit status is not success";
 
@@ -94,7 +110,27 @@ jobs:
               const pass = comments.some((c) => c.author_association === "OWNER" && /^\s*(\*\*)?PASS/.test(c.body ?? "")
                 && new Date(c.created_at) >= since);
               if (!pass) return "no PASS from the owner newer than the head commit";
+
+              // The suite runs once per pull request, when it is marked ready for review, so a
+              // commit pushed afterwards has no run of its own. Everything else is green and the
+              // owner has passed this commit, so start the suite and stop. Its completion fires
+              // this workflow's workflow_run trigger and brings the steward back here with a test
+              // check to read. A run already queued or in flight leaves a test check that the
+              // green scan above holds, so this never starts a second one.
+              if (!runs.some((r) => r.name === "test" && r.conclusion === "success")) return startTest(pr);
               return null;
+            }
+
+            async function startTest(pr) {
+              try {
+                await github.rest.actions.createWorkflowDispatch(
+                  { ...context.repo, workflow_id: "test.yml", ref: pr.head.ref });
+              } catch (error) {
+                return `could not start the test workflow on ${pr.head.ref}: ${error.message}`;
+              }
+              await github.rest.issues.createComment({ ...context.repo, issue_number: pr.number,
+                body: `The ship steward started the test workflow on \`${pr.head.ref}\`, because the suite does not run on a push. It merges this PR when that run is green.` });
+              return `test workflow started on ${pr.head.ref}`;
             }
 
   retarget:
@@ -120,7 +156,8 @@ jobs:
   fix:
     if: >-
       github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure'
-      && github.event.workflow_run.event == 'pull_request'
+      && (github.event.workflow_run.event == 'pull_request'
+        || github.event.workflow_run.event == 'workflow_dispatch')
       && github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -139,7 +176,14 @@ jobs:
           script: |
             const authors = process.env.STEWARD_AUTHORS.split(",");
             const run = context.payload.workflow_run;
-            const number = run.pull_requests?.[0]?.number;
+            // A run the merge job started by hand carries no pull_requests, so fall back to the
+            // branch the run was on, as the merge job does.
+            let number = run.pull_requests?.[0]?.number;
+            if (!number && run.head_branch) {
+              const open = await github.paginate(github.rest.pulls.list,
+                { ...context.repo, state: "open", head: `${context.repo.owner}:${run.head_branch}` });
+              number = open[0]?.number;
+            }
             if (!number) { core.notice("No PR for this run."); return; }
             const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: number });
             if (pr.state !== "open" || pr.head.sha !== run.head_sha) { core.notice("The PR moved on; nothing to fix."); return; }

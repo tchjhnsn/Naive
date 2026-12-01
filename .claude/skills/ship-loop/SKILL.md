@@ -19,9 +19,9 @@ Nothing else is a quality gate. Running the full suite locally, re-running it af
 
 ## One path per PR
 
-1. **Before push (minutes, not an hour):** run the tests for the changed files, the type gate, the layer check, and the pre-push list below. Never run the full `node test.ts` locally.
+1. **Before push (minutes, not an hour):** run `node scripts/quick-check.ts`, then the pre-push list below. Quick-check runs only what the change touches: each `node test.ts` step whose path changed or whose script names a changed file, ESLint on the changed files, the type gate, the docs claims check for changed Markdown, a generated doc's stale check, and under `site/` the site test that names the file plus the content check and the build. `--list` prints what it would run without running it. Never run the full `node test.ts` locally.
 2. **Push after every verified commit.** A network drop on 2026-11-30 cost three workers' unpushed work.
-3. **Open the PR ready for review,** then hand back. Workers never sleep-poll CI.
+3. **Open the PR ready for review,** then hand back. Workers never sleep-poll CI. Marking it ready is what starts CI: `test.yml` runs on `pull_request: ready_for_review` and by hand, not on a push, so opening it as a draft and marking it ready later costs a cycle.
 4. **The verifier and CI run at the same time.** Start the verifier the moment the PR exists. It reads the diff and runs only the targeted tests, aiming for under 20 minutes.
 5. **The orchestrator watches CI** with one background `gh pr checks <n> --watch` per PR, never a loop inside a worker.
 6. **Merge on PASS plus green CI,** immediately, without a further review round.
@@ -49,6 +49,7 @@ When one item causes a second failure, encode it as a script or check (pstack: E
 `.github/workflows/ship-steward.yml` does the merging and learning on GitHub, so no session has to watch CI:
 
 - **merge** (script, no model): when the test workflow finishes green, or the owner comments PASS, it squash-merges a PR that has every check green and an owner PASS newer than its head. The verifier's PASS comment is the trigger, so a session's job ends at posting PASS.
+- **Dispatch before merge.** `test.yml` runs on `pull_request: ready_for_review` and by hand, so a commit pushed after that has no run of its own and there is nothing for the steward to read. When every other guard passes and the head commit has no green `test` check, the merge job starts `test.yml` on the head branch (`actions: write`, `createWorkflowDispatch`), comments why, and stops. That run's completion fires the steward's `workflow_run` trigger, and the merge job reads the head's checks again and merges. So a PASS on a pushed commit is enough: nobody has to mark the PR draft and ready again to get a run. Two things follow from it. A dispatched run carries no `workflow_run.pull_requests`, so both the merge and fix jobs find the PR by the run's head branch. And the dispatch uses the branch's own `test.yml`, so a branch that predates `workflow_dispatch` in that file is refused, and the steward reports it as the blocker: merge main into the branch and PASS again.
 - **retarget** (script): when a PR merges, its children move to main, so a stack never closes.
 - **fix** (Claude): when the test workflow fails on a PR, Claude fixes it, at most twice per PR, and never merges.
 - **learn** (Claude, daily): runs this skill's "Learn one lesson per run" against `scripts/ship/cycle-times.sh` and opens one PR.
