@@ -59,6 +59,23 @@ I stopped training after the kids...
 
 A table section carries the record path of each row in order (`<!-- naive:rows customers/c-001.json,customers/c-002.json -->`), with `#items/<n>` for a row from an array inside a record.
 
+## Reading edits back
+
+`naive obsidian <venture dir> --read --from <mirror> [--dry-run]` reads every document note in the mirror. Each marked section is compared with the same section rendered from the records now, links and footnote marks aside, so a section nobody touched is left alone. A section that differs becomes a field write: a bound sentence to its field, a table cell to its record's field read against the old value, and a written section or a filled hole to the document's passages. The writes go through the router as the person, one per record, so the gate and provenance apply. Every note is compared with the records as they stood before any write: a note nobody edited never writes its old words over another note's edit, and two notes that change one field to different words are both refused.
+
+```mermaid
+flowchart LR
+  N[Document note in Obsidian] --> S[Marked sections]
+  R[Records now] --> F[Same sections rendered]
+  S --> C{Differs?}
+  F --> C
+  C -- no --> X[Left alone]
+  C -- bound --> W[Field write as the person]
+  C -- written --> P[documents/kind.md]
+  W --> G[Router: gate and provenance]
+  P --> G
+```
+
 ## What is not built
 
 Editing a table row into existence or out of it, reordering, and editing a section that reads several records as text are refused with a reason; the person edits the record note's source record instead. Formats other than Markdown keep the harness adapter's skills (EE-218).

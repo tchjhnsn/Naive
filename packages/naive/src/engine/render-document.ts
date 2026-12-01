@@ -23,7 +23,7 @@ import { Refused } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { runMain } from "../core/effect/run.ts";
 import { ventureFile } from "../core/venture-paths.ts";
-import { artifactPath, catalog, climbTo, kind, outputPath, passagePath, prerequisites, rung, format as formatOf, renderMarkdown, type Requires } from "./documents.ts";
+import { artifactPath, catalog, climbTo, gathered, kind, outputPath, passagePath, prerequisites, rung, format as formatOf, renderMarkdown, type Requires } from "./documents.ts";
 import { decisionFiles } from "./decisions.ts";
 import { gatherFacts, judge, requirementsIn } from "./prerequisites.ts";
 import { readDataModel, venturePaths } from "../records/index.ts";
@@ -56,7 +56,7 @@ const readSection = (venture: string, from: string) => Effect.gen(function* () {
   }
   const [folder, tail] = [dir(from), from.slice(dir(from).length + 1)];
   const suffix = tail.replace(/^\*/, "");
-  const names = (yield* fs.list(ventureFile(venture, folder))).filter((n) => n.endsWith(suffix) && n !== suffix);
+  const names = (yield* fs.list(ventureFile(venture, folder))).filter((n) => n.endsWith(suffix) && n !== suffix && gathered(n));
   const out: { path: string; body: unknown }[] = [];
   for (const name of names) out.push({ path: `${folder}/${name}`, body: yield* readJson(ventureFile(venture, `${folder}/${name}`)) });
   return out;

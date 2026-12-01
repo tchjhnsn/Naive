@@ -147,8 +147,17 @@ export type RenderedSection = {
   /** Text from one record, or a passage: the string. List: the bullets. Table: the cells, row by row. Entries: [key, value] rows. Otherwise null. */
   value: string | string[] | Cell[][] | null;
 };
-/** How a render is laid out: markers wrap each section for read-back, and link turns a table row's first cell into a link to its record. */
-export type RenderOptions = { markers?: boolean; link?: (_path: string) => string | null };
+/**
+ * Whether a record a section's `from` gathers with * is one of the records and not a summary beside them: a * never
+ * matches a file whose name starts with _ (money/_summary.json sits beside the accounts and is not one). Pure.
+ */
+export const gathered = (path: string): boolean => !/(^|\/)_[^/]*$/.test(path);
+
+/**
+ * How a render is laid out: markers wrap each section for read-back, and link gives a table row's first cell as a link
+ * to its record, from the record's path and the cell's text (a Markdown link, or a wikilink in Obsidian), or null.
+ */
+export type RenderOptions = { markers?: boolean; link?: (_path: string, _text: string) => string | null };
 
 const isObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
 const field = (body: unknown, path: string): unknown =>
@@ -158,8 +167,9 @@ const strings = (v: unknown): string[] | null =>
 const cell = (v: unknown): Cell =>
   typeof v === "string" || typeof v === "number" || typeof v === "boolean" ? v
     : Array.isArray(v) && v.every((x) => typeof x === "string" || typeof x === "number") ? v.join(", ") : null;
+/** A cell as the copy shows it. */
 // A large number is grouped by thousands, the way a reader expects money and counts; a year-sized one stays as it is.
-const cellText = (c: Cell): string => (c === null ? "" : typeof c === "boolean" ? (c ? "Yes" : "No")
+export const cellText = (c: Cell): string => (c === null ? "" : typeof c === "boolean" ? (c ? "Yes" : "No")
   : typeof c === "number" && Math.abs(c) >= 10000 ? c.toLocaleString("en-US", { maximumFractionDigits: 2 })
   : String(c).replace(/\r?\n/g, " ").replace(/\|/g, "\\|").trim());
 /** A map key as a reader says it: primary_dark, primaryDark and primary-dark all read "Primary dark". */
@@ -234,8 +244,7 @@ function section(s: Section, kindId: string, read: Read, opts: RenderOptions): M
     const value = rows.map((r) => columns.map((c) => cell(columnValue(c.field, r))));
     const body = rows.map((r, i) => value[i].map((c, j) => {
       const text = cellText(c);
-      const target = j === 0 && opts.link ? opts.link(r.path) : null;
-      return target ? `[${text || r.path}](${target})` : text;
+      return (j === 0 && opts.link ? opts.link(r.path, text || r.path) : null) ?? text;
     }));
     const lines = [
       ...(opts.markers ? [`<!-- naive:rows ${rows.map((r) => (r.item === undefined ? r.path : `${r.path}#items/${r.item}`)).join(",")} -->`] : []),

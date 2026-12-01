@@ -6,7 +6,7 @@
 //
 // Every case renders a kind added to a copy of the catalog from records held in memory, so nothing touches a venture.
 
-import { catalog, footnoted, passagePath, passagesFrom, passagesMarkdown, renderMarkdown, renderSections, unfootnoted, type Read } from "./documents.ts";
+import { catalog, footnoted, gathered, passagePath, passagesFrom, passagesMarkdown, renderMarkdown, renderSections, unfootnoted, type Read } from "./documents.ts";
 import { draft } from "./generators/document-passages.ts";
 import type { DocumentCatalog } from "../records/types/records.d.ts";
 
@@ -111,7 +111,7 @@ t("entries name each key's row before the table",
 t("markers change nothing else: removing them gives the plain copy",
   marked.replace(/<!-- naive:(section [a-z0-9-]+|end) -->\n/g, "").replace(/<!-- naive:rows [^>]* -->\n/g, "").replace(/\n\n\n/g, "\n\n") === md.replace(/\n\n\n/g, "\n\n"), marked);
 
-const linked = renderMarkdown(c, "plan", read(true), { at: "2026-12-01T00:00:00Z", link: (p) => (p.startsWith("service-delivery/") ? `Records/${p}` : null) });
+const linked = renderMarkdown(c, "plan", read(true), { at: "2026-12-01T00:00:00Z", link: (p, text) => (p.startsWith("service-delivery/") ? `[${text}](Records/${p})` : null) });
 t("link makes the first cell of a row a link to its record, and only where it gives one",
   linked.includes("| [Coaching \\| monthly](Records/service-delivery/offers/a.json) | 120 |") && linked.includes("| Rent | 900 |"), linked);
 
@@ -152,6 +152,7 @@ const d = draft({ kind: "business-plan", section: "executive-summary", text: "We
 t("the generator drafts documents/<kind>.md for one passage", d.ok && d.route === "documents/business-plan" && d.file === "documents/business-plan.md"
   && passagesFrom(String(d.draft)).get("executive-summary") === "We coach runners.", d);
 t("the generator refuses a section that is not written or a hole of the kind", !draft({ kind: "business-plan", section: "nowhere", text: "x" }).ok, "");
+t("a * never gathers a summary that sits beside the records", !gathered("money/_summary.json") && gathered("money/card.json") && !gathered("_summary.json"), "");
 
 console.log(failed ? `${failed} failed` : "all passed");
 process.exitCode = failed ? 1 : 0;
