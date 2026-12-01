@@ -11,20 +11,23 @@
 #             sees the steward's own merges. Plain script, with no model.
 #   retarget  When a person merges a PR, open PRs whose base was that PR's branch move their base to main, so a stack
 #             never closes when a base branch is deleted. Plain script.
-#   fix       When the test workflow fails on a PR, Claude reads the failing log, makes the smallest fix and pushes it,
-#             at most twice per PR (labels steward-fix-1 and steward-fix-2). It never merges.
+#   fix       When the test workflow fails on a PR, Claude reads the failing log and makes the smallest fix, at most
+#             twice per PR (labels steward-fix-1 and steward-fix-2). It checks out the exact commit the guards read,
+#             and the push step refuses the fix if the branch moved meanwhile. It never merges.
 #   learn     Once a day, Claude measures cycle time and CI minutes with scripts/ship/cycle-times.sh and opens one PR
 #             that removes the slowest stage, following the skill's "Learn one lesson per run".
 # Limits: it acts only on PRs from this repository, and it merges only a PR STEWARD_OWNER opened, so a PR from the
 # learn job (claude[bot]) always waits for a person. It never merges a PR that touches a STEWARD_PERSON_ONLY path
 # (the workflows, the skills that instruct the steward, the ship scripts it is measured on, and the docs-claims
-# check), so the optimizer cannot land a change to its own judge, and it never merges a PR labelled hold. A merge
+# check), counting a renamed file's old path as well as its new one, so moving a guarded file out of its path is
+# guarded too and the optimizer cannot land a change to its own judge, and it never merges a PR labelled hold. A merge
 # made with GITHUB_TOKEN starts no workflow on main, so main is not tested twice. workflow_dispatch is the one event
 # GITHUB_TOKEN may raise that still starts a run, which is what lets the merge job start the suite. Such a run
 # carries no workflow_run.pull_requests, so merge and fix both fall back to finding the PR by the run's head branch.
 # fix runs the PR's own code with secrets (workflow_run runs this file from main). That is acceptable only because
-# the same-repository check, the author allowlist and the head-commit author check keep out anyone else's code.
-# Keep all three guards.
+# the same-repository check, the author allowlist and the head-commit check keep out anyone else's code. The
+# head-commit check takes the owner's own commit, or one of the steward's own fix commits, which carry STEWARD_BOT's
+# authorship and a Steward-Fix trailer. Keep all three guards.
 name: ship-steward
 
 on:
@@ -40,12 +43,17 @@ on:
   workflow_dispatch:
 
 env:
-  # The person. Only a PR this login opened merges without a person, and the fix job only runs
-  # a head commit this login authored, because it runs that commit's code with the token.
+  # The person. Only a PR this login opened merges without a person, and the fix job only runs a
+  # head commit this login authored or one of its own fixes, because it runs that code with the
+  # token.
   STEWARD_OWNER: "tchjhnsn"
-  # Who may have opened a PR the fix job works on. Pushing to a branch is not merging, so the
-  # learn job's own PRs are in scope here.
+  # Who may have opened a PR the fix job works on. Pushing to a branch is not merging, so a PR
+  # the learn job opened is in scope here, but the head-commit check below still decides: the fix
+  # job runs that commit's code, so it has to be the owner's or one of the steward's own fixes.
   STEWARD_AUTHORS: "tchjhnsn,claude[bot],claude"
+  # The account the fix job's own commits are authored by. A head commit by this login carrying a
+  # Steward-Fix trailer is a fix the steward made, so the second try may run on top of the first.
+  STEWARD_BOT: "claude[bot]"
   # Paths a person merges: the workflows, the skills and rules that instruct the steward, the
   # ship scripts the learn job is measured on, and the docs-claims check. The optimizer may
   # propose a change to its own gates, checks, rubric or metrics, and never land one itself.
@@ -63,7 +71,8 @@ jobs:
           || github.event.workflow_run.event == 'workflow_dispatch'))
       || (github.event_name == 'issue_comment' && github.event.issue.pull_request
         && github.event.comment.author_association == 'OWNER'
-        && startsWith(github.event.comment.body, 'PASS'))
+        && (startsWith(github.event.comment.body, 'PASS')
+          || startsWith(github.event.comment.body, '**PASS')))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -78,7 +87,13 @@ jobs:
           script: |
             const owner = process.env.STEWARD_OWNER;
             const personOnly = process.env.STEWARD_PERSON_ONLY.split(",");
-            const own = new Set(["merge", "retarget", "fix", "learn"]);
+            // This job is itself a check run on the head commit, still in flight while it reads
+            // the others, so it has to skip its own. Match the Actions run id in the check run's
+            // URL, not the job's name: a check another workflow happens to call merge, fix or
+            // learn is somebody else's gate and still blocks the merge.
+            const ownRun = context.runId ? `/actions/runs/${context.runId}/` : null;
+            const fromThisRun = (r) => Boolean(ownRun) && r.app?.slug === "github-actions"
+              && `${r.details_url ?? ""} ${r.html_url ?? ""}`.includes(ownRun);
             for (const pull_number of await openPulls()) {
               const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number });
               const why = await blocker(pr);
@@ -115,13 +130,17 @@ jobs:
               if (pr.user.login !== owner) return `author ${pr.user.login} is not ${owner}, so a person merges this`;
               if (pr.labels.some((l) => l.name === "hold")) return "labelled hold";
               if (pr.mergeable === false) return "conflicts with main";
+              // A rename reports the new path in filename and the old one in previous_filename, so
+              // both paths count. Otherwise moving this workflow, a skill or the docs-claims check
+              // out of a guarded path would delete it from where it runs on an agent's PASS alone.
               const files = await github.paginate(github.rest.pulls.listFiles, { ...context.repo, pull_number });
-              const guarded = files.find((f) => personOnly.some((p) => f.filename.startsWith(p)));
-              if (guarded) return `changes ${guarded.filename}, which a person merges`;
+              const guarded = files.flatMap((f) => [f.filename, f.previous_filename])
+                .find((p) => p && personOnly.some((prefix) => p.startsWith(prefix)));
+              if (guarded) return `changes ${guarded}, which a person merges`;
 
               const sha = pr.head.sha;
               const runs = (await github.paginate(github.rest.checks.listForRef, { ...context.repo, ref: sha }))
-                .filter((r) => !own.has(r.name));
+                .filter((r) => !fromThisRun(r));
               const bad = runs.filter((r) => r.status !== "completed" || !["success", "skipped", "neutral"].includes(r.conclusion));
               if (bad.length) return `checks not green: ${bad.map((r) => `${r.name}=${r.conclusion ?? r.status}`).join(", ")}`;
               const { data: status } = await github.rest.repos.getCombinedStatusForRef({ ...context.repo, ref: sha });
@@ -247,10 +266,15 @@ jobs:
             if (pr.state !== "open" || pr.head.sha !== run.head_sha) { core.notice("The PR moved on; nothing to fix."); return; }
             if (!authors.includes(pr.user.login)) { core.notice(`author ${pr.user.login} is not allowed`); return; }
             // This job checks out the head and runs `npm ci` with the token, so who opened the PR
-            // is not enough: require the head commit itself to be the owner's.
+            // is not enough: the head commit itself has to be the owner's, or a fix this job made
+            // (STEWARD_BOT's commit with a Steward-Fix trailer). Without that second case the
+            // first try's own commit would refuse the second, and "at most twice" would be once.
             const { data: head } = await github.rest.repos.getCommit({ ...context.repo, ref: pr.head.sha });
-            if (head.author?.login !== process.env.STEWARD_OWNER) {
-              core.notice(`head commit ${pr.head.sha.slice(0, 7)} is by ${head.author?.login ?? "an unknown account"}, not ${process.env.STEWARD_OWNER}`);
+            const headAuthor = head.author?.login ?? "an unknown account";
+            const stewardFix = headAuthor === process.env.STEWARD_BOT
+              && /^steward-fix:/im.test(head.commit?.message ?? "");
+            if (headAuthor !== process.env.STEWARD_OWNER && !stewardFix) {
+              core.notice(`head commit ${pr.head.sha.slice(0, 7)} is by ${headAuthor}, not ${process.env.STEWARD_OWNER}, and carries no Steward-Fix trailer`);
               return;
             }
             const labels = pr.labels.map((l) => l.name);
@@ -264,11 +288,15 @@ jobs:
             await github.rest.issues.addLabels({ ...context.repo, issue_number: number, labels: [`steward-fix-${tries + 1}`] });
             core.setOutput("number", String(number));
             core.setOutput("branch", pr.head.ref);
+            core.setOutput("sha", pr.head.sha);
+            core.setOutput("try", String(tries + 1));
             core.setOutput("run", String(run.id));
       - uses: actions/checkout@v6
         if: steps.pr.outputs.number
         with:
-          ref: ${{ steps.pr.outputs.branch }}
+          # The exact commit the guards above read, not the branch tip. A commit pushed in between
+          # has passed none of those guards, and this job runs the checkout with the token.
+          ref: ${{ steps.pr.outputs.sha }}
           fetch-depth: 0
       - uses: actions/setup-node@v4
         if: steps.pr.outputs.number
@@ -288,11 +316,34 @@ jobs:
           prompt: |
             You are the ship steward. Read .claude/skills/ship-loop/SKILL.md first and follow it.
             The test workflow failed on PR #${{ steps.pr.outputs.number }} (branch ${{ steps.pr.outputs.branch }}), run ${{ steps.pr.outputs.run }}.
+            You are on a detached HEAD at ${{ steps.pr.outputs.sha }}, the exact commit that failed. Work and commit there.
             1. Read only the failing output: `gh run view ${{ steps.pr.outputs.run }} --log-failed`.
-            2. If this PR did not cause the failure (a flaky test or a runner problem), run `gh run rerun ${{ steps.pr.outputs.run }} --failed` once, comment on the PR saying why, and stop.
+            2. If this PR did not cause the failure (a flaky test or a runner problem), run `gh run rerun ${{ steps.pr.outputs.run }} --failed` once, comment on the PR saying why, and stop without committing.
             3. Otherwise make the smallest correct fix. Run only the failing tests and the checks for the files you changed, plus the type gate. Never run the full `node test.ts`.
-            4. Commit with a conventional message, push to ${{ steps.pr.outputs.branch }}, and comment on the PR with the cause and the fix in two or three sentences.
+            4. Commit with a conventional message that carries the trailer `Steward-Fix: ${{ steps.pr.outputs.try }}` on a line of its own, among the other trailers. That trailer is how the second try recognises this commit as the steward's own and is allowed to run on top of it. Then comment on the PR with the cause and the fix in two or three sentences.
+            Do not push. The step after you pushes your commit to ${{ steps.pr.outputs.branch }}, and refuses if the branch moved while you worked.
             Never merge, never force-push, never weaken or delete a test to make it pass. Never edit a workflow under .github/, a skill under .claude/, or anything in scripts/ship/: a person merges those paths, so a fix that touches one strands the PR. If the fix needs a design decision, or needs one of those files, comment what you found and stop.
+      - name: Push the fix, unless the branch moved
+        if: steps.pr.outputs.number
+        env:
+          SHA: ${{ steps.pr.outputs.sha }}
+          BRANCH: ${{ steps.pr.outputs.branch }}
+        run: |
+          head=$(git rev-parse HEAD)
+          if [ "$head" = "$SHA" ]; then
+            echo "No fix commit, so there is nothing to push."
+            exit 0
+          fi
+          remote=$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)
+          if [ "$remote" = "$head" ]; then
+            echo "The fix is already on $BRANCH."
+            exit 0
+          fi
+          if [ "$remote" != "$SHA" ]; then
+            echo "::error::$BRANCH moved from $SHA to ${remote:-nothing} while the steward was fixing it, so the fix is not pushed. Commit $head holds it."
+            exit 1
+          fi
+          git push origin "HEAD:refs/heads/$BRANCH"
 
   learn:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
