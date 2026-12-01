@@ -7,20 +7,27 @@
 //   node packages/naive/src/interfaces/harness/obsidian.ts <venture dir> --out <folder in a vault> [--json]
 //
 // What it writes, under <out>/<venture id>/:
-//   <record path>.md     one note per JSON record the data model types, at the record's own path less .json. Its
-//                        properties are the record's top-level fields that are text, numbers, true or false, or lists
-//                        of text; a field that names another record of the business becomes a wikilink to its note
-//                        (the data model's top-level refs, and a field whose name is the folder or record type of the
-//                        record it names). Long text and nested objects go in the body, each under its field's name.
-//   _views/<type>.base   one Bases file per record type the business holds, a table of every record of that type.
-//   _views/<view>.base   one Bases file per saved view (views/<id>.json): its fields, filters and sort. Bases has
+//   <function>/<type>/<name>.md
+//                        one note per JSON record the data model types, in a folder for its function ("03 Marketing
+//                        and sales", numbered in APQC's order; "00 Business/<layer>" for a record type no function owns)
+//                        and a folder for its record type ("Customers"), named by the record's name or title. Three or
+//                        more record types in one folder sharing a first word share a folder ("Validation/Plans").
+//                        Its properties are the record's top-level fields that are text, numbers, true or false, or
+//                        lists of text; a field that names another record of the business becomes a wikilink to its
+//                        note (the data model's top-level refs, and a field whose name is the folder or record type of
+//                        the record it names). Long text goes in the body under its field's name in words, a list of
+//                        flat objects as a table and any other nested value as bullets.
+//   <type folder>/<type>.base  one Bases file per record type, a table of every record of that type.
+//   <function>/<function>.md   the function's index note, every table in it embedded.
+//   Views/<title>.base   one Bases file per saved view (views/<id>.json): its fields, filters and sort. Bases has
 //                        no board, calendar or timeline layout, so a board shows as a table grouped by its field, a
 //                        calendar and a timeline as a table sorted by their date, and a gallery as cards.
-//   Home.md              the business's name and promise, with every view embedded.
+//   Home.md              the business's name and promise, a map of the function folders and every saved view.
 //   .naive-mirror        the list of files the last run wrote. A rerun removes the folder only when this file is
 //                        there, so it never deletes a folder a person made; a folder with other files is refused.
 //
-// The pure half (recordTypeOf, linkTargets, noteFor, baseForType, baseForView, homeFor, mirrorFiles) reads nothing
+// The pure half (recordTypeOf, linkTargets, typeFolders, placeNotes, noteFor, baseForType, baseForView, indexFor,
+// homeFor, mirrorFiles) reads nothing
 // and writes nothing; mirrorVenture reads the business and writeMirror writes the folder.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -93,18 +100,117 @@ function fits(field: string, target: MirrorRecord): boolean {
   return f.length > 2 && (f === folder || f === target.type || target.type.endsWith(`-${f}`) || folder.endsWith(`-${f}`));
 }
 
+const DEPARTMENTS = (JSON.parse(readFileSync(new URL("../../functions/departments.json", import.meta.url), "utf8")) as { departments: { id: string }[] }).departments.map((d) => d.id);
+const SHORT_NAMES: Record<string, string> = { it: "IT" };
+
+/** A key or id as words a person reads: `why_now` is "Why now", `decision-record` is "Decision record". */
+export const humanize = (key: string): string => key.replace(/[-_]+/g, " ").trim().replace(/^./, (c) => c.toUpperCase());
+
+const UNCOUNTED = new Set(["criteria", "people", "evidence", "telos", "readiness", "feedback", "triage", "market", "fit", "terms", "rights", "answers", "pricing"]);
+const NAMES: Record<string, string> = { icp: "Ideal customer profiles", "naive-config": "Naive settings", "spend-register": "Spend" };
+
+/** A plural for a record type's folder: "Customer" is "Customers", "Opportunity" is "Opportunities", "Evidence" stays. */
+export function plural(words: string): string {
+  const last = words.split(" ").pop()?.toLowerCase() ?? "";
+  if (UNCOUNTED.has(last) || /s$/i.test(words) && !/ss$/i.test(words)) return words;
+  if (/(ss|x|ch|sh)$/i.test(words)) return `${words}es`;
+  if (/[^aeiou]y$/i.test(words)) return `${words.slice(0, -1)}ies`;
+  return `${words}s`;
+}
+
+/** The top folder for a function: its place among the 13 and its name ("03 Marketing and sales"); no function is "00 Business". */
+export function functionFolder(fn: string | null | undefined): string {
+  const i = fn ? DEPARTMENTS.indexOf(fn) : -1;
+  if (i < 0 || !fn) return "00 Business";
+  return `${String(i + 1).padStart(2, "0")} ${SHORT_NAMES[fn] ?? humanize(fn)}`;
+}
+
+const LAYER_NAMES: Record<string, string> = { governance: "Governance", operations: "Operations", knowledge: "Knowledge", evidence: "Evidence", purpose: "Research", interface: "Settings", system: "Settings" };
+
+/** The folder name for a record type on its own: "Customers". */
+export const typeFolder = (type: string): string => NAMES[type] ?? plural(humanize(type));
+
+/**
+ * The folder of every record type, under the business folder: `<function folder>/<record type folder>`. A record type
+ * with no function goes under "00 Business" in its layer's folder, and three or more record types in one folder that
+ * share a first word ("validation-plan", "validation-pricing") share a folder named for it.
+ */
+export function typeFolders(types: Iterable<string>, model: Pick<DataModel, "records">): Map<string, string> {
+  const meta = new Map(model.records.map((t) => [t.id, t]));
+  const parent = new Map<string, string>();
+  for (const type of types) {
+    const t = meta.get(type);
+    const fn = t?.function ?? null;
+    parent.set(type, fn ? functionFolder(fn) : `${functionFolder(null)}/${LAYER_NAMES[t?.layer ?? ""] ?? "Other"}`);
+  }
+  const out = new Map<string, string>();
+  const groups = new Map<string, string[]>();
+  for (const [type, folder] of parent) {
+    const first = type.split("-")[0];
+    if (type.includes("-") && !NAMES[type]) groups.set(`${folder}\u0000${first}`, [...(groups.get(`${folder}\u0000${first}`) ?? []), type]);
+  }
+  for (const [type, folder] of parent) {
+    const first = type.split("-")[0];
+    const group = groups.get(`${folder}\u0000${first}`) ?? [];
+    out.set(type, group.length >= 3 && group.includes(type) ? `${folder}/${humanize(first)}/${typeFolder(type.slice(first.length + 1))}` : `${folder}/${typeFolder(type)}`);
+  }
+  return out;
+}
+
+const cleanName = (s: string): string => s.replace(/[\\/:*?"<>|#^[\]]/g, "").replace(/\s+/g, " ").trim().replace(/\.+$/, "");
+
+/** The name a note is shown by: the record's name or title when short, else its id in words. */
+export function displayName(record: MirrorRecord): string {
+  for (const k of ["name", "title"]) {
+    const v = record.body[k];
+    if (typeof v === "string" && v.length <= 80 && cleanName(v)) return cleanName(v);
+  }
+  return cleanName(humanize(record.id)) || record.id;
+}
+
 const titleOf = (body: Obj, id: string): string => {
   for (const k of ["name", "title", "statement", "question"]) if (typeof body[k] === "string" && (body[k] as string).length <= 120) return body[k] as string;
-  return id;
+  return humanize(id);
 };
+
+/**
+ * Where each record's note goes, by record path: `<record type folder>/<name>`, less `.md`. Records that would share
+ * a name in one folder keep their id beside it, and then the folder they sit in.
+ */
+export function placeNotes(records: readonly MirrorRecord[], model: Pick<DataModel, "records">, folders = typeFolders(new Set(records.map((r) => r.type)), model)): Map<string, string> {
+  const candidates = (r: MirrorRecord): string[] => {
+    const folder = folders.get(r.type) ?? functionFolder(null);
+    const name = displayName(r);
+    const where = cleanName(humanize(dirname(r.path).split("/").pop() ?? ""));
+    return [name, `${name} (${cleanName(r.id)})`, `${name} (${where} ${cleanName(r.id)})`, `${name} (${cleanName(r.path.replace(/\.json$/, "").replace(/\//g, " "))})`]
+      .filter((n) => n.toLowerCase() !== (folder.split("/").pop() ?? "").toLowerCase())
+      .map((n) => `${folder}/${n}`);
+  };
+  const out = new Map<string, string>();
+  let level = new Map(records.map((r) => [r.path, 0]));
+  for (let round = 0; round < 4; round++) {
+    const counts = new Map<string, number>();
+    for (const r of records) {
+      const key = candidates(r)[Math.min(level.get(r.path) ?? 0, candidates(r).length - 1)].toLowerCase();
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    const next = new Map(level);
+    for (const r of records) {
+      const c = candidates(r);
+      const at = Math.min(level.get(r.path) ?? 0, c.length - 1);
+      if ((counts.get(c[at].toLowerCase()) ?? 0) > 1 && at < c.length - 1) next.set(r.path, at + 1);
+      out.set(r.path, c[at]);
+    }
+    if ([...next].every(([k, v]) => level.get(k) === v)) break;
+    level = next;
+  }
+  return out;
+}
 
 /** The note for one record: properties from its short fields, wikilinks for the records it names, and a body. */
 export function noteFor(record: MirrorRecord, links: ReadonlyMap<string, string> = new Map()): string {
   const title = titleOf(record.body, record.id);
-  const link = (field: string, id: string): string | null => {
-    const to = links.get(`${field}\u0000${id}`);
-    return to ? `[[${to}|${id}]]` : null;
-  };
+  const link = (field: string, id: string): string | null => links.get(`${field}\u0000${id}`) ?? null;
   const props: string[] = [`naive_type: ${yamlValue(record.type)}`, `naive_source: ${yamlValue(record.path)}`, `tags:`, `  - ${yamlValue(`naive/${record.type}`)}`];
   const sections: string[] = [];
   for (const [key, value] of Object.entries(record.body)) {
@@ -113,21 +219,61 @@ export function noteFor(record: MirrorRecord, links: ReadonlyMap<string, string>
       continue;
     }
     if (value === null) props.push(`${yamlKey(key)}:`);
-    else if (typeof value === "string" && (value.length > LONG_TEXT || value.includes("\n"))) sections.push(`## ${key}\n\n${value}`);
+    else if (typeof value === "string" && (value.length > LONG_TEXT || value.includes("\n"))) sections.push(section(key, value));
     else if (isScalar(value)) props.push(`${yamlKey(key)}: ${yamlValue(typeof value === "string" ? (link(key, value) ?? value) : value)}`);
     else if (Array.isArray(value) && value.every(isScalar) && !value.some((x) => typeof x === "string" && x.length > LONG_TEXT)) {
       props.push(value.length ? `${yamlKey(key)}:` : `${yamlKey(key)}: []`);
       for (const x of value) props.push(`  - ${yamlValue(typeof x === "string" ? (link(key, x) ?? x) : x)}`);
     } else sections.push(section(key, value));
   }
-  const body = [`# ${title}`, ...sections, `---\n\nRebuilt from \`${record.path}\` by \`naive obsidian\`. Change the record, not this note.`];
+  const lead = ["summary", "description"].map((k) => record.body[k]).find((v): v is string => typeof v === "string" && v.length <= LONG_TEXT);
+  const body = [`# ${title}`, ...(lead ? [lead] : []), ...sections, `---\n\nRebuilt from \`${record.path}\` by \`naive obsidian\`. Change the record, not this note.`];
   return `---\n${props.join("\n")}\n---\n\n${body.join("\n\n")}\n`;
 }
 
+const inline = (v: string | number | boolean): string => String(v).replace(/\s*\n\s*/g, " ");
+const cell = (v: Json | undefined): string => (v === null || v === undefined ? "" : inline(v as string | number | boolean).replace(/\|/g, "\\|"));
+const LABEL_KEYS = ["name", "title", "statement", "summary", "question", "id"];
+const labelKey = (o: Obj): string | null => LABEL_KEYS.find((k) => isScalar(o[k])) ?? null;
+
+/** A list of flat objects that share their keys, as a Markdown table, or null when it would not read as one. */
+export function tableFor(items: readonly Json[]): string | null {
+  if (items.length < 2 || !items.every(isObj)) return null;
+  const rows = items as Obj[];
+  const keys = [...new Set(rows.flatMap((r) => Object.keys(r)))];
+  if (keys.length > 6) return null;
+  if (!rows.every((r) => Object.values(r).every((v) => v === null || (isScalar(v) && String(v).length <= 80)))) return null;
+  return [`| ${keys.map(humanize).join(" | ")} |`, `| ${keys.map(() => "---").join(" | ")} |`, ...rows.map((r) => `| ${keys.map((k) => cell(r[k])).join(" | ")} |`)].join("\n");
+}
+
+/** Any value as Markdown bullets: a field as "**Name:** value", an item of a list under its name or statement. */
+export function bullets(value: Json, depth = 0): string[] {
+  const pad = "  ".repeat(depth);
+  if (value === null) return [];
+  if (isScalar(value)) return [`${pad}- ${inline(value)}`];
+  if (Array.isArray(value)) {
+    return value.flatMap((item) => {
+      if (!isObj(item)) return Array.isArray(item) ? bullets(item, depth + 1) : bullets(item, depth);
+      const k = labelKey(item);
+      const rest: Obj = Object.fromEntries(Object.entries(item).filter(([key]) => key !== k));
+      return [`${pad}- **${k ? inline(item[k] as string) : "Item"}**`, ...bullets(rest, depth + 1)];
+    });
+  }
+  return Object.entries(value).flatMap(([k, v]) => {
+    if (v === null || (Array.isArray(v) && !v.length)) return [];
+    if (isScalar(v)) return [`${pad}- **${humanize(k)}:** ${inline(v)}`];
+    return [`${pad}- **${humanize(k)}:**`, ...bullets(v, depth + 1)];
+  });
+}
+
 function section(key: string, value: Json): string {
-  if (isScalar(value)) return `## ${key}\n\n${value}`;
-  if (Array.isArray(value) && value.every(isScalar)) return `## ${key}\n\n${value.map((x) => `- ${x}`).join("\n")}`;
-  return `## ${key}\n\n\`\`\`json\n${JSON.stringify(value, null, 2)}\n\`\`\``;
+  const heading = `## ${humanize(key)}`;
+  if (typeof value === "string") return `${heading}\n\n${value}`;
+  if (Array.isArray(value)) {
+    const table = tableFor(value);
+    if (table) return `${heading}\n\n${table}`;
+  }
+  return `${heading}\n\n${bullets(value).join("\n") || "(empty)"}`;
 }
 
 const shown = (v: Json | undefined): boolean => isScalar(v) || (Array.isArray(v) && v.every(isScalar));
@@ -143,7 +289,7 @@ export function baseForType(type: string, records: readonly MirrorRecord[]): str
     `    - ${yamlValue(`${prop("naive_type")} == ${JSON.stringify(type)}`)}`,
     `views:`,
     `  - type: table`,
-    `    name: ${yamlValue(`All ${type} records`)}`,
+    `    name: ${yamlValue(typeFolder(type))}`,
     `    order:`,
     `      - file.name`,
     ...columns.map((c) => `      - ${prop(c)}`),
@@ -197,16 +343,35 @@ export function baseForView(view: SavedView): string {
   return `${note ? `# ${note}\n` : ""}${lines.join("\n")}\n`;
 }
 
-/** The home note: the business's name and promise, and every view embedded. */
-export function homeFor(venture: Obj, types: readonly string[], views: readonly SavedView[]): string {
+/** The folder of saved views, and where a saved view's Bases file goes. */
+export const VIEWS_FOLDER = "Views";
+const viewBase = (v: SavedView): string => `${VIEWS_FOLDER}/${cleanName(v.title) || v.id}.base`;
+const indexNote = (folder: string): string => `${folder}/${folder.split("/").pop()?.replace(/^\d+ /, "")}`;
+
+/** The index note of one top folder: each record type under it, grouped by the folder it sits in, with its table embedded. */
+export function indexFor(folder: string, types: readonly { type: string; path: string; count: number }[]): string {
+  const parts = [`# ${folder.replace(/^\d+ /, "")}`, `Back to [[Home]].`];
+  let group = "";
+  for (const t of types) {
+    const inner = t.path.slice(folder.length + 1).split("/");
+    const sub = inner.length > 1 ? inner.slice(0, -1).join(" / ") : "";
+    if (sub && sub !== group) parts.push(`## ${sub}`);
+    group = sub;
+    parts.push(`${sub ? "###" : "##"} ${inner[inner.length - 1]}\n\n${t.count} ${t.count === 1 ? "record" : "records"}.\n\n![[${t.path}/${inner[inner.length - 1]}.base]]`);
+  }
+  return `${parts.join("\n\n")}\n`;
+}
+
+/** The home note: the business's name and promise, each function's folder, and every saved view embedded. */
+export function homeFor(venture: Obj, folders: readonly { folder: string; types: number; records: number }[], views: readonly SavedView[]): string {
   const name = typeof venture.name === "string" ? venture.name : String(venture.id ?? "Business");
   const core = isObj(venture.core) ? venture.core : {};
   const promise = typeof core.promise === "string" ? core.promise : null;
   const parts = [`# ${name}`];
   if (promise) parts.push(`> ${promise}`);
   if (typeof venture.phase === "string") parts.push(`Phase: ${venture.phase}`);
-  if (views.length) parts.push(`## Saved views\n\n${views.map((v) => `### ${v.title}\n\n![[_views/${v.id}.base]]`).join("\n\n")}`);
-  parts.push(`## Every record type\n\n${types.map((t) => `- [[_views/${t}.base|${t}]]`).join("\n")}`);
+  parts.push(`## Where things are\n\nEach numbered folder is one function of the business, in the order of APQC's 13. "00 Business" holds what the whole business shares: its decisions, governance, meetings, teams and workers. Inside, each folder holds one kind of record, with a table of all of them, and each note is one record. Each top folder has a note of the same name that shows every table in it.\n\n${folders.map((f) => `- [[${indexNote(f.folder)}|${f.folder}]]: ${f.records} ${f.records === 1 ? "record" : "records"} of ${f.types} ${f.types === 1 ? "kind" : "kinds"}`).join("\n")}`);
+  if (views.length) parts.push(`## Saved views\n\n${views.map((v) => `### ${v.title}\n\n![[${viewBase(v)}]]`).join("\n\n")}`);
   parts.push(`---\n\nRebuilt from the business folder by \`naive obsidian\`. Change the records, not these notes.`);
   return `${parts.join("\n\n")}\n`;
 }
@@ -214,15 +379,36 @@ export function homeFor(venture: Obj, types: readonly string[], views: readonly 
 /** Every file of the mirror, by its path under the business's folder in the vault. Pure. */
 export function mirrorFiles(venture: Obj, records: readonly MirrorRecord[], model: Pick<DataModel, "records">): Map<string, string> {
   const files = new Map<string, string>();
-  const links = linkTargets(records, model);
-  for (const r of records) files.set(`${notePath(r.path)}.md`, noteFor(r, links.get(r.path)));
+  const folders = typeFolders(new Set(records.map((r) => r.type)), model);
+  const placed = placeNotes(records, model, folders);
+  const byPath = new Map(records.map((r) => [r.path, r]));
+  const targets = linkTargets(records, model);
+  for (const r of records) {
+    const links = new Map<string, string>();
+    for (const [key, to] of targets.get(r.path) ?? []) {
+      const target = byPath.get(`${to}.json`) ?? records.find((x) => notePath(x.path) === to);
+      if (target) links.set(key, `[[${placed.get(target.path)}|${displayName(target)}]]`);
+    }
+    files.set(`${placed.get(r.path)}.md`, noteFor(r, links));
+  }
   const byType = new Map<string, MirrorRecord[]>();
   for (const r of records) byType.set(r.type, [...(byType.get(r.type) ?? []), r]);
-  const types = [...byType.keys()].sort();
-  for (const t of types) files.set(`_views/${t}.base`, baseForType(t, byType.get(t) ?? []));
-  const views = records.filter((r) => r.type === "saved-view").map((r) => r.body as unknown as SavedView).sort((a, b) => a.id.localeCompare(b.id));
-  for (const v of views) files.set(`_views/${v.id}.base`, baseForView(v));
-  files.set("Home.md", homeFor(venture, types, views));
+  const byTop = new Map<string, { type: string; path: string; count: number }[]>();
+  for (const [type, rs] of byType) {
+    const path = folders.get(type) ?? functionFolder(null);
+    files.set(`${path}/${path.split("/").pop()}.base`, baseForType(type, rs));
+    const top = path.split("/")[0];
+    byTop.set(top, [...(byTop.get(top) ?? []), { type, path, count: rs.length }]);
+  }
+  const tops = [...byTop.keys()].sort();
+  for (const top of tops) {
+    const types = (byTop.get(top) ?? []).sort((a, b) => a.path.localeCompare(b.path));
+    files.set(`${indexNote(top)}.md`, indexFor(top, types));
+  }
+  const views = records.filter((r) => r.type === "saved-view").map((r) => r.body as unknown as SavedView).sort((a, b) => a.title.localeCompare(b.title));
+  for (const v of views) files.set(viewBase(v), baseForView(v));
+  const summary = tops.map((folder) => ({ folder, types: byTop.get(folder)?.length ?? 0, records: (byTop.get(folder) ?? []).reduce((n, t) => n + t.count, 0) }));
+  files.set("Home.md", homeFor(venture, summary, views));
   return files;
 }
 
