@@ -1,7 +1,8 @@
 # The PR review agent's privileged half. workflow_run always runs this file from the default branch, never from the PR.
 # It checks out nothing and runs no PR code: it reads the `pr-review` artifact's members straight from the zip as text
 # (nothing is extracted, so a symlink in the zip cannot pull in a local file), checks that the PR it names
-# still has the reviewed head, and posts or updates one comment. It never merges, approves or pushes.
+# still has the reviewed head, and posts or updates one comment. It never merges, approves or pushes. pr-review runs only by hand,
+# so this runs only after someone runs pr-review.
 name: pr-review-comment
 
 on:
@@ -15,7 +16,7 @@ permissions:
 
 jobs:
   comment:
-    # `preview` never runs on pull_request, so an artifact from such a run can only be forged.
+    # `preview` runs only when started by hand, never on pull_request, so an artifact from a pull_request run can only be forged.
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request'
     runs-on: ubuntu-latest
     steps:
