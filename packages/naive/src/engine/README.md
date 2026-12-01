@@ -203,6 +203,8 @@ What the next unmet checkpoint needs is ranked above those priors (P8 of `docs/d
 
 A record a checkpoint needs keeps the status its prior and the venture's layers give it, so a checkpoint can rank a record that reads `coming soon`, `hold back` or `layer off`: the checkpoint says what stands in the way, and the prior says what the venture generally needs at this phase. `naive need-now` prints the ranked block first, then the status sections, with each ranked row marked by the checkpoint that needs it. A venture.json phase that is no phase of the lifecycle has no position to walk, so only the priors rank it, as the phase itself already falls back to Discovery. The walk and the record types are read in one action scope, so the route table is built once a call: `needNow` on the example venture takes about 36 ms instead of 5 ms outside an action scope, and about 4 ms more inside one, such as a call through the router.
 
+[`lifecycle.ts`](./lifecycle.ts) records a phase change and a met exit criterion as the process from [`authorFromProcess`](../terms/authorship.ts) (EE-193). An agent process is refused before any provenance line, and the phase stays put. A person process is recorded as that person: `MENTURA_ACTOR_ID` when it is set, otherwise `--by`.
+
 The engine's modules (decisions, freshness, generators, lifecycle, upgrades, user frameworks, workspace) validate a record in process with `validateFile` or `validateValue` from [`packages/naive/src/records/validate.ts`](../records/README.md). None of them starts Python.
 
 ## Decision scores

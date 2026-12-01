@@ -13,7 +13,9 @@ const dir = join(base, "acme");
 // finance=rho syncs through the app's command (packages/naive/src/core/sync.ts); the test names a stand-in.
 const env: NodeJS.ProcessEnv = { ...process.env, HOME: base, NAIVE_SYNC_RHO: `node ${join(repo, "packages/naive/src/records/examples/money-sync/sync.ts")}` };
 for (const k of ["MENTURA_WORKSPACE", "NAIVE_JUDGE_CMD"]) delete env[k];
-const made = spawnSync("node", [join(repo, "packages/create-venture/index.mjs"), dir, "--type", "software-startup", "--name", "Pat Doe", "--source", "finance=rho", "--yes", "--skip-install", "--no-git"], { env, encoding: "utf8" });
+// The founder creates the venture, so that spawn is a person process (EE-193): only a person's answer
+// decides founding-team at create-venture. The relayed answers below are the model's, and stay open.
+const made = spawnSync("node", [join(repo, "packages/create-venture/index.mjs"), dir, "--type", "software-startup", "--name", "Pat Doe", "--source", "finance=rho", "--yes", "--skip-install", "--no-git"], { env: { ...env, MENTURA_ACTOR: "person" }, encoding: "utf8" });
 if (made.status !== 0) { console.log(`FAIL create-venture: ${made.stderr}`); process.exit(1); }
 process.env.MENTURA_WORKSPACE = base;
 const { handle } = await import("../mcp/server.ts");
