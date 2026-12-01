@@ -1875,7 +1875,7 @@ export type DocumentCatalog = {
       /** A dotted path to a field that record type's schema defines, such as voice.rules or components. */
       field: string;
     }[];
-    /** The reading copy's sections, in order (EE-282). Each is bound, written or a hole. A bound section names the records it reads (from, field), so every claim in the rendered document cites a record. A written section (write) is prose a person writes that no other record type holds, kept in the document's own record, document-passages at documents/<kind>.json. A hole names a fact no record type holds yet, and a passage in documents/<kind>.json fills it until one does. A bound section shows its records as text, a list or a table. */
+    /** The reading copy's sections, in order (EE-282). Each is bound, written or a hole. A bound section names the records it reads (from, field), so every claim in the rendered document cites a record. A written section (write) is prose a person writes that no other record type holds, kept in the document's own record, document-passages at documents/<kind>.md. A hole names a fact no record type holds yet, and a passage in documents/<kind>.md fills it until one does. A bound section shows its records as text, a list or a table. */
     sections: ({
       id: string;
       title: string;
@@ -1885,9 +1885,9 @@ export type DocumentCatalog = {
       field?: string;
       /** True when a hole is left out instead of shown: a missing record, or a record with nothing in the field, leaves the section out rather than printing what is not recorded. */
       optional?: boolean;
-      /** In place of from: a fact the document needs that no record type holds yet, said in one plain sentence with the record that would hold it (EE-230). The reading copy shows it as a hole, so the gap stays visible until a record type is added and the section reads it, unless the document's own record (documents/<kind>.json) holds a passage for the section, which the copy shows and cites instead (EE-282). */
+      /** In place of from: a fact the document needs that no record type holds yet, said in one plain sentence with the record that would hold it (EE-230). The reading copy shows it as a hole, so the gap stays visible until a record type is added and the section reads it, unless the document's own record (documents/<kind>.md) holds a passage for the section, which the copy shows and cites instead (EE-282). */
       hole?: string;
-      /** In place of from and hole: one plain sentence saying what the person writes here, prose no other record type holds (EE-282). The passage is kept in the document's own record, documents/<kind>.json, under this section's id; until it is written the reading copy shows the sentence as what to write. */
+      /** In place of from and hole: one plain sentence saying what the person writes here, prose no other record type holds (EE-282). The passage is kept in the document's own record, documents/<kind>.md, under this section's id; until it is written the reading copy shows the sentence as what to write. */
       write?: string;
       /** How a bound section shows its records (EE-282). text, the default, quotes a string or a list of strings from each record. list shows one bullet per string: the field of each record, or of each item at items. table shows one row per record, or per item at items, with one cell per column. entries reads a field that is a map of key to value, such as a brand's colour tokens, and shows it as a two-column table, Key and Value, each key made readable. */
       as?: "text" | "list" | "table" | "entries";
@@ -1903,10 +1903,10 @@ export type DocumentCatalog = {
       /** The logical path of the record it reads, such as foundation/problem.json. A path with * reads every record it matches, one block each. */
       from: string;
     } | {
-      /** In place of from: a fact the document needs that no record type holds yet, said in one plain sentence with the record that would hold it (EE-230). The reading copy shows it as a hole, so the gap stays visible until a record type is added and the section reads it, unless the document's own record (documents/<kind>.json) holds a passage for the section, which the copy shows and cites instead (EE-282). */
+      /** In place of from: a fact the document needs that no record type holds yet, said in one plain sentence with the record that would hold it (EE-230). The reading copy shows it as a hole, so the gap stays visible until a record type is added and the section reads it, unless the document's own record (documents/<kind>.md) holds a passage for the section, which the copy shows and cites instead (EE-282). */
       hole: string;
     } | {
-      /** In place of from and hole: one plain sentence saying what the person writes here, prose no other record type holds (EE-282). The passage is kept in the document's own record, documents/<kind>.json, under this section's id; until it is written the reading copy shows the sentence as what to write. */
+      /** In place of from and hole: one plain sentence saying what the person writes here, prose no other record type holds (EE-282). The passage is kept in the document's own record, documents/<kind>.md, under this section's id; until it is written the reading copy shows the sentence as what to write. */
       write: string;
     }))[];
   }[];
