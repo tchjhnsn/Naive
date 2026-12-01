@@ -1,7 +1,8 @@
 // A business folder as an Obsidian vault folder: one note per record and one Bases file per view, so a person sees
 // the business's records the way a Notion database shows rows (table, cards, grouped by a field). The mirror is
-// derived: every note is rebuilt from the record it names, the records stay the source of truth, and an edit made
-// in Obsidian is not read back (not built).
+// derived: every note is rebuilt from the record it names and the records stay the source of truth. Each function
+// folder opens with its documents (EE-282), and the words a person edits in a document are read back into its records
+// with --read (obsidian-read.ts); an edit to a record note is not read back (not built).
 //
 //   naive obsidian <venture dir> --out <folder in a vault> [--json]
 //   node packages/naive/src/interfaces/harness/obsidian.ts <venture dir> --out <folder in a vault> [--json]
@@ -33,7 +34,9 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { globRegExp, readDataModel, venturePaths, VENTURE_PREFIX } from "../../records/index.ts";
-import type { DataModel, SavedView } from "../../records/types/records.d.ts";
+import { nowIso } from "../../platform/clock.ts";
+import type { DataModel, DocumentCatalog, SavedView } from "../../records/types/records.d.ts";
+import { catalog as documentCatalog, gathered, renderMarkdown, type Read } from "../../engine/documents.ts";
 
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 type Obj = { [k: string]: Json };
@@ -127,6 +130,9 @@ export function functionFolder(fn: string | null | undefined): string {
 
 const LAYER_NAMES: Record<string, string> = { governance: "Governance", operations: "Operations", knowledge: "Knowledge", evidence: "Evidence", purpose: "Research", interface: "Settings", system: "Settings" };
 
+/** The folder inside a function's folder that holds its records, below its documents. */
+export const RECORDS_FOLDER = "Records";
+
 /** The folder name for a record type on its own: "Customers". */
 export const typeFolder = (type: string): string => NAMES[type] ?? plural(humanize(type));
 
@@ -141,7 +147,8 @@ export function typeFolders(types: Iterable<string>, model: Pick<DataModel, "rec
   for (const type of types) {
     const t = meta.get(type);
     const fn = t?.function ?? null;
-    parent.set(type, fn ? functionFolder(fn) : `${functionFolder(null)}/${LAYER_NAMES[t?.layer ?? ""] ?? "Other"}`);
+    // A function's folder opens with its documents, so its records sit one level down (EE-282).
+    parent.set(type, fn ? `${functionFolder(fn)}/${RECORDS_FOLDER}` : `${functionFolder(null)}/${LAYER_NAMES[t?.layer ?? ""] ?? "Other"}`);
   }
   const out = new Map<string, string>();
   const groups = new Map<string, string[]>();
@@ -349,35 +356,83 @@ const viewBase = (v: SavedView): string => `${VIEWS_FOLDER}/${cleanName(v.title)
 const indexNote = (folder: string): string => `${folder}/${folder.split("/").pop()?.replace(/^\d+ /, "")}`;
 
 /** The index note of one top folder: each record type under it, grouped by the folder it sits in, with its table embedded. */
-export function indexFor(folder: string, types: readonly { type: string; path: string; count: number }[]): string {
+export function indexFor(folder: string, types: readonly { type: string; path: string; count: number }[], documents: readonly { title: string; path: string; purpose: string }[] = []): string {
   const parts = [`# ${folder.replace(/^\d+ /, "")}`, `Back to [[Home]].`];
+  if (documents.length) parts.push(`## Documents\n\n${documents.map((d) => `- [[${d.path}|${d.title}]]: ${d.purpose}.`).join("\n")}`);
+  if (types.length && documents.length) parts.push(`## Records\n\nWhat the documents are made of, one table per kind of record.`);
   let group = "";
   for (const t of types) {
     const inner = t.path.slice(folder.length + 1).split("/");
-    const sub = inner.length > 1 ? inner.slice(0, -1).join(" / ") : "";
-    if (sub && sub !== group) parts.push(`## ${sub}`);
+    // Below Records/ the record type folders are what a reader names, so the Records folder itself is not a heading.
+    const shown = inner[0] === RECORDS_FOLDER ? inner.slice(1) : inner;
+    const sub = shown.length > 1 ? shown.slice(0, -1).join(" / ") : "";
+    const h = documents.length ? "#" : "";
+    if (sub && sub !== group) parts.push(`${h}## ${sub}`);
     group = sub;
-    parts.push(`${sub ? "###" : "##"} ${inner[inner.length - 1]}\n\n${t.count} ${t.count === 1 ? "record" : "records"}.\n\n![[${t.path}/${inner[inner.length - 1]}.base]]`);
+    parts.push(`${h}${sub ? "###" : "##"} ${shown[shown.length - 1]}\n\n${t.count} ${t.count === 1 ? "record" : "records"}.\n\n![[${t.path}/${inner[inner.length - 1]}.base]]`);
   }
   return `${parts.join("\n\n")}\n`;
 }
 
 /** The home note: the business's name and promise, each function's folder, and every saved view embedded. */
-export function homeFor(venture: Obj, folders: readonly { folder: string; types: number; records: number }[], views: readonly SavedView[]): string {
+export function homeFor(venture: Obj, folders: readonly { folder: string; types: number; records: number; documents?: number }[], views: readonly SavedView[]): string {
   const name = typeof venture.name === "string" ? venture.name : String(venture.id ?? "Business");
   const core = isObj(venture.core) ? venture.core : {};
   const promise = typeof core.promise === "string" ? core.promise : null;
   const parts = [`# ${name}`];
   if (promise) parts.push(`> ${promise}`);
   if (typeof venture.phase === "string") parts.push(`Phase: ${venture.phase}`);
-  parts.push(`## Where things are\n\nEach numbered folder is one function of the business, in the order of APQC's 13. "00 Business" holds what the whole business shares: its decisions, governance, meetings, teams and workers. Inside, each folder holds one kind of record, with a table of all of them, and each note is one record. Each top folder has a note of the same name that shows every table in it.\n\n${folders.map((f) => `- [[${indexNote(f.folder)}|${f.folder}]]: ${f.records} ${f.records === 1 ? "record" : "records"} of ${f.types} ${f.types === 1 ? "kind" : "kinds"}`).join("\n")}`);
+  parts.push(`## Where things are\n\nEach numbered folder is one function of the business, in the order of APQC's 13. It opens with that function's documents, such as the business plan or the marketing plan, and keeps the records they are made of one level down in Records, a table for each kind of record and a note for each record. "00 Business" holds what the whole business shares: its decisions, governance, meetings, teams and workers. Each top folder has a note of the same name that lists its documents and shows every table in it.\n\n${folders.map((f) => `- [[${indexNote(f.folder)}|${f.folder}]]: ${f.documents ? `${f.documents} ${f.documents === 1 ? "document" : "documents"}, ` : ""}${f.records} ${f.records === 1 ? "record" : "records"} of ${f.types} ${f.types === 1 ? "kind" : "kinds"}`).join("\n")}`);
   if (views.length) parts.push(`## Saved views\n\n${views.map((v) => `### ${v.title}\n\n![[${viewBase(v)}]]`).join("\n\n")}`);
-  parts.push(`---\n\nRebuilt from the business folder by \`naive obsidian\`. Change the records, not these notes.`);
+  parts.push(`---\n\nRebuilt from the business folder by \`naive obsidian\`. A record note is rebuilt from its record, so change the record; a document's words are read back into its records with \`naive obsidian --read\`.`);
   return `${parts.join("\n\n")}\n`;
 }
 
+/** The CSS class a document note carries, which the vault stylesheet lays out as a document. */
+export const DOCUMENT_CLASS = "naive-document";
+/** Where the vault stylesheet goes, under the vault's own .obsidian folder, and its first line, which marks it as ours. */
+export const SNIPPET = "snippets/naive-documents.css";
+const SNIPPET_MARK = "/* Written by naive obsidian: the reading layout of a Naive document note. */";
+/** The reading layout of a document note: a readable line length, a type scale, tables a reader can scan, and notes. */
+export const DOCUMENT_CSS = `${SNIPPET_MARK}
+.${DOCUMENT_CLASS} { --file-line-width: 42rem; font-size: 1.02em; line-height: 1.6; }
+.${DOCUMENT_CLASS} h1 { font-size: 2em; margin-bottom: 0.2em; }
+.${DOCUMENT_CLASS} h1 + p { color: var(--text-muted); margin-top: 0; }
+.${DOCUMENT_CLASS} h2 { font-size: 1.3em; margin-top: 2em; border-bottom: 1px solid var(--background-modifier-border); padding-bottom: 0.2em; }
+.${DOCUMENT_CLASS} table { width: 100%; border-collapse: collapse; font-size: 0.92em; }
+.${DOCUMENT_CLASS} th { text-align: left; font-weight: 600; border-bottom: 2px solid var(--background-modifier-border); }
+.${DOCUMENT_CLASS} td, .${DOCUMENT_CLASS} th { padding: 0.35em 0.6em; vertical-align: top; }
+.${DOCUMENT_CLASS} tr:nth-child(even) td { background: var(--background-secondary); }
+.${DOCUMENT_CLASS} em { color: var(--text-muted); }
+.${DOCUMENT_CLASS} .footnotes { font-size: 0.8em; color: var(--text-muted); }
+.${DOCUMENT_CLASS} .properties, .${DOCUMENT_CLASS} .metadata-container { display: none; }
+`;
+
+type Kind = DocumentCatalog["kinds"][number];
+
+/** The documents a business has: each catalog kind of a function the business lists, less the kinds Naive's own roles make. */
+export function documentsFor(c: DocumentCatalog, departments: readonly string[]): Kind[] {
+  return c.kinds.filter((k) => departments.includes(k.function) && k.made_by === undefined);
+}
+
+/** Where a document's note goes: its function's folder, by its title. */
+export const documentNote = (k: Pick<Kind, "function" | "title">): string => `${functionFolder(k.function)}/${cleanName(k.title)}`;
+
+/**
+ * The note for one document (EE-282): the reading copy with each section wrapped in the markers the read-back uses,
+ * which Obsidian hides in reading view, the document kind in a hidden comment, a table's first cell linking to the
+ * note of the record its row came from, and the CSS class the vault stylesheet lays out as a document. Pure.
+ */
+export function documentFor(c: DocumentCatalog, k: Kind, read: Read, opts: { at: string; business?: string; link?: (_path: string, _text: string) => string | null }): string {
+  const copy = renderMarkdown(c, k.id, read, { at: opts.at, ...(opts.business ? { business: opts.business } : {}), markers: true, ...(opts.link ? { link: opts.link } : {}) });
+  return `---\ncssclasses:\n  - ${DOCUMENT_CLASS}\n---\n\n<!-- naive:document ${k.id} -->\n${copy}`;
+}
+
+/** What a mirror needs beyond the records: the document passages by kind, the time it is built at and the catalog. */
+export type MirrorExtras = { passages?: ReadonlyMap<string, string>; at?: string; catalog?: DocumentCatalog };
+
 /** Every file of the mirror, by its path under the business's folder in the vault. Pure. */
-export function mirrorFiles(venture: Obj, records: readonly MirrorRecord[], model: Pick<DataModel, "records">): Map<string, string> {
+export function mirrorFiles(venture: Obj, records: readonly MirrorRecord[], model: Pick<DataModel, "records">, extras: MirrorExtras = {}): Map<string, string> {
   const files = new Map<string, string>();
   const folders = typeFolders(new Set(records.map((r) => r.type)), model);
   const placed = placeNotes(records, model, folders);
@@ -400,14 +455,40 @@ export function mirrorFiles(venture: Obj, records: readonly MirrorRecord[], mode
     const top = path.split("/")[0];
     byTop.set(top, [...(byTop.get(top) ?? []), { type, path, count: rs.length }]);
   }
-  const tops = [...byTop.keys()].sort();
+  // The documents (EE-282): each one the business's functions make, read from the same records the notes show.
+  const c = extras.catalog ?? documentCatalog();
+  const departments = Array.isArray(venture.departments) ? venture.departments.filter((d): d is string => typeof d === "string") : [];
+  const bodies = new Map<string, unknown>([["venture.json", venture], ...records.map((r) => [r.path, r.body] as const)]);
+  const read: Read = (from) => {
+    if (from.startsWith("documents/") && from.endsWith(".md")) {
+      const text = extras.passages?.get(from.slice("documents/".length, -".md".length));
+      return text === undefined ? [] : [{ path: from, body: text }];
+    }
+    if (!from.includes("*")) return bodies.has(from) ? [{ path: from, body: bodies.get(from) }] : [];
+    const re = globRegExp(from);
+    return [...bodies].filter(([p]) => re.test(p) && gathered(p)).sort(([a], [b]) => a.localeCompare(b)).map(([path, body]) => ({ path, body }));
+  };
+  // A wikilink, as the record notes use, with its pipe escaped so the table keeps its columns.
+  const link = (path: string, text: string): string | null => {
+    const note = placed.get(path);
+    return note ? `[[${note}\\|${text}]]` : null;
+  };
+  const business = typeof venture.name === "string" ? venture.name : undefined;
+  const docsByTop = new Map<string, { title: string; path: string; purpose: string }[]>();
+  for (const k of documentsFor(c, departments)) {
+    const path = documentNote(k);
+    files.set(`${path}.md`, documentFor(c, k, read, { at: extras.at ?? new Date(0).toISOString(), ...(business ? { business } : {}), link }));
+    const top = functionFolder(k.function);
+    docsByTop.set(top, [...(docsByTop.get(top) ?? []), { title: k.title, path, purpose: k.purpose }]);
+  }
+  const tops = [...new Set([...byTop.keys(), ...docsByTop.keys()])].sort();
   for (const top of tops) {
     const types = (byTop.get(top) ?? []).sort((a, b) => a.path.localeCompare(b.path));
-    files.set(`${indexNote(top)}.md`, indexFor(top, types));
+    files.set(`${indexNote(top)}.md`, indexFor(top, types, docsByTop.get(top) ?? []));
   }
   const views = records.filter((r) => r.type === "saved-view").map((r) => r.body as unknown as SavedView).sort((a, b) => a.title.localeCompare(b.title));
   for (const v of views) files.set(viewBase(v), baseForView(v));
-  const summary = tops.map((folder) => ({ folder, types: byTop.get(folder)?.length ?? 0, records: (byTop.get(folder) ?? []).reduce((n, t) => n + t.count, 0) }));
+  const summary = tops.map((folder) => ({ folder, types: byTop.get(folder)?.length ?? 0, records: (byTop.get(folder) ?? []).reduce((n, t) => n + t.count, 0), documents: docsByTop.get(folder)?.length ?? 0 }));
   files.set("Home.md", homeFor(venture, summary, views));
   return files;
 }
@@ -441,7 +522,10 @@ export function readRecords(dir: string, model: Pick<DataModel, "records"> = rea
 export function mirrorVenture(dir: string, model: Pick<DataModel, "records"> = readDataModel()): { id: string; files: Map<string, string> } {
   const venture = JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")) as Obj;
   const id = typeof venture.id === "string" ? venture.id : "business";
-  return { id, files: mirrorFiles(venture, readRecords(dir, model), model) };
+  const passages = new Map<string, string>();
+  const docs = join(dir, "documents");
+  if (existsSync(docs)) for (const name of readdirSync(docs)) if (name.endsWith(".md")) passages.set(name.slice(0, -3), readFileSync(join(docs, name), "utf8"));
+  return { id, files: mirrorFiles(venture, readRecords(dir, model), model, { passages, at: nowIso() }) };
 }
 
 /** Writes the mirror to `<out>/<id>/`, replacing an earlier mirror and refusing a folder a person made. */
@@ -460,7 +544,47 @@ export function writeMirror(out: string, id: string, files: ReadonlyMap<string, 
   return root;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+/**
+ * Writes the document stylesheet into the vault that holds `out`: the nearest folder above it with an .obsidian folder,
+ * at .obsidian/snippets/naive-documents.css. It replaces only a file it wrote (its first line marks it), and returns the
+ * path, or null when `out` is in no vault or a person's file of that name is there. The person turns it on once, in
+ * Settings, Appearance, CSS snippets.
+ */
+export function writeSnippet(out: string): string | null {
+  let at = resolve(out);
+  while (!existsSync(join(at, ".obsidian"))) {
+    const up = dirname(at);
+    if (up === at) return null;
+    at = up;
+  }
+  const file = join(at, ".obsidian", SNIPPET);
+  if (existsSync(file) && !readFileSync(file, "utf8").startsWith(SNIPPET_MARK)) return null;
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, DOCUMENT_CSS);
+  return file;
+}
+
+if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes("--read")) {
+  // naive obsidian <venture dir> --read --from <mirror folder> [--dry-run] [--json]: a person's document edits, back into the records.
+  const args = process.argv.slice(2);
+  const from = args.indexOf("--from");
+  const dir = args.find((a, i) => !a.startsWith("--") && i !== from + 1);
+  if (!dir || from < 0 || !args[from + 1]) {
+    console.error("usage: naive obsidian <venture dir> --read --from <the mirror's folder> [--dry-run] [--json]");
+    process.exit(2);
+  }
+  const { readBack } = await import("./obsidian-read.ts");
+  const results = await readBack(resolve(dir), resolve(args[from + 1]), { dryRun: args.includes("--dry-run") });
+  if (args.includes("--json")) console.log(JSON.stringify(results, null, 2));
+  else if (!results.length) console.log("naive obsidian --read: no document was edited.");
+  else for (const r of results) {
+    console.log(`${r.document}:`);
+    for (const w of r.written) console.log(`  ${args.includes("--dry-run") ? "would write" : w.draft ? "held as a draft" : "wrote"} ${w.route} (${w.fields.join(", ")})`);
+    for (const x of r.refused) console.log(`  not read back, ${x.section}: ${x.why}`);
+    for (const f of r.failed) console.log(`  refused, ${f.route}: ${f.error}`);
+  }
+  process.exitCode = results.some((r) => r.failed.length) ? 1 : 0;
+} else if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const at = args.indexOf("--out");
   const dir = args.find((a, i) => !a.startsWith("--") && i !== at + 1);
@@ -470,8 +594,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   const { id, files } = mirrorVenture(resolve(dir));
   const root = writeMirror(args[at + 1], id, files);
+  const snippet = writeSnippet(args[at + 1]);
   const notes = [...files.keys()].filter((p) => p.endsWith(".md")).length;
   const bases = [...files.keys()].filter((p) => p.endsWith(".base")).length;
-  if (args.includes("--json")) console.log(JSON.stringify({ folder: root, notes, bases }, null, 2));
-  else console.log(`naive obsidian: ${notes} notes and ${bases} views in ${relative(process.cwd(), root) || root}. Open Home.md in Obsidian.`);
+  const documents = [...files.values()].filter((t) => t.includes("<!-- naive:document ")).length;
+  if (args.includes("--json")) console.log(JSON.stringify({ folder: root, notes, documents, bases, snippet }, null, 2));
+  else console.log(`naive obsidian: ${documents} documents, ${notes - documents} other notes and ${bases} views in ${relative(process.cwd(), root) || root}. Open Home.md in Obsidian.${snippet ? ` Turn on the naive-documents snippet in Settings, Appearance, CSS snippets.` : ""}`);
 }

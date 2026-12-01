@@ -1875,24 +1875,39 @@ export type DocumentCatalog = {
       /** A dotted path to a field that record type's schema defines, such as voice.rules or components. */
       field: string;
     }[];
-    /** The reading copy's sections, in order. Each names the record it reads, so every claim in the rendered document cites a record, or is a hole that says which fact no record holds yet. */
+    /** The reading copy's sections, in order (EE-282). Each is bound, written or a hole. A bound section names the records it reads (from, field), so every claim in the rendered document cites a record. A written section (write) is prose a person writes that no other record type holds, kept in the document's own record, document-passages at documents/<kind>.md. A hole names a fact no record type holds yet, and a passage in documents/<kind>.md fills it until one does. A bound section shows its records as text, a list or a table. */
     sections: ({
       id: string;
       title: string;
       /** The logical path of the record it reads, such as foundation/problem.json. A path with * reads every record it matches, one block each. */
       from?: string;
-      /** A dotted path to a string or a list of strings in that record. Without it the section names the record and leaves the words to the writer. */
+      /** A dotted path to a string or a list of strings in that record, or in each item at items for a list. Without it the section names the record and leaves the words to the writer. A table reads its columns instead. */
       field?: string;
       /** True when a hole is left out instead of shown: a missing record, or a record with nothing in the field, leaves the section out rather than printing what is not recorded. */
       optional?: boolean;
-      /** In place of from: a fact the document needs that no record type holds yet, said in one plain sentence with the record that would hold it (EE-230). The reading copy always shows it as a hole, so the gap stays visible until a record type is added and the section reads it. */
+      /** In place of from: a fact the document needs that no record type holds yet, said in one plain sentence with the record that would hold it (EE-230). The reading copy shows it as a hole, so the gap stays visible until a record type is added and the section reads it, unless the document's own record (documents/<kind>.md) holds a passage for the section, which the copy shows and cites instead (EE-282). */
       hole?: string;
+      /** In place of from and hole: one plain sentence saying what the person writes here, prose no other record type holds (EE-282). The passage is kept in the document's own record, documents/<kind>.md, under this section's id; until it is written the reading copy shows the sentence as what to write. */
+      write?: string;
+      /** How a bound section shows its records (EE-282). text, the default, quotes a string or a list of strings from each record. list shows one bullet per string: the field of each record, or of each item at items. table shows one row per record, or per item at items, with one cell per column. entries reads a field that is a map of key to value, such as a brand's colour tokens, and shows it as a two-column table, Key and Value, each key made readable. */
+      as?: "text" | "list" | "table" | "entries";
+      /** The columns of a table section, in order, each a title and a dotted field read from the row (the record, or the item at items). A field starting with ^ reads the record the item sits in, so a row from items can show which record it belongs to. A cell that is a list of strings is joined with commas, and a true or false shows as Yes or No. A table needs columns; packages/naive/src/checks/check-documents.ts fails a table with none. */
+      columns?: {
+        title: string;
+        /** A dotted field of the row, or with a leading ^ of the record a row from items sits in. */
+        field: string;
+      }[];
+      /** A dotted path to an array inside each record whose items become the rows of a table or the bullets of a list, such as lines in a budget. Without it each record is one row. */
+      items?: string;
     } & ({
       /** The logical path of the record it reads, such as foundation/problem.json. A path with * reads every record it matches, one block each. */
       from: string;
     } | {
-      /** In place of from: a fact the document needs that no record type holds yet, said in one plain sentence with the record that would hold it (EE-230). The reading copy always shows it as a hole, so the gap stays visible until a record type is added and the section reads it. */
+      /** In place of from: a fact the document needs that no record type holds yet, said in one plain sentence with the record that would hold it (EE-230). The reading copy shows it as a hole, so the gap stays visible until a record type is added and the section reads it, unless the document's own record (documents/<kind>.md) holds a passage for the section, which the copy shows and cites instead (EE-282). */
       hole: string;
+    } | {
+      /** In place of from and hole: one plain sentence saying what the person writes here, prose no other record type holds (EE-282). The passage is kept in the document's own record, documents/<kind>.md, under this section's id; until it is written the reading copy shows the sentence as what to write. */
+      write: string;
     }))[];
   }[];
 };

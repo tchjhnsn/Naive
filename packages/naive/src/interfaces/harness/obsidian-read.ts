@@ -1,0 +1,294 @@
+// Reads a person's edits to the documents in an Obsidian mirror back into the business's records (EE-282). A document
+// note is the reading copy with each section wrapped in markers (packages/naive/src/interfaces/harness/obsidian.ts), so
+// each section in the vault is compared with what the records render now, and every difference becomes a write
+// through the router as the person, under the gate, the one-writer rule and provenance like any other write:
+//
+//   a written section or a filled hole   to the document's own passages, documents/<kind>.md
+//   a bound text section                 to the field of the one record it reads
+//   a list                               to the array it shows, or to each item's field
+//   a table cell                         to the field of the record (or the item inside it) its row names
+//   an entries value                     to that key of the map it shows
+//
+// Adding or removing a table row, a bullet or an entry, editing a text section that reads several records, and a cell
+// whose new text does not fit the value it replaces (a word where a number was) are refused with a reason, and the
+// person edits the record note's source record instead. A record note is derived and never read back.
+//
+//   naive obsidian <venture dir> --read --from <the mirror's folder> [--dry-run] [--json]
+//
+// The pure half (sectionsOfNote, documentEdits) reads and writes nothing; readBack reads the vault and writes through
+// the router.
+
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { basename, dirname, join, relative } from "node:path";
+import { catalog as documentCatalog, cellText, kind as kindOf, passagePath, passagesFrom, passagesMarkdown, gathered, renderMarkdown, renderSections, type Read, type RenderedSection, type Section } from "../../engine/documents.ts";
+import { globRegExp } from "../../records/index.ts";
+import { routes } from "../../records/routes/routes.ts";
+import { call } from "../../router/router.ts";
+import type { DocumentCatalog } from "../../records/types/records.d.ts";
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => v !== null && typeof v === "object" && !Array.isArray(v);
+
+/** One change a document edit makes: the record, the dotted field inside it (an array index is a number), the value. */
+export type FieldWrite = { path: string; field: string; value: unknown; section: string };
+/** What reading one document note back gives: the field writes, the passages to keep, and what was refused and why. */
+export type DocumentEdits = { kind: string; writes: FieldWrite[]; passages: Map<string, string> | null; refused: { section: string; why: string }[] };
+
+const SECTION = /<!-- naive:section ([a-z0-9-]+) -->\n([\s\S]*?)<!-- naive:end -->/g;
+
+/** The document kind a note names in its hidden comment, or null for a note that is not a document. */
+export const kindOfNote = (text: string): string | null => /<!-- naive:document ([a-z0-9-]+) -->/.exec(text)?.[1] ?? null;
+
+/** Each marked section of a note, by id, as written there: heading, citations and all. Pure. */
+export function sectionsOfNote(text: string): Map<string, string> {
+  return new Map([...text.replace(/\r\n/g, "\n").matchAll(SECTION)].map((m) => [m[1], m[2]]));
+}
+
+const unmark = (s: string): string => s.replace(/ ?\[\^\d+\]/g, "");
+const unlink = (s: string): string => s.replace(/\[\[[^\]|\\]*(?:\\?\|([^\]]*))?\]\]/g, (_m, text?: string) => text ?? _m.slice(2, -2)).replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+const same = (a: string, b: string): boolean => a.replace(/\s+/g, " ").trim() === b.replace(/\s+/g, " ").trim();
+
+/** The bullets of a section as the person left them. */
+const bulletsOf = (raw: string): string[] => raw.split("\n").filter((l) => /^\s*[-*] /.test(l)).map((l) => unmark(l.replace(/^\s*[-*] /, "")).trim());
+
+/** The body rows of the first table in a section, each a list of cell texts, links and footnote marks taken off. */
+function rowsOf(raw: string): string[][] {
+  const lines = raw.split("\n").filter((l) => l.trim().startsWith("|"));
+  return lines.slice(2).map((l) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((c) => unlink(unmark(c)).replace(/\\\|/g, "|").trim()));
+}
+
+const getAt = (body: unknown, field: string): unknown => field.split(".").reduce<unknown>((at, k) => (Array.isArray(at) ? at[Number(k)] : isObj(at) ? at[k] : undefined), body);
+
+/** The value a cell's new text stands for, read against the value it replaces, or an error when it does not fit. */
+function parseCell(text: string, was: unknown): { value: unknown } | { why: string } {
+  if (typeof was === "number") {
+    const n = Number(text.replace(/,/g, ""));
+    return Number.isFinite(n) && text.trim() !== "" ? { value: n } : { why: `"${text}" is not a number, and the field holds one` };
+  }
+  if (typeof was === "boolean") {
+    if (/^(yes|true)$/i.test(text)) return { value: true };
+    if (/^(no|false)$/i.test(text)) return { value: false };
+    return { why: `"${text}" is not Yes or No, and the field holds one` };
+  }
+  if (Array.isArray(was)) return { value: text ? text.split(/,\s*/) : [] };
+  return { value: text };
+}
+
+/**
+ * The edits one document note makes against what the records render now. `read` is the render's reader over the
+ * business's records and the document's passages at passagePath(kind). Pure.
+ */
+export function documentEdits(c: DocumentCatalog, kindId: string, note: string, read: Read): DocumentEdits {
+  const k = kindOf(c, kindId);
+  if (!k) return { kind: kindId, writes: [], passages: null, refused: [{ section: "(document)", why: `no document kind ${kindId} in the catalog` }] };
+  const inVault = sectionsOfNote(note);
+  const rendered = new Map(renderSections(c, kindId, read).map((r) => [r.id, r]));
+  // The sections as the records render them now. A section whose text matches, links and footnote marks aside, was
+  // not edited, so nothing in it is read back, however its records are gathered.
+  const now = sectionsOfNote(renderMarkdown(c, kindId, read, { at: new Date(0).toISOString(), markers: true, link: (_path, text) => text }));
+  const plain = (s: string): string => unlink(unmark(s)).replace(/\\\|/g, "|").replace(/\s+/g, " ").trim();
+  const writes: FieldWrite[] = [];
+  const refused: DocumentEdits["refused"] = [];
+  const stored = read(passagePath(kindId))[0]?.body;
+  const passages = new Map(typeof stored === "string" ? passagesFrom(stored) : []);
+  let passagesChanged = false;
+  const refuse = (s: Section, why: string) => refused.push({ section: s.title, why });
+
+  for (const s of k.sections) {
+    const raw = inVault.get(s.id);
+    const r = rendered.get(s.id) as RenderedSection;
+    if (raw === undefined) continue; // A section the copy left out (optional, nothing to show) or the person removed.
+    const fresh = now.get(s.id);
+    if (fresh !== undefined && plain(fresh) === plain(raw)) continue;
+    if (r.kind !== "bound") {
+      const words = passagesFrom(`<!-- naive:section ${s.id} -->\n${raw}<!-- naive:end -->`).get(s.id) ?? "";
+      if (!same(words, typeof r.value === "string" ? r.value : "")) { passages.set(s.id, words); passagesChanged = true; }
+      continue;
+    }
+    const as = s.as ?? "text";
+    if (as === "table") {
+      const rows = rowsOf(raw);
+      const shown = Array.isArray(r.value) ? (r.value as unknown[][]) : [];
+      if (rows.length !== shown.length) { if (rows.length || shown.length) refuse(s, `a table row was added or removed (${shown.length} became ${rows.length}); add or remove the record itself`); continue; }
+      rows.forEach((cells, i) => {
+        const src = r.sources[i];
+        (s.columns ?? []).forEach((col, j) => {
+          const text = cells[j] ?? "";
+          if (!src || text === cellText(shown[i][j] as never)) return;
+          const parent = col.field.startsWith("^");
+          const field = parent ? col.field.slice(1) : src.item !== undefined && s.items ? `${s.items}.${src.item}.${col.field}` : col.field;
+          const body = read(src.path)[0]?.body;
+          const parsed = parseCell(text, getAt(body, field));
+          if ("why" in parsed) refuse(s, `${col.title} in row ${i + 1}: ${parsed.why}`);
+          else writes.push({ path: src.path, field, value: parsed.value, section: s.title });
+        });
+      });
+      continue;
+    }
+    if (as === "entries" && s.field) {
+      const rows = rowsOf(raw);
+      const shown = Array.isArray(r.value) ? (r.value as [string, unknown][]) : [];
+      if (rows.length !== shown.length) { if (rows.length || shown.length) refuse(s, `an entry was added or removed; change the record itself`); continue; }
+      rows.forEach((cells, i) => {
+        const [key, was] = shown[i];
+        const text = cells[1] ?? "";
+        if (text === cellText(was as never)) return;
+        const src = r.sources[i];
+        const parsed = parseCell(text, was);
+        if ("why" in parsed) refuse(s, `${key}: ${parsed.why}`);
+        else writes.push({ path: src.path, field: `${s.field}.${key}`, value: parsed.value, section: s.title });
+      });
+      continue;
+    }
+    const bullets = bulletsOf(raw);
+    const shownList = Array.isArray(r.value) ? (r.value as string[]) : null;
+    if (as === "list" || shownList) {
+      const was = shownList ?? [];
+      if (bullets.length === was.length && bullets.every((b, i) => same(b, was[i]))) continue;
+      const paths = [...new Set(r.sources.map((x) => x.path))];
+      if (r.sources.every((x) => x.item !== undefined) && bullets.length === was.length && s.items && s.field) {
+        bullets.forEach((b, i) => { if (!same(b, was[i])) writes.push({ path: r.sources[i].path, field: `${s.items}.${r.sources[i].item}.${s.field}`, value: b, section: s.title }); });
+      } else if (paths.length === 1 && s.field && !s.items && Array.isArray(getAt(read(paths[0])[0]?.body, s.field))) {
+        writes.push({ path: paths[0], field: s.field, value: bullets, section: s.title });
+      } else refuse(s, "this list gathers several records, so a bullet added, removed or changed has no one place to go; change the records themselves");
+      continue;
+    }
+    // Bound text: the words of one record's field.
+    const words = passagesFrom(`<!-- naive:section ${s.id} -->\n${raw}<!-- naive:end -->`).get(s.id) ?? "";
+    const was = typeof r.value === "string" ? r.value : "";
+    if (same(words, was)) continue;
+    if (!s.field) { refuse(s, "this section is written from a record as a whole, so its words have no one field to go to"); continue; }
+    const one = r.sources.length === 1 ? r.sources[0].path : s.from !== undefined && !s.from.includes("*") ? s.from : null;
+    if (!one) { refuse(s, "this section reads several records, so its words have no one place to go; change the records themselves"); continue; }
+    if (!words) { refuse(s, "the words were removed; to clear a field, change the record itself"); continue; }
+    if (!read(one).length) { refuse(s, `${one} does not exist yet; write that record first`); continue; }
+    writes.push({ path: one, field: s.field, value: words, section: s.title });
+  }
+  return { kind: kindId, writes, passages: passagesChanged ? passages : null, refused };
+}
+
+/** A field set inside a copy of a record, making the objects and arrays on the way. Pure. */
+export function setAt(body: Obj, field: string, value: unknown): Obj {
+  const out = structuredClone(body);
+  const keys = field.split(".");
+  let at: unknown = out;
+  keys.slice(0, -1).forEach((key, i) => {
+    const next = /^\d+$/.test(keys[i + 1]) ? [] : {};
+    if (Array.isArray(at)) { const n = Number(key); at[n] ??= next; at = at[n]; }
+    else if (isObj(at)) { at[key] ??= next; at = at[key]; }
+  });
+  const last = keys[keys.length - 1];
+  if (Array.isArray(at)) at[Number(last)] = value;
+  else if (isObj(at)) at[last] = value;
+  return out;
+}
+
+/** The record route a business file is written through: documents/business-plan.md is documents/business-plan. */
+export function routeForFile(path: string): string | null {
+  for (const r of routes() as { route: string; kind: string; files?: string[]; actions: string[] }[]) {
+    if (r.kind !== "record" || !r.actions.includes("write")) continue;
+    for (const f of r.files ?? []) {
+      if (!globRegExp(f).test(path)) continue;
+      if (!r.route.includes("[id]")) return f.includes("*") ? null : r.route;
+      const m = new RegExp(`^${f.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "([^/]*)")}$`).exec(path);
+      return m ? r.route.replace("[id]", m[1]) : null;
+    }
+  }
+  return null;
+}
+
+/** Every file of a business folder the render may read, by its path: JSON records and the document passages. */
+function readerFor(dir: string): Read {
+  const files: string[] = [];
+  const walk = (sub: string): void => {
+    for (const name of readdirSync(join(dir, sub)).sort()) {
+      const rel = sub ? `${sub}/${name}` : name;
+      if (statSync(join(dir, rel)).isDirectory()) { if (!name.startsWith(".") && !name.startsWith("_")) walk(rel); continue; }
+      if (name.endsWith(".json") || (sub === "documents" && name.endsWith(".md"))) files.push(rel);
+    }
+  };
+  walk("");
+  const body = (f: string): unknown => { const t = readFileSync(join(dir, f), "utf8"); if (f.endsWith(".md")) return t; try { return JSON.parse(t); } catch { return null; } };
+  return (from) => {
+    const re = globRegExp(from);
+    return files.filter((f) => re.test(f) && (!from.includes("*") || gathered(f))).map((f) => ({ path: f, body: body(f) }));
+  };
+}
+
+/** The workspace and id the router finds a business folder by. */
+function located(dir: string): { workspace: string; venture: string } {
+  const v = JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")) as { id?: string };
+  const parent = dirname(dir);
+  const workspace = basename(parent) === "ventures" ? dirname(parent) : parent;
+  return { workspace, venture: typeof v.id === "string" ? v.id : basename(dir) };
+}
+
+export type ReadBack = { document: string; kind: string; written: { route: string; fields: string[]; draft: boolean }[]; refused: { section: string; why: string }[]; failed: { route: string; error: string }[] };
+
+/** Every document note under a mirror folder, by its path there. */
+function documentNotes(mirror: string): { path: string; text: string }[] {
+  const out: { path: string; text: string }[] = [];
+  const walk = (sub: string): void => {
+    for (const name of readdirSync(join(mirror, sub)).sort()) {
+      const rel = sub ? `${sub}/${name}` : name;
+      if (statSync(join(mirror, rel)).isDirectory()) { if (name !== "Records" && !name.startsWith(".")) walk(rel); continue; }
+      if (!name.endsWith(".md")) continue;
+      const text = readFileSync(join(mirror, rel), "utf8");
+      if (kindOfNote(text)) out.push({ path: rel, text });
+    }
+  };
+  walk("");
+  return out;
+}
+
+/**
+ * Reads every document note in the mirror back into the business: the differences become writes through the router as
+ * the person, one per record. Every note is compared with the records as they stood before any write, so a note
+ * nobody edited never writes its old words back over another note's edit, and two notes that set one field to
+ * different words are both refused. With `dryRun`, nothing is written and the writes are listed.
+ */
+export async function readBack(dir: string, mirror: string, { dryRun = false, catalog = documentCatalog() }: { dryRun?: boolean; catalog?: DocumentCatalog } = {}): Promise<ReadBack[]> {
+  const where = existsSync(join(mirror, "Home.md")) ? mirror : join(mirror, located(dir).venture);
+  if (!existsSync(join(where, "Home.md"))) throw new Error(`${mirror} holds no mirror of this business; give the folder naive obsidian wrote`);
+  const { workspace, venture } = located(dir);
+  const read = readerFor(dir);
+  const notes = documentNotes(where).map((note) => {
+    const kind = kindOfNote(note.text) as string;
+    const edits = documentEdits(catalog, kind, note.text, read);
+    const result: ReadBack = { document: relative(where, join(where, note.path)), kind, written: [], refused: [...edits.refused], failed: [] };
+    return { kind, edits, result };
+  });
+
+  // One value per field across every note; a field two notes set differently goes nowhere.
+  const key = (w: FieldWrite) => `${w.path}\u0000${w.field}`;
+  const values = new Map<string, Set<string>>();
+  for (const n of notes) for (const w of n.edits.writes) values.set(key(w), (values.get(key(w)) ?? new Set()).add(JSON.stringify(w.value)));
+  const byPath = new Map<string, { writes: FieldWrite[]; results: Set<ReadBack> }>();
+  for (const n of notes) {
+    for (const w of n.edits.writes) {
+      if ((values.get(key(w))?.size ?? 0) > 1) { n.result.refused.push({ section: w.section, why: `another note changes ${w.field} of ${w.path} to other words; make the two agree` }); continue; }
+      const at = byPath.get(w.path) ?? { writes: [], results: new Set<ReadBack>() };
+      if (!at.writes.some((x) => key(x) === key(w))) at.writes.push(w);
+      at.results.add(n.result);
+      byPath.set(w.path, at);
+    }
+  }
+
+  const send = async (route: string, input: unknown, fields: string[], results: Iterable<ReadBack>) => {
+    const to = [...results];
+    if (dryRun) { for (const r of to) r.written.push({ route, fields, draft: false }); return; }
+    const a = await call({ venture, workspace, route, action: "write", input, actor: "person", via: "obsidian" }) as { ok: boolean; error?: string; result?: { draft?: boolean } };
+    for (const r of to) {
+      if (a.ok) r.written.push({ route, fields, draft: !!a.result?.draft });
+      else r.failed.push({ route, error: a.error ?? "not written" });
+    }
+  };
+  for (const [path, { writes, results }] of byPath) {
+    const route = routeForFile(path);
+    const body = read(path)[0]?.body;
+    if (!route || !isObj(body)) { for (const r of results) r.failed.push({ route: path, error: `${path} has no route that takes a write` }); continue; }
+    await send(route, writes.reduce((b, w) => setAt(b, w.field, w.value), body), writes.map((w) => w.field), results);
+  }
+  for (const n of notes) if (n.edits.passages) await send(`documents/${n.kind}`, { text: passagesMarkdown(catalog, n.kind, n.edits.passages) }, [...n.edits.passages.keys()], [n.result]);
+  return notes.map((n) => n.result).filter((r) => r.written.length || r.refused.length || r.failed.length);
+}

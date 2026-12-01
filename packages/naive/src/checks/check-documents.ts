@@ -14,6 +14,9 @@
 //   - a kind's function is not in departments.json, its artifact_kind is not one artifact.schema.json lists, its
 //     highest_rung is not reachable, or one of its formats sits on a rung off that climb;
 //   - a kind's section reads a path no venture record type in the data model matches (a hole section reads nothing);
+//   - a bound section names a field, an items path or a column field that the schema of no record type it reads
+//     defines, a table names no columns, a list or entries name no field, a ^ column (the parent record) sits in a
+//     table with no items, or a written section or a hole says how to show records it does not read (EE-282);
 //   - a kind's style names a brand record type the data model lacks, or a field that record type's schema does not
 //     define (EE-230);
 //   - a rung requires a record path no record type matches, or a decision class no function's decisions.json has.
@@ -48,7 +51,13 @@ export const FUNCTIONS = "packages/naive/src/functions";
  * What the catalog is checked against: the ids and globs it may name, and the schema of each record type a kind's
  * style names, by record type id.
  */
-export type Known = { functions: Set<string>; artifactKinds: Set<string>; recordGlobs: RegExp[]; classes: Set<string>; styleSchemas: Map<string, unknown> };
+export type Known = {
+  functions: Set<string>; artifactKinds: Set<string>; recordGlobs: RegExp[]; classes: Set<string>; styleSchemas: Map<string, unknown>;
+  /** Each venture record type with the globs of its paths, so a section's `from` finds the record types it reads. */
+  recordTypes?: { id: string; globs: RegExp[] }[];
+  /** The schema of each record type a section reads, by record type id. A type with no schema here is not checked. */
+  sectionSchemas?: Map<string, unknown>;
+};
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const matchesARecord = (known: Known, path: string) => known.recordGlobs.some((g) => g.test(path));
@@ -130,13 +139,52 @@ export function catalogErrors(c: DocumentCatalog, known: Known): string[] {
       if (!k.formats.some((f) => reachable.has(c.formats.find((x) => x.id === f)?.rung ?? "")
         && c.formats.find((x) => x.id === f)?.rung === climb[0].id)) out.push(`${at} has no format on the first rung, so it would skip the reading copy`);
     }
-    for (const s of k.sections) if (s.from !== undefined && !matchesARecord(known, s.from)) out.push(`${at} section ${s.id} reads ${s.from}, which no venture record type in ${DATA_MODEL} matches`);
+    for (const s of k.sections) {
+      if (s.from !== undefined && !matchesARecord(known, s.from)) out.push(`${at} section ${s.id} reads ${s.from}, which no venture record type in ${DATA_MODEL} matches`);
+      out.push(...sectionErrors(s, known).map((e) => `${at} section ${s.id} ${e}`));
+    }
     for (const st of k.style) {
       const schema = known.styleSchemas.get(st.record_type);
       if (schema === undefined) out.push(`${at} is styled by ${st.record_type}, which no record type in ${DATA_MODEL} names with a schema`);
       else if (!schemaHasField(schema, st.field)) out.push(`${at} is styled by ${st.record_type} ${st.field}, which is not a field of the ${st.record_type} schema`);
     }
   }
+  return out;
+}
+
+type Section = DocumentCatalog["kinds"][number]["sections"][number];
+
+/**
+ * The findings for one section's shape (EE-282): a table names its columns, a list its field, a written section or a
+ * hole says nothing about records it does not read, and every field, items path and column field a bound section
+ * names is defined by the schema of a record type it reads. A section whose record types have no schema in `known`
+ * is not checked for fields. Pure.
+ */
+export function sectionErrors(s: Section, known: Known): string[] {
+  const out: string[] = [];
+  const as = s.as ?? "text";
+  if (s.write !== undefined || s.hole !== undefined) {
+    const what = s.write !== undefined ? "is written" : "is a hole";
+    if (s.write !== undefined && s.from !== undefined) out.push(`${what} and also reads ${s.from}: a written section reads no record`);
+    for (const key of ["field", "as", "columns", "items"] as const) if (s[key] !== undefined) out.push(`${what} and names ${key}, which only a section that reads records uses`);
+    return out;
+  }
+  if (as === "table" && !s.columns?.length) out.push("is a table with no columns: name each column's title and field");
+  if (as !== "table" && s.columns !== undefined) out.push(`names columns but shows its records as ${as}, not a table`);
+  if (as === "list" && !s.field) out.push("is a list with no field: name the string or list of strings each bullet reads");
+  if (as === "entries" && !s.field) out.push("shows entries with no field: name the map of key to value it reads");
+  if (as === "entries" && s.items !== undefined) out.push("shows entries and names items: entries read one map in each record");
+  for (const c of s.columns ?? []) if (c.field.startsWith("^") && s.items === undefined) out.push(`has the column ${c.title} reading ${c.field}, but a ^ field reads the record an item sits in and the table names no items`);
+  if (s.from === undefined) return out;
+  const types = (known.recordTypes ?? []).filter((t) => t.globs.some((g) => g.test(s.from as string))).map((t) => t.id);
+  const schemas = types.flatMap((id) => (known.sectionSchemas?.has(id) ? [known.sectionSchemas.get(id)] : []));
+  if (!schemas.length) return out;
+  const defined = (dotted: string) => schemas.some((schema) => schemaHasField(schema, dotted));
+  const within = (f: string) => (f.startsWith("^") ? f.slice(1) : s.items ? `${s.items}.${f}` : f);
+  const where = types.join(" or ");
+  if (s.items !== undefined && !defined(s.items)) out.push(`reads items at ${s.items}, which is not a field of the ${where} schema`);
+  if (s.field !== undefined && as !== "table" && !defined(as === "list" ? within(s.field) : s.field)) out.push(`reads the field ${as === "list" ? within(s.field) : s.field}, which is not a field of the ${where} schema`);
+  for (const c of s.columns ?? []) if (!defined(within(c.field))) out.push(`has the column ${c.title} reading ${within(c.field)}, which is not a field of the ${where} schema`);
   return out;
 }
 
@@ -173,7 +221,7 @@ export function documentLadderErrors(c: DocumentCatalog, d: Document, docs: Docu
 
 const read = (file: string) => readJson(join(root, file)).pipe(Effect.mapError((e) => new CannotRun({ message: `${file}: ${describe(e)}`, cause: e })));
 
-const knownFrom = (departments: unknown, model: unknown, artifactSchema: unknown, classes: Set<string>, styleSchemas: Map<string, unknown>): Known => ({
+const knownFrom = (departments: unknown, model: unknown, artifactSchema: unknown, classes: Set<string>, styleSchemas: Map<string, unknown>, sectionSchemas: Map<string, unknown>): Known => ({
   functions: new Set(isObject(departments) && Array.isArray(departments.departments)
     ? departments.departments.flatMap((d: unknown) => (isObject(d) && typeof d.id === "string" ? [d.id] : [])) : []),
   artifactKinds: new Set(isObject(artifactSchema) && isObject(artifactSchema.properties) && isObject(artifactSchema.properties.kind)
@@ -181,6 +229,8 @@ const knownFrom = (departments: unknown, model: unknown, artifactSchema: unknown
   recordGlobs: ((model as DataModel).records ?? []).flatMap((r) => venturePaths(r).map(globRegExp)),
   classes,
   styleSchemas,
+  recordTypes: ((model as DataModel).records ?? []).map((r) => ({ id: r.id, globs: venturePaths(r).map(globRegExp) })),
+  sectionSchemas,
 });
 
 /** The schema of each record type a kind's style names, read from the path the data model gives it. */
@@ -190,6 +240,58 @@ const styleSchemasFor = (c: DocumentCatalog, model: unknown) => Effect.gen(funct
     const schema = ((model as DataModel).records ?? []).find((r) => r.id === id)?.schema;
     if (typeof schema === "string") out.set(id, yield* read(schema));
   }
+  return out;
+});
+
+/** The schema of each venture record type a section's `from` matches, read from the path the data model gives it. */
+const sectionSchemasFor = (c: DocumentCatalog, model: unknown) => Effect.gen(function* () {
+  const fs = yield* VentureFs;
+  const out = new Map<string, unknown>();
+  const records = (model as DataModel).records ?? [];
+  const froms = c.kinds.flatMap((k) => k.sections.flatMap((s) => (s.from === undefined ? [] : [s.from])));
+  for (const r of records) {
+    const globs = venturePaths(r).map(globRegExp);
+    if (typeof r.schema !== "string" || !froms.some((f) => globs.some((g) => g.test(f)))) continue;
+    if (yield* fs.exists(join(root, r.schema))) out.set(r.id, yield* inlineRefs(yield* read(r.schema), r.schema));
+  }
+  return out;
+});
+
+/**
+ * A schema with every reference to another schema file (`anatomy-cell.schema.json#/$defs/numberCell`) replaced by the
+ * part it names, so schemaHasField can follow a field into it. A reference inside the part it pulls in is resolved
+ * against that file. Local references (`#/$defs/x`) are left for schemaHasField; depth is bounded.
+ */
+const inlineRefs = (schema: unknown, file: string, depth = 0): Effect.Effect<unknown, CannotRun, "naive/VentureFs"> => Effect.gen(function* () {
+  if (depth > 6 || schema === null || typeof schema !== "object") return schema;
+  if (Array.isArray(schema)) {
+    const out: unknown[] = [];
+    for (const x of schema) out.push(yield* inlineRefs(x, file, depth));
+    return out;
+  }
+  const o = schema as Record<string, unknown>;
+  const ref = o.$ref;
+  if (typeof ref === "string" && !ref.startsWith("#")) {
+    const [target, pointer = ""] = ref.split("#");
+    const other = join(file, "..", target);
+    const body = yield* read(other).pipe(Effect.orElseSucceed(() => null));
+    let at: unknown = body;
+    for (const key of pointer.split("/").filter(Boolean)) at = isObject(at) ? at[key] : undefined;
+    const local = (x: unknown, hops = 0): unknown => {
+      if (hops > 8) return x;
+      if (Array.isArray(x)) return x.map((y) => local(y, hops));
+      if (!isObject(x)) return x;
+      if (typeof x.$ref === "string" && x.$ref.startsWith("#") && isObject(body)) {
+        let t: unknown = body;
+        for (const key of x.$ref.slice(1).split("/").filter(Boolean)) t = isObject(t) ? t[key] : undefined;
+        return t === undefined ? x : local(t, hops + 1);
+      }
+      return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, local(v, hops)]));
+    };
+    return at === undefined ? o : yield* inlineRefs(local(at), other, depth + 1);
+  }
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(o)) out[k] = yield* inlineRefs(v, file, depth);
   return out;
 });
 
@@ -230,7 +332,7 @@ export const checkDocuments = (ventures: string[] = []) => Effect.gen(function* 
   }
   const c = raw as DocumentCatalog;
   const model = yield* read(DATA_MODEL);
-  const known = knownFrom(yield* read(DEPARTMENTS), model, yield* read(ARTIFACT_SCHEMA), yield* decisionClasses, yield* styleSchemasFor(c, model));
+  const known = knownFrom(yield* read(DEPARTMENTS), model, yield* read(ARTIFACT_SCHEMA), yield* decisionClasses, yield* styleSchemasFor(c, model), yield* sectionSchemasFor(c, model));
   const errors = catalogErrors(c, known).map((e) => `${CATALOG}: ${e}`);
   let documents = 0;
   for (const dir of ventures) {

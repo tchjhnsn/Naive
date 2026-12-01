@@ -175,6 +175,7 @@
 //                                                   blind spots; --propose files one open decision per function for a
 //                                                   person (EE-222)
 //   naive obsidian [<venture dir>] --out <folder in a vault> [--json]
+//   naive obsidian [<venture dir>] --read --from <the mirror's folder> [--dry-run] [--json]
 //                                                   the business as Obsidian notes, one per record, with a Bases
 //                                                   table per record type and per saved view; derived, read-only
 //   naive languages [criteria | score <file.json>] [--json]

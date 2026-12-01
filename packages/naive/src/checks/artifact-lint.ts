@@ -37,7 +37,7 @@ import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { runMain } from "../core/effect/run.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { artifactKind, type ArtifactRef } from "../engine/artifact-kind.ts";
-import { catalog as readCatalog, format as formatOf, kind as kindOf, outputPath } from "../engine/documents.ts";
+import { catalog as readCatalog, format as formatOf, kind as kindOf, outputPath, passagePath, unfootnoted } from "../engine/documents.ts";
 import { adapters as readAdapters } from "../engine/adapters.ts";
 import { voiceCheck } from "../engine/brand.ts";
 import { inheritedConfig } from "../engine/naive-config.ts";
@@ -129,35 +129,44 @@ function parse(text: string): { headings: Heading[]; sections: Map<string, Block
       return;
     }
     if (line.trim() === "---") { flush(); current = null; return; }
+    if (/^<!-- naive:/.test(line.trim())) return; // A read-back marker (EE-282) is layout, not words.
     if (line.trim() === "") flush(); else block.push(line);
   });
   flush();
   return { headings, sections };
 }
 
-const HOLE = /^_Not recorded: /;
+const HOLE = /^_(Not recorded: |To write: |Still to prepare: |Not written yet\. )/;
 const WRITER = /^_The writer fills this from `([^`]+)`/;
-const SOURCE = /^Source: `([^`]+)`(?: \(`([^`]+)`\))?$/;
+// One record or several (a list or a table across records), then the field or fields it read (EE-282).
+const SOURCE = /^Source: (`[^`]+`(?:, `[^`]+`)*)(?: \((`[^`]+`(?:, `[^`]+`)*)\))?$/;
+const ticked = (list: string | undefined): string[] => (list ?? "").split(", ").filter(Boolean).map((x) => x.slice(1, -1));
 
 type Section = DocumentCatalog["kinds"][number]["sections"][number];
 
 /** The section-cited findings for one section's blocks. */
-function citeErrors(s: Section, blocks: Block[]): string[] {
+function citeErrors(s: Section, blocks: Block[], kindId: string): string[] {
   const out: string[] = [];
-  if (s.hole !== undefined) {
+  // A hole or a written section shows its passage from documents/<kind>.md, cited, or only what is missing (EE-282).
+  const passage = s.hole !== undefined || s.write !== undefined;
+  if (passage && !blocks.some((b) => b.lines.length === 1 && SOURCE.test(b.lines[0]))) {
     if (!blocks.length || blocks.some((b) => b.lines.some((l) => !HOLE.test(l))))
-      out.push(`section ${s.title} is a declared hole and must show only "_Not recorded:", never a fact`);
+      out.push(s.hole !== undefined ? `section ${s.title} is a declared hole and must show only "_Still to prepare:", never a fact`
+        : `section ${s.title} is written and must show its passage, cited, or "_Not written yet."`);
     return out;
   }
-  const from = s.from === undefined ? null : globRegExp(s.from);
+  const from = passage ? globRegExp(passagePath(kindId)) : s.from === undefined ? null : globRegExp(s.from);
+  const wants = passage ? s.id : s.as === "table" ? undefined : s.field;
   let pending: string | null = null;
   for (const b of blocks) {
     const first = b.lines[0];
     const src = SOURCE.exec(first);
     if (src && b.lines.length === 1) {
+      const paths = ticked(src[1]), fields = ticked(src[2]);
+      const stray = paths.find((p) => from && !from.test(p));
       if (pending === null) out.push(`section ${s.title} has a Source line with nothing above it to cite`);
-      else if (from && !from.test(src[1])) out.push(`section ${s.title} cites ${src[1]}, which is not a record it reads (${s.from})`);
-      else if (s.field && src[2] !== s.field) out.push(`section ${s.title} cites the field ${src[2] ?? "(none)"} of ${src[1]}, not ${s.field}`);
+      else if (stray) out.push(`section ${s.title} cites ${stray}, which is not a record it reads (${passage ? passagePath(kindId) : s.from})`);
+      else if (wants && (fields.length !== 1 || fields[0] !== wants)) out.push(`section ${s.title} cites the field ${fields.join(", ") || "(none)"} of ${paths.join(", ")}, not ${wants}`);
       pending = null;
       continue;
     }
@@ -216,12 +225,12 @@ export function check(input: LintInput, ctx: LintContext): Raw[] {
   // The rendered copy: only Markdown is text Naive reads.
   if (input.text === undefined) return out;
   if (input.text === null) { add("sections-present", `has no rendered copy at ${input.output ?? "(no output path)"}, so its sections cannot be shown`); return out; }
-  const { headings, sections } = parse(input.text);
+  const { headings, sections } = parse(unfootnoted(input.text));
   for (const s of kind.sections) if (!s.optional && !sections.has(s.title)) add("sections-present", `has no section ${s.title}, which ${kind.id} requires`);
   for (const [title, blocks] of sections) {
     const s = kind.sections.find((x) => x.title === title);
     if (!s) { if (blocks.length) add("section-cited", `has a section ${title}, which ${kind.id} does not define, so nothing it says is cited`); continue; }
-    for (const e of citeErrors(s, blocks)) add("section-cited", e);
+    for (const e of citeErrors(s, blocks, kind.id)) add("section-cited", e);
   }
 
   const titles = headings.filter((h) => h.level === 1);
@@ -230,7 +239,7 @@ export function check(input: LintInput, ctx: LintContext): Raw[] {
 
   if (kind.words_per_page !== undefined) {
     const limit = kind.words_per_page * (kind.pages ?? 1);
-    const words = input.text.split("\n").filter((l) => !SOURCE.test(l) && !l.startsWith("> ")).join(" ").split(/\s+/).filter(Boolean).length;
+    const words = unfootnoted(input.text).split("\n").filter((l) => !SOURCE.test(l) && !l.startsWith("> ")).join(" ").split(/\s+/).filter(Boolean).length;
     if (words > limit) add("length", `runs to ${words} words, over the ${limit} of ${kind.pages ?? 1} page${(kind.pages ?? 1) === 1 ? "" : "s"} of ${kind.words_per_page} a ${kind.id} has`);
   }
 
@@ -297,7 +306,8 @@ export const readArtifacts = (dir: string) => Effect.gen(function* () {
   for (const { file, a } of typed) {
     const rung = a.format ? formatOf(catalog, a.format)?.rung : undefined;
     const output = a.output?.path ?? (rung && a.document_kind ? outputPath(a.document_kind, rung, "md") : undefined);
-    const text = a.format !== "md" ? undefined : output && (yield* fs.exists(ventureFile(dir, output))) ? yield* fs.readText(ventureFile(dir, output)) : null;
+    // A footnoted copy (EE-282) is read with its citations back inline, the form the rules and the citation check read.
+    const text = a.format !== "md" ? undefined : output && (yield* fs.exists(ventureFile(dir, output))) ? unfootnoted(yield* fs.readText(ventureFile(dir, output))) : null;
     inputs.push({ path: file, ref: { document_kind: a.document_kind as string }, format: a.format, approved_by: a.approved_by, output, text, role: a.role, harness: a.harness });
   }
   const documents: Document[] = typed.filter((r) => typeof r.a.format === "string").map((r) => ({ file: r.file, kind: r.a.document_kind as string, format: r.a.format as string, approved_by: r.a.approved_by }));
