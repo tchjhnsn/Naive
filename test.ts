@@ -183,6 +183,8 @@ const steps: Step[] = [
   ["delegation: template (grants within the grantor's, chains reach the founder, no self-verification)", "node", ["packages/naive/src/checks/check-delegation.ts"]],
   ["delegation and the verification substrate (cases that must fail)", "node", ["packages/naive/src/interfaces/tests/delegation-test.ts"]],
   ["docs claim only what is built (commands, flags, files and routes in the docs, master docs and skills)", "node", ["packages/naive/src/checks/docs-claims-test.ts"]],
+  ["doc claims pinned to source lines: fresh, moved, stale, broken and unlocked, on lines in memory", "node", ["packages/naive/src/checks/doc-pins-test.ts"]],
+  ["doc claims pinned to source lines: --fix-pins records, repins and drops, --confirm takes a stale claim back, neither writes without --by", "node", ["packages/naive/src/checks/doc-pins-cli-test.ts"]],
   ["governance: examples", "node", ["packages/naive/src/checks/check-governance.ts", "packages/naive/src/records/examples/workspace"]],
   ["the canonical core and frameworks for thinking (telos-to-goals, canonical exit criteria, fallback)", "node", ["packages/naive/src/interfaces/tests/canonical-core-test.ts"]],
   ["frameworks map onto canonical records only", "node", ["packages/naive/src/engine/check-frameworks.ts"]],
