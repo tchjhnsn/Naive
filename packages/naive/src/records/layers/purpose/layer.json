@@ -23,6 +23,10 @@
       "path": "packages/naive/src/functions/strategy/skills/pre-registration/SKILL.md"
     },
     {
+      "id": "run-experiment",
+      "path": "packages/naive/src/functions/strategy/skills/run-experiment/SKILL.md"
+    },
+    {
       "id": "telos",
       "path": "packages/naive/src/functions/strategy/skills/telos/SKILL.md"
     },
@@ -61,6 +65,7 @@
     "product-capability",
     "version-scope",
     "account",
+    "party",
     "anatomy-framework",
     "anatomy-answers",
     "anatomy-input",

@@ -5,6 +5,10 @@
       "writes": 1,
       "why": "A copy of the config in a temporary folder, validated and then deleted"
     },
+    "packages/naive/src/checks/check-docs-claims.ts": {
+      "writes": 2,
+      "why": "With --fix-pins or --confirm, this repository's docs (repinned line numbers) and doc-claims.lock.json; no record"
+    },
     "packages/naive/src/checks/check-nextjs-status.ts": {
       "writes": 1,
       "why": "A generated docs page in this repository"
@@ -62,6 +66,10 @@
       "why": "Two scratch files in the OS temp folder, an append to the freshness log, and the frozen copy written to an output folder outside the venture"
     },
     "packages/naive/src/engine/gap-cases.ts": {
+      "writes": 1,
+      "why": "A generated Lean file in this repository, like element-cases.ts"
+    },
+    "packages/naive/src/engine/subphase-cases.ts": {
       "writes": 1,
       "why": "A generated Lean file in this repository, like element-cases.ts"
     },

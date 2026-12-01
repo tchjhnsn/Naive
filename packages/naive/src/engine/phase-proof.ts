@@ -39,7 +39,7 @@ import { proofFacts, verifyRun, type RunCheck } from "./run-proof.ts";
 
 export type RecordState = "proven" | "adopted" | "unrecorded" | "changed" | "missing";
 export type RecordProof = { type: string; file: string | null; state: RecordState; line: string | null; why: string };
-export type WorkProof = { workflow: string; intake: boolean; run: string | null; verdict: RunCheck["verdict"] | "none"; meeting: boolean; ok: boolean; why: string };
+export type WorkProof = { workflow: string; subject?: string; intake: boolean; run: string | null; verdict: RunCheck["verdict"] | "none"; meeting: boolean; ok: boolean; why: string };
 export type PhaseProof = { phase: string; records: RecordProof[]; work: WorkProof[]; proven: boolean; blocking: string[] };
 
 /** The provenance activities that put a record's current bytes down. A held draft does not: it waits for a person. */
@@ -62,7 +62,7 @@ export function judgePhase(phase: string, records: readonly RecordProof[][], wor
   const best = records.map((files) => files.find((f) => f.state === "proven" || f.state === "adopted") ?? files[0]);
   const blocking = [
     ...best.filter((r) => r.state !== "proven" && r.state !== "adopted").map((r) => `${r.type}: ${r.why}`),
-    ...work.filter((w) => !w.ok).map((w) => `${w.workflow}: ${w.why}`),
+    ...work.filter((w) => !w.ok).map((w) => `${w.workflow}${w.subject ? ` for ${w.subject}` : ""}: ${w.why}`),
   ];
   return { phase, records: best, work: [...work], proven: blocking.length === 0, blocking };
 }
@@ -97,17 +97,24 @@ export const phaseProof = (dir: string, phaseId?: string): Effect.Effect<PhasePr
     const flow = flows.get(key);
     if (!flow) continue; // a workflow of a function the venture does not list
     const intake = flow.trigger.kind === "intake";
-    const latest = runs.filter((r) => r.workflow === key && r.outcome === "done").at(-1);
-    const check = latest ? verifyRun(latest, flow, facts) : null;
-    const met = intake ? judge([{ kind: "meeting", ref: key }], yield* gatherFacts(dir, [{ kind: "meeting", ref: key }])).met : false;
-    const verified = check?.verdict === "verified";
-    // A run whose claims do not check out blocks whatever else holds: it is a false record of work until rerun.
-    const ok = check ? verified : !intake || met;
-    const why = check && !verified
-      ? `its latest run (${check.run}) does not verify: ${check.problems.slice(0, 3).join("; ")}${check.problems.length > 3 ? "; and more" : ""}. Run it again with naive workflow run ${key}`
-      : !check && intake && !met ? `the intake has no verified run and no meeting closed with its goal reached: hold the meeting or run naive workflow run ${key}`
-      : check ? `its latest run (${check.run}) verifies` : intake ? "its meeting closed with its goal reached" : "it has not run in this phase, and nothing claims it did";
-    work.push({ workflow: key, intake, run: check?.run ?? null, verdict: check?.verdict ?? "none", meeting: met, ok, why });
+    const done = runs.filter((r) => r.workflow === key && r.outcome === "done");
+    // A workflow that runs once per thing (`subject`) is proven per subject, as check-runs counts it: one
+    // experiment's run neither stands for another's nor blocks the phase in its place.
+    const subjects: (string | undefined)[] = flow.subject ? [...new Set(done.map((r) => r.for ?? undefined))] : [undefined];
+    for (const subject of (subjects.length ? subjects : [undefined])) {
+      const latest = (flow.subject ? done.filter((r) => (r.for ?? undefined) === subject) : done).at(-1);
+      const check = latest ? verifyRun(latest, flow, facts) : null;
+      const met = intake ? judge([{ kind: "meeting", ref: key }], yield* gatherFacts(dir, [{ kind: "meeting", ref: key }])).met : false;
+      const verified = check?.verdict === "verified";
+      // A run whose claims do not check out blocks whatever else holds: it is a false record of work until rerun.
+      const ok = check ? verified : !intake || met;
+      const again = `naive workflow run ${key}${subject ? ` --for ${subject}` : ""}`;
+      const why = check && !verified
+        ? `its latest run (${check.run}) does not verify: ${check.problems.slice(0, 3).join("; ")}${check.problems.length > 3 ? "; and more" : ""}. Run it again with ${again}`
+        : !check && intake && !met ? `the intake has no verified run and no meeting closed with its goal reached: hold the meeting or run ${again}`
+        : check ? `its latest run (${check.run}) verifies` : intake ? "its meeting closed with its goal reached" : "it has not run in this phase, and nothing claims it did";
+      work.push({ workflow: key, ...(subject ? { subject } : {}), intake, run: check?.run ?? null, verdict: check?.verdict ?? "none", meeting: met, ok, why });
+    }
   }
   return judgePhase(phase, records, work);
 });
@@ -124,7 +131,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     else {
       console.log(`${p.phase}: ${p.proven ? "proven" : "NOT PROVEN"}`);
       for (const r of p.records) console.log(`  ${r.state === "proven" || r.state === "adopted" ? "✓" : "✗"} ${r.type}: ${r.why}`);
-      for (const w of p.work) console.log(`  ${w.ok ? "✓" : "✗"} ${w.workflow}: ${w.why}`);
+      for (const w of p.work) console.log(`  ${w.ok ? "✓" : "✗"} ${w.workflow}${w.subject ? ` for ${w.subject}` : ""}: ${w.why}`);
     }
     if (!p.proven) process.exitCode = 1;
   }));

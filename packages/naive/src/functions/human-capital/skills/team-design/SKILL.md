@@ -32,6 +32,10 @@ Operations layer, governance tier (EE-029). The agent drafts the team plan and a
 3. **Delegate authority** by decision class. An agent role may hold only classes that decision rights give to it, never an escalate class.
 4. **Open person roles** needed by the current phase are recruited now (`recruiting` skill). Roles for later phases stay `planned`, not recruited early.
 
+## Teams, once several groups work at once
+
+When more than one group works in parallel, record each as a team (EE-276, `operations/teams/<id>.json`, generator `packages/naive/src/engine/generators/team.ts`), the way Team Topologies defines it. Pick one topology: stream-aligned for a stream of work such as a product, platform for a service other teams use without asking, enabling to help another team learn and step back, complicated-subsystem for a part that needs a specialist. Name what the team owns, its bounded context, so each record type and route belongs to one team. Seat the roles the team needs, several of one role if it needs them, and name each interaction with another team as collaboration, x-as-a-service or facilitating. The team plan stays the list of roles the venture needs and when; the team says who works together on what. `check-team.ts` checks both.
+
 ## Don't overbuild the team
 
 A role is added when the work exists, not when an org chart would have one. Re-run at each phase gate.

@@ -7,6 +7,7 @@
     "venture",
     "ontology",
     "ontology-catalog",
+    "standard",
     "golden-ruling",
     "reference",
     "integration",
@@ -31,6 +32,7 @@
     "calendar-event",
     "workspace-founder",
     "founder-idea",
+    "idea-profile",
     "founder-reference",
     "founder-inspiration",
     "founder-private"

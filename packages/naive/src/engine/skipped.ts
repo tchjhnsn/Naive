@@ -44,9 +44,10 @@ import type { DueWorkflow, WorkflowRun } from "./due.ts";
 import { buildGraph, downstream, shippedInput } from "./element-graph.ts";
 import type { ElementGraph } from "./element-graph.ts";
 import type { FunctionWorkflow } from "../records/types/records.d.ts";
+import { nowIso } from "../platform/clock.ts";
 
 /** The part of a function workflow the ledger reads. */
-export type SkippedWorkflow = Pick<DueWorkflow, "id" | "function" | "title" | "steps">;
+export type SkippedWorkflow = Pick<DueWorkflow, "id" | "function" | "title" | "steps" | "subject">;
 /** One step of a workflow, as the schema has it. */
 export type WorkflowStep = FunctionWorkflow["steps"][number];
 /** What an item blocks: one element its activity feeds, and the record types the feed runs on. */
@@ -55,12 +56,17 @@ export interface Blocked { readonly element: string, readonly name: string, read
 export interface Consider { readonly why: string, readonly when: string | null }
 
 export interface SkippedItem {
-  /** `<function>/<workflow>` for an occurrence, `<function>/<workflow>#<step>` for a step. */
+  /**
+   * `<function>/<workflow>` for an occurrence, `<function>/<workflow>#<step>` for a step, with `@<subject>` after the
+   * workflow for a workflow that runs once per thing, so one experiment's work left behind is not another's.
+   */
   readonly id: string,
   readonly kind: "workflow" | "step",
   readonly function: string,
   /** `<function>/<workflow>`. */
   readonly workflow: string,
+  /** What the runs behind this item were about, for a workflow that runs once per thing (the run line's `for`). */
+  readonly subject: string | null,
   readonly step: string | null,
   /** The workflow's title, or the step's `do`. */
   readonly title: string,
@@ -133,37 +139,45 @@ export function skipped(workflows: readonly SkippedWorkflow[], runs: readonly Wo
   for (const w of workflows) {
     const key = `${w.function}/${w.id}`;
     const category = h.category[w.function] ?? "";
-    const mine = runs.filter((r) => r.workflow === key && r.at <= now);
-    const common = { function: w.function, workflow: key, blocks: [] as readonly Blocked[] };
+    const all = runs.filter((r) => r.workflow === key && r.at <= now);
+    // A workflow that runs once per thing (`subject`) is read per subject: one experiment's run neither hides what
+    // another left behind nor stands for it. A run of such a workflow with no subject on it groups on its own.
+    const subjects: (string | null)[] = w.subject ? [...new Set(all.map((r) => r.for ?? null))] : [null];
+    for (const subject of subjects) {
+      const mine = w.subject ? all.filter((r) => (r.for ?? null) === subject) : all;
+      const of = subject ? ` for ${subject}` : "";
+      const at = subject ? `${key}@${subject}` : key;
+      const common = { function: w.function, workflow: key, subject, blocks: [] as readonly Blocked[] };
 
-    const skips = mine.filter((r) => r.outcome === "skipped");
-    if (skips.length) {
-      const last = skips.reduce((m, r) => (r.at > m ? r.at : m), skips[0].at);
-      const since = mine.some((r) => r.outcome === "done" && r.at > last);
-      out.push({
-        ...common, id: key, kind: "workflow", step: null, title: w.title, required: false, consider: null,
-        why: `A person skipped this occurrence on ${day(last)}${skips.length > 1 ? `, and ${skips.length} occurrences in all` : ""}. ${since ? "It has run since." : "Nothing has run it since."}`,
-        activity: null, process_group: null, element: category, count: skips.length, last,
-      });
-      order.set(key, out.length);
-    }
+      const skips = mine.filter((r) => r.outcome === "skipped");
+      if (skips.length) {
+        const last = skips.reduce((m, r) => (r.at > m ? r.at : m), skips[0].at);
+        const since = mine.some((r) => r.outcome === "done" && r.at > last);
+        out.push({
+          ...common, id: at, kind: "workflow", step: null, title: w.title, required: false, consider: null,
+          why: `A person skipped this occurrence${of} on ${day(last)}${skips.length > 1 ? `, and ${skips.length} occurrences in all` : ""}. ${since ? "It has run since." : "Nothing has run it since."}`,
+          activity: null, process_group: null, element: category, count: skips.length, last,
+        });
+        order.set(at, out.length);
+      }
 
-    const run = reporting(mine);
-    if (!run) continue;
-    const finished = finishedSteps(run, settled);
-    const steps: readonly WorkflowStep[] = w.steps ?? [];
-    for (const [i, s] of steps.entries()) {
-      if (finished.has(s.id)) continue;
-      const id = `${key}#${s.id}`;
-      const activity = s.activity ?? null;
-      const required = s.consider === undefined;
-      const count = mine.filter((r) => reports(r) && !finishedSteps(r, settled).has(s.id)).length;
-      const consider: Consider | null = s.consider ? { why: s.consider.why, when: s.consider.when ?? null } : null;
-      const why = required
-        ? `The run that finished on ${day(run.at)} did not ${run.results ? "finish or prove" : "finish"} this required step.`
-        : `The run that finished on ${day(run.at)} did not run this step, which is one to consider: ${consider?.why ?? ""} ${consider?.when ? `It runs unasked when this holds: ${consider.when} A person or ${w.function}-agent judges whether it does now.` : "Only a person's ask runs it."}`;
-      out.push({ ...common, id, kind: "step", step: s.id, title: s.do, required, consider, why, activity, process_group: groupOf(activity, h), element: activity ?? category, count, last: run.at });
-      order.set(id, i + 1);
+      const run = reporting(mine);
+      if (!run) continue;
+      const finished = finishedSteps(run, settled);
+      const steps: readonly WorkflowStep[] = w.steps ?? [];
+      for (const [i, s] of steps.entries()) {
+        if (finished.has(s.id)) continue;
+        const id = `${at}#${s.id}`;
+        const activity = s.activity ?? null;
+        const required = s.consider === undefined;
+        const count = mine.filter((r) => reports(r) && !finishedSteps(r, settled).has(s.id)).length;
+        const consider: Consider | null = s.consider ? { why: s.consider.why, when: s.consider.when ?? null } : null;
+        const why = required
+          ? `The run${of} that finished on ${day(run.at)} did not ${run.results ? "finish or prove" : "finish"} this required step.`
+          : `The run${of} that finished on ${day(run.at)} did not run this step, which is one to consider: ${consider?.why ?? ""} ${consider?.when ? `It runs unasked when this holds: ${consider.when} A person or ${w.function}-agent judges whether it does now.` : "Only a person's ask runs it."}`;
+        out.push({ ...common, id, kind: "step", step: s.id, title: s.do, required, consider, why, activity, process_group: groupOf(activity, h), element: activity ?? category, count, last: run.at });
+        order.set(id, i + 1);
+      }
     }
   }
   return out.sort((a, b) =>
@@ -203,7 +217,7 @@ export const skippedFor = (dir: string, now: string, only?: string): Effect.Effe
 
 export const HANDBACK_AGENT = "skipped-ledger";
 /** The decision id that asks what to do with one item. */
-export const handbackId = (item: Pick<SkippedItem, "id">): string => `skipped-${item.id.replace(/[/#]/g, "-")}`;
+export const handbackId = (item: Pick<SkippedItem, "id">): string => `skipped-${item.id.replace(/[/#@]/g, "-")}`;
 
 /**
  * Hands one item to a role for its recommendation, as one open decision. Refused for a role no agent brief exists
@@ -218,7 +232,7 @@ export function handback(dir: string, item: SkippedItem, to?: string): DoorResul
   const blocks = item.blocks.length ? ` It blocks ${item.blocks.map((b) => `${b.element} ${b.name}`).join("; ")}.` : " The element graph knows of nothing downstream of it.";
   const r = propose(dir, {
     id,
-    question: `What should happen to the skipped ${item.kind === "step" ? `step ${item.step} of ${item.workflow}` : `occurrence of ${item.workflow}`}?`,
+    question: `What should happen to the skipped ${item.kind === "step" ? `step ${item.step} of ${item.workflow}` : `occurrence of ${item.workflow}`}${item.subject ? ` for ${item.subject}` : ""}?`,
     assigned_to: role,
     options: ["do-now", "defer", "drop"],
     note: `${item.title} ${item.why}${blocks} ${role} recommends one option and says why: do-now, defer with the date it will be done, or drop with the reason. A person decides.`,
@@ -231,7 +245,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const flag = (name: string): string | undefined => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1]; };
   const valued = ["--at", "--function", "--to"];
   const [dir, cmd, target] = args.filter((a, i) => !a.startsWith("--") && !valued.includes(args[i - 1]));
-  const at = flag("--at") ?? new Date().toISOString();
+  const at = flag("--at") ?? nowIso();
   const json = args.includes("--json");
   const usage = "usage: node packages/naive/src/engine/skipped.ts <venture dir> [--function <id>] [--at <iso>] [--json]\n       node packages/naive/src/engine/skipped.ts <venture dir> handback <item> [--to <role>]";
   const program: Effect.Effect<void, NaiveError, "naive/VentureFs"> = Effect.gen(function* () {

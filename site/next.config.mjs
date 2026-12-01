@@ -44,4 +44,10 @@ export default withNextra({
   async headers() {
     return noindexHeaders();
   },
+  // The workspace prototype reads real records through Naive's local HTTP API when NAIVE_API_URL names it
+  // (for example http://127.0.0.1:4330). Unset, as in every deployed build, nothing is proxied.
+  async rewrites() {
+    const api = process.env.NAIVE_API_URL;
+    return api ? [{ source: "/naive-api/:path*", destination: `${api.replace(/\/$/, "")}/:path*` }] : [];
+  },
 });

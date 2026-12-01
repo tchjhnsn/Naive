@@ -1,8 +1,9 @@
 // The levels terms are defined at, each with its facts and a seeded case generator. A term is cross-run only
 // against terms at its own level; a relation across levels needs a lift (a session part_of a relationship),
-// which is named, not guessed.
+// which is named, not guessed. The authorship level holds faithful author (EE-193): one write, with no names.
 
 import { rng, type Base } from "./engine.ts";
+import type { JoinFacts, MakerFacts, OrgFacts, SeatFacts } from "./makers.ts";
 import { namesBetween, type Target } from "./relations.ts";
 
 /** One person's relationship to one venture. */
@@ -381,6 +382,125 @@ export function evalPlanCases(seed = 47): EvalPlan[] {
       priorHoldoutEnd: b(0.5) ? null : b(0.9) ? Math.floor(r() * devStart) : holdStart + 200,
       holdoutChecks: b(0.95) ? 1 + Math.floor(r() * 3) : 0,
     };
+  });
+}
+
+/** One write: the process kind, the kind written on the line, and whether the subject was copied in as the author.
+ *  Names stay out of the facts. */
+export type Authorship = Base & {
+  processPerson: boolean;
+  processAgent: boolean;
+  processUnverified: boolean;
+  writtenPerson: boolean;
+  writtenAgent: boolean;
+  writtenUnverified: boolean;
+  subjectCopied: boolean;
+  commandClaimed: boolean;
+};
+
+/** A quarter of the cases are faithful. The other three quarters break one property each, so each check fails
+ *  on its own and a faithful write still passes. */
+export function authorshipCases(seed = 59): Authorship[] {
+  const r = rng(seed);
+  const b = (p = 0.5) => r() < p;
+  const pick = (): number => Math.floor(r() * 3);
+  return Array.from({ length: N }, () => {
+    const process = [false, false, false];
+    process[pick()] = true;
+    const written = [...process];
+    const which = Math.floor(r() * 5);
+    let subjectCopied = false;
+    let commandClaimed = false;
+    if (which === 1) {
+      if (b()) { process[0] = true; process[1] = true; }
+      else { process[0] = false; process[1] = false; process[2] = false; }
+    } else if (which === 2) {
+      const w = pick();
+      written[0] = w === 0; written[1] = w === 1; written[2] = w === 2;
+      if (written[0] === process[0] && written[1] === process[1] && written[2] === process[2]) written[0] = !written[0];
+    } else if (which === 3) subjectCopied = true;
+    else if (which === 4) commandClaimed = true;
+    return {
+      confirmed: b(0.9), label: ["author", "Faithful author", "agent", "subject", undefined][Math.floor(r() * 5)],
+      processPerson: process[0], processAgent: process[1], processUnverified: process[2],
+      writtenPerson: written[0], writtenAgent: written[1], writtenUnverified: written[2],
+      subjectCopied,
+      commandClaimed,
+    };
+  });
+}
+
+/** Whether a venture is an outside-in model of a company or a person is running it (EE-193). A field the record does not
+ *  hold is not a fact here. The judge reads a missing mode as unknown. */
+export type Conduct = Base & {
+  observed: boolean;
+  run: boolean;
+};
+
+/** Each combination of confirmed, observed and run, so each property passes and fails. */
+export function conductCases(seed = 59): Conduct[] {
+  const r = rng(seed);
+  const b = (p = 0.5) => r() < p;
+  return Array.from({ length: N }, () => ({
+    confirmed: b(0.9), label: ["observed venture", "run venture", "solo", undefined][Math.floor(r() * 4)],
+    observed: b(), run: b(),
+  }));
+}
+
+const makerLabel = ["open maker", "named maker", "decision-maker", undefined] as const;
+const orgLabel = ["org link", "reports to", "manager", undefined] as const;
+
+/** Coherent open makers and named makers, plus independent bits so each property fails on its own. */
+export function makerCases(seed = 59): MakerFacts[] {
+  const r = rng(seed);
+  const b = (p = 0.5) => r() < p;
+  const label = () => makerLabel[Math.floor(r() * makerLabel.length)];
+  return Array.from({ length: N }, () => {
+    const confirmed = b(0.9);
+    const roll = r();
+    if (roll < 0.25) return { confirmed, label: label(), unknown: true, named: false, resolves: false, isActor: false, guessed: false };
+    if (roll < 0.5) return { confirmed, label: label(), unknown: false, named: true, resolves: true, isActor: false, guessed: false };
+    return { confirmed, label: label(), unknown: b(), named: b(), resolves: b(), isActor: b(0.3), guessed: b(0.3) };
+  });
+}
+
+/** Absent links and links with both ends, plus cycles and missing ends so each property fails on its own. */
+export function orgCases(seed = 61): OrgFacts[] {
+  const r = rng(seed);
+  const b = (p = 0.5) => r() < p;
+  const label = () => orgLabel[Math.floor(r() * orgLabel.length)];
+  return Array.from({ length: N }, () => {
+    const confirmed = b(0.9);
+    const roll = r();
+    if (roll < 0.3) return { confirmed, label: label(), absent: true, fromKnown: b(), toKnown: b(), cycle: false };
+    if (roll < 0.6) return { confirmed, label: label(), absent: false, fromKnown: true, toKnown: true, cycle: false };
+    return { confirmed, label: label(), absent: b(0.2), fromKnown: b(), toKnown: b(), cycle: b() };
+  });
+}
+
+/** Unknown join dates, sourced dates, and guessed run dates, so each property fails on its own. */
+export function joinCases(seed = 63): JoinFacts[] {
+  const r = rng(seed);
+  const b = (p = 0.5) => r() < p;
+  return Array.from({ length: N }, () => {
+    const confirmed = b(0.9);
+    const roll = r();
+    if (roll < 0.34) return { confirmed, label: "open join", unknown: true, dated: false, sourced: false, guessed: false };
+    if (roll < 0.67) return { confirmed, label: "sourced join", unknown: false, dated: true, sourced: true, guessed: false };
+    return { confirmed, label: "guessed join", unknown: b(), dated: b(), sourced: b(), guessed: b() };
+  });
+}
+
+/** An unknown seat, the principal, and the named subject, so each property fails on its own. */
+export function seatCases(seed = 65): SeatFacts[] {
+  const r = rng(seed);
+  const b = (p = 0.5) => r() < p;
+  return Array.from({ length: N }, () => {
+    const confirmed = b(0.9);
+    const roll = r();
+    if (roll < 0.34) return { confirmed, label: "unknown owner", unknown: true, principal: false, subject: false };
+    if (roll < 0.67) return { confirmed, label: "principal", unknown: false, principal: true, subject: false };
+    return { confirmed, label: "subject", unknown: b(), principal: b(), subject: b() };
   });
 }
 

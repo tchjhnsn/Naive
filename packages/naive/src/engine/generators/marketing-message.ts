@@ -7,6 +7,7 @@
 // write chain for marketing/message/<id>.json (route marketing/message/[id]), where the gate holds an agent's
 // write for a person under public-commitment.
 import { cli, drop, questions, schemaOf, slug, validate } from "./generate.ts";
+import { elementId } from "../../core/message-element.ts";
 import type { MarketingMessage } from "../../records/types/records.d.ts";
 
 export const record = "marketing-message";
@@ -17,8 +18,6 @@ const LEADS: MarketingMessage["kind"][] = ["cta-primary", "cta-secondary", "cont
 export const describe = () => ({ record, ask: questions(schemaOf(record)).filter((q: { field: string }) => !DERIVED.includes(q.field)),
   derived: { id: "from the page and the item, as the gap report names it, else from the item or the kind" } });
 
-/** The element's id for a page and an item, the one name the gap report and the records agree on: home-what, about-team. */
-export const elementId = (page: string | undefined, item: string): string => slug([page === "/" ? "home" : page?.replace(/^\//, ""), item].filter(Boolean).join("-"));
 
 export function draft(a: Partial<MarketingMessage>) {
   if (!a.kind || !a.text) return { ok: false, record, errors: ["a message element needs its kind (tagline, headline, value-proposition, cta-primary...) and the words themselves"] };

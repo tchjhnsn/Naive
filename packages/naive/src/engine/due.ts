@@ -63,7 +63,7 @@ export const LIVE = new Set(["write", "accept", "merge", "rollback"]);
 export type Cadence = "daily" | "weekly" | "monthly" | "quarterly";
 export type WorkflowTrigger = { kind: "intake" | "schedule" | "event" | "request"; cadence?: Cadence; route?: string; during?: "campaign" | "sprint" };
 /** The part of a function workflow this reads. `steps` comes along from the file for the skipped ledger. */
-export type DueWorkflow = { id: string; function: string; title: string; trigger: WorkflowTrigger; steps?: FunctionWorkflow["steps"] };
+export type DueWorkflow = { id: string; function: string; title: string; trigger: WorkflowTrigger; steps?: FunctionWorkflow["steps"]; subject?: FunctionWorkflow["subject"] };
 /**
  * One line of the run log. `steps` is the step ids the run finished, when it reported them (the older form, which
  * proves nothing). `run`, `started`, `results` and `observed` are the run's package (EE-227,
@@ -73,6 +73,8 @@ export type DueWorkflow = { id: string; function: string; title: string; trigger
 export type WorkflowRun = {
   workflow: string; at: string; outcome: "done" | "failed" | "skipped"; by: string; steps?: readonly string[];
   run?: string; started?: string; results?: readonly StepResult[]; observed?: boolean;
+  /** What this run was about, for a workflow that runs once per thing (`subject`): the subject's id, as --for named it. */
+  for?: string;
   /** Its place in the run log's hash chain (packages/naive/src/platform/run-chain.ts), set by recordRun. */
   prev?: string; hash?: string;
 };
@@ -113,6 +115,7 @@ export interface DueEntry {
 }
 
 export { timeBoxSpan } from "./time-box-span.ts";
+import { now as clockNow } from "../platform/clock.ts";
 
 /** Whether a time box is open at `now`: active, started, not yet ended, and not met on its exit criteria (EE-264). */
 export const isOpen = (b: DueBox, now: string): boolean => boxState(b, now, b.exit) === "open";
@@ -264,7 +267,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const flag = (name: string): string | undefined => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1]; };
   const valued = ["--at", "--function", "--outcome", "--by", "--steps", "--run", "--started", "--results"];
   const [dir, cmd, target] = args.filter((a, i) => !a.startsWith("--") && !valued.includes(args[i - 1]));
-  const at = flag("--at") ?? new Date().toISOString();
+  const at = flag("--at") ?? clockNow().toISOString();
   const usage = "usage: node packages/naive/src/engine/due.ts <venture dir> [--at <iso>] [--function <id>] [--json]\n       node packages/naive/src/engine/due.ts <venture dir> record <function>/<workflow> [--outcome done|failed|skipped] [--by <who>] [--at <iso>] [--steps a,b] [--run <id> --started <iso> --results <file.json>]";
   const program: Effect.Effect<void, NaiveError, "naive/VentureFs"> = Effect.gen(function* () {
     if (!dir || Number.isNaN(Date.parse(at)) || (cmd !== undefined && cmd !== "record") || (cmd === "record" && !target)) return yield* new CannotRun({ message: usage });

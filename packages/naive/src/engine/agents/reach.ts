@@ -15,6 +15,14 @@
 //   roleReach("finance-agent", dir)           // the globs a role may write when deployed, or null for one never deployed
 //   deployerReach("growth-lead", dir)         // the globs a deployer may give: a lead's whole portfolio; null for a person
 //   workerReach(record, dir, now)             // { writes, gone } after both narrowings
+//
+// A worker's memory (EE-277, operations/workers/<id>/memory.json, route operations/worker-memory/[id]) is its own: the
+// worker writes it whenever it has reach, whatever its role and its record's globs, and every other agent is refused,
+// another worker, a function agent and a lead included (rule worker-memory). A person is never checked here, so a
+// person writes any worker's memory.
+//
+//   memoryRoute("data-worker-x")               // "operations/worker-memory/data-worker-x"
+//   memoryOwner("operations/worker-memory/x")  // "x"; null for any other route
 
 import { existsSync, readFileSync } from "node:fs";
 import { readDataModel } from "../../records/index.ts";
@@ -25,6 +33,7 @@ import { ventureFile } from "../../core/venture-paths.ts";
 import { reachOf } from "./worker-state.ts";
 import { isPersonRole, loadRoles } from "../../roles/roles.ts";
 import type { DataModel, Worker } from "../../records/types/records.d.ts";
+import { nowIso } from "../../platform/clock.ts";
 
 const cache = new Map<string, string[]>();
 
@@ -62,6 +71,13 @@ export function functionWrites(fn: string): string[] {
 
 /** Where a venture keeps its digital workers (EE-235). */
 export const WORKERS = "operations/workers";
+
+/** The route base of a worker's own memory (EE-277); its file is operations/workers/<id>/memory.json. */
+export const MEMORY = "operations/worker-memory";
+/** The route of one worker's memory. */
+export const memoryRoute = (id: string): string => `${MEMORY}/${id}`;
+/** The worker whose memory a route is, or null when the route is not a worker's memory. */
+export const memoryOwner = (route: string): string | null => (route.startsWith(`${MEMORY}/`) && route.length > MEMORY.length + 1 ? route.slice(MEMORY.length + 1) : null);
 
 /**
  * The stem, slug and function a worker id names: `<stem>-worker-<slug>`, or `<stem>-specialist-<slug>` for a worker
@@ -168,12 +184,16 @@ export function readWorker(dir: string | null | undefined, id: string): Worker |
  * The router's reach rule: a write by a function agent (role `<function>-agent`) lands only on a route one of its
  * write globs matches, the concrete route or its route-table pattern with [id] as *. A write by a digital worker
  * (EE-235) lands only on a route its record's globs match that its role's reach and its deployer's cover too, and only
- * while it is active and unexpired. Every other role, a person and the projector are not checked here. Returns a
- * refusal or null.
+ * while it is active and unexpired. A worker's memory (EE-277) is written by that worker alone among agents: any other
+ * acting agent is refused (rule worker-memory). Every other role, a person and the projector are not checked here.
+ * Returns a refusal or null.
  */
 export function reachRefusal({ role, route, table, dir, now }: { role?: string | null; route: string; table?: string; dir?: string | null; now?: string }): { then: "refuse"; rule: string; source: string; matched: string[]; why: string; writes: string[] } | null {
   const pattern = table ? table.replace(/\[id\]/g, "*") : null;
   const matches = (writes: readonly string[]) => writes.some((g) => routeGlob(g).test(route) || g === pattern);
+  const owner = memoryOwner(route);
+  if (owner !== null && role !== owner) return { then: "refuse", rule: "worker-memory", source: "digital worker memory", matched: ["worker-memory"], writes: [],
+    why: `${role ?? "this agent"} may not write ${route}: a worker's memory is its own, written only by ${owner} while it is active and by a person; hand what ${owner} should remember to a person, or to ${owner} as a handoff` };
   const fn = functionOfAgent(role);
   if (fn) {
     const writes = functionWrites(fn);
@@ -185,8 +205,9 @@ export function reachRefusal({ role, route, table, dir, now }: { role?: string |
   const refuse = (why: string, writes: string[] = []) => ({ then: "refuse" as const, rule: "worker-reach", source: "digital worker", matched: ["worker-reach"], writes, why });
   const rec = readWorker(dir, role as string);
   if (!rec) return refuse(`${role} may not write ${route}: a digital worker writes only the reach its deployment record gives it, and ${dir ? `this venture has no ${WORKERS}/${role}.json` : "no venture folder was given to read it from"}; deploy one with naive workers deploy or naive agent spawn, or a person writes it`);
-  const { writes, gone } = workerReach(rec, dir, now ?? new Date().toISOString());
+  const { writes, gone } = workerReach(rec, dir, now ?? nowIso());
   if (gone) return refuse(`${role} may not write ${route}: its reach is gone because ${gone}; a person activates it or deploys a new worker, or a person writes it`);
-  if (matches(writes)) return null;
+  // Its own memory (EE-277) is beside its record's globs: a worker with reach always writes it.
+  if (owner === role || matches(writes)) return null;
   return refuse(`${role} may not write ${route}: the worker ${role} of ${rec.role} writes only ${writes.join(", ")}, the reach its deployment gives it inside its role's and ${rec.deployed_by}'s; hand the change back to ${rec.deployed_by}, or a person writes it`, writes);
 }

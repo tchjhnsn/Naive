@@ -9,6 +9,7 @@
   "properties": {
     "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The supplier's id, the file name without .json" },
     "name": { "type": "string", "minLength": 1, "description": "The supplier's trading name" },
+    "party": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "The shared party record it is a relationship with: a party id in parties/ (party.schema.json)" },
     "supplies": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "What the supplier may supply: parts, materials, assembly, packaging, freight, warehousing" },
     "kind": { "enum": ["manufacturer", "contract-manufacturer", "distributor", "logistics", "warehouse", "service"], "description": "What sort of supplier it is; a third-party logistics provider (3PL) is warehouse or logistics" },
     "status": { "enum": ["candidate", "approved", "conditional", "suspended", "retired"], "description": "candidate until a person approves it; conditional is approved with open findings; suspended stops new orders" },

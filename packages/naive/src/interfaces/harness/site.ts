@@ -19,6 +19,7 @@ import { envCommand, hostHook, isHosted, missingHook } from "../../core/runtime.
 import { ventureFile } from "../../core/venture-paths.ts";
 import { writeRecord, programWriter } from "../../store/record-write.ts";
 import { factsOf, icpOf, request, score, PRESENCE, type Site } from "../../functions/marketing-and-sales/marketing/site/presence.ts";
+import { wallClock } from "../../platform/clock.ts";
 
 /** A command's answer: its exit code and what it printed. */
 type Out = { code: number | null, out: string, err: string };
@@ -37,7 +38,7 @@ const run = (cmd: string[], args: string[], input?: string): Promise<Out> => new
 
 /** Read, judge and score one site. Returns the presence result; writes it into the venture if given. */
 export async function scan(url: string, { venture = null, flags = {}, pages = 10, log = () => {} }: { venture?: string | null, flags?: Record<string, boolean>, pages?: number, log?: (m: string) => void } = {}) {
-  const t0 = Date.now();
+  const t0 = wallClock();
   const siteHook = hostHook("site");
   if (isHosted() && !siteHook) throw missingHook("reading a site", "site");
   const reader = judgeCommand(envCommand("NAIVE_SITE_CMD"));
@@ -45,7 +46,7 @@ export async function scan(url: string, { venture = null, flags = {}, pages = 10
   const r = siteHook ? await runHook(siteHook, [url, "--pages", String(pages)]) : await run(reader ?? [], [url, "--pages", String(pages)]);
   if (r.code !== 0) throw new Error(`could not read ${url}: ${r.err.trim() || `exit ${r.code}`}`);
   const site = JSON.parse(r.out) as Site;
-  log(`read ${site.pages.filter((p) => !p.error).length} pages of ${site.site} via ${site.via} in ${Date.now() - t0} ms`);
+  log(`read ${site.pages.filter((p) => !p.error).length} pages of ${site.site} via ${site.via} in ${wallClock() - t0} ms`);
   // Guardrail hook (engine/screen.ts, EE-259): every page is untrusted text. A page the screen quarantines is marked
   // with why, which the scoring counts as not read, so its words reach neither the judge's request nor the record.
   let noted = false;

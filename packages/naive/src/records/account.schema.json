@@ -18,6 +18,11 @@
     "name": {
       "type": "string"
     },
+    "party": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "The shared party record it is a relationship with: a party id in parties/ (party.schema.json)"
+    },
     "relationship": {
       "enum": [
         "client",

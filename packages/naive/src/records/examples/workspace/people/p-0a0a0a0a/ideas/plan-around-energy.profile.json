@@ -1,0 +1,66 @@
+{
+  "idea": "plan-around-energy",
+  "updated": "2026-11-30T17:40:00Z",
+  "slots": {
+    "industry": {
+      "value": { "system": "naics", "code": "513210", "label": "Software Publishers" },
+      "confidence": 0.8,
+      "source": "inferred",
+      "words": "Plan the week around when you have the most energy, not just when you are free"
+    },
+    "offering": {
+      "value": ["a calendar that plans the week for you"],
+      "confidence": 1,
+      "source": "person",
+      "confirmed": true,
+      "confirmed_by": "p-0a0a0a0a",
+      "confirmed_at": "2026-11-30T17:40:00Z",
+      "words": "a calendar that plans the week for you"
+    },
+    "customer": {
+      "value": { "type": "consumer", "segment": "people whose weeks are their own to arrange" },
+      "confidence": 0.6,
+      "source": "inferred",
+      "words": "when you have the most energy"
+    },
+    "problem": {
+      "value": "A week planned by free time, not by energy, puts the hardest work in the worst hours",
+      "confidence": 0.7,
+      "source": "inferred",
+      "words": "not just when you are free"
+    },
+    "revenue": {
+      "value": "a few dollars a month, paid by the person using it",
+      "confidence": 1,
+      "source": "person",
+      "confirmed": true,
+      "confirmed_by": "p-0a0a0a0a",
+      "confirmed_at": "2026-11-30T17:40:00Z",
+      "words": "a few dollars a month, paid by the person using it"
+    },
+    "place": {
+      "value": { "kind": "online" },
+      "confidence": 0.9,
+      "source": "inferred",
+      "words": "a calendar that plans the week for you"
+    },
+    "team": {
+      "value": [{ "name": "Ada", "skills": ["writing software", "talking to people about their weeks"], "hours_per_week": 20 }],
+      "confidence": 1,
+      "source": "person",
+      "confirmed": true,
+      "confirmed_by": "p-0a0a0a0a",
+      "confirmed_at": "2026-11-30T17:40:00Z",
+      "words": "it is me, twenty hours a week"
+    },
+    "ambition": {
+      "value": "lifestyle",
+      "confidence": 1,
+      "source": "person",
+      "confirmed": true,
+      "confirmed_by": "p-0a0a0a0a",
+      "confirmed_at": "2026-11-30T17:40:00Z",
+      "words": "I want it to support my life, not take it over"
+    }
+  }
+}

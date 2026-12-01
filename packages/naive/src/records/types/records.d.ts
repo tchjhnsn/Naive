@@ -4,6 +4,8 @@
 export type Account = {
   id: string;
   name: string;
+  /** The shared party record it is a relationship with: a party id in parties/ (party.schema.json) */
+  party?: string;
   /** How the venture stands to this party (EE-021). client: served under a professional relationship; customer: buys; user: uses, may not pay; member: belongs (a club, community or cooperative); partner: works with the venture; other: say which in the note */
   relationship: "client" | "customer" | "user" | "member" | "partner" | "other";
   status: "prospect" | "active" | "paused" | "closed";
@@ -680,8 +682,8 @@ export type Calendar = {
   /** The calendar's id, the file's name without .json */
   id: string;
   name: string;
-  /** The person who owns it, by id (a founder id, or founder) */
-  owner: string;
+  /** The person who owns it, by id, or null when the owner is not known. An observed venture does not put the named subject here. */
+  owner: string | null;
   /** People on the calendar, by id */
   members: string[];
   /** private: the owner only; members: those listed; workspace: everyone in the workspace */
@@ -715,6 +717,28 @@ export type CapabilityCluster = {
     why: string;
     /** The thesis's own list of who depends on the cluster, kept as written (it names uses, such as payroll or product email, that are not function ids). */
     thesis?: string;
+  }[];
+};
+
+/** What each capability a subphase's exit unlocks covers (P6 of docs/design/PHASES_SUBPHASES_BUILD_PLAN_2026-11-30.md), at packages/naive/src/engine/capabilities.json: the routes and the function workflows it covers, and anything it requires beyond its checkpoint. Which checkpoint unlocks a capability is not here: that is each subphase's `unlocks` in packages/naive/src/phases/<id>/phase.json, the one source, and packages/naive/src/checks/check-capabilities.ts holds the two lists to each other, both ways. packages/naive/src/engine/capabilities.ts refuses a write, an append, a claim or a run on a covered route while the capability is locked, through the router's route lock (lockRoutes), beside the plugin beta's gate. */
+export type CapabilityRegistry = {
+  $schema?: string;
+  version: string;
+  note?: string;
+  /** Every capability some subphase unlocks, in unlock order. A capability missing here, or one here that no subphase unlocks, fails the check: the registry and the phase modules name the same set. */
+  capabilities: {
+    /** The capability id, as a subphase's `unlocks` names it, such as site-build. */
+    id: string;
+    title: string;
+    /** What the venture may do once it is open, in one sentence a founder reads in a refusal. */
+    what: string;
+    /** The routes it covers, as route patterns the router's gate patterns use (`marketing/message/**` covers the collection and its items). Each must match a route the router serves, and no two capabilities may claim one route. Empty means the capability locks nothing yet, and its note says what it waits for. */
+    routes: string[];
+    /** The function workflows it covers, `<function>/<workflow>`, so a reader sees which work the checkpoint opens. Each must be a workflow a function module ships, and no two capabilities may claim one. A workflow's steps are held by the routes they write, not by this list. */
+    workflows: string[];
+    /** What it needs beyond its checkpoint, in the shape the EE-217 prerequisites lock reads, so one piece of code judges it. The offer statement (`marketing/message`) is required this way by the capabilities that show the venture's words to people outside, and not by the subphase, so a founder running only private experiments is not held by public words. */
+    requires?: FunctionWorkflowRequires;
+    note?: string;
   }[];
 };
 
@@ -914,6 +938,62 @@ export type Constraints = {
   updated?: string;
 };
 
+/** The containers a public page is built from, owned by the role that lays pages out (web-and-digital-interface-designer/containers.json). Every word on a page sits in a named container and never loose: a container's kind is the component a sitemap section names (Hero, ForWhom, CallToAction), and each kind fixes its landmark element, its layout and its slots, with the message kinds (marketing-message.schema.json) each slot takes. The chrome every page shows (Header, Footer) is a kind too, holding the matrix's chrome items. The stack says what a page is built with and which frameworks are forbidden. Read by layout.ts beside the catalog, which proves a page against it. Version 0.x, unevaluated. */
+export type ContainerCatalog = {
+  version: string;
+  note?: string;
+  /** What every container is built with. The stack is opinionated, so a page is never built on a second framework. */
+  stack: {
+    /** The application framework, such as Next.js App Router. */
+    framework: string;
+    /** The component library, such as shadcn/ui. */
+    components: string;
+    /** How a container is styled, such as Tailwind CSS utilities that read design tokens. */
+    styling: string;
+    /** CSS frameworks and component kits a container may not use, each with the module names and class names that give it away in source. */
+    forbidden: {
+      name: string;
+      /** Module names or prefixes: an import from one of them is the framework (bootstrap, @mui/). */
+      imports: string[];
+      /** Class names or prefixes only that framework uses (btn btn-, col-md-). */
+      classes: string[];
+    }[];
+  };
+  /** The fixed set of layouts a kind may take, each with one sentence saying how it places its slots. */
+  layouts: {
+    [key: string]: string;
+  };
+  kinds: {
+    /** The component name a sitemap section or the chrome names (Hero, Footer). */
+    id: string;
+    /** The HTML element the container renders as its outermost element. */
+    landmark: "section" | "header" | "footer";
+    layout: ContainerCatalogLayout;
+    /** What the container is for, in one sentence. */
+    says: string;
+    /** Only on the chrome: the chrome items of the marketing matrix this kind holds (tagline, footer). */
+    holds?: string[];
+    /** The sections of the same page whose words this kind's template holds: each named item's message fills the named slot here, and that section renders no container of its own. A page that does not plan the item leaves the slot as it is. The Hero gathers who-for and next-step. */
+    gathers?: {
+      /** A marketing matrix item. */
+      item: string;
+      /** A slot of this kind. */
+      slot: string;
+    }[];
+    slots: {
+      id: string;
+      /** The element the slot's words render as. Only the Hero's headline is h1, and an a leads where its message's destination says. */
+      element: "h1" | "h2" | "p" | "a";
+      /** The message kinds this slot takes. */
+      kinds: MarketingMessageKind[];
+      /** Whether the container is incomplete without it. */
+      required: boolean;
+    }[];
+  }[];
+};
+
+export type ContainerCatalogLayout = "display" | "split" | "band" | "grid" | "bar";
+
 /** One contributor to a product or an artifact, and what they did, as the CRediT contributor roles taxonomy names it (ANSI/NISO Z39.104-2022, reference niso-2022-credit, EE-264). Credit says what each contributor did and never how much: CRediT has no degree of contribution, and Naive adds none. A person contributor is a person of the venture (people/people.json); an agent contributor is named by the role that ran it, because a digital worker is one role deployed (EE-235), so no agent is credited without a role answering for it. packages/naive/src/checks/check-authorship.ts fails an id that is neither. */
 export type Contributor = {
   /** Who contributed: with kind person, a person id in people/people.json; with kind agent, the role that ran it (a role in the role library, one of the venture's own roles at governance/roles/<id>/role.json, or a function agent such as products-agent). */
@@ -938,6 +1018,8 @@ export type DataMaster = {
   id: string;
   name?: string;
   summary?: string;
+  /** The shared party record it is a relationship with: a party id in parties/ (party.schema.json) */
+  party?: string;
   [key: string]: unknown;
 };
 
@@ -1209,6 +1291,8 @@ export type DecisionRecord = {
   answer?: string | null;
   /** Who decided: a person's name. An agent never decides a fail-closed decision. Deprecated in favour of provenance.approved_by, which it must equal when both are present. */
   decided_by?: string | null;
+  /** The in-venture decision-maker: a person id or a role id, or null when unknown (EE-193). Absent means the same as null. Not the actor who writes the record. Never defaulted to the founder or the agent. */
+  decision_maker?: string | null;
   /**
    * @format date-time
    */
@@ -1981,7 +2065,7 @@ export type EvalSuite = {
   }[];
 };
 
-/** The result of one run of a check or eval, stored at <venture>/evidence/results/<id>.json (EE-017). It names what was checked, at which version, each assertion's outcome and the output that shows it. Results are append-only: a new run writes a new file. Handoffs point at results to prove their done-criteria. */
+/** The result of one run of a check or eval, stored at <venture>/evidence/results/<id>.json (EE-017). It names what was checked, at which version, each assertion's outcome and the output that shows it. Results are append-only: a new run writes a new file. Handoffs point at results to prove their done-criteria. A test of a physical thing names the unit tested (subject.article), the conditions it ran under and each measured value with its unit, so a static fire or a load test is evidence like a passing suite. */
 export type Evidence = {
   id: string;
   subject: {
@@ -1989,9 +2073,13 @@ export type Evidence = {
     id: string;
     /** Commit, tag or version the run checked */
     version?: string;
+    /** The unit tested, by serial or unit id, when the subject is a material object built in units (a booster, an engine, a batch) */
+    article?: string;
   };
   /** Path to the eval suite, when the run came from one */
   suite?: string;
+  /** The conditions the run happened under, each a measured value with its unit (ambient temperature, chamber pressure, wind) */
+  conditions?: EvidenceMeasurement[];
   /**
    * @format date-time
    */
@@ -2011,9 +2099,24 @@ export type Evidence = {
     artifact?: string;
     /** For review results: the role that judged it, which must be the criterion's reviewer and not the handoff's holder */
     by?: string;
+    /** The values this result measured. A result cannot pass with a value outside its limit (packages/naive/src/checks/check-execution.ts) */
+    measured?: EvidenceMeasurement[];
   }[];
   /** True only when every result passed */
   passed: boolean;
+};
+
+export type EvidenceMeasurement = {
+  /** What was measured: thrust, burn duration, mass */
+  quantity: string;
+  value: number;
+  /** A case-sensitive UCUM code (Unified Code for Units of Measure): kN, s, kg, Cel, kPa. Use 1 for a count or a ratio */
+  unit: string;
+  /** The range the value had to fall in, in the same unit, both ends included */
+  limit?: {
+    min?: number;
+    max?: number;
+  };
 };
 
 /** A phase's canonical exit criteria, at <venture>/foundation/exit-criteria/<phase>.json: what must be true to leave the phase, each serving a goal measure. The lifecycle gate (packages/naive/src/engine/lifecycle.ts) reads these; a criterion is met when a person says so. */
@@ -2485,10 +2588,10 @@ export type Founder = {
   role: "founder" | "co-founder" | "general-partner";
   /** The functions this founder owns, in the flat layout. In the structured layout (EE-086) they are read from venture.json */
   hats?: ("strategy" | "products" | "marketing-and-sales" | "supply-chain" | "service-delivery" | "customer-service" | "human-capital" | "it" | "finance" | "assets" | "risk-and-compliance" | "external-relationships" | "capabilities")[];
-  /**
-   * @format date
-   */
-  joined: string;
+  /** When this person joined, or null when that is not known. An observed venture writes null unless a date is supplied with joined_source. The run date is not a default. */
+  joined: string | null;
+  /** Where a join date came from. An observed venture requires this when joined is a date. */
+  joined_source?: string;
   agreement?: {
     path: string;
     signed: boolean;
@@ -2717,7 +2820,7 @@ export type FunctionModule = {
   note?: string;
 };
 
-/** One recurring piece of a function's work, at packages/naive/src/functions/<id>/workflows/<workflow id>.json: what the run is for (goal) and which telos measure kinds it moves (measures), what starts it, the steps the function's agent takes, the records each step writes through the router, the decision classes a step may raise, the activity a step performs, whether a step is required or one to consider, and the done criteria in the handoff's form (handoff.schema.json done_criteria), so a workflow run can be handed off and verified like any other work. Every route a step writes must be in the function's write reach, and every class it raises must have a row in the function's decisions.json and every activity a step names must be an APQC activity or a catalog activity under the function's APQC category, every measure must be one of the function's in function.json, and every workflow has a goal, a done criterion and at least one required step (packages/naive/src/checks/check-functions.ts). */
+/** One recurring piece of a function's work, at packages/naive/src/functions/<id>/workflows/<workflow id>.json: what the run is for (goal) and which telos measure kinds it moves (measures), what one run is about when the workflow runs once per thing (subject), what starts it, the steps the function's agent takes, the records each step writes through the router, the decision classes a step may raise, the activity a step performs, whether a step is required or one to consider, and the done criteria in the handoff's form (handoff.schema.json done_criteria), so a workflow run can be handed off and verified like any other work. Every route a step writes must be in the function's write reach, and every class it raises must have a row in the function's decisions.json and every activity a step names must be an APQC activity or a catalog activity under the function's APQC category, every measure must be one of the function's in function.json, and every workflow has a goal, a done criterion and at least one required step (packages/naive/src/checks/check-functions.ts). */
 export type FunctionWorkflow = {
   /** The file's name without .json. */
   id: string;
@@ -2727,6 +2830,17 @@ export type FunctionWorkflow = {
   process?: string;
   /** What one run is for, in one plain sentence: the state the venture's records are in when the run is done. The title names the work; the goal names the outcome, so an agent can tell a finished run from a performed one. */
   goal: string;
+  /** What one run is about, for a workflow that runs once per thing rather than once for the venture. A run names the subject by id (naive workflow run <function>/<workflow> --for <id>), the runner refuses an id the list does not hold, every step's task names it, and the run log line carries it as `for`, so several runs of one workflow are open at once, one per subject, each with its own proof (packages/naive/src/engine/workflow-subject.ts). check-functions.ts requires the list to resolve to ids in this repository. */
+  subject?: {
+    /** What the subject is, such as experiment. */
+    kind: string;
+    /** The file in this repository whose list holds the subjects, by its path from the repository root, such as packages/naive/src/functions/strategy/experiments.json. */
+    from: string;
+    /** The array in that file whose items' ids are the subjects, such as experiments. */
+    list: string;
+    /** What naming a subject means for the run, in one plain sentence. */
+    means: string;
+  };
   /** The telos measure kinds this workflow moves (foundation/telos measures[].kind), each one of its function's measures in function.json. This is how an agent says which of the venture's goals its work serves: a goal binds a measure, and a lead weighs the workflow by it. */
   measures: string[];
   trigger: {
@@ -3105,8 +3219,19 @@ export type Handoff = {
   products?: string[];
   /** Decision ids this executes (EE-NNN, G-NNN, D-NNN or an ADR path) */
   governed_by?: string[];
-  /** Optional: the build-method assignment the work runs under, such as a MAD A-NNN, or none. MAD is a separate product, so Mentura records the reference and does not check it (EE-019, EE-038) */
+  /** Optional, from MAD before its restart: a build-method assignment such as A-NNN, or none. It is not checked; a handoff names the method it runs under with method (EE-154) */
   assignment?: string;
+  /** The method the work runs under, named in the framework that owns it (EE-154). For software work that is MAD: the project's MAD record, the part of the project the work touches and the templates that govern it. packages/naive/src/checks/check-ready.ts checks the names resolve in that record (packages/naive/src/checks/method-contract.ts); Naive reads the record as data and imports nothing from MAD */
+  method?: {
+    /** The member framework that owns the method. Only MAD has a contract today */
+    framework: "mad";
+    /** Path to the framework's record, relative to the venture, such as repo/.mad/record.json */
+    record: string;
+    /** The part of the project in the record that the work touches; project is the whole */
+    part: string;
+    /** The templates, as <id>@<version>, the work follows; each must be adopted for the part or for the whole project */
+    templates?: string[];
+  };
   /** Files the work needs before it can start, from the repo root; check-ready.ts makes sure they exist */
   inputs?: string[];
   /** Role id from the roles register that holds it (builder, architect and so on) */
@@ -3307,6 +3432,148 @@ export type IdeaGraph = {
   /** The highest-signal ideas that build on nothing: what to develop next */
   next: string[];
   [key: string]: unknown;
+};
+
+/** What a conversation-first onboarding read out of a person's own words about one idea of theirs (EE-279), at people/<person-id>/ideas/<id>.profile.json, beside the founder-idea it belongs to. The idea's text stays in that record, verbatim (EE-114); this one holds the ten slots the idea generator asks for, each with the value, how sure the reading is, whether the person or the model put it there, whether the person has confirmed it, and the words it came from. A slot nobody filled is absent, never guessed. Only a person confirms a slot, so confirmed, confirmed_by and confirmed_at are a person's to set; no write path enforces that yet (not built), because the router serves no workspace-level record and this record type is the schema alone until the idea engine and its CLI are built (docs/design/IDEA_GENERATOR_2026-11-30.md, plan items 5 and 6). The slots are also where the business's own records come from when a person runs naive capture resolve: industry seeds venture.json industry, revenue the product card's revenue_description, team the people record's skills and hours_per_week, and ambition the scale goal. */
+export type IdeaProfile = {
+  /** The founder-idea this profile belongs to: the id in people/<person-id>/ideas/<id>.json, which is also the file's own name before .profile.json. */
+  idea: string;
+  /**
+   * When a slot last changed.
+   * @format date-time
+   */
+  updated?: string;
+  /** The ten slots of the idea generator's asked components (docs/design/IDEA_GENERATOR_2026-11-30.md). An absent slot is one nobody has filled. */
+  slots: {
+    /** What the business would produce, as a NAICS code. */
+    industry?: IdeaProfileSlot & {
+      value?: IdeaProfileIndustry;
+      [key: string]: unknown;
+    };
+    /** What it would sell, in plain words. NAPCS codes are not built (plan item 2). */
+    offering?: IdeaProfileSlot & {
+      value?: string[];
+      [key: string]: unknown;
+    };
+    /** Who would buy it. */
+    customer?: IdeaProfileSlot & {
+      value?: IdeaProfileCustomer;
+      [key: string]: unknown;
+    };
+    /** The problem it would solve, in the person's words. It becomes foundation/problem.json as a hypothesis on resolve, never as a finding. */
+    problem?: IdeaProfileSlot & {
+      value?: string;
+      [key: string]: unknown;
+    };
+    /** How it would make money, in the person's words. The same words become the product card's revenue_description on resolve; the St. Gallen business model blocks are matched later (EE-268). */
+    revenue?: IdeaProfileSlot & {
+      value?: string;
+      [key: string]: unknown;
+    };
+    /** Where it would work. */
+    place?: IdeaProfileSlot & {
+      value?: IdeaProfilePlace;
+      [key: string]: unknown;
+    };
+    /** Who would do the work, with their skills and hours a week. */
+    team?: IdeaProfileSlot & {
+      value?: IdeaProfileMember[];
+      [key: string]: unknown;
+    };
+    /** How the work would be done, across industry codes: regenerative, organic, mobile. A practices vocabulary with its certifying bodies is not built (plan item 4), so this is a plain term. */
+    practice?: IdeaProfileSlot & {
+      value?: string;
+      [key: string]: unknown;
+    };
+    /** What the person already has and the month they need income by. */
+    resources?: IdeaProfileSlot & {
+      value?: IdeaProfileResources;
+      [key: string]: unknown;
+    };
+    /** How far the business means to go. The tiers of the ambition-tier framework, as venture.json ambition holds them; it becomes the scale goal on resolve. */
+    ambition?: IdeaProfileSlot & {
+      value?: "hobby" | "survival" | "lifestyle" | "managed-growth" | "aggressive-growth";
+      [key: string]: unknown;
+    };
+  };
+};
+
+/** One slot of the profile: what was read, how sure the reading is, and the words behind it. */
+export type IdeaProfileSlot = {
+  /** What the slot holds. Each slot names its own shape; this base leaves it open. */
+  value: unknown;
+  /** How sure the reading is, from 0 to 1. It is the model's own number, so a value the person stated themselves (source person) is 1. */
+  confidence: number;
+  /** inferred: a model read it out of what the person said. person: the person stated or picked it. */
+  source: "inferred" | "person";
+  /** The person has looked at this value and stands behind it. Only a person sets it. */
+  confirmed?: boolean;
+  /** The person who confirmed it, by their person id or name. Only a person sets it. */
+  confirmed_by?: string;
+  /**
+   * When the person confirmed it.
+   * @format date-time
+   */
+  confirmed_at?: string;
+  /** The person's own words this value was read from, quoted verbatim. An inferred value always carries them, so no reading in the profile rests on the model alone. */
+  words?: string;
+};
+
+/** What the business would produce, as an industry code. The same shape as venture.json industry, so resolve copies it across: NAICS at any level from two to six digits. Census publishes three sectors as a range (31-33, 44-45, 48-49), which no business records, so a person who says "manufacturing" narrows to a subsector. */
+export type IdeaProfileIndustry = {
+  /** NAICS (North American Industry Classification System), production-oriented. The codes are packages/naive/src/functions/naics.json. */
+  system: "naics";
+  /** The NAICS code, two to six digits. */
+  code: string;
+  /** The code's title, as the person reads it. */
+  label?: string;
+};
+
+/** Who would buy: the customer type the market record uses, and the segment in the person's own words. */
+export type IdeaProfileCustomer = {
+  /** The customer_type of the market record (packages/naive/src/records/market-anatomy.schema.json). */
+  type: "business" | "consumer" | "government" | "mixed";
+  /** Which of them, in the person's words: households, restaurants, county road crews. */
+  segment?: string;
+};
+
+/** Where the business would work. Online has no place; anything else is a free label until the places reference is built (docs/design/IDEA_GENERATOR_2026-11-30.md, plan item 3), after which a label becomes a country, state, metro or county code. */
+export type IdeaProfilePlace = {
+  /** The business has no place of its own: it works wherever its customers are. */
+  kind: "online";
+} | {
+  /** A place in the person's own words, with no code behind it yet. */
+  kind: "label";
+  /** The place as the person said it: "near Austin", "the Rio Grande Valley". */
+  label: string;
+};
+
+/** One person who would do the work. The same two fields the business's people record keeps (skills and hours_per_week), because a confirmed team seeds it on resolve. */
+export type IdeaProfileMember = {
+  /** What the person calls them. A person of the workspace may not exist yet, so this is a name and not an id. */
+  name: string;
+  /** What they can do, in plain words. O*NET skill ids are not imported (not built). */
+  skills?: string[];
+  /** Hours a week they would give the business. */
+  hours_per_week?: number;
+};
+
+/** What the person already has and what they need. Every field is optional: what nobody said is absent, not zero. */
+export type IdeaProfileResources = {
+  /** Money the person can put in now. */
+  money_on_hand?: {
+    amount: number;
+    /** ISO 4217 code, such as USD. */
+    currency: string;
+  };
+  /** Land they hold, in their words: "five acres outside Elgin". */
+  land?: string;
+  /** Equipment they hold, in their words. */
+  equipment?: string[];
+  /** Who already buys from them, in their words. A business that has none says so, and a slot nobody filled is absent. */
+  existing_customers?: string;
+  /** The month the business has to pay the person by, as YYYY-MM. A month and not a date, because that is how people say it. */
+  income_needed_by?: string;
 };
 
 /** The industry a venture's market sits in, described on standard dimensions (Porter's five forces, regulation, cost of error, capital intensity, clockspeed) so that how strict its phase gates should be is derived from it rather than fixed (EE-157). Cells hold a value with status known, estimated or unknown (never null), cited evidence and when it was true. Kept per venture for now; shared across ventures in Mentura later. */
@@ -4117,8 +4384,7 @@ export type MarketingMessage = {
   venture?: string;
   /** The file's name without .json. The element of a sitemap section is <page>-<item>, as the gap report names it (home-what, about-team); an element of the site's chrome keeps the chrome item's id (tagline). */
   id: string;
-  /** Where the element sits in the messaging hierarchy. positioning is the one statement the rest agree with; a cta and the contact line carry a destination. */
-  kind: "positioning" | "tagline" | "headline" | "subhead" | "value-proposition" | "cta-primary" | "cta-secondary" | "proof-point" | "objection" | "body" | "footer" | "contact";
+  kind: MarketingMessageKind;
   /** The words themselves, as a reader sees them. One element holds one piece of text, so a person approves or rejects it on its own. */
   text: string;
   /** What to call this element when a person is asked about it (Name and tagline, What to do next). */
@@ -4148,6 +4414,9 @@ export type MarketingMessage = {
   /** Anything a person should know before approving these words, such as a claim that is not yet evidenced. */
   note?: string;
 };
+
+/** Where the element sits in the messaging hierarchy. positioning is the one statement the rest agree with; a cta and the contact line carry a destination. The layout's container catalog (container-catalog.schema.json) names these kinds for each slot. */
+export type MarketingMessageKind = "positioning" | "tagline" | "headline" | "subhead" | "value-proposition" | "cta-primary" | "cta-secondary" | "proof-point" | "objection" | "body" | "footer" | "contact";
 
 /** The planned public site (EE-064): which information is shown where, how (the MDX component), when and for whom, with the reasons, planned from the venture's records by packages/naive/src/functions/marketing-and-sales/marketing/site/plan.ts. A marketing record, part of the marketing package handed to engineering (EE-065). Version 0.x, unevaluated. */
 export type MarketingSitemap = {
@@ -5420,6 +5689,31 @@ export type Ownership = {
   }[];
 };
 
+/** One organization or person the business deals with, at parties/<id>.json (route parties/[id]): the master record that each function's relationship record points to with its party field (an account, a customer, an investor, a supplier), so one party is named once however many functions deal with it. It follows master data management's party model (DAMA-DMBOK) and the W3C Organization Ontology for membership (org:memberOf). A person's member_of names organizations only, and every party a record names is one of the venture's parties (node packages/naive/src/checks/check-ventures.ts). Names only: no email, phone or address, as people.json keeps no personal details. */
+export type Party = {
+  /** The party's id, the file name without .json */
+  id: string;
+  /** An organization (a company, a fund, a public body) or a person */
+  kind: "organization" | "person";
+  /** The name the business uses for it */
+  name: string;
+  /** An organization's registered name, where it differs from name */
+  legal_name?: string;
+  /** An organization's website */
+  website?: string;
+  /** A person's organizations, each a party id of kind organization (W3C ORG memberOf) */
+  member_of?: string[];
+  /** Where it is based, as an ISO 3166-1 alpha-2 code */
+  country?: string;
+  /** Identifiers other registers give it, such as an LEI (ISO 17442), a DUNS number or a VAT number */
+  identifiers?: {
+    /** The register, for example LEI, DUNS or VAT */
+    scheme: string;
+    value: string;
+  }[];
+  note?: string;
+};
+
 /** One catalog of the pattern library (EE-268), packages/naive/library/patterns/<id>.json: reusable building blocks a business can adopt into one slot of its Venture Anatomy Matrix. TOGAF 10 calls the abstract block an architecture building block and a business's own adopted copy a solution building block. Each block names the slot it fills, a summary in Naive's own words (never the source's text), the blocks it requires and the blocks it conflicts with, companies that use it (kept as evidence, never as patterns) and a pointer to the source's own entry. packages/naive/src/checks/check-patterns.ts checks the catalog across files. A maker adopts a block into a target architecture as a part whose origin is adopted (packages/naive/src/engine/target.ts), and packages/naive/src/engine/borrowed-parts.ts recommends blocks for an empty slot of the business target, as candidates only a person adopts. */
 export type PatternCatalog = {
   /** The catalog's id, the name of its file without .json */
@@ -5538,8 +5832,8 @@ export type Pcf = {
 /** The venture's people (people/people.json): who is in it, in which role, and which functions (hats) each owns. It is to human capital what venture.json is to the venture. A founder also has a file in people/founders/. Names only: no personal details. */
 export type People = {
   venture: string;
-  /** solo: one person owns every function the venture imports */
-  mode: "solo" | "team";
+  /** solo: one person owns every function the venture imports. team: the people share them. null: ownership is not known (an observed venture, EE-193). solo still means one person owns every function. */
+  mode: "solo" | "team" | null;
   people: {
     id: string;
     name: string;
@@ -5547,7 +5841,13 @@ export type People = {
     role: string;
     /** The functions this person owns. In the structured layout (EE-086) hats are read from the org chart in venture.json and not stored here */
     hats?: ("strategy" | "products" | "marketing-and-sales" | "supply-chain" | "service-delivery" | "customer-service" | "human-capital" | "it" | "finance" | "assets" | "risk-and-compliance" | "external-relationships" | "capabilities")[];
+    /** What this person can do, in plain words (EE-279): "welding", "talking to buyers". Plain words and not ids, because a person says what they can do before anything classifies it; O*NET skill ids are not imported (not built), and the role library says what a role needs, not what a person has. A conversation-first onboarding puts the team slot of the idea profile here when a person resolves their idea into a business */
+    skills?: string[];
+    /** Hours a week this person gives the venture (EE-279). 0 is an answer: someone on the team who has no time for it yet */
+    hours_per_week?: number;
     founder_file?: string;
+    /** Another person's id, or null when the org link is unknown (EE-193). A string that names nobody, or a cycle, fails the check. */
+    reports_to?: string | null;
   }[];
   /** The founder agreement, once there is one (governance/founder-agreement.json) */
   founder_agreement?: string;
@@ -5763,6 +6063,8 @@ export type PreRegistration = {
     /** What would show the claim is wrong. A claim with no such state is not a thesis */
     falsified_if?: string;
   };
+  /** The experiment of the catalog this plan was drafted from, by its id in packages/naive/src/functions/strategy/experiments.json (record type experiment-catalog), when it came from one. It is one of the registered fields, so a registered plan cannot be pointed at a different experiment afterwards, and it is how the subphase that runs several experiments at once tells each plan's result and verdict from the next (docs/design/PHASES_SUBPHASES_AND_PLAYBOOKS_2026-11-30.md). A plan a venture wrote for a test the catalog does not hold names none */
+  experiment?: string;
   /** The bets this plan tests, by id (foundation/bets/<id>.json, EE-221). It is one of the registered fields, so a registered plan cannot be pointed at a different claim afterwards, and registering the plan fixes each named bet's claim as the plan was written against it. A plan may name none, for a thesis the venture has not written as a bet */
   tests?: string[];
   /** What the thesis rests on, after discovery-driven planning's assumption checklist. The ones that are critical and uncertain are the ones to test first */
@@ -6066,6 +6368,8 @@ export type Product = {
   part_of?: string[];
   /** Pattern ids: the block ids of packages/naive/library/patterns/st-gallen-business-models.json, the St. Gallen Business Model Navigator's 55 (subscription, freemium, add-on and so on), plus the named extras in packages/naive/src/records/vocab/business-models.json such as open-core */
   business_model?: string[];
+  /** How the product makes money, in the person's own words (EE-279): "a few dollars a month", "we take a cut of each sale". It is what someone says before they know the pattern's name, so it stands beside business_model and never instead of it: a maker says this first, and the St. Gallen blocks are matched to it later (EE-268). A conversation-first onboarding puts the revenue slot of the idea profile here when a person resolves their idea into a business */
+  revenue_description?: string;
   /** The first phase in which it may lead (a standing decision can hold a product back) */
   allowed_from?: "validation" | "beachhead" | "scale" | "platform";
   /** Products this one sends users, data or revenue to; Product Anatomy computes spillover from these */
@@ -6331,6 +6635,10 @@ export type PublicationPolicy = {
     rules: {
       /** The kind of content, e.g. methodology pages, release notes, a funding announcement */
       content: string;
+      /** Who the venture or person speaks as when publishing this content on this channel, such as founder, company or maintainer (EE-129, who acts). It names a voice, not a role id: drafters and approvers name roles from the role registry. */
+      role?: string;
+      /** What publishing this content on this channel is for, such as helping prospective customers decide or keeping investors informed (EE-129, for what end). check-publication.ts warns when a rule has none. */
+      end?: string;
       /** The layers whose records it may publish */
       from_layers?: ("purpose" | "knowledge" | "operations" | "evidence" | "governance" | "interface")[];
       /** Role or team ids; agents may draft */
@@ -6729,11 +7037,27 @@ export type Reference = {
   }[];
 };
 
-/** A canonical requirement, at <venture>/foundation/requirements/<id>.json: something that must hold, derived from goals or their measures, by a phase, constraining named functions and verified by a check, evidence or a person. Read by validation and the decision index; framework-neutral. */
+/** A canonical requirement, at <venture>/foundation/requirements/<id>.json: something that must hold, derived from goals or their measures, by a phase, constraining named functions and verified by a check, evidence or a person, owned by one named person. A requirement is never removed: deleting one sets status deleted and records who deleted it, when and why, so the deletion can be traced and the requirement added back. Read by validation, premise lint and the decision index; framework-neutral. */
 export type Requirement = {
   id: string;
   venture?: string;
   statement: string;
+  /** The one person who answers for this requirement and decides when it changes or goes: a person's name, never a team or function */
+  owner?: string;
+  /** active when missing. A deleted requirement stays as a record and no longer constrains anything */
+  status?: "active" | "deleted";
+  /** Who deleted the requirement, when and why. Present exactly when status is deleted */
+  deleted?: {
+    /** The person who deleted it */
+    by: string;
+    /**
+     * @format date-time
+     */
+    at: string;
+    why: string;
+    /** The decision that deleted it, when one did */
+    decision?: string;
+  };
   /** Goal ids or measure ids (goal/measure or a bare measure id) */
   derives_from: string[];
   must_hold_by?: "discovery" | "validation" | "beachhead" | "scale" | "platform";
@@ -6909,6 +7233,52 @@ export type RouteAliases = {
     /** Why it moved, cited by decision id */
     note?: string;
   }[];
+};
+
+/** One saved view over one record type, at views/<id>.json (route views/[id]): which fields it shows, how its rows are filtered and sorted, and how they are laid out as a table, a board grouped by a select field, a calendar by a date field, a timeline from a start date to an end date, or a gallery (docs/design/WORKSPACE_KNOWLEDGE_REPOSITORIES_2026-11-30.md, enhancement 2). It is a definition and never code: every field it names is a column of the viewed record type's schema, a board groups by a select column, a calendar and a timeline read date or datetime columns, and each filter's op suits its column's type (viewProblems in packages/naive/src/records/views.ts, which node packages/naive/src/checks/check-ventures.ts runs). The HTTP API serves its rows at GET /ventures/<venture>/views/<id>/rows. A view is a record, so it has provenance and an owner like any other. */
+export type SavedView = {
+  /** The view's id, the file name without .json */
+  id: string;
+  title: string;
+  /** The record type it views: a record type id in packages/naive/src/records/data-model.json whose records form a list collection */
+  record: string;
+  /** personal: its owner's own view; function: a view the named function shares */
+  scope: "personal" | "function";
+  /** The function that shares it, an id in packages/naive/src/functions/departments.json. Required when scope is function */
+  function?: string;
+  /** Who keeps it: a person id in people/people.json or a role id */
+  owner: string;
+  layout: "table" | "board" | "calendar" | "timeline" | "gallery";
+  /** The fields it shows, in order, each a column key of the viewed record type. The id is always shown */
+  fields: string[];
+  /** Every filter a row must pass, with the ops of the HTTP API's rows endpoint (packages/naive/src/records/tables.ts). in splits its value on | */
+  filters?: {
+    field: string;
+    op: "eq" | "ne" | "contains" | "in" | "gt" | "gte" | "lt" | "lte" | "empty" | "present";
+    value?: string;
+  }[];
+  /** Sort keys, first key first. Empty values sort last */
+  sort?: {
+    field: string;
+    desc?: boolean;
+  }[];
+  /** A board's columns: a select column of the viewed record type */
+  group_by?: string;
+  /** A calendar's day: a date or datetime column */
+  date_field?: string;
+  /** Where a timeline bar starts: a date or datetime column */
+  start_field?: string;
+  /** Where a timeline bar ends: a date or datetime column */
+  end_field?: string;
+  /** Who drafted it: a person, or an agent from a person's words */
+  drafted_by?: {
+    kind: "person" | "agent";
+    /** The agent's role */
+    role?: string;
+    /** The words the agent drafted it from */
+    prompt?: string;
+  };
+  note?: string;
 };
 
 /** Naive's knowledge of the software development life cycle (R-26), after ISO/IEC/IEEE 12207: process groups, processes, activities and tasks, each task with the decision classes it needs, the phase it is first needed in and its owning role. It holds no execution detail: MAD owns how (R-27) and the agent router owns who does it (R-25). A task is referred to as <mad_module>/<activity>/<task>, the form MAD's method-request uses. Checked across files by packages/naive/src/checks/check-sdlc-catalog.ts. */
@@ -7398,6 +7768,37 @@ export type StakeholderUpdate = {
   note?: string;
 };
 
+/** One outside standard the Everything Ecosystem uses, maps to, has considered or has rejected, one file per standard at packages/naive/src/terms/standards/<id>.json (EE-150). It says what we take from the standard, which of our nouns and record types use it, and the gaps we found in it. That the id matches the file name, that every noun and record type it names exists, and that an adopted or mapped standard names at least one user are checked by node packages/naive/src/terms/standards-test.ts, not here. A citation of a specific source (a book, paper or page) stays a reference record (reference.schema.json); a standard is the thing many references and nouns rest on. */
+export type Standard = {
+  /** The file name without .json. */
+  id: string;
+  name: string;
+  /** Who publishes it: ISO, W3C, OMG, a foundry or a project. */
+  issuer: string;
+  /** Its formal number, such as ISO/IEC 21838-2:2021, when it has one. */
+  identifier?: string;
+  /** The version we checked against. */
+  version?: string;
+  url: string;
+  /** adopted: we use its terms as our own. mapped: our terms map onto it, but we keep our own names. considered: we plan to use it or looked at it, and nothing uses it yet. rejected: looked at and not used; say why in note. */
+  status: "adopted" | "mapped" | "considered" | "rejected";
+  /** The date a person or agent last opened the url and confirmed the standard says what this record claims, or null when it was written from memory and is not yet confirmed. */
+  checked: string | null;
+  /** open: its text may be quoted. restricted: cite clause numbers and names and paraphrase, never copy its text (ISO standards). */
+  copyright: "open" | "restricted";
+  /** What we take from it, in a sentence or two. */
+  uses: string;
+  used_by: {
+    /** Nouns in packages/naive/src/terms/ontology.json that rest on it. */
+    nouns: string[];
+    /** Record type ids in packages/naive/src/records/data-model.json that rest on it. */
+    record_types: string[];
+  };
+  /** What the standard does not cover that we need, each in a sentence. Empty when we found none. */
+  gaps: string[];
+  note?: string;
+};
+
 /** The framework's map of strategic foundation (EE-051): per question of the Five Ws and How plus whether, the record attributes that answer it. */
 export type StrategicFoundation = {
   version: string;
@@ -7433,6 +7834,8 @@ export type Supplier = {
   id: string;
   /** The supplier's trading name */
   name: string;
+  /** The shared party record it is a relationship with: a party id in parties/ (party.schema.json) */
+  party?: string;
   /** What the supplier may supply: parts, materials, assembly, packaging, freight, warehousing */
   supplies: string[];
   /** What sort of supplier it is; a third-party logistics provider (3PL) is warehouse or logistics */
@@ -7675,6 +8078,61 @@ export type TeamPlan = {
     /** The agent role that drafts, searches and screens */
     assisted_by?: string;
   }[];
+};
+
+/** One team of the venture as Team Topologies defines it (Skelton and Pais; EE-276), at <venture>/operations/teams/<id>.json (route operations/teams/[id]): a long-lived group with one topology, a mission, the part of the venture it owns (its bounded context, after Evans), a lead, its members as seats and how it interacts with other teams. A seat is a role, held by a digital worker, a person, or nobody yet. The team plan (operations/team-plan.json, EE-029) says which roles the venture needs and when; a team says who works together on what. Checked by packages/naive/src/checks/check-team.ts. */
+export type Team = {
+  /** The file name without .json */
+  id: string;
+  name: string;
+  /** Team Topologies' four team types. stream-aligned: aligned to one stream of work, such as a product or a customer segment. platform: gives other teams a service they use with little help. enabling: helps another team gain a capability, then steps back. complicated-subsystem: owns a part that needs specialist knowledge */
+  topology: "stream-aligned" | "platform" | "enabling" | "complicated-subsystem";
+  /** What the team is for, in one or two sentences. A worker on the team reads it in its brief */
+  mission: string;
+  /** The team's bounded context: what it answers for. A record type or a route belongs to one team at most */
+  owns: {
+    /** Ids in packages/naive/src/functions/departments.json */
+    functions?: string[];
+    /** Record type ids in packages/naive/src/records/data-model.json */
+    record_types?: string[];
+    /** Globs over routes, such as it/connections/*, each matching at least one route */
+    routes?: string[];
+  };
+  /** Who leads the team: a role, or a person of the venture */
+  lead: {
+    /** A role in the role library or the venture's governance/roles */
+    role?: string;
+    /** An id in the venture's people/people.json */
+    person?: string;
+  } & ({
+    /** A role in the role library or the venture's governance/roles */
+    role: string;
+  } | {
+    /** An id in the venture's people/people.json */
+    person: string;
+  });
+  /** The team's seats. Several seats may share a role */
+  members: {
+    /** The role the seat is for: a role in the role library or the venture's governance/roles */
+    seat: string;
+    /** The digital worker that holds the seat, an id in operations/workers/, whose role is the seat's */
+    worker?: string;
+    /** The person who holds the seat, an id in the venture's people/people.json */
+    person?: string;
+    /** What the seat does on this team, such as engineer or verifier */
+    why?: string;
+  }[];
+  /** How the team works with other teams, in Team Topologies' three interaction modes. When two teams both name each other, they name the same mode */
+  interactions?: {
+    /** Another team of the venture, by id */
+    team: string;
+    /** collaboration: the two teams work closely together for a while. x-as-a-service: one team uses what the other provides with little contact. facilitating: one team helps the other learn */
+    mode: "collaboration" | "x-as-a-service" | "facilitating";
+    why?: string;
+  }[];
+  /** The sources behind the team's design, as reference ids in packages/naive/src/records/layers/<layer>/references/references.json */
+  references?: string[];
+  note?: string;
 };
 
 /** One usage event, one line of <venture>/.naive/telemetry.jsonl; the one schema the plugin beta and Mentura share. Opt-in only (telemetry.enabled in naive.config.json). An event carries no record contents and no _private path: only which capability ran, when, for how long and how it ended. It leaves the machine only when telemetry.send is true and a person set it (packages/naive/src/engine/telemetry.ts). */
@@ -8555,13 +9013,15 @@ export type Venture = {
   kind?: "venture" | "product";
   /** The venture type, an id from packages/naive/src/engine/venture-types.json: what kind of venture this is (a software startup, a VC fund), which decides its starting packages, first decisions, functions and roles (EE-082) */
   type?: string;
+  /** Whether the venture is observed or a person is running it (EE-193). observed means an outside-in model of a company built from public information, and the people, roles and org links in it are subjects. run means a person is running it on Naive. Left out, the record was written before this field and is not read as run. This field is not the loop mode in naive.config.json (manual, ask or auto) and not the mode on people.json (solo or team). */
+  mode?: "observed" | "run";
   /** Where the venture's files sit (EE-086). structured: venture.json, README.md and AGENTS.md at the top, the knowledge base in knowledge/, sources.json, naive.config.json, the provenance log and releases in meta/, and code in an optional repo/. flat: every venture made before EE-086, with packages at the top. src (EE-118 step 8, what naive init writes): venture.json and naive.config.json at the top, each package folder a function owns in src/<function>/<package>/, decisions/, evidence/ and raw/ at the top, and the static files the venture hands out in public/. */
   layout?: "flat" | "structured" | "src";
-  /** The venture's functions and their one accountable owner each (EE-071), keyed by function id from packages/naive/src/functions/departments.json. A solo founder owns them all, which is what the manifest assumes when this is left out. */
+  /** The venture's functions and their one accountable owner each (EE-071), keyed by function id from packages/naive/src/functions/departments.json. A solo founder owns them all, which is what the manifest assumes when this is left out. An owner is null when nobody is known (EE-193). */
   functions?: {
     [key: string]: {
-      /** A role or a person's name; no personal details */
-      owner: string;
+      /** A person id or a role id, or null when no owner is known (EE-193). Never a guess of the founder or the agent. */
+      owner: string | null;
     };
   };
   /** The id of the venture that holds this one; null at the top of a workspace. */
@@ -8611,7 +9071,8 @@ export type Venture = {
     /** The brand's enduring short line, kept across campaigns (Burger King's 'Have it your way'). A campaign's slogan is not this; it belongs to the campaign. */
     tagline?: string;
   };
-  owner: "self" | "shared" | "other";
+  /** Who the venture is for: self, shared or other. null when an observed venture has not named an owner. */
+  owner: "self" | "shared" | "other" | null;
   /** The others who work in the venture, by role, people and agents alike: a string role (co-founder, partner, investor) or an object naming the kind. No personal details. Any member switches on governance, since agents need decision rights too. */
   members?: (string | {
     /** A role id from the roles register (builder, architect) or a plain role */
@@ -8879,7 +9340,27 @@ export type WhereUsed = {
   note?: string;
 };
 
-/** One digital worker (EE-235): a role from the role library, or a venture's own role, deployed as a running agent, at operations/workers/<id>.json (route operations/workers/[id]). The id is the role the agent acts as (MENTURA_ACTOR_ID). The record is the reach: the router gives the worker the globs in writes that its role's reach and its deployer's reach still cover, and only while its status is active and it has not expired (reachRefusal in packages/naive/src/engine/agents/reach.ts). Its status follows the statechart in packages/naive/src/engine/agents/worker-state.ts, modelled in packages/naive/lean/Naive/Workers.lean: proposed, then active only once a person activates it, suspended and resumed, and ended for good. A person role (kind person) is never deployed. A running agent is a digital worker, never an employee. */
+/** One digital worker's own memory (EE-277), at <venture>/operations/workers/<id>/memory.json beside its deployment record (route operations/worker-memory/[id]): dated entries of what it learned that its team's work will need again, each citing where it came from. Only the worker itself, while it is active, and a person write it; the router refuses every other agent, another worker included (rule worker-memory in packages/naive/src/engine/agents/reach.ts). The worker's brief carries its own memory and no other worker's. */
+export type WorkerMemory = {
+  /** The worker whose memory this is: its id, which is the folder name */
+  worker: string;
+  /** Oldest first */
+  entries: {
+    /**
+     * When it was written
+     * @format date-time
+     */
+    at: string;
+    /** Who wrote it: the worker, or a person */
+    by: string;
+    /** What to remember, in a sentence or two */
+    text: string;
+    /** Where it came from: a route, a record path, a decision id or a URL, so it can be checked */
+    source: string;
+  }[];
+};
+
+/** One digital worker (EE-235): a role from the role library, or a venture's own role, deployed as a running agent, at operations/workers/<id>.json (route operations/workers/[id]). The id is the role the agent acts as (MENTURA_ACTOR_ID). The record is the reach: the router gives the worker the globs in writes that its role's reach and its deployer's reach still cover, and only while its status is active and it has not expired (reachRefusal in packages/naive/src/engine/agents/reach.ts). Its status follows the statechart in packages/naive/src/engine/agents/worker-state.ts, modelled in packages/naive/lean/Naive/Workers.lean: proposed, then active only once a person activates it, suspended and resumed, and ended for good. A person role (kind person) is never deployed. Several workers of one role may be active at once, each on its own team, and each keeps its own memory at operations/workers/<id>/memory.json (route operations/worker-memory/[id], EE-277), which only it and a person write. A running agent is a digital worker, never an employee. */
 export type Worker = {
   /** The role the agent acts as and the file name without .json: <role stem>-worker-<slug>, where the stem is the role id less a trailing -agent. A worker migrated from a temporary specialist (EE-213) keeps its old id, <function>-specialist-<slug>, so its provenance still names it */
   id: string;
@@ -8895,6 +9376,8 @@ export type Worker = {
   writes: string[];
   /** The one task a temporary worker was deployed for, in its deployer's words */
   task?: string;
+  /** The team it works on (EE-277), an id in operations/teams/, on which it holds a seat of its role. Its brief carries the team's mission and what the team owns, so it works on the team's work and hands the rest on. Fixed once it is proposed */
+  team?: string;
   /** Skills from its role's function module to load, by name */
   skills?: string[];
   /**

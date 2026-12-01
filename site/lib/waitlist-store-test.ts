@@ -33,7 +33,11 @@ expect("public waitlist labels point at /waitlist", destinations.length >= 5 && 
 expect("no waitlist label uses a hash or sign-in", sources.every((text) => !text.includes('href="#') && !/Waitlist[\s\S]{0,80}sign-in|sign-in[\s\S]{0,80}Waitlist/.test(text)));
 const page = read("../content/marketing/waitlist.mdx");
 expect("the waitlist page posts interest to the enrollment route", page.includes('action="/waitlist/enroll"') || read("../components/waitlist-form.tsx").includes('action="/waitlist/enroll"'));
-expect("the home page links to /waitlist", hrefs(sources[0] ?? "").includes("/waitlist"));
+// The home page is its frozen containers (EE-280), so its link is the approved message in an action slot, which the
+// hero holds when it gathers the next step and a CallToAction holds otherwise.
+const facts = JSON.parse(read("../facts/venture-facts.json")) as { messages?: Record<string, { destination?: { value?: string } }>; layout?: { pages: Record<string, { kind: string; slots: Record<string, string> }[]> } };
+const action = facts.layout?.pages["/"]?.find((c) => c.slots.action !== undefined)?.slots.action;
+expect("the home page links to /waitlist", action !== undefined && facts.messages?.[action]?.destination?.value === "/waitlist");
 expect("an address is folded", normalizeWaitlistEmail("  Ada@Example.test ") === "ada@example.test");
 expect("a broken address is refused", normalizeWaitlistEmail("not-an-email") === null);
 const sql = (text: string) => text.replace(/--.*$/gm, "");

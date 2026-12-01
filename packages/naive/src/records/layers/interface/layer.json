@@ -40,7 +40,9 @@
     "adapter",
     "artifact",
     "document-catalog",
-    "beta-capabilities"
+    "container-catalog",
+    "beta-capabilities",
+    "saved-view"
   ],
   "reads": [
     "integration"

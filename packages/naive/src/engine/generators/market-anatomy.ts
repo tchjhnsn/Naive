@@ -10,6 +10,7 @@ import type { AnatomyCellEnumCell, AnatomyCellNumberCell } from "../../records/t
 
 type Cell = AnatomyCellNumberCell | AnatomyCellEnumCell;
 import type { MarketAnatomy } from "../../records/types/records.d.ts";
+import { now } from "../../platform/clock.ts";
 
 export const record = "market-anatomy";
 const DERIVED = ["venture", "updated"];
@@ -22,7 +23,7 @@ export function draft(a: Answers = {}, opts: { venture?: string } = {}) {
   const v0 = opts.venture ? readJson(join(opts.venture, "venture.json")) as { id?: string } | null : null;
   const id = slug(a.id ?? "primary") || "primary";
   const rec = drop({ venture: a.venture ?? v0?.id ?? "venture", id, segment: a.segment ?? "unknown", icp: a.icp, primary: a.primary ?? (id === "primary" ? true : undefined),
-    industry: a.industry, updated: a.updated ?? new Date().toISOString().slice(0, 10), cells: allCells(record, a.cells) }) as MarketAnatomy;
+    industry: a.industry, updated: a.updated ?? now().toISOString().slice(0, 10), cells: allCells(record, a.cells) }) as MarketAnatomy;
   const v = validate(record, rec);
   return { ok: v.ok, record, route: `markets/${id}`, draft: rec, errors: v.errors };
 }

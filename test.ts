@@ -1,6 +1,7 @@
 // Runs every test and check in the repository and reports each one (EE-017).
 //
 //   node test.ts
+//   node test.ts --shard 2/4    # one quarter of the steps, as CI runs them
 //
 // Needs Node 22.19 or later (EE-158), npm install (typescript), and python3 with the jsonschema package. Exit code 1 if any fails.
 // Generated files are checked for staleness by regenerating them into memory and comparing.
@@ -12,25 +13,30 @@ import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const root = new URL(".", import.meta.url).pathname;
 
 /** A step: its name, the command and its arguments, and, for a generated file, whether the output matches the committed copy. */
-type Step = [name: string, cmd: string, args: string[], matches?: (stdout: string) => boolean];
-type Result = { ok: boolean, output: string };
+export type Step = [name: string, cmd: string, args: string[], matches?: (stdout: string) => boolean];
+export type Result = { ok: boolean, output: string };
 
-const steps: Step[] = [
+export const steps: Step[] = [
   ["schema records are valid (validate.ts)", "node", ["packages/naive/src/records/validate.ts"]],
   ["validate.ts agrees with Python's jsonschema: same verdicts and failing paths on every record and its mutants", "node", ["packages/naive/src/records/validate-test.ts"]],
   ["RecordValidator and record views: every example record decodes, a broken one fails with the validator lines, an unknown schema cannot run, another registry", "node", ["packages/naive/src/records/record-validator-test.ts"]],
   ["checker tests (with cases that must fail)", "node", ["packages/naive/src/checks/test.ts"]],
   ["ventures: examples", "node", ["packages/naive/src/checks/check-ventures.ts", "packages/naive/src/records/examples/workspace"]],
+  ["ventures: the software example", "node", ["packages/naive/src/checks/check-ventures.ts", "packages/naive/src/records/examples/software"]],
+  ["parties: the schema takes an organization and a person and refuses what each kind forbids; check-ventures fails a relationship record naming an unknown party and a person who is a member of anything but an organization", "node", ["packages/naive/src/checks/parties-test.ts"]],
+  ["saved views: the schema holds each layout to its fields; viewProblems finds every field, filter, sort and layout field the viewed record type lacks or types wrongly; check-ventures fails a view that does not fit", "node", ["packages/naive/src/records/views-test.ts"]],
   ["nouns", "node", ["packages/naive/src/checks/check-nouns.ts"]],
   ["ontology membership gate", "node", ["packages/naive/src/terms/ontology-gate-test.ts"]],
   ["ontology metamodel: packages/naive/src/terms/ontology.json validates, change lines with an unknown key or a wrong kind are rejected, SKOS and OWL mappings", "node", ["packages/naive/src/terms/ontology-metamodel-test.ts"]],
   ["operating rules: default module, invalid module, venture override", "node", ["packages/naive/src/terms/operating-rules-test.ts"]],
   ["integrations and interfaces", "node", ["packages/naive/src/checks/check-integrations.ts"]],
   ["data model and kits", "node", ["packages/naive/src/checks/check-data-model.ts"]],
+  ["decision ids are unique", "node", ["packages/naive/src/checks/check-decisions-test.ts"]],
   ["data packages and raw: examples", "node", ["packages/naive/src/checks/check-data-packages.ts", "packages/naive/src/records/examples/workspace"]],
   ["data packages and raw (sensitive streams, originals, idea citations)", "node", ["packages/naive/src/engine/data-packages-test.ts"]],
   ["design additions (use model, gate, uncertain)", "node", ["packages/naive/src/interfaces/tests/design-additions-test.ts"]],
@@ -52,6 +58,10 @@ const steps: Step[] = [
   ["a person withdraws a decision as a duplicate of another (EE-185)", "node", ["packages/naive/src/interfaces/tests/decision-withdraw-test.ts"]],
   ["one CLI: naive new, and every record command through naive", "node", ["packages/naive/src/interfaces/tests/naive-cli-test.ts"]],
   ["naive api: the HTTP API started as a harness keeps the beta gate's route lock", "node", ["packages/naive/src/interfaces/tests/naive-api-test.ts"]],
+  ["the HTTP API's OpenAPI 3.1 contract: every schema a component, every served route's verbs, every $ref resolves, served at /openapi.json and printed by naive openapi", "node", ["packages/naive/src/interfaces/tests/openapi-test.ts"]],
+  ["records as tables: columns from a record schema, rows filtered, searched, sorted and paged, and the API's schema and rows endpoints on a real venture", "node", ["packages/naive/src/interfaces/tests/tables-test.ts"]],
+  ["saved view rows: GET /ventures/<venture>/views/<id>/rows answers with the view's filter, sort and fields, takes paging, search and extra filters from the query, refuses a view that fails its schema or does not fit its record type with 422 and its problems, and a missing view with 404", "node", ["packages/naive/src/interfaces/tests/views-rows-test.ts"]],
+  ["saved view drafting: the prompt holds the columns, the saved-view schema and the request and no record; POST /ventures/<venture>/views/draft answers with the prompt and no harness, with a stand-in harness's view and its problems (a field the record type lacks, a schema line), a 502 for no JSON, and writes nothing", "node", ["packages/naive/src/interfaces/tests/view-draft-test.ts"]],
   ["naive agent: list, brief and run an agent from the terminal", "node", ["packages/naive/src/interfaces/tests/naive-agent-test.ts"]],
   ["skill suggestion for an agent's brief: a Choice over skill groups, then over the group's skills, the brief narrowed to them, and the full list kept with why when there is no judge, no consent or no confident pick (EE-263)", "node", ["packages/naive/src/engine/agents/skill-suggest-test.ts"]],
   ["the setup page (people, sources of truth, the docket, a discovery goal)", "node", ["packages/naive/src/interfaces/dev/test.ts"]],
@@ -59,6 +69,7 @@ const steps: Step[] = [
   ["the Claude Code plugin (manifest, skills, MCP server outside a venture, marketplaces)", "node", ["packages/naive/src/interfaces/plugin-test.ts"]],
   ["the compiled package's build: what is compiled, .ts paths renamed to .js, a relative import that names no file refused (EE-159)", "node", ["scripts/build-test.ts"]],
   ["create-venture and the naive commands (Chapter 1: generator, dev, check, info, upgrade)", "node", ["packages/create-venture/test.ts"]],
+  ["venture mode: observed or run on venture.json, absence unknown (EE-193)", "node", ["packages/naive/src/engine/venture-mode-test.ts"]],
   ["the Effect pin a venture shares with Naive (EE-161)", "node", ["packages/naive/src/engine/effect-pin-test.ts"]],
   ["durable handoffs: a run killed inside a criterion resumes without rerunning the ones before (EE-161)", "node", ["packages/naive/src/interfaces/tests/durable-handoff-test.ts"]],
   ["durable triggers: a runner killed after its route call landed does not call it again; each trigger runs once per event (EE-161)", "node", ["packages/naive/src/interfaces/tests/durable-triggers-test.ts"]],
@@ -106,10 +117,13 @@ const steps: Step[] = [
   ["activity assignments reach the agent: a function agent's brief for a venture carries its function's assigned activities with the rule for each, a step naming one is marked, and the prompt lists them, for catalog activities and APQC level 4 activities, and an unassigned activity whose kind a person performs carries a default the venture's assignment replaces (EE-173, EE-176, EE-179)", "node", ["packages/naive/src/engine/agents/assignments-test.ts"]],
   ["the loop: the mode for a workflow, the plan for manual, ask and auto, and ticks over a venture with a stand-in starter (EE-183)", "node", ["packages/naive/src/engine/loop-test.ts"]],
   ["where a business is: the walk of a phase's subphases over checkpoints judged by the EE-217 lock, in-order progress, a parallel group opening, a join waiting on one region, a held draft that does not count, a recycle to an earlier phase, and naive position with its route", "node", ["packages/naive/src/engine/position-test.ts"]],
+  ["capabilities unlock at subphase checkpoints: what each capability covers, the router refusing the doing of a locked one for a person and an agent alike while a read stays open, the offer statement site-publish and outreach need beyond their checkpoint, a lock that fails closed, and several route locks composing beside the plugin beta's gate", "node", ["packages/naive/src/interfaces/tests/capability-lock-test.ts"]],
   ["prerequisites: a workflow's requires judged fail closed, the shipped chain, the checks, and one venture where the foundation records, a closed meeting and a person's line open each lock while due, the loop, naive agent run and the router refuse a blocked workflow for an agent and a person alike (EE-217)", "node", ["packages/naive/src/engine/prerequisites-test.ts"]],
+  ["need-now follows the checkpoints: what the next unmet checkpoint needs is ranked above the phase priors, with the workflow that would produce each record and what the checkpoint unlocks, over a venture walked from D1 through a parallel group to its gate, and naive need-now (EE-028, P8)", "node", ["packages/naive/src/engine/need-now-test.ts"]],
   ["the element graph: edges from workflow reads and writes, feeds with their evidence, upstream and downstream, unfed and unread routes, determinism, and naive graph (EE-188)", "node", ["packages/naive/src/engine/element-graph-test.ts"]],
   ["element state: the statechart over every state and event, capability levels, propagation over feeds with a chain and cycles, determinism and the what-if (EE-190)", "node", ["packages/naive/src/engine/element-state-test.ts"]],
   ["digital worker state: the statechart over every phase, event and actor, ended absorbing, only a person activating, and reach only while active (EE-235)", "node", ["packages/naive/src/engine/agents/worker-state-test.ts"]],
+  ["teams: Team Topologies' four topologies and three interaction modes, seats that are known roles (several of one role allowed), a seat's worker of that role, people the venture names, a record type or route owned by one team, interactions between two teams that exist in one mode, and the relay example's platform and stream-aligned teams (EE-276); vacant seats, a worker and its seat naming one team, and a memory naming its own worker (EE-277)", "node", ["packages/naive/src/engine/agents/teams-test.ts"]],
   ["element effects: state, level and effects from a venture's provenance, run log, schedules and freshness, and naive effects (EE-190)", "node", ["packages/naive/src/engine/element-effects-test.ts"]],
   ["what is due: each workflow trigger kind against the run log and the provenance log, cadence arithmetic, the route match, and naive due with record (EE-182)", "node", ["packages/naive/src/engine/due-test.ts"]],
   ["a time box write is refused unless it ends after it starts, an agent never writes one, and a closed one names who closed it (EE-186, EE-264)", "node", ["packages/naive/src/interfaces/tests/time-box-write-test.ts"]],
@@ -123,6 +137,7 @@ const steps: Step[] = [
   ["phase proof: gate records whose bytes match their last recorded write, the phase's latest runs verified and its intakes walked, before a venture leaves the phase (EE-227)", "node", ["packages/naive/src/engine/phase-proof-test.ts"]],
   ["skipped work: what each kind of run leaves behind, the hierarchical order, what an item blocks, the handback decision, and naive skipped with the loop's plan line (EE-213)", "node", ["packages/naive/src/engine/skipped-test.ts"]],
   ["digital workers: the deploy rules, a person activating, a reach never wider than the role or the deployer, the router refusing a write outside it or a move off the statechart, naive workers, naive agent spawn as a temporary worker, and lead-written roles promoted only by a person (EE-235)", "node", ["packages/naive/src/interfaces/tests/workers-test.ts"]],
+  ["workers on teams, each with its own memory: two data architects on two teams both active, each in a vacant seat of its role and naming its team; each writes its own memory and no other agent may, a person may; each brief and prompt carries its own team and memory only; no vacant seat or no team refuses a deployment; the team never changes; an ended worker's seat is taken again; check-team holds worker, seat and memory to one another (EE-277)", "node", ["packages/naive/src/interfaces/tests/worker-teams-test.ts"]],
   ["staffing gate: SAD's 0A to 1B gate questions asked of the venture's records, holes that never block, a staffing plan drafted as one decision with candidates only once 1B is reached, and only a person applying it (EE-236)", "node", ["packages/naive/src/engine/staffing-test.ts"]],
   ["pre-registration: a draft is written freely, a person registers it, and the thesis, assumptions, method, measures, thresholds, dates, exclusions and decision rules then do not change for anyone; deviations and results are append-only, a measure's pass or fail is arithmetic, and a new version supersedes with a reason (EE-220)", "node", ["packages/naive/src/interfaces/tests/pre-registration-test.ts"]],
   ["pre-registration check: a registered field that differs from the version in the blob store fails, a hand edit is caught, a record with no blob is unverifiable and not failed (EE-220)", "node", ["packages/naive/src/checks/check-pre-registration-test.ts"]],
@@ -145,6 +160,9 @@ const steps: Step[] = [
   ["check-patterns breaks on copies: one case per rule, the vocabulary naming a missing catalog and an extra repeating a block id included (EE-268)", "node", ["packages/naive/src/checks/check-patterns-test.ts"]],
   ["the experiment catalog: every experiment's phase is a phase module, its themes are the catalog's, its four scores sit in their scales, its page kind is one the site has and only on a public experiment, every record it writes is in the data model, pre-registration among them, a confirmed title names a locator, and every example threshold and action is one a pre-registration can carry", "node", ["packages/naive/src/checks/check-experiments.ts"]],
   ["check-experiments breaks on copies: one case per rule, and the experiments the design names for Discovery D4 and Validation V2a are all in the catalog with their titles still unconfirmed", "node", ["packages/naive/src/checks/check-experiments-test.ts"]],
+  ["one workflow runs any catalog experiment: the subject rules, strategy/run-experiment as check-functions holds it, and customer-interview run end to end on a copy of the software example venture with a stand-in agent, ending in a registered plan, a result per measure and the founder's verdict and decision", "node", ["packages/naive/src/interfaces/tests/run-experiment-test.ts"]],
+  ["the capability registry: every capability some subphase unlocks is registered and no other, every route it claims is one the router serves and belongs to it alone, every workflow exists, and what it requires beyond its checkpoint resolves", "node", ["packages/naive/src/checks/check-capabilities.ts"]],
+  ["check-capabilities breaks on copies: one case per rule, in the registry and in the phase data", "node", ["packages/naive/src/checks/check-capabilities-test.ts"]],
   ["the target architecture end to end on a venture made with init-venture: an agent proposes parts and cannot accept one by the command or by writing accepted_by through the router, a person's accept and mentura's decide and merge land the part accepted in their name, a St. Gallen block adopted and a wrong-slot adoption refused, a product target nested under the business target, and naive target show printing it (EE-266)", "node", ["packages/naive/src/interfaces/tests/target-test.ts"]],
   ["the first door end to end: naive capture resolve marks an idea resolved into a business by a person, refuses a missing person, an acting agent, a stranger, a business outside the workspace and a rerun, and an override with a reason keeps the earlier resolution and is recorded in provenance (EE-271)", "node", ["packages/naive/src/interfaces/tests/capture-resolve-test.ts"]],
   ["the second door: strategy/second-door passes check-functions, asks what the maker had in mind first, proposes target parts only as candidates, and writes no foundation record, so it needs no pre-registration (EE-271)", "node", ["packages/naive/src/checks/second-door-test.ts"]],
@@ -177,10 +195,13 @@ const steps: Step[] = [
   ["pcf-roles: packages/naive/src/functions/pcf-roles.json is what the role library's pcf fields generate, so the link between roles and PCF elements is held both ways (regenerate with node scripts/pcf-roles.ts) (EE-232)", "node", ["scripts/pcf-roles.ts", "--check"]],
   ["pcf-roles generator: links turned around, sorted, stale and unknown elements refused, on copies of the library (EE-232)", "node", ["packages/naive/src/engine/generators/pcf-roles-test.ts"]],
   ["role programs: the default checks from role.json, the architect's and product and design lead's role.ts over an in-memory VentureFs, findings logged with lint role, and naive role check (EE-237)", "node", ["packages/naive/src/checks/role-program-test.ts"]],
+  ["page layout: the container catalog holds against the marketing matrix, messages land in their containers in sitemap order, loose words, refused kinds, doubled slots and a second h1 are named, and a container source with a forbidden framework or a raw colour is refused (EE-280)", "node", ["packages/naive/src/roles/web-and-digital-interface-designer/layout-test.ts"]],
   ["every library role's program runs clean with no venture (EE-237)", "node", ["packages/naive/src/checks/role-check.ts", "--all"]],
   ["delegation: template (grants within the grantor's, chains reach the founder, no self-verification)", "node", ["packages/naive/src/checks/check-delegation.ts"]],
   ["delegation and the verification substrate (cases that must fail)", "node", ["packages/naive/src/interfaces/tests/delegation-test.ts"]],
   ["docs claim only what is built (commands, flags, files and routes in the docs, master docs and skills)", "node", ["packages/naive/src/checks/docs-claims-test.ts"]],
+  ["doc claims pinned to source lines: fresh, moved, stale, broken and unlocked, on lines in memory", "node", ["packages/naive/src/checks/doc-pins-test.ts"]],
+  ["doc claims pinned to source lines: --fix-pins records, repins and drops, --confirm takes a stale claim back, neither writes without --by", "node", ["packages/naive/src/checks/doc-pins-cli-test.ts"]],
   ["governance: examples", "node", ["packages/naive/src/checks/check-governance.ts", "packages/naive/src/records/examples/workspace"]],
   ["the canonical core and frameworks for thinking (telos-to-goals, canonical exit criteria, fallback)", "node", ["packages/naive/src/interfaces/tests/canonical-core-test.ts"]],
   ["frameworks map onto canonical records only", "node", ["packages/naive/src/engine/check-frameworks.ts"]],
@@ -239,6 +260,7 @@ const steps: Step[] = [
   ["publication: examples", "node", ["packages/naive/src/checks/check-publication.ts", "packages/naive/src/records/examples/workspace"]],
   ["venture types and people: examples", "node", ["packages/naive/src/checks/check-people.ts", "packages/naive/src/records/examples/workspace"]],
   ["people lint: role, hire, decision", "node", ["packages/naive/src/checks/lint-people-test.ts"]],
+  ["observed org: null owners and decision-makers, no guessed founder or agent (EE-193)", "node", ["packages/naive/src/engine/observed-org-test.ts"]],
   ["provenance: examples", "node", ["packages/naive/src/platform/check-provenance.ts", "packages/naive/src/records/examples/workspace"]],
   ["traces: examples", "node", ["packages/naive/src/platform/check-traces.ts", "packages/naive/src/records/examples/workspace"]],
   ["recipes: the example venture's recipe, plan, experiment log and receptions agree (check-recipes)", "node", ["packages/naive/src/checks/check-recipes.ts"]],
@@ -293,11 +315,15 @@ const steps: Step[] = [
   ["every glossary term admitted: valid test, cross-run, Lean theorems named (regenerate with node packages/naive/src/terms/admit.ts)", "node", ["packages/naive/src/terms/admit.ts", "--check"]],
   ["no symbolic check bypasses EE-095: each check and gate is registered, and a symbolic one reaches the engine, admit or a Lean theorem", "node", ["packages/naive/src/terms/bypass-guard-test.ts"]],
   ["Lean agreement: every theorem an admitted term cites is declared in packages/naive/lean/Naive, and every Lean concept has an admitted term", "node", ["packages/naive/src/terms/lean-agreement-test.ts"]],
+  ["faithful author: the process is the author, a subject named with --name is not, and an agent cannot override a phase", "node", ["packages/naive/src/terms/authorship-test.ts"]],
   ["Lean ontology concepts: a two-noun fixture regenerates both, --check catches an edited noun, name clashes stop the run", "node", ["packages/naive/src/terms/gen-concepts-test.ts"]],
   ["upper ontology: every noun reaches exactly one top category through broader (term top-category); an orphan, a noun with two top categories and a cycle are named", "node", ["packages/naive/src/terms/upper-test.ts"]],
   ["ontology catalog: one name@function scope per function, imports acyclic (term layer, L2), every term defined or imported; a cycle is printed and a missing term is an open item for its owning scope", "node", ["packages/naive/src/terms/catalog-test.ts"]],
+  ["standards catalog: each id is its file name, every noun and record type named exists, an adopted or mapped standard names a user, an unconfirmed one says why (EE-150)", "node", ["packages/naive/src/terms/standards-test.ts"]],
   ["record types match the schemas (regenerate with node packages/naive/src/records/record-types.ts)", "node", ["packages/naive/src/records/record-types.ts", "--check"]],
   ["record types: the mapping, its refusals, the stale check and every record against its type", "node", ["packages/naive/src/records/record-types-test.ts"]],
+  ["one clock: every module under packages/naive/src reads business time from platform/clock.ts, never the system clock directly (EE-281)", "node", ["packages/naive/src/checks/check-clock.ts"]],
+  ["one clock: NAIVE_NOW pins now() for every reader, an unreadable one refuses, hosted runs ignore it, Effect's Clock agrees, and check-clock finds a direct read", "node", ["packages/naive/src/checks/check-clock-test.ts"]],
   ["record paths: every schema and data-model path goes through packages/naive/src/records", "node", ["packages/naive/src/platform/check-record-paths.ts"]],
   ["record paths: the resolver resolves every schema, and the check breaks on copies that bypass it", "node", ["packages/naive/src/platform/check-record-paths-test.ts"]],
   ["direct writes: code outside the router writes a file only through the shared record writer, or is on a list that only shrinks", "node", ["packages/naive/src/platform/check-direct-writes.ts"]],
@@ -352,7 +378,7 @@ const rendered = (path: string, marker: string) => (md: string) => {
   return doc.slice(doc.indexOf(marker)).trim() === md.trim();
 };
 
-const cheap: Step[] = [
+export const cheap: Step[] = [
   // ESLint is not skipped when missing: that hid real lint errors while the suite said "all passing" (02d5581).
   ["eslint (npm run lint)", "npm", ["run", "lint", "--silent"]],
   ["types (tsc checkJs, every file)", "node", ["packages/naive/src/checks/check-types.ts"]],
@@ -364,22 +390,21 @@ const cheap: Step[] = [
   ["packages/naive/lean/Naive/Generated/ElementCases.lean matches packages/naive/src/engine/element-state.ts (regenerate with node packages/naive/src/engine/element-cases.ts; lake build checks the Lean model against it, EE-190)", "node", ["packages/naive/src/engine/element-cases.ts", "--check"]],
   ["packages/naive/lean/Naive/Generated/WorkerCases.lean matches packages/naive/src/engine/agents/worker-state.ts (regenerate with node packages/naive/src/engine/agents/worker-cases.ts; lake build checks the Lean model against it, EE-235)", "node", ["packages/naive/src/engine/agents/worker-cases.ts", "--check"]],
   ["packages/naive/lean/Naive/Generated/GapCases.lean matches packages/naive/src/engine/gap-state.ts (regenerate with node packages/naive/src/engine/gap-cases.ts; lake build checks the Lean model against it, EE-269)", "node", ["packages/naive/src/engine/gap-cases.ts", "--check"]],
+  ["packages/naive/lean/Naive/Generated/SubphaseCases.lean matches packages/naive/src/engine/position.ts and the phase modules (regenerate with node packages/naive/src/engine/subphase-cases.ts; lake build checks the Lean model against it, P3 of the subphases build plan)", "node", ["packages/naive/src/engine/subphase-cases.ts", "--check"]],
   ["packages/naive/lean/Naive/Generated/Ontology.lean matches packages/naive/src/terms/ontology.json (regenerate with node packages/naive/src/terms/gen-concepts.ts)", "node", ["packages/naive/src/terms/gen-concepts.ts", "--check"]],
 ];
 
 // The first two write the same repo files (site/generated/venture-facts.json, site/artifact). The third touched .naive in the venture.
-const exclusive = new Set([
+export const exclusive = new Set([
   "publishing gate: field visibility, leak canaries, internal terms",
   "leak canaries: every internal record seeded, facts and both artifacts built through the publish build, only known leaks",
 ]);
 
 for (const name of exclusive) if (!steps.some(([n]) => n === name)) throw new Error(`no step named: ${name}`);
 
-const workers = Math.max(1, Math.floor(Number(process.env.TEST_WORKERS) || availableParallelism()));
-let failed = 0;
-
-const run = ([, cmd, args, matches]: Step) => new Promise<Result>((resolve) => {
-  const child = spawn(cmd, args, { cwd: root, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" } });
+// scripts/quick-check.ts imports the lists above and runs only the steps a change touches; the whole suite runs when this file is run.
+export const run = ([, cmd, args, matches]: Step, cwd = root) => new Promise<Result>((resolve) => {
+  const child = spawn(cmd, args, { cwd, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" } });
   let stdout = "", stderr = "";
   child.stdout.setEncoding("utf8").on("data", (d) => { stdout += d; });
   child.stderr.setEncoding("utf8").on("data", (d) => { stderr += d; });
@@ -387,31 +412,46 @@ const run = ([, cmd, args, matches]: Step) => new Promise<Result>((resolve) => {
   child.on("close", (code) => resolve({ ok: matches ? matches(stdout) : code === 0, output: stdout + stderr }));
 });
 
-const report = ([name]: Step, { ok, output }: Result) => {
-  if (!ok) failed++;
-  console.log(`${ok ? "pass" : "FAIL"}  ${name}`);
-  if (!ok) console.log(output.trim().split("\n").filter((l) => /FAIL|✗|error|Error|not /.test(l)).slice(0, 8).map((l) => `      ${l}`).join("\n"));
-};
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const workers = Math.max(1, Math.floor(Number(process.env.TEST_WORKERS) || availableParallelism()));
+  let failed = 0;
 
-const runAll = async (list: Step[], size: number) => {
-  const results: Result[] = [];
-  let next = 0, reported = 0;
-  await Promise.all(Array.from({ length: size }, async () => {
-    while (next < list.length) {
-      const i = next++;
-      results[i] = await run(list[i]);
-      for (; results[reported]; reported++) report(list[reported], results[reported]);
-    }
-  }));
-};
+  const report = ([name]: Step, { ok, output }: Result) => {
+    if (!ok) failed++;
+    console.log(`${ok ? "pass" : "FAIL"}  ${name}`);
+    if (!ok) console.log(output.trim().split("\n").filter((l) => /FAIL|✗|error|Error|not /.test(l)).slice(0, 8).map((l) => `      ${l}`).join("\n"));
+  };
 
-console.log(`${workers} workers`);
-await runAll(cheap, workers);
-if (failed && process.env.CI) {
-  console.log(`\n${failed} failing (cheap checks; the remaining steps did not run)`);
-  process.exit(1);
+  const runAll = async (list: Step[], size: number) => {
+    const results: Result[] = [];
+    let next = 0, reported = 0;
+    await Promise.all(Array.from({ length: size }, async () => {
+      while (next < list.length) {
+        const i = next++;
+        results[i] = await run(list[i]);
+        for (; results[reported]; reported++) report(list[reported], results[reported]);
+      }
+    }));
+  };
+
+  // --shard <i>/<n> runs one nth of the suite, so CI can run the shards side by side (.github/workflows/test.yml). Shard 1 runs
+  // the cheap checks; every shard builds dist/ first, which the packed install tests need; the exclusive steps run in the last shard.
+  const shardArg = process.argv.indexOf("--shard");
+  const [shard, shards] = shardArg >= 0 ? (process.argv[shardArg + 1] ?? "").split("/").map(Number) : [1, 1];
+  if (!(Number.isInteger(shard) && Number.isInteger(shards) && shard >= 1 && shard <= shards)) {
+    console.error("--shard takes <i>/<n>, for example --shard 2/4");
+    process.exit(2);
+  }
+  const build = cheap.filter(([name]) => name.startsWith("the compiled package"));
+  const mine = steps.filter(([name]) => !exclusive.has(name)).filter((_, i) => i % shards === shard - 1);
+  console.log(`${workers} workers${shards > 1 ? `, shard ${shard} of ${shards}` : ""}`);
+  await runAll(shard === 1 ? cheap : build, workers);
+  if (failed && process.env.CI) {
+    console.log(`\n${failed} failing (cheap checks; the remaining steps did not run)`);
+    process.exit(1);
+  }
+  await runAll(mine, workers);
+  if (shard === shards) await runAll(steps.filter(([name]) => exclusive.has(name)), 1);
+  console.log(failed ? `\n${failed} failing` : "\nall passing");
+  process.exit(failed ? 1 : 0);
 }
-await runAll(steps.filter(([name]) => !exclusive.has(name)), workers);
-await runAll(steps.filter(([name]) => exclusive.has(name)), 1);
-console.log(failed ? `\n${failed} failing` : "\nall passing");
-process.exit(failed ? 1 : 0);

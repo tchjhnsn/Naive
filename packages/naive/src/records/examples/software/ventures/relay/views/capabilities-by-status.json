@@ -1,0 +1,15 @@
+{
+  "id": "capabilities-by-status",
+  "title": "Capabilities by status",
+  "record": "product-capability",
+  "scope": "function",
+  "function": "products",
+  "owner": "founder",
+  "layout": "board",
+  "fields": ["name", "kind", "owner", "summary"],
+  "filters": [{ "field": "product", "op": "eq", "value": "cli" }],
+  "sort": [{ "field": "name" }],
+  "group_by": "status",
+  "drafted_by": { "kind": "person" },
+  "note": "The products function's board of the CLI's capabilities, one column per status."
+}

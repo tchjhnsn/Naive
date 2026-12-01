@@ -129,7 +129,7 @@ def «pillar» : Concept Placement := ⟨[
 def «ventureTemplate» : Concept Placement := ⟨[
   ("level venture", fun f => Decidable.decide (f.level = Level.«venture»))]⟩
 
-/-- [D] product (kept). One thing a venture offers, stored as a card in products/. Standard: common usage. Fields: broader ["information artifact"]; handoff_type false. -/
+/-- [D] product (kept). A role: something a venture offers, borne by a thing whose kind picks the framework that builds it (software, a material object such as a rocket, or a service). The same thing can bear other roles at once. Its record is a product card in products/. Standard: BFO role (ISO/IEC 21838-2); common usage. Fields: broader ["capacity"]; handoff_type false. -/
 def «product» : Concept Placement := ⟨[
   ("level purpose", fun f => Decidable.decide (f.level = Level.«purpose»))]⟩
 
@@ -213,6 +213,10 @@ def «role» : Concept Placement := ⟨[
 /-- [D] team plan (new). Who the venture needs, agent or person, by phase, with the authority each holds and where a human stays in the loop; recruiting briefs for open person roles (operations/team-plan.json, EE-029). Standard: workforce planning (common HR usage). Fields: broader ["information artifact"]; handoff_type false. -/
 def «teamPlan» : Concept Placement := ⟨[
   ("level governance", fun f => Decidable.decide (f.level = Level.«governance»))]⟩
+
+/-- [D] team (new). A long-lived group of people and digital workers with one topology (stream-aligned, platform, enabling or complicated-subsystem), a mission, the part of the venture it owns (its bounded context) and seats for roles; it works with other teams by collaboration, x-as-a-service or facilitating (operations/teams/<id>.json, EE-276). Never the team plan, which says which roles the venture needs and when. Standard: Team Topologies (Skelton and Pais): four team types and three interaction modes; bounded context (Evans, Domain-Driven Design). Fields: broader ["party"]; handoff_type false; references ["skelton-pais-team-topologies","evans-2003-domain-driven-design"]. -/
+def «team» : Concept Placement := ⟨[
+  ("level operations", fun f => Decidable.decide (f.level = Level.«operations»))]⟩
 
 /-- [D] lead (proposed). A role over a portfolio of functions, bound to one or more telos measures, that plans and verifies the venture's cross-function work. It reads every record and writes only its lead plan, decisions and handoffs; work on a function's records goes to that function's agent through a handoff the lead requested and verifies, so the builder is never the verifier. It holds no one-way door and no never-redelegated class. A lead is not a function: the template ships four (growth-lead, product-lead, finance-lead, strategy-lead; lead agents design, 2026-11-08). Standard: portfolio management (PMI, The Standard for Portfolio Management); accountable role in RACI. Fields: broader ["role"]; handoff_type false. -/
 def «lead» : Concept Placement := ⟨[
