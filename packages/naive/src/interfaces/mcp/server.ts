@@ -13,9 +13,12 @@ import { call, lockRoutes, routes, routesMd, ventureDir, ventures, type CallArgs
 import { runStreaming } from "../../router/context.ts";
 import { propose, type ProposeInput } from "../../engine/decisions.ts";
 import { refusal as betaRefusal } from "../beta-gate.ts";
+import { refusal as capabilityRefusal } from "../../engine/capabilities.ts";
 
-// The plugin beta's gate locks routes through the router's hook (off unless beta.enabled in naive.config.json).
-lockRoutes(betaRefusal);
+// The route locks, asked in order (packages/naive/src/router/router.ts): the plugin beta's gate, off unless
+// beta.enabled in naive.config.json, and the capability registry, which refuses the doing of a capability no
+// checkpoint has unlocked yet (packages/naive/src/engine/capabilities.ts).
+lockRoutes(betaRefusal, capabilityRefusal);
 
 const PROTOCOL = "2025-06-18";
 const venture = { type: "string", description: "The venture's id, or its folder path for a nested venture (see mentura_ventures)" };

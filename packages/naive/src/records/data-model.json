@@ -3434,6 +3434,24 @@
       "note": "A lifecycle phase as a module (EE-126): its question, its subphases with their entry and exit checkpoints, its stage gate and exit evidence, the function workflows active in it and the weights that rank decisions across functions. A checkpoint's requires names record routes and function workflows in the shape the EE-217 prerequisites lock reads. No agent and no records owned; need-now priors are derived from need-now.json and departments.json"
     },
     {
+      "id": "capability-registry",
+      "layer": "operations",
+      "function": "strategy",
+      "level": "method",
+      "schema": "packages/naive/src/records/capability-registry.schema.json",
+      "generator": "packages/naive/src/engine/generators/capability-registry.ts",
+      "paths": [
+        "packages/naive/src/engine/capabilities.json"
+      ],
+      "refs": [
+        { "field": "capabilities[].id", "to": "phase-module", "checked_by": "packages/naive/src/checks/check-capabilities.ts" },
+        { "field": "capabilities[].routes", "to": "(route table)", "checked_by": "packages/naive/src/checks/check-capabilities.ts" },
+        { "field": "capabilities[].workflows", "to": "function-workflow", "checked_by": "packages/naive/src/checks/check-capabilities.ts" },
+        { "field": "capabilities[].requires.records", "to": "(route table)", "checked_by": "packages/naive/src/checks/check-capabilities.ts" }
+      ],
+      "note": "What each capability a subphase unlocks covers: the routes and the function workflows, and what it requires beyond its checkpoint. Which checkpoint unlocks one stays in the phase module's `unlocks`, and check-capabilities.ts holds the two sets to each other both ways. packages/naive/src/engine/capabilities.ts refuses an action on a covered route while the capability is locked, through the router's route lock"
+    },
+    {
       "id": "gate-calibration",
       "layer": "operations",
       "function": "strategy",

@@ -1,0 +1,121 @@
+{
+  "$schema": "../records/capability-registry.schema.json",
+  "version": "0.1.0",
+  "note": "The capabilities a subphase's exit unlocks (docs/design/PHASES_SUBPHASES_AND_PLAYBOOKS_2026-11-30.md), and what each one covers. Which checkpoint unlocks one is each subphase's `unlocks` in its phase module, the one source; this file says only what the capability reaches. A capability is the doing, so packages/naive/src/engine/capabilities.ts refuses a write, an append, a claim or a run on a covered route while the capability is locked, and leaves every read open. A capability whose routes are empty locks nothing yet: its note says what it waits for, and the phase data is ready for it. The workflows are named so a reader sees which work a checkpoint opens; only the check and `naive capabilities` read them, because a workflow's steps are already held by the routes they write.",
+  "capabilities": [
+    {
+      "id": "strategy-intake",
+      "title": "The rest of the strategy intake",
+      "what": "Work the strategy intake past its first steps: the telos, the limits and the strategy review.",
+      "routes": [],
+      "workflows": ["strategy/intake", "strategy/strategy-review"],
+      "note": "No route of its own: the EE-217 prerequisites lock already holds these workflows' later steps, each of which requires the pre-registration the D1 checkpoint also asks for (EE-220), so a second lock on the same routes would say the same thing twice."
+    },
+    {
+      "id": "interviews",
+      "title": "Record interviews",
+      "what": "Write what a customer said as an interview record.",
+      "routes": ["validation/interviews/**"],
+      "workflows": [],
+      "note": "The D1 checkpoint asks for a registered pre-registration, so the standard of proof is set before the evidence arrives (EE-220). No function workflow writes an interview yet, which is P7's conversation loop."
+    },
+    {
+      "id": "interview-recruiting",
+      "title": "Recruit people to talk to",
+      "what": "Reach the people the customer profile says to find, to book conversations with them.",
+      "routes": [],
+      "workflows": [],
+      "note": "Nothing is locked: recruiting happens outside Naive until P7's booking page and follow-up record, and who to reach is the customer profile the D2a checkpoint asks for."
+    },
+    {
+      "id": "site-build",
+      "title": "Build the website",
+      "what": "Plan the site and write the words each page shows.",
+      "routes": ["marketing/message/**", "marketing/content/**"],
+      "workflows": ["marketing-and-sales/site-copy"],
+      "note": "The public test page opens at the D3 checkpoint, on the default theme: a brand is never required. The words are records before the page (EE-216), so this covers the message records and the public variants, which are what a page shows. The sitemap stays open, because it is the plan the site planner writes from the venture's records and not the site itself, and the copy gate (naive copy check) already refuses a build while any element the plan names has no message record a person stands behind."
+    },
+    {
+      "id": "site-publish",
+      "title": "Publish the website",
+      "what": "Put the site in front of people outside, with an offer statement they can read.",
+      "routes": [],
+      "workflows": ["marketing-and-sales/site-documents"],
+      "requires": { "records": ["marketing/message"] },
+      "note": "No route is locked: `naive publish` and the publish build write outside the router (packages/naive/src/platform/direct-writes.json), so the route lock does not reach them (not built). Publishing stays a public-commitment decision a person approves (EE-025), and the offer statement above is what this capability adds to the checkpoint."
+    },
+    {
+      "id": "booking",
+      "title": "A booking page",
+      "what": "Let a customer book a call, which opens as a meeting record.",
+      "routes": [],
+      "workflows": [],
+      "note": "Nothing is locked yet: the booking page and the external invitee on a meeting are P7 of the build plan. A meeting record itself is never locked, because the strategy intake's own meeting comes first."
+    },
+    {
+      "id": "outreach",
+      "title": "Outreach",
+      "what": "Write to people outside to test whether they want it.",
+      "routes": [],
+      "workflows": ["marketing-and-sales/campaign-daily-review"],
+      "requires": { "records": ["marketing/message"] },
+      "note": "No route sends anything: a message to someone outside is a public-commitment decision a person approves, and the follow-up record is P7. The offer statement is required here and not by the D4 checkpoint, so a founder running only private experiments is not held by public words."
+    },
+    {
+      "id": "ads",
+      "title": "Ads",
+      "what": "Buy attention inside the token and money budget the venture set.",
+      "routes": [],
+      "workflows": [],
+      "note": "Nothing is locked: spending is a spend-money decision and a budget record (`finance/budget`), which keep their own gate."
+    },
+    {
+      "id": "waitlist-form",
+      "title": "A waitlist form",
+      "what": "Collect names from people who want it, on the site.",
+      "routes": [],
+      "workflows": [],
+      "note": "Nothing is locked: the form is a page the site build makes, and the names it collects reach no record type yet (not built)."
+    },
+    {
+      "id": "product-page",
+      "title": "A product page",
+      "what": "Show the solution and its price on the site.",
+      "routes": [],
+      "workflows": [],
+      "note": "Nothing of its own: the page's words are the site build's records, and what it says is the validation solution and the pricing hypothesis the V1 checkpoint asks for."
+    },
+    {
+      "id": "trial-signup",
+      "title": "Trial signup",
+      "what": "Let someone start a trial of the solution.",
+      "routes": [],
+      "workflows": [],
+      "note": "Nothing is locked: a trial reaches no record type yet (not built)."
+    },
+    {
+      "id": "payments",
+      "title": "Take payments",
+      "what": "Take money from a customer: a pre-sale, a deposit or a paid pilot.",
+      "routes": [],
+      "workflows": [],
+      "note": "Nothing is locked: taking money is an outside effect with its own class, so it goes through a person-approved spend-money or public-commitment decision (`it/connections`, check-connections.ts), and no route takes a payment."
+    },
+    {
+      "id": "customer-service-intake",
+      "title": "Customer service intake",
+      "what": "Take cases from the people using it.",
+      "routes": [],
+      "workflows": ["customer-service/intake"],
+      "note": "No route is locked: a support case is written whenever someone reports one, and the function is opt-in (EE-270), so a venture that lists no customer service has nothing to lock."
+    },
+    {
+      "id": "marketing-site",
+      "title": "The full marketing site",
+      "what": "Run the whole site, not only the public test page.",
+      "routes": [],
+      "workflows": [],
+      "note": "No route of its own: the site's records are the site build's, and Beachhead B2 is where the site stops being one test page. What the full site adds beyond the test page is not built."
+    }
+  ]
+}

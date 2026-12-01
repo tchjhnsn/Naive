@@ -108,6 +108,9 @@
 //   naive need-now [--json]                         what the venture needs now, soon, or should hold back (EE-028),
 //                                                   with the records the next unmet checkpoint needs first, each
 //                                                   with the workflow that would produce it and what it unlocks
+//   naive capabilities [--json]                     what the business may do: each capability a checkpoint unlocks,
+//                                                   open or locked, what a locked one still needs and the routes and
+//                                                   workflows it holds. The router refuses the doing of a locked one
 //   naive blocked [--json]                          every workflow of the venture's functions, in hierarchical order,
 //                                                   met or blocked, and what unblocks it first (EE-217)
 //   naive bets [show [<id>]] [--json]               the venture's bets: each claim, the fixed form of it, what would
@@ -630,6 +633,12 @@ else if (cmd === "build" || cmd === "start") {
   // needs ranked above the phase priors (P8 of the subphases build plan). --json passes through. It reads only.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   process.exit(run("packages/naive/src/engine/need-now.ts", [here(), ...args]));
+} else if (cmd === "capabilities") {
+  // What the business may do (packages/naive/src/engine/capabilities.ts, P6 of the subphases build plan): each
+  // capability a subphase's exit unlocks, open or locked, with what a locked one still needs. --json passes
+  // through. It reads only.
+  const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
+  process.exit(run("packages/naive/src/engine/capabilities.ts", [here(), ...args]));
 } else if (cmd === "blocked") {
   // Which workflows may run and which are locked, in hierarchical order (packages/naive/src/engine/prerequisites.ts,
   // EE-217). --json passes through.
