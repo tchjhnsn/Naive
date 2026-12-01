@@ -218,14 +218,17 @@ The trace relay lands in Naive's own traces (`naive trace append`), which alread
 
 ## 8. Build plan, when Torian says go
 
-Each step is one pull request, in this order. None starts before the 2027-01-31 goal is met unless a business on Naive needs it sooner.
+Each step is one pull request, in this order. Apart from step 0, none starts before the 2027-01-31 goal is met unless a business on Naive needs it sooner.
 
+0. Tier 0 and tier 1 for the folder (section 12): `naive watch` and generated harness configuration, plus the route-not-path lint (P5, P6). This one helps the first outside businesses directly, so it need not wait for the goal.
 1. Worker tokens in the API, and the provenance line names the worker from the token (closes gap 2, useful with or without OpenShell).
 2. `policyFor`, pure, with tests and the prover run in CI against a generated boundary (no OpenShell needed to test the mapping).
 3. The `agent` host hook and the OpenShell bridge for create, stop and delete, driven by the worker statechart.
 4. Proposals as decisions (section 6.5).
 5. Streamable HTTP for the MCP server, and `mcp` rules in the policy.
 6. `endpoints` on connections and provider profiles from them (its own decision).
+7. Stack-layer tags in `scripts/layers.json` and the check that keeps implementation out of the model, harness and runtime layers (P2).
+8. The retrieval export: records as cited documents for any index (P4).
 
 ## 9. What we do not do
 
@@ -235,13 +238,163 @@ Each step is one pull request, in this order. None starts before the 2027-01-31 
 - Build vector search or a retrieval service.
 - Turn on OpenShell's automatic approval for anything that touches credentials or records.
 
-## 10. Open questions for Torian
+## 10. The six layers defined, and how Naive complements what already exists
+
+Torian, 2026-12-01: "we do need to define each layer of the stack and how to complement every solution that exists." Each layer below has a definition, its boundary, the products in it today and what Naive does beside each kind. NVIDIA's five elements are layers 2 to 6; layer 1 is the one NVIDIA leaves to "enterprises". The product lists are as of 2026-12-01 and name categories with examples, not every vendor.
+
+Two things cut across every layer and are listed after the six: identity and observability.
+
+```mermaid
+flowchart TB
+  L1[1 Business layer: roles, decision rights, work, records of the business]
+  L2[2 Model: reasons and plans]
+  L3[3 Harness: runs the agent loop, memory, tool calls]
+  L4[4 Secure runtime: isolates the agent, enforces policy, holds credentials]
+  L5[5 Knowledge foundation: system of record + retrieval]
+  L6[6 Tools: actions on outside systems]
+  X[Cross-cutting: identity, observability]
+  L1 -->|policy, briefs, reach| L3
+  L1 -->|generated policy| L4
+  L3 --> L2
+  L3 --> L5
+  L3 --> L6
+  L4 -. mediates .- L3
+  X -.- L1
+  X -.- L4
+```
+
+### 10.1 Business layer (Naive owns it)
+
+**Definition.** What the business is and how it works: its functions, roles and teams, who may decide what, which work is due, what proves it was done, and the records the business keeps about itself. In standard terms, the organizational model and its governance, the part of an enterprise resource planning (ERP) system that is not a rail.
+
+**Boundary.** It decides who and what. It never runs an agent, calls a model or touches the network.
+
+**Who is here.** ERP and operations suites (NetSuite, Odoo, Rippling), CRMs (Salesforce, HubSpot, Attio), workspaces with agents (Notion, Microsoft Copilot Studio, Salesforce Agentforce).
+
+**How Naive complements.** This is the one layer where Naive competes, and it says so: a composable ERP on a version-controlled record store. It still complements each kind: it imports from and syncs with the suites a business already has (the integrations rule: build where the value is the data model, integrate where it is a regulated rail), and it exports its policies downward, to harnesses as briefs and to runtimes as sandbox policies, so the other layers obey the business without a Naive-specific runtime.
+
+### 10.2 Model
+
+**Definition.** The model that perceives, reasons and plans, served behind an API.
+
+**Boundary.** Takes context in and gives tokens out. Holds no business state.
+
+**Who is here.** Closed frontier models (Anthropic Claude, OpenAI GPT, xAI Grok, Google Gemini); open models (NVIDIA Nemotron, OpenAI gpt-oss, Meta Llama, Mistral, Qwen, DeepSeek); serving (Ollama, vLLM, NVIDIA NIM); routers (OpenRouter, LiteLLM).
+
+**How Naive complements.** Naive never builds or tunes a model. It makes every model better at a business by handing it what it lacks: the schema of each record type, the layout a route gives before acting, the questions a judge step asks, and the records to cite. Models are reached only through commands (`NAIVE_AGENT_CMD`, `NAIVE_JUDGE_CMD`) or a host hook, so any model works and none is preferred.
+
+### 10.3 Harness
+
+**Definition.** The program that runs the agent loop: it builds the context, keeps working memory, calls tools, runs sub-agents and asks a person when unsure. Huang's "exoskeleton".
+
+**Boundary.** It decides how a task is worked. It does not decide which tasks the business wants done or who may do them.
+
+**Who is here.** Agent CLIs and IDEs (Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot CLI, OpenCode, OpenClaw); desktop and chat apps (Claude, ChatGPT, Grok); agent SDKs (Claude Agent SDK, OpenAI Agents SDK, NVIDIA's Agent Toolkit libraries, LangGraph).
+
+**How Naive complements.** Naive is a plug-in to every harness, never a harness: a plugin, skills, hooks, AGENTS.md and the MCP server, with one adapter per harness in `packages/naive/src/interfaces/adapters/` (Claude Code, Codex and Cursor today). A worker's brief is what the harness is told; the harness does the work. Naive's own loop (`naive loop`, `naive workflow run`) chooses which workflow is due and which role runs it, then hands each step to the harness.
+
+### 10.4 Secure runtime
+
+**Definition.** What isolates an agent from everything it should not touch and enforces a policy on files, system calls, network and credentials, outside the agent's control.
+
+**Boundary.** It enforces. It does not decide what the policy should be for a business.
+
+**Who is here.** OpenShell; the harnesses' own sandboxes (Claude Code's sandbox and its standalone `@anthropic-ai/sandbox-runtime`, on Seatbelt for macOS and bubblewrap for Linux; Codex's sandbox modes, on Seatbelt for macOS and Landlock with seccomp for Linux); containers (Docker, Podman, dev containers); cloud sandboxes and microVMs (E2B, Daytona, Modal, Vercel Sandbox, Cloudflare Sandbox, Firecracker, gVisor); Kubernetes.
+
+**How Naive complements.** Naive is the policy source for all of them and the enforcer for none. One pure function per runtime turns a worker record into that runtime's configuration: OpenShell YAML (section 6.4), the sandbox runtime's settings, Codex's `config.toml`, a container's mounts and network. They sit behind the one `agent` host hook (section 6.6).
+
+### 10.5 Knowledge foundation
+
+**Definition.** What gives an agent the business's context. It has two halves:
+- the **system of record**, where facts are written, governed and kept with their history;
+- **retrieval**, which indexes text and data so an agent finds the part it needs.
+
+**Boundary.** The system of record decides what is true and who stood behind it. Retrieval decides what is relevant to a question.
+
+**Who is here.** Systems of record (Notion, Airtable, Attio, Salesforce, QuickBooks, Xero, Google Drive, Obsidian); semantic layers and ontologies (Palantir Foundry's Ontology, NVIDIA's auto-ontology, dbt's MetricFlow, Cube, the Open Semantic Interchange spec); retrieval (NVIDIA NeMo Retriever, pgvector, Pinecone, Turbopuffer, LlamaIndex, Glean).
+
+**How Naive complements.** Naive is the system of record for the business's own working knowledge: strategy, goals, decisions, roles, customers, products and their history. Beside each kind:
+- **Other systems of record:** import and sync connectors, each with a connection record that says which system is authoritative for which fields.
+- **Semantic layers:** an export of goal measures in the Open Semantic Interchange shape when a business with a warehouse needs it (held since 2026-11-28).
+- **Retrieval:** an export that turns each record into retrieval-ready documents carrying the route, the field, provenance and freshness, so a retrieved chunk cites `route#field` and the citation check (`packages/naive/src/engine/citations.ts`) can verify it. Naive builds no index.
+
+### 10.6 Tools
+
+**Definition.** What lets an agent act on the world: APIs, services, simulators and solvers, today mostly offered as MCP servers.
+
+**Boundary.** A tool does one thing when called. It does not decide whether it should be called.
+
+**Who is here.** Vendors' own MCP servers; tool platforms (Composio, Zapier, Pipedream); regulated rails (Stripe, Ramp, Plaid, QuickBooks, Gusto, Avalara); NVIDIA's CUDA-X libraries for simulation and compute.
+
+**How Naive complements.** Naive is itself a tool (its MCP server and API) and governs the others: a connection record says which outside system a worker may use, with which scopes, and which actions need a person's decision first (spend-money, public-commitment, legal-or-terms). A tool's result comes back as a record written through the router, with provenance.
+
+### 10.7 Cross-cutting: identity and observability
+
+**Identity.** Who is acting. Today identity providers (Okta, Microsoft Entra, Google) know people; few know agents. Naive knows both: people in `people/people.json`, digital workers in their worker records. It complements an identity provider by signing people in through it and by issuing worker tokens itself (section 6.3), which a runtime's credential store then holds.
+
+**Observability.** What happened. OpenTelemetry's GenAI conventions are the standard; Langfuse, LangSmith and Arize Phoenix read them. Naive already writes its traces in that shape (`naive trace append`) and joins them to provenance, so it complements each by exporting spans in the standard, never by adopting a vendor's SDK.
+
+## 11. Each pushback and its solution
+
+Every pushback raised in the thread, with what solves it and where the solution lands.
+
+| # | Pushback | Solution | Lands in |
+|---|---|---|---|
+| P1 | NVIDIA's five elements describe one agent; a business is many | Name the business layer as layer 1 and make its only outputs policies the other layers read: briefs for harnesses, generated policies for runtimes, connection rules for tools | Section 10.1; this doc |
+| P2 | Naive already builds pieces of other layers (agent loop, skill suggestion, model cascade) | The rule in section 4, the audit in section 5, and a check so it holds: tag every source file in `scripts/layers.json` with its stack layer, and fail a file tagged model, harness or runtime that is not under `interfaces/` (an adapter or plug-in) and not listed with a reason | Build step 7 |
+| P3 | Building across the stack before the anchor has won spreads the work too thin | A piece outside the anchor is built only when a business on Naive needs it, recorded as a decision that names the business and the need. The OpenShell steps carry that trigger | Section 4; section 8 |
+| P4 | "Knowledge foundation" usually means retrieval, which Naive should not build | Naive is the system of record half; a retrieval export gives any index records as cited documents | Section 10.5; build step 8 |
+| P5 | On a laptop the gate only detects a direct write after the fact | Tiers (section 12): generated harness configuration that denies agents direct writes, a watcher that turns any unattributed change into a decision at once, and a sandbox for unattended work | Section 12; build step 0 |
+| P6 | The folder layout is not an API | Every adapter, skill and integration reaches records by route (MCP, the API), never by path; a lint on skills and adapters flags a hard-coded record path; people keep the Obsidian mirror, which is generated from routes | Build step 0 |
+| P7 | Docker alone means building the runtime layer ourselves | Use Docker or Podman only as a compute driver underneath OpenShell or a harness sandbox. Naive writes configuration; it never orchestrates containers | Section 12 |
+| P8 | OpenShell needs a Linux VM on a Mac and is at version 0.1 | The interactive laptop tier uses the harness's own sandbox, which runs natively on macOS. OpenShell is the unattended tier. Pin its version, and test `policyFor` in CI with the standalone `openshell-prover`, which needs no gateway or VM | Section 12; build step 2 |
+| P9 | A laptop sleeps, so unattended workers there are unreliable | Locally a worker runs and exits; workflow runs are durable (`durable.engine`), so a run cut off resumes without repeating finished steps. Always-on work runs on a host: Mentura, or a small server with OpenShell | Section 12 |
+| P10 | The MCP server speaks stdio, so it runs inside the agent's process with the folder's permissions | Add a Streamable HTTP transport served by `naive api` outside the sandbox; keep stdio for the interactive laptop tier | Build step 5 |
+| P11 | The API trusts an actor header the agent sets | Worker tokens, issued by Naive, held by the runtime's credential store, read by the API | Build step 1 |
+| P12 | Connection records name scopes but no hosts, so no network rule can be generated | Add `endpoints` (host, port, protocol) to connections, by its own decision | Build step 6 |
+
+## 12. The local file system and its sandbox tiers
+
+The folder is one storage backend of the knowledge layer (the filesystem connector), not the layer itself. The layer is the records, their schemas, the router and gate, and the history in `provenance.jsonl` and the blob store. The hosted store is another backend, and `naive sync` moves records between them.
+
+One rule for the folder:
+- **Anyone may read it.** Agents grep and read files; that is fast and harness-native.
+- **A person may write it.** Editing in Obsidian or an editor is a feature. Naive adopts the edit through the Obsidian read-back or a baseline.
+- **An agent writes only through the router.** Each tier below makes that true more strongly.
+
+| Tier | When | How agents are held to the router | What runs it |
+|---|---|---|---|
+| 0 Detect | Always, every business | A watcher (`naive watch`, not built) compares each changed record with its last provenance line. A change no provenance line explains files a decision at once: adopt it as a named person's edit, or restore the last version from the blob store | Naive alone |
+| 1 Deny | A person working with an agent on a laptop | Naive generates the harness's own configuration from the worker record: Claude Code permission rules that deny edits to record paths, and its sandbox with the business folder outside the writable roots; Codex in workspace-write mode with the same roots; the Naive MCP server allowed. Writes then go through MCP | The harness's sandbox, native on macOS and Linux |
+| 2 Isolate | A worker running unattended on a laptop or a small server | OpenShell, with Docker or Podman as its compute driver: no writable business folder, the Naive API as the only write path, credentials held by the gateway (section 6) | OpenShell, in a Linux VM on a Mac |
+| 3 Host | Always-on workers for a business | OpenShell on Kubernetes in Mentura, the same policy | Mentura |
+
+```mermaid
+stateDiagram-v2
+  [*] --> changed: a record file changes
+  changed --> attributed: its bytes match a provenance line
+  changed --> unattributed: no provenance line explains it
+  unattributed --> decision_open: Naive files an adopt-or-restore decision
+  decision_open --> adopted: a person adopts it as their edit / baseline line in their name
+  decision_open --> restored: a person restores / last blob written back through the router
+  attributed --> [*]
+  adopted --> [*]
+  restored --> [*]
+```
+
+The tier is chosen per worker by how unattended it is, never by the business's size, and a business can run all four at once.
+
+## 13. Open questions for Torian
 
 1. Freeze skill suggestion and the model cascade, as section 5 proposes?
 2. Should the OpenShell integration wait for the 2027-01-31 goal, or do the worker tokens (step 1) go ahead now because they close a gap on their own?
-3. Is Mentura, as the hosted stack, where OpenShell runs first, or should a founder be able to run their own workers under OpenShell on a laptop?
+3. Should step 0 (the folder watcher and generated harness configuration) go ahead now for the first outside businesses?
+4. Is Mentura, as the hosted stack, where OpenShell runs first, or should a founder be able to run their own workers under OpenShell on a laptop?
 
 ## Sources
+
+- Claude Code sandboxing: https://code.claude.com/docs/en/sandboxing
+- Codex sandboxing: https://developers.openai.com/codex/concepts/sandboxing
 
 - GTC Berlin 2026 keynote transcript: https://www.nvidia.com/assets/nvod/md/gtcberlin26-sb61112.md
 - "Agentic AI in Production" session transcript: https://www.nvidia.com/assets/nvod/md/gtcberlin26-sb61091.md
