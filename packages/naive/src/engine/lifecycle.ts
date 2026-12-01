@@ -230,7 +230,7 @@ const text = (l: ReturnType<typeof lifecycle>) => [
   ...(l.phase_gate?.strictness ? [`  Gate strength (${l.phase_gate.preset} policy, ${l.phase_gate.enforce ? "enforced" : "reported only"}):`,
     ...l.phase_gate.items.map((r) => `    ${r.passed ? "✓" : "○"} ${meter(r.level)} ${r.label}: ${r.level} / needs ${r.min}, ${r.boundary}`)] : []),
   ...(l.phase_gate?.gaps.length ? [`  Gaps on the target that the gate reads (${l.phase_gate.gaps.length}):`, ...l.phase_gate.gaps.map((g) => `    ○ ${g.sentence}`)] : []),
-  ...(l.proof ? [`  Proof (${l.proof.proven ? "proven" : "not proven"}):`, ...l.proof.records.map((r) => `    ${r.state === "proven" || r.state === "adopted" ? "✓" : "○"} ${r.type}: ${r.why}`), ...l.proof.work.map((w) => `    ${w.ok ? "✓" : "○"} ${w.workflow}: ${w.why}`)] : []),
+  ...(l.proof ? [`  Proof (${l.proof.proven ? "proven" : "not proven"}):`, ...l.proof.records.map((r) => `    ${r.state === "proven" || r.state === "adopted" ? "✓" : "○"} ${r.type}: ${r.why}`), ...l.proof.work.map((w) => `    ${w.ok ? "✓" : "○"} ${w.workflow}${w.subject ? ` for ${w.subject}` : ""}: ${w.why}`)] : []),
   l.next ? `Next: ${l.next.name}, ${l.next.question}${l.ready ? "  Ready: naive phase " + l.next.id : ""}` : "This is the last phase.",
 ].filter(Boolean).join("\n");
 

@@ -19,6 +19,9 @@
 //     is one too, since a trigger on no route never fires;
 //   - every workflow's measures are its function's, from function.json (EE-215); its goal and done criteria are
 //     required by the schema;
+//   - a workflow that runs once per thing (`subject`) names a list this repository holds, inside the repository, whose
+//     items all carry an id, since a run names one of them with --for (packages/naive/src/engine/workflow-subject.ts),
+//     and its trigger is request, because naive due and naive loop start a workflow without naming a subject;
 //   - a step's skill is a skill of the module (skills/ at any depth, as the agent spec derives it); a step writes only
 //     routes in the function's write reach (writeReach below, the same list the router enforces) and only routes the
 //     router serves with a write action; a step raises only classes the module's decisions.json has a row for; a
@@ -69,6 +72,7 @@ import type { Flow } from "../engine/prerequisites.ts";
 import { validateValue } from "../records/validate.ts";
 import { kindOf, type Kind } from "../engine/activity-kinds.ts";
 import { arithmeticIn, citesRecords } from "../engine/step-engine.ts";
+import { insideRepo, listProblem, type Subject } from "../engine/workflow-subject.ts";
 
 const args = process.argv.slice(2);
 const flag = (f: string) => args.includes(f);
@@ -291,6 +295,17 @@ export const checkFunctions = Effect.gen(function* () {
       for (const m of strings(w.measures)) if (!measures.has(m)) fail(fn, file, `moves measure kind ${m}, which function.json does not list for ${fn}`);
       if (isObject(w.trigger) && w.trigger.kind === "event" && typeof w.trigger.route === "string" && !readable(w.trigger.route)) {
         fail(fn, file, `its event trigger watches ${w.trigger.route}, which no route serves, so it never fires`);
+      }
+      // A workflow that runs once per thing: the list its subjects come from must resolve, or no run could name one.
+      if (isObject(w.subject)) {
+        const subject = w.subject as unknown as Subject;
+        const listFile = typeof subject.from === "string" && insideRepo(subject.from) && (yield* fs.exists(join(root, subject.from)))
+          ? yield* readJson(join(root, subject.from)) : null;
+        const problem = listProblem(subject, listFile);
+        if (problem) fail(fn, file, `its subject ${problem}`);
+        // Only a person's run names a subject: naive due and naive loop start a workflow without one, which the
+        // runner refuses, so a subject workflow on a schedule or an event would fail on every tick.
+        if (isObject(w.trigger) && w.trigger.kind !== "request") fail(fn, file, `it runs once per ${String(subject.kind)} but its trigger is ${String(w.trigger.kind)}: naive due and naive loop name no subject, so only a person's naive workflow run --for starts one`);
       }
       if (steps.length && steps.every((s) => isObject(s.consider))) fail(fn, file, "every step is one to consider; a workflow has at least one required step");
       const seenSteps = new Set<string>();

@@ -105,6 +105,9 @@
 //                                                   or unmet with what it still needs and what would produce it,
 //                                                   what each next checkpoint unlocks, and the capabilities open so
 //                                                   far. Worked out from the records on each call, stored nowhere
+//   naive need-now [--json]                         what the venture needs now, soon, or should hold back (EE-028),
+//                                                   with the records the next unmet checkpoint needs first, each
+//                                                   with the workflow that would produce it and what it unlocks
 //   naive blocked [--json]                          every workflow of the venture's functions, in hierarchical order,
 //                                                   met or blocked, and what unblocks it first (EE-217)
 //   naive bets [show [<id>]] [--json]               the venture's bets: each claim, the fixed form of it, what would
@@ -139,6 +142,10 @@
 //   naive prereg [show [<id>]] [--json]             the venture's pre-registrations: the thesis, the measures with the
 //                                                   thresholds and dates they are judged by, what does not count as
 //                                                   evidence, and what it said it would do on a pass and a fail (EE-220)
+//   naive prereg draft <id> --experiment <catalog id>
+//                                                   the plan one experiment of the catalog is a template for: its
+//                                                   words, and every measure with no line and no date, because the
+//                                                   catalog ships examples and the line is the venture's own
 //   naive prereg register <id> --by <person>        a person fixes the plan: from then on its thesis, assumptions,
 //                                                   method, measures, thresholds, dates, exclusions and decision rules
 //                                                   never change, and a change is a deviation or a new version
@@ -605,10 +612,11 @@ else if (cmd === "build" || cmd === "start") {
   process.exit(run("packages/naive/src/engine/run-proof.ts", [here(), ...args]));
 } else if (cmd === "workflow") {
   // Running a workflow step by step, observed (packages/naive/src/engine/workflow-run.ts, EE-227): each step an Effect
-  // workflow activity, its evidence gathered from the provenance log by session. --as, --print and --json pass through.
+  // workflow activity, its evidence gathered from the provenance log by session. A workflow that runs once per thing
+  // is run about one subject (--for). --for, --as, --print and --json pass through.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   const [what, ...more] = args;
-  if (what !== "run" || !more.length) { console.error("usage: naive workflow run <function>/<workflow> [--as <role>] [--print] [--json] [--venture <dir>]"); process.exit(2); }
+  if (what !== "run" || !more.length) { console.error("usage: naive workflow run <function>/<workflow> [--for <subject>] [--as <role>] [--print] [--json] [--venture <dir>]"); process.exit(2); }
   process.exit(run("packages/naive/src/engine/workflow-run.ts", [here(), ...more]));
 } else if (cmd === "position") {
   // Where the business is (packages/naive/src/engine/position.ts, P2 of the subphases build plan): the phase, the
@@ -616,6 +624,11 @@ else if (cmd === "build" || cmd === "start") {
   // unlocks. --json passes through. It reads only.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   process.exit(run("packages/naive/src/engine/position.ts", [here(), ...args]));
+} else if (cmd === "need-now") {
+  // What the venture needs now (packages/naive/src/engine/need-now.ts, EE-028), with what the next unmet checkpoint
+  // needs ranked above the phase priors (P8 of the subphases build plan). --json passes through. It reads only.
+  const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
+  process.exit(run("packages/naive/src/engine/need-now.ts", [here(), ...args]));
 } else if (cmd === "blocked") {
   // Which workflows may run and which are locked, in hierarchical order (packages/naive/src/engine/prerequisites.ts,
   // EE-217). --json passes through.

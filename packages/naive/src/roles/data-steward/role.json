@@ -1,0 +1,56 @@
+{
+  "id": "data-steward",
+  "name": "Data steward",
+  "kind": "either",
+  "status": "durable",
+  "function": "it",
+  "description": "Looks after the venture's data on the business's behalf: writes down what each field means and who owns it, sets the quality each kind of record must meet and watches that it does, and checks that data is used only as its rules allow. The database architect designs where data lives, and the systems that hold it are run by others.",
+  "grantable_classes": [],
+  "default_tier": "workhorse",
+  "lint_suites": [],
+  "verified_by": "database-architect",
+  "skill": "packages/naive/src/roles/data-steward/SKILL.md",
+  "pcf": [
+    {
+      "id": "8.4.2.4",
+      "raci": "accountable"
+    },
+    {
+      "id": "8.4.4.1",
+      "raci": "accountable"
+    },
+    {
+      "id": "8.4.3.1",
+      "raci": "responsible"
+    },
+    {
+      "id": "8.4.4.3",
+      "raci": "responsible"
+    }
+  ],
+  "reads": [
+    "data-model",
+    "knowledge-sources",
+    "where-used",
+    "freshness-profiles",
+    "freshness-log",
+    "connection"
+  ],
+  "artifacts": [],
+  "standards": [
+    "dama-dmbok-2017",
+    "apqc-pcf-cross-industry",
+    "gdpr-2016-679"
+  ],
+  "research": {
+    "methods": [
+      "standards",
+      "organizational"
+    ],
+    "questions": [
+      "What does this field mean, who owns it, and which record is the source of truth for it?",
+      "Does this kind of record meet the quality its rule sets, and is it used only as the rule allows?"
+    ]
+  },
+  "level": 4
+}
