@@ -214,6 +214,7 @@ export const steps: Step[] = [
   ["layer rules break on copies that violate them", "node", ["scripts/layer-rules-test.ts"]],
   ["vendored repositories match their pins (repos/effect is the installed effect version)", "node", ["scripts/vendored.ts"]],
   ["vendored check breaks on copies", "node", ["scripts/vendored-test.ts"]],
+  ["md-reflow: one sentence per line over bullets, tables, headings and code, the guarded splits left alone, joining the lines back gives the input bytes, and --check and --same refuse what they should", "node", ["scripts/md-reflow-test.ts"]],
   ["to-ts: references to a converted module are rewritten, others left", "node", ["scripts/to-ts-test.ts"]],
   ["reference-methods: every reference names the research method that found it, filled from its id or kind after kind, a rerun writes nothing, and a reference no rule places fails (EE-233)", "node", ["scripts/reference-methods-test.ts"]],
   ["fill-engines: every workflow step gets its engine by the rules, feed-decisions splits into a match and a write-up, words that cite records gain a citation check, each file keeps its layout, and a rerun writes the same bytes (EE-254)", "node", ["scripts/fill-engines-test.ts"]],
@@ -402,6 +403,7 @@ export const cheap: Step[] = [
   ["packages/naive/lean/Naive/Generated/GapCases.lean matches packages/naive/src/engine/gap-state.ts (regenerate with node packages/naive/src/engine/gap-cases.ts; lake build checks the Lean model against it, EE-269)", "node", ["packages/naive/src/engine/gap-cases.ts", "--check"]],
   ["packages/naive/lean/Naive/Generated/SubphaseCases.lean matches packages/naive/src/engine/position.ts and the phase modules (regenerate with node packages/naive/src/engine/subphase-cases.ts; lake build checks the Lean model against it, P3 of the subphases build plan)", "node", ["packages/naive/src/engine/subphase-cases.ts", "--check"]],
   ["packages/naive/lean/Naive/Generated/Ontology.lean matches packages/naive/src/terms/ontology.json (regenerate with node packages/naive/src/terms/gen-concepts.ts)", "node", ["packages/naive/src/terms/gen-concepts.ts", "--check"]],
+  ["AGENTS.md holds one sentence per line, so two changes to different sentences of one bullet do not conflict (reflow with node scripts/md-reflow.ts AGENTS.md)", "node", ["scripts/md-reflow.ts", "--check", "AGENTS.md"]],
 ];
 
 // The first two write the same repo files (site/generated/venture-facts.json, site/artifact). The third touched .naive in the venture.
