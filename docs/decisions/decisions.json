@@ -6047,6 +6047,26 @@
           "expect": "exists"
         }
       ]
+    },
+    {
+      "id": "EE-284",
+      "date": "2026-12-01",
+      "decision": "A package is what a business installs and turns on, like a dependency, and there is one per APQC function, named by the function's noun (Strategy Package, Products and Services Package, Finance Package), with the function id as its id. A function package holds its elements and the documents built from them (EE-283), the record types that are the elements' homes, its workflows and agent, its checks and its connectors, and it is tiered by phase from the need-now priors, so a business in Discovery gets its core first. The 31 library packages of EE-071, the 13 function modules and Mentura's kits merge into the 13 function packages: the function module becomes the package and a kit extends one. decisions, evidence (with the validation records, bets and pre-registrations) and raw are a core every business has installed. The five handoff-kind library packages become handoff templates under the function that owns them, and the handoff 'package' wording in the checks is renamed 'handoff', so 'package' has one meaning. Documents keep their standard titles; a package exports as one PDF with a cover and contents. The package manifest, the migration of venture.json packages, archiving the library packages, the rename, the export and the interface follow in their own pull requests (not built).",
+      "why": "Torian on 2026-12-01: the eight strategy documents have no standard name together, so Naive names the set a package, because it will function as a package throughout the rest of the software. Naive already had three overlapping bundles (library packages, function modules, kits) and four meanings of the word. He accepted every recommendation: installable as the core meaning, one package per function by its noun, tiers by phase, standard titles on documents, and merging the bundles. The design is docs/design/FUNCTION_PACKAGES_2026-12-01.md.",
+      "status": "in-force",
+      "related": [
+        "EE-283",
+        "EE-071",
+        "EE-118"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "docs/design/FUNCTION_PACKAGES_2026-12-01.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
     }
   ]
 }
