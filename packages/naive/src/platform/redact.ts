@@ -12,6 +12,7 @@ const PATTERNS: [string, RegExp][] = [
   ["openai-style-key", /\bsk-(?:proj-)?[A-Za-z0-9_-]{16,}/g],
   ["github-token", /\b(?:ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9_]{20,}/g],
   ["gitlab-token", /\bglpat-[A-Za-z0-9_-]{16,}/g],
+  ["naive-worker-token", /\bnwt_[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g],
   ["huggingface-token", /\bhf_[A-Za-z0-9]{20,}/g],
   ["google-key", /\bAIza[A-Za-z0-9_-]{30,}/g],
   ["aws-access-key", /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g],

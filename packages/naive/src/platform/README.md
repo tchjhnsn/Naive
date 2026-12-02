@@ -29,10 +29,11 @@ The version-controlled record store, layer A of Naive's four layers (AGENTS.md, 
 | [`effect-pin.ts`](./effect-pin.ts) | One Effect, shared (EE-161): the exact `effect` pin a venture's package.json must hold, moved by `naive upgrade` and asserted by `naive check`. |
 | [`merge-test.ts`](./merge-test.ts) | Each of the merge's five rules, removals, arrays merged by id, records created on both sides, and that key order is not a change. |
 | [`merge.ts`](./merge.ts) | The field merge for offline sync (EE-174): one record's base, local and store copies in, the merged record and the conflicts out. Pure. |
-| [`redact.ts`](./redact.ts) | Removes what looks like a secret or an email address from text before a model or a log reads it. Patterns, not a guarantee. |
+| [`redact.ts`](./redact.ts) | Removes what looks like a secret or an email address from text before a model or a log reads it, a worker token included. Patterns, not a guarantee. |
 | [`run-chain.ts`](./run-chain.ts) | The run log's hash chain (EE-227): each line of `.naive/workflow-runs.jsonl` carries `prev` and `hash`, the provenance log's rule. Pure. |
 | [`sync-apply.ts`](./sync-apply.ts) | Applies a decided sync conflict at its path (EE-174). Pure. |
 | [`sync-credentials.ts`](./sync-credentials.ts) | Where the CLI keeps a device sign-in token for offline sync (EE-178): the system keychain, else a file with mode 0600 outside the business folder. |
+| [`worker-tokens.ts`](./worker-tokens.ts) | Worker tokens (docs/design/AGENT_STACK_2026-12-01.md, build step 1): how the HTTP API knows which digital worker is calling. `issueToken` makes a token (`nwt_` and 32 random bytes in base64url) and keeps only its sha256 in `.naive/worker-tokens.json` with mode 0600; `revokeTokens` revokes one by id or all of a worker's; `listTokens` lists them without the hash; `tokenWorker` gives the worker a token answers for, which it does only while the token is not revoked or expired and the worker's record says active and unexpired. `lookup` and `revokePlan` are pure. Who may issue one is `naive workers token`'s rule, a person's. Tested in [`worker-tokens-test.ts`](../interfaces/tests/worker-tokens-test.ts) |
 | [`write-scope-preload.ts`](./write-scope-preload.ts) | The preload for check-write-scope.ts: wraps the node:fs calls that write, move or remove a file, open with write flags and createWriteStream, in their sync, callback and promise forms, and logs each path outside the allowed roots. |
 
 ```mermaid

@@ -101,6 +101,7 @@ const answer = (result: Json = {}): Obj => ({
 });
 
 const failures: Obj = {
+  "401": { description: "The worker token is missing where required, malformed, revoked, expired or for a worker no longer active, or x-mentura-actor names someone other than its worker.", content: { "application/json": { schema: { $ref: `${COMPONENT}Answer` } } } },
   "403": { description: "The actor may not do this.", content: { "application/json": { schema: { $ref: `${COMPONENT}Answer` } } } },
   "404": { description: "No such route or venture.", content: { "application/json": { schema: { $ref: `${COMPONENT}Answer` } } } },
   "405": { description: "The route has no such action.", content: { "application/json": { schema: { $ref: `${COMPONENT}Answer` } } } },
@@ -108,7 +109,7 @@ const failures: Obj = {
 };
 
 const provenanceHeaders: Json[] = [
-  ["x-mentura-actor", "The role acting, checked against the team plan's routes."],
+  ["x-mentura-actor", "The role acting, checked against the team plan's routes. With a worker token it may only name the token's worker."],
   ["x-mentura-derived-from", "Comma-separated records this write was derived from."],
   ["x-mentura-decision", "The decision this write carries out."],
   ["x-mentura-model", "The model that produced the write."],
@@ -277,11 +278,13 @@ export function openapiDocument(): Obj {
     info: {
       title: "Naive HTTP API",
       version: pkg.version ?? "0.0.0",
-      description: "The router over HTTP. Local only: it binds to 127.0.0.1 with no authentication, and every caller is treated as an agent, so gated records are written as drafts for a person to accept. Generated from the route table and record schemas by `naive openapi`.",
+      description: "The router over HTTP. Local only: it binds to 127.0.0.1, and every caller is treated as an agent, so gated records are written as drafts for a person to accept. A digital worker sends its worker token as a bearer token and the API acts as that worker; without one, x-mentura-actor is taken as it stands unless the API was started with --require-token. Generated from the route table and record schemas by `naive openapi`.",
     },
     servers: [{ url: "http://127.0.0.1:4330" }],
     paths,
-    components: { schemas },
+    // A worker token is optional unless the API was started with --require-token, so the empty requirement stays.
+    security: [{}, { workerToken: [] }],
+    components: { schemas, securitySchemes: { workerToken: { type: "http", scheme: "bearer", description: "A worker token (nwt_...) a person issued to one active digital worker with `naive workers token`." } } },
   };
 }
 
