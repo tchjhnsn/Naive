@@ -203,6 +203,9 @@
 //   naive sandbox <claude-code|codex> [--worker <id>] [--json]
 //                                                   print the harness settings that deny direct writes to records and
 //                                                   allow the naive MCP server; writes nothing
+//   naive watch [--once] [--list] [--every <duration>] [--json]
+//                                                   find records changed outside the router and file a decision for
+//                                                   each: adopt the change or restore the last recorded version
 //   naive timebox [list] [--at <iso>] [--json]      every campaign and sprint with where it stands (waiting, open,
 //                                                   met, ended, closed or cancelled) and each exit criterion met,
 //                                                   unmet or unresolved (EE-264). One whose criteria are all met
@@ -669,6 +672,10 @@ else if (cmd === "build" || cmd === "start") {
   // Harness settings that refuse direct writes to records (packages/naive/src/engine/harness-sandbox.ts).
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   process.exit(run("packages/naive/src/engine/harness-sandbox.ts", [here(), ...args]));
+} else if (cmd === "watch") {
+  // Records whose bytes no provenance line explains, each filed as an adopt or restore decision (packages/naive/src/engine/unattributed.ts).
+  const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
+  process.exit(run("packages/naive/src/engine/unattributed.ts", [here(), ...args]));
 } else if (cmd === "timebox") {
   // The venture's campaigns and sprints with the verdict on their exit criteria (packages/naive/src/engine/time-box-exit.ts,
   // EE-264). --at and --json pass through. It reads only: a person closes a time box by writing the record.
