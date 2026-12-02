@@ -228,6 +228,10 @@
     "packages/naive/src/interfaces/harness/obsidian.ts": {
       "writes": 3,
       "why": "With naive obsidian, a derived mirror of a business written into a person's Obsidian vault, outside any venture, the list of files it wrote, and the document stylesheet in the vault's .obsidian/snippets; no record"
+    },
+    "packages/naive/src/platform/worker-tokens.ts": {
+      "writes": 1,
+      "why": "The hashes of the venture's worker tokens under .naive/, mode 0600; never a token and no record"
     }
   }
 }

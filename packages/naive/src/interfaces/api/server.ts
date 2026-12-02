@@ -1,11 +1,14 @@
 #!/usr/bin/env node
-// The HTTP API over the router (EE-030). Local by default: it binds to 127.0.0.1 and has no
-// authentication, so it is for one builder's machine, not the internet. Every caller is treated as
-// an agent, so gated records are written as drafts for a person to accept. It is the record store's (layer A), so it
+// The HTTP API over the router (EE-030). Local by default: it binds to 127.0.0.1, so it is for one builder's machine,
+// not the internet. Every caller is treated as an agent, so gated records are written as drafts for a person to accept.
+// A digital worker proves who it is with a worker token (packages/naive/src/platform/worker-tokens.ts) sent as
+// `Authorization: Bearer <token>`: the API acts as the worker the token was issued to, a token that no longer answers
+// is a 401, and an x-mentura-actor naming anyone else is a 401. With no token the caller's x-mentura-actor is taken
+// as it stands, unless the API was started with --require-token, which makes every venture endpoint ask for one. It is the record store's (layer A), so it
 // registers no harness's route lock: the plugin beta's gate (packages/naive/src/interfaces/beta-gate.ts) holds on the
 // CLI and the MCP server, and on this API only in a process where one of them registered it.
 //
-//   node packages/naive/src/interfaces/api/server.ts [--port 4330]
+//   node packages/naive/src/interfaces/api/server.ts [--port 4330] [--require-token]
 //
 //   GET  /openapi.json                              this API's contract, OpenAPI 3.1 (openapi.ts)
 //   GET  /routes, /groups                           the route table; route groups by phase
@@ -34,6 +37,7 @@
 // <venture> is an id or, for a nested venture, its folder path (studio/print).
 
 import { createServer, type IncomingHttpHeaders } from "node:http";
+import { parseBearer, tokenWorker } from "../../platform/worker-tokens.ts";
 import { call, groups, resolve, routes, ventureDir, ventures } from "../../router/router.ts";
 import { readDataModel, readSchema } from "../../records/index.ts";
 import { componentName, openapiDocument } from "./openapi.ts";
@@ -112,8 +116,28 @@ function draftView(venture: string, body: unknown, actor: string | undefined): [
   return [200, { ok: true, result: checkDraft(parsed.value, ask, schema, actor) }];
 }
 
+export type ApiOptions = { requireToken?: boolean };
+type Acting = { ok: true; actor?: string; token?: string } | { ok: false; error: string };
+
+/**
+ * Who a request to a venture acts as. A bearer token names its worker, and the token's worker wins over any header;
+ * a header that names someone else is refused rather than ignored, so a caller learns its claim was wrong. With no
+ * token the header stands, unless tokens are required.
+ */
+export function acting(dir: string, headers: IncomingHttpHeaders, opts: ApiOptions = {}): Acting {
+  const header = typeof headers["x-mentura-actor"] === "string" && headers["x-mentura-actor"] ? headers["x-mentura-actor"] : undefined;
+  const auth = headers.authorization;
+  if (auth === undefined) return opts.requireToken ? { ok: false, error: "this API requires a worker token: send Authorization: Bearer <token>" } : { ok: true, actor: header };
+  const token = parseBearer(auth);
+  if (!token) return { ok: false, error: "the Authorization header is not Bearer <token>" };
+  const found = tokenWorker(dir, token);
+  if (!found.ok) return { ok: false, error: found.error };
+  if (header && header !== found.worker) return { ok: false, error: `the token acts as ${found.worker}, not ${header}` };
+  return { ok: true, actor: found.worker, token: found.id };
+}
+
 /** Answers one request: [status code, JSON body]. */
-export async function route(method: string | undefined, url: string | undefined, body?: unknown, headers: IncomingHttpHeaders = {}): Promise<[number, unknown]> {
+export async function route(method: string | undefined, url: string | undefined, body?: unknown, headers: IncomingHttpHeaders = {}, opts: ApiOptions = {}): Promise<[number, unknown]> {
   const parsed = new URL(url ?? "", "http://x");
   const path = decodeURIComponent(parsed.pathname).replace(/\/+$/, "");
   if (method === "GET" && path === "/openapi.json") return [200, openapiDocument()];
@@ -131,7 +155,10 @@ export async function route(method: string | undefined, url: string | undefined,
   let venture: string | undefined, rest: string[] = [];
   for (let i = parts.length; i >= 1; i--) if (ventureDir(parts.slice(0, i).join("/"))) { venture = parts.slice(0, i).join("/"); rest = parts.slice(i); break; }
   if (!venture) return [404, { ok: false, error: `no venture in ${path}` }];
-  if (method === "POST" && rest.join("/") === `${listRouteOf(SAVED_VIEW, routes())}/draft`) return draftView(venture, body, headers["x-mentura-actor"] as string | undefined);
+  const who = acting(ventureDir(venture) as string, headers, opts);
+  if (!who.ok) return [401, who];
+  const actor = who.actor;
+  if (method === "POST" && rest.join("/") === `${listRouteOf(SAVED_VIEW, routes())}/draft`) return draftView(venture, body, actor);
   if (!rest.length) { if (method !== "GET") return [405, { ok: false, error: `${method} is not allowed on ${path}` }]; const r = await call({ venture, route: "system/overview", action: "run", via: "api" }); return [status(r), r]; }
   const verb = VERBS[rest.at(-1) ?? ""] && resolve(rest.slice(0, -1).join("/")).r ? rest.pop() : null;
   const rt = rest.join("/");
@@ -142,31 +169,31 @@ export async function route(method: string | undefined, url: string | undefined,
     // A saved view's item route serves the rows of the collection it views.
     const target = resolve(rt).r as { collection?: string; record?: string } | null;
     const query = parseRowQuery(parsed.searchParams);
-    if (target?.record === SAVED_VIEW && target.collection === "item") return "error" in query ? [422, { ok: false, error: query.error }] : viewRows(venture, rt, query, headers["x-mentura-actor"] as string | undefined);
+    if (target?.record === SAVED_VIEW && target.collection === "item") return "error" in query ? [422, { ok: false, error: query.error }] : viewRows(venture, rt, query, actor);
     if (target?.collection !== "list") return [405, { ok: false, error: `${rt} is not a collection` }];
     if ("error" in query) return [422, { ok: false, error: query.error }];
-    const r = await call({ venture, route: rt, action: "read", actor: "agent", actor_id: headers["x-mentura-actor"] as string | undefined, via: "api" }) as { ok: boolean; result?: unknown; error?: string };
+    const r = await call({ venture, route: rt, action: "read", actor: "agent", actor_id: actor, via: "api" }) as { ok: boolean; result?: unknown; error?: string };
     if (!r.ok) return [status(r), r];
     const records = r.result && typeof r.result === "object" && !Array.isArray(r.result) ? (r.result as Record<string, never>) : {};
     return [200, { ok: true, result: queryRows(records, query) }];
   }
   const h = (k: string): string | undefined => { const v = headers[k]; return typeof v === "string" && v ? v : undefined; };
-  const r = await call({ venture, route: rt, action, input: body, actor: "agent", actor_id: h("x-mentura-actor"), via: "api",
+  const r = await call({ venture, route: rt, action, input: body, actor: "agent", actor_id: actor, via: "api",
     // Gate group hook (X-4): x-mentura-confidence carries a score computed before the write, for the gate's confidence rules.
     provenance: { derived_from: h("x-mentura-derived-from")?.split(",").map((x) => x.trim()).filter(Boolean), decision: h("x-mentura-decision"), confidence: h("x-mentura-confidence"),
-      agent: Object.fromEntries(Object.entries({ model: h("x-mentura-model"), harness: h("user-agent") }).filter(([, v]) => v)) } });
+      agent: Object.fromEntries(Object.entries({ model: h("x-mentura-model"), harness: h("user-agent"), token: who.token }).filter(([, v]) => v)) } });
   return [status(r), r];
 }
 
 /** Serves route() over HTTP on 127.0.0.1. A harness that wants route locks (the beta gate) registers them before calling this. */
-export function listen(port = 4330) {
+export function listen(port = 4330, opts: ApiOptions = {}) {
   return createServer((req, res) => {
     let raw = "";
     req.on("data", (c: Buffer) => { raw += c; if (raw.length > 1e6) req.destroy(); });
     req.on("end", async () => {
       let body: unknown;
       try { body = raw ? JSON.parse(raw) : undefined; } catch { res.writeHead(400, { "content-type": "application/json" }); res.end(JSON.stringify({ ok: false, error: "body is not JSON" })); return; }
-      const [code, out] = await route(req.method, req.url, body, req.headers);
+      const [code, out] = await route(req.method, req.url, body, req.headers, opts);
       res.writeHead(code, { "content-type": "application/json" });
       res.end(JSON.stringify(out, null, 2));
     });
@@ -175,5 +202,5 @@ export function listen(port = 4330) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const i = process.argv.indexOf("--port");
-  listen(i >= 0 ? Number(process.argv[i + 1]) : 4330);
+  listen(i >= 0 ? Number(process.argv[i + 1]) : 4330, { requireToken: process.argv.includes("--require-token") });
 }

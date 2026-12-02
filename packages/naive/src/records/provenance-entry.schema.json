@@ -84,6 +84,11 @@
           "type": "string",
           "description": "The agent harness, such as Claude Code or Cursor, as it named itself"
         },
+        "token": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}$",
+          "description": "The id of the worker token the HTTP API checked for this agent; the id is then the worker the token was issued to, not a name the caller chose"
+        },
         "via": {
           "enum": [
             "cli",

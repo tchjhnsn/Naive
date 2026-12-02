@@ -17,6 +17,13 @@
 //   naive workers promotions [--propose]            temporary roles deployed at least promote_after times; --propose
 //                                                   files one open decision each
 //   naive workers promote <role> --by <person>      a person makes a temporary role durable
+//   naive workers token <id> --by <person>          issue a worker token for the HTTP API to an active worker, shown once
+//   naive workers tokens [<id>]                     every token issued, without its hash, with whether it was revoked
+//   naive workers revoke (<token id> | --worker <id>) --by <who>   revoke one token, or every token of a worker
+//
+// A worker token (packages/naive/src/platform/worker-tokens.ts) lets whatever runs a worker prove to the API which
+// worker it is. Only a person issues one, only to an active worker, and it expires with the worker; ending a worker,
+// by hand or by its expiry, revokes its tokens, and a suspended worker's tokens answer again only once it resumes.
 //
 // The statechart is worker-state.ts, modelled in packages/naive/lean/Naive/Workers.lean: a worker is proposed, then
 // active only once a person activates it (the hook the staffing gate, EE-236, uses), suspended and resumed, and ended
@@ -53,6 +60,7 @@ import type { Role, Team, Worker } from "../../records/types/records.d.ts";
 
 export { WORKERS, readWorker, workerOfAgent, workerReach } from "./reach.ts";
 import { now as clockNow } from "../../platform/clock.ts";
+import { issueToken, listTokens, revokeTokens, workerLive } from "../../platform/worker-tokens.ts";
 
 /** Naive's defaults: unvalidated priors a venture overrides under `workers` in naive.config.json. */
 export const DEFAULTS = "packages/naive/src/engine/workers.json";
@@ -364,8 +372,21 @@ export const move = (dir: string, id: string, input: MoveInput): Effect.Effect<W
   }
   const plan = movePlan(rec, input, { person: by !== "" && isPerson(dir, by), decisionRefused });
   if (!plan.ok) return yield* new Refused({ rule: plan.rule, message: plan.error, ...(plan.hint ? { hint: plan.hint } : {}) });
-  return yield* store(dir, plan.record, by, by !== "" && isPerson(dir, by), `${id}: ${rec.status} to ${plan.record.status} (${input.event} by ${by})`);
+  const stored = yield* store(dir, plan.record, by, by !== "" && isPerson(dir, by), `${id}: ${rec.status} to ${plan.record.status} (${input.event} by ${by})`);
+  // An ended worker's tokens are revoked as it ends, so none outlives it even if its record is later rewritten.
+  if (stored.status === "ended") yield* Effect.sync(() => revokeTokens(dir, { worker: id }, by || "naive-workers", input.at ? stamp(input.at) : undefined));
+  return stored;
 });
+
+/** Issues a worker token to an active worker. Only a person issues one; it expires with the worker. */
+export function issueWorkerToken(dir: string, id: string, by: string): { token: string; id: string; worker: string; expires: string | null } {
+  if (!by || !isPerson(dir, by)) throw new Refused({ rule: "token-by-person", message: `only a person of the venture issues a worker token${by ? `, and ${by} is not one` : ""}`, hint: `naive workers token ${id} --by <person>` });
+  const dead = workerLive(dir, id, clockNow().toISOString());
+  if (dead) throw new Refused({ rule: "token-live-worker", message: `no token for ${id}: ${dead}`, hint: `a person activates it first: naive workers activate ${id} --by <person>` });
+  const w = readWorker(dir, id) as Worker;
+  const { token, entry } = issueToken(dir, id, { by, expires: w.expires ?? null });
+  return { token, id: entry.id, worker: id, expires: entry.expires };
+}
 
 /** Ends every worker whose expiry has passed, as the expiry sweep. */
 export const expireAll = (dir: string, at?: string): Effect.Effect<Worker[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
@@ -545,7 +566,7 @@ export const promote = (dir: string, role: string, by: string): Effect.Effect<Ro
 
 // The command line.
 
-const VALUED = ["--venture", "--sponsor", "--mode", "--level", "--writes", "--ttl", "--task", "--skills", "--by", "--decision", "--function", "--merge", "--name", "--description", "--at", "--team"];
+const VALUED = ["--venture", "--sponsor", "--mode", "--level", "--writes", "--ttl", "--task", "--skills", "--by", "--decision", "--function", "--merge", "--name", "--description", "--at", "--team", "--worker"];
 
 export function main(argv: string[]): number {
   const [dir, cmd = "list", ...rest] = argv;
@@ -605,7 +626,24 @@ export function main(argv: string[]): number {
     out(r, `${r.id} is ${r.status}`);
     return 0;
   }
-  console.error("usage: naive workers [list [--all]] | count | history [<id>] | deploy <role> --sponsor <person> [...] | activate|suspend|resume|end <id> --by <who> | expire | role <id> (--function <fn> | --merge a,b) --by <who> | promotions [--propose] | promote <role> --by <person>   [--json]");
+  if (cmd === "token") {
+    const t = issueWorkerToken(dir, positional[0] ?? "", by);
+    out(t, `${t.token}\n\nworker token ${t.id} for ${t.worker}${t.expires ? `, until ${t.expires}` : ""}. It is shown once and kept only as its hash: give it to what runs the worker as Authorization: Bearer <token>. Whoever holds it acts as ${t.worker}.`);
+    return 0;
+  }
+  if (cmd === "tokens") {
+    const ts = listTokens(dir).filter((t) => !positional[0] || t.worker === positional[0]);
+    out(ts, ts.length ? ts.map((t) => `${t.id}  ${t.worker.padEnd(40)} issued ${t.issued_at} by ${t.issued_by}${t.revoked_at ? `, revoked ${t.revoked_at} by ${t.revoked_by}` : t.expires ? `, until ${t.expires}` : ""}`).join("\n") : "no worker tokens");
+    return 0;
+  }
+  if (cmd === "revoke") {
+    const worker = flag("--worker");
+    if (!worker && !positional[0]) { console.error("usage: naive workers revoke (<token id> | --worker <id>) --by <who>"); return 2; }
+    const revoked = revokeTokens(dir, worker ? { worker } : { id: positional[0] }, by || "naive-workers");
+    out(revoked.map(({ hash: _hash, ...t }) => t), revoked.length ? revoked.map((t) => `revoked ${t.id} for ${t.worker}`).join("\n") : "no live token matched");
+    return revoked.length ? 0 : 1;
+  }
+  console.error("usage: naive workers [list [--all]] | count | history [<id>] | deploy <role> --sponsor <person> [...] | activate|suspend|resume|end <id> --by <who> | expire | role <id> (--function <fn> | --merge a,b) --by <who> | promotions [--propose] | promote <role> --by <person> | token <id> --by <person> | tokens [<id>] | revoke (<token id> | --worker <id>) --by <who>   [--json]");
   return 2;
 }
 

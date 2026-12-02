@@ -6456,6 +6456,8 @@ export type ProvenanceEntry = {
     session?: string;
     /** The agent harness, such as Claude Code or Cursor, as it named itself */
     harness?: string;
+    /** The id of the worker token the HTTP API checked for this agent; the id is then the worker the token was issued to, not a name the caller chose */
+    token?: string;
     /** The interface the write came through */
     via: "cli" | "mcp" | "api" | "router" | "console";
   };
