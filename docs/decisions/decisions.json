@@ -6067,6 +6067,29 @@
           "expect": "exists"
         }
       ]
+    },
+    {
+      "id": "EE-285",
+      "date": "2026-12-02",
+      "decision": "Naive will have three capabilities first proven on the real-ventures dataset: a forecast record type owned by finance (forecast, projection or budget per the AICPA guide) whose statechart (draft, issued, monitoring, at risk, superseded, resolved, reviewed) watches its assumptions, records outcomes and scores past forecasts against actuals written later; an events table, one record per real-world event dated when it happened, with materiality decided by code and restatements pointing to their event; and machine verification of extracted facts and labels (machine-verified, machine-adjudicated, proposed; person-verified reserved) with no person in the loop. All three are proposed and not built in Naive.",
+      "why": "Torian on 2026-12-02 asked whether a forecast could be put on a state machine that monitors its conditions, records outcomes and reviews past forecasts, then asked to note it as a feature or capability of Naive. The same night he said human-in-the-loop review is not a high-yielding use of his time. The design is docs/design/FORECASTS_AND_MACHINE_VERIFICATION_2026-12-02.md.",
+      "status": "proposed",
+      "related": [
+        "EE-210",
+        "EE-220",
+        "EE-221",
+        "EE-252",
+        "EE-260",
+        "EE-267"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "docs/design/FORECASTS_AND_MACHINE_VERIFICATION_2026-12-02.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
     }
   ]
 }
