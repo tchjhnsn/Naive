@@ -200,6 +200,9 @@
 //                                                   tick now and again every 15 minutes, or every <duration>
 //   naive loop mode [<manual|ask|auto> [--function <id> | --workflow <function>/<workflow>] --by <person>]
 //                                                   show each workflow's mode, or set one as a person
+//   naive sandbox <claude-code|codex> [--worker <id>] [--json]
+//                                                   print the harness settings that deny direct writes to records and
+//                                                   allow the naive MCP server; writes nothing
 //   naive watch [--once] [--list] [--every <duration>] [--json]
 //                                                   find records changed outside the router and file a decision for
 //                                                   each: adopt the change or restore the last recorded version
@@ -665,6 +668,10 @@ else if (cmd === "build" || cmd === "start") {
   // The loop that starts due workflows as far as the venture's mode allows (packages/naive/src/engine/loop.ts, EE-183).
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   process.exit(run("packages/naive/src/engine/loop.ts", [here(), ...args]));
+} else if (cmd === "sandbox") {
+  // Harness settings that refuse direct writes to records (packages/naive/src/engine/harness-sandbox.ts).
+  const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
+  process.exit(run("packages/naive/src/engine/harness-sandbox.ts", [here(), ...args]));
 } else if (cmd === "watch") {
   // Records whose bytes no provenance line explains, each filed as an adopt or restore decision (packages/naive/src/engine/unattributed.ts).
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
