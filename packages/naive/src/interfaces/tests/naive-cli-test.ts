@@ -46,7 +46,7 @@ t("naive check runs every checker that reads a venture, and honours checks.off a
   const units = ["../../checks/", "../../platform/"].map((u) => fileURLToPath(new URL(u, import.meta.url)));
   // The checkers of Naive's own files, and the ones that need an argument a venture folder does not give.
   const notVenture = new Set(["check-activities", "check-boundary", "check-canary", "check-capabilities", "check-clock", "check-data-model", "check-decisions", "check-direct-writes", "check-docs-claims", "check-evals", "check-experiments", "check-faithful-author", "check-functions", "check-integrations", "check-judges",
-    "check-language-rubric", "check-naics", "check-nextjs-status", "check-nouns", "check-patterns", "check-pcf", "check-pcf-coverage", "check-phases", "check-ready", "check-record-paths", "check-sdlc-catalog", "check-seams", "check-tools",
+    "check-language-rubric", "check-naics", "check-nextjs-status", "check-nouns", "check-patterns", "check-pcf", "check-pcf-coverage", "check-phases", "check-ready", "check-record-paths", "check-route-not-path", "check-sdlc-catalog", "check-seams", "check-tools",
     "check-types", "check-visibility-rubric", "check-visibility", "check-write-scope"]);
   const all = units.flatMap((u) => readdirSync(u)).filter((f) => /^(check|lint)-[a-z-]+\.ts$/.test(f) && !f.endsWith("-test.ts")).map((f) => f.replace(/\.ts$/, ""));
   const r = naive(dir, "check");
