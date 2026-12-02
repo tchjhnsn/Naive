@@ -336,6 +336,8 @@ export const steps: Step[] = [
   ["record types: the mapping, its refusals, the stale check and every record against its type", "node", ["packages/naive/src/records/record-types-test.ts"]],
   ["one clock: every module under packages/naive/src reads business time from platform/clock.ts, never the system clock directly (EE-281)", "node", ["packages/naive/src/checks/check-clock.ts"]],
   ["one clock: NAIVE_NOW pins now() for every reader, an unreadable one refuses, hosted runs ignore it, Effect's Clock agrees, and check-clock finds a direct read", "node", ["packages/naive/src/checks/check-clock-test.ts"]],
+  ["route, not path: no skill, agent or harness adapter tells an agent to write a record file instead of naming its route", "node", ["packages/naive/src/checks/check-route-not-path.ts"]],
+  ["route, not path: the check fails a write verb before a record file and passes a named route, a command, a mention and a file no route serves", "node", ["packages/naive/src/checks/check-route-not-path-test.ts"]],
   ["record paths: every schema and data-model path goes through packages/naive/src/records", "node", ["packages/naive/src/platform/check-record-paths.ts"]],
   ["record paths: the resolver resolves every schema, and the check breaks on copies that bypass it", "node", ["packages/naive/src/platform/check-record-paths-test.ts"]],
   ["direct writes: code outside the router writes a file only through the shared record writer, or is on a list that only shrinks", "node", ["packages/naive/src/platform/check-direct-writes.ts"]],
