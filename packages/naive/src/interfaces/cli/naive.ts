@@ -200,6 +200,9 @@
 //                                                   tick now and again every 15 minutes, or every <duration>
 //   naive loop mode [<manual|ask|auto> [--function <id> | --workflow <function>/<workflow>] --by <person>]
 //                                                   show each workflow's mode, or set one as a person
+//   naive watch [--once] [--list] [--every <duration>] [--json]
+//                                                   find records changed outside the router and file a decision for
+//                                                   each: adopt the change or restore the last recorded version
 //   naive timebox [list] [--at <iso>] [--json]      every campaign and sprint with where it stands (waiting, open,
 //                                                   met, ended, closed or cancelled) and each exit criterion met,
 //                                                   unmet or unresolved (EE-264). One whose criteria are all met
@@ -662,6 +665,10 @@ else if (cmd === "build" || cmd === "start") {
   // The loop that starts due workflows as far as the venture's mode allows (packages/naive/src/engine/loop.ts, EE-183).
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   process.exit(run("packages/naive/src/engine/loop.ts", [here(), ...args]));
+} else if (cmd === "watch") {
+  // Records whose bytes no provenance line explains, each filed as an adopt or restore decision (packages/naive/src/engine/unattributed.ts).
+  const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
+  process.exit(run("packages/naive/src/engine/unattributed.ts", [here(), ...args]));
 } else if (cmd === "timebox") {
   // The venture's campaigns and sprints with the verdict on their exit criteria (packages/naive/src/engine/time-box-exit.ts,
   // EE-264). --at and --json pass through. It reads only: a person closes a time box by writing the record.
