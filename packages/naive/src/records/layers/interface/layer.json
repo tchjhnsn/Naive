@@ -40,6 +40,7 @@
     "adapter",
     "artifact",
     "document-catalog",
+    "document-elements",
     "container-catalog",
     "beta-capabilities",
     "saved-view",

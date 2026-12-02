@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "values.schema.json",
+  "title": "Values",
+  "description": "What the business holds to and what it will not do, at <business>/foundation/values.json (EE-283). Each value names what it means and the behaviours that show it; will_not is the one home of what the business must never do, which constraints.must_not and venture.json core.must_not each held before. The strategic plan and the business plan's company description read it. How the business's agents and products must behave stays in alignment.json (governance). Only a person settles it.",
+  "type": "object",
+  "required": [
+    "values"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "values": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "meaning"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The value in a word or a short phrase"
+          },
+          "meaning": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What it means here, in a sentence"
+          },
+          "behaviours": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "What someone holding to it does"
+          }
+        }
+      }
+    },
+    "will_not": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "What the business will never do or deliver under its name, whatever its goals say"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When a person last changed it"
+    }
+  }
+}

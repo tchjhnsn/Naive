@@ -1,0 +1,489 @@
+{
+  "function": "strategy",
+  "apqc": "1.0",
+  "spec": "Strategy Building Blocks (approved 2026-12-01): 8 documents, 29 elements, the five-step result",
+  "decided": "EE-283",
+  "documents": [
+    {
+      "id": "D1",
+      "name": "Business plan",
+      "kind": "business-plan",
+      "why": "A lender, an investor or a partner deciding whether to back the business (SBA traditional plan order)",
+      "elements": [
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5",
+        "E6",
+        "E7",
+        "E8",
+        "E9",
+        "E10",
+        "E11",
+        "E12",
+        "E13",
+        "E14",
+        "E15",
+        "E16",
+        "E17",
+        "E18",
+        "E19",
+        "E20",
+        "E21",
+        "E22",
+        "E23",
+        "E24",
+        "E25",
+        "E26",
+        "E27",
+        "E28",
+        "E29"
+      ]
+    },
+    {
+      "id": "D2",
+      "name": "Executive summary",
+      "kind": "one-pager",
+      "why": "Anyone meeting the business for the first time",
+      "elements": [
+        "E1",
+        "E2",
+        "E5",
+        "E6",
+        "E8",
+        "E9",
+        "E13",
+        "E14",
+        "E28"
+      ]
+    },
+    {
+      "id": "D3",
+      "name": "Business model canvas",
+      "kind": null,
+      "why": "The founders checking how the parts of the business fit",
+      "elements": [
+        "E5",
+        "E8",
+        "E14",
+        "E15",
+        "E16",
+        "E17",
+        "E18",
+        "E19",
+        "E20"
+      ]
+    },
+    {
+      "id": "D4",
+      "name": "Strategic plan",
+      "kind": "strategic-plan",
+      "why": "The team and the board, for the next three to five years",
+      "elements": [
+        "E2",
+        "E3",
+        "E4",
+        "E21",
+        "E22",
+        "E23",
+        "E24",
+        "E25",
+        "E27",
+        "E28",
+        "E29"
+      ]
+    },
+    {
+      "id": "D5",
+      "name": "Annual plan and OKRs",
+      "kind": null,
+      "why": "The team, for this year's objectives and key results",
+      "elements": [
+        "E26",
+        "E27",
+        "E28",
+        "E29"
+      ]
+    },
+    {
+      "id": "D6",
+      "name": "SWOT analysis",
+      "kind": "swot",
+      "why": "The founders, at each planning cycle",
+      "elements": [
+        "E21",
+        "E22",
+        "E23",
+        "E24"
+      ]
+    },
+    {
+      "id": "D7",
+      "name": "Competitive analysis",
+      "kind": "competitive-analysis",
+      "why": "The founders and sales, when positioning the offer",
+      "elements": [
+        "E7",
+        "E8",
+        "E12",
+        "E13"
+      ]
+    },
+    {
+      "id": "D8",
+      "name": "Market analysis",
+      "kind": null,
+      "why": "An investor or a lender checking the market is real",
+      "elements": [
+        "E5",
+        "E9",
+        "E10",
+        "E11",
+        "E12"
+      ]
+    }
+  ],
+  "elements": [
+    {
+      "id": "E1",
+      "name": "Business profile",
+      "says": "Who the business is: its name, where it is and its legal form",
+      "home": {
+        "record": "venture",
+        "fields": [
+          "name",
+          "location",
+          "form"
+        ]
+      }
+    },
+    {
+      "id": "E2",
+      "name": "Mission",
+      "home": {
+        "record": "mission",
+        "fields": [
+          "statement",
+          "serves",
+          "offers",
+          "purpose"
+        ]
+      }
+    },
+    {
+      "id": "E3",
+      "name": "Vision",
+      "home": {
+        "record": "vision",
+        "fields": [
+          "statement",
+          "end_state",
+          "horizon"
+        ]
+      }
+    },
+    {
+      "id": "E4",
+      "name": "Values",
+      "says": "What the business holds to and what it will not do",
+      "home": {
+        "record": "values",
+        "fields": [
+          "values",
+          "will_not"
+        ]
+      }
+    },
+    {
+      "id": "E5",
+      "name": "Customer segments",
+      "says": "Who the business serves, one profile each",
+      "home": {
+        "record": "icp",
+        "fields": [
+          "who",
+          "customer",
+          "traits",
+          "jobs",
+          "where_to_find"
+        ]
+      }
+    },
+    {
+      "id": "E6",
+      "name": "Customer problem",
+      "home": {
+        "record": "validation-problem",
+        "fields": [
+          "statement",
+          "segment",
+          "frequency",
+          "cost",
+          "forms"
+        ]
+      }
+    },
+    {
+      "id": "E7",
+      "name": "Alternatives",
+      "says": "What customers do today instead",
+      "home": {
+        "record": "validation-problem",
+        "fields": [
+          "workarounds"
+        ]
+      }
+    },
+    {
+      "id": "E8",
+      "name": "Value proposition",
+      "home": {
+        "record": "value-proposition",
+        "fields": [
+          "statement",
+          "for",
+          "proof_points"
+        ]
+      }
+    },
+    {
+      "id": "E9",
+      "name": "Market size",
+      "says": "Total, serviceable and obtainable market",
+      "home": {
+        "record": "market-analysis",
+        "fields": [
+          "currency",
+          "period",
+          "tam",
+          "sam",
+          "som",
+          "segments"
+        ]
+      }
+    },
+    {
+      "id": "E10",
+      "name": "Trends and why now",
+      "home": {
+        "record": "market-analysis",
+        "fields": [
+          "trends"
+        ]
+      }
+    },
+    {
+      "id": "E11",
+      "name": "Industry",
+      "says": "The NAICS industry, named once",
+      "home": {
+        "record": "venture",
+        "fields": [
+          "industry"
+        ]
+      }
+    },
+    {
+      "id": "E12",
+      "name": "Competitors",
+      "home": {
+        "record": "competitor",
+        "fields": [
+          "name",
+          "offering",
+          "for",
+          "price",
+          "does",
+          "does_not",
+          "stance"
+        ]
+      }
+    },
+    {
+      "id": "E13",
+      "name": "Competitive advantage",
+      "home": {
+        "record": "value-proposition",
+        "fields": [
+          "advantage"
+        ]
+      }
+    },
+    {
+      "id": "E14",
+      "name": "Revenue streams",
+      "home": {
+        "record": "business-model",
+        "fields": [
+          "revenue_streams"
+        ]
+      }
+    },
+    {
+      "id": "E15",
+      "name": "Channels",
+      "home": {
+        "record": "business-model",
+        "fields": [
+          "channels"
+        ]
+      }
+    },
+    {
+      "id": "E16",
+      "name": "Key partners",
+      "home": {
+        "record": "business-model",
+        "fields": [
+          "key_partners"
+        ]
+      }
+    },
+    {
+      "id": "E17",
+      "name": "Key activities",
+      "home": {
+        "record": "business-model",
+        "fields": [
+          "key_activities"
+        ]
+      }
+    },
+    {
+      "id": "E18",
+      "name": "Key resources",
+      "home": {
+        "record": "business-model",
+        "fields": [
+          "key_resources"
+        ]
+      }
+    },
+    {
+      "id": "E19",
+      "name": "Customer relationships",
+      "home": {
+        "record": "business-model",
+        "fields": [
+          "customer_relationships"
+        ]
+      }
+    },
+    {
+      "id": "E20",
+      "name": "Cost structure",
+      "says": "Read from the budget it names, never copied",
+      "home": {
+        "record": "business-model",
+        "fields": [
+          "cost_structure"
+        ]
+      }
+    },
+    {
+      "id": "E21",
+      "name": "Strengths",
+      "home": {
+        "record": "swot",
+        "fields": [
+          "strengths"
+        ]
+      }
+    },
+    {
+      "id": "E22",
+      "name": "Weaknesses",
+      "home": {
+        "record": "swot",
+        "fields": [
+          "weaknesses"
+        ]
+      }
+    },
+    {
+      "id": "E23",
+      "name": "Opportunities",
+      "home": {
+        "record": "swot",
+        "fields": [
+          "opportunities"
+        ]
+      }
+    },
+    {
+      "id": "E24",
+      "name": "Threats",
+      "home": {
+        "record": "swot",
+        "fields": [
+          "threats"
+        ]
+      }
+    },
+    {
+      "id": "E25",
+      "name": "Long-term goals",
+      "home": {
+        "record": "goal",
+        "fields": [
+          "statement",
+          "kind",
+          "horizon",
+          "due",
+          "owner",
+          "status"
+        ]
+      }
+    },
+    {
+      "id": "E26",
+      "name": "This year's objectives",
+      "says": "A goal with a cycle is an objective of that year or quarter, and its measures are its key results",
+      "home": {
+        "record": "goal",
+        "fields": [
+          "cycle"
+        ]
+      }
+    },
+    {
+      "id": "E27",
+      "name": "Strategic initiatives",
+      "home": {
+        "record": "strategic-initiative",
+        "fields": [
+          "name",
+          "why",
+          "serves",
+          "owner",
+          "starts",
+          "ends",
+          "budget",
+          "status"
+        ]
+      }
+    },
+    {
+      "id": "E28",
+      "name": "Milestones",
+      "home": {
+        "record": "strategic-initiative",
+        "fields": [
+          "milestones"
+        ]
+      }
+    },
+    {
+      "id": "E29",
+      "name": "Key metrics",
+      "says": "The measures on goals; the telos's measures move here",
+      "home": {
+        "record": "goal",
+        "fields": [
+          "measures"
+        ]
+      }
+    }
+  ]
+}

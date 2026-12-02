@@ -642,6 +642,43 @@ export type Bug = {
   capability?: string;
 };
 
+/** How the business creates, delivers and captures value, at <business>/foundation/business-model.json (EE-283, APQC 1.4 Develop and maintain business models). The fields are the Business Model Canvas's blocks (Osterwalder and Pigneur 2010) less the two other records hold: customer segments are the customer profiles (foundation/icp/) and the value proposition is foundation/value-proposition.json. Cost structure is not copied: it names the budget it is read from (finance/budget/<id>). The business model canvas, the business plan and the one-pager read it, and the validation pricing and go-to-market scores cite it. */
+export type BusinessModel = {
+  /** The business this record belongs to */
+  venture?: string;
+  revenue_streams?: {
+    /** What a customer pays for */
+    name: string;
+    /** How the price is charged */
+    pricing_model?: "one-time" | "subscription" | "usage" | "retainer" | "commission" | "licence" | "advertising" | "freemium" | "other";
+    /** The price as a customer sees it */
+    price?: string;
+    /** The product id (products/<id>.json) it is for */
+    product?: string;
+  }[];
+  /** How the business reaches and delivers to its customers */
+  channels?: string[];
+  /** The relationship it keeps with each segment */
+  customer_relationships?: string[];
+  /** What the business must do well */
+  key_activities?: string[];
+  /** What it must have */
+  key_resources?: string[];
+  /** Who it relies on outside the business */
+  key_partners?: string[];
+  cost_structure?: {
+    /** The budget id (finance/budget/<id>.json) the costs are read from */
+    budget: string;
+    /** What drives cost, in plain words */
+    drivers?: string[];
+  };
+  /**
+   * When a person last changed it
+   * @format date
+   */
+  updated?: string;
+};
+
 /** One event, one file (calendar/events/<uid>.json), in the shape of a JSCalendar Event (RFC 8984): a start in local time with its IANA time zone and a duration. Events derived from dated records (open decisions with a due time, releases) are never stored; packages/naive/src/engine/calendar.ts computes them each time the calendar is read. */
 export type CalendarEvent = {
   "@type": "Event";
@@ -1912,6 +1949,40 @@ export type DocumentCatalog = {
   }[];
 };
 
+/** One function's essential documents and the elements they are made of, each element with exactly one home: one record type and the fields of it that hold the element (EE-283). The registry sits in the function module at packages/naive/src/functions/<function>/elements.json. packages/naive/src/checks/check-elements.ts holds it to the data model: every home is a record type with those fields, no field is the home of two elements, every element a document names exists, and every element is used by a document. Building a document from records starts here: a section reads an element's home and nothing else. */
+export type DocumentElements = {
+  /** The function id (packages/naive/src/functions/departments.json) */
+  function: string;
+  /** The function's APQC PCF level 1 category */
+  apqc?: string;
+  /** Where the analysis behind the registry is written down */
+  spec?: string;
+  /** The decision that adopted it (EE-NNN) */
+  decided?: string;
+  documents: {
+    id: string;
+    name: string;
+    /** The document kind in packages/naive/src/functions/documents.json that renders it, or null when the catalog has none yet */
+    kind?: string | null;
+    /** Who needs it and when */
+    why?: string;
+    elements: string[];
+  }[];
+  elements: {
+    id: string;
+    name: string;
+    /** What the element is, in a sentence */
+    says?: string;
+    home: {
+      /** The record type that holds it */
+      record: string;
+      /** The top-level fields of that record type (or a dotted path into one) that hold it */
+      fields: string[];
+    };
+    note?: string;
+  }[];
+};
+
 /** The accountable owner a venture names for an element of APQC's Process Classification Framework (EE-187): a category, process group, process, activity or task in packages/naive/src/functions/pcf.json. An element with no entry takes its parent's owner, and a category with none is owned by its function's agent. The owner is accountable, the one who answers for the element; who performs an activity is in operations/activity-assignments.json. The file is operations/element-owners.json, and packages/naive/src/engine/element-owners.ts resolves it. */
 export type ElementOwners = {
   /** Per element, by its APQC hierarchy id (3.0 for a category, 3.5 for a process group, 3.5.1.6 for an activity): the role or the person accountable for it */
@@ -3108,6 +3179,11 @@ export type Goal = {
    * @format date
    */
   due?: string;
+  /** The planning cycle the goal belongs to when it is one of a year's or a quarter's objectives, so the annual plan reads it as an OKR whose key results are its measures (EE-283). A long-term goal has no cycle */
+  cycle?: {
+    year: number;
+    quarter?: number;
+  };
   /** The goal this one serves, by id: a function or product goal serves a venture goal. A goal with no parent is a root, and no parent chain may cycle (packages/naive/src/checks/check-goals.ts) */
   parent?: string;
   /** The goals this one replaces, by id. A person records the replacement on both sides: the old goal's status becomes superseded and its superseded_by names this one */
@@ -4232,6 +4308,44 @@ export type ListenerOperand = string | number | boolean | null | (string | numbe
   ids: string;
 };
 
+/** The market the business sells into, at <business>/foundation/market-analysis.json (EE-283): its size as total, serviceable and obtainable market, each a cell with its status and cited evidence as the Venture Anatomy Matrix's cells are, the segments with their sizes and the trends that make now the time. The industry is venture.json's industry, named once there. The business plan's market analysis section, the market analysis document and the strategic plan read it. markets/*.json and industries/*.json stay the matrix's cells until a migration folds them in (not built). */
+export type MarketAnalysis = {
+  /** The business this record belongs to */
+  venture?: string;
+  /** ISO 4217 code the market sizes are in */
+  currency?: string;
+  /** What a size counts, such as revenue a year */
+  period?: string;
+  /** Total addressable market: everyone who could buy this kind of offer */
+  tam?: AnatomyCellNumberCell;
+  /** Serviceable available market: the part the business's offer and reach can serve */
+  sam?: AnatomyCellNumberCell;
+  /** Serviceable obtainable market: the part the business can win in the horizon */
+  som?: AnatomyCellNumberCell;
+  segments?: {
+    /** The segment in plain words */
+    name: string;
+    /** The customer profile id it is, when one exists */
+    icp?: string;
+    size?: AnatomyCellNumberCell;
+  }[];
+  trends?: {
+    /** What is changing */
+    trend: string;
+    /** Why it makes now the time for this business */
+    why_now?: string;
+    /** A record the item rests on, by its route or its path in the business folder (a bet, a competitor, a risk, a result, an interview) */
+    source?: string;
+  }[];
+  /** Anything a reader needs to read the numbers */
+  notes?: string;
+  /**
+   * When a person last changed it
+   * @format date
+   */
+  updated?: string;
+};
+
 /** One market a venture sells into, described on standard dimensions so that what counts as enough evidence can be derived from it rather than fixed (EE-157). Each cell holds a value with its status (known, estimated or unknown, and unknown is never null), its cited evidence graded like any validation evidence, and when it was true (valid_from, valid_to). The calibration in packages/naive/src/engine/gate-calibration.ts reads it to propose the venture's phase gate thresholds. */
 export type MarketAnatomy = {
   venture: string;
@@ -4605,6 +4719,25 @@ export type Meeting = {
     transcript?: string;
   };
   note?: string;
+};
+
+/** What the business does, for whom, and why, at <business>/foundation/mission.json (EE-283, APQC 1.2.1 Develop mission statement). One statement a person writes and every strategy document cites: the business plan's company description, the one-pager and the strategic plan read it. It is the business's present purpose; where it means to be is the vision (foundation/vision.json). Only a person settles it; an agent may draft it. */
+export type Mission = {
+  /** The business this record belongs to */
+  venture?: string;
+  /** The mission in one or two sentences, as it is printed */
+  statement: string;
+  /** Who the business serves, in plain words */
+  serves?: string;
+  /** What it offers them */
+  offers?: string;
+  /** Why it does this: the difference it means to make */
+  purpose?: string;
+  /**
+   * When a person last changed it
+   * @format date
+   */
+  updated?: string;
 };
 
 /** The money package's summary (money/_summary.json, EE-070): cash, monthly flows and runway, as of the last sync from the system of record (a bank such as Rho) or as the finance agent wrote it from the money accounts and the budget. It is the one money record that is versioned. An agent reads it and the money accounts, and check-private keeps the transaction streams out of model inputs and releases. source says whether it came from a sandbox, a saved fixture, the founder's live account or the venture's own records. synced_at is required only for a summary that came from a sync; when source is records, as_of is when the finance agent wrote it and synced_at is left out. */
@@ -7837,6 +7970,53 @@ export type StrategicFoundation = {
   [key: string]: unknown;
 };
 
+/** One piece of work the business commits to so that a goal is met, at <business>/foundation/initiatives/<id>.json (EE-283, APQC 1.3 Develop and measure strategic initiatives): the goals it serves, who owns it, when it runs, its budget and its milestones, each with the record that shows it reached. Milestones take the place of the telos's phase exit criteria. The strategic plan and the annual plan read it. */
+export type StrategicInitiative = {
+  /** The business this record belongs to */
+  venture?: string;
+  id: string;
+  /** The initiative in a few words */
+  name: string;
+  /** What it changes, in a sentence */
+  why?: string;
+  /** The goal ids (foundation/goals/<id>.json) it serves */
+  serves: string[];
+  /** The person or role who answers for it */
+  owner?: string;
+  /**
+   * @format date
+   */
+  starts?: string;
+  /**
+   * @format date
+   */
+  ends?: string;
+  budget?: {
+    amount: number;
+    currency: string;
+    /** The budget id it is drawn from */
+    source?: string;
+  };
+  milestones?: {
+    /** What is true when it is reached */
+    name: string;
+    /**
+     * @format date
+     */
+    due?: string;
+    /** The record route that shows it reached */
+    evidence_route?: string;
+    status?: "planned" | "reached" | "missed" | "dropped";
+  }[];
+  /** proposed until a person commits to it */
+  status?: "proposed" | "active" | "done" | "dropped";
+  /**
+   * When a person last changed it
+   * @format date
+   */
+  updated?: string;
+};
+
 /** Declares one append-only stream under a data package's _streams/<id>/ (EE-070). sensitive true means the stream's events stay out of git and only summary.md is versioned. */
 export type Stream = {
   id: string;
@@ -7983,6 +8163,49 @@ export type SupportPolicy = {
    */
   reviewed?: string;
   note?: string;
+};
+
+/** Strengths, weaknesses, opportunities and threats, at <business>/foundation/swot.json (EE-283, Humphrey's SWOT). Each item says the point, the records that show it (bets, competitors, risks, results, interviews) and what the business will do about it, so the analysis cites evidence instead of holding it. The SWOT document, the strategic plan and the business plan read it. */
+export type Swot = {
+  /** The business this record belongs to */
+  venture?: string;
+  strengths?: {
+    /** The point in one sentence */
+    item: string;
+    /** Records that show it */
+    evidence?: string[];
+    /** What the business will do about it */
+    action?: string;
+  }[];
+  weaknesses?: {
+    /** The point in one sentence */
+    item: string;
+    /** Records that show it */
+    evidence?: string[];
+    /** What the business will do about it */
+    action?: string;
+  }[];
+  opportunities?: {
+    /** The point in one sentence */
+    item: string;
+    /** Records that show it */
+    evidence?: string[];
+    /** What the business will do about it */
+    action?: string;
+  }[];
+  threats?: {
+    /** The point in one sentence */
+    item: string;
+    /** Records that show it */
+    evidence?: string[];
+    /** What the business will do about it */
+    action?: string;
+  }[];
+  /**
+   * When a person last changed it
+   * @format date
+   */
+  updated?: string;
 };
 
 /** The systems of record create-venture offers per function (packages/naive/src/engine/systems-catalog.json): each system's kind, what its address looks like, and the code that connects to it, if any. */
@@ -8916,6 +9139,51 @@ export type ValidationTeam = {
   };
 };
 
+/** Why the customers it serves choose this business over the alternatives, at <business>/foundation/value-proposition.json (EE-283). It holds the statement, the customer profiles it is for, the competitive advantage (what makes the promise deliverable and hard to copy, the one home of what venture.json core.competence and core.unfair_advantage each held) and the proof points behind it. The alternatives themselves are the customer problem's workarounds (foundation/problem.json). The business plan, the one-pager, the business model canvas and the competitive analysis read it. */
+export type ValueProposition = {
+  /** The business this record belongs to */
+  venture?: string;
+  /** The value proposition in one or two sentences */
+  statement: string;
+  /** The customer profile ids (foundation/icp/<id>.json) it is for */
+  for?: string[];
+  /** What the business has that makes the promise deliverable and cannot easily be copied or bought (core competence, Prahalad and Hamel 1990; unfair advantage, Maurya 2012) */
+  advantage?: string;
+  /** Evidence a reader can check, each citing its record */
+  proof_points?: {
+    /** What a customer can check */
+    claim: string;
+    /** A record the item rests on, by its route or its path in the business folder (a bet, a competitor, a risk, a result, an interview) */
+    source?: string;
+  }[];
+  /**
+   * When a person last changed it
+   * @format date
+   */
+  updated?: string;
+};
+
+/** What the business holds to and what it will not do, at <business>/foundation/values.json (EE-283). Each value names what it means and the behaviours that show it; will_not is the one home of what the business must never do, which constraints.must_not and venture.json core.must_not each held before. The strategic plan and the business plan's company description read it. How the business's agents and products must behave stays in alignment.json (governance). Only a person settles it. */
+export type Values = {
+  /** The business this record belongs to */
+  venture?: string;
+  values: {
+    /** The value in a word or a short phrase */
+    name: string;
+    /** What it means here, in a sentence */
+    meaning: string;
+    /** What someone holding to it does */
+    behaviours?: string[];
+  }[];
+  /** What the business will never do or deliver under its name, whatever its goals say */
+  will_not?: string[];
+  /**
+   * When a person last changed it
+   * @format date
+   */
+  updated?: string;
+};
+
 /** The framework's Venture Anatomy Matrix (EE-157), packages/naive/src/functions/strategy/venture-anatomy.json: the venture's architecture description after ISO/IEC/IEEE 42010:2022. Each sub-matrix is a model naming the record types it reads, its owning function, the Regulation S-K items it covers, the phase from which it is expected and how it nests. Each viewpoint frames concerns and selects the sub-matrices a view of the venture reads. It holds no venture data. */
 export type VentureAnatomy = {
   version: string;
@@ -9055,6 +9323,16 @@ export type Venture = {
   form?: {
     legal_form?: "none" | "sole-prop" | "partnership" | "llc" | "s-corp" | "c-corp" | "benefit-corp" | "nonprofit";
     funding?: "bootstrapped" | "grant" | "angel" | "venture-capital" | "debt" | "mixed";
+  };
+  /** Where the business is based, as the business plan's company description and the one-pager print it (EE-283) */
+  location?: {
+    city?: string;
+    /** State, province or region */
+    region?: string;
+    /** ISO 3166-1 alpha-2 country code */
+    country: string;
+    /** True when the business serves customers mainly online */
+    online?: boolean;
   };
   /** What the venture produces, by its current flagship. Re-checked at each phase gate. */
   industry?: {
@@ -9320,6 +9598,23 @@ export type VisibilityRubric = {
     };
     note?: string;
   }[];
+};
+
+/** Where the business means to be, at <business>/foundation/vision.json (EE-283, APQC 1.1 Define the business concept and long-term vision). It takes the statement, the end state and the horizon the telos held; the telos's measures become goals (foundation/goals/), its owner outcome stays with ownership and its phase exit criteria become milestones on strategic initiatives. Only a person settles it; an agent may draft it. */
+export type Vision = {
+  /** The business this record belongs to */
+  venture?: string;
+  /** The vision in one sentence, as it is printed */
+  statement: string;
+  /** What is true in the world when the vision is reached */
+  end_state?: string;
+  /** The year it should be reached by, or 'open' */
+  horizon?: number | string;
+  /**
+   * When a person last changed it
+   * @format date
+   */
+  updated?: string;
 };
 
 /** A venture's where-used list (<venture>/knowledge/where-used.json, EE-042): for each fact kept once in its system of record (a parent, such as a product's price), every place that repeats it (its children: a pricing page, a newsletter, a payment provider, a constant in code). Update the parent once and the children show what must follow. The framework checks live children offline and reports drift (packages/naive/src/platform/check-where-used.ts); delivering the change into a vendor's system is the platform's (coexistence or centralized style). Written for a fast model to read: every field present. */

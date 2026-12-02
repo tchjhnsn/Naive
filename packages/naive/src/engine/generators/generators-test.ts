@@ -26,6 +26,14 @@ import * as containerCatalog from "./container-catalog.ts";
 import * as experimentCatalog from "./experiment-catalog.ts";
 import * as targetArchitecture from "./target-architecture.ts";
 import * as ideaProfile from "./idea-profile.ts";
+import * as mission from "./mission.ts";
+import * as vision from "./vision.ts";
+import * as values from "./values.ts";
+import * as valueProposition from "./value-proposition.ts";
+import * as marketAnalysis from "./market-analysis.ts";
+import * as businessModel from "./business-model.ts";
+import * as swot from "./swot.ts";
+import * as initiative from "./strategic-initiative.ts";
 import * as languageRubric from "./language-rubric.ts";
 import * as questionFile from "./question-file.ts";
 import * as leadPlan from "./lead-plan.ts";
@@ -357,6 +365,23 @@ t("idea-profile: an inferred slot with no words is refused", !ideaProfile.draft(
 t("idea-profile: an inferred slot with no confidence is refused", !ideaProfile.draft({ ...ideaAnswers, slots: { problem: { value: "no local avocados", source: "inferred", words: "no local avocados" } } }).ok);
 t("idea-profile: a slot the schema does not list is refused", !ideaProfile.draft({ ...ideaAnswers, slots: { budget: { value: "15000", source: "person" } } }).ok);
 t("idea-profile: a profile with no idea or no person is refused", !ideaProfile.draft({ person: "p-0a0a0a0a" }).ok && !ideaProfile.draft({ idea: "regenerative-avocados" }).ok);
+
+// The strategy records (EE-283): each drafts a record its schema passes, to the route it is written to.
+const ms = mission.draft({ statement: "Steadfast helps busy parents train three times a week without a gym.", serves: "busy parents", note: "dropped" });
+t("mission: drafts to foundation/mission and drops a field the schema does not name", ms.ok && ms.route === "foundation/mission" && !("note" in (ms.draft ?? {})));
+t("mission: a draft with no statement is refused", !mission.draft({ serves: "busy parents" }).ok);
+t("vision: drafts with a horizon", vision.draft({ statement: "Every parent who wants to train can.", horizon: 2030 }).ok);
+t("values: a will_not list stands beside the values", values.draft({ values: [{ name: "Honesty", meaning: "We say what the programme can and cannot do." }], will_not: ["Sell supplements"] }).ok);
+t("values: no value is refused", !values.draft({ will_not: ["Sell supplements"] }).ok);
+t("value-proposition: the advantage and proof points pass", valueProposition.draft({ statement: "Coached training that fits a parent's week.", for: ["busy-parents"], advantage: "Twelve years coaching parents", proof_points: [{ claim: "40 clients kept a year", source: "evidence/results/retention.json" }] }).ok);
+t("market-analysis: a market size is an anatomy cell", marketAnalysis.draft({ currency: "USD", tam: { status: "estimated", value: 1200000000 } }).ok);
+t("market-analysis: a size with no status fails the schema", !marketAnalysis.draft({ tam: { value: 5 } }).ok);
+t("business-model: revenue streams and a cost structure by budget", businessModel.draft({ revenue_streams: [{ name: "Coaching", pricing_model: "subscription", price: "$120 a month" }], cost_structure: { budget: "fy2027" } }).ok);
+t("business-model: an unknown pricing model fails the schema", !businessModel.draft({ revenue_streams: [{ name: "Coaching", pricing_model: "barter" }] }).ok);
+t("swot: each item cites its evidence", swot.draft({ strengths: [{ item: "Clients stay", evidence: ["evidence/results/retention.json"], action: "Ask for referrals" }] }).ok);
+const ini = initiative.draft({ name: "Launch group coaching", serves: ["grow-revenue"], milestones: [{ name: "First cohort of ten", status: "planned" }] });
+t("strategic-initiative: the id comes from the name and the route names it", ini.ok && ini.draft?.id === "launch-group-coaching" && ini.route === "foundation/initiatives/launch-group-coaching");
+t("strategic-initiative: an initiative serving no goal is refused", !initiative.draft({ name: "Launch group coaching" }).ok);
 
 console.log(fails ? `${fails} failed` : "record generators: all pass");
 process.exitCode = fails ? 1 : 0;

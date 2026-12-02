@@ -633,6 +633,86 @@
       },
       "why": "Goals are the canonical end and measures every framework writes to; state them early"
     },
+    "mission": {
+      "base": {
+        "discovery": 0.45,
+        "validation": 0.7,
+        "beachhead": 0.85,
+        "scale": 0.9,
+        "platform": 0.9
+      },
+      "why": "What the business does, for whom and why; every strategy document opens with it (EE-283)"
+    },
+    "vision": {
+      "base": {
+        "discovery": 0.35,
+        "validation": 0.6,
+        "beachhead": 0.8,
+        "scale": 0.85,
+        "platform": 0.85
+      },
+      "why": "Where the business means to be; the strategic plan and the business plan read it (EE-283)"
+    },
+    "values": {
+      "base": {
+        "discovery": 0.3,
+        "validation": 0.55,
+        "beachhead": 0.7,
+        "scale": 0.8,
+        "platform": 0.8
+      },
+      "why": "What the business holds to and will not do, whatever its goals say (EE-283)"
+    },
+    "value-proposition": {
+      "base": {
+        "discovery": 0.45,
+        "validation": 0.75,
+        "beachhead": 0.85,
+        "scale": 0.85,
+        "platform": 0.85
+      },
+      "why": "Why customers choose this business over the alternatives; the one-pager and the business plan lead with it (EE-283)"
+    },
+    "market-analysis": {
+      "base": {
+        "discovery": 0.3,
+        "validation": 0.6,
+        "beachhead": 0.7,
+        "scale": 0.7,
+        "platform": 0.6
+      },
+      "why": "The market's size and trends, which an investor or a lender checks before anything else (EE-283)"
+    },
+    "business-model": {
+      "base": {
+        "discovery": 0.35,
+        "validation": 0.7,
+        "beachhead": 0.85,
+        "scale": 0.85,
+        "platform": 0.85
+      },
+      "why": "How the business makes money and what it relies on; settled once the offer is validated (EE-283)"
+    },
+    "swot": {
+      "base": {
+        "discovery": 0.2,
+        "validation": 0.45,
+        "beachhead": 0.6,
+        "scale": 0.7,
+        "platform": 0.7
+      },
+      "why": "A planning cycle's look at strengths, weaknesses, opportunities and threats, once there is evidence to cite (EE-283)"
+    },
+    "strategic-initiative": {
+      "base": {
+        "discovery": 0.1,
+        "validation": 0.3,
+        "beachhead": 0.7,
+        "scale": 0.85,
+        "platform": 0.85
+      },
+      "why": "The work committed to so a goal is met, with owners, budgets and milestones, once the business plans by the year (EE-283)"
+    },
     "exit-criteria": {
       "base": {
         "discovery": 0.6,

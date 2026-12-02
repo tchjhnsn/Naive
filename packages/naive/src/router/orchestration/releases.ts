@@ -204,7 +204,7 @@ export function runtimeReads(script: string, seen = new Set<string>()): string[]
     if (/Date\.now\(\)|new Date\(\)/.test(code)) reads.add("the clock");
     if (/NAIVE_AGENT_CMD|["']claude["']|NAIVE_JUDGE_CMD|use_model\s*\(/.test(code)) reads.add("a model");
     if (/\bfetch\(/.test(code)) reads.add("the network");
-    if (/_streams/.test(code)) reads.add("a stream");
+    if (/\b_streams\b/.test(code)) reads.add("a stream");
     for (const m of text.matchAll(/(?:from|import\()\s*["'](\.{1,2}\/[^"']+)["']/g)) walk(resolvePath(dirname(p), m[1]));
   };
   walk(f);

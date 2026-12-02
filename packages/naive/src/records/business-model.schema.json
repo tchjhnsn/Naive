@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "business-model.schema.json",
+  "title": "Business model",
+  "description": "How the business creates, delivers and captures value, at <business>/foundation/business-model.json (EE-283, APQC 1.4 Develop and maintain business models). The fields are the Business Model Canvas's blocks (Osterwalder and Pigneur 2010) less the two other records hold: customer segments are the customer profiles (foundation/icp/) and the value proposition is foundation/value-proposition.json. Cost structure is not copied: it names the budget it is read from (finance/budget/<id>). The business model canvas, the business plan and the one-pager read it, and the validation pricing and go-to-market scores cite it.",
+  "type": "object",
+  "required": [],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "revenue_streams": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What a customer pays for"
+          },
+          "pricing_model": {
+            "enum": [
+              "one-time",
+              "subscription",
+              "usage",
+              "retainer",
+              "commission",
+              "licence",
+              "advertising",
+              "freemium",
+              "other"
+            ],
+            "description": "How the price is charged"
+          },
+          "price": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The price as a customer sees it"
+          },
+          "product": {
+            "type": "string",
+            "description": "The product id (products/<id>.json) it is for"
+          }
+        }
+      }
+    },
+    "channels": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "How the business reaches and delivers to its customers"
+    },
+    "customer_relationships": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "The relationship it keeps with each segment"
+    },
+    "key_activities": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "What the business must do well"
+    },
+    "key_resources": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "What it must have"
+    },
+    "key_partners": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Who it relies on outside the business"
+    },
+    "cost_structure": {
+      "type": "object",
+      "required": [
+        "budget"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "budget": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$",
+          "description": "The budget id (finance/budget/<id>.json) the costs are read from"
+        },
+        "drivers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "What drives cost, in plain words"
+        }
+      }
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When a person last changed it"
+    }
+  }
+}

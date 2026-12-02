@@ -391,6 +391,8 @@ const PACKAGE_ROUTE: Readonly<Record<string, string>> = {
   "validation-problem": "foundation/problem", icp: "foundation/icp", telos: "foundation/telos", alignment: "foundation/alignment",
   goal: "foundation/goals", requirement: "foundation/requirements", "exit-criteria": "foundation/exit-criteria", constraints: "foundation/constraints", "venture-core": "foundation/core",
   "pre-registration": "foundation/pre-registration", bet: "foundation/bets",
+  mission: "foundation/mission", vision: "foundation/vision", values: "foundation/values", "value-proposition": "foundation/value-proposition",
+  "market-analysis": "foundation/market-analysis", "business-model": "foundation/business-model", swot: "foundation/swot", "strategic-initiative": "foundation/initiatives",
   "validation-solution": "validation/solution", "validation-pricing": "validation/pricing", "validation-plan": "validation/plan", "validation-go-to-market": "validation/go-to-market",
   "validation-product-market-fit": "validation/product-market-fit", "validation-operations-readiness": "validation/operations-readiness",
   "validation-team": "people/team", "team-plan": "people/team-plan", "marketing-sitemap": "marketing/sitemap", "marketing-content": "marketing/content", "marketing-message": "marketing/message",

@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "document-elements.schema.json",
+  "title": "Document elements",
+  "description": "One function's essential documents and the elements they are made of, each element with exactly one home: one record type and the fields of it that hold the element (EE-283). The registry sits in the function module at packages/naive/src/functions/<function>/elements.json. packages/naive/src/checks/check-elements.ts holds it to the data model: every home is a record type with those fields, no field is the home of two elements, every element a document names exists, and every element is used by a document. Building a document from records starts here: a section reads an element's home and nothing else.",
+  "type": "object",
+  "required": [
+    "function",
+    "documents",
+    "elements"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "function": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The function id (packages/naive/src/functions/departments.json)"
+    },
+    "apqc": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+$",
+      "description": "The function's APQC PCF level 1 category"
+    },
+    "spec": {
+      "type": "string",
+      "description": "Where the analysis behind the registry is written down"
+    },
+    "decided": {
+      "type": "string",
+      "description": "The decision that adopted it (EE-NNN)"
+    },
+    "documents": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "elements"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^D\\d+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-z0-9-]+$",
+            "description": "The document kind in packages/naive/src/functions/documents.json that renders it, or null when the catalog has none yet"
+          },
+          "why": {
+            "type": "string",
+            "description": "Who needs it and when"
+          },
+          "elements": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^E\\d+$"
+            }
+          }
+        }
+      }
+    },
+    "elements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "home"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^E\\d+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "says": {
+            "type": "string",
+            "description": "What the element is, in a sentence"
+          },
+          "home": {
+            "type": "object",
+            "required": [
+              "record",
+              "fields"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "record": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]+$",
+                "description": "The record type that holds it"
+              },
+              "fields": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z_][a-z0-9_]*(\\.[a-z_][a-z0-9_]*)*$"
+                },
+                "description": "The top-level fields of that record type (or a dotted path into one) that hold it"
+              }
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
