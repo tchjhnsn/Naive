@@ -18,7 +18,7 @@ description: >
 
 # Team design
 
-Operations layer, governance tier (EE-029). The agent drafts the team plan and a person writes it to `operations/team-plan.json`: no agent's reach includes it (`functionWrites` in `packages/naive/src/engine/agents/reach.ts` leaves out every team-plan file). `node packages/naive/src/checks/check-team.ts <dir>` checks it.
+Operations layer, governance tier (EE-029). The agent drafts the team plan and a person writes it through the route `people/team-plan` (`operations/team-plan.json`): no agent's reach includes it (`functionWrites` in `packages/naive/src/engine/agents/reach.ts` leaves out every team-plan file). `node packages/naive/src/checks/check-team.ts <dir>` checks it.
 
 ## Push agents to their limit, and find the loops that need a person
 
