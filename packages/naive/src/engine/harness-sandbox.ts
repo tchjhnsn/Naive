@@ -92,7 +92,7 @@ export function codex(actor: string | null): { "config.toml": string } {
 }
 
 /** The settings for one harness over a business folder, as files by name. */
-export function sandboxFor(dir: string, harness: string, { worker }: { worker?: string } = {}): { ok: true; harness: Harness; actor: string | null; places: string[]; files: Record<string, unknown> } | { ok: false; error: string } {
+export function sandboxFor(dir: string, harness: string, { worker }: { worker?: string } = {}): { ok: true; error?: undefined; harness: Harness; actor: string | null; places: string[]; files: Record<string, unknown> } | { ok: false; error: string } {
   if (!(HARNESSES as readonly string[]).includes(harness)) return { ok: false, error: `no harness ${harness}: ${HARNESSES.join(", ")}` };
   if (!existsSync(ventureFile(dir, "venture.json"))) return { ok: false, error: `${dir} has no venture.json` };
   let actor: string | null = null;
