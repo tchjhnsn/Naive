@@ -131,7 +131,7 @@ export function acting(dir: string, headers: IncomingHttpHeaders, opts: ApiOptio
   const token = parseBearer(auth);
   if (!token) return { ok: false, error: "the Authorization header is not Bearer <token>" };
   const found = tokenWorker(dir, token);
-  if (!found.ok) return { ok: false, error: found.error };
+  if ("error" in found) return { ok: false, error: found.error };
   if (header && header !== found.worker) return { ok: false, error: `the token acts as ${found.worker}, not ${header}` };
   return { ok: true, actor: found.worker, token: found.id };
 }
