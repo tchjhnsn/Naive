@@ -53,14 +53,15 @@ import { CannotRun } from "../core/effect/errors.ts";
 import type { NaiveError } from "../core/effect/errors.ts";
 import { runMain } from "../core/effect/run.ts";
 import { routes } from "../records/routes/routes.ts";
-import type { ActivityCatalog, DataModel, DocumentCatalog, FunctionWorkflow, Pcf, Role } from "../records/types/records.d.ts";
-import { VENTURE_PREFIX, globRegExp, readDataModel, venturePaths } from "../records/index.ts";
+import type { ActivityCatalog, FunctionWorkflow, Pcf, Role } from "../records/types/records.d.ts";
+import { readDataModel } from "../records/index.ts";
 import { readCatalog, readPcf } from "./activity-proposals.ts";
 import { functionAgent, functionIds, naivePath } from "./agents/function-spec.ts";
 import { loadRoles } from "../roles/roles.ts";
 import { artifactKind } from "./artifact-kind.ts";
 import type { ArtifactRef } from "./artifact-kind.ts";
 import { catalog as documentCatalog } from "./documents.ts";
+import { kindRecordTypes, recordPaths } from "./document-sources.ts";
 import { routeMatches } from "./due.ts";
 import { functionsOf } from "./research-programs.ts";
 
@@ -463,15 +464,7 @@ export function shippedRoles(): Pick<GraphInput, "roles" | "documents"> {
     id: r.id, name: r.name, kind: r.kind, pcf: r.pcf ?? [], reads: r.reads ?? [],
     artifacts: (r.artifacts ?? []).filter((a) => artifactKind(a as ArtifactRef, { model, catalog: c }).kind !== "unknown") as ArtifactRef[],
   }));
-  return { roles, documents: documentSources(c, model) };
-}
-
-/** The record types each document kind's sections read: the venture record types whose data-model paths match a
- *  section's `from`. A section that names no record, such as a hole, reads none. */
-export function documentSources(c: Pick<DocumentCatalog, "kinds">, model: Pick<DataModel, "records">): Record<string, string[]> {
-  const globs = model.records.flatMap((r) => venturePaths(r).map((v) => ({ id: r.id, re: globRegExp(VENTURE_PREFIX + v) })));
-  const of = (from: string): string[] => { const sample = `instance/${from.replace(/\*/g, "_")}`; return globs.filter((x) => x.re.test(sample)).map((x) => x.id); };
-  return Object.fromEntries(c.kinds.map((k) => [k.id, [...new Set(k.sections.flatMap((s) => (s.from === undefined ? [] : of(s.from))))].sort(byString)]));
+  return { roles, documents: kindRecordTypes(c, recordPaths(model.records)) };
 }
 
 /** The record types each route pattern the workflows name resolves to in the route table. `*` and `[id]` stand for one segment. */
