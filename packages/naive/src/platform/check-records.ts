@@ -27,7 +27,7 @@ export const SKIP = /(^|\/)(\.[^/]*|_drafts|_eval|_private|node_modules)(\/|$)/;
 const FORMS = new Set(["json", "json-list", "json-lines"]);
 
 /** The record type and schema that govern a logical path, or null: the most specific venture glob of a JSON record type wins. */
-export function governing(): (file: string) => { record: string, schema: string, form: string } | null {
+export function governing(): (_file: string) => { record: string, schema: string, form: string } | null {
   const rules = readDataModel().records
     .filter((r) => r.schema && FORMS.has(r.form ?? "json"))
     .flatMap((r) => venturePaths(r).map((g) => ({ re: globRegExp(g), weight: g.replace(/\*\*\//g, "").replace(/\*/g, "").length, record: r.id, schema: String(r.schema), form: r.form ?? "json" })));

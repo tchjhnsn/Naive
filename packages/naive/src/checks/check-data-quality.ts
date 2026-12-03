@@ -35,7 +35,7 @@ export const ISO_25012: Readonly<Record<string, DataQualityModel["characteristic
 });
 
 /** Everything wrong with the model, given the reference ids, the measures the code builds and which paths exist. Pure. */
-export function modelProblems(model: DataQualityModel, references: ReadonlySet<string>, measured: readonly string[], exists: (path: string) => boolean): string[] {
+export function modelProblems(model: DataQualityModel, references: ReadonlySet<string>, measured: readonly string[], exists: (_path: string) => boolean): string[] {
   const errors: string[] = [];
   for (const field of ["standard", "measures_standard"] as const)
     if (!references.has(model[field])) errors.push(`${MODEL}: ${field} ${model[field]} is not a reference id in a layer's references.json`);
