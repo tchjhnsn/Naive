@@ -3270,6 +3270,22 @@
       "note": "A budget: planned revenue and spend by category and month, each line citing its source, and the opening cash it starts from (APQC 9.1.1). Runway is projected from it by projectRunway in packages/naive/src/engine/generators/budget.ts, never stored. Only the finance agent (finance-agent) or a person writes it (writer function)"
     },
     {
+      "id": "fiscal-calendar",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/fiscal-calendar.schema.json",
+      "generator": "packages/naive/src/engine/generators/fiscal-calendar.ts",
+      "writer": "function",
+      "paths": [
+        "instance/**/finance/fiscal-calendar.json",
+        "packages/naive/src/records/examples/**/finance/fiscal-calendar.json"
+      ],
+      "note": "The business's fiscal calendar (EE-292, APQC 9.3.1.2): its year-end rule (a fixed date, or a 52-53-week year ending on the last or nearest given weekday of a month), an optional 4-4-5, 4-5-4 or 5-4-4 quarter pattern, which calendar year names a fiscal year, and its accounting method, cash or accrual. Years and periods are computed by packages/naive/src/engine/fiscal-calendar.ts, never stored. Only the finance agent (finance-agent) or a person writes it (writer function); choosing a year end is a person's",
+      "decision_class": "legal-or-terms"
+    },
+    {
       "id": "fixed-asset",
       "layer": "operations",
       "function": "assets",

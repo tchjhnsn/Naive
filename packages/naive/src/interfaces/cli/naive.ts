@@ -206,6 +206,10 @@
 //   naive watch [--once] [--list] [--every <duration>] [--json]
 //                                                   find records changed outside the router and file a decision for
 //                                                   each: adopt the change or restore the last recorded version
+//   naive fiscal [periods] [--year <n>] [--date <YYYY-MM-DD>] [--weeks53 <first>-<last>] [--json]
+//                                                   the fiscal year a date falls in (today by default) with its
+//                                                   quarters and periods, from finance/fiscal-calendar.json, or the
+//                                                   fiscal years with 53 weeks (EE-292)
 //   naive timebox [list] [--at <iso>] [--json]      every campaign and sprint with where it stands (waiting, open,
 //                                                   met, ended, closed or cancelled) and each exit criterion met,
 //                                                   unmet or unresolved (EE-264). One whose criteria are all met
@@ -379,7 +383,7 @@ async function dev(dir: string): Promise<void> {
 const CHECKS = ["check-ventures", "check-venture-mode", "check-config", "check-people", "check-owners", "check-departments", "check-team", "check-roles", "check-delegation", "check-governance",
   "check-provenance", "check-traces", "check-sources", "check-records", "check-data-packages", "check-where-used", "check-private", "check-connections", "check-signals",
   "check-telos", "check-goals", "check-derivation", "check-runs", "check-problems", "check-validation", "check-pre-registration", "check-execution", "check-detectors", "check-documents",
-  "check-bets", "check-target", "check-reasons", "check-validation-study", "check-recipes", "check-assets", "check-brand", "check-publication", "check-citations", "check-authorship", "check-observed",
+  "check-bets", "check-target", "check-reasons", "check-validation-study", "check-recipes", "check-assets", "check-brand", "check-publication", "check-citations", "check-authorship", "check-fiscal-calendar", "check-observed",
   "lint-investors", "lint-product", "lint-money", "lint-customers", "lint-validation", "lint-finance", "lint-legal", "lint-people", "lint-foundation"];
 function check(dir: string): number {
   let failed = 0;
@@ -676,6 +680,12 @@ else if (cmd === "build" || cmd === "start") {
   // Records whose bytes no provenance line explains, each filed as an adopt or restore decision (packages/naive/src/engine/unattributed.ts).
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   process.exit(run("packages/naive/src/engine/unattributed.ts", [here(), ...args]));
+} else if (cmd === "fiscal") {
+  // The business's fiscal periods from its fiscal calendar (packages/naive/src/engine/fiscal.ts, EE-292): one fiscal
+  // year's quarters and periods, where a date falls, or the 53-week years. --year, --date, --weeks53 and --json pass
+  // through. It reads only.
+  const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
+  process.exit(run("packages/naive/src/engine/fiscal.ts", [here(), ...args]));
 } else if (cmd === "timebox") {
   // The venture's campaigns and sprints with the verdict on their exit criteria (packages/naive/src/engine/time-box-exit.ts,
   // EE-264). --at and --json pass through. It reads only: a person closes a time box by writing the record.

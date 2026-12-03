@@ -2459,6 +2459,43 @@ export type ExperimentPrev = string;
 /** sha256 of prev followed by this line without its hash field, as JSON with sorted keys */
 export type ExperimentHash = string;
 
+/** A business's fiscal calendar, at <business>/finance/fiscal-calendar.json (route finance/fiscal-calendar, EE-292, APQC 9.3.1.2 Establish accounting policies): the rule that says when its fiscal year ends, how the year is cut into periods, which calendar year names a fiscal year, and its accounting method. A year ends on a fixed date (month and day), or is a 52-53-week year that ends on the same weekday every year, either the last time that weekday occurs in a month or the time it falls nearest the last day of a month (IRS Publication 538 and Treasury Regulation 1.441-2). A 52-53-week year may cut each quarter into periods of 4, 4 and 5 weeks in one of the NRF retail calendar's patterns, and a 53-week year adds its extra week to the last period. A fixed-date year has twelve periods, each ending on the year end's day of the month, or on the month's last day when the year ends on a month's last day. Periods and years are computed from this record by packages/naive/src/engine/fiscal-calendar.ts and never stored. The finance function owns it, and only the finance agent (finance-agent) or a person writes it (writer function); choosing a year end is a person's (decision class legal-or-terms). */
+export type FiscalCalendar = {
+  /** The business this record belongs to */
+  venture?: string;
+  /** When every fiscal year ends */
+  year_end: {
+    /** The year ends on the same calendar date every year, such as December 31 or June 30 */
+    kind: "fixed-date";
+    /** The month the year ends in, 1 for January */
+    month: number;
+    /** The day of that month the year ends on. February 28 and 29 both mean the last day of February; check-fiscal-calendar.ts refuses a day the month never has */
+    day: number;
+  } | {
+    /** A 52-53-week tax year (Treasury Regulation 1.441-2): every year ends on the same day of the week, so a year is 52 weeks long and now and then 53 */
+    kind: "52-53-week";
+    /** The calendar month the year end is tied to, 1 for January */
+    month: number;
+    /** The day of the week every fiscal year ends on */
+    weekday: "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
+    /** last: the date that weekday last occurs in the month. nearest: the date that weekday falls nearest the month's last day, which may be up to three days into the next month */
+    rule: "last" | "nearest";
+  };
+  /** Weeks in each of a quarter's three periods (the NRF retail calendar's patterns). Only a 52-53-week year takes one; a 53-week year adds its extra week to the year's last period. With none, a 52-53-week year's periods are its four 13-week quarters, the last 14 weeks in a 53-week year */
+  quarter_pattern?: "4-4-5" | "4-5-4" | "5-4-4";
+  /** Which calendar year names a fiscal year. end: the year its last month falls in, so a year ending January 2026 is fiscal 2026 (NVIDIA). start: the year its first month falls in, so the same year is fiscal 2025 (the NRF retail calendar). The two agree when the year ends in December */
+  year_named_by?: "end" | "start";
+  /** When income and expenses are counted (IRS Publication 538, Accounting Methods). cash: when money is received or paid. accrual: when it is earned or owed, whenever it is received or paid. It names no currency */
+  accounting_method: "cash" | "accrual";
+  /**
+   * When a person chose this calendar
+   * @format date
+   */
+  adopted?: string;
+  /** Why this calendar, such as the tax year the business files on or the retail calendar its buyers keep */
+  note?: string;
+};
+
 /** One entry of the venture's asset register (ISO 55000:2024 asset; APQC 10.3.2, update work and asset records), at assets/register/<id>.json (route assets/register/[id]): one piece of physical equipment the venture owns, leases or uses, who holds it, what it cost and how it left. Register every purchase above the capitalization threshold the founder sets with finance, and every portable device that holds data whatever its cost. Intangible assets (domains, trademarks, code) are not fixed assets. The assets function owns it, and only the assets agent (role assets-agent) or a person writes it (writer function in packages/naive/src/records/data-model.json). */
 export type FixedAsset = {
   /** The asset's tag, the file name without .json */

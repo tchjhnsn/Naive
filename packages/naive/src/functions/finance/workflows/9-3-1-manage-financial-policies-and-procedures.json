@@ -45,11 +45,14 @@
     },
     {
       "id": "accounting-policies",
-      "do": "Draft the policies the figures rest on, cash or accrual, the fiscal year end, when revenue is recognized, the currency the books are kept in and the amount above which a purchase is capitalized, with the trade-off in each, and ask the founder to choose.",
+      "do": "Draft the policies the figures rest on, cash or accrual, the fiscal year end, when revenue is recognized, the currency the books are kept in and the amount above which a purchase is capitalized, with the trade-off in each, and ask the founder to choose. Write the year end, its quarter pattern and the accounting method the founder chose as the fiscal calendar (finance/fiscal-calendar), and show its periods with naive fiscal.",
       "engine": "person",
       "skill": "perform-general-accounting-and-reporting",
       "ask": true,
       "activity": "9.3.1.2",
+      "writes": [
+        "finance/fiscal-calendar"
+      ],
       "raises": [
         "legal-or-terms"
       ]

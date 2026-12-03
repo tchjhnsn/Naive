@@ -27,7 +27,9 @@ Runs `workflows/9-3-1-manage-financial-policies-and-procedures.json`.
 
 Settle the policies before the first close, because changing cash to accrual or moving the year end afterwards rewrites every figure already reported. Draft each policy as a choice with its trade-off rather than a recommendation dressed as a fact: cash accounting is simpler and matches the bank, accrual matches cost to the period that caused it and is what a lender or buyer expects. Publish what was chosen on one page with the date it took effect, because an undated policy cannot be applied to a past period. Good evidence is a policy page that names the figure and the records each policy governs. The trap is leaving a policy implicit in how the first few months were recorded; nobody can tell later whether it was a choice or an accident.
 
-The policies, the service levels with a bookkeeper or accountant, and the approval limit are all the founder's. The limit in particular hands out their own authority, so it is never set by the agent.
+The year end and the accounting method are written as the fiscal calendar, `finance/fiscal-calendar` (EE-292): a fixed date such as December 31, or a 52-53-week year that ends on the last or the nearest given weekday of a month, with a 4-4-5, 4-5-4 or 5-4-4 quarter pattern when the venture keeps a retail calendar, the calendar year that names a fiscal year, and cash or accrual. Most small businesses file on the calendar year; offer a 52-53-week year only when the venture's trade or its buyers keep one. Once it is written, `naive fiscal` prints the periods, `naive fiscal --date <day>` says which period a day falls in, and every period-end in 9.3.2 and 9.3.4 is the end of one of those periods, not of a calendar month.
+
+The policies, the fiscal calendar, the service levels with a bookkeeper or accountant, and the approval limit are all the founder's. The limit in particular hands out their own authority, so it is never set by the agent.
 
 ### 9.3.2 Perform general accounting
 
@@ -57,7 +59,7 @@ Board papers, filings, shareholder reports and regulatory returns are prepared b
 
 Read: `finance/spend/[id]`, `finance/budget/[id]`, `money/[id]`, `purpose/money/summary`, `assets/register`, `assets/leases`, `supply-chain/purchase-orders`, `governance/decision-rights`, `governance/delegation`, `governance/board`, `governance/ownership`, `investors`, `investor-relations/updates`, `legal/obligations`, `it/connections`, `foundation/constraints`, `foundation/goals`.
 
-Write: `finance/spend/[id]` for the category list and the corrections reconciliation turns up, `money/[id]` for a balance the statement proves, `purpose/money/summary` for the period's cash, burn, runway, revenue and margin, `decisions/[id]` to raise a question, and `operations/handoff/[id]` for the policy page, the prepared entries, the reconciliation and the statements.
+Write: `finance/fiscal-calendar` for the year end, quarter pattern and accounting method the founder chose, `finance/spend/[id]` for the category list and the corrections reconciliation turns up, `money/[id]` for a balance the statement proves, `purpose/money/summary` for the period's cash, burn, runway, revenue and margin, `decisions/[id]` to raise a question, and `operations/handoff/[id]` for the policy page, the prepared entries, the reconciliation and the statements.
 
 Not built: Naive has no record for an accounting policy, a chart of accounts, a journal entry, a trial balance, a financial statement or a filing. The policy page, the prepared entries and the statements go on the handoff as evidence, and the asset register they draw on is `assets/register`, which the finance agent reads and the assets function writes.
 

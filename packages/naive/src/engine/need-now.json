@@ -1142,6 +1142,22 @@
       ],
       "why": "Planned revenue and spend by month, each line citing its source, so runway is projected rather than guessed; from Validation, or sooner when raising"
     },
+    "fiscal-calendar": {
+      "base": {
+        "discovery": 0.1,
+        "validation": 0.3,
+        "beachhead": 0.7,
+        "scale": 0.9,
+        "platform": 0.9
+      },
+      "when": [
+        {
+          "if": "raising",
+          "at_least": 0.8
+        }
+      ],
+      "why": "When the fiscal year ends and how it is cut into periods, and whether the books are kept on cash or accrual, so every period lines up with the tax year and the reports; once the venture keeps books, or sooner when raising"
+    },
     "fixed-asset": {
       "base": {
         "discovery": 0,

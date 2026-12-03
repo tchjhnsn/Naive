@@ -53,6 +53,7 @@ import * as marketAnatomy from "./market-anatomy.ts";
 import * as industryAnatomy from "./industry-anatomy.ts";
 import * as ventureAnatomy from "./venture-anatomy.ts";
 import * as risk from "./risk.ts";
+import * as fiscalCalendar from "./fiscal-calendar.ts";
 import * as marketingMessage from "./marketing-message.ts";
 import * as problemPriority from "./problem-priority.ts";
 import { readFileSync } from "node:fs";
@@ -365,6 +366,13 @@ t("idea-profile: an inferred slot with no words is refused", !ideaProfile.draft(
 t("idea-profile: an inferred slot with no confidence is refused", !ideaProfile.draft({ ...ideaAnswers, slots: { problem: { value: "no local avocados", source: "inferred", words: "no local avocados" } } }).ok);
 t("idea-profile: a slot the schema does not list is refused", !ideaProfile.draft({ ...ideaAnswers, slots: { budget: { value: "15000", source: "person" } } }).ok);
 t("idea-profile: a profile with no idea or no person is refused", !ideaProfile.draft({ person: "p-0a0a0a0a" }).ok && !ideaProfile.draft({ idea: "regenerative-avocados" }).ok);
+
+// The fiscal calendar (EE-292): named by its end unless told, a fixed date its month lacks and a quarter pattern on a fixed date refused.
+const fc = fiscalCalendar.draft({ year_end: { kind: "52-53-week", month: 1, weekday: "sunday", rule: "last" }, accounting_method: "accrual" });
+t("fiscal-calendar: drafts to finance/fiscal-calendar, named by the year it ends in", fc.ok && fc.route === "finance/fiscal-calendar" && fc.draft?.year_named_by === "end");
+t("fiscal-calendar: a calendar with no accounting method is refused", !fiscalCalendar.draft({ year_end: { kind: "fixed-date", month: 12, day: 31 } }).ok);
+t("fiscal-calendar: June 31 is refused", !fiscalCalendar.draft({ year_end: { kind: "fixed-date", month: 6, day: 31 }, accounting_method: "cash" }).ok);
+t("fiscal-calendar: a quarter pattern on a fixed-date year is refused", !fiscalCalendar.draft({ year_end: { kind: "fixed-date", month: 12, day: 31 }, quarter_pattern: "4-4-5", accounting_method: "cash" }).ok);
 
 // The strategy records (EE-283): each drafts a record its schema passes, to the route it is written to.
 const ms = mission.draft({ statement: "Steadfast helps busy parents train three times a week without a gym.", serves: "busy parents", note: "dropped" });

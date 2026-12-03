@@ -810,6 +810,68 @@
         "is": "adopted",
         "why": "Naive's release manager works to its configuration management and transition processes (EE-238): a release records what was frozen into it, and production ship stays a person's decision."
       }
+    },
+    {
+      "id": "irs-pub-538",
+      "title": "Publication 538, Accounting Periods and Methods",
+      "authors": [
+        "Internal Revenue Service"
+      ],
+      "year": 2022,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The US tax rules for the year a business reports on and when it counts income and expenses. A tax year is a calendar year, a fiscal year ending on the last day of any month but December, or a 52-53-week year that always ends on the same day of the week, either the last such day in a month or the such day nearest the end of a month. The accounting methods are the cash method (income counted when received, expenses when paid), the accrual method (when earned or incurred) and combinations.",
+      "url": "https://www.irs.gov/publications/p538",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:fiscal-calendar.year_end",
+        "field:fiscal-calendar.accounting_method"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "A fiscal calendar's year end is one of the tax years Publication 538 allows, and its accounting method is cash or accrual in Publication 538's own words (EE-292)."
+      }
+    },
+    {
+      "id": "treas-reg-1-441-2",
+      "title": "26 CFR 1.441-2, Election of taxable year consisting of 52-53 weeks",
+      "authors": [
+        "US Department of the Treasury"
+      ],
+      "year": 2002,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The regulation that defines a 52-53-week taxable year: it always ends on the same day of the week, which is the date that day last occurs in a calendar month or the date that day falls nearest the last day of a calendar month, so a year is 52 or 53 weeks long. A year is named by the calendar year in which it ends for most purposes.",
+      "url": "https://www.ecfr.gov/current/title-26/chapter-I/subchapter-A/part-1/subject-group-ECFR6c0dcf2ff2f1ea3/section-1.441-2",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:fiscal-calendar.year_end"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "The 52-53-week year end (a weekday, its month, and last or nearest) is the regulation's definition, so packages/naive/src/engine/fiscal-calendar.ts computes the same year end a tax return would (EE-292)."
+      }
+    },
+    {
+      "id": "nrf-4-5-4-calendar",
+      "title": "NRF 4-5-4 Retail Calendar",
+      "authors": [
+        "National Retail Federation"
+      ],
+      "year": 2025,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The retail industry's shared 52-53-week calendar: the year ends on the Saturday nearest January 31 and is named by the year it starts in, each quarter is cut into months of 4, 5 and 4 weeks, and a 53-week year adds its extra week to the last month. Retailers also keep 4-4-5 and 5-4-4 patterns, so sales compare like for like across years and businesses.",
+      "url": "https://nrf.com/resources/4-5-4-calendar",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:fiscal-calendar.quarter_pattern",
+        "field:fiscal-calendar.year_named_by"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "A 52-53-week year's quarter pattern and the rule that the 53rd week goes to the year's last period follow the NRF calendar, and year_named_by start is how it names a year (EE-292). Naive keeps the pattern and computes the dates; it copies no published table."
+      }
     }
   ]
 }

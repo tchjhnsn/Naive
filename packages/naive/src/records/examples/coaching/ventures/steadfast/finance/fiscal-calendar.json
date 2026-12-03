@@ -1,0 +1,11 @@
+{
+  "year_end": {
+    "kind": "fixed-date",
+    "month": 12,
+    "day": 31
+  },
+  "year_named_by": "end",
+  "accounting_method": "cash",
+  "adopted": "2026-04-01",
+  "note": "A single-member LLC files on the calendar year, as most small businesses do, so the fiscal year is the calendar year and fiscal 2026 began when the business opened in April. Cash method: a client's payment counts when it lands."
+}

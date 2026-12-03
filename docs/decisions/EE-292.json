@@ -1,0 +1,37 @@
+{
+  "id": "EE-292",
+  "date": "2026-12-03",
+  "decision": "A business keeps one fiscal calendar, record type fiscal-calendar at finance/fiscal-calendar.json (route finance/fiscal-calendar, function finance, writer function, decision class legal-or-terms), so periods line up across businesses whose years do not end on December 31. It states the year-end rule in the terms of IRS Publication 538 and Treasury Regulation 1.441-2: a fixed date (month and day), or a 52-53-week year that ends on the same weekday every year, either the last time that weekday occurs in a month or the time it falls nearest the month's last day; an optional 4-4-5, 4-5-4 or 5-4-4 quarter pattern for a 52-53-week year, after the NRF retail calendar, with the 53rd week added to the year's last period; which calendar year names a fiscal year (the year it ends in by default, or the year it starts in, as the NRF calendar does); and the accounting method, cash or accrual, in Publication 538's words, naming no currency. Years and periods are computed and never stored: packages/naive/src/engine/fiscal-calendar.ts gives, as pure functions over ISO 8601 calendar dates, the fiscal year and period a date falls in, the start and end of every quarter and period of a fiscal year, and which years have 53 weeks. A fixed-date year has twelve periods ending on the year end's day of each month, or on each month's last day when the year ends on a month's last day. naive fiscal prints a business's periods, packages/naive/src/checks/check-fiscal-calendar.ts checks the record and naive check runs it, and the Steadfast example keeps a December 31, cash method calendar. A change of year end and the short year it makes, a calendar per legal entity, holidays and working days, and other units reading their periods through this module are not built.",
+  "why": "Torian on 2026-12-03 asked for the standards Naive lacks, among them a fiscal calendar, built with readmes and specs. A budget, a report and any financial fact name a period, and a period means nothing across businesses until each says where its year ends; the US tax rules and the retail calendar already define how, so Naive adopts their terms rather than coining its own. The design is docs/design/FISCAL_CALENDAR_2026-12-03.md.",
+  "status": "in-force",
+  "related": [
+    "EE-014",
+    "EE-125",
+    "EE-281"
+  ],
+  "affects": [
+    {
+      "kind": "record",
+      "target": "fiscal-calendar",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/engine/fiscal-calendar.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/checks/check-fiscal-calendar.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "docs/design/FISCAL_CALENDAR_2026-12-03.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

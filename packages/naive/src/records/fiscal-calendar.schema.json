@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fiscal-calendar.schema.json",
+  "title": "Fiscal calendar",
+  "description": "A business's fiscal calendar, at <business>/finance/fiscal-calendar.json (route finance/fiscal-calendar, EE-292, APQC 9.3.1.2 Establish accounting policies): the rule that says when its fiscal year ends, how the year is cut into periods, which calendar year names a fiscal year, and its accounting method. A year ends on a fixed date (month and day), or is a 52-53-week year that ends on the same weekday every year, either the last time that weekday occurs in a month or the time it falls nearest the last day of a month (IRS Publication 538 and Treasury Regulation 1.441-2). A 52-53-week year may cut each quarter into periods of 4, 4 and 5 weeks in one of the NRF retail calendar's patterns, and a 53-week year adds its extra week to the last period. A fixed-date year has twelve periods, each ending on the year end's day of the month, or on the month's last day when the year ends on a month's last day. Periods and years are computed from this record by packages/naive/src/engine/fiscal-calendar.ts and never stored. The finance function owns it, and only the finance agent (finance-agent) or a person writes it (writer function); choosing a year end is a person's (decision class legal-or-terms).",
+  "type": "object",
+  "required": ["year_end", "accounting_method"],
+  "additionalProperties": false,
+  "properties": {
+    "venture": { "type": "string", "description": "The business this record belongs to" },
+    "year_end": {
+      "description": "When every fiscal year ends",
+      "oneOf": [
+        {
+          "type": "object",
+          "title": "Fixed date",
+          "required": ["kind", "month", "day"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "fixed-date", "description": "The year ends on the same calendar date every year, such as December 31 or June 30" },
+            "month": { "type": "integer", "minimum": 1, "maximum": 12, "description": "The month the year ends in, 1 for January" },
+            "day": { "type": "integer", "minimum": 1, "maximum": 31, "description": "The day of that month the year ends on. February 28 and 29 both mean the last day of February; check-fiscal-calendar.ts refuses a day the month never has" }
+          }
+        },
+        {
+          "type": "object",
+          "title": "52-53-week year",
+          "required": ["kind", "month", "weekday", "rule"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "52-53-week", "description": "A 52-53-week tax year (Treasury Regulation 1.441-2): every year ends on the same day of the week, so a year is 52 weeks long and now and then 53" },
+            "month": { "type": "integer", "minimum": 1, "maximum": 12, "description": "The calendar month the year end is tied to, 1 for January" },
+            "weekday": { "enum": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"], "description": "The day of the week every fiscal year ends on" },
+            "rule": { "enum": ["last", "nearest"], "description": "last: the date that weekday last occurs in the month. nearest: the date that weekday falls nearest the month's last day, which may be up to three days into the next month" }
+          }
+        }
+      ]
+    },
+    "quarter_pattern": {
+      "enum": ["4-4-5", "4-5-4", "5-4-4"],
+      "description": "Weeks in each of a quarter's three periods (the NRF retail calendar's patterns). Only a 52-53-week year takes one; a 53-week year adds its extra week to the year's last period. With none, a 52-53-week year's periods are its four 13-week quarters, the last 14 weeks in a 53-week year"
+    },
+    "year_named_by": {
+      "enum": ["end", "start"],
+      "default": "end",
+      "description": "Which calendar year names a fiscal year. end: the year its last month falls in, so a year ending January 2026 is fiscal 2026 (NVIDIA). start: the year its first month falls in, so the same year is fiscal 2025 (the NRF retail calendar). The two agree when the year ends in December"
+    },
+    "accounting_method": {
+      "enum": ["cash", "accrual"],
+      "description": "When income and expenses are counted (IRS Publication 538, Accounting Methods). cash: when money is received or paid. accrual: when it is earned or owed, whenever it is received or paid. It names no currency"
+    },
+    "adopted": { "type": "string", "format": "date", "description": "When a person chose this calendar" },
+    "note": { "type": "string", "description": "Why this calendar, such as the tax year the business files on or the retail calendar its buyers keep" }
+  },
+  "if": { "properties": { "year_end": { "properties": { "kind": { "const": "fixed-date" } } } } },
+  "then": { "not": { "required": ["quarter_pattern"] } }
+}

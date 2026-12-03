@@ -42,11 +42,13 @@
   "layer": "purpose",
   "records": [
     "spend-register",
-    "budget"
+    "budget",
+    "fiscal-calendar"
   ],
   "schemas": [
     "packages/naive/src/records/spend-register.schema.json",
-    "packages/naive/src/records/budget.schema.json"
+    "packages/naive/src/records/budget.schema.json",
+    "packages/naive/src/records/fiscal-calendar.schema.json"
   ],
   "templates": [],
   "checks": [
