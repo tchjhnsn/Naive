@@ -33,7 +33,7 @@ import { Effect } from "effect";
 import { CannotRun } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { describe, runMain } from "../core/effect/run.ts";
-import { globRegExp, venturePaths } from "../records/index.ts";
+import { recordPaths, recordTypesOf, type RecordPaths } from "../engine/document-sources.ts";
 import { validateValue } from "../records/validate.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { climbTo, firstRung } from "../engine/documents.ts";
@@ -52,15 +52,15 @@ export const FUNCTIONS = "packages/naive/src/functions";
  * style names, by record type id.
  */
 export type Known = {
-  functions: Set<string>; artifactKinds: Set<string>; recordGlobs: RegExp[]; classes: Set<string>; styleSchemas: Map<string, unknown>;
-  /** Each venture record type with the globs of its paths, so a section's `from` finds the record types it reads. */
-  recordTypes?: { id: string; globs: RegExp[] }[];
+  functions: Set<string>; artifactKinds: Set<string>; classes: Set<string>; styleSchemas: Map<string, unknown>;
+  /** Each venture record type with its paths, which the resolver (document-sources.ts) reads a `from` against. */
+  recordTypes: RecordPaths[];
   /** The schema of each record type a section reads, by record type id. A type with no schema here is not checked. */
   sectionSchemas?: Map<string, unknown>;
 };
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const matchesARecord = (known: Known, path: string) => known.recordGlobs.some((g) => g.test(path));
+const matchesARecord = (known: Known, path: string) => recordTypesOf(path, known.recordTypes).length > 0;
 
 /**
  * True when a JSON Schema defines the dotted field: each step is a declared property, after following a local $ref
@@ -176,7 +176,7 @@ export function sectionErrors(s: Section, known: Known): string[] {
   if (as === "entries" && s.items !== undefined) out.push("shows entries and names items: entries read one map in each record");
   for (const c of s.columns ?? []) if (c.field.startsWith("^") && s.items === undefined) out.push(`has the column ${c.title} reading ${c.field}, but a ^ field reads the record an item sits in and the table names no items`);
   if (s.from === undefined) return out;
-  const types = (known.recordTypes ?? []).filter((t) => t.globs.some((g) => g.test(s.from as string))).map((t) => t.id);
+  const types = recordTypesOf(s.from, known.recordTypes);
   const schemas = types.flatMap((id) => (known.sectionSchemas?.has(id) ? [known.sectionSchemas.get(id)] : []));
   if (!schemas.length) return out;
   const defined = (dotted: string) => schemas.some((schema) => schemaHasField(schema, dotted));
@@ -226,10 +226,9 @@ const knownFrom = (departments: unknown, model: unknown, artifactSchema: unknown
     ? departments.departments.flatMap((d: unknown) => (isObject(d) && typeof d.id === "string" ? [d.id] : [])) : []),
   artifactKinds: new Set(isObject(artifactSchema) && isObject(artifactSchema.properties) && isObject(artifactSchema.properties.kind)
     && Array.isArray(artifactSchema.properties.kind.enum) ? artifactSchema.properties.kind.enum.map(String) : []),
-  recordGlobs: ((model as DataModel).records ?? []).flatMap((r) => venturePaths(r).map(globRegExp)),
   classes,
   styleSchemas,
-  recordTypes: ((model as DataModel).records ?? []).map((r) => ({ id: r.id, globs: venturePaths(r).map(globRegExp) })),
+  recordTypes: recordPaths((model as DataModel).records ?? []),
   sectionSchemas,
 });
 
@@ -248,10 +247,11 @@ const sectionSchemasFor = (c: DocumentCatalog, model: unknown) => Effect.gen(fun
   const fs = yield* VentureFs;
   const out = new Map<string, unknown>();
   const records = (model as DataModel).records ?? [];
+  const types = recordPaths(records);
   const froms = c.kinds.flatMap((k) => k.sections.flatMap((s) => (s.from === undefined ? [] : [s.from])));
+  const readBy = new Set(froms.flatMap((f) => recordTypesOf(f, types)));
   for (const r of records) {
-    const globs = venturePaths(r).map(globRegExp);
-    if (typeof r.schema !== "string" || !froms.some((f) => globs.some((g) => g.test(f)))) continue;
+    if (typeof r.schema !== "string" || !readBy.has(r.id)) continue;
     if (yield* fs.exists(join(root, r.schema))) out.set(r.id, yield* inlineRefs(yield* read(r.schema), r.schema));
   }
   return out;

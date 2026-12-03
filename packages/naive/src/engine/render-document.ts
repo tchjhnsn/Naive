@@ -23,7 +23,8 @@ import { Refused } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { runMain } from "../core/effect/run.ts";
 import { ventureFile } from "../core/venture-paths.ts";
-import { artifactPath, catalog, climbTo, gathered, kind, outputPath, passagePath, prerequisites, rung, format as formatOf, renderMarkdown, type Requires } from "./documents.ts";
+import { artifactPath, catalog, climbTo, kind, outputPath, prerequisites, rung, format as formatOf, renderMarkdown, type Requires } from "./documents.ts";
+import { passagePath, readsOf } from "./document-sources.ts";
 import { decisionFiles } from "./decisions.ts";
 import { gatherFacts, judge, requirementsIn } from "./prerequisites.ts";
 import { readDataModel, venturePaths } from "../records/index.ts";
@@ -45,7 +46,8 @@ const styleLine = (style: DocumentCatalog["kinds"][number]["style"]): string => 
   return [...fields].map(([id, f]) => `${venturePaths(records.find((r) => r.id === id))[0] ?? id} (${f.join(", ")})`).join("; ");
 };
 
-/** Every record matching a section's `from`: one for a plain path, all of them for a path with *. */
+/** Every record a section's `from` reads: one for a plain path, all of them for a path with *, which folder the
+ *  resolver (document-sources.ts) decides for each name the folder holds. */
 const readSection = (venture: string, from: string) => Effect.gen(function* () {
   const fs = yield* VentureFs;
   if (!from.includes("*")) {
@@ -54,11 +56,10 @@ const readSection = (venture: string, from: string) => Effect.gen(function* () {
     // A prose record, such as a document's own passages (EE-282), is read as its text.
     return [{ path: from, body: from.endsWith(".md") ? yield* fs.readText(file) : yield* readJson(file) }];
   }
-  const [folder, tail] = [dir(from), from.slice(dir(from).length + 1)];
-  const suffix = tail.replace(/^\*/, "");
-  const names = (yield* fs.list(ventureFile(venture, folder))).filter((n) => n.endsWith(suffix) && n !== suffix && gathered(n));
+  const folder = dir(from);
+  const names = yield* fs.list(ventureFile(venture, folder));
   const out: { path: string; body: unknown }[] = [];
-  for (const name of names) out.push({ path: `${folder}/${name}`, body: yield* readJson(ventureFile(venture, `${folder}/${name}`)) });
+  for (const path of readsOf(from, names.map((n) => `${folder}/${n}`))) out.push({ path, body: yield* readJson(ventureFile(venture, path)) });
   return out;
 });
 
