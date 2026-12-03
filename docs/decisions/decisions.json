@@ -6067,6 +6067,32 @@
           "expect": "exists"
         }
       ]
+    },
+    {
+      "id": "EE-293",
+      "date": "2026-12-03",
+      "decision": "Naive classifies what a business sells with the North American Product Classification System 2022 (NAPCS), as it classifies the business with NAICS (EE-278). The reference is packages/naive/src/functions/napcs.json (record type napcs): codes and titles verbatim from the US Census Bureau, public domain, written by scripts/import-napcs.ts from a Census workbook as published so a rerun writes the same bytes, with a levels field naming the levels it holds. NAPCS has six levels of 2, 3, 5, 7, 9 and 11 digits, and a code's parent is its first digits at the level above. A product card and a service offer carry an optional classification, {system: \"napcs\", code, label}, the shape venture.json uses for its NAICS industry (product-classification.schema.json), and check-napcs.ts fails a code the reference lacks. Today the reference holds the 1,072 trilateral products, read from Census's concordance of trilateral products to the 2022 Economic Census collection codes, because Census's NAPCS structure pages refused the fetch; the section to subgroup titles, reading the idea profile's offering into a code, a NAPCS to NAICS mapping and UNSPSC are not built.",
+      "why": "Torian on 2026-12-03 asked for the standards Naive lacks, one of them a products and services classification. Standards first (EE-014): NAPCS is the companion of NAICS, made by the same three agencies, and the idea generator already names it for the offering slot (EE-278). The design is docs/design/PRODUCT_CLASSIFICATION_2026-12-03.md.",
+      "status": "in-force",
+      "related": [
+        "EE-278",
+        "EE-014",
+        "EE-279"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "docs/design/PRODUCT_CLASSIFICATION_2026-12-03.md",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/functions/napcs.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
     }
   ]
 }
