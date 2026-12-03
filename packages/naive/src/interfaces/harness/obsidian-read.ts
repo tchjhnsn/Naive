@@ -105,6 +105,10 @@ export function documentEdits(c: DocumentCatalog, kindId: string, note: string, 
       if (!same(words, typeof r.value === "string" ? r.value : "")) { passages.set(s.id, words); passagesChanged = true; }
       continue;
     }
+    // A field path that names a list or one of its items (EE-300) has no place for the index this read-back needs,
+    // so it is refused rather than written to the wrong field. No shipped section names one (not built).
+    const listed = [s.field, s.items, ...(s.columns ?? []).map((c) => c.field)].some((f) => f !== undefined && /[[\]]/.test(f));
+    if (listed) { refuse(s, "this section reads a field path naming a list or one of its items, which the read-back cannot write back yet"); continue; }
     const as = s.as ?? "text";
     if (as === "table") {
       const rows = rowsOf(raw);

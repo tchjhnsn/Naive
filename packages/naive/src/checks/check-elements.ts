@@ -8,7 +8,8 @@
 //   - its function is not the folder it sits in, or not an id in packages/naive/src/functions/departments.json;
 //   - its apqc is not that function's APQC category;
 //   - a document or an element id is listed twice;
-//   - an element's home is not a record type in the data model, or names a field its schema does not have;
+//   - an element's home is not a field path, is not a record type in the data model, or names a field its
+//     schema does not have;
 //   - one field of one record type is the home of two elements (an element has exactly one home);
 //   - a document names an element the registry lacks, or a kind packages/naive/src/functions/documents.json lacks;
 //   - an element no document uses.
@@ -21,6 +22,7 @@ import { Effect } from "effect";
 import { CannotRun } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { describe, runMain } from "../core/effect/run.ts";
+import { isFieldPath, schemaHasPath } from "../core/field-path.ts";
 import { recordsIn } from "../records/index.ts";
 import { validateValue } from "../records/validate.ts";
 import type { DataModel, DocumentElements } from "../records/types/records.d.ts";
@@ -30,27 +32,12 @@ const root = process.env.EE_ROOT?.replace(/\/?$/, "/") ?? new URL("../../../..",
 const FUNCTIONS = "packages/naive/src/functions";
 export const registryPath = (fn: string) => `${FUNCTIONS}/${fn}/elements.json`;
 
-/** The part of a JSON Schema a field path is resolved against. */
-type Node = { properties?: Record<string, Node>; items?: Node; $ref?: string };
 /** What the pure check needs to know about the rest of the repository. */
 export type Context = {
   functions: Map<string, string>; // function id to its APQC category
-  schemas: Map<string, Node>; // record type id to its schema
+  schemas: Map<string, unknown>; // record type id to its schema
   kinds: Set<string>; // document kind ids in the catalog
 };
-
-/** Whether a dotted field path names a property of the schema, walking into objects and the items of arrays. A step
- *  into a $ref'd part is accepted, because a referenced part's fields are that part's own business. */
-export function hasField(schema: Node, path: string): boolean {
-  let node: Node | undefined = schema;
-  for (const step of path.split(".")) {
-    while (node?.items) node = node.items;
-    if (node?.$ref) return true;
-    node = node?.properties?.[step];
-    if (!node) return false;
-  }
-  return true;
-}
 
 const schemaErrors = (value: unknown): string[] => {
   const v = validateValue("document-elements.schema.json", value);
@@ -72,7 +59,8 @@ export function elementErrors(reg: DocumentElements, folder: string, ctx: Contex
     const schema = ctx.schemas.get(e.home.record);
     if (!schema) { out.push(`element ${e.id} (${e.name}): ${e.home.record} is not a record type with a schema`); continue; }
     for (const f of e.home.fields) {
-      if (!hasField(schema, f)) out.push(`element ${e.id} (${e.name}): ${e.home.record} has no field ${f}`);
+      if (!isFieldPath(f)) out.push(`element ${e.id} (${e.name}): ${f} is not a field path (a.b, a[].b for every item, a[key].b for one)`);
+      else if (!schemaHasPath(schema, f)) out.push(`element ${e.id} (${e.name}): ${e.home.record} has no field ${f}`);
       const key = `${e.home.record}.${f}`, other = homeOf.get(key);
       if (other) out.push(`${key} is the home of both ${other} and ${e.id}: an element has exactly one home`);
       else homeOf.set(key, e.id);
@@ -96,8 +84,8 @@ export const checkElements = Effect.gen(function* () {
   const records = recordsIn(root), model: DataModel = records.readDataModel();
   const catalog = (yield* read(`${FUNCTIONS}/documents.json`)) as { kinds: { id: string }[] };
   const functions = new Map(departments.departments.map((d) => [d.id, d.apqc.id]));
-  const schemas = new Map<string, Node>();
-  for (const r of model.records) if (r.schema) schemas.set(r.id, (yield* readJson(records.recordPath(r.schema)).pipe(Effect.mapError((e) => new CannotRun({ message: `${r.schema}: ${describe(e)}`, cause: e })))) as Node);
+  const schemas = new Map<string, unknown>();
+  for (const r of model.records) if (r.schema) schemas.set(r.id, yield* readJson(records.recordPath(r.schema)).pipe(Effect.mapError((e) => new CannotRun({ message: `${r.schema}: ${describe(e)}`, cause: e }))));
   const ctx: Context = { functions, schemas, kinds: new Set(catalog.kinds.map((k) => k.id)) };
   const errors: string[] = [], registries: DocumentElements[] = [];
   for (const fn of functions.keys()) {

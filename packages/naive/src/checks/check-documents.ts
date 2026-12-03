@@ -14,9 +14,10 @@
 //   - a kind's function is not in departments.json, its artifact_kind is not one artifact.schema.json lists, its
 //     highest_rung is not reachable, or one of its formats sits on a rung off that climb;
 //   - a kind's section reads a path no venture record type in the data model matches (a hole section reads nothing);
-//   - a bound section names a field, an items path or a column field that the schema of no record type it reads
-//     defines, a table names no columns, a list or entries name no field, a ^ column (the parent record) sits in a
-//     table with no items, or a written section or a hole says how to show records it does not read (EE-282);
+//   - a bound section names a field, an items path or a column field that is not a field path (EE-300) or that the
+//     schema of no record type it reads defines, a table names no columns, a list or entries name no field, a ^
+//     column (the parent record) sits in a table with no items, or a written section or a hole says how to show
+//     records it does not read (EE-282);
 //   - a kind's style names a brand record type the data model lacks, or a field that record type's schema does not
 //     define (EE-230);
 //   - a rung requires a record path no record type matches, or a decision class no function's decisions.json has.
@@ -33,6 +34,7 @@ import { Effect } from "effect";
 import { CannotRun } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { describe, runMain } from "../core/effect/run.ts";
+import { EACH, fieldPathText, isFieldPath, joinPaths, schemaHasPath, type PathStep } from "../core/field-path.ts";
 import { globRegExp, venturePaths } from "../records/index.ts";
 import { validateValue } from "../records/validate.ts";
 import { ventureFile } from "../core/venture-paths.ts";
@@ -61,30 +63,6 @@ export type Known = {
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const matchesARecord = (known: Known, path: string) => known.recordGlobs.some((g) => g.test(path));
-
-/**
- * True when a JSON Schema defines the dotted field: each step is a declared property, after following a local $ref
- * and stepping into a list's items. A key of a free map (a brand's color token names) is not a field.
- */
-export function schemaHasField(schema: unknown, dotted: string): boolean {
-  const defs = isObject(schema) && isObject(schema.$defs) ? schema.$defs : {};
-  const resolve = (s: unknown): unknown => {
-    let at = s;
-    for (let hops = 0; hops < 8; hops++) {
-      if (isObject(at) && typeof at.$ref === "string" && at.$ref.startsWith("#/$defs/")) at = defs[at.$ref.slice("#/$defs/".length)];
-      else if (isObject(at) && at.type === "array" && isObject(at.items)) at = at.items;
-      else return at;
-    }
-    return at;
-  };
-  let at: unknown = schema;
-  for (const key of dotted.split(".")) {
-    at = resolve(at);
-    if (!isObject(at) || !isObject(at.properties) || !(key in at.properties)) return false;
-    at = at.properties[key];
-  }
-  return true;
-}
 
 /** Every finding for a catalog that already matches its schema. Pure, so the test can call it on copies. */
 export function catalogErrors(c: DocumentCatalog, known: Known): string[] {
@@ -146,7 +124,8 @@ export function catalogErrors(c: DocumentCatalog, known: Known): string[] {
     for (const st of k.style) {
       const schema = known.styleSchemas.get(st.record_type);
       if (schema === undefined) out.push(`${at} is styled by ${st.record_type}, which no record type in ${DATA_MODEL} names with a schema`);
-      else if (!schemaHasField(schema, st.field)) out.push(`${at} is styled by ${st.record_type} ${st.field}, which is not a field of the ${st.record_type} schema`);
+      else if (!isFieldPath(st.field)) out.push(`${at} is styled by ${st.record_type} ${st.field}, which is not a field path`);
+      else if (!schemaHasPath(schema, st.field)) out.push(`${at} is styled by ${st.record_type} ${st.field}, which is not a field of the ${st.record_type} schema`);
     }
   }
   return out;
@@ -157,8 +136,8 @@ type Section = DocumentCatalog["kinds"][number]["sections"][number];
 /**
  * The findings for one section's shape (EE-282): a table names its columns, a list its field, a written section or a
  * hole says nothing about records it does not read, and every field, items path and column field a bound section
- * names is defined by the schema of a record type it reads. A section whose record types have no schema in `known`
- * is not checked for fields. Pure.
+ * names is a field path (EE-300) the schema of a record type it reads defines. A section whose record types have no
+ * schema in `known` is not checked for fields. Pure.
  */
 export function sectionErrors(s: Section, known: Known): string[] {
   const out: string[] = [];
@@ -179,12 +158,26 @@ export function sectionErrors(s: Section, known: Known): string[] {
   const types = (known.recordTypes ?? []).filter((t) => t.globs.some((g) => g.test(s.from as string))).map((t) => t.id);
   const schemas = types.flatMap((id) => (known.sectionSchemas?.has(id) ? [known.sectionSchemas.get(id)] : []));
   if (!schemas.length) return out;
-  const defined = (dotted: string) => schemas.some((schema) => schemaHasField(schema, dotted));
-  const within = (f: string) => (f.startsWith("^") ? f.slice(1) : s.items ? `${s.items}.${f}` : f);
   const where = types.join(" or ");
-  if (s.items !== undefined && !defined(s.items)) out.push(`reads items at ${s.items}, which is not a field of the ${where} schema`);
-  if (s.field !== undefined && as !== "table" && !defined(as === "list" ? within(s.field) : s.field)) out.push(`reads the field ${as === "list" ? within(s.field) : s.field}, which is not a field of the ${where} schema`);
-  for (const c of s.columns ?? []) if (!defined(within(c.field))) out.push(`has the column ${c.title} reading ${within(c.field)}, which is not a field of the ${where} schema`);
+  // The one grammar (EE-300): the path from the record's root is composed of steps, so a column of a table
+  // that names items reads `items[].field` and never the glued string `items.field`, which also passed where
+  // items was not a list.
+  const within = (f: string): readonly PathStep[] | null =>
+    f.startsWith("^") ? joinPaths(f.slice(1)) : s.items !== undefined ? joinPaths(s.items, EACH, f) : joinPaths(f);
+  const bad = (steps: readonly PathStep[] | null): string | null =>
+    !steps ? "is not a field path (a.b, a[].b for every item, a[key].b for one)"
+      : schemas.some((schema) => schemaHasPath(schema, steps)) ? null : `is not a field of the ${where} schema`;
+  const name = (raw: string, steps: readonly PathStep[] | null) => (steps ? fieldPathText(steps) : raw);
+  const say = (how: (_path: string) => string, raw: string, steps: readonly PathStep[] | null) => {
+    const why = bad(steps);
+    if (why) out.push(`${how(name(raw, steps))}, which ${why}`);
+  };
+  if (s.items !== undefined) say((p) => `reads items at ${p}`, s.items, joinPaths(s.items));
+  if (s.field !== undefined && as !== "table") {
+    const steps = as === "list" ? within(s.field) : joinPaths(s.field);
+    say((p) => `reads the field ${p}`, s.field, steps);
+  }
+  for (const c of s.columns ?? []) say((p) => `has the column ${c.title} reading ${p}`, c.field, within(c.field));
   return out;
 }
 

@@ -14,6 +14,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { parseFieldPath, valueAt } from "../core/field-path.ts";
 import type { DocumentCatalog } from "../records/types/records.d.ts";
 
 const root = new URL("../../../..", import.meta.url).pathname;
@@ -160,8 +161,12 @@ export const gathered = (path: string): boolean => !/(^|\/)_[^/]*$/.test(path);
 export type RenderOptions = { markers?: boolean; link?: (_path: string, _text: string) => string | null };
 
 const isObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
-const field = (body: unknown, path: string): unknown =>
-  path.split(".").reduce<unknown>((at, key) => (isObject(at) ? at[key] : undefined), body);
+/** The last field a path names, for the phrase a missing section shows ("the problem's statement"). */
+const leafName = (path: string): string => {
+  const steps = parseFieldPath(path) ?? [];
+  for (let i = steps.length - 1; i >= 0; i--) { const s = steps[i]; if (s && s.k === "field") return s.name; }
+  return path;
+};
 const strings = (v: unknown): string[] | null =>
   typeof v === "string" ? [v] : Array.isArray(v) && v.every((x) => typeof x === "string") ? v as string[] : null;
 const cell = (v: unknown): Cell =>
@@ -178,7 +183,7 @@ export const humanize = (key: string): string => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 /** A column's field read from a row: a leading ^ reads the record a row from items sits in. */
-const columnValue = (f: string, r: { row: unknown; record: unknown }): unknown => (f.startsWith("^") ? field(r.record, f.slice(1)) : field(r.row, f));
+const columnValue = (f: string, r: { row: unknown; record: unknown }): unknown => (f.startsWith("^") ? valueAt(r.record, f.slice(1)) : valueAt(r.row, f));
 const columnCite = (s: Section, f: string): string => (f.startsWith("^") ? f.slice(1) : s.items ? `${s.items}.${f}` : f);
 const cite = (paths: string[], fields: string[]) =>
   `Source: ${[...new Set(paths)].map((p) => `\`${p}\``).join(", ")}${fields.length ? ` (${fields.map((f) => `\`${f}\``).join(", ")})` : ""}`;
@@ -187,7 +192,7 @@ const cite = (paths: string[], fields: string[]) =>
 const rowsOf = (s: Section, found: Found[]): { path: string; item?: number; row: unknown; record: unknown }[] =>
   found.flatMap(({ path, body }) => {
     if (!s.items) return [{ path, row: body, record: body }];
-    const list = field(body, s.items);
+    const list = valueAt(body, s.items);
     return Array.isArray(list) ? list.map((row, item) => ({ path, item, row, record: body })) : [];
   });
 
@@ -233,7 +238,7 @@ function section(s: Section, kindId: string, read: Read, opts: RenderOptions): M
   const found = s.from === undefined ? [] : read(s.from);
   const made = (lines: string[], sources: SectionSource[], value: RenderedSection["value"], missing?: string): Made =>
     ({ id: s.id, title: s.title, kind: "bound", as, sources, value, lines: lines.length ? [...head, ...lines] : [], ...(missing && lines.length ? { missing } : {}) });
-  const what = s.from === undefined ? "its record" : `the ${noun(s.from)}${s.field && as !== "table" ? `${noun(s.from).endsWith("s") ? "'" : "'s"} ${humanize(s.field.split(".").at(-1) ?? s.field).toLowerCase()}` : ""}`;
+  const what = s.from === undefined ? "its record" : `the ${noun(s.from)}${s.field && as !== "table" ? `${noun(s.from).endsWith("s") ? "'" : "'s"} ${humanize(leafName(s.field)).toLowerCase()}` : ""}`;
   const gap = (): [string[], SectionSource[], null, string] => [s.optional ? [] : [`_Still to prepare: ${what}._`, ""], [], null, what];
   if (!found.length) return made(...gap());
 
@@ -261,7 +266,7 @@ function section(s: Section, kindId: string, read: Read, opts: RenderOptions): M
   if (as === "entries" && s.field) {
     const name = s.field;
     const rows = found.flatMap(({ path, body }) => {
-      const map = field(body, name);
+      const map = valueAt(body, name);
       return isObject(map) ? Object.entries(map).map(([key, v]) => ({ path, key, v: cell(v) })) : [];
     });
     if (!rows.length) return made(...gap());
@@ -279,7 +284,7 @@ function section(s: Section, kindId: string, read: Read, opts: RenderOptions): M
 
   if (as === "list" && s.field) {
     const name = s.field;
-    const rows = rowsOf(s, found).flatMap((r) => (strings(field(r.row, name)) ?? []).map((v) => ({ ...r, v: v.trim() }))).filter((r) => r.v);
+    const rows = rowsOf(s, found).flatMap((r) => (strings(valueAt(r.row, name)) ?? []).map((v) => ({ ...r, v: v.trim() }))).filter((r) => r.v);
     if (!rows.length) return made(...gap());
     const sources = rows.map((r) => ({ path: r.path, field: name, ...(r.item === undefined ? {} : { item: r.item }) }));
     return made([...rows.map((r) => `- ${r.v}`), "", cite(rows.map((r) => r.path), [s.items ? `${s.items}.${name}` : name]), ""], sources, rows.map((r) => r.v));
@@ -295,7 +300,7 @@ function section(s: Section, kindId: string, read: Read, opts: RenderOptions): M
       sources.push({ path });
       continue;
     }
-    const v = field(record, s.field);
+    const v = valueAt(record, s.field);
     if (typeof v === "string" && v.trim()) { body.push(v.trim(), ""); value = found.length === 1 ? v.trim() : null; }
     else if (Array.isArray(v) && v.every((x) => typeof x === "string") && v.length) { body.push(...v.map((x) => `- ${x}`), ""); value = found.length === 1 ? v as string[] : null; }
     else { if (!s.optional) { body.push(`_Still to prepare: ${what}._`, ""); missing = what; } continue; }
