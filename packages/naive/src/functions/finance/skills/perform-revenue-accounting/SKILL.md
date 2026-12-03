@@ -36,6 +36,8 @@ An invoice is a claim, and a claim must trace to a delivery and a price. Check t
 
 Sending is the founder's, and so is settling any amount the records cannot support. You ask them for the date it went out, because only they know it.
 
+The invoice is a record at `finance/invoices/[id]` on EN 16931's business terms (EE-296): the seller and buyer as they stand on the day of issue, one line per delivery with its VAT category, and the breakdown and totals the generator computes. A business outside any VAT system uses category O with its exemption reason. `node packages/naive/src/engine/invoice-ubl.ts <venture dir> <invoice id>` writes it as a UBL 2.1 Invoice for any system that reads one; sending it is not built.
+
 ### 9.2.3 Process accounts receivable (AR)
 
 Runs `workflows/9-2-3-process-accounts-receivable-ar.json`.
@@ -43,6 +45,8 @@ Runs `workflows/9-2-3-process-accounts-receivable-ar.json`.
 Reconcile from the statement, never from the invoice: read what the bank says arrived, set the balance in `money/[id]` to that, and only then match receipts to invoices. Expect part payments, processor fees deducted at source and a receipt with no reference, and list those as unmatched rather than guessing which invoice they pay. Good evidence is an unmatched list that is short and explicit, and a figure in `purpose/money/summary` for what is owed that adds back up to the open invoices. The trap is silent rounding: a receipt short by the processor's fee is not a paid invoice, and recording it as one hides a real cost.
 
 The payment rules are the founder's. The agent never deposits, transfers or refunds anything.
+
+Each receipt is a payment record at `finance/payments/[id]` on ISO 20022's elements, a camt.054 credit whose remittance names the invoice by its record id and number where the payer gave one. `node packages/naive/src/checks/check-invoices.ts <venture dir>` then says, for each issued invoice, what settled payments applied to it and what is outstanding; a receipt with no remittance stays unmatched for the founder.
 
 ### 9.2.4 Manage and process collections
 

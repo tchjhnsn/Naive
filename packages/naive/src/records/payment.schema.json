@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "payment.schema.json",
+  "title": "Payment",
+  "description": "One payment, at finance/payments/<id>.json (route finance/payments/[id], EE-296), shaped on the ISO 20022 message elements a small business needs from two messages: pain.001 (customer credit transfer initiation, a payment the business asks its bank to make) and camt.054 (bank to customer debit and credit notification, a payment the bank reports booked). Each field's description names the ISO 20022 element it holds (EndToEndId, InstdAmt, Dbtr, Cdtr, RmtInf and the rest), so a bank, Stripe or an accounting tool can map it; field names are Naive's own words and no text of the standard is copied. The remittance names the invoices it settles by their record id and invoice number (BT-1), which is how node packages/naive/src/checks/check-invoices.ts reconciles each invoice's amount due against what was paid. No account number or IBAN is kept: each account is a money record id (money/<id>.json), as the spend register names its paying account. Sending a pain.001 to a bank, reading a camt.054 from one and a Stripe connection are not built.",
+  "type": "object",
+  "required": ["id", "message", "credit_debit", "end_to_end_id", "amount", "currency", "debtor", "creditor", "status"],
+  "additionalProperties": false,
+  "$defs": {
+    "agent": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "party": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "The party record (parties/<id>.json) it is, by id" },
+        "name": { "type": "string", "minLength": 1, "description": "Nm: the name as the message carries it" }
+      }
+    },
+    "money": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "A money record id (money/<id>.json), never an account number" }
+  },
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "The record's id, the file name without .json" },
+    "message": { "enum": ["pain.001", "camt.054"], "description": "The ISO 20022 message the record is shaped on: pain.001 for a credit transfer the business initiates, camt.054 for a debit or credit the bank notifies" },
+    "credit_debit": { "enum": ["CRDT", "DBIT"], "description": "CdtDbtInd: CRDT when money comes into the business's account, DBIT when it goes out. A pain.001 is always DBIT" },
+    "end_to_end_id": { "type": "string", "pattern": "^\\S.{0,34}$", "description": "EndToEndId: the identifier the initiating party gives the payment, carried unchanged to the creditor, at most 35 characters" },
+    "instruction_id": { "type": "string", "pattern": "^\\S.{0,34}$", "description": "InstrId: the instructing party's own identifier, at most 35 characters" },
+    "amount": { "type": "number", "exclusiveMinimum": 0, "description": "InstdAmt in pain.001, Amt in camt.054: the amount, positive, at most two decimals" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "description": "The Ccy attribute of the amount, ISO 4217" },
+    "debtor": { "$ref": "#/$defs/agent", "description": "Dbtr: who pays" },
+    "debtor_account": { "$ref": "#/$defs/money", "description": "DbtrAcct, by reference: the business's own money record when it pays" },
+    "creditor": { "$ref": "#/$defs/agent", "description": "Cdtr: who is paid" },
+    "creditor_account": { "$ref": "#/$defs/money", "description": "CdtrAcct, by reference: the business's own money record when it is paid" },
+    "remittance": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "RmtInf: what the payment is for",
+      "properties": {
+        "unstructured": { "type": "string", "pattern": "^\\S.{0,139}$", "description": "Ustrd: free text, at most 140 characters" },
+        "invoices": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Strd: the invoices the payment settles, each a referred document of type CINV (commercial invoice)",
+          "items": {
+            "type": "object",
+            "required": ["invoice", "number", "amount"],
+            "additionalProperties": false,
+            "properties": {
+              "invoice": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "The invoice record (finance/invoices/<id>.json) it settles, by id" },
+              "number": { "type": "string", "minLength": 1, "description": "RfrdDocInf/Nb: the invoice number (BT-1) as the payer quoted it" },
+              "amount": { "type": "number", "exclusiveMinimum": 0, "description": "RfrdDocAmt/RmtdAmt: the part of the payment applied to this invoice" }
+            }
+          }
+        }
+      }
+    },
+    "requested_execution_date": { "type": "string", "format": "date", "description": "ReqdExctnDt: the date the business asks its bank to pay on (pain.001)" },
+    "booking_date": { "type": "string", "format": "date", "description": "BookgDt: the date the bank booked the entry (camt.054)" },
+    "value_date": { "type": "string", "format": "date", "description": "ValDt: the date the money is available or ceases to be" },
+    "status": {
+      "enum": ["PDNG", "ACTC", "ACCP", "ACSP", "ACSC", "ACCC", "RJCT", "CANC", "BOOK", "INFO"],
+      "description": "For a pain.001, TxSts from ExternalPaymentTransactionStatus1Code as pain.002 reports it (PDNG pending, ACTC and ACCP accepted, ACSP settlement in process, ACSC settlement completed, ACCC credited to the creditor, RJCT rejected, CANC cancelled). For a camt.054, Sts from ExternalEntryStatus1Code (BOOK booked, PDNG pending, INFO information only). Settled means ACSC or ACCC for a pain.001 and BOOK for a camt.054"
+    },
+    "decision": { "type": "string", "minLength": 1, "description": "The decision record that approved a payment the business makes, by id" },
+    "note": { "type": "string" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "message": { "const": "pain.001" } } },
+      "then": {
+        "required": ["requested_execution_date"],
+        "properties": { "credit_debit": { "const": "DBIT" }, "status": { "enum": ["PDNG", "ACTC", "ACCP", "ACSP", "ACSC", "ACCC", "RJCT", "CANC"] } }
+      }
+    },
+    {
+      "if": { "properties": { "message": { "const": "camt.054" } } },
+      "then": {
+        "required": ["booking_date"],
+        "properties": { "status": { "enum": ["BOOK", "PDNG", "INFO"] } }
+      }
+    }
+  ]
+}

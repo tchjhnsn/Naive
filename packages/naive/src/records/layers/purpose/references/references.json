@@ -810,6 +810,108 @@
         "is": "adopted",
         "why": "Naive's release manager works to its configuration management and transition processes (EE-238): a release records what was frozen into it, and production ship stays a person's decision."
       }
+    },
+    {
+      "id": "cen-en-16931-1-2017-einvoicing",
+      "title": "EN 16931-1:2017 Electronic invoicing: Part 1: Semantic data model of the core elements of an electronic invoice",
+      "authors": [
+        "CEN/TC 434"
+      ],
+      "year": 2017,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The European standard for the content of an electronic invoice: business terms (BT) and business groups (BG) with identifiers, cardinalities and data types, the business rules that bind them (BR-CO for calculations, BR-<category> for each VAT category, BR-DEC for decimals), and the calculation of line net amounts, the VAT breakdown and the document totals. Its part 3 binds it to OASIS UBL 2.1 and UN/CEFACT CII.",
+      "url": "https://standards.cencenelec.eu/dyn/www/f?p=CEN:110:0::::FSP_PROJECT,FSP_ORG_ID:60602,1883209&cs=1B61B766636F9FB34B7DBD72CE9026C72",
+      "informs": [
+        "field:invoice.lines",
+        "field:invoice.tax_breakdown",
+        "field:invoice.totals"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "Naive's invoice record holds EN 16931's business terms, each field naming its BT or BG id, and invoice-totals.ts and check-invoices.ts compute and check its calculation and category rules by their ids (EE-296). Naive stores the ids and its own field names, not the standard's text."
+      }
+    },
+    {
+      "id": "oasis-ubl-2-1",
+      "title": "Universal Business Language Version 2.1",
+      "authors": [
+        "OASIS Universal Business Language Technical Committee"
+      ],
+      "year": 2013,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "An XML vocabulary for business documents, published by OASIS and as ISO/IEC 19845:2015, with W3C XML Schemas for each document type. Its Invoice document is one of the two syntaxes EN 16931 is bound to and the syntax Peppol sends.",
+      "url": "https://docs.oasis-open.org/ubl/os-UBL-2.1/UBL-2.1.html",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:invoice"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "invoice-ubl.ts writes an invoice record as a UBL 2.1 Invoice in the element order the schema requires, and the example invoice validates against UBL-Invoice-2.1.xsd (EE-296)."
+      }
+    },
+    {
+      "id": "openpeppol-bis-billing-3",
+      "title": "Peppol BIS Billing 3.0",
+      "authors": [
+        "OpenPeppol AISBL"
+      ],
+      "year": 2017,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "Peppol's core invoice usage specification on EN 16931 in UBL 2.1, adding rules of its own, among them an electronic address (EndpointID) for seller and buyer, and the CustomizationID and ProfileID an invoice sent on the Peppol network declares.",
+      "url": "https://docs.peppol.eu/poacc/billing/3.0/",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:invoice.seller",
+        "field:invoice.buyer"
+      ],
+      "stance": {
+        "is": "adapted",
+        "why": "The invoice record keeps Peppol's electronic address (BT-34, BT-49) as an optional endpoint, and the renderer declares the EN 16931 core rather than Peppol's customization because a record may leave the endpoints out; sending through a Peppol access point is not built (EE-296)."
+      }
+    },
+    {
+      "id": "iso-20022-payments",
+      "title": "ISO 20022 Financial services: Universal financial industry message scheme, payments messages pain.001 and camt.054",
+      "authors": [
+        "ISO/TC 68"
+      ],
+      "year": 2013,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The message scheme banks use for payments. pain.001 (customer credit transfer initiation) is how a customer asks its bank to pay, and camt.054 (bank to customer debit credit notification) is how a bank reports an entry booked; both carry an end-to-end identifier, the amount with its currency, the debtor and creditor, remittance information and dates, and pain.002 and camt.054 carry status codes from the external code sets.",
+      "url": "https://www.iso20022.org/iso-20022-message-definitions",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:payment"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "Naive's payment record holds the elements of pain.001 and camt.054 a small business needs, each field naming its element, so a bank, Stripe or an accounting tool can map it (EE-296). Sending a pain.001 and reading a camt.054 are not built."
+      }
+    },
+    {
+      "id": "iso-4217-currency-codes",
+      "title": "ISO 4217 Codes for the representation of currencies",
+      "authors": [
+        "ISO/TC 68/SC 8"
+      ],
+      "year": 2015,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The three-letter alphabetic codes for currencies, such as USD and EUR, which EN 16931 (BT-5) and ISO 20022 (the Ccy attribute) both use.",
+      "url": "https://www.iso.org/iso-4217-currency-codes.html",
+      "informs": [
+        "field:invoice.currency",
+        "field:payment.currency"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "An invoice's and a payment's currency is an ISO 4217 code, as the spend register's already is (EE-296)."
+      }
     }
   ]
 }

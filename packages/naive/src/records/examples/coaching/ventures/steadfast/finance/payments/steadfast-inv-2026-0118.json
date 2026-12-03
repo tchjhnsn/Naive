@@ -1,0 +1,29 @@
+{
+  "id": "steadfast-inv-2026-0118",
+  "message": "camt.054",
+  "credit_debit": "CRDT",
+  "end_to_end_id": "STEADFAST-INV-2026-0118",
+  "amount": 189,
+  "currency": "USD",
+  "debtor": {
+    "name": "James W."
+  },
+  "creditor": {
+    "name": "Steadfast Coaching LLC"
+  },
+  "creditor_account": "operating",
+  "remittance": {
+    "unstructured": "INV-2026-0118 Monthly Coaching",
+    "invoices": [
+      {
+        "invoice": "inv-2026-0118",
+        "number": "INV-2026-0118",
+        "amount": 189
+      }
+    ]
+  },
+  "booking_date": "2026-11-24",
+  "value_date": "2026-11-24",
+  "status": "BOOK",
+  "note": "The card payment the processor paid out to the operating account, as the bank's notification reports it."
+}

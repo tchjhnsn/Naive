@@ -23,6 +23,8 @@ The finance and accounting function (APQC 9.0, Manage Financial Resources). Its 
 
 Each workflow names its `goal`, what one run must make true, and the telos measure kinds it moves, which are a subset of this function's in `function.json`; `agent.md` names what the agent works toward, the routes it writes, what to do when it does not know, and when to load each skill in this module (EE-215). `node packages/naive/src/checks/check-functions.ts` fails on any drift between the three.
 
+Invoices and payments (EE-296, [INVOICES_AND_PAYMENTS_2026-12-03.md](../../../../../docs/design/INVOICES_AND_PAYMENTS_2026-12-03.md)): the finance agent writes invoices at `finance/invoices/[id]` on EN 16931's business terms in the 9.2.2 workflow and payments at `finance/payments/[id]` on ISO 20022's message elements in the 9.2.3 and 9.6.1 workflows. `node packages/naive/src/checks/check-invoices.ts <venture dir>` checks them and reconciles each issued invoice against the settled payments whose remittance names it, and `node packages/naive/src/engine/invoice-ubl.ts <venture dir> <invoice id>` writes an invoice as UBL 2.1 XML.
+
 Each workflow's done criterion `records-valid` runs `node packages/naive/src/platform/check-records.ts "$NAIVE_VENTURE"`: it validates the business's records, the folder the handoff runner names in `NAIVE_VENTURE`, not Naive's own.
 
 ## APQC processes

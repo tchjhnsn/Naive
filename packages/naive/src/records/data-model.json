@@ -3210,6 +3210,87 @@
       "decision_class": "spend-register-upkeep"
     },
     {
+      "id": "invoice",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/invoice.schema.json",
+      "generator": "packages/naive/src/engine/generators/invoice.ts",
+      "writer": "function",
+      "paths": [
+        "instance/**/finance/invoices/*.json",
+        "packages/naive/src/records/examples/**/finance/invoices/*.json"
+      ],
+      "refs": [
+        {
+          "field": "seller.party",
+          "to": "party",
+          "checked_by": "packages/naive/src/checks/check-invoices.ts"
+        },
+        {
+          "field": "buyer.party",
+          "to": "party",
+          "checked_by": "packages/naive/src/checks/check-invoices.ts"
+        },
+        {
+          "field": "customer",
+          "to": "customer",
+          "checked_by": "packages/naive/src/checks/check-invoices.ts"
+        },
+        {
+          "field": "decision",
+          "to": "decision-record",
+          "checked_by": null
+        }
+      ],
+      "note": "One invoice the business issues or receives, on the EN 16931 semantic model as OASIS UBL 2.1 and Peppol BIS Billing 3.0 express it (EE-296): business terms by BT id, seller and buyer as parties, lines, the VAT breakdown by category and the document totals, which must agree by EN 16931 calculation rules. Owned by the finance function; only the finance agent or a person writes it. Issuing an invoice is a claim on a customer under terms, so its writes carry decision class legal-or-terms. packages/naive/src/engine/invoice-ubl.ts renders it as a UBL 2.1 Invoice",
+      "decision_class": "legal-or-terms"
+    },
+    {
+      "id": "payment",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/payment.schema.json",
+      "generator": "packages/naive/src/engine/generators/payment.ts",
+      "writer": "function",
+      "paths": [
+        "instance/**/finance/payments/*.json",
+        "packages/naive/src/records/examples/**/finance/payments/*.json"
+      ],
+      "refs": [
+        {
+          "field": "remittance.invoices[].invoice",
+          "to": "invoice",
+          "checked_by": "packages/naive/src/checks/check-invoices.ts"
+        },
+        {
+          "field": "debtor_account",
+          "to": "money-account",
+          "checked_by": "packages/naive/src/checks/check-invoices.ts"
+        },
+        {
+          "field": "creditor_account",
+          "to": "money-account",
+          "checked_by": "packages/naive/src/checks/check-invoices.ts"
+        },
+        {
+          "field": "debtor.party",
+          "to": "party",
+          "checked_by": "packages/naive/src/checks/check-invoices.ts"
+        },
+        {
+          "field": "creditor.party",
+          "to": "party",
+          "checked_by": "packages/naive/src/checks/check-invoices.ts"
+        }
+      ],
+      "note": "One payment on the ISO 20022 message elements a small business needs (EE-296): a pain.001 credit transfer the business initiates or a camt.054 debit or credit the bank notifies, with the amount, currency, debtor, creditor, remittance naming the invoices it settles, dates and status. Owned by the finance function; only the finance agent or a person writes it. A payment moves money, so its writes carry decision class spend-money. Sending to a bank and reading a bank feed are not built",
+      "decision_class": "spend-money"
+    },
+    {
       "id": "supplier",
       "layer": "operations",
       "function": "supply-chain",

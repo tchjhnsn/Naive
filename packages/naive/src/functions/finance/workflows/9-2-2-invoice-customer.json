@@ -27,7 +27,8 @@
     "service-delivery/engagements",
     "finance/budget",
     "money",
-    "purpose/money/summary"
+    "purpose/money/summary",
+    "finance/invoices"
   ],
   "steps": [
     {
@@ -49,10 +50,13 @@
     },
     {
       "id": "generate-billing-data",
-      "do": "Draft one invoice per delivery owed for from the deal, the offer and the price records, what was delivered, the amount, the tax, the terms and the due date, and mark every amount the records cannot support.",
+      "do": "Draft one invoice record per delivery owed for (finance/invoices/[id], on EN 16931 terms) from the deal, the offer and the price records, what was delivered, the amount, the tax category, the terms and the due date, with each line naming the delivery behind it, let the generator compute the totals, and mark every amount the records cannot support.",
       "engine": "generate",
       "skill": "perform-revenue-accounting",
-      "activity": "9.2.2.2"
+      "activity": "9.2.2.2",
+      "writes": [
+        "finance/invoices/[id]"
+      ]
     },
     {
       "id": "send-invoices",
@@ -64,11 +68,12 @@
     },
     {
       "id": "post-receivables",
-      "do": "Record each sent invoice as an amount owed with its due date and put the expected receipt into the budget's revenue line for the month it falls due.",
+      "do": "Mark each invoice the founder sent as issued and put the expected receipt into the budget's revenue line for the month it falls due.",
       "engine": "generate",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.2.4",
       "writes": [
+        "finance/invoices/[id]",
         "finance/budget/[id]"
       ]
     },

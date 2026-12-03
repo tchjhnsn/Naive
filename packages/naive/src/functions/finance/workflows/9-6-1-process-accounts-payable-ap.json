@@ -26,7 +26,8 @@
     "supply-chain/purchase-orders",
     "it/connections",
     "legal/obligations",
-    "assets/register"
+    "assets/register",
+    "finance/payments"
   ],
   "steps": [
     {
@@ -132,13 +133,14 @@
     },
     {
       "id": "process-payments",
-      "do": "Prepare the approved bills as one payment run with the date and the account each leaves from, and once the founder has paid them record each payment and the new balance from the statement; you never move money.",
+      "do": "Prepare the approved bills as one payment run with the date and the account each leaves from, each a payment (finance/payments/[id], a pain.001 debit) whose remittance names the bill it pays, and once the founder has paid them record each payment's status and the new balance from the statement; you never move money.",
       "engine": "generate",
       "skill": "process-accounts-payable-and-expense",
       "activity": "9.6.1.8",
       "writes": [
         "money/[id]",
-        "finance/spend/[id]"
+        "finance/spend/[id]",
+        "finance/payments/[id]"
       ]
     },
     {

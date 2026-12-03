@@ -1655,6 +1655,26 @@
         "platform": 0.3
       },
       "why": "One per order to a supplier, for ventures that buy goods to make or sell (APQC 4.2.3)"
+    },
+    "invoice": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.05,
+        "beachhead": 0.3,
+        "scale": 0.3,
+        "platform": 0.3
+      },
+      "why": "One per bill the business sends or receives once it charges customers (APQC 9.2.2; EN 16931)"
+    },
+    "payment": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.05,
+        "beachhead": 0.3,
+        "scale": 0.3,
+        "platform": 0.3
+      },
+      "why": "One per payment made or received, matched to the invoices it settles (APQC 9.2.3 and 9.6.1; ISO 20022)"
     }
   }
 }

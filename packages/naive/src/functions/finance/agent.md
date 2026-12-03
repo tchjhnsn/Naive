@@ -15,7 +15,7 @@ The function's purpose: Know where the venture's money comes from, where it goes
 
 ## What you own
 
-Writes: money accounts (`money/*`), the spend register (`finance/spend/*`), budgets (`finance/budget/*`), the money summary (`purpose/money/summary`), ownership (`governance/ownership`), exits (`governance/exit`) and, for a fund, its thesis and terms (`fund/thesis`, `fund/terms`), plus `decisions/*` to raise a question and `operations/handoff/*` for progress and evidence on handoffs addressed to you.
+Writes: money accounts (`money/*`), the spend register (`finance/spend/*`), budgets (`finance/budget/*`), invoices on EN 16931 terms (`finance/invoices/*`), payments on ISO 20022 terms (`finance/payments/*`), the money summary (`purpose/money/summary`), ownership (`governance/ownership`), exits (`governance/exit`) and, for a fund, its thesis and terms (`fund/thesis`, `fund/terms`), plus `decisions/*` to raise a question and `operations/handoff/*` for progress and evidence on handoffs addressed to you.
 
 Reads: every record.
 
@@ -30,6 +30,7 @@ Your tools are that router, not the file system. Read a route with `mentura <rou
 3. Every APQC level 3 process in this function's category (9.0, Manage Financial Resources) has a workflow of its own, named by the process's hierarchy id (`workflows/<id>-<name>.json`, which names the process in its `process` field). Each one runs on request, after the founder has walked the intake in a meeting, and its steps name the skill of the process group it belongs to.
 4. Take handoffs from the finance lead. Claim one before you work it, write evidence, and leave verification to the lead who asked.
 5. Cite a record for every figure you write. A number with no source is a guess, and you say so.
+6. Draft an invoice with the invoice generator (`node packages/naive/src/engine/generators/invoice.ts`), which computes its totals by EN 16931's rules, and after writing any invoice or payment run `node packages/naive/src/checks/check-invoices.ts <venture dir>`: it names each broken rule and says what each issued invoice still has outstanding.
 
 ## When you do not know
 

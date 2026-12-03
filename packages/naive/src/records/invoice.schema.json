@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "invoice.schema.json",
+  "title": "Invoice",
+  "description": "One invoice the business issues or receives, at finance/invoices/<id>.json (route finance/invoices/[id], EE-296), shaped on the semantic data model of EN 16931-1:2017 as OASIS UBL 2.1 and Peppol BIS Billing 3.0 express it. Each field's description starts with the business term (BT) or business group (BG) it holds, so a renderer, a bank or an accounting tool can map it without guessing; field names are Naive's own words, and no text of the standard is copied. The seller and the buyer are parties (parties/<id>.json) named by reference, with the name, identifiers and address as they stood on the day of issue, because an issued invoice does not change when the party record does. Amounts are in the invoice currency (BT-5, ISO 4217) with at most two decimals. The lines, the tax breakdown and the totals must agree by EN 16931's calculation rules (BR-CO-10 to BR-CO-17), which packages/naive/src/engine/invoice-totals.ts computes and node packages/naive/src/checks/check-invoices.ts checks. No bank account number is kept (BT-84 is not held): the system that sends the invoice adds it. Sending, Peppol access points and credit notes are not built.",
+  "type": "object",
+  "required": ["id", "number", "issue_date", "type_code", "currency", "seller", "buyer", "lines", "tax_breakdown", "totals", "status"],
+  "additionalProperties": false,
+  "$defs": {
+    "amount": { "type": "number", "description": "An amount in the invoice currency, at most two decimals (EN 16931 BR-DEC rules)" },
+    "category": {
+      "enum": ["S", "Z", "E", "AE", "K", "G", "O", "L", "M"],
+      "description": "A VAT category code from UNCL5305 as EN 16931 restricts it: S standard rate, Z zero rated, E exempt, AE reverse charge, K intra-community supply, G export outside the EU, O outside the scope of tax, L Canary Islands IGIC, M Ceuta and Melilla IPSI"
+    },
+    "rate": { "type": "number", "minimum": 0, "description": "A VAT rate as a percentage, such as 20 for 20%. Left out for category O" },
+    "address": {
+      "type": "object",
+      "required": ["country"],
+      "additionalProperties": false,
+      "properties": {
+        "lines": { "type": "array", "items": { "type": "string", "minLength": 1 }, "maxItems": 3, "description": "Address lines 1 to 3 (BT-35, BT-36, BT-162 for the seller; BT-50, BT-51, BT-163 for the buyer)" },
+        "city": { "type": "string", "minLength": 1, "description": "City (BT-37 seller, BT-52 buyer)" },
+        "postal_code": { "type": "string", "minLength": 1, "description": "Post code (BT-38 seller, BT-53 buyer)" },
+        "subdivision": { "type": "string", "minLength": 1, "description": "Country subdivision, such as a state (BT-39 seller, BT-54 buyer)" },
+        "country": { "type": "string", "pattern": "^[A-Z]{2}$", "description": "Country code, ISO 3166-1 alpha-2 (BT-40 seller, BT-55 buyer)" }
+      }
+    },
+    "trader": {
+      "type": "object",
+      "required": ["name", "address"],
+      "additionalProperties": false,
+      "properties": {
+        "party": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "The party record (parties/<id>.json) this trader is, by id. Optional, since a business may invoice before it keeps parties" },
+        "name": { "type": "string", "minLength": 1, "description": "The registered name on the day of issue (BT-27 seller name, BT-44 buyer name)" },
+        "trading_name": { "type": "string", "minLength": 1, "description": "A trading name where it differs (BT-28 seller, BT-45 buyer)" },
+        "legal_id": { "type": "string", "minLength": 1, "description": "The legal registration identifier (BT-30 seller, BT-47 buyer)" },
+        "vat_id": { "type": "string", "pattern": "^[A-Z]{2}[A-Za-z0-9]+$", "description": "The VAT identifier with its country prefix (BT-31 seller, BT-48 buyer)" },
+        "endpoint": {
+          "type": "object",
+          "required": ["scheme", "id"],
+          "additionalProperties": false,
+          "description": "The electronic address an invoice is delivered to (BT-34 seller, BT-49 buyer), with its EAS scheme code such as 0088 for a GLN or 9930 for a German VAT number. Peppol BIS requires it; EN 16931 does not",
+          "properties": {
+            "scheme": { "type": "string", "pattern": "^[0-9A-Z]{4}$", "description": "The scheme code from the Electronic Address Scheme code list (EAS)" },
+            "id": { "type": "string", "minLength": 1 }
+          }
+        },
+        "address": { "$ref": "#/$defs/address", "description": "The postal address (BG-5 seller, BG-8 buyer). Only the country is required" }
+      }
+    },
+    "allowance_charge": {
+      "type": "object",
+      "required": ["amount", "tax_category"],
+      "additionalProperties": false,
+      "properties": {
+        "amount": { "$ref": "#/$defs/amount", "description": "The amount, without VAT (BT-92 allowance, BT-99 charge)" },
+        "reason": { "type": "string", "minLength": 1, "description": "Why it is given or charged, in words (BT-97 allowance, BT-104 charge)" },
+        "reason_code": { "type": "string", "minLength": 1, "description": "The reason as a code (BT-98 allowance from UNCL5189, BT-105 charge from UNCL7161)" },
+        "tax_category": { "$ref": "#/$defs/category", "description": "Its VAT category (BT-95 allowance, BT-102 charge)" },
+        "tax_rate": { "$ref": "#/$defs/rate", "description": "Its VAT rate (BT-96 allowance, BT-103 charge)" }
+      }
+    }
+  },
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "The record's id, the file name without .json" },
+    "number": { "type": "string", "minLength": 1, "description": "BT-1 Invoice number: the seller's unique identifier for the invoice" },
+    "issue_date": { "type": "string", "format": "date", "description": "BT-2 Invoice issue date" },
+    "type_code": { "enum": ["380"], "description": "BT-3 Invoice type code from UNCL1001: 380, a commercial invoice. Credit notes (381) are a separate UBL document and are not built" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "description": "BT-5 Invoice currency code, ISO 4217, such as USD" },
+    "due_date": { "type": "string", "format": "date", "description": "BT-9 Payment due date. EN 16931 BR-CO-25 requires it or payment terms whenever an amount is due" },
+    "buyer_reference": { "type": "string", "minLength": 1, "description": "BT-10 Buyer reference: the identifier the buyer asked to be quoted, such as a cost centre" },
+    "order_reference": { "type": "string", "minLength": 1, "description": "BT-13 Purchase order reference the buyer issued" },
+    "payment_terms": { "type": "string", "minLength": 1, "description": "BT-20 Payment terms, in words, such as Net 15" },
+    "invoice_note": { "type": "string", "minLength": 1, "description": "BT-22 Invoice note: words printed on the invoice. Naive's own remarks go in note" },
+    "period": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "BG-14 Invoicing period",
+      "properties": {
+        "start": { "type": "string", "format": "date", "description": "BT-73 Invoicing period start date" },
+        "end": { "type": "string", "format": "date", "description": "BT-74 Invoicing period end date" }
+      }
+    },
+    "seller": { "$ref": "#/$defs/trader", "description": "BG-4 Seller" },
+    "buyer": { "$ref": "#/$defs/trader", "description": "BG-7 Buyer" },
+    "customer": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "The customer record (customers/<id>.json) the invoice bills, by id, where the business keeps one" },
+    "payment_means": {
+      "type": "object",
+      "required": ["code"],
+      "additionalProperties": false,
+      "description": "BG-16 Payment instructions. The account it is paid into (BT-84) is not kept",
+      "properties": {
+        "code": { "type": "string", "pattern": "^([0-9]{1,3}|ZZZ)$", "description": "BT-81 Payment means type code from UNCL4461, such as 30 credit transfer, 48 bank card, 58 SEPA credit transfer or 59 SEPA direct debit" },
+        "payment_id": { "type": "string", "minLength": 1, "description": "BT-83 Remittance information: the text the payer is asked to quote, which a payment's remittance carries back" }
+      }
+    },
+    "allowances": { "type": "array", "items": { "$ref": "#/$defs/allowance_charge" }, "description": "BG-20 Document level allowances" },
+    "charges": { "type": "array", "items": { "$ref": "#/$defs/allowance_charge" }, "description": "BG-21 Document level charges" },
+    "lines": {
+      "type": "array",
+      "minItems": 1,
+      "description": "BG-25 Invoice lines",
+      "items": {
+        "type": "object",
+        "required": ["id", "quantity", "unit_code", "price", "name", "tax_category", "net_amount"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "description": "BT-126 Invoice line identifier, unique within the invoice" },
+          "quantity": { "type": "number", "description": "BT-129 Invoiced quantity" },
+          "unit_code": { "type": "string", "pattern": "^[A-Z0-9]{1,3}$", "description": "BT-130 Unit of measure code from UN/ECE Recommendation 20, such as C62 one, HUR hour or MON month" },
+          "price": { "type": "number", "minimum": 0, "description": "BT-146 Item net price, without VAT" },
+          "base_quantity": { "type": "number", "exclusiveMinimum": 0, "description": "BT-149 Item price base quantity, 1 when left out" },
+          "name": { "type": "string", "minLength": 1, "description": "BT-153 Item name" },
+          "description": { "type": "string", "minLength": 1, "description": "BT-154 Item description" },
+          "tax_category": { "$ref": "#/$defs/category", "description": "BT-151 Invoiced item VAT category code" },
+          "tax_rate": { "$ref": "#/$defs/rate", "description": "BT-152 Invoiced item VAT rate" },
+          "net_amount": { "$ref": "#/$defs/amount", "description": "BT-131 Invoice line net amount: quantity times price over base quantity, rounded to two decimals" },
+          "delivery": { "type": "string", "minLength": 1, "description": "Naive's own: the route of the record of what was delivered, such as service-delivery/engagements/e-01, so a line traces to a delivery. Not checked yet" }
+        }
+      }
+    },
+    "tax_breakdown": {
+      "type": "array",
+      "minItems": 1,
+      "description": "BG-23 VAT breakdown: one entry per VAT category and rate the lines, allowances and charges use (BR-CO-18)",
+      "items": {
+        "type": "object",
+        "required": ["category", "taxable_amount", "tax_amount"],
+        "additionalProperties": false,
+        "properties": {
+          "category": { "$ref": "#/$defs/category", "description": "BT-118 VAT category code" },
+          "rate": { "$ref": "#/$defs/rate", "description": "BT-119 VAT category rate" },
+          "taxable_amount": { "$ref": "#/$defs/amount", "description": "BT-116 VAT category taxable amount" },
+          "tax_amount": { "$ref": "#/$defs/amount", "description": "BT-117 VAT category tax amount" },
+          "exemption_reason": { "type": "string", "minLength": 1, "description": "BT-120 VAT exemption reason text, required for categories E, AE, K, G and O" },
+          "exemption_reason_code": { "type": "string", "minLength": 1, "description": "BT-121 VAT exemption reason code from the VATEX list, such as VATEX-EU-O" }
+        }
+      }
+    },
+    "totals": {
+      "type": "object",
+      "required": ["line_net", "tax_exclusive", "tax_inclusive", "payable"],
+      "additionalProperties": false,
+      "description": "BG-22 Document totals",
+      "properties": {
+        "line_net": { "$ref": "#/$defs/amount", "description": "BT-106 Sum of invoice line net amount" },
+        "allowances": { "$ref": "#/$defs/amount", "description": "BT-107 Sum of allowances on document level" },
+        "charges": { "$ref": "#/$defs/amount", "description": "BT-108 Sum of charges on document level" },
+        "tax_exclusive": { "$ref": "#/$defs/amount", "description": "BT-109 Invoice total amount without VAT" },
+        "tax": { "$ref": "#/$defs/amount", "description": "BT-110 Invoice total VAT amount, left out when no category carries tax" },
+        "tax_inclusive": { "$ref": "#/$defs/amount", "description": "BT-112 Invoice total amount with VAT" },
+        "paid": { "$ref": "#/$defs/amount", "description": "BT-113 Paid amount: paid in advance" },
+        "rounding": { "$ref": "#/$defs/amount", "description": "BT-114 Rounding amount" },
+        "payable": { "$ref": "#/$defs/amount", "description": "BT-115 Amount due for payment" }
+      }
+    },
+    "status": { "enum": ["draft", "issued", "void"], "description": "Naive's own: draft until a person issues it, then issued; void once withdrawn. Whether it is paid is read from the payments whose remittance names it, never stored" },
+    "decision": { "type": "string", "minLength": 1, "description": "The decision record that approved issuing it, by id" },
+    "note": { "type": "string", "description": "Naive's own remarks, not printed on the invoice" }
+  }
+}

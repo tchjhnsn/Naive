@@ -55,6 +55,8 @@ import * as ventureAnatomy from "./venture-anatomy.ts";
 import * as risk from "./risk.ts";
 import * as marketingMessage from "./marketing-message.ts";
 import * as problemPriority from "./problem-priority.ts";
+import * as invoice from "./invoice.ts";
+import * as payment from "./payment.ts";
 import { readFileSync } from "node:fs";
 
 let fails = 0;
@@ -66,7 +68,7 @@ writeFileSync(join(v, "venture.json"), JSON.stringify({ id: "kettle" }));
 mkdirSync(join(v, "product/bugs"), { recursive: true });
 writeFileSync(join(v, "product/bugs/save-loses-draft.json"), "{}");
 
-for (const g of [bug, glossary, publishTerms, reference, traceSpan, detector, detectorTrial, connection, capabilityCluster, languageRubric, questionFile, leadPlan, timeBox, meeting, productCapability, versionScope, rawDump, triage, opportunity, supportPolicy, supportCase, validationPlan, gatePolicies, marketAnatomy, industryAnatomy, ventureAnatomy, marketingMessage, problemPriority]) t(`${g.record}: describe asks at least one required field`, g.describe().ask.some((q) => q.required));
+for (const g of [bug, glossary, publishTerms, reference, traceSpan, detector, detectorTrial, connection, capabilityCluster, languageRubric, questionFile, leadPlan, timeBox, meeting, productCapability, versionScope, rawDump, triage, opportunity, supportPolicy, supportCase, validationPlan, gatePolicies, marketAnatomy, industryAnatomy, ventureAnatomy, marketingMessage, problemPriority, invoice, payment]) t(`${g.record}: describe asks at least one required field`, g.describe().ask.some((q) => q.required));
 
 const b = bug.draft({ title: "Save loses draft", severity: "P1", found_in: "0.6.0", repro: "open, type, save" }, { venture: v });
 t("bug: draft passes the schema", b.ok);
@@ -382,6 +384,14 @@ t("swot: each item cites its evidence", swot.draft({ strengths: [{ item: "Client
 const ini = initiative.draft({ name: "Launch group coaching", serves: ["grow-revenue"], milestones: [{ name: "First cohort of ten", status: "planned" }] });
 t("strategic-initiative: the id comes from the name and the route names it", ini.ok && ini.draft?.id === "launch-group-coaching" && ini.route === "foundation/initiatives/launch-group-coaching");
 t("strategic-initiative: an initiative serving no goal is refused", !initiative.draft({ name: "Launch group coaching" }).ok);
+
+const inv = invoice.draft({ number: "INV-9", issue_date: "2026-11-30", currency: "EUR", due_date: "2026-12-30", seller: { name: "A SAS", vat_id: "FR1", address: { country: "FR" } },
+  buyer: { name: "B GmbH", address: { country: "DE" } }, lines: [{ id: "1", quantity: 3, unit_code: "HUR", price: 10.5, name: "Work", tax_category: "S", tax_rate: 20 }] });
+t("invoice: the id comes from the number, the totals by EN 16931 and the status starts at draft", inv.ok && inv.draft?.id === "inv-9" && inv.draft.totals.payable === 37.8 && inv.draft.tax_breakdown[0].tax_amount === 6.3 && inv.draft.status === "draft" && inv.route === "finance/invoices/inv-9");
+t("invoice: an invoice with no lines is refused", !invoice.draft({ number: "INV-9", issue_date: "2026-11-30", currency: "EUR" }).ok);
+const pain = payment.draft({ message: "pain.001", end_to_end_id: "PAY-1", amount: 40, currency: "EUR", debtor: { name: "A SAS" }, creditor: { name: "Supplier" }, requested_execution_date: "2026-12-01" });
+t("payment: a pain.001 is a debit, pending until the bank reports it", pain.ok && pain.draft?.credit_debit === "DBIT" && pain.draft.status === "PDNG" && pain.route === "finance/payments/pay-1");
+t("payment: a camt.054 with no booking date fails the schema", !payment.draft({ message: "camt.054", credit_debit: "CRDT", end_to_end_id: "X", amount: 1, currency: "EUR", debtor: { name: "a" }, creditor: { name: "b" } }).ok);
 
 console.log(fails ? `${fails} failed` : "record generators: all pass");
 process.exitCode = fails ? 1 : 0;

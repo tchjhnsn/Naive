@@ -3755,6 +3755,189 @@ export type InternalTerms = {
   }[];
 };
 
+/** One invoice the business issues or receives, at finance/invoices/<id>.json (route finance/invoices/[id], EE-296), shaped on the semantic data model of EN 16931-1:2017 as OASIS UBL 2.1 and Peppol BIS Billing 3.0 express it. Each field's description starts with the business term (BT) or business group (BG) it holds, so a renderer, a bank or an accounting tool can map it without guessing; field names are Naive's own words, and no text of the standard is copied. The seller and the buyer are parties (parties/<id>.json) named by reference, with the name, identifiers and address as they stood on the day of issue, because an issued invoice does not change when the party record does. Amounts are in the invoice currency (BT-5, ISO 4217) with at most two decimals. The lines, the tax breakdown and the totals must agree by EN 16931's calculation rules (BR-CO-10 to BR-CO-17), which packages/naive/src/engine/invoice-totals.ts computes and node packages/naive/src/checks/check-invoices.ts checks. No bank account number is kept (BT-84 is not held): the system that sends the invoice adds it. Sending, Peppol access points and credit notes are not built. */
+export type Invoice = {
+  /** The record's id, the file name without .json */
+  id: string;
+  /** BT-1 Invoice number: the seller's unique identifier for the invoice */
+  number: string;
+  /**
+   * BT-2 Invoice issue date
+   * @format date
+   */
+  issue_date: string;
+  /** BT-3 Invoice type code from UNCL1001: 380, a commercial invoice. Credit notes (381) are a separate UBL document and are not built */
+  type_code: "380";
+  /** BT-5 Invoice currency code, ISO 4217, such as USD */
+  currency: string;
+  /**
+   * BT-9 Payment due date. EN 16931 BR-CO-25 requires it or payment terms whenever an amount is due
+   * @format date
+   */
+  due_date?: string;
+  /** BT-10 Buyer reference: the identifier the buyer asked to be quoted, such as a cost centre */
+  buyer_reference?: string;
+  /** BT-13 Purchase order reference the buyer issued */
+  order_reference?: string;
+  /** BT-20 Payment terms, in words, such as Net 15 */
+  payment_terms?: string;
+  /** BT-22 Invoice note: words printed on the invoice. Naive's own remarks go in note */
+  invoice_note?: string;
+  /** BG-14 Invoicing period */
+  period?: {
+    /**
+     * BT-73 Invoicing period start date
+     * @format date
+     */
+    start?: string;
+    /**
+     * BT-74 Invoicing period end date
+     * @format date
+     */
+    end?: string;
+  };
+  /** BG-4 Seller */
+  seller: InvoiceTrader;
+  /** BG-7 Buyer */
+  buyer: InvoiceTrader;
+  /** The customer record (customers/<id>.json) the invoice bills, by id, where the business keeps one */
+  customer?: string;
+  /** BG-16 Payment instructions. The account it is paid into (BT-84) is not kept */
+  payment_means?: {
+    /** BT-81 Payment means type code from UNCL4461, such as 30 credit transfer, 48 bank card, 58 SEPA credit transfer or 59 SEPA direct debit */
+    code: string;
+    /** BT-83 Remittance information: the text the payer is asked to quote, which a payment's remittance carries back */
+    payment_id?: string;
+  };
+  /** BG-20 Document level allowances */
+  allowances?: InvoiceAllowanceCharge[];
+  /** BG-21 Document level charges */
+  charges?: InvoiceAllowanceCharge[];
+  /** BG-25 Invoice lines */
+  lines: {
+    /** BT-126 Invoice line identifier, unique within the invoice */
+    id: string;
+    /** BT-129 Invoiced quantity */
+    quantity: number;
+    /** BT-130 Unit of measure code from UN/ECE Recommendation 20, such as C62 one, HUR hour or MON month */
+    unit_code: string;
+    /** BT-146 Item net price, without VAT */
+    price: number;
+    /** BT-149 Item price base quantity, 1 when left out */
+    base_quantity?: number;
+    /** BT-153 Item name */
+    name: string;
+    /** BT-154 Item description */
+    description?: string;
+    /** BT-151 Invoiced item VAT category code */
+    tax_category: InvoiceCategory;
+    /** BT-152 Invoiced item VAT rate */
+    tax_rate?: InvoiceRate;
+    /** BT-131 Invoice line net amount: quantity times price over base quantity, rounded to two decimals */
+    net_amount: InvoiceAmount;
+    /** Naive's own: the route of the record of what was delivered, such as service-delivery/engagements/e-01, so a line traces to a delivery. Not checked yet */
+    delivery?: string;
+  }[];
+  /** BG-23 VAT breakdown: one entry per VAT category and rate the lines, allowances and charges use (BR-CO-18) */
+  tax_breakdown: {
+    /** BT-118 VAT category code */
+    category: InvoiceCategory;
+    /** BT-119 VAT category rate */
+    rate?: InvoiceRate;
+    /** BT-116 VAT category taxable amount */
+    taxable_amount: InvoiceAmount;
+    /** BT-117 VAT category tax amount */
+    tax_amount: InvoiceAmount;
+    /** BT-120 VAT exemption reason text, required for categories E, AE, K, G and O */
+    exemption_reason?: string;
+    /** BT-121 VAT exemption reason code from the VATEX list, such as VATEX-EU-O */
+    exemption_reason_code?: string;
+  }[];
+  /** BG-22 Document totals */
+  totals: {
+    /** BT-106 Sum of invoice line net amount */
+    line_net: InvoiceAmount;
+    /** BT-107 Sum of allowances on document level */
+    allowances?: InvoiceAmount;
+    /** BT-108 Sum of charges on document level */
+    charges?: InvoiceAmount;
+    /** BT-109 Invoice total amount without VAT */
+    tax_exclusive: InvoiceAmount;
+    /** BT-110 Invoice total VAT amount, left out when no category carries tax */
+    tax?: InvoiceAmount;
+    /** BT-112 Invoice total amount with VAT */
+    tax_inclusive: InvoiceAmount;
+    /** BT-113 Paid amount: paid in advance */
+    paid?: InvoiceAmount;
+    /** BT-114 Rounding amount */
+    rounding?: InvoiceAmount;
+    /** BT-115 Amount due for payment */
+    payable: InvoiceAmount;
+  };
+  /** Naive's own: draft until a person issues it, then issued; void once withdrawn. Whether it is paid is read from the payments whose remittance names it, never stored */
+  status: "draft" | "issued" | "void";
+  /** The decision record that approved issuing it, by id */
+  decision?: string;
+  /** Naive's own remarks, not printed on the invoice */
+  note?: string;
+};
+
+/** An amount in the invoice currency, at most two decimals (EN 16931 BR-DEC rules) */
+export type InvoiceAmount = number;
+
+/** A VAT category code from UNCL5305 as EN 16931 restricts it: S standard rate, Z zero rated, E exempt, AE reverse charge, K intra-community supply, G export outside the EU, O outside the scope of tax, L Canary Islands IGIC, M Ceuta and Melilla IPSI */
+export type InvoiceCategory = "S" | "Z" | "E" | "AE" | "K" | "G" | "O" | "L" | "M";
+
+/** A VAT rate as a percentage, such as 20 for 20%. Left out for category O */
+export type InvoiceRate = number;
+
+export type InvoiceAddress = {
+  /** Address lines 1 to 3 (BT-35, BT-36, BT-162 for the seller; BT-50, BT-51, BT-163 for the buyer) */
+  lines?: string[];
+  /** City (BT-37 seller, BT-52 buyer) */
+  city?: string;
+  /** Post code (BT-38 seller, BT-53 buyer) */
+  postal_code?: string;
+  /** Country subdivision, such as a state (BT-39 seller, BT-54 buyer) */
+  subdivision?: string;
+  /** Country code, ISO 3166-1 alpha-2 (BT-40 seller, BT-55 buyer) */
+  country: string;
+};
+
+export type InvoiceTrader = {
+  /** The party record (parties/<id>.json) this trader is, by id. Optional, since a business may invoice before it keeps parties */
+  party?: string;
+  /** The registered name on the day of issue (BT-27 seller name, BT-44 buyer name) */
+  name: string;
+  /** A trading name where it differs (BT-28 seller, BT-45 buyer) */
+  trading_name?: string;
+  /** The legal registration identifier (BT-30 seller, BT-47 buyer) */
+  legal_id?: string;
+  /** The VAT identifier with its country prefix (BT-31 seller, BT-48 buyer) */
+  vat_id?: string;
+  /** The electronic address an invoice is delivered to (BT-34 seller, BT-49 buyer), with its EAS scheme code such as 0088 for a GLN or 9930 for a German VAT number. Peppol BIS requires it; EN 16931 does not */
+  endpoint?: {
+    /** The scheme code from the Electronic Address Scheme code list (EAS) */
+    scheme: string;
+    id: string;
+  };
+  /** The postal address (BG-5 seller, BG-8 buyer). Only the country is required */
+  address: InvoiceAddress;
+};
+
+export type InvoiceAllowanceCharge = {
+  /** The amount, without VAT (BT-92 allowance, BT-99 charge) */
+  amount: InvoiceAmount;
+  /** Why it is given or charged, in words (BT-97 allowance, BT-104 charge) */
+  reason?: string;
+  /** The reason as a code (BT-98 allowance from UNCL5189, BT-105 charge from UNCL7161) */
+  reason_code?: string;
+  /** Its VAT category (BT-95 allowance, BT-102 charge) */
+  tax_category: InvoiceCategory;
+  /** Its VAT rate (BT-96 allowance, BT-103 charge) */
+  tax_rate?: InvoiceRate;
+};
+
 /** One judgment request as the judgment cache answered it, one line of <venture>/.naive/judge-answers.jsonl (EE-252, packages/naive/src/engine/judge-answers.ts). Every judge site writes a line through the cache whenever a venture is in scope, whether its answers came from the cache or from the judge, so the cost of each site and any drift after a model release can be seen. The state a question was asked about is never written here. */
 export type JudgeAnswer = {
   /**
@@ -5930,6 +6113,76 @@ export type PatternCatalogSlug = string;
 
 /** A reference id in packages/naive/src/records/layers/<layer>/references/references.json */
 export type PatternCatalogRef = string;
+
+/** One payment, at finance/payments/<id>.json (route finance/payments/[id], EE-296), shaped on the ISO 20022 message elements a small business needs from two messages: pain.001 (customer credit transfer initiation, a payment the business asks its bank to make) and camt.054 (bank to customer debit and credit notification, a payment the bank reports booked). Each field's description names the ISO 20022 element it holds (EndToEndId, InstdAmt, Dbtr, Cdtr, RmtInf and the rest), so a bank, Stripe or an accounting tool can map it; field names are Naive's own words and no text of the standard is copied. The remittance names the invoices it settles by their record id and invoice number (BT-1), which is how node packages/naive/src/checks/check-invoices.ts reconciles each invoice's amount due against what was paid. No account number or IBAN is kept: each account is a money record id (money/<id>.json), as the spend register names its paying account. Sending a pain.001 to a bank, reading a camt.054 from one and a Stripe connection are not built. */
+export type Payment = {
+  /** The record's id, the file name without .json */
+  id: string;
+  /** The ISO 20022 message the record is shaped on: pain.001 for a credit transfer the business initiates, camt.054 for a debit or credit the bank notifies */
+  message: "pain.001" | "camt.054";
+  /** CdtDbtInd: CRDT when money comes into the business's account, DBIT when it goes out. A pain.001 is always DBIT */
+  credit_debit: "CRDT" | "DBIT";
+  /** EndToEndId: the identifier the initiating party gives the payment, carried unchanged to the creditor, at most 35 characters */
+  end_to_end_id: string;
+  /** InstrId: the instructing party's own identifier, at most 35 characters */
+  instruction_id?: string;
+  /** InstdAmt in pain.001, Amt in camt.054: the amount, positive, at most two decimals */
+  amount: number;
+  /** The Ccy attribute of the amount, ISO 4217 */
+  currency: string;
+  /** Dbtr: who pays */
+  debtor: PaymentAgent;
+  /** DbtrAcct, by reference: the business's own money record when it pays */
+  debtor_account?: PaymentMoney;
+  /** Cdtr: who is paid */
+  creditor: PaymentAgent;
+  /** CdtrAcct, by reference: the business's own money record when it is paid */
+  creditor_account?: PaymentMoney;
+  /** RmtInf: what the payment is for */
+  remittance?: {
+    /** Ustrd: free text, at most 140 characters */
+    unstructured?: string;
+    /** Strd: the invoices the payment settles, each a referred document of type CINV (commercial invoice) */
+    invoices?: {
+      /** The invoice record (finance/invoices/<id>.json) it settles, by id */
+      invoice: string;
+      /** RfrdDocInf/Nb: the invoice number (BT-1) as the payer quoted it */
+      number: string;
+      /** RfrdDocAmt/RmtdAmt: the part of the payment applied to this invoice */
+      amount: number;
+    }[];
+  };
+  /**
+   * ReqdExctnDt: the date the business asks its bank to pay on (pain.001)
+   * @format date
+   */
+  requested_execution_date?: string;
+  /**
+   * BookgDt: the date the bank booked the entry (camt.054)
+   * @format date
+   */
+  booking_date?: string;
+  /**
+   * ValDt: the date the money is available or ceases to be
+   * @format date
+   */
+  value_date?: string;
+  /** For a pain.001, TxSts from ExternalPaymentTransactionStatus1Code as pain.002 reports it (PDNG pending, ACTC and ACCP accepted, ACSP settlement in process, ACSC settlement completed, ACCC credited to the creditor, RJCT rejected, CANC cancelled). For a camt.054, Sts from ExternalEntryStatus1Code (BOOK booked, PDNG pending, INFO information only). Settled means ACSC or ACCC for a pain.001 and BOOK for a camt.054 */
+  status: "PDNG" | "ACTC" | "ACCP" | "ACSP" | "ACSC" | "ACCC" | "RJCT" | "CANC" | "BOOK" | "INFO";
+  /** The decision record that approved a payment the business makes, by id */
+  decision?: string;
+  note?: string;
+};
+
+export type PaymentAgent = {
+  /** The party record (parties/<id>.json) it is, by id */
+  party?: string;
+  /** Nm: the name as the message carries it */
+  name: string;
+};
+
+/** A money record id (money/<id>.json), never an account number */
+export type PaymentMoney = string;
 
 /** The PCF side of the link between roles and APQC's Process Classification Framework (EE-232), at packages/naive/src/functions/pcf-roles.json: for each element some role in the role library names in its pcf field, every such role with its RACI part. The role side is the source: packages/naive/src/engine/generators/pcf-roles.ts writes this file from packages/naive/src/roles/<id>/role.json and its --check fails when the file is stale, so the link is held both ways and cannot drift. Never edited by hand. It names PCF hierarchy ids, so it carries APQC's attribution. */
 export type PcfRoles = {

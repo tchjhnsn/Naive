@@ -23,7 +23,9 @@
     "deals",
     "purpose/money/summary",
     "it/connections",
-    "service-delivery/engagements"
+    "service-delivery/engagements",
+    "finance/invoices",
+    "finance/payments"
   ],
   "steps": [
     {
@@ -39,12 +41,13 @@
     },
     {
       "id": "receive-deposits",
-      "do": "Read each account's statement or connection, list the customer receipts since the last run, and set the account balance to what the statement says; you never move money yourself.",
+      "do": "Read each account's statement or connection, list the customer receipts since the last run, record each one as a payment (finance/payments/[id], a camt.054 credit) whose remittance names the invoices it pays where the payer gave their numbers, and set the account balance to what the statement says; you never move money yourself.",
       "engine": "generate",
       "skill": "perform-revenue-accounting",
       "activity": "9.2.3.2",
       "writes": [
-        "money/[id]"
+        "money/[id]",
+        "finance/payments/[id]"
       ]
     },
     {

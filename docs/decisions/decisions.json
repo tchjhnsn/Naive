@@ -6067,6 +6067,37 @@
           "expect": "exists"
         }
       ]
+    },
+    {
+      "id": "EE-296",
+      "date": "2026-12-03",
+      "decision": "Naive keeps invoices and payments as records on the standard message models. An invoice (finance/invoices/<id>.json) holds the business terms of EN 16931-1:2017 as OASIS UBL 2.1 and Peppol BIS Billing 3.0 express them, each field naming its BT or BG id: number, dates, currency (ISO 4217), the seller and buyer as party references with their names and addresses as on the day of issue, lines with VAT category, the VAT breakdown and the totals. A payment (finance/payments/<id>.json) holds the ISO 20022 elements of pain.001 and camt.054 a small business needs: end-to-end id, amount and currency, debtor and creditor, remittance naming the invoices it settles, dates and status. The totals are stored and held to EN 16931's calculation rules by check-invoices.ts; whether an invoice is paid is never stored and is read from settled payments. No account number is kept. A pure renderer writes an invoice as a UBL 2.1 Invoice. Sending, Peppol access points, bank connections and credit notes are not built.",
+      "why": "Torian on 2026-12-03 asked for the standards Naive lacks, invoice and payment messages among them, so invoices and payments can later be sent and reconciled through Stripe, banks and accounting tools without a translation per system. The design is docs/design/INVOICES_AND_PAYMENTS_2026-12-03.md.",
+      "status": "in-force",
+      "related": [
+        "EE-014",
+        "EE-284"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "docs/design/INVOICES_AND_PAYMENTS_2026-12-03.md",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/invoice.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/payment.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,66 @@
+{
+  "id": "inv-2026-0118",
+  "number": "INV-2026-0118",
+  "issue_date": "2026-11-22",
+  "type_code": "380",
+  "currency": "USD",
+  "due_date": "2026-12-06",
+  "payment_terms": "Due within 14 days of the invoice date",
+  "period": {
+    "start": "2026-11-22",
+    "end": "2026-12-21"
+  },
+  "seller": {
+    "name": "Steadfast Coaching LLC",
+    "trading_name": "Steadfast Coaching",
+    "address": {
+      "city": "Columbus",
+      "subdivision": "OH",
+      "country": "US"
+    }
+  },
+  "buyer": {
+    "name": "James W.",
+    "address": {
+      "city": "Chicago",
+      "subdivision": "IL",
+      "country": "US"
+    }
+  },
+  "customer": "c-004",
+  "payment_means": {
+    "code": "48",
+    "payment_id": "INV-2026-0118"
+  },
+  "lines": [
+    {
+      "id": "1",
+      "quantity": 1,
+      "unit_code": "MON",
+      "price": 189,
+      "name": "Monthly Coaching",
+      "description": "Coached training for 22 November to 21 December 2026",
+      "tax_category": "O",
+      "delivery": "service-delivery/engagements/james-monthly",
+      "net_amount": 189
+    }
+  ],
+  "tax_breakdown": [
+    {
+      "category": "O",
+      "taxable_amount": 189,
+      "tax_amount": 0,
+      "exemption_reason": "Not subject to VAT: a coaching service supplied in the United States",
+      "exemption_reason_code": "VATEX-EU-O"
+    }
+  ],
+  "totals": {
+    "line_net": 189,
+    "tax_exclusive": 189,
+    "tax": 0,
+    "tax_inclusive": 189,
+    "payable": 189
+  },
+  "status": "issued",
+  "note": "Billed by the payments processor on the monthly renewal date; the founder confirmed it went out on 22 November."
+}
