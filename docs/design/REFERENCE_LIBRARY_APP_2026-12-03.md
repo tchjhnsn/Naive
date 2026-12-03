@@ -15,61 +15,72 @@ It builds on `docs/design/OBSERVED_VENTURES_2026-11-26.md`. That design names th
 | Need | What exists | Where |
 |---|---|---|
 | The data | Every public filing, its text, XBRL figures and codebook labels per company | Dogfood `library/datasets/ventures/full-records/businesses/<id>/` (T005) |
-| A contract for handing it to Naive | Record packs: records valid against Naive's element homes, with provenance and unknowns | Dogfood `docs/design/NAIVE_RECORDS_CONTRACT_2026-12-02.md`; exporter T006 |
+| A contract for handing it to Naive | Record packs: strategy records valid against Naive's element homes, with provenance and unknowns, read by a private eval loader in Naive | Dogfood `docs/design/NAIVE_RECORDS_CONTRACT_2026-12-02.md`; exporter T006 (merged in Dogfood #118 and #129) |
 | One register of organizations and people | `party` record, names only, `member_of` for people | `packages/naive/src/records/party.schema.json` |
 | A GitHub-style app with two rails and a sidebar per tab | `/workspace`, with data tables and saved views | `site/app/workspace/`, `site/components/workspace/` |
-| A local API with row and schema endpoints | `naive openapi`, `GET /openapi.json` | `packages/naive/src/interfaces/api/` |
+| A local API with row and schema endpoints | `naive openapi`, `GET /openapi.json` | `packages/naive/src/interfaces/api/server.ts`, `openapi.ts` |
+| Person titles as sourced claims, a reviewer role, venture edges in the library | F3 observed claim, `reference-library-reviewer`, `library/graph/edges/` | `docs/design/OBSERVED_VENTURES_2026-11-26.md` (design) |
 | The layout | The Willamette folder: 13 functions on rail 1, kinds on rail 2, documents in the sidebar, filings with marked passages, gaps | the published Willamette folder (prototype) |
 
-What's missing: an importer from record packs, an index to query, people as data, and a company view in the app.
+What's missing: documents and other functions in the packs, an importer, an index to query, a person across companies, and a company view in the app.
 
 ## 2. The data path
 
 ```
-Dogfood full-records/<id>/  ->  T006 record pack  ->  naive library import  ->  Dogfood library/<id>/ (observed venture, Git)
-                                                                               ->  naive library index  ->  library.sqlite (derived)
-                                                                                                              -> API, MCP, /workspace/library
+Dogfood dataset            T006 exporter          one reader in Naive (packages/naive/src/library/)
+facts, documents,   ->     record pack     ->     readPack(dir)  ->  eval loader (the contract's, unchanged role)
+measures, events                                                ->  naive library import  ->  $NAIVE_LIBRARY/<id>/ (observed venture, Git)
+                                                                                           ->  naive library index   ->  $NAIVE_LIBRARY/.naive/library.sqlite
 ```
 
-1. **Record pack (Dogfood).** T006 already writes the facts, measures, events, provenance and unknowns. Two additions to the contract:
-   - `kind` on every document and fact: `guide`, `assessment`, `register`, `ledger` or `source`. A fixed table in the contract derives it from the element and the tense, for example E2 mission → guide, E24 threats → assessment, E1 profile → register, a measure or an achieved event → ledger, a filing → source. No model call.
-   - `roles`: person, organization, title, from, to, and the source document for each public role (section 4).
-2. **Import (Naive).** `naive library import <pack>` writes the pack as an observed venture in the reference library (mode `observed`, owner null), through the router, every field citing its fact id. Re-importing a newer pack amends the records and leaves the history intact.
-3. **Index (Naive).** `naive library index` rebuilds `library.sqlite` from the reference library. The index is derived: it is never edited, it is gitignored, and deleting it loses nothing.
+**Inputs today.** T006 reads the shared tables at the top of `library/datasets/ventures/` (`facts/strategy.csv`, `documents.csv`, `measures.csv`, `events.csv` and the forecast tables), so it covers Debellation and Willamette, and strategy only. T005 companies live in `full-records/businesses/<id>/`. Contract addition C3 below points T006 at those folders too.
+
+**Contract additions** (Dogfood, `NAIVE_RECORDS_CONTRACT_2026-12-02.md`; one PR, L1):
+
+- **C1, documents.** A pack gains `documents.jsonl`: one line per stored document with its id, form, filed date, period, kind of filing, SEC URL, SHA-256 and the path of its text inside the Dogfood dataset. The text itself stays in Dogfood; the index reads it from there at index time, through the same environment variable. Without C1 there is nothing for the document table, the full-text search or the reader.
+- **C2, kind.** Every record and document line carries `kind`: `guide`, `assessment`, `register`, `ledger` or `source`. A fixed table in the contract derives it from the element and the fact's `plan_or_actual` field (already a dataset column; the pack adds it to `pack-provenance.jsonl`) or, for an event, its status. Examples: E2 mission → guide; E24 threats → assessment; E1 profile → register; a measure or an achieved event → ledger; a filing → source. No model call.
+- **C3, T005 folders.** T006 also reads `full-records/businesses/<id>/` (its `documents.csv`, `measures.csv` and fact tables), so NVIDIA, SpaceX and Anthropic get packs. Finance facts and measures, external relationships and events come through where their homes exist in Naive. A function with no Naive home yet is reported as an unknown with reason `not_yet_collected`, and the app shows it as a gap.
+- **C4, people as title claims.** Officers, directors, insiders and founders arrive as **proposed F3 `title` claims** in the observed-claim shape of `OBSERVED_VENTURES_2026-11-26.md` (N6, F3): person, title, source, `origin`, `observed_on` and `review_by` (`observed_on` plus 12 months), not as a new people field. Each person is a `party` of kind person in that venture.
+
+**One reader in Naive.** The contract already gives Naive a private eval loader that reads a pack directory named at run time. This design does not add a second reader: `readPack(dir)` in `packages/naive/src/library/` is that loader, and `naive library import` is a second caller of it. Paths come only from environment variables (`NAIVE_RECORD_PACKS` for packs, `NAIVE_LIBRARY` for the reference library, which is Dogfood's `library/`), never from a committed path, so `check-evals.ts` keeps refusing Dogfood paths in public exemplars. The decision record the contract already owes (an EE entry) covers both callers: the loader for evals, the import for the reference library.
+
+**Import.** `naive library import` writes a pack into `$NAIVE_LIBRARY/<id>/` as an observed venture (mode `observed`, owner null) through the router, every field citing its fact id. Claims arrive as proposed; a person with the `reference-library-reviewer` role accepts them, as the observed-ventures design says. Re-importing a newer pack amends records and keeps their history.
+
+**Index.** `naive library index` rebuilds `$NAIVE_LIBRARY/.naive/library.sqlite` with Node's built-in `node:sqlite` (the client Naive's durable workflows already use, `core/effect/node-sqlite.ts`), so no new dependency. The index is derived: never edited, gitignored, and deleting it loses nothing.
 
 ## 3. The index
 
-SQLite with FTS5 full-text search: free, a single file, and enough for a handful of companies.
+SQLite with FTS5 full-text search: free, one file, and enough for a handful of companies.
 
-| Table | One row per |
-|---|---|
-| `companies` | company: id, name, CIK, NAICS, status, filings span |
-| `people` | person: id, name |
-| `roles` | public role: person, company, title, from, to, source |
-| `documents` | stored document: company, form, filed, period, kind, URL, SHA-256 |
-| `facts` | fact: company, function, element, kind, tense, value, quote, document, date held, review status |
-| `measures` | figure: company, concept, period, value, unit, source |
-| `events` | event: company, kind, date, description, source |
-| `unknowns` | gap: company, function, element, reason code |
-| `fts` | searchable text of facts, quotes and document passages |
+| Table | One row per | From |
+|---|---|---|
+| `companies` | observed venture: id, name, CIK, NAICS, status, filings span | `venture.json`, E1 records |
+| `people` | cross-company person (section 4) | `library/graph/people/` |
+| `roles` | accepted title claim: person, company, title, from, to, source, `review_by` | F3 title claims, accepted only |
+| `documents` | stored document: company, form, filed, period, kind, URL, SHA-256 | C1 |
+| `facts` | record field: company, function, element, kind, value, quote, document, date held, review status | records and their provenance |
+| `measures` | figure: company, concept, period, value, unit, source | measures |
+| `events` | event: company, kind, date, description, source | events |
+| `unknowns` | gap: company, function, element, reason code | `unknowns.json` |
+| `fts` | searchable text of record values, quotes and document passages | the above plus C1 text |
 
 The Postgres version on Neon later takes the same tables, so the API doesn't change when it moves.
 
 ## 4. Key people
 
 - **Who counts.** Officers and directors named in a 10-K (Part III) or proxy statement (DEF 14A); insiders reporting on Forms 3, 4 and 5; founders and related persons named in Form C and Form D. All are public EDGAR filings.
-- **Rules (A3 of the observed-ventures design).** Public-role facts only, each one sourced, reviewed every 12 months, no LinkedIn scraping. The party record stays names only: no email, phone or address.
-- **One person, one record.** The same person across companies (a director on two boards) is one party with two roles. People are matched on name plus company plus role dates. An uncertain match stays as two records with a `possibly_same` note for a person to settle; nothing is merged on a guess.
+- **Rules (A3 and F3 of the observed-ventures design).** Public-role facts only. Each title is an F3 claim with a public source, an `origin` other than `derived`, and `review_by` at 12 months, accepted by the `reference-library-reviewer`. A claim past `review_by` shows as stale and drops out of current roles until it is reviewed again. Party records stay names only.
+- **One person across companies.** Party records are per venture (`check-ventures.ts`), so a director of NVIDIA and of another watched company is two party files. The cross-company person is a small record in the reference library, beside the venture edges the observed-ventures design already puts there: `library/graph/people/<id>.json`, holding the person's name and the list of `{ venture, party }` it joins. An uncertain match is written to `library/graph/people/candidates.jsonl` as `possibly_same`, and only the reviewer turns it into a person record; nothing is merged on a guess. This needs a schema (`library-person.schema.json`) and a check; both are in L3.
 
 ## 5. Queries
 
-- **REST**, generated into the existing OpenAPI document:
+- **REST.** The new routes go into `interfaces/api/server.ts`'s fixed list, beside `GET /openapi.json`, and `openapi.ts` describes them in the same document:
   - `GET /library/search?q=` for full-text search, with filters for company, function, kind and years;
   - `GET /library/companies` and `GET /library/companies/{id}`;
   - `GET /library/companies/{id}/facts?function=&kind=&element=&from=&to=`;
   - `GET /library/companies/{id}/measures?concept=`, `/events` and `/unknowns`;
   - `GET /library/people` and `GET /library/people/{id}` (roles across companies).
-- **MCP** (Naive's main interface): `library.search`, `library.facts` and `library.person`, the same queries as tools, so any agent can ask the library.
+- **MCP** (Naive's main interface), following the `mentura_*` naming: `mentura_library_search`, `mentura_library_facts` and `mentura_library_person`, the same queries as tools, so any agent can ask the library.
 - **Saved views** over the index, the existing view-definition mechanism: for example "every company's stated threats since 2020" or "directors who sit on two boards".
 - Every answer carries its source: the document and the quoted passage, or the reason a value is unknown.
 
@@ -88,14 +99,14 @@ Accessibility carries over from the prototype: labelled navigation for each rail
 
 | PR | Repo | What | Proof |
 |---|---|---|---|
-| L1 | Dogfood | Contract: `kind` table and `roles` in record packs; T006 emits them | `check_export.py` passes on Willamette and NVIDIA packs |
-| L2 | Dogfood | People extraction: officers and directors from 10-K and DEF 14A, reporting owners from Forms 3, 4 and 5, related persons from Form C and D | Check against EDGAR's own reporting-owner data for NVIDIA |
-| L3 | Naive | `naive library import` writes a pack as an observed venture through the router | Round trip: import Willamette, export it again, compare |
-| L4 | Naive | `naive library index` builds `library.sqlite` with FTS5 | Row counts match the reference library; rebuild gives the same file |
-| L5 | Naive | REST routes in OpenAPI, plus the three MCP tools | Route tests; `naive openapi` lists them |
+| L1 | Dogfood | Contract additions C1 to C4; T006 emits them and reads the T005 folders | `check_export.py` passes on Willamette's and NVIDIA's packs |
+| L2 | Dogfood | People extraction into proposed title claims: officers and directors from 10-K and DEF 14A, reporting owners from Forms 3, 4 and 5, related persons from Form C and D | Checked against EDGAR's own reporting-owner data for NVIDIA |
+| L3 | Naive | `packages/naive/src/library/`: `readPack`, the eval loader on it, `naive library import`, `library-person.schema.json` and its check, and the EE decision record | Round trip: import Willamette, export it again, compare; the eval loader still passes its tests |
+| L4 | Naive | `naive library index` builds `$NAIVE_LIBRARY/.naive/library.sqlite` with FTS5 | Row counts match the reference library; rebuilding gives the same rows |
+| L5 | Naive | REST routes in `server.ts` and `openapi.ts`, plus the three `mentura_library_*` MCP tools | Route tests; `naive openapi` lists them |
 | L6 | Naive | `/workspace/library`: index, company view, document reader, person page | Playwright at desktop and phone widths; keyboard pass |
 
-L1 and L2 go to Cursor under T005 and T006. L3 to L6 go to pstack workers in Naive. Willamette is the first import, because its records are already reviewed, then NVIDIA once it clears T005 review.
+L1 and L2 go to Cursor under T005 and T006. L3 to L6 go to pstack workers in Naive, in order. Willamette is the first import, because its records are already reviewed, then NVIDIA once it clears T005 review.
 
 ## 8. Decided, deferred, open
 
