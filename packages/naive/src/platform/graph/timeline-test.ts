@@ -7,6 +7,7 @@
 import assert from "node:assert/strict";
 import { Effect } from "effect";
 import { memoryFs, VentureFs } from "../../core/effect/fs.ts";
+import { recordEffect } from "../../core/provenance.ts";
 import { nodeId, type KindId } from "./machine.ts";
 import {
   appendLine, comparePlaces, decodeProvenance, repairedNext, reserve, type JournalId, type Place, type RawEvent,
@@ -104,6 +105,23 @@ test("reserve takes a block and releases it before the body, and appendLine fill
   const next = on(fs, appendLine(DIR, "judge", { at: "2026-01-01T00:00:01.000Z", site: "proof", questions: ["q"], cached: [], asked: ["q"] }, [], "k2"));
   assert.equal(body.seq, 2);
   assert.equal(next.seq, 4);
+});
+
+test("record and a run line take the next numbers from the one counter", () => {
+  const fs = memoryFs({ "/v/goals/a.json": "{}\n" });
+  on(fs, recordEffect(DIR, { entity: "goals/a.json", activity: "write", agent: { kind: "person", id: "ada" } }));
+  const run = on(fs, appendLine(DIR, "runs", { workflow: "strategy/intake", at: "2026-01-02T00:00:00.000Z", outcome: "done", by: "ada" }, [], "run-1"));
+  const raw = (fs.files.get("/v/provenance.jsonl") ?? "").trim();
+  const line = JSON.parse(raw) as { seq?: number; timeline_key?: string; events?: { node: string; kind: string; payload: { sha256?: string } }[]; hash?: string; prev?: string };
+  assert.equal(line.seq, 1);
+  assert.equal(line.prev, "genesis");
+  assert.equal(typeof line.hash, "string");
+  assert.equal(line.timeline_key?.length, 64);
+  assert.equal(line.events?.[0]?.kind, "write");
+  assert.equal(line.events?.[0]?.node, "record/goals/a.json");
+  assert.equal(typeof line.events?.[0]?.payload.sha256, "string");
+  assert.equal(run.seq, 2);
+  assert.equal((JSON.parse(fs.files.get("/v/.naive/timeline.json") ?? "{}") as { next: number }).next, 3);
 });
 
 console.log(`\n${passed} tests passed`);

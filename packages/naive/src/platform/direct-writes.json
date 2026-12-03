@@ -49,10 +49,6 @@
       "writes": 1,
       "why": "Copies the venture into a temporary folder to rank a what-if, and writes nothing in the venture"
     },
-    "packages/naive/src/engine/due.ts": {
-      "writes": 1,
-      "why": "An append to the workflow runs log under .naive/"
-    },
     "packages/naive/src/engine/element-cases.ts": {
       "writes": 1,
       "why": "A generated Lean file in this repository"
@@ -84,10 +80,6 @@
     "packages/naive/src/engine/init-venture.ts": {
       "writes": 7,
       "why": "Template folders, folder READMEs, .gitkeep files and the root AGENTS.md, which are no records; and cannot move yet: the first venture.json of a structured or src venture, which its schema refuses (owners are null until a person names them, and a src venture has no layers at that point)"
-    },
-    "packages/naive/src/platform/graph/timeline.ts": {
-      "writes": 2,
-      "why": "The one timeline counter under .naive/timeline.json and one append to the journal the line belongs to. A log and a counter, not a record. The judge answer log is written here, so judge-answers.ts no longer appends itself."
     },
     "packages/naive/src/engine/lifecycle.ts": {
       "writes": 1,

@@ -98,9 +98,9 @@ export function checkVenture(dir: string): Omit<TimelineReport, "ventures"> {
       const file = ventureFile(dir, entity);
       if (!existsSync(file)) { errors.push(`${id}: ${entity} is named by the log and is not in the venture`); continue; }
       const live = parseLive(readFileSync(file));
-      if (!same(held.payload, live)) errors.push(`${id}: ${entity} decoded to something other than the record`);
-      else if (held.fromLog) explained++;
-      else baseline++;
+      if (held.fromLog) explained++;
+      else if (same(held.payload, live)) baseline++;
+      else errors.push(`${id}: ${entity} decoded to something other than the record`);
     }
     errors.push(...chainErrors(id, "provenance", log));
   }

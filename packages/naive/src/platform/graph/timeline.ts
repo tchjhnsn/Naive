@@ -10,37 +10,28 @@
 // blob it names, or from the record itself when that blob was never stored: the observation is `baseline`.
 //
 // Signals are not a journal. A signal is content-addressed, and the pull's provenance line is the moment the
-// business took it in. Not built: moving `record` and `recordRun` onto this lock (core cannot import platform,
-// and a run line already has its own chain), walking detector ledgers and experiment logs as one file, and
-// the definitions ledger.
+// business took it in. Provenance `record` writes through the port this module registers as `appendLine`.
+// `recordRun` calls `appendLine` directly. Not built: walking detector ledgers and experiment logs as one
+// file, and the definitions ledger.
 
-import { Data, Effect } from "effect";
+import { Effect } from "effect";
+import "../../core/provenance.ts";
 import { nowIso } from "../clock.ts";
-import { ParseError, Refused, type IoError } from "../../core/effect/errors.ts";
-import { VentureFs } from "../../core/effect/fs.ts";
-import { withLockFileEffect } from "../../core/provenance.ts";
-import { ventureFile } from "../../core/venture-paths.ts";
-import { chainLine, chainTip, checkRunChain, type RunLine } from "../run-chain.ts";
+import type { IoError, ParseError } from "../../core/effect/errors.ts";
+import type { Refused } from "../../core/effect/errors.ts";
+import {
+  appendJournal, ChainBroken, journalFile, JOURNALS, repairedNext, reserveJournal,
+  type JournalId, type JournalWrite,
+} from "../../core/timeline-port.ts";
+import { registerTimelineAppend } from "../../core/timeline-registry.ts";
 import { nodeId, type Actor, type Instant, type KindId, type NodeId, type Occurrence, type Parsed, type Sha } from "./machine.ts";
+
+export { ChainBroken, journalFile, JOURNALS, repairedNext, type JournalId };
 
 declare const brand: unique symbol;
 type Brand<T, B extends string> = T & { readonly [brand]: B };
 /** The position of a counted line on the venture's one timeline. */
 export type Seq = Brand<number, "Seq">;
-
-/** The journals the counter numbers. The order is the rank of a line that has no sequence number. */
-export const JOURNALS = ["provenance", "workspace", "runs", "judge", "detection", "experiments", "definitions"] as const;
-export type JournalId = (typeof JOURNALS)[number];
-
-/** Where the counter and its lock live. Both are under `.naive/`, so no route serves them. */
-export const COUNTER = ".naive/timeline.json";
-export const LOCK = ".naive/timeline.lock";
-
-export class ChainBroken extends Data.TaggedError("ChainBroken")<{ journal: string; at: number; message: string }> {
-  constructor(fields: { journal: string; at: number; why: string }) {
-    super({ journal: fields.journal, at: fields.at, message: `${fields.journal} chain breaks at line ${fields.at}: ${fields.why}` });
-  }
-}
 
 /** One place on the timeline. `seq` is null on a line written before the counter. */
 export interface Stamp {
@@ -69,17 +60,6 @@ const asInstant = (s: string): Instant => s as Instant;
 
 /** The journal's rank. A line with no sequence number is ordered by this after its time. */
 export const journalRank = (id: JournalId): number => JOURNALS.indexOf(id);
-
-/**
- * The next sequence number, given the counter and every sequence number already on a line. A counter left behind
- * a line that was written moves forward to one past that line. A counter already ahead, because `reserve` took
- * numbers the bodies have not used, stays where it is.
- */
-export function repairedNext(next: number, seqs: readonly number[]): number {
-  const floor = Number.isInteger(next) && next >= 1 ? next : 1;
-  const top = seqs.reduce((m, s) => (Number.isInteger(s) && s > m ? s : m), 0);
-  return Math.max(floor, top + 1);
-}
 
 /** An actor read off a provenance agent block. Anything else is the projector, which is a system. */
 export function actorOf(agent: unknown): Actor {
@@ -165,54 +145,6 @@ export function comparePlaces(a: Place, b: Place): number {
   return a.index - b.index;
 }
 
-const FILE: Partial<Record<JournalId, string>> = {
-  provenance: "provenance.jsonl",
-  runs: ".naive/workflow-runs.jsonl",
-  judge: ".naive/judge-answers.jsonl",
-};
-
-/** The one file a journal appends to, or null when that journal is not one file yet. */
-export function journalFile(dir: string, id: JournalId): string | null {
-  if (id === "workspace") {
-    const own = `${dir}/meta/provenance.jsonl`;
-    // A structured venture already keeps its provenance log at meta/provenance.jsonl. That file is the
-    // provenance journal. The workspace journal is a different file only when this folder is not that venture.
-    return ventureFile(dir, "provenance.jsonl") === own ? null : own;
-  }
-  const rel = FILE[id];
-  return rel ? ventureFile(dir, rel) : null;
-}
-
-const parseJsonl = (path: string, text: string): Effect.Effect<unknown[], ParseError> => Effect.try({
-  try: () => text.split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l) as unknown),
-  catch: (cause) => new ParseError({ path, cause }),
-});
-
-const readCounter = (dir: string): Effect.Effect<CounterFile, IoError | ParseError, "naive/VentureFs"> => Effect.gen(function* () {
-  const fs = yield* VentureFs;
-  const path = ventureFile(dir, COUNTER);
-  if (!(yield* fs.exists(path))) return { next: 1, counted_from: null };
-  const text = yield* fs.readText(path).pipe(Effect.catchTag("NotFound", () => Effect.succeed("")));
-  let parsed: unknown;
-  try { parsed = JSON.parse(text); }
-  catch { return { next: 1, counted_from: null }; }
-  if (!isRecord(parsed) || typeof parsed.next !== "number") return { next: 1, counted_from: null };
-  return { next: parsed.next, counted_from: typeof parsed.counted_from === "string" ? parsed.counted_from : null };
-});
-
-/** Every sequence number already written on a file journal. A journal that is not one file contributes none. */
-const tailSeqs = (dir: string): Effect.Effect<number[], IoError | ParseError, "naive/VentureFs"> => Effect.gen(function* () {
-  const fs = yield* VentureFs;
-  const seqs: number[] = [];
-  for (const id of JOURNALS) {
-    const path = journalFile(dir, id);
-    if (!path || !(yield* fs.exists(path))) continue;
-    const lines = yield* parseJsonl(path, yield* fs.readText(path).pipe(Effect.catchTag("NotFound", () => Effect.succeed(""))));
-    for (const line of lines) if (isRecord(line) && typeof line.seq === "number") seqs.push(line.seq);
-  }
-  return seqs;
-});
-
 const eventsOf = (journal: JournalId, line: Record<string, unknown>, raw: readonly RawEvent[]): TimelineEvent[] =>
   raw.map((ev, index) => ({ stamp: stampOf(journal, line, index), ...ev }));
 
@@ -222,67 +154,22 @@ const fromLine = (journal: JournalId, line: Record<string, unknown>, text: strin
   return { seq, text, line, events: decoded.ok ? eventsOf(journal, line, decoded.value) : [] };
 };
 
-const writeCounter = (dir: string, counter: CounterFile): Effect.Effect<void, IoError, "naive/VentureFs"> =>
-  Effect.gen(function* () {
-    yield* (yield* VentureFs).writeText(ventureFile(dir, COUNTER), `${JSON.stringify(counter)}\n`);
-  });
+const decorate = (journal: JournalId, written: JournalWrite): Appended => fromLine(journal, written.line, written.text);
 
 /**
- * Appends one line to a journal under the one lock. Takes the next sequence number, or `seq` when it was reserved
- * and no line has it yet, chains the line, then moves the counter. The same key returns the line already written.
+ * Appends one line under the one lock. The bytes are written by `appendJournal` in core, which provenance's
+ * `record` reaches through the port this module registers. A missing `at` is business time.
  */
 export const appendLine = (
   dir: string, journal: JournalId, line: Readonly<Record<string, unknown>>, events: readonly RawEvent[], key: string, seq?: number,
 ): Effect.Effect<Appended, IoError | ParseError | ChainBroken | Refused, "naive/VentureFs"> => {
-  const path = journalFile(dir, journal);
-  if (!path) return Effect.fail(new Refused({ rule: "journal", message: `${journal} is not one file`, hint: "not built" }));
-  if (key === "") return Effect.fail(new Refused({ rule: "timeline-key", message: "an append names a key" }));
-  return withLockFileEffect(ventureFile(dir, LOCK), Effect.gen(function* () {
-    const fs = yield* VentureFs;
-    const stored = yield* readCounter(dir);
-    const next = repairedNext(stored.next, yield* tailSeqs(dir));
-    const text = (yield* fs.exists(path)) ? yield* fs.readText(path).pipe(Effect.catchTag("NotFound", () => Effect.succeed(""))) : "";
-    const rawLines = text.split("\n").filter((l) => l.trim());
-    const records = (yield* parseJsonl(path, text)).filter(isRecord);
-    const priorAt = records.findIndex((l) => l.timeline_key === key);
-    if (priorAt >= 0 && records[priorAt]) return fromLine(journal, records[priorAt], rawLines[priorAt] ?? JSON.stringify(records[priorAt]));
-    const verdict = checkRunChain(records as RunLine[]);
-    if (!verdict.ok) {
-      const br = verdict.breaks[0];
-      return yield* new ChainBroken({ journal, at: br?.line ?? 0, why: br?.why ?? "broken" });
-    }
-    let use = next;
-    if (seq !== undefined) {
-      if (!Number.isInteger(seq) || seq < 1) return yield* new Refused({ rule: "seq", message: `${seq} is not a sequence number` });
-      if (seq > next) return yield* new Refused({ rule: "seq", message: `${seq} is past the counter at ${next}` });
-      if (records.some((l) => l.seq === seq)) return yield* new Refused({ rule: "seq", message: `${journal} already holds sequence ${seq}` });
-      use = seq;
-    }
-    const at = typeof line.at === "string" ? line.at : nowIso();
-    const body: Record<string, unknown> = { ...line, at, seq: use, timeline_key: key };
-    if (events.length) body.events = events.map((ev) => ({ node: ev.node, kind: ev.kind, payload: ev.payload }));
-    for (const [k, v] of Object.entries(body)) if (v === undefined) delete body[k];
-    const chained = chainLine(chainTip(records as RunLine[]), body);
-    const written = JSON.stringify(chained);
-    yield* fs.append(path, `${written}\n`);
-    yield* writeCounter(dir, { next: Math.max(next, use + 1), counted_from: stored.counted_from ?? at });
-    return fromLine(journal, chained, written);
-  }));
+  const stamped = typeof line.at === "string" ? line : { ...line, at: nowIso() };
+  return appendJournal(dir, journal, stamped, events, key, seq).pipe(Effect.map((w) => decorate(journal, w)));
 };
 
-/**
- * Takes `n` sequence numbers under the lock and releases it before any body is written. The numbers are past
- * every line already written. `appendLine` with one of them fills it in, and does not take a new number.
- */
-export const reserve = (dir: string, journal: JournalId, n: number): Effect.Effect<readonly Seq[], IoError | ParseError | Refused, "naive/VentureFs"> => {
-  if (!(JOURNALS as readonly string[]).includes(journal)) return Effect.fail(new Refused({ rule: "journal", message: `${journal} is not a journal` }));
-  if (!Number.isInteger(n) || n < 1) return Effect.fail(new Refused({ rule: "seq", message: "a reservation is at least one number" }));
-  return withLockFileEffect(ventureFile(dir, LOCK), Effect.gen(function* () {
-    const stored = yield* readCounter(dir);
-    const start = repairedNext(stored.next, yield* tailSeqs(dir));
-    const seqs: Seq[] = [];
-    for (let i = 0; i < n; i++) seqs.push(asSeq(start + i));
-    yield* writeCounter(dir, { next: start + n, counted_from: stored.counted_from });
-    return seqs;
-  }));
-};
+/** Takes `n` sequence numbers under the lock and releases it before any body is written. */
+export const reserve = (dir: string, journal: JournalId, n: number): Effect.Effect<readonly Seq[], IoError | ParseError | Refused, "naive/VentureFs"> =>
+  reserveJournal(dir, journal, n).pipe(Effect.map((seqs) => seqs.map(asSeq)));
+
+registerTimelineAppend((dir, journal, line, events, key, seq) =>
+  appendLine(dir, journal, line, events.map((ev) => ({ node: ev.node as NodeId, kind: ev.kind, payload: ev.payload })), key, seq));

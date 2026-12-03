@@ -57,14 +57,13 @@ flowchart TD
 
 ## How it connects
 
-- Called by: `appendAnswer` in `../engine/judge-answers.ts`, which chains a new judge line through `appendLine`. `register` and `kinds()` still have no caller, because the door is not built, and `describe` is the pure half the test and the generator use.
+- Called by: `appendAnswer` in `../engine/judge-answers.ts`, `recordRun` in `../engine/due.ts`, and `record` in `../../core/provenance.ts` through the port this module registers. `register` and `kinds()` still have no caller, because the door is not built, and `describe` is the pure half the test and the generator use.
 - Calls: `machine.ts` imports `node:crypto` alone, for the sha256 of a kind's table. `timeline.ts` imports `effect`, the clock, the provenance lock and `run-chain.ts`. Neither imports a unit above platform.
 - Records: none. A kind says in its `stored` which record projects it, and the projection is the door's work, not the machine's.
 
 ## Not built
 
 - The door, propagation over edges, the checkpoint cache, and the node kinds themselves, one file per kind in the engine (EE-300, the units after this one).
-- Moving `record` and `recordRun` onto the one lock. A provenance line `record` writes still has no `seq` and no `events`, and a run line keeps the chain it already had. `appendLine` is the writer that numbers a line.
 - Signals as a journal. A signal is content-addressed, and the pull's provenance line is the moment the business took it in.
 - Detector ledgers, experiment logs and the definitions ledger as one file each. The registry names them, and `appendLine` refuses them.
 - The field path parser: the machine holds the `FieldPath` type alone and the one parser lives with the document resolver.
