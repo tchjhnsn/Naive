@@ -15,7 +15,7 @@ The node kinds themselves are layer B, one file per kind in [`../../engine/kinds
 | Path | Holds |
 |---|---|
 | [`machine.ts`](./machine.ts) | The interpreter. Node ids (`nodeId`, `parseNodeId`), actors and principals, the five stages, the cause list (`raiseCauses`, `clearCauses`, `standingOf`), the edge kinds, a kind's table (`NodeKind`, `DerivedKind`, `Move`, `EventSpec`, `Authority`), `mayFire`, `step`, `replay`, `describe`, `register`, `kinds` and `kindProblems`. |
-| [`admit.ts`](./admit.ts) | The door (EE-300). `admit` is the one place a write is judged: the table has a row, the guards hold, and the actor may fire it. `authorityTable` is the rows `naive authority` prints. `admitRecord` is the router's call, once a kind has registered a decoder. Field rules and the worker's own-name rule are judged here too, because decoding a write into events (`stored.intents`) is not built. |
+| [`admit.ts`](./admit.ts) | The door (EE-300). `admit` is the one place a write is judged: the table has a row, the guards hold, and the actor may fire it. `authorityTable` is the rows `naive authority` prints. `admitWrite` is the router's entry: it reads who is acting and calls `admitRecord`. Field rules and the worker's own-name rule are judged here too, because decoding a write into events (`stored.intents`) is not built. |
 | [`conformance.ts`](./conformance.ts) | One node kind whose only job is to exercise every feature of the interface: an act anyone may fire and an act only a person may, an act only the party a field names may fire, an observation, a timer, an overridable act, a guard, a self move, an absorbing state, a cause raised and cleared, a reduce and a field rule that never widens. A fixture: it holds no `stored`, so no record projects it and no route serves it. It is shipped rather than kept in a test because `lake build` checks the Lean cases generated from its table, and a case file is only worth building when the table it came from is the committed one. |
 | [`machine-test.ts`](./machine-test.ts) | The folder's test: the node id, the cause list, every outcome of `step`, `replay` with its timers and anomalies, `describe`, `register`, and each rule of `kindProblems` on a table that breaks it. |
 
@@ -39,7 +39,7 @@ flowchart TD
 
 ## Run and test
 
-- `node packages/naive/src/platform/graph/machine-test.ts` is the machine's test, and `node packages/naive/src/platform/graph/admit-test.ts` is the door's. `node test.ts` runs both.
+- `node packages/naive/src/platform/graph/machine-test.ts` is this folder's test. The door's test is [`../../interfaces/tests/admit-test.ts`](../../interfaces/tests/admit-test.ts), because it reads the engine kinds and platform imports only core, records and store. `node test.ts` runs both.
 - `node scripts/graph-lean.ts` writes [`GraphTables.lean`](../../../lean/Naive/Generated/GraphTables.lean) and [`GraphCases.lean`](../../../lean/Naive/Generated/GraphCases.lean) from the kinds registered here, and `--check` exits 1 when a committed file is stale. `lake build` in `packages/naive/lean` then checks every case against the model.
 - The generated cases run `stepByGuards`, which is the kind's own table and the real `step` with the guards read by name and with `reduce`, `raises`, `clears` and `timers` left out, because the Lean model models the control and not the data. One generator then covers every kind whatever its real guards read. A kind's own guards, reduce and timers are tested in `machine-test.ts` instead.
 

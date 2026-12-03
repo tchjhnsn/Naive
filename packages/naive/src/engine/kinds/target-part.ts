@@ -15,7 +15,7 @@
 import type { Actor, FieldPath, Instant, KindId, NodeId, NodeKind, Parsed, RegisteredKind } from "../../platform/graph/machine.ts";
 import { describe, nodeId } from "../../platform/graph/machine.ts";
 import type { Admission, Intent } from "../../platform/graph/admit.ts";
-import { admit } from "../../platform/graph/admit.ts";
+import { actorOf, admit } from "../../platform/graph/admit.ts";
 import type { TargetArchitecture } from "../../records/types/records.d.ts";
 import { isAccepted, partsById, samePart } from "../target-parts.ts";
 
@@ -101,6 +101,15 @@ function intentsOf(stored: Partial<TargetArchitecture> | null, input: Partial<Ta
   for (const [part, was] of before) if (isAccepted(was) && !after.has(part))
     out.push({ s: "accepted", intent: { node: partNode(part), kind: "remove", payload: { id: part, by: was.accepted_by ?? "a person" } } });
   return out;
+}
+
+/**
+ * Why a write of a target is refused, or null. The same shape the tests called before the door: a person may write
+ * acceptance, and an agent hears the sentence `targetAdmission` returns. The decision is `admit`'s.
+ */
+export function targetWriteRefusal({ stored, input, person }: { stored: Partial<TargetArchitecture> | null; input: Partial<TargetArchitecture>; person: boolean }): string | null {
+  const admitted = targetAdmission(stored, input, actorOf(person ? "person" : "agent", null));
+  return admitted.then === "pass" ? null : admitted.why;
 }
 
 /** Admits a write of a target. A pass changes nothing about who may accept a part. */

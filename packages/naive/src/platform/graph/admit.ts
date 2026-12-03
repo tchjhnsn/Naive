@@ -4,7 +4,7 @@
 //
 //   admit(input, kinds)     pass, hold or refuse
 //   authorityTable(kinds)   the rows naive authority prints
-//   admitRecord(record, …)  the router's call, once a kind has registered a decoder for that record
+//   admitWrite(record, …)   the router's entry: who is acting, then admitRecord
 //
 // The four refuse rules are door-elsewhere, person-originates, grants-reach and wrong-party. A kind names one
 // on every event it refuses. person-originates has no shipped row yet (not built: the goal, the bet and the
@@ -162,4 +162,12 @@ export function registerDecoder(record: string, decode: RecordDecoder): void {
  */
 export function admitRecord(record: string, before: unknown, after: unknown, actor: Actor): Admission | null {
   return DECODERS.get(record)?.(before, after, actor) ?? null;
+}
+
+/**
+ * The router's entry. The write path still reads the stored file, because a worker and a target are read
+ * differently and the target names the version it read. This call is the judgment: who is acting, then `admitRecord`.
+ */
+export function admitWrite(record: string, before: unknown, after: unknown, call: { readonly actor: string; readonly acting: boolean; readonly id: string | null }): Admission | null {
+  return admitRecord(record, before, after, actorFromCall(call.actor, call.acting, call.id));
 }

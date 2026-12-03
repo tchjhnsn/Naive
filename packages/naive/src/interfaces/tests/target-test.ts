@@ -13,9 +13,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { approve, merge } from "../../engine/decisions.ts";
-import { applyTargetPatch } from "../../engine/target-parts.ts";
-import { actorOf } from "../../platform/graph/admit.ts";
-import { targetAdmission } from "../../engine/kinds/target-part.ts";
+import { applyTargetPatch, targetWriteRefusal } from "../../engine/target-parts.ts";
 import { call } from "../../router/router.ts";
 import type { TargetArchitecture } from "../../records/types/records.d.ts";
 
@@ -140,7 +138,7 @@ try {
   expect("check-target catches a hand edit that names a role as the one who accepted", bad.status === 1 && /strategy-agent is a role/.test(bad.stdout + bad.stderr), bad.stdout + bad.stderr);
 
   // The pure rules on their own: a person may write anything, and a merge by a role stamps nothing.
-  expect("targetWriteRefusal lets a person write acceptance", targetAdmission(null, { level: "business", parts: [{ ...teams, accepted_by: "Torian", accepted_at: "2026-11-29T00:00:00Z" }] }, actorOf("person", "Torian")).then === "pass");
+  expect("targetWriteRefusal lets a person write acceptance", targetWriteRefusal({ stored: null, input: { level: "business", parts: [{ ...teams, accepted_by: "Torian", accepted_at: "2026-11-29T00:00:00Z" }] as TargetArchitecture["parts"] }, person: true }) === null);
   const byRole = applyTargetPatch("target-architecture", { level: "business", parts: [] }, "parts", [{ ...teams, accepted_by: "x", accepted_at: "2026-11-29T00:00:00Z" }], { person: null, at: "2026-11-29T00:00:00Z" });
   expect("applyTargetPatch by a role stamps nothing and drops the acceptance the patch carried", (byRole?.parts as { accepted_by?: string }[])?.[0]?.accepted_by === undefined, byRole);
   expect("applyTargetPatch leaves every other record type to merge's own rule", applyTargetPatch("goal", {}, "parts", [], { person: "Torian", at: "x" }) === null);

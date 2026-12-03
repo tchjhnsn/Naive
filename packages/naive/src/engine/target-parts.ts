@@ -13,6 +13,8 @@
 
 import type { TargetArchitecture, TargetArchitecturePart } from "../records/types/records.d.ts";
 
+export { targetWriteRefusal } from "./kinds/target-part.ts";
+
 /** One part of a target. */
 export type Part = TargetArchitecturePart;
 /** The part's slot. */

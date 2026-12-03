@@ -60,7 +60,7 @@ import { versionScopeCommits } from "../engine/version-scopes.ts";
 // Loading the workers module registers the worker and the target part with the door (EE-300). The
 // router already imported it, so the kinds load with no new edge from this file into the kinds.
 import "../engine/agents/workers.ts";
-import { admitRecord, actorFromCall } from "../platform/graph/admit.ts";
+import { admitWrite } from "../platform/graph/admit.ts";
 import { timeBoxSpan } from "../engine/time-box-span.ts";
 import { configOf, hold } from "../engine/gate.ts";
 // Freshness (Revalidating, V-1 to V-8): stale flags on reads, and the freshness and revalidate commands.
@@ -599,12 +599,12 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
     const why = goalWriteRefusal({ stored: storedGoal, input: inp as Goal, person: actor === "person" && !actingAgent(provenance.agent?.id) });
     if (why) return { ok: false, error: why, ...deprecated };
   }
-  // Authority (admitRecord in packages/naive/src/platform/graph/admit.ts, EE-300): a worker's write is admitted
+  // Authority (admitWrite in packages/naive/src/platform/graph/admit.ts, EE-300): a worker's write is admitted
   // before the schema. The kind refuses an ended worker, a widened reach, a rewritten deployment and an agent
   // that activates, resumes or moves the expiry, with the sentences the record already returned.
   if (r.record === "worker" && inp && !remote) {
     const storedWorker = (yield* fs.exists(ventureFile(dir, file))) ? (yield* readJson(ventureFile(dir, file))) as Worker : null;
-    const admission = admitRecord("worker", storedWorker, inp, actorFromCall(actor, !!actingAgent(provenance.agent?.id), actor_id ?? provenance.agent?.id ?? null));
+    const admission = admitWrite("worker", storedWorker, inp, { actor, acting: !!actingAgent(provenance.agent?.id), id: actor_id ?? provenance.agent?.id ?? null });
     if (!admission) return { ok: false, error: "the worker kind is not loaded, so a worker write is refused", gate_rule: "worker-lifecycle", refused_by: "digital worker", ...deprecated };
     if (admission.then !== "pass") return { ok: false, error: admission.why, gate_rule: "worker-lifecycle", refused_by: "digital worker", ...deprecated };
   }
@@ -679,7 +679,7 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
       try { stored = JSON.parse(read.success.content) as Partial<TargetArchitecture>; }
       catch { return { ok: false, error: `${file} does not parse, so the accepted parts cannot be read: fix the file before writing it`, gate_rule: "target-acceptance", ...deprecated }; }
     }
-    const admission = admitRecord("target-architecture", stored, rec, actorFromCall(actor, !!actingAgent(provenance.agent?.id), actor_id ?? provenance.agent?.id ?? null));
+    const admission = admitWrite("target-architecture", stored, rec, { actor, acting: !!actingAgent(provenance.agent?.id), id: actor_id ?? provenance.agent?.id ?? null });
     if (!admission) return { ok: false, error: "the target part kind is not loaded, so a target write is refused", gate_rule: "target-acceptance", ...deprecated };
     if (admission.then !== "pass") return { ok: false, error: admission.why, gate_rule: "target-acceptance", ...deprecated };
     claimBase = read.success?.version ?? null;

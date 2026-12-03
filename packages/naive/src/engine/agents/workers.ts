@@ -301,14 +301,20 @@ export function workerAdmission(stored: Worker | null, input: Worker, actor: Gra
     for (const field of rules.person_only?.fields ?? []) if (valueAt(stored, field) !== valueAt(input, field))
       fields.push({ agent: "refuse", refuse_rule: "grants-reach", why: `only a person changes when ${stored.id} ${field}` });
   }
-  if (from === input.status && fields.length === 0) return { then: "pass", events: [] };
+  // A field only a person may move is judged before the status. That is the order the old rule used, so an agent
+  // who also asks for a status the table has no row for still hears the field sentence.
+  if (fields.length) {
+    const fieldOnly = admit({ intents: [], states: new Map(), fields, actor, at: NO_CLOCK, override: null, unverified_counts: true }, WORKER_KINDS);
+    if (fieldOnly.then !== "pass") return fieldOnly;
+  }
+  if (from === input.status) return { then: "pass", events: [] };
   const event = from === input.status ? null : eventBetween(from, input.status);
-  if (from !== input.status && !event) return stay("no-row", `a worker does not go from ${from} to ${input.status}`);
+  if (!event) return stay("no-row", `a worker does not go from ${from} to ${input.status}`);
   const node = nodeId(worker.id, input.id || "worker");
   const admitted = admit({
-    intents: event ? [{ node, kind: event, payload: {} }] : [],
+    intents: [{ node, kind: event, payload: {} }],
     states: new Map([[node, { s: from, data: {}, causes: [] }]]),
-    fields, actor, at: NO_CLOCK, override: null, unverified_counts: true,
+    actor, at: NO_CLOCK, override: null, unverified_counts: true,
     agentSelf: event === "propose" ? { value: input.deployed_by, why: `an agent proposes a worker only in its own name: deployed_by is ${input.deployed_by}, not {actor}` } : null,
   }, WORKER_KINDS);
   if (admitted.then === "pass" && event === "propose" && input.status !== "proposed") return stay("no-row", "a new worker starts proposed");

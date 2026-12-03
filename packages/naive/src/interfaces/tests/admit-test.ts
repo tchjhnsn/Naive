@@ -1,13 +1,14 @@
 // The door (EE-300). A person may accept a target part and activate a worker. An agent may not, and the
 // sentence is the one the router already returned. The table the page renders is the kinds' own rows.
+// It lives with the interface tests because it reads the engine kinds, and platform imports only core, records and store.
 //
-//   node packages/naive/src/platform/graph/admit-test.ts
+//   node packages/naive/src/interfaces/tests/admit-test.ts
 
-import { actorOf, authorityTable } from "./admit.ts";
-import { KINDS, render } from "../../engine/authority.ts";
-import { kindProblems } from "./machine.ts";
-import { targetAdmission, targetPart, REGISTERED as TARGET } from "../../engine/kinds/target-part.ts";
 import { workerWriteRefusal } from "../../engine/agents/workers.ts";
+import { KINDS, render } from "../../engine/authority.ts";
+import { targetAdmission, targetPart, REGISTERED as TARGET } from "../../engine/kinds/target-part.ts";
+import { actorOf, authorityTable } from "../../platform/graph/admit.ts";
+import { kindProblems } from "../../platform/graph/machine.ts";
 import type { Worker } from "../../records/types/records.d.ts";
 
 let failed = 0;
@@ -27,7 +28,7 @@ expect("a person activating a worker is admitted", workerWriteRefusal({ stored: 
 
 const table = authorityTable(new Map(KINDS.map((k) => [k.id, k])));
 expect("the table carries the worker's grants-reach and the target part's door-elsewhere", table.some((r) => r.kind === "worker" && r.event === "activate" && r.refuse_rule === "grants-reach") && table.some((r) => r.kind === "target-part" && r.event === "accept" && r.refuse_rule === "door-elsewhere"));
-expect("the page is that table", render().includes("| worker | activate |") && render().includes("| target-part | accept |"));
+expect("the page is that table", render().includes("| worker | activate |") && render().includes("| target-part | accept |") && render().includes("admitWrite"));
 
 console.log(failed ? `\n${failed} failing` : "\nadmit: all passing");
 process.exit(failed ? 1 : 0);
