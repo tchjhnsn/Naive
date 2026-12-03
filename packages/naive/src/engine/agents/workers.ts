@@ -55,8 +55,13 @@ import { functionAgent, naivePath } from "./function-spec.ts";
 import { WORKERS, deployerReach, functionOfAgent, narrowWrites, portfolioOf, readWorker, roleReach, workerOfAgent, workerReach } from "./reach.ts";
 import { VENTURE_ROLES, isPersonRole, loadRoles } from "../../roles/roles.ts";
 import { TEAMS, readTeam, vacantSeat } from "./teams.ts";
-import { eventBetween, fieldRules, transition } from "../kinds/worker.ts";
+import { eventBetween, fieldRules, transition, worker, REGISTERED as WORKER_KIND } from "../kinds/worker.ts";
 import type { Actor, Phase, WorkerEvent } from "../kinds/worker.ts";
+import { targetAdmission, targetPart } from "../kinds/target-part.ts";
+import { admit, actorOf, registerDecoder } from "../../platform/graph/admit.ts";
+import type { Actor as GraphActor, Admission } from "../../platform/graph/admit.ts";
+import { kinds, nodeId, register } from "../../platform/graph/machine.ts";
+import type { Instant } from "../../platform/graph/machine.ts";
 import type { Role, Team, Worker } from "../../records/types/records.d.ts";
 
 export { WORKERS, readWorker, workerOfAgent, workerReach } from "./reach.ts";
@@ -271,34 +276,54 @@ const globsAt = (rec: Worker, field: string): string[] => {
   return Array.isArray(v) ? v.filter((g): g is string => typeof g === "string") : [];
 };
 
+const WORKER_KINDS = new Map(WORKER_KIND.map((k) => [k.id, k]));
+const NO_CLOCK = "" as Instant;
+const stay = (rule: string, why: string): Admission => ({ then: "refuse", rule, why, run: null });
+
 /**
- * The router's rule for a write to a worker record (applied before the schema, like goals and bets): the status moves
- * only along the kind's table, so an agent never activates or resumes one; an agent proposes a worker only in its own
- * name; nobody widens a worker's writes or changes what it was deployed as; and an ended worker stays as it ended.
- * The fields each rule covers are the kind's own `fields`, so they are named once. Returns the reason, or null.
+ * What the door says about a write to a worker record. The status moves only along the kind's table, so an agent
+ * never activates or resumes one and proposes one only in its own name. Nobody widens its writes or changes what
+ * it was deployed as, and an ended worker stays as it ended. The fields are the kind's own `fields`. The actor is
+ * read by `admit`, not here.
  */
-export function workerWriteRefusal({ stored, input, person, by }: { stored: Worker | null; input: Worker; person: boolean; by?: string | null }): string | null {
+export function workerAdmission(stored: Worker | null, input: Worker, actor: GraphActor): Admission {
   const from: Phase = stored?.status ?? "absent";
-  if (stored?.status === "ended") return `${stored.id} has ended and stays as it ended: deploy a new worker`;
+  if (stored?.status === "ended") return stay("no-row", `${stored.id} has ended and stays as it ended: deploy a new worker`);
+  const fields: { agent: "refuse"; refuse_rule: "grants-reach"; why: string }[] = [];
   if (stored) {
     const rules = fieldRules(stored.status) ?? {};
     const changed = (rules.frozen ?? []).filter((k) => JSON.stringify(valueAt(stored, k)) !== JSON.stringify(valueAt(input, k)));
-    if (changed.length) return `${stored.id} keeps the ${changed.join(", ")} it was deployed with: deploy a new worker instead`;
+    if (changed.length) return stay("frozen", `${stored.id} keeps the ${changed.join(", ")} it was deployed with: deploy a new worker instead`);
     for (const field of rules.never_widens ?? []) {
       const { wider } = narrowWrites(globsAt(input, field), globsAt(stored, field));
-      if (wider.length) return `${stored.id}'s ${field} never widen: ${wider.join(", ")} is not in what it was given`;
+      if (wider.length) return stay("never-widens", `${stored.id}'s ${field} never widen: ${wider.join(", ")} is not in what it was given`);
     }
-    for (const field of person ? [] : rules.person_only?.fields ?? [])
-      if (valueAt(stored, field) !== valueAt(input, field)) return `only a person changes when ${stored.id} ${field}`;
+    for (const field of rules.person_only?.fields ?? []) if (valueAt(stored, field) !== valueAt(input, field))
+      fields.push({ agent: "refuse", refuse_rule: "grants-reach", why: `only a person changes when ${stored.id} ${field}` });
   }
-  if (from === input.status) return null;
-  const event = eventBetween(from, input.status);
-  if (!event) return `a worker does not go from ${from} to ${input.status}`;
-  const t = transition(from, event, person ? "person" : "agent");
-  if (t.refused) return `${t.refused}: run naive workers ${event} ${input.id} --by <person>`;
-  if (event === "propose" && !person && input.deployed_by !== by) return `an agent proposes a worker only in its own name: deployed_by is ${input.deployed_by}, not ${by ?? "the acting agent"}`;
-  if (event === "propose" && input.status !== "proposed") return "a new worker starts proposed";
-  return null;
+  if (from === input.status && fields.length === 0) return { then: "pass", events: [] };
+  const event = from === input.status ? null : eventBetween(from, input.status);
+  if (from !== input.status && !event) return stay("no-row", `a worker does not go from ${from} to ${input.status}`);
+  const node = nodeId(worker.id, input.id || "worker");
+  const admitted = admit({
+    intents: event ? [{ node, kind: event, payload: {} }] : [],
+    states: new Map([[node, { s: from, data: {}, causes: [] }]]),
+    fields, actor, at: NO_CLOCK, override: null, unverified_counts: true,
+    agentSelf: event === "propose" ? { value: input.deployed_by, why: `an agent proposes a worker only in its own name: deployed_by is ${input.deployed_by}, not {actor}` } : null,
+  }, WORKER_KINDS);
+  if (admitted.then === "pass" && event === "propose" && input.status !== "proposed") return stay("no-row", "a new worker starts proposed");
+  if (admitted.then === "refuse" && event && admitted.why === worker.events[event].why)
+    return { ...admitted, why: `${admitted.why}: run naive workers ${event} ${input.id} --by <person>` };
+  return admitted;
+}
+
+/**
+ * The sentence a worker write is refused with, or null when the door admits it. The tests and the router's
+ * decoder share it. Who may do what is `admit`'s decision.
+ */
+export function workerWriteRefusal({ stored, input, person, by }: { stored: Worker | null; input: Worker; person: boolean; by?: string | null }): string | null {
+  const admitted = workerAdmission(stored, input, actorOf(person ? "person" : "agent", by ?? null));
+  return admitted.then === "pass" ? null : admitted.why;
 }
 
 /** The venture's worker records, by id. A missing folder is none. */
@@ -668,3 +693,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
 /** The default sponsor of a worker an agent spawns: the venture's founder. */
 export const defaultSponsor = (dir: string): string => founderName(dir);
+
+/**
+ * Loads the worker and the target part into the door's registry. The router already imports this module, so a
+ * write finds the decoders without a new import from the router into the kinds. Called once.
+ */
+export function loadAuthority(): void {
+  if (!kinds().has(worker.id)) register(worker);
+  if (!kinds().has(targetPart.id)) register(targetPart);
+  registerDecoder("worker", (before, after, actor) => workerAdmission(before as Worker | null, after as Worker, actor));
+  registerDecoder("target-architecture", (before, after, actor) => targetAdmission(before, after, actor));
+}
+loadAuthority();

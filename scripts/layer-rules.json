@@ -80,7 +80,6 @@
     "packages/naive/src/router/router.ts -> packages/naive/src/router/handoff-claim.ts",
     "packages/naive/src/router/router.ts -> packages/naive/src/router/pre-registration.ts",
     "packages/naive/src/router/router.ts -> packages/naive/src/router/recipes.ts",
-    "packages/naive/src/router/router.ts -> packages/naive/src/router/target.ts",
     "packages/naive/src/router/write-check.ts -> packages/naive/src/core/judge-questions.ts",
     "packages/naive/src/router/writes.ts -> packages/naive/src/engine/decisions.ts",
     "packages/naive/src/router/writes.ts -> packages/naive/src/engine/need-now.ts",

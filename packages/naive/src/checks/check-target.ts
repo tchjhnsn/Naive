@@ -3,7 +3,7 @@
 //
 //   node packages/naive/src/checks/check-target.ts <venture dir> [--json]
 //
-// The router refuses an agent's write that sets or changes a part's acceptance (packages/naive/src/router/target.ts).
+// The router refuses an agent's write that sets or changes a part's acceptance (packages/naive/src/engine/kinds/target-part.ts, admitted in packages/naive/src/platform/graph/admit.ts).
 // This is the check at rest, which also catches a hand edit. It fails when:
 //   - a target does not match target-architecture.schema.json, its level is not its file's, or a product target names
 //     another product than its file name;

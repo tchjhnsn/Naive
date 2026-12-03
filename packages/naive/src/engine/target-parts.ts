@@ -1,15 +1,15 @@
 // The pure rules of a target architecture's parts (EE-266, docs/design/MAKERS_TARGET_BASELINE_GAP_2026-11-29.md
 // sections 1, 2, 4 and 7). A part is accepted when it carries accepted_by and accepted_at, and only a person accepts
-// one. Three doors apply these rules:
+// one. Two doors apply these rules:
 //
-//   - the router (packages/naive/src/router/target.ts) refuses an agent's write that sets, changes or removes a part's
-//     acceptance, or changes a part a person accepted, before the gate, naming the command to run instead;
+//   - the target-part kind (packages/naive/src/engine/kinds/target-part.ts) is admitted at the one door
+//     (packages/naive/src/platform/graph/admit.ts), which refuses an agent's write that sets, changes or removes a
+//     part's acceptance, or changes a part a person accepted, before the gate, naming the command to run instead;
 //   - mentura merge of a decided target decision (merge in packages/naive/src/engine/decisions.ts) adds the chosen
-//     part through applyTargetPatch, which stamps it accepted by the person who merges, and never by a role;
-//   - naive target (packages/naive/src/engine/target.ts) and packages/naive/src/checks/check-target.ts read the same
-//     slot and origin rules.
+//     part through applyTargetPatch, which stamps it accepted by the person who merges, and never by a role.
 //
-// No I/O, no clock and no model: the caller passes the stored record, the time and who is acting.
+// naive target (packages/naive/src/engine/target.ts) and packages/naive/src/checks/check-target.ts read the same
+// slot and origin rules. No I/O, no clock and no model: the caller passes the stored record, the time and who is acting.
 
 import type { TargetArchitecture, TargetArchitecturePart } from "../records/types/records.d.ts";
 
@@ -61,29 +61,6 @@ export function unaccepted(p: Part): Part {
 }
 /** Whether two parts say the same thing, acceptance aside. */
 export const samePart = (a: Part, b: Part): boolean => same(unaccepted(a), unaccepted(b));
-
-const ACCEPT_CMD = (id: string) => `naive target accept ${id} --by <person>`;
-const PROPOSE_CMD = "naive target propose --part <file.json>";
-
-/**
- * Why a write of a target is refused, or null. A person may write anything the schema allows. An agent may add or
- * reword parts nobody has accepted, but may not set, change or remove any part's accepted_by or accepted_at, and may
- * not change or remove a part a person accepted: an accepted part changes by a new proposal a person accepts.
- */
-export function targetWriteRefusal({ stored, input, person }: { stored: Partial<TargetArchitecture> | null; input: Partial<TargetArchitecture>; person: boolean }): string | null {
-  if (person) return null;
-  const before = partsById(stored), after = partsById(input);
-  for (const [id, p] of after) {
-    const was = before.get(id);
-    if ((p.accepted_by ?? null) !== (was?.accepted_by ?? null) || (p.accepted_at ?? null) !== (was?.accepted_at ?? null))
-      return `only a person accepts a part of the target: an agent may not set or change accepted_by or accepted_at (part ${id}). Propose it with ${PROPOSE_CMD}, and a person accepts it with ${ACCEPT_CMD(id)}`;
-    if (was && isAccepted(was) && !samePart(p, was))
-      return `part ${id} was accepted by ${was.accepted_by ?? "a person"}, so an agent may not change it: propose the change as a new part with ${PROPOSE_CMD}, and a person accepts it`;
-  }
-  for (const [id, was] of before) if (isAccepted(was) && !after.has(id))
-    return `part ${id} was accepted by ${was.accepted_by ?? "a person"}, so an agent may not remove it: a person removes it`;
-  return null;
-}
 
 /**
  * What mentura merge writes for one patch target of a chosen target candidate, or null when the rule does not apply

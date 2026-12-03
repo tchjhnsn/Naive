@@ -643,6 +643,10 @@ else if (cmd === "build" || cmd === "start") {
   // needs ranked above the phase priors (P8 of the subphases build plan). --json passes through. It reads only.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   process.exit(run("packages/naive/src/engine/need-now.ts", [here(), ...args]));
+} else if (cmd === "authority") {
+  // Who may fire each event of the shipped kinds (packages/naive/src/engine/authority.ts, EE-300). --json prints
+  // the rows. --check fails when docs/reference/AUTHORITY.md is stale. It reads no venture.
+  process.exit(run("packages/naive/src/engine/authority.ts", rest));
 } else if (cmd === "capabilities") {
   // What the business may do (packages/naive/src/engine/capabilities.ts, P6 of the subphases build plan): each
   // capability a subphase's exit unlocks, open or locked, with what a locked one still needs. --json passes

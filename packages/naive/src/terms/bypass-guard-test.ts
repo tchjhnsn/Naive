@@ -138,6 +138,8 @@ export const REGISTRY: Registry = {
   "packages/naive/src/checks/check-publication.ts": plain("publication policy references, channels and approvals"),
   "packages/naive/src/engine/check-publications.ts": plain("manifest entries match built outputs by sha256 and carry a person as approver"),
   "packages/naive/src/checks/check-ready.ts": plain("a handoff's definition of ready: objective fields present"),
+  "packages/naive/src/checks/check-authority-test.ts": plain("proves check-authority flags a refusal call and an actor comparison outside the door, and that the repository passes"),
+  "packages/naive/src/checks/check-authority.ts": plain("one authority point (EE-300): matches code text for a refusal call or an actor-kind comparison outside admit.ts; it decides no term"),
   "packages/naive/src/checks/check-clock-test.ts": plain("proves the one clock pins every reader and the clock check catches a direct read"),
   "packages/naive/src/checks/check-clock.ts": plain("business time comes from platform/clock.ts; it matches code text for direct system clock reads"),
   "packages/naive/src/checks/check-reasons.ts": plain("cited files still match the hash frozen at approval"),
