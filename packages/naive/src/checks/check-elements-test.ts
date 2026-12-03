@@ -40,7 +40,7 @@ c = copy(); c.documents[0].kind = "no-such-kind"; t("a kind the catalog lacks fa
 c = copy(); c.documents = c.documents.map((d) => ({ ...d, elements: d.elements.filter((e) => e !== "E16") })); t("an element no document uses fails", has(elementErrors(c, "strategy", ctx), "E16 (Key partners) is used by no document"));
 
 t("the finance registry passes (EE-290)", elementErrors(finance, "finance", ctx).length === 0);
-t("finance holds 29 of the 30 elements in 5 documents, every fact home with concepts and scenarios", finance.elements.length === 29 && finance.documents.length === 5
+t("finance holds 32 elements in 6 documents, every fact home with concepts and scenarios", finance.elements.length === 32 && finance.documents.length === 6
   && finance.elements.filter((e) => e.home.record === "financial-facts" && e.home.fields[0] === "facts").every((e) => e.home.concepts?.length && e.home.scenarios?.length));
 c = fcopy(); c.elements[0].dimensions = ["no_such_dimension"]; t("a dimension the catalog lacks fails", has(elementErrors(c, "finance", ctx), "dimension no_such_dimension is not in"));
 c = fcopy(); c.elements[0].home.concepts = ["us-gaap:NoSuchConcept"]; t("a concept the catalog lacks fails", has(elementErrors(c, "finance", ctx), "concept us-gaap:NoSuchConcept is not in"));

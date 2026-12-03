@@ -9,12 +9,15 @@
 //   renderSections(c, kind, read)   each section as structured parts: its kind, how it shows, its sources, its Markdown
 //   renderMarkdown(c, kind, read)   the reading copy, with every section citing the record it came from
 //
-// Everything here but catalog() is pure: it takes the catalog and, for the render, a function that reads a record.
+// Everything here but catalog() is pure: it takes the catalog and, for the render, a function that reads a record. A
+// statement section (EE-299) is laid out by the statement catalog, which the render reads through
+// packages/naive/src/engine/statements.ts unless the caller passes its own in `statements`.
 // The I/O is packages/naive/src/engine/render-document.ts, the naive render command.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { DocumentCatalog } from "../records/types/records.d.ts";
+import { statement, statementCatalog, statementOf, statementTable, type StatementRender } from "./statements.ts";
+import type { DocumentCatalog, StatementCatalog } from "../records/types/records.d.ts";
 
 const root = new URL("../../../..", import.meta.url).pathname;
 export const CATALOG = "packages/naive/src/functions/documents.json";
@@ -139,7 +142,7 @@ export type RenderedSection = {
   title: string;
   /** bound reads record fields; written is prose kept in documents/<kind>.json; hole is a fact no record type holds. */
   kind: "bound" | "written" | "hole";
-  as: "text" | "list" | "table" | "entries";
+  as: "text" | "list" | "table" | "entries" | "statement";
   /** Bound text and list: each record (or item) that gave words. Table: each row in order. Entries: each key, as its field. Written or hole: the passage, where an edit goes. */
   sources: SectionSource[];
   /** The section's Markdown, heading included, or "" when an optional section shows nothing. */
@@ -157,7 +160,12 @@ export const gathered = (path: string): boolean => !/(^|\/)_[^/]*$/.test(path);
  * How a render is laid out: markers wrap each section for read-back, and link gives a table row's first cell as a link
  * to its record, from the record's path and the cell's text (a Markdown link, or a wikilink in Obsidian), or null.
  */
-export type RenderOptions = { markers?: boolean; link?: (_path: string, _text: string) => string | null };
+export type RenderOptions = {
+  markers?: boolean;
+  link?: (_path: string, _text: string) => string | null;
+  /** The statement catalog a statement section is laid out from (EE-299). The shipped one when it is not given. */
+  statements?: StatementCatalog;
+};
 
 const isObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
 const field = (body: unknown, path: string): unknown =>
@@ -236,6 +244,20 @@ function section(s: Section, kindId: string, read: Read, opts: RenderOptions): M
   const what = s.from === undefined ? "its record" : `the ${noun(s.from)}${s.field && as !== "table" ? `${noun(s.from).endsWith("s") ? "'" : "'s"} ${humanize(s.field.split(".").at(-1) ?? s.field).toLowerCase()}` : ""}`;
   const gap = (): [string[], SectionSource[], null, string] => [s.optional ? [] : [`_Still to prepare: ${what}._`, ""], [], null, what];
   if (!found.length) return made(...gap());
+
+  // A statement section (EE-299) is laid out by the statement catalog, not by the records it reads: the lines and
+  // their order are the standard's, and each line's figure is a fact of the business's own finance/facts.
+  if (as === "statement" && s.statement) {
+    const st = statement(opts.statements ?? statementCatalog(), s.statement);
+    if (!st) return made([`_Still to prepare: the ${s.statement} statement, which the statement catalog does not have._`, ""], [], null, `the ${s.statement} statement, which the statement catalog does not have`);
+    const r: StatementRender = statementOf(st, found, { scenario: s.scenario ?? "actual" });
+    const scenario = s.scenario && s.scenario !== "actual" ? `${s.scenario} ` : "";
+    if (!r.period) return made([`_Still to prepare: the ${st.name.toLowerCase()}, which no ${scenario}fact of the facts reports yet._`, ""], [], null, `the ${st.name.toLowerCase()}, which no ${scenario}fact of the facts reports yet`);
+    const value = r.rows.map((row) => [row.line.label, row.text] as Cell[]);
+    const some = r.missing.slice(0, 3).join(", ");
+    const missing = r.missing.length ? `${r.missing.length} line${r.missing.length === 1 ? "" : "s"} no fact reports yet (${some}${r.missing.length > 3 ? " and more" : ""})` : undefined;
+    return made([...statementTable(r), "", cite(r.paths, ["facts"]), ""], r.paths.map((p) => ({ path: p, field: "facts" })), value, missing);
+  }
 
   if (as === "table") {
     const columns = s.columns ?? [];

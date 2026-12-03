@@ -1093,6 +1093,67 @@
         "is": "adopted",
         "why": "Naive follows its model rather than inventing one (EE-291): a business keeps its own account codes, and the mapping to the reported concept is what makes the ledger roll up. Naive stores records as JSON and does not emit XBRL GL instances."
       }
+    },
+    {
+      "id": "fasb-accounting-standards-codification",
+      "title": "FASB Accounting Standards Codification",
+      "authors": [
+        "Financial Accounting Standards Board"
+      ],
+      "year": 2026,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The single source of authoritative US GAAP. The topics Naive reads for statement presentation are 205 (presentation of financial statements, whose 205-10-45-1A names the full set), 210 (balance sheet, whose 210-10-05-4 orders current items before noncurrent ones), 220 (income statement and comprehensive income), 230 (statement of cash flows, whose 230-10-45-28 gives the indirect method) and 505-10-50-2 (changes in each caption of equity). Readable free at asc.fasb.org under Basic View.",
+      "url": "https://asc.fasb.org/",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:statement-catalog.statements",
+        "field:statement-catalog.statements.lines"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "Which statements a business presents, what each one reports and the order of its lines come from the Codification (EE-299), so Naive invents no line and no order."
+      }
+    },
+    {
+      "id": "ifrs-ias-1",
+      "title": "IAS 1 Presentation of Financial Statements",
+      "authors": [
+        "International Accounting Standards Board"
+      ],
+      "year": 2024,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The IFRS standard for what a complete set of financial statements is and how the statement of financial position, the statement of profit or loss and the statement of changes in equity are presented. The issued standard is readable free on ifrs.org.",
+      "url": "https://www.ifrs.org/issued-standards/list-of-standards/ias-1-presentation-of-financial-statements/",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:statement-catalog.statements.ifrs_name"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "Each statement in the catalog carries the name IFRS gives it beside the US GAAP one (EE-299), so a business reporting under IFRS reads the same layout under its own names. Where the two standards order lines differently Naive ships the US GAAP order only, and the IFRS order is not built."
+      }
+    },
+    {
+      "id": "ifrs-ias-7",
+      "title": "IAS 7 Statement of Cash Flows",
+      "authors": [
+        "International Accounting Standards Board"
+      ],
+      "year": 2024,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The IFRS standard for the statement of cash flows: operating, investing and financing activities, and the direct and indirect methods of presenting operating cash flows. Readable free on ifrs.org.",
+      "url": "https://www.ifrs.org/issued-standards/list-of-standards/ias-7-statement-of-cash-flows/",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:statement-catalog.statements.ifrs_name"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "The statement of cash flows carries its IAS 7 name beside the US GAAP one (EE-299)."
+      }
     }
   ]
 }

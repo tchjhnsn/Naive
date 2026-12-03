@@ -2055,8 +2055,12 @@ export type DocumentCatalog = {
       hole?: string;
       /** In place of from and hole: one plain sentence saying what the person writes here, prose no other record type holds (EE-282). The passage is kept in the document's own record, documents/<kind>.md, under this section's id; until it is written the reading copy shows the sentence as what to write. */
       write?: string;
-      /** How a bound section shows its records (EE-282). text, the default, quotes a string or a list of strings from each record. list shows one bullet per string: the field of each record, or of each item at items. table shows one row per record, or per item at items, with one cell per column. entries reads a field that is a map of key to value, such as a brand's colour tokens, and shows it as a two-column table, Key and Value, each key made readable. */
-      as?: "text" | "list" | "table" | "entries";
+      /** How a bound section shows its records (EE-282). text, the default, quotes a string or a list of strings from each record. list shows one bullet per string: the field of each record, or of each item at items. table shows one row per record, or per item at items, with one cell per column. entries reads a field that is a map of key to value, such as a brand's colour tokens, and shows it as a two-column table, Key and Value, each key made readable. statement lays the records out as a financial statement, by the statement the section names (EE-299), and reads no columns of its own. */
+      as?: "text" | "list" | "table" | "entries" | "statement";
+      /** A statement of packages/naive/src/functions/finance/statements.json, for a section shown as a statement (EE-299): its lines and their order are the standard's, and each line's figure is a fact the section's records report for that line's concept. A line no fact reports is left empty and named among what is still to prepare. */
+      statement?: string;
+      /** Which facts a statement section reads, as financial-facts names the scenarios: actual by default, so a projected statement is the same statement of the same lines read at forecast or projection. */
+      scenario?: "actual" | "budget" | "forecast" | "projection" | "target";
       /** The columns of a table section, in order, each a title and a dotted field read from the row (the record, or the item at items). A field starting with ^ reads the record the item sits in, so a row from items can show which record it belongs to. A cell that is a list of strings is joined with commas, and a true or false shows as Yes or No. A table needs columns; packages/naive/src/checks/check-documents.ts fails a table with none. */
       columns?: {
         title: string;
@@ -8180,6 +8184,43 @@ export type Standard = {
   /** What the standard does not cover that we need, each in a sentence. Empty when we found none. */
   gaps: string[];
   note?: string;
+};
+
+/** The standard financial statements Naive ships, at packages/naive/src/functions/finance/statements.json (EE-299): for each statement, the line items in the order a reader expects them and the concept each line reports. The order is not Naive's: it is the statement presentation of the US GAAP Financial Reporting Taxonomy, whose authority is the FASB Accounting Standards Codification (Topic 205 a full set of statements, 210 the balance sheet, 220 the income statement, 230 the statement of cash flows, 505 equity), with the IFRS statement (IAS 1, IAS 7) named beside it. A line's concept is a QName of packages/naive/src/functions/finance/concepts.json, so a statement is rendered from the business's financial-facts (finance/facts/<id>.json) and nothing is computed: a line with no fact is a hole. A line's role is the XBRL preferred label role that says how the line is shown, which is also how an opening and a closing balance are told apart. packages/naive/src/checks/check-statements.ts checks it across files. */
+export type StatementCatalog = {
+  /** The decision that adopted this catalog */
+  decided?: string;
+  note?: string;
+  statements: {
+    /** The statement's slug, such as balance-sheet */
+    id: string;
+    /** What US GAAP calls it */
+    name: string;
+    /** What IFRS calls the same statement (IAS 1.10), or null */
+    ifrs_name?: string | null;
+    /** instant: the statement reports a position at a date (the balance sheet). duration: it reports what happened over a period. Every line's concept has this period type, except a line whose role is period-start or period-end, which is an instant bounding the duration */
+    period_type: "instant" | "duration";
+    /** What a reader learns from it, in one plain sentence */
+    says: string;
+    /** Where the order of the lines comes from, named as the taxonomy names it */
+    presentation: string;
+    /** The references behind the statement, each a reference id in a layer's references.json */
+    sources: string[];
+    lines: {
+      /** Unique within the statement */
+      id: string;
+      /** The line as the statement shows it, which is the concept's preferred label and not always its standard label: Assets is shown as Total assets */
+      label: string;
+      /** How deep the line is indented under the lines above it */
+      level: number;
+      /** The concept the line reports, a QName of the concept catalog, or null for a heading that reports nothing */
+      concept: string | null;
+      /** The XBRL preferred label role, which says how the line is shown: total and negated-total are a subtotal or a total, negated and negated-total show the value as a deduction, and period-start and period-end read the instant at each end of the statement's period, which is how an opening and a closing balance share one concept. Absent means the standard role */
+      role?: "standard" | "terse" | "total" | "negated" | "negated-total" | "period-start" | "period-end";
+      /** What the line reports, in one plain sentence */
+      says?: string;
+    }[];
+  }[];
 };
 
 /** The framework's map of strategic foundation (EE-051): per question of the Five Ws and How plus whether, the record attributes that answer it. */

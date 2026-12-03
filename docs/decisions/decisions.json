@@ -6192,6 +6192,64 @@
           "expect": "exists"
         }
       ]
+    },
+    {
+      "id": "EE-299",
+      "date": "2026-12-03",
+      "decision": "The standard financial statements are document kinds, laid out from a catalog Naive ships and filled from a business's financial facts. packages/naive/src/functions/finance/statements.json (record type statement-catalog) holds four statements, the full set ASC 205-10-45-1A names: the balance sheet, the income statement, the statement of cash flows and the statement of changes in equity, each with its IFRS name, its period type, where its order comes from, its sources and its lines. A line is a label, an indent level, the concept of the EE-290 concept catalog it reports, and optionally the XBRL preferred label role that says how it is shown (total, negated, negated-total, period-start, period-end); a line with concept null is a heading. The lines and their order are the US GAAP taxonomy's statement presentation and are never Naive's. packages/naive/src/engine/statements.ts is pure: it draws a statement for the one period the facts cover, fills each line with the fact that reports its concept with no dimension members, in the scenario asked for, and renders the rows as a Markdown table. Nothing is computed. A total is a reported fact like any other, so no figure is ever added up, and a line with no fact is left empty and named under Still to prepare. A document section with as \"statement\" and a statement id lays one out, with an optional scenario; packages/naive/src/functions/documents.json gains five kinds, balance-sheet, income-statement, cash-flow-statement, statement-of-changes-in-equity and financial-statements (the four in ASC order with a basis of accounting and notes), and the three statement holes of financial-projections become statement sections read at forecast. packages/naive/src/checks/check-statements.ts checks the catalog and the document sections across files. Comparative periods, an IFRS line order, comprehensive income, parentheticals, segment columns, rendering a statement from a trial balance and writing an XBRL filing are not built.",
+      "why": "EE-290 gave a business a way to say one number and EE-291 a way to post it to an account, but a lender, an investor or a tax preparer reads statements, not facts, and EE-290 left the five finance documents as catalog kinds unbuilt. The document catalog's generic sections could not express a statement, because a statement's rows come from a standard presentation and its cells from facts matched by concept, so the catalog needed a section kind of its own. Standards first (EE-014): the set of statements, what each one reports and the order of its lines come from the FASB Accounting Standards Codification and the US GAAP taxonomy, with IAS 1 and IAS 7 named beside them, so Naive invents no line and no order. Nothing is computed because a business that reports a total Naive did not derive keeps its own books: a figure in a statement is always a fact someone can point to, and a figure nobody reported is a hole and not a guess. The design is docs/design/FINANCIAL_STATEMENTS_2026-12-03.md.",
+      "status": "in-force",
+      "related": [
+        "EE-290",
+        "EE-291",
+        "EE-283",
+        "EE-282",
+        "EE-218",
+        "EE-014"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/functions/finance/statements.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/statement-catalog.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/statements.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/generators/statement-catalog.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/checks/check-statements.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "record",
+          "target": "statement-catalog",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "docs/design/FINANCIAL_STATEMENTS_2026-12-03.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
     }
   ]
 }

@@ -7,8 +7,8 @@
     {
       "id": "D1",
       "name": "Financial statements",
-      "kind": null,
-      "why": "A lender, an investor or a tax preparer reading what happened: the income statement, the balance sheet and the statement of cash flows (ASC 205)",
+      "kind": "financial-statements",
+      "why": "A lender, an investor or a tax preparer reading what happened: the balance sheet, the income statement, the statement of cash flows and the statement of changes in equity (ASC 205-10-45-1A)",
       "elements": [
         "F1",
         "F2",
@@ -26,7 +26,8 @@
         "F27",
         "F28",
         "F29",
-        "F30"
+        "F30",
+        "F32"
       ]
     },
     {
@@ -207,7 +208,8 @@
         ],
         "concepts": [
           "us-gaap:NetIncomeLoss",
-          "us-gaap:IncomeTaxExpenseBenefit"
+          "us-gaap:IncomeTaxExpenseBenefit",
+          "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
         ],
         "scenarios": [
           "actual"
@@ -321,7 +323,10 @@
         ],
         "concepts": [
           "us-gaap:StockholdersEquity",
-          "us-gaap:CommonStockSharesOutstanding"
+          "us-gaap:CommonStockSharesOutstanding",
+          "us-gaap:CommonStockValue",
+          "us-gaap:AdditionalPaidInCapital",
+          "us-gaap:RetainedEarningsAccumulatedDeficit"
         ],
         "scenarios": [
           "actual"
@@ -709,7 +714,16 @@
           "us-gaap:NetCashProvidedByUsedInOperatingActivities",
           "us-gaap:NetCashProvidedByUsedInInvestingActivities",
           "us-gaap:NetCashProvidedByUsedInFinancingActivities",
-          "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment"
+          "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+          "us-gaap:CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseIncludingExchangeRateEffect",
+          "us-gaap:IncreaseDecreaseInAccountsReceivable",
+          "us-gaap:IncreaseDecreaseInAccountsPayable",
+          "us-gaap:IncreaseDecreaseInInventories",
+          "us-gaap:IncreaseDecreaseInContractWithCustomerLiability",
+          "us-gaap:ShareBasedCompensation",
+          "us-gaap:RepaymentsOfLongTermDebt",
+          "us-gaap:PaymentsOfCapitalDistribution",
+          "us-gaap:StockIssuedDuringPeriodValueNewIssues"
         ],
         "scenarios": [
           "actual"
@@ -791,6 +805,33 @@
           "accounts"
         ]
       }
+    },
+    {
+      "id": "F32",
+      "name": "Financial position totals",
+      "says": "The totals and subtotals of the balance sheet at a date: assets current and noncurrent, liabilities current and noncurrent, and the total of liabilities and equity",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "us-gaap:Assets",
+          "us-gaap:AssetsCurrent",
+          "us-gaap:AssetsNoncurrent",
+          "us-gaap:Liabilities",
+          "us-gaap:LiabilitiesCurrent",
+          "us-gaap:LiabilitiesNoncurrent",
+          "us-gaap:LiabilitiesAndStockholdersEquity"
+        ],
+        "scenarios": [
+          "actual"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "legal_entity"
+      ]
     }
   ]
 }

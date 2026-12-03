@@ -1,0 +1,144 @@
+{
+  "decided": "EE-299",
+  "note": "The standard financial statements Naive ships (EE-299): for each statement, its line items in the order a reader expects them and the concept of packages/naive/src/functions/finance/concepts.json each line reports. The order is not Naive's. It is the statement presentation of the US GAAP Financial Reporting Taxonomy, whose authority is the FASB Accounting Standards Codification, with the IFRS statement named beside it. A line's role is the XBRL preferred label role: total and negated-total mark a subtotal or a total, negated shows a value as a deduction, and period-start and period-end read the instant at each end of a duration, which is how an opening and a closing balance share one concept. A line with concept null is a heading that reports nothing. Nothing here is computed: a statement is rendered from the business's financial-facts (finance/facts/<id>.json) and a line with no fact is a hole. Checked by packages/naive/src/checks/check-statements.ts.",
+  "statements": [
+    {
+      "id": "balance-sheet",
+      "name": "Balance sheet",
+      "ifrs_name": "Statement of financial position",
+      "period_type": "instant",
+      "says": "What the business owns, what it owes and what is left for its owners, at one date",
+      "presentation": "US GAAP Financial Reporting Taxonomy, Statement of Financial Position, Classified: current items before noncurrent ones, assets then liabilities then equity",
+      "sources": [
+        "fasb-accounting-standards-codification",
+        "fasb-us-gaap-taxonomy",
+        "ifrs-ias-1"
+      ],
+      "lines": [
+        {"id": "assets-heading", "label": "Assets", "level": 0, "concept": null},
+        {"id": "current-assets-heading", "label": "Current assets", "level": 1, "concept": null, "says": "What the business expects to turn into cash or use up within a year (ASC 210-10-45-1)"},
+        {"id": "cash", "label": "Cash and cash equivalents", "level": 2, "concept": "us-gaap:CashAndCashEquivalentsAtCarryingValue"},
+        {"id": "accounts-receivable", "label": "Accounts receivable, net", "level": 2, "concept": "us-gaap:AccountsReceivableNetCurrent"},
+        {"id": "inventory", "label": "Inventory", "level": 2, "concept": "us-gaap:InventoryNet"},
+        {"id": "assets-current", "label": "Total current assets", "level": 2, "concept": "us-gaap:AssetsCurrent", "role": "total"},
+        {"id": "noncurrent-assets-heading", "label": "Noncurrent assets", "level": 1, "concept": null},
+        {"id": "property-plant-and-equipment", "label": "Property, plant and equipment, net", "level": 2, "concept": "us-gaap:PropertyPlantAndEquipmentNet"},
+        {"id": "goodwill", "label": "Goodwill", "level": 2, "concept": "us-gaap:Goodwill"},
+        {"id": "intangible-assets", "label": "Intangible assets, excluding goodwill", "level": 2, "concept": "us-gaap:IntangibleAssetsNetExcludingGoodwill"},
+        {"id": "assets-noncurrent", "label": "Total noncurrent assets", "level": 2, "concept": "us-gaap:AssetsNoncurrent", "role": "total"},
+        {"id": "assets", "label": "Total assets", "level": 0, "concept": "us-gaap:Assets", "role": "total"},
+        {"id": "liabilities-heading", "label": "Liabilities", "level": 0, "concept": null},
+        {"id": "current-liabilities-heading", "label": "Current liabilities", "level": 1, "concept": null, "says": "What the business must settle within a year"},
+        {"id": "accounts-payable", "label": "Accounts payable", "level": 2, "concept": "us-gaap:AccountsPayableCurrent"},
+        {"id": "deferred-revenue", "label": "Contract liabilities, deferred revenue", "level": 2, "concept": "us-gaap:ContractWithCustomerLiability", "says": "Money taken for work not yet done (ASC 606-10-45-2)"},
+        {"id": "liabilities-current", "label": "Total current liabilities", "level": 2, "concept": "us-gaap:LiabilitiesCurrent", "role": "total"},
+        {"id": "noncurrent-liabilities-heading", "label": "Noncurrent liabilities", "level": 1, "concept": null},
+        {"id": "long-term-debt", "label": "Long-term debt", "level": 2, "concept": "us-gaap:LongTermDebt"},
+        {"id": "liabilities-noncurrent", "label": "Total noncurrent liabilities", "level": 2, "concept": "us-gaap:LiabilitiesNoncurrent", "role": "total"},
+        {"id": "liabilities", "label": "Total liabilities", "level": 0, "concept": "us-gaap:Liabilities", "role": "total"},
+        {"id": "equity-heading", "label": "Equity", "level": 0, "concept": null, "says": "What is left for the owners after every liability, which is the residual of FASB Concepts Statement No. 8"},
+        {"id": "common-stock", "label": "Common stock", "level": 1, "concept": "us-gaap:CommonStockValue"},
+        {"id": "additional-paid-in-capital", "label": "Additional paid-in capital", "level": 1, "concept": "us-gaap:AdditionalPaidInCapital"},
+        {"id": "retained-earnings", "label": "Retained earnings, accumulated deficit", "level": 1, "concept": "us-gaap:RetainedEarningsAccumulatedDeficit"},
+        {"id": "equity", "label": "Total equity", "level": 0, "concept": "us-gaap:StockholdersEquity", "role": "total"},
+        {"id": "liabilities-and-equity", "label": "Total liabilities and equity", "level": 0, "concept": "us-gaap:LiabilitiesAndStockholdersEquity", "role": "total", "says": "Equal to total assets, which is the balance the statement is named for"}
+      ]
+    },
+    {
+      "id": "income-statement",
+      "name": "Income statement",
+      "ifrs_name": "Statement of profit or loss",
+      "period_type": "duration",
+      "says": "What the business earned and what it cost over a period, down to the profit or loss left",
+      "presentation": "US GAAP Financial Reporting Taxonomy, Statement of Income: revenue, cost of sales, gross profit, operating expenses, operating income, other income and expense, tax, net income",
+      "sources": [
+        "fasb-accounting-standards-codification",
+        "fasb-us-gaap-taxonomy",
+        "ifrs-ias-1"
+      ],
+      "lines": [
+        {"id": "revenue-from-contracts", "label": "Revenue from contracts with customers", "level": 1, "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax", "says": "Revenue earned by delivering what was promised to a customer (ASC 606)"},
+        {"id": "revenues", "label": "Total revenues", "level": 0, "concept": "us-gaap:Revenues", "role": "total"},
+        {"id": "cost-of-sales", "label": "Cost of goods and services sold", "level": 0, "concept": "us-gaap:CostOfGoodsAndServicesSold", "role": "negated"},
+        {"id": "gross-profit", "label": "Gross profit", "level": 0, "concept": "us-gaap:GrossProfit", "role": "total"},
+        {"id": "operating-expenses-heading", "label": "Operating expenses", "level": 0, "concept": null},
+        {"id": "selling-and-marketing", "label": "Selling and marketing", "level": 1, "concept": "us-gaap:SellingAndMarketingExpense"},
+        {"id": "research-and-development", "label": "Research and development", "level": 1, "concept": "us-gaap:ResearchAndDevelopmentExpense"},
+        {"id": "general-and-administrative", "label": "Selling, general and administrative", "level": 1, "concept": "us-gaap:SellingGeneralAndAdministrativeExpense"},
+        {"id": "depreciation", "label": "Depreciation", "level": 1, "concept": "us-gaap:Depreciation"},
+        {"id": "amortization", "label": "Amortization of intangible assets", "level": 1, "concept": "us-gaap:AmortizationOfIntangibleAssets"},
+        {"id": "operating-expenses", "label": "Total operating expenses", "level": 1, "concept": "us-gaap:OperatingExpenses", "role": "negated-total"},
+        {"id": "operating-income", "label": "Operating income or loss", "level": 0, "concept": "us-gaap:OperatingIncomeLoss", "role": "total"},
+        {"id": "other-income-heading", "label": "Other income and expense", "level": 0, "concept": null, "says": "What the business earned or paid outside its operations"},
+        {"id": "interest-income", "label": "Interest income", "level": 1, "concept": "us-gaap:InvestmentIncomeInterest"},
+        {"id": "interest-expense", "label": "Interest expense", "level": 1, "concept": "us-gaap:InterestExpenseNonoperating", "role": "negated"},
+        {"id": "nonoperating-income", "label": "Total other income or expense", "level": 1, "concept": "us-gaap:NonoperatingIncomeExpense", "role": "total"},
+        {"id": "pre-tax-income", "label": "Income or loss before income taxes", "level": 0, "concept": "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest", "role": "total"},
+        {"id": "income-tax", "label": "Income tax expense or benefit", "level": 0, "concept": "us-gaap:IncomeTaxExpenseBenefit", "role": "negated"},
+        {"id": "net-income", "label": "Net income or loss", "level": 0, "concept": "us-gaap:NetIncomeLoss", "role": "total"}
+      ]
+    },
+    {
+      "id": "cash-flow-statement",
+      "name": "Statement of cash flows",
+      "ifrs_name": "Statement of cash flows",
+      "period_type": "duration",
+      "says": "Where the cash came from and where it went over a period, in three activities, with the cash the business started and ended with",
+      "presentation": "US GAAP Financial Reporting Taxonomy, Statement of Cash Flows, Indirect: net income adjusted to cash, then investing, then financing, then the change in cash and the balances at each end (ASC 230-10-45-28)",
+      "sources": [
+        "fasb-accounting-standards-codification",
+        "fasb-us-gaap-taxonomy",
+        "ifrs-ias-7"
+      ],
+      "lines": [
+        {"id": "operating-heading", "label": "Cash flows from operating activities", "level": 0, "concept": null},
+        {"id": "net-income", "label": "Net income or loss", "level": 1, "concept": "us-gaap:NetIncomeLoss", "says": "The indirect method starts at net income and adjusts it to cash (ASC 230-10-45-28)"},
+        {"id": "adjustments-heading", "label": "Adjustments to reconcile net income to cash", "level": 1, "concept": null},
+        {"id": "depreciation", "label": "Depreciation", "level": 2, "concept": "us-gaap:Depreciation"},
+        {"id": "amortization", "label": "Amortization of intangible assets", "level": 2, "concept": "us-gaap:AmortizationOfIntangibleAssets"},
+        {"id": "share-based-compensation", "label": "Share-based compensation", "level": 2, "concept": "us-gaap:ShareBasedCompensation"},
+        {"id": "goodwill-impairment", "label": "Goodwill impairment loss", "level": 2, "concept": "us-gaap:GoodwillImpairmentLoss"},
+        {"id": "changes-heading", "label": "Changes in operating assets and liabilities", "level": 1, "concept": null},
+        {"id": "accounts-receivable", "label": "Accounts receivable", "level": 2, "concept": "us-gaap:IncreaseDecreaseInAccountsReceivable", "role": "negated", "says": "A rise in what customers owe is cash not yet collected, so it is shown as a deduction"},
+        {"id": "inventories", "label": "Inventories", "level": 2, "concept": "us-gaap:IncreaseDecreaseInInventories", "role": "negated"},
+        {"id": "accounts-payable", "label": "Accounts payable", "level": 2, "concept": "us-gaap:IncreaseDecreaseInAccountsPayable"},
+        {"id": "deferred-revenue", "label": "Contract liabilities, deferred revenue", "level": 2, "concept": "us-gaap:IncreaseDecreaseInContractWithCustomerLiability"},
+        {"id": "operating-activities", "label": "Net cash provided by or used in operating activities", "level": 1, "concept": "us-gaap:NetCashProvidedByUsedInOperatingActivities", "role": "total"},
+        {"id": "investing-heading", "label": "Cash flows from investing activities", "level": 0, "concept": null},
+        {"id": "capital-expenditure", "label": "Purchases of property, plant and equipment", "level": 1, "concept": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment", "role": "negated"},
+        {"id": "investing-activities", "label": "Net cash provided by or used in investing activities", "level": 1, "concept": "us-gaap:NetCashProvidedByUsedInInvestingActivities", "role": "total"},
+        {"id": "financing-heading", "label": "Cash flows from financing activities", "level": 0, "concept": null},
+        {"id": "stock-issued", "label": "Proceeds from issuance of common stock", "level": 1, "concept": "us-gaap:ProceedsFromIssuanceOfCommonStock"},
+        {"id": "debt-issued", "label": "Proceeds from issuance of long-term debt", "level": 1, "concept": "us-gaap:ProceedsFromIssuanceOfLongTermDebt"},
+        {"id": "debt-repaid", "label": "Repayments of long-term debt", "level": 1, "concept": "us-gaap:RepaymentsOfLongTermDebt", "role": "negated"},
+        {"id": "distributions", "label": "Distributions to owners", "level": 1, "concept": "us-gaap:PaymentsOfCapitalDistribution", "role": "negated", "says": "What the owners took out, which is not a wage and not an expense"},
+        {"id": "financing-activities", "label": "Net cash provided by or used in financing activities", "level": 1, "concept": "us-gaap:NetCashProvidedByUsedInFinancingActivities", "role": "total"},
+        {"id": "net-change-in-cash", "label": "Net increase or decrease in cash", "level": 0, "concept": "us-gaap:CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseIncludingExchangeRateEffect", "role": "total"},
+        {"id": "cash-at-start", "label": "Cash and cash equivalents, beginning of period", "level": 0, "concept": "us-gaap:CashAndCashEquivalentsAtCarryingValue", "role": "period-start"},
+        {"id": "cash-at-end", "label": "Cash and cash equivalents, end of period", "level": 0, "concept": "us-gaap:CashAndCashEquivalentsAtCarryingValue", "role": "period-end"},
+        {"id": "taxes-paid", "label": "Supplemental disclosure: income taxes paid", "level": 0, "concept": "us-gaap:IncomeTaxesPaidNet", "says": "ASC 230-10-50-2 asks a business using the indirect method to disclose the tax it paid"}
+      ]
+    },
+    {
+      "id": "statement-of-changes-in-equity",
+      "name": "Statement of changes in equity",
+      "ifrs_name": "Statement of changes in equity",
+      "period_type": "duration",
+      "says": "How the owners' stake moved over a period, from the balance it opened with to the balance it closed with",
+      "presentation": "US GAAP Financial Reporting Taxonomy, Statement of Stockholders Equity: the opening balance, each movement in the period, then the closing balance (ASC 505-10-50-2)",
+      "sources": [
+        "fasb-accounting-standards-codification",
+        "fasb-us-gaap-taxonomy",
+        "ifrs-ias-1"
+      ],
+      "lines": [
+        {"id": "equity-at-start", "label": "Equity, beginning of period", "level": 0, "concept": "us-gaap:StockholdersEquity", "role": "period-start"},
+        {"id": "net-income", "label": "Net income or loss", "level": 1, "concept": "us-gaap:NetIncomeLoss"},
+        {"id": "stock-issued", "label": "Shares issued", "level": 1, "concept": "us-gaap:StockIssuedDuringPeriodValueNewIssues"},
+        {"id": "share-based-compensation", "label": "Share-based payment recognised in the period", "level": 1, "concept": "us-gaap:AllocatedShareBasedCompensationExpense"},
+        {"id": "distributions", "label": "Distributions to owners", "level": 1, "concept": "us-gaap:PaymentsOfCapitalDistribution", "role": "negated"},
+        {"id": "equity-at-end", "label": "Equity, end of period", "level": 0, "concept": "us-gaap:StockholdersEquity", "role": "period-end"}
+      ]
+    }
+  ]
+}

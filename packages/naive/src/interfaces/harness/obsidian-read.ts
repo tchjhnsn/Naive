@@ -106,6 +106,10 @@ export function documentEdits(c: DocumentCatalog, kindId: string, note: string, 
       continue;
     }
     const as = s.as ?? "text";
+    if (as === "statement") {
+      refuse(s, "a statement's lines come from the statement catalog and each figure is a fact the business reported; to change a figure, change the fact in finance/facts");
+      continue;
+    }
     if (as === "table") {
       const rows = rowsOf(raw);
       const shown = Array.isArray(r.value) ? (r.value as unknown[][]) : [];

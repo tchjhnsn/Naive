@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "statement-catalog.schema.json",
+  "title": "Statement catalog",
+  "description": "The standard financial statements Naive ships, at packages/naive/src/functions/finance/statements.json (EE-299): for each statement, the line items in the order a reader expects them and the concept each line reports. The order is not Naive's: it is the statement presentation of the US GAAP Financial Reporting Taxonomy, whose authority is the FASB Accounting Standards Codification (Topic 205 a full set of statements, 210 the balance sheet, 220 the income statement, 230 the statement of cash flows, 505 equity), with the IFRS statement (IAS 1, IAS 7) named beside it. A line's concept is a QName of packages/naive/src/functions/finance/concepts.json, so a statement is rendered from the business's financial-facts (finance/facts/<id>.json) and nothing is computed: a line with no fact is a hole. A line's role is the XBRL preferred label role that says how the line is shown, which is also how an opening and a closing balance are told apart. packages/naive/src/checks/check-statements.ts checks it across files.",
+  "type": "object",
+  "required": ["statements"],
+  "additionalProperties": false,
+  "properties": {
+    "decided": { "type": "string", "pattern": "^EE-\\d+$", "description": "The decision that adopted this catalog" },
+    "note": { "type": "string" },
+    "statements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "period_type", "says", "presentation", "sources", "lines"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The statement's slug, such as balance-sheet" },
+          "name": { "type": "string", "minLength": 1, "description": "What US GAAP calls it" },
+          "ifrs_name": { "type": ["string", "null"], "description": "What IFRS calls the same statement (IAS 1.10), or null" },
+          "period_type": { "enum": ["instant", "duration"], "description": "instant: the statement reports a position at a date (the balance sheet). duration: it reports what happened over a period. Every line's concept has this period type, except a line whose role is period-start or period-end, which is an instant bounding the duration" },
+          "says": { "type": "string", "minLength": 1, "description": "What a reader learns from it, in one plain sentence" },
+          "presentation": { "type": "string", "minLength": 1, "description": "Where the order of the lines comes from, named as the taxonomy names it" },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+            "description": "The references behind the statement, each a reference id in a layer's references.json"
+          },
+          "lines": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["id", "label", "level", "concept"],
+              "additionalProperties": false,
+              "properties": {
+                "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "Unique within the statement" },
+                "label": { "type": "string", "minLength": 1, "description": "The line as the statement shows it, which is the concept's preferred label and not always its standard label: Assets is shown as Total assets" },
+                "level": { "type": "integer", "minimum": 0, "maximum": 4, "description": "How deep the line is indented under the lines above it" },
+                "concept": { "type": ["string", "null"], "pattern": "^[a-z][a-z0-9-]*:[A-Z][A-Za-z0-9]*$", "description": "The concept the line reports, a QName of the concept catalog, or null for a heading that reports nothing" },
+                "role": {
+                  "enum": ["standard", "terse", "total", "negated", "negated-total", "period-start", "period-end"],
+                  "description": "The XBRL preferred label role, which says how the line is shown: total and negated-total are a subtotal or a total, negated and negated-total show the value as a deduction, and period-start and period-end read the instant at each end of the statement's period, which is how an opening and a closing balance share one concept. Absent means the standard role"
+                },
+                "says": { "type": "string", "minLength": 1, "description": "What the line reports, in one plain sentence" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

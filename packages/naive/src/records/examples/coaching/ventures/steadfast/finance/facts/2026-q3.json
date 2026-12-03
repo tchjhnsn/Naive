@@ -1,7 +1,7 @@
 {
   "id": "2026-q3",
   "title": "Third quarter 2026, actual and forecast",
-  "note": "The quarter's actual revenue and spend from the books, cash from the operating account, and the fourth quarter's forecast revenue, each a fact in the XBRL model (EE-290). Money is in US dollars, whole dollars.",
+  "note": "The quarter's income statement, balance sheet and cash flows from the books, the opening balances the period-start lines read, and the fourth quarter's forecast revenue, each a fact in the XBRL model (EE-290). Money is in US dollars, whole dollars. Steadfast is a single-member LLC, so it is disregarded for federal income tax and has no common stock, which the statements show as holes.",
   "assumptions": [
     {
       "id": "client-growth",
@@ -21,9 +21,33 @@
       "value": 23400,
       "unit": "iso4217:USD",
       "decimals": 0,
-      "period": { "start": "2026-07-01", "end": "2026-09-30" },
+      "period": {
+        "start": "2026-07-01",
+        "end": "2026-09-30"
+      },
       "scenario": "actual",
-      "source": { "kind": "system-of-record", "cite": "it/connections/accounting-software", "quote": "Income, July to September 2026: 23,400.00" }
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Income, July to September 2026: 23,400.00"
+      }
+    },
+    {
+      "id": "revenues-q3",
+      "concept": "us-gaap:Revenues",
+      "value": 23400,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "start": "2026-07-01",
+        "end": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Total income, July to September 2026: 23,400.00"
+      }
     },
     {
       "id": "revenue-q3-monthly",
@@ -31,10 +55,22 @@
       "value": 21404,
       "unit": "iso4217:USD",
       "decimals": 0,
-      "period": { "start": "2026-07-01", "end": "2026-09-30" },
-      "dimensions": { "product": "monthly-coaching", "channel": "direct-to-consumer", "customer_type": "nongovernment", "geography": "us" },
+      "period": {
+        "start": "2026-07-01",
+        "end": "2026-09-30"
+      },
+      "dimensions": {
+        "product": "monthly-coaching",
+        "channel": "direct-to-consumer",
+        "customer_type": "nongovernment",
+        "geography": "us"
+      },
       "scenario": "actual",
-      "source": { "kind": "system-of-record", "cite": "it/connections/accounting-software", "quote": "Coaching, monthly: 21,404.00" }
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Coaching, monthly: 21,404.00"
+      }
     },
     {
       "id": "program-revenue-q3",
@@ -42,10 +78,20 @@
       "value": 1996,
       "unit": "iso4217:USD",
       "decimals": 0,
-      "period": { "start": "2026-07-01", "end": "2026-09-30" },
-      "dimensions": { "product": "twelve-week-program", "channel": "direct-to-consumer" },
+      "period": {
+        "start": "2026-07-01",
+        "end": "2026-09-30"
+      },
+      "dimensions": {
+        "product": "twelve-week-program",
+        "channel": "direct-to-consumer"
+      },
       "scenario": "actual",
-      "source": { "kind": "system-of-record", "cite": "it/connections/accounting-software", "quote": "12-week program, earned: 1,996.00" }
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "12-week program, earned: 1,996.00"
+      }
     },
     {
       "id": "opex-q3",
@@ -53,9 +99,16 @@
       "value": 2733,
       "unit": "iso4217:USD",
       "decimals": 0,
-      "period": { "start": "2026-07-01", "end": "2026-09-30" },
+      "period": {
+        "start": "2026-07-01",
+        "end": "2026-09-30"
+      },
       "scenario": "actual",
-      "source": { "kind": "system-of-record", "cite": "finance/spend", "quote": "software, payment fees, insurance and ads, July to September" }
+      "source": {
+        "kind": "system-of-record",
+        "cite": "finance/spend",
+        "quote": "software, payment fees, insurance and ads, July to September"
+      }
     },
     {
       "id": "cash-nov",
@@ -63,10 +116,18 @@
       "value": 21600,
       "unit": "iso4217:USD",
       "decimals": 0,
-      "period": { "instant": "2026-11-30" },
-      "dimensions": { "instrument": "operating" },
+      "period": {
+        "instant": "2026-11-30"
+      },
+      "dimensions": {
+        "instrument": "operating"
+      },
       "scenario": "actual",
-      "source": { "kind": "system-of-record", "cite": "money/operating", "quote": "balance 2160000 cents as of 2026-11-30, from the bank's November statement" }
+      "source": {
+        "kind": "system-of-record",
+        "cite": "money/operating",
+        "quote": "balance 2160000 cents as of 2026-11-30, from the bank's November statement"
+      }
     },
     {
       "id": "revenue-q4-forecast",
@@ -74,11 +135,23 @@
       "value": 34500,
       "unit": "iso4217:USD",
       "decimals": -2,
-      "period": { "start": "2026-10-01", "end": "2026-12-31" },
-      "dimensions": { "geography": "us" },
+      "period": {
+        "start": "2026-10-01",
+        "end": "2026-12-31"
+      },
+      "dimensions": {
+        "geography": "us"
+      },
       "scenario": "forecast",
-      "assumptions": ["client-growth", "january-program"],
-      "source": { "kind": "narrative", "cite": "finance/budget/fy2026-base", "quote": "coaching-revenue 10000, 11000 and 13500 for October to December" }
+      "assumptions": [
+        "client-growth",
+        "january-program"
+      ],
+      "source": {
+        "kind": "narrative",
+        "cite": "finance/budget/fy2026-base",
+        "quote": "coaching-revenue 10000, 11000 and 13500 for October to December"
+      }
     },
     {
       "id": "gross-margin-q3",
@@ -86,9 +159,447 @@
       "value": 0.9,
       "unit": "ucum:1",
       "decimals": 2,
-      "period": { "start": "2026-07-01", "end": "2026-09-30" },
+      "period": {
+        "start": "2026-07-01",
+        "end": "2026-09-30"
+      },
       "scenario": "actual",
-      "source": { "kind": "system-of-record", "cite": "it/connections/accounting-software", "quote": "Gross profit over income, July to September" }
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Gross profit over income, July to September"
+      }
+    },
+    {
+      "id": "cost-of-sales-q3",
+      "concept": "us-gaap:CostOfGoodsAndServicesSold",
+      "value": 2340,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "start": "2026-07-01",
+        "end": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Cost of services, July to September 2026: 2,340.00"
+      }
+    },
+    {
+      "id": "gross-profit-q3",
+      "concept": "us-gaap:GrossProfit",
+      "value": 21060,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "start": "2026-07-01",
+        "end": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Gross profit, July to September 2026: 21,060.00"
+      }
+    },
+    {
+      "id": "selling-and-marketing-q3",
+      "concept": "us-gaap:SellingAndMarketingExpense",
+      "value": 900,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "start": "2026-07-01",
+        "end": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Advertising, July to September 2026: 900.00"
+      }
+    },
+    {
+      "id": "general-and-administrative-q3",
+      "concept": "us-gaap:SellingGeneralAndAdministrativeExpense",
+      "value": 1833,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "start": "2026-07-01",
+        "end": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Software, payment fees and insurance, July to September 2026: 1,833.00"
+      }
+    },
+    {
+      "id": "operating-income-q3",
+      "concept": "us-gaap:OperatingIncomeLoss",
+      "value": 18327,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "start": "2026-07-01",
+        "end": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Operating income, July to September 2026: 18,327.00"
+      }
+    },
+    {
+      "id": "pre-tax-income-q3",
+      "concept": "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+      "value": 18327,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "start": "2026-07-01",
+        "end": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Income before income taxes, July to September 2026: 18,327.00"
+      }
+    },
+    {
+      "id": "income-tax-q3",
+      "concept": "us-gaap:IncomeTaxExpenseBenefit",
+      "value": 0,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "start": "2026-07-01",
+        "end": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Income tax expense, July to September 2026: 0.00"
+      }
+    },
+    {
+      "id": "net-income-q3",
+      "concept": "us-gaap:NetIncomeLoss",
+      "value": 18327,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "start": "2026-07-01",
+        "end": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Net income, July to September 2026: 18,327.00"
+      }
+    },
+    {
+      "id": "deferred-revenue-change-q3",
+      "concept": "us-gaap:IncreaseDecreaseInContractWithCustomerLiability",
+      "value": 600,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "start": "2026-07-01",
+        "end": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Change in unearned program revenue, July to September 2026: 600.00"
+      }
+    },
+    {
+      "id": "operating-cash-q3",
+      "concept": "us-gaap:NetCashProvidedByUsedInOperatingActivities",
+      "value": 18927,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "start": "2026-07-01",
+        "end": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Net cash from operating activities, July to September 2026: 18,927.00"
+      }
+    },
+    {
+      "id": "investing-cash-q3",
+      "concept": "us-gaap:NetCashProvidedByUsedInInvestingActivities",
+      "value": 0,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "start": "2026-07-01",
+        "end": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Net cash from investing activities, July to September 2026: 0.00"
+      }
+    },
+    {
+      "id": "distributions-q3",
+      "concept": "us-gaap:PaymentsOfCapitalDistribution",
+      "value": 12000,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "start": "2026-07-01",
+        "end": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Owner draw, July to September 2026: 12,000.00"
+      }
+    },
+    {
+      "id": "financing-cash-q3",
+      "concept": "us-gaap:NetCashProvidedByUsedInFinancingActivities",
+      "value": -12000,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "start": "2026-07-01",
+        "end": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Net cash used in financing activities, July to September 2026: -12,000.00"
+      }
+    },
+    {
+      "id": "net-change-in-cash-q3",
+      "concept": "us-gaap:CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseIncludingExchangeRateEffect",
+      "value": 6927,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "start": "2026-07-01",
+        "end": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Net increase in cash, July to September 2026: 6,927.00"
+      }
+    },
+    {
+      "id": "taxes-paid-q3",
+      "concept": "us-gaap:IncomeTaxesPaidNet",
+      "value": 0,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "start": "2026-07-01",
+        "end": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Income taxes paid, July to September 2026: 0.00"
+      }
+    },
+    {
+      "id": "cash-sep",
+      "concept": "us-gaap:CashAndCashEquivalentsAtCarryingValue",
+      "value": 18450,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "instant": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Operating account, 30 September 2026: 18,450.00"
+      }
+    },
+    {
+      "id": "assets-current-sep",
+      "concept": "us-gaap:AssetsCurrent",
+      "value": 18450,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "instant": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Total current assets, 30 September 2026: 18,450.00"
+      }
+    },
+    {
+      "id": "assets-sep",
+      "concept": "us-gaap:Assets",
+      "value": 18450,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "instant": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Total assets, 30 September 2026: 18,450.00"
+      }
+    },
+    {
+      "id": "deferred-revenue-sep",
+      "concept": "us-gaap:ContractWithCustomerLiability",
+      "value": 2400,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "instant": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Unearned program revenue, 30 September 2026: 2,400.00"
+      }
+    },
+    {
+      "id": "liabilities-current-sep",
+      "concept": "us-gaap:LiabilitiesCurrent",
+      "value": 2400,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "instant": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Total current liabilities, 30 September 2026: 2,400.00"
+      }
+    },
+    {
+      "id": "liabilities-sep",
+      "concept": "us-gaap:Liabilities",
+      "value": 2400,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "instant": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Total liabilities, 30 September 2026: 2,400.00"
+      }
+    },
+    {
+      "id": "retained-earnings-sep",
+      "concept": "us-gaap:RetainedEarningsAccumulatedDeficit",
+      "value": 16050,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "instant": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Member equity, 30 September 2026: 16,050.00"
+      }
+    },
+    {
+      "id": "equity-sep",
+      "concept": "us-gaap:StockholdersEquity",
+      "value": 16050,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "instant": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Total member equity, 30 September 2026: 16,050.00"
+      }
+    },
+    {
+      "id": "liabilities-and-equity-sep",
+      "concept": "us-gaap:LiabilitiesAndStockholdersEquity",
+      "value": 18450,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "instant": "2026-09-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Total liabilities and member equity, 30 September 2026: 18,450.00"
+      }
+    },
+    {
+      "id": "cash-jun",
+      "concept": "us-gaap:CashAndCashEquivalentsAtCarryingValue",
+      "value": 11523,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "instant": "2026-06-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Operating account, 30 June 2026: 11,523.00"
+      }
+    },
+    {
+      "id": "equity-jun",
+      "concept": "us-gaap:StockholdersEquity",
+      "value": 9723,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": {
+        "instant": "2026-06-30"
+      },
+      "scenario": "actual",
+      "source": {
+        "kind": "system-of-record",
+        "cite": "it/connections/accounting-software",
+        "quote": "Total member equity, 30 June 2026: 9,723.00"
+      }
     }
   ]
 }

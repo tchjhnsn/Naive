@@ -17,6 +17,8 @@
 //   - a bound section names a field, an items path or a column field that the schema of no record type it reads
 //     defines, a table names no columns, a list or entries name no field, a ^ column (the parent record) sits in a
 //     table with no items, or a written section or a hole says how to show records it does not read (EE-282);
+//   - a section shown as a statement names no statement, or one not shown as a statement names a statement or a
+//     scenario (EE-299); that the statement exists is packages/naive/src/checks/check-statements.ts;
 //   - a kind's style names a brand record type the data model lacks, or a field that record type's schema does not
 //     define (EE-230);
 //   - a rung requires a record path no record type matches, or a decision class no function's decisions.json has.
@@ -166,11 +168,14 @@ export function sectionErrors(s: Section, known: Known): string[] {
   if (s.write !== undefined || s.hole !== undefined) {
     const what = s.write !== undefined ? "is written" : "is a hole";
     if (s.write !== undefined && s.from !== undefined) out.push(`${what} and also reads ${s.from}: a written section reads no record`);
-    for (const key of ["field", "as", "columns", "items"] as const) if (s[key] !== undefined) out.push(`${what} and names ${key}, which only a section that reads records uses`);
+    for (const key of ["field", "as", "columns", "items", "statement", "scenario"] as const) if (s[key] !== undefined) out.push(`${what} and names ${key}, which only a section that reads records uses`);
     return out;
   }
   if (as === "table" && !s.columns?.length) out.push("is a table with no columns: name each column's title and field");
   if (as !== "table" && s.columns !== undefined) out.push(`names columns but shows its records as ${as}, not a table`);
+  if (as === "statement" && !s.statement) out.push("is shown as a statement and names none: name a statement of packages/naive/src/functions/finance/statements.json");
+  if (as !== "statement" && (s.statement !== undefined || s.scenario !== undefined)) out.push(`names a statement or a scenario but shows its records as ${as}, not a statement`);
+  if (as === "statement" && (s.field !== undefined || s.items !== undefined)) out.push("is shown as a statement and names a field or items: a statement reads the lines of the statement it names");
   if (as === "list" && !s.field) out.push("is a list with no field: name the string or list of strings each bullet reads");
   if (as === "entries" && !s.field) out.push("shows entries with no field: name the map of key to value it reads");
   if (as === "entries" && s.items !== undefined) out.push("shows entries and names items: entries read one map in each record");

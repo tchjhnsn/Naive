@@ -4683,6 +4683,337 @@
       ]
     },
     {
+      "id": "balance-sheet",
+      "title": "Balance sheet",
+      "function": "finance",
+      "purpose": "Let a lender, an investor or the founder see what the business owns, what it owes and what is left for its owners at one date. It follows the classified balance sheet of the US GAAP taxonomy's statement presentation: current items before noncurrent ones, assets then liabilities then equity (ASC 210)",
+      "audience": [
+        "founder",
+        "investor",
+        "board"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, printed, filed and sent to a lender, an investor or a tax preparer, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 1,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "balance-sheet",
+          "title": "Balance sheet",
+          "from": "finance/facts/*.json",
+          "as": "statement",
+          "statement": "balance-sheet"
+        },
+        {
+          "id": "basis",
+          "title": "Basis of accounting",
+          "from": "finance/accounts.json",
+          "field": "basis"
+        }
+      ]
+    },
+    {
+      "id": "income-statement",
+      "title": "Income statement",
+      "function": "finance",
+      "purpose": "Let a lender, an investor or the founder see what the business earned and what it cost over a period, down to the profit or loss left. It follows the US GAAP taxonomy's statement of income: revenue, cost of sales, gross profit, operating expenses, operating income, other income and expense, tax and net income (ASC 220)",
+      "audience": [
+        "founder",
+        "investor",
+        "board"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, printed, filed and sent to a lender, an investor or a tax preparer, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 1,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "income-statement",
+          "title": "Income statement",
+          "from": "finance/facts/*.json",
+          "as": "statement",
+          "statement": "income-statement"
+        },
+        {
+          "id": "basis",
+          "title": "Basis of accounting",
+          "from": "finance/accounts.json",
+          "field": "basis"
+        }
+      ]
+    },
+    {
+      "id": "cash-flow-statement",
+      "title": "Statement of cash flows",
+      "function": "finance",
+      "purpose": "Let a lender, an investor or the founder see where the cash came from and where it went over a period. It follows the US GAAP taxonomy's statement of cash flows, indirect: net income adjusted to cash, then investing, then financing, then the change in cash and the balance at each end (ASC 230-10-45-28)",
+      "audience": [
+        "founder",
+        "investor",
+        "board"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, printed, filed and sent to a lender, an investor or a tax preparer, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 1,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "cash-flow-statement",
+          "title": "Statement of cash flows",
+          "from": "finance/facts/*.json",
+          "as": "statement",
+          "statement": "cash-flow-statement"
+        },
+        {
+          "id": "basis",
+          "title": "Basis of accounting",
+          "from": "finance/accounts.json",
+          "field": "basis"
+        }
+      ]
+    },
+    {
+      "id": "statement-of-changes-in-equity",
+      "title": "Statement of changes in equity",
+      "function": "finance",
+      "purpose": "Let an owner or an investor see how the owners' stake moved over a period, from the balance it opened with to the balance it closed with (ASC 505-10-50-2)",
+      "audience": [
+        "founder",
+        "investor",
+        "board"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, printed, filed and sent to a lender, an investor or a tax preparer, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 1,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "statement-of-changes-in-equity",
+          "title": "Statement of changes in equity",
+          "from": "finance/facts/*.json",
+          "as": "statement",
+          "statement": "statement-of-changes-in-equity"
+        },
+        {
+          "id": "basis",
+          "title": "Basis of accounting",
+          "from": "finance/accounts.json",
+          "field": "basis"
+        }
+      ]
+    },
+    {
+      "id": "financial-statements",
+      "title": "Financial statements",
+      "function": "finance",
+      "purpose": "Give a lender, an investor or a tax preparer the full set of statements for one period in one document, in the order ASC 205-10-45-1A gives them: the balance sheet, the income statement, the statement of cash flows and the statement of changes in equity, each line of each statement a fact the business reported",
+      "audience": [
+        "founder",
+        "investor",
+        "board"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, printed, filed and sent to a lender, an investor or a tax preparer, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 4,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "basis",
+          "title": "Basis of accounting",
+          "from": "finance/accounts.json",
+          "field": "basis"
+        },
+        {
+          "id": "balance-sheet",
+          "title": "Balance sheet",
+          "from": "finance/facts/*.json",
+          "as": "statement",
+          "statement": "balance-sheet"
+        },
+        {
+          "id": "income-statement",
+          "title": "Income statement",
+          "from": "finance/facts/*.json",
+          "as": "statement",
+          "statement": "income-statement"
+        },
+        {
+          "id": "cash-flow-statement",
+          "title": "Statement of cash flows",
+          "from": "finance/facts/*.json",
+          "as": "statement",
+          "statement": "cash-flow-statement"
+        },
+        {
+          "id": "statement-of-changes-in-equity",
+          "title": "Statement of changes in equity",
+          "from": "finance/facts/*.json",
+          "as": "statement",
+          "statement": "statement-of-changes-in-equity"
+        },
+        {
+          "id": "notes",
+          "title": "Notes",
+          "write": "What a reader needs in order to read these figures: what the business does, what the numbers were prepared from, and anything unusual in the period."
+        }
+      ]
+    },
+    {
       "id": "budget",
       "title": "Budget",
       "function": "finance",
@@ -4925,23 +5256,32 @@
         },
         {
           "id": "profit-and-loss",
-          "title": "Projected profit and loss statement",
-          "hole": "Revenue, cost of service, gross margin, operating expenses and net income by month and year, which no record type holds; a projections record under finance/ would hold them."
+          "title": "Projected income statement",
+          "from": "finance/facts/*.json",
+          "as": "statement",
+          "statement": "income-statement",
+          "scenario": "forecast"
         },
         {
           "id": "cash-flow",
-          "title": "Projected cash flow statement",
-          "hole": "Cash in and out from operations, investing and financing by month, with the closing balance, which no record type holds; a projections record under finance/ would hold them."
+          "title": "Projected statement of cash flows",
+          "from": "finance/facts/*.json",
+          "as": "statement",
+          "statement": "cash-flow-statement",
+          "scenario": "forecast"
         },
         {
           "id": "balance-sheet",
           "title": "Projected balance sheet",
-          "hole": "Assets, liabilities and owner's equity at each year end, which no record type holds; a projections record under finance/ would hold them."
+          "from": "finance/facts/*.json",
+          "as": "statement",
+          "statement": "balance-sheet",
+          "scenario": "forecast"
         },
         {
           "id": "break-even",
           "title": "Break-even analysis",
-          "hole": "The revenue, or the number of clients, at which revenue covers fixed and variable costs, and the month it is reached, which no record type holds; a projections record under finance/ would hold it."
+          "hole": "The month the business covers its costs, which no record type holds; the revenue at which it does is a naive:BreakEvenRevenue fact in finance/facts (EE-290), and a projections record under finance/ would hold the month."
         },
         {
           "id": "assumptions",

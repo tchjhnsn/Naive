@@ -1525,6 +1525,23 @@
       "note": "The financial reporting concepts Naive's finance records use (EE-290): US GAAP Financial Reporting Taxonomy, SRT and DEI concepts by QName with their standard label, period type, balance and data type, the IFRS Accounting Taxonomy equivalent where one is clear, and Naive's own anchored concepts. Written by scripts/import-us-gaap.ts from the taxonomy files"
     },
     {
+      "id": "statement-catalog",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "method",
+      "data": "reference",
+      "schema": "packages/naive/src/records/statement-catalog.schema.json",
+      "generator": "packages/naive/src/engine/generators/statement-catalog.ts",
+      "paths": [
+        "packages/naive/src/functions/finance/statements.json"
+      ],
+      "refs": [
+        { "field": "statements[].sources", "to": "reference", "checked_by": "packages/naive/src/checks/check-statements.ts" },
+        { "field": "statements[].lines[].concept", "to": "concept-catalog", "checked_by": "packages/naive/src/checks/check-statements.ts" }
+      ],
+      "note": "The standard financial statements Naive ships (EE-299): the balance sheet, the income statement, the statement of cash flows and the statement of changes in equity, each with its line items in the order the US GAAP Financial Reporting Taxonomy's statement presentation gives them and the concept each line reports. A document kind renders one from the business's financial-facts, and a line with no fact is a hole"
+    },
+    {
       "id": "dimension-catalog",
       "layer": "purpose",
       "function": null,

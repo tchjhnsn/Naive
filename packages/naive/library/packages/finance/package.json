@@ -46,7 +46,8 @@
     "financial-facts",
     "extension-taxonomy",
     "chart-of-accounts",
-    "account-catalog"
+    "account-catalog",
+    "statement-catalog"
   ],
   "schemas": [
     "packages/naive/src/records/spend-register.schema.json",
@@ -54,13 +55,15 @@
     "packages/naive/src/records/financial-facts.schema.json",
     "packages/naive/src/records/extension-taxonomy.schema.json",
     "packages/naive/src/records/chart-of-accounts.schema.json",
-    "packages/naive/src/records/account-catalog.schema.json"
+    "packages/naive/src/records/account-catalog.schema.json",
+    "packages/naive/src/records/statement-catalog.schema.json"
   ],
   "templates": [],
   "checks": [
     "packages/naive/src/checks/lint-finance.ts",
     "packages/naive/src/checks/check-financial-facts.ts",
-    "packages/naive/src/checks/check-chart-of-accounts.ts"
+    "packages/naive/src/checks/check-chart-of-accounts.ts",
+    "packages/naive/src/checks/check-statements.ts"
   ],
   "skill": {
     "id": "finance-function",
