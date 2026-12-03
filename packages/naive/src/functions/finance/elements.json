@@ -1,0 +1,764 @@
+{
+  "function": "finance",
+  "apqc": "9.0",
+  "spec": "Financial facts in the XBRL model (docs/design/FINANCIAL_FACTS_2026-12-03.md): 5 documents and 29 of the 30 finance elements of the Dogfood draft; F24, fiscal year and accounting basis, waits for the fiscal calendar",
+  "decided": "EE-290",
+  "documents": [
+    {
+      "id": "D1",
+      "name": "Financial statements",
+      "kind": null,
+      "why": "A lender, an investor or a tax preparer reading what happened: the income statement, the balance sheet and the statement of cash flows (ASC 205)",
+      "elements": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6",
+        "F7",
+        "F8",
+        "F9",
+        "F10",
+        "F11",
+        "F12",
+        "F26",
+        "F27",
+        "F28",
+        "F29",
+        "F30"
+      ]
+    },
+    {
+      "id": "D2",
+      "name": "Budget",
+      "kind": null,
+      "why": "The founders and the team, planning the year by month (APQC 9.1.1)",
+      "elements": [
+        "F14",
+        "F15"
+      ]
+    },
+    {
+      "id": "D3",
+      "name": "Financial projections",
+      "kind": null,
+      "why": "An investor or a lender checking the plan adds up: projected statements, break-even, ratios and the assumptions behind them (AICPA prospective financial information)",
+      "elements": [
+        "F16",
+        "F17",
+        "F18",
+        "F19",
+        "F20",
+        "F21",
+        "F22",
+        "F23"
+      ]
+    },
+    {
+      "id": "D4",
+      "name": "Use of funds",
+      "kind": null,
+      "why": "An investor in a raise reading what the money is for (SEC Regulation S-K Item 504, Form C)",
+      "elements": [
+        "F12",
+        "F13",
+        "F14"
+      ]
+    },
+    {
+      "id": "D5",
+      "name": "Cash position",
+      "kind": null,
+      "why": "The founders each month: what is in which account and what the budget says comes next",
+      "elements": [
+        "F6",
+        "F15",
+        "F25"
+      ]
+    }
+  ],
+  "elements": [
+    {
+      "id": "F1",
+      "name": "Revenue",
+      "says": "What the business earned from its customers in a period",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "us-gaap:Revenues",
+          "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+        ],
+        "scenarios": [
+          "actual"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "scenario",
+        "legal_entity",
+        "segment",
+        "product",
+        "geography",
+        "customer",
+        "customer_type",
+        "channel",
+        "timing",
+        "contract"
+      ]
+    },
+    {
+      "id": "F2",
+      "name": "Cost of goods sold",
+      "says": "What the goods and services sold cost, and the gross profit left after it",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "us-gaap:CostOfGoodsAndServicesSold",
+          "us-gaap:GrossProfit"
+        ],
+        "scenarios": [
+          "actual"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "scenario",
+        "segment",
+        "product"
+      ]
+    },
+    {
+      "id": "F3",
+      "name": "Operating expenses",
+      "says": "What running the business cost in a period, by function, and the operating income left",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "us-gaap:OperatingExpenses",
+          "us-gaap:SellingGeneralAndAdministrativeExpense",
+          "us-gaap:SellingAndMarketingExpense",
+          "us-gaap:ResearchAndDevelopmentExpense",
+          "us-gaap:OperatingIncomeLoss"
+        ],
+        "scenarios": [
+          "actual"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "scenario",
+        "segment",
+        "expense_function",
+        "expense_nature"
+      ]
+    },
+    {
+      "id": "F4",
+      "name": "Payroll",
+      "says": "What the people who work for the business cost, in pay and in share-based compensation",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "us-gaap:LaborAndRelatedExpense",
+          "us-gaap:AllocatedShareBasedCompensationExpense"
+        ],
+        "scenarios": [
+          "actual"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "scenario",
+        "expense_function",
+        "award_type"
+      ]
+    },
+    {
+      "id": "F5",
+      "name": "Net income",
+      "says": "The profit or loss after every cost and tax",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "us-gaap:NetIncomeLoss",
+          "us-gaap:IncomeTaxExpenseBenefit"
+        ],
+        "scenarios": [
+          "actual"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "scenario",
+        "legal_entity",
+        "segment"
+      ]
+    },
+    {
+      "id": "F6",
+      "name": "Cash",
+      "says": "Cash and cash equivalents at a date",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "us-gaap:CashAndCashEquivalentsAtCarryingValue"
+        ],
+        "scenarios": [
+          "actual"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "legal_entity",
+        "instrument",
+        "geography"
+      ]
+    },
+    {
+      "id": "F7",
+      "name": "Receivables and payables",
+      "says": "What customers owe the business and what it owes its suppliers, at a date",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "us-gaap:AccountsReceivableNetCurrent",
+          "us-gaap:AccountsPayableCurrent"
+        ],
+        "scenarios": [
+          "actual"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "customer"
+      ]
+    },
+    {
+      "id": "F8",
+      "name": "Fixed assets and depreciation",
+      "says": "Property, plant and equipment at a date, and its depreciation in a period",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "us-gaap:PropertyPlantAndEquipmentNet",
+          "us-gaap:Depreciation"
+        ],
+        "scenarios": [
+          "actual"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "asset_class",
+        "geography"
+      ]
+    },
+    {
+      "id": "F9",
+      "name": "Debt",
+      "says": "What the business has borrowed and still owes, at a date",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "us-gaap:LongTermDebt"
+        ],
+        "scenarios": [
+          "actual"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "instrument",
+        "customer"
+      ]
+    },
+    {
+      "id": "F10",
+      "name": "Equity and ownership",
+      "says": "The owners' equity and the shares outstanding, at a date",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "us-gaap:StockholdersEquity",
+          "us-gaap:CommonStockSharesOutstanding"
+        ],
+        "scenarios": [
+          "actual"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "stock_class"
+      ]
+    },
+    {
+      "id": "F11",
+      "name": "Tax paid",
+      "says": "Income tax paid in a period",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "us-gaap:IncomeTaxesPaidNet"
+        ],
+        "scenarios": [
+          "actual"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "tax_jurisdiction"
+      ]
+    },
+    {
+      "id": "F12",
+      "name": "Funds raised",
+      "says": "Money raised by selling shares or borrowing, in a period",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "us-gaap:ProceedsFromIssuanceOfCommonStock",
+          "us-gaap:ProceedsFromIssuanceOrSaleOfEquity",
+          "us-gaap:ProceedsFromIssuanceOfLongTermDebt"
+        ],
+        "scenarios": [
+          "actual"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "instrument",
+        "stock_class"
+      ]
+    },
+    {
+      "id": "F13",
+      "name": "Use of funds",
+      "says": "How money raised is spent or will be spent, line by line",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "naive:UseOfProceeds"
+        ],
+        "scenarios": [
+          "actual",
+          "budget",
+          "projection"
+        ]
+      },
+      "dimensions": [
+        "use_line",
+        "scenario"
+      ]
+    },
+    {
+      "id": "F14",
+      "name": "Startup costs",
+      "says": "What starting the business costs before it earns",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "naive:StartUpCosts"
+        ],
+        "scenarios": [
+          "actual",
+          "budget",
+          "projection"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "scenario",
+        "expense_nature"
+      ]
+    },
+    {
+      "id": "F15",
+      "name": "Budget lines",
+      "says": "Planned revenue and spend by category and month",
+      "home": {
+        "record": "budget",
+        "fields": [
+          "lines"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "expense_function",
+        "expense_nature"
+      ]
+    },
+    {
+      "id": "F16",
+      "name": "Sales forecast",
+      "says": "The revenue the business expects or aims for",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "us-gaap:Revenues",
+          "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+        ],
+        "scenarios": [
+          "forecast",
+          "projection",
+          "target"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "scenario",
+        "segment",
+        "product",
+        "geography"
+      ]
+    },
+    {
+      "id": "F17",
+      "name": "Projected profit and loss",
+      "says": "The costs, profit and loss the business expects",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "us-gaap:CostOfGoodsAndServicesSold",
+          "us-gaap:GrossProfit",
+          "us-gaap:OperatingExpenses",
+          "us-gaap:OperatingIncomeLoss",
+          "us-gaap:NetIncomeLoss"
+        ],
+        "scenarios": [
+          "forecast",
+          "projection"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "scenario"
+      ]
+    },
+    {
+      "id": "F18",
+      "name": "Projected cash flow",
+      "says": "The cash the business expects to bring in and spend, by activity",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "us-gaap:NetCashProvidedByUsedInOperatingActivities",
+          "us-gaap:NetCashProvidedByUsedInInvestingActivities",
+          "us-gaap:NetCashProvidedByUsedInFinancingActivities"
+        ],
+        "scenarios": [
+          "forecast",
+          "projection"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "scenario",
+        "cash_flow_activity"
+      ]
+    },
+    {
+      "id": "F19",
+      "name": "Projected balance sheet",
+      "says": "The assets, liabilities, cash and equity the business expects at a future date",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "us-gaap:Assets",
+          "us-gaap:Liabilities",
+          "us-gaap:CashAndCashEquivalentsAtCarryingValue",
+          "us-gaap:StockholdersEquity"
+        ],
+        "scenarios": [
+          "forecast",
+          "projection"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "scenario"
+      ]
+    },
+    {
+      "id": "F20",
+      "name": "Break-even",
+      "says": "The revenue at which the business covers its costs",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "naive:BreakEvenRevenue"
+        ],
+        "scenarios": [
+          "actual",
+          "forecast",
+          "projection"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "scenario",
+        "product"
+      ]
+    },
+    {
+      "id": "F21",
+      "name": "Forecast assumptions",
+      "says": "The assumptions the prospective facts rest on",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "assumptions"
+        ]
+      }
+    },
+    {
+      "id": "F22",
+      "name": "Ratios and margins",
+      "says": "Gross, operating and net margin",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "naive:GrossMargin",
+          "naive:OperatingMargin",
+          "naive:NetMargin"
+        ],
+        "scenarios": [
+          "actual",
+          "budget",
+          "forecast",
+          "projection",
+          "target"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "scenario",
+        "segment"
+      ]
+    },
+    {
+      "id": "F23",
+      "name": "Unit economics",
+      "says": "What winning a customer costs and what a customer is worth",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "naive:CustomerAcquisitionCost",
+          "naive:CustomerLifetimeValue",
+          "naive:ContributionMarginPerCustomer"
+        ],
+        "scenarios": [
+          "actual",
+          "budget",
+          "forecast",
+          "projection",
+          "target"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "product",
+        "customer_type"
+      ]
+    },
+    {
+      "id": "F25",
+      "name": "Bank accounts",
+      "says": "The accounts the business keeps its money in",
+      "home": {
+        "record": "money-account",
+        "fields": [
+          "name",
+          "summary"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "instrument"
+      ]
+    },
+    {
+      "id": "F26",
+      "name": "Deferred revenue and remaining performance obligations",
+      "says": "Contract liabilities at a date, and revenue contracted but not yet earned",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "us-gaap:ContractWithCustomerLiability",
+          "us-gaap:RevenueRemainingPerformanceObligation"
+        ],
+        "scenarios": [
+          "actual"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "segment",
+        "product",
+        "timing"
+      ]
+    },
+    {
+      "id": "F27",
+      "name": "Other income and expense",
+      "says": "Interest income, interest expense and other non-operating gains and losses in a period",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "us-gaap:NonoperatingIncomeExpense",
+          "us-gaap:InvestmentIncomeInterest",
+          "us-gaap:InterestExpenseNonoperating"
+        ],
+        "scenarios": [
+          "actual"
+        ]
+      },
+      "dimensions": [
+        "period"
+      ]
+    },
+    {
+      "id": "F28",
+      "name": "Cash flows",
+      "says": "Cash from operating, investing and financing activities in a period, and capital expenditure",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "us-gaap:NetCashProvidedByUsedInOperatingActivities",
+          "us-gaap:NetCashProvidedByUsedInInvestingActivities",
+          "us-gaap:NetCashProvidedByUsedInFinancingActivities",
+          "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment"
+        ],
+        "scenarios": [
+          "actual"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "cash_flow_activity",
+        "legal_entity"
+      ]
+    },
+    {
+      "id": "F29",
+      "name": "Inventory",
+      "says": "Raw materials, work in process and finished goods at a date",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "us-gaap:InventoryNet",
+          "us-gaap:InventoryRawMaterialsNetOfReserves",
+          "us-gaap:InventoryWorkInProcessNetOfReserves",
+          "us-gaap:InventoryFinishedGoodsNetOfReserves"
+        ],
+        "scenarios": [
+          "actual"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "product"
+      ]
+    },
+    {
+      "id": "F30",
+      "name": "Goodwill and intangible assets",
+      "says": "Goodwill and acquired intangibles at a date, with amortization and impairment",
+      "home": {
+        "record": "financial-facts",
+        "fields": [
+          "facts"
+        ],
+        "concepts": [
+          "us-gaap:Goodwill",
+          "us-gaap:IntangibleAssetsNetExcludingGoodwill",
+          "us-gaap:AmortizationOfIntangibleAssets",
+          "us-gaap:GoodwillImpairmentLoss"
+        ],
+        "scenarios": [
+          "actual"
+        ]
+      },
+      "dimensions": [
+        "period",
+        "asset_class",
+        "segment"
+      ]
+    }
+  ]
+}

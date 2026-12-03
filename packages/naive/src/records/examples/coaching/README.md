@@ -4,7 +4,7 @@
 
 The exemplar of a finished business folder: what a person's file system holds after running a business on Naive for most of a year. The business is invented. Steadfast Coaching is a one-person online strength coaching service for busy parents that grew to 58 clients and one contractor, and now stands in the Beachhead phase. Every name, client, number and date in it is fiction, and every record agrees with the others: the price a decision set is the price the offers charge, the clients the goals count are the clients the customer records list, and the requirement a postmortem led to is the one the check-in process enforces.
 
-It holds 86 of the 128 record types a business can keep (`level: venture` in `../../data-model.json`), across all 12 functions the business runs. The other software example (`../software`) is smaller and covers a software product.
+It holds 88 of the 139 record types a business can keep (`level: venture` in `../../data-model.json`), across all 12 functions the business runs. The other software example (`../software`) is smaller and covers a software product.
 
 ## Where things are
 
@@ -19,7 +19,7 @@ It holds 86 of the 128 record types a business can keep (`level: venture` in `..
 | `ventures/steadfast/products/`, `product/` | The product card, its capabilities, two version scopes, the product anatomy answers and two bugs |
 | `ventures/steadfast/service-delivery/`, `customers/`, `sales/`, `support/` | Offers, engagements, eight clients, two opportunities, the support policy and three cases |
 | `ventures/steadfast/marketing/`, `operations/marketing/` | The brand, design system, sitemap, every page's words as message records, home page content and the site presence |
-| `ventures/steadfast/money/`, `finance/` | Two accounts, the money summary, a month of spend and the year's budget |
+| `ventures/steadfast/money/`, `finance/` | Two accounts, the money summary, a month of spend, the year's budget, the extension taxonomy (members of the shared dimensions and one extension element) and a quarter of financial facts (EE-290) |
 | `ventures/steadfast/people/`, `governance/` | The people, founder profile and team plan; ownership, decision rights, delegation, publication policy, internal terms and exit |
 | `ventures/steadfast/legal/`, `supply-chain/`, `assets/`, `it/` | Risks and obligations, suppliers and a purchase order, two fixed assets, and three connections |
 | `ventures/steadfast/operations/` | Activity assignments, element owners, lead plans, the Fall Reset campaign time box, three meetings, four digital workers, the coaching team and two handoffs |

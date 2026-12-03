@@ -42,15 +42,20 @@
   "layer": "purpose",
   "records": [
     "spend-register",
-    "budget"
+    "budget",
+    "financial-facts",
+    "extension-taxonomy"
   ],
   "schemas": [
     "packages/naive/src/records/spend-register.schema.json",
-    "packages/naive/src/records/budget.schema.json"
+    "packages/naive/src/records/budget.schema.json",
+    "packages/naive/src/records/financial-facts.schema.json",
+    "packages/naive/src/records/extension-taxonomy.schema.json"
   ],
   "templates": [],
   "checks": [
-    "packages/naive/src/checks/lint-finance.ts"
+    "packages/naive/src/checks/lint-finance.ts",
+    "packages/naive/src/checks/check-financial-facts.ts"
   ],
   "skill": {
     "id": "finance-function",

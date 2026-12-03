@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "document-elements.schema.json",
   "title": "Document elements",
-  "description": "One function's essential documents and the elements they are made of, each element with exactly one home: one record type and the fields of it that hold the element (EE-283). The registry sits in the function module at packages/naive/src/functions/<function>/elements.json. packages/naive/src/checks/check-elements.ts holds it to the data model: every home is a record type with those fields, no field is the home of two elements, every element a document names exists, and every element is used by a document. Building a document from records starts here: a section reads an element's home and nothing else.",
+  "description": "One function's essential documents and the elements they are made of, each element with exactly one home: one record type and the fields of it that hold the element (EE-283). The registry sits in the function module at packages/naive/src/functions/<function>/elements.json. packages/naive/src/checks/check-elements.ts holds it to the data model: every home is a record type with those fields, no field is the home of two elements, every element a document names exists, and every element is used by a document, every dimension an element names is in packages/naive/src/functions/dimensions.json, and every concept a home names is in packages/naive/src/functions/finance/concepts.json (EE-290). Building a document from records starts here: a section reads an element's home and nothing else.",
   "type": "object",
   "required": [
     "function",
@@ -66,7 +66,7 @@
             "minItems": 1,
             "items": {
               "type": "string",
-              "pattern": "^E\\d+$"
+              "pattern": "^[A-Z]\\d+$"
             }
           }
         }
@@ -86,7 +86,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^E\\d+$"
+            "pattern": "^[A-Z]\\d+$",
+            "description": "E1 and on in Strategy, F1 and on in Finance: a letter for the function and a number, unique within the registry"
           },
           "name": {
             "type": "string",
@@ -117,8 +118,48 @@
                   "pattern": "^[a-z_][a-z0-9_]*(\\.[a-z_][a-z0-9_]*)*$"
                 },
                 "description": "The top-level fields of that record type (or a dotted path into one) that hold it"
+              },
+              "concepts": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]*:[A-Z][A-Za-z0-9]*$"
+                },
+                "description": "For an element held as financial facts (financial-facts.facts): the concept QNames from packages/naive/src/functions/finance/concepts.json whose facts are the element. With concepts, one home is one field, one concept and one scenario, so two elements may share a field but never a concept in the same scenario (EE-290)"
+              },
+              "scenarios": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "enum": [
+                    "actual",
+                    "budget",
+                    "forecast",
+                    "projection",
+                    "target"
+                  ]
+                },
+                "description": "With concepts: the scenarios whose facts are the element, such as actual for revenue and forecast for a sales forecast"
               }
+            },
+            "dependentRequired": {
+              "concepts": [
+                "scenarios"
+              ],
+              "scenarios": [
+                "concepts"
+              ]
             }
+          },
+          "dimensions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "uniqueItems": true,
+            "description": "The dimensions the element's values are reported by, ids from packages/naive/src/functions/dimensions.json, the one list every function shares (EE-290)"
           },
           "note": {
             "type": "string"

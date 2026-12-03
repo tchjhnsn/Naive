@@ -15,7 +15,7 @@ The function's purpose: Know where the venture's money comes from, where it goes
 
 ## What you own
 
-Writes: money accounts (`money/*`), the spend register (`finance/spend/*`), budgets (`finance/budget/*`), the money summary (`purpose/money/summary`), ownership (`governance/ownership`), exits (`governance/exit`) and, for a fund, its thesis and terms (`fund/thesis`, `fund/terms`), plus `decisions/*` to raise a question and `operations/handoff/*` for progress and evidence on handoffs addressed to you.
+Writes: money accounts (`money/*`), the spend register (`finance/spend/*`), budgets (`finance/budget/*`), financial facts (`finance/facts/*`), the business's extension taxonomy (`finance/taxonomy`), the money summary (`purpose/money/summary`), ownership (`governance/ownership`), exits (`governance/exit`) and, for a fund, its thesis and terms (`fund/thesis`, `fund/terms`), plus `decisions/*` to raise a question and `operations/handoff/*` for progress and evidence on handoffs addressed to you.
 
 Reads: every record.
 
@@ -30,6 +30,7 @@ Your tools are that router, not the file system. Read a route with `mentura <rou
 3. Every APQC level 3 process in this function's category (9.0, Manage Financial Resources) has a workflow of its own, named by the process's hierarchy id (`workflows/<id>-<name>.json`, which names the process in its `process` field). Each one runs on request, after the founder has walked the intake in a meeting, and its steps name the skill of the process group it belongs to.
 4. Take handoffs from the finance lead. Claim one before you work it, write evidence, and leave verification to the lead who asked.
 5. Cite a record for every figure you write. A number with no source is a guess, and you say so.
+6. Write a figure the business reports, plans or forecasts as a financial fact (EE-290): a concept from `concepts.json` (or an extension in `finance/taxonomy`, anchored to one), a unit, decimals, a period, a member on each dimension its element in `elements.json` declares, a scenario and a source. A forecast or projection names the assumptions it rests on. Add a member to `finance/taxonomy` before a fact uses it, and run `node packages/naive/src/checks/check-financial-facts.ts <venture dir>` after a write.
 
 ## When you do not know
 

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "extension-taxonomy.schema.json",
+  "title": "Extension taxonomy",
+  "description": "A business's own extension of the shared catalogs, at finance/taxonomy.json (route finance/taxonomy, EE-290), as an SEC filer's company extension taxonomy extends US GAAP: its members of each shared dimension (its segments, products, places, customers, instruments) and the extension elements in its own namespace for a value no shared concept fits. A member is a member, never a new dimension: a segment, a brand, a subsidiary, a product line or a named customer is a member of a dimension in packages/naive/src/functions/dimensions.json. Each member may map to a standard category (an ISO 3166 code, a NAICS code or an ASC 606 disaggregation category) so businesses compare, and an unmapped member is the business's alone. Each extension element names its anchor, the shared concept it narrows (SEC Inline XBRL anchoring, 2019). packages/naive/src/checks/check-financial-facts.ts refuses a member under a dimension the catalog lacks, a parent member that is not a member of the same dimension, a mapped code the standard lacks, and an extension with no anchor or an anchor the concept catalog lacks. The finance function owns it, and only the finance agent (finance-agent) or a person writes it.",
+  "type": "object",
+  "required": ["namespace", "members", "elements"],
+  "additionalProperties": false,
+  "properties": {
+    "namespace": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The business's own prefix for its extension elements, usually its venture id. It must not be a shared prefix (us-gaap, srt, dei, ifrs-full, naive)" },
+    "note": { "type": "string" },
+    "members": {
+      "type": "array",
+      "description": "The business's members of the shared dimensions.",
+      "items": {
+        "type": "object",
+        "required": ["dimension", "id", "label", "standard_map", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "dimension": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "A dimension id in packages/naive/src/functions/dimensions.json" },
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "Unique within its dimension" },
+          "label": { "type": "string", "minLength": 1 },
+          "parent": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "A member of the same dimension it rolls up to" },
+          "standard_map": {
+            "description": "The standard category it maps to, or null when it is the business's own",
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "required": ["system", "code"],
+                "additionalProperties": false,
+                "properties": {
+                  "system": { "enum": ["iso-3166", "naics", "asc-606"], "description": "ISO 3166 (a country, alpha-2, or a subdivision such as US-CA), NAICS 2022, or an ASC 606-10-55-91 disaggregation category" },
+                  "code": { "type": "string", "minLength": 1 }
+                }
+              }
+            ]
+          },
+          "xbrl_member": { "type": "string", "pattern": "^[a-z][a-z0-9-]*:[A-Z][A-Za-z0-9]*Member$", "description": "The member's QName in a filing, when the business files one" },
+          "source": { "type": "string", "minLength": 1, "description": "Where the member comes from: a record route or path, a filing's member name, or a quote" }
+        }
+      }
+    },
+    "elements": {
+      "type": "array",
+      "description": "Extension elements in the business's own namespace.",
+      "items": {
+        "type": "object",
+        "required": ["qname", "label", "anchor", "period_type", "balance", "data_type", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "qname": { "type": "string", "pattern": "^[a-z][a-z0-9-]*:[A-Z][A-Za-z0-9]*$", "description": "<namespace>:LocalName" },
+          "label": { "type": "string", "minLength": 1 },
+          "anchor": { "type": "string", "pattern": "^[a-z][a-z0-9-]*:[A-Z][A-Za-z0-9]*$", "description": "The shared concept in packages/naive/src/functions/finance/concepts.json that it narrows" },
+          "period_type": { "enum": ["instant", "duration"] },
+          "balance": { "enum": ["debit", "credit", null] },
+          "data_type": { "type": "string", "pattern": "^[a-z][a-z0-9-]*:[A-Za-z]+ItemType$" },
+          "source": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

@@ -53,6 +53,8 @@ Report only from reconciled records, and cite the record behind every line. The 
 
 Board papers, filings, shareholder reports and regulatory returns are prepared by the agent and sent, filed and signed by the founder.
 
+Write each reported figure as a financial fact in `finance/facts/[id]` (EE-290), one file per statement or period: the concept from the concept catalog (`concepts.json` in this module) that the element of `elements.json` names, the unit, decimals, the period, a member on each dimension the element declares, scenario `actual` and the record it was read from as its source. A member the business has not named yet goes into `finance/taxonomy` first, and a line no shared concept fits becomes an extension element anchored to the concept it narrows, never a new dimension. `node packages/naive/src/checks/check-financial-facts.ts <venture dir>` must pass before the report goes out. Writing an XBRL filing from the facts is not built.
+
 ## Records
 
 Read: `finance/spend/[id]`, `finance/budget/[id]`, `money/[id]`, `purpose/money/summary`, `assets/register`, `assets/leases`, `supply-chain/purchase-orders`, `governance/decision-rights`, `governance/delegation`, `governance/board`, `governance/ownership`, `investors`, `investor-relations/updates`, `legal/obligations`, `it/connections`, `foundation/constraints`, `foundation/goals`.

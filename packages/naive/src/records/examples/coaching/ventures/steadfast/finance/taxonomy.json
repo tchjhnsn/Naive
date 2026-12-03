@@ -1,0 +1,67 @@
+{
+  "namespace": "steadfast",
+  "note": "Steadfast's members of the shared dimensions and its one extension element (EE-290). Every member but the Midwest maps to a standard category, so another business's facts compare with these.",
+  "members": [
+    {
+      "dimension": "channel",
+      "id": "direct-to-consumer",
+      "label": "Sold directly to clients",
+      "standard_map": { "system": "asc-606", "code": "direct-to-consumer" },
+      "source": "products/coaching: clients sign up and pay on Steadfast's own page"
+    },
+    {
+      "dimension": "customer_type",
+      "id": "nongovernment",
+      "label": "Private clients",
+      "standard_map": { "system": "asc-606", "code": "nongovernment" },
+      "source": "products/coaching: market.customer is b2c"
+    },
+    {
+      "dimension": "geography",
+      "id": "us",
+      "label": "United States",
+      "standard_map": { "system": "iso-3166", "code": "US" },
+      "source": "products/coaching: market.geography"
+    },
+    {
+      "dimension": "geography",
+      "id": "midwest",
+      "label": "The Midwest",
+      "parent": "us",
+      "standard_map": null,
+      "source": "products/coaching: \"United States, first the Midwest\""
+    },
+    {
+      "dimension": "instrument",
+      "id": "operating",
+      "label": "Operating account",
+      "standard_map": null,
+      "source": "money/operating"
+    },
+    {
+      "dimension": "product",
+      "id": "monthly-coaching",
+      "label": "Month-to-month coaching",
+      "standard_map": null,
+      "source": "products/coaching: revenue_description, $189 a month"
+    },
+    {
+      "dimension": "product",
+      "id": "twelve-week-program",
+      "label": "12-week program",
+      "standard_map": null,
+      "source": "products/coaching: revenue_description, $499 up front"
+    }
+  ],
+  "elements": [
+    {
+      "qname": "steadfast:ProgramRevenue",
+      "label": "Revenue from the 12-week program paid up front",
+      "anchor": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+      "period_type": "duration",
+      "balance": "credit",
+      "data_type": "xbrli:monetaryItemType",
+      "source": "products/coaching: the program is paid once and earned over twelve weeks"
+    }
+  ]
+}

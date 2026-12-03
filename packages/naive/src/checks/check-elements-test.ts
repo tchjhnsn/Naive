@@ -1,4 +1,4 @@
-// Tests the document elements check (EE-283): the shipped registries pass, and each rule breaks on a copy.
+// Tests the document elements check (EE-283, EE-290): the shipped registries pass, and each rule breaks on a copy.
 //   node packages/naive/src/checks/check-elements-test.ts
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -17,7 +17,11 @@ const ctx: Context = {
   functions: new Map((read("packages/naive/src/functions/departments.json") as { departments: { id: string; apqc: { id: string } }[] }).departments.map((d) => [d.id, d.apqc.id])),
   schemas: new Map(model.records.filter((r) => r.schema).map((r) => [r.id, JSON.parse(readFileSync(recordPath(r.schema as string), "utf8")) as object])),
   kinds: new Set((read("packages/naive/src/functions/documents.json") as { kinds: { id: string }[] }).kinds.map((k) => k.id)),
+  dimensions: new Set((read("packages/naive/src/functions/dimensions.json") as { dimensions: { id: string }[] }).dimensions.map((d) => d.id)),
+  concepts: new Set((read("packages/naive/src/functions/finance/concepts.json") as { concepts: { qname: string }[] }).concepts.map((c) => c.qname)),
 };
+const finance = read("packages/naive/src/functions/finance/elements.json") as DocumentElements;
+const fcopy = (): DocumentElements => structuredClone(finance);
 const copy = (): DocumentElements => structuredClone(strategy);
 const has = (errs: string[], part: string) => errs.some((e) => e.includes(part));
 
@@ -34,6 +38,15 @@ c = copy(); c.elements[2].home = { record: "mission", fields: ["statement"] }; t
 c = copy(); c.documents[0].elements.push("E99"); t("a document naming a missing element fails", has(elementErrors(c, "strategy", ctx), "names E99"));
 c = copy(); c.documents[0].kind = "no-such-kind"; t("a kind the catalog lacks fails", has(elementErrors(c, "strategy", ctx), "kind no-such-kind"));
 c = copy(); c.documents = c.documents.map((d) => ({ ...d, elements: d.elements.filter((e) => e !== "E16") })); t("an element no document uses fails", has(elementErrors(c, "strategy", ctx), "E16 (Key partners) is used by no document"));
+
+t("the finance registry passes (EE-290)", elementErrors(finance, "finance", ctx).length === 0);
+t("finance holds 29 of the 30 elements in 5 documents, every fact home with concepts and scenarios", finance.elements.length === 29 && finance.documents.length === 5
+  && finance.elements.filter((e) => e.home.record === "financial-facts" && e.home.fields[0] === "facts").every((e) => e.home.concepts?.length && e.home.scenarios?.length));
+c = fcopy(); c.elements[0].dimensions = ["no_such_dimension"]; t("a dimension the catalog lacks fails", has(elementErrors(c, "finance", ctx), "dimension no_such_dimension is not in"));
+c = fcopy(); c.elements[0].home.concepts = ["us-gaap:NoSuchConcept"]; t("a concept the catalog lacks fails", has(elementErrors(c, "finance", ctx), "concept us-gaap:NoSuchConcept is not in"));
+c = fcopy(); (c.elements.find((e) => e.id === "F16") as DocumentElements["elements"][number]).home.scenarios = ["actual"];
+t("two elements on one concept in one scenario fail", has(elementErrors(c, "finance", ctx), "financial-facts.facts#us-gaap:Revenues@actual is the home of both F1 and F16"));
+t("revenue as actual (F1) and as forecast (F16) are two homes", !has(elementErrors(finance, "finance", ctx), "Revenues"));
 
 console.log(fails ? `${fails} failed` : "document elements check: all pass");
 process.exitCode = fails ? 1 : 0;

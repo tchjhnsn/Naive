@@ -9,7 +9,11 @@
 //   - its apqc is not that function's APQC category;
 //   - a document or an element id is listed twice;
 //   - an element's home is not a record type in the data model, or names a field its schema does not have;
-//   - one field of one record type is the home of two elements (an element has exactly one home);
+//   - one field of one record type is the home of two elements (an element has exactly one home); for an element held as
+//     financial facts (a home with concepts and scenarios, EE-290) one home is a field, a concept and a scenario, so two
+//     elements may share financial-facts.facts but never a concept in the same scenario;
+//   - an element names a dimension packages/naive/src/functions/dimensions.json lacks, or a home names a concept
+//     packages/naive/src/functions/finance/concepts.json lacks (EE-290);
 //   - a document names an element the registry lacks, or a kind packages/naive/src/functions/documents.json lacks;
 //   - an element no document uses.
 // --json prints each registry's documents and elements with their homes.
@@ -37,6 +41,8 @@ export type Context = {
   functions: Map<string, string>; // function id to its APQC category
   schemas: Map<string, Node>; // record type id to its schema
   kinds: Set<string>; // document kind ids in the catalog
+  dimensions: Set<string>; // dimension ids in packages/naive/src/functions/dimensions.json (EE-290)
+  concepts: Set<string>; // concept QNames in packages/naive/src/functions/finance/concepts.json (EE-290)
 };
 
 /** Whether a dotted field path names a property of the schema, walking into objects and the items of arrays. A step
@@ -71,11 +77,16 @@ export function elementErrors(reg: DocumentElements, folder: string, ctx: Contex
   for (const e of reg.elements) {
     const schema = ctx.schemas.get(e.home.record);
     if (!schema) { out.push(`element ${e.id} (${e.name}): ${e.home.record} is not a record type with a schema`); continue; }
+    for (const d of e.dimensions ?? []) if (!ctx.dimensions.has(d)) out.push(`element ${e.id} (${e.name}): dimension ${d} is not in packages/naive/src/functions/dimensions.json`);
+    for (const c of e.home.concepts ?? []) if (!ctx.concepts.has(c)) out.push(`element ${e.id} (${e.name}): concept ${c} is not in packages/naive/src/functions/finance/concepts.json`);
+    const cells = e.home.concepts ? e.home.concepts.flatMap((c) => (e.home.scenarios ?? []).map((sc) => `#${c}@${sc}`)) : [""];
     for (const f of e.home.fields) {
       if (!hasField(schema, f)) out.push(`element ${e.id} (${e.name}): ${e.home.record} has no field ${f}`);
-      const key = `${e.home.record}.${f}`, other = homeOf.get(key);
-      if (other) out.push(`${key} is the home of both ${other} and ${e.id}: an element has exactly one home`);
-      else homeOf.set(key, e.id);
+      for (const cell of cells) {
+        const key = `${e.home.record}.${f}${cell}`, other = homeOf.get(key);
+        if (other) out.push(`${key} is the home of both ${other} and ${e.id}: an element has exactly one home`);
+        else homeOf.set(key, e.id);
+      }
     }
   }
   const ids = new Set(reg.elements.map((e) => e.id)), used = new Set<string>();
@@ -98,7 +109,10 @@ export const checkElements = Effect.gen(function* () {
   const functions = new Map(departments.departments.map((d) => [d.id, d.apqc.id]));
   const schemas = new Map<string, Node>();
   for (const r of model.records) if (r.schema) schemas.set(r.id, (yield* readJson(records.recordPath(r.schema)).pipe(Effect.mapError((e) => new CannotRun({ message: `${r.schema}: ${describe(e)}`, cause: e })))) as Node);
-  const ctx: Context = { functions, schemas, kinds: new Set(catalog.kinds.map((k) => k.id)) };
+  const dimensionCatalog = (yield* read(`${FUNCTIONS}/dimensions.json`)) as { dimensions: { id: string }[] };
+  const conceptCatalog = (yield* read(`${FUNCTIONS}/finance/concepts.json`)) as { concepts: { qname: string }[] };
+  const ctx: Context = { functions, schemas, kinds: new Set(catalog.kinds.map((k) => k.id)),
+    dimensions: new Set(dimensionCatalog.dimensions.map((d) => d.id)), concepts: new Set(conceptCatalog.concepts.map((c) => c.qname)) };
   const errors: string[] = [], registries: DocumentElements[] = [];
   for (const fn of functions.keys()) {
     const file = registryPath(fn);

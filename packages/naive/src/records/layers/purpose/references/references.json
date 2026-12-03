@@ -810,6 +810,208 @@
         "is": "adopted",
         "why": "Naive's release manager works to its configuration management and transition processes (EE-238): a release records what was frozen into it, and production ship stays a person's decision."
       }
+    },
+    {
+      "id": "fasb-us-gaap-taxonomy",
+      "title": "US GAAP Financial Reporting Taxonomy",
+      "authors": [
+        "Financial Accounting Standards Board"
+      ],
+      "year": 2026,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "FASB's XBRL taxonomy of US GAAP concepts, released each year (the 2026 release here): each element's name, standard label, period type (instant or duration), balance (debit or credit) and data type, and the axes, domains and members that report a value by segment, product, geography and the rest. Published at xbrl.fasb.org as XML schema and linkbase files; FASB authorizes their use for building and reading XBRL documents.",
+      "url": "https://xbrl.fasb.org/us-gaap/2026/elts/us-gaap-2026.xsd",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:concept-catalog.concepts",
+        "field:dimension-catalog.dimensions.xbrl_axis",
+        "field:financial-facts.facts.concept"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "Naive names a financial value by a US GAAP concept and reports it by US GAAP axes (EE-290). scripts/import-us-gaap.ts reads each concept's label, period type, balance and data type from the published files, so the catalog cannot drift from FASB's."
+      }
+    },
+    {
+      "id": "fasb-srt-taxonomy",
+      "title": "SEC Reporting Taxonomy (SRT)",
+      "authors": [
+        "Financial Accounting Standards Board"
+      ],
+      "year": 2026,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The taxonomy FASB maintains beside US GAAP for concepts and axes shared across SEC reporting: the scenario, product or service, geographical, major customer and litigation case axes among them (prefix srt).",
+      "url": "https://xbrl.fasb.org/srt/2026/elts/srt-2026.xsd",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:dimension-catalog.dimensions.xbrl_axis"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "Five of Naive's shared dimensions are SRT axes (EE-290), and the importer reads their labels from these files."
+      }
+    },
+    {
+      "id": "sec-dei-taxonomy",
+      "title": "Document and Entity Information Taxonomy (DEI)",
+      "authors": [
+        "US Securities and Exchange Commission"
+      ],
+      "year": 2025,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The SEC's taxonomy of facts about a filing and the entity that files it, including the legal entity axis that reports a value for the parent or a named subsidiary (prefix dei).",
+      "url": "https://xbrl.sec.gov/dei/2025/dei-2025.xsd",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:dimension-catalog.dimensions.xbrl_axis"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "Naive's legal entity dimension is dei:LegalEntityAxis (EE-290)."
+      }
+    },
+    {
+      "id": "ifrs-accounting-taxonomy",
+      "title": "IFRS Accounting Taxonomy",
+      "authors": [
+        "IFRS Foundation"
+      ],
+      "year": 2025,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The IFRS Foundation's XBRL taxonomy of IFRS Accounting Standards (the 2025-03-27 release here, prefix ifrs-full): each element's name, period type, balance and data type.",
+      "url": "https://xbrl.ifrs.org/taxonomy/2025-03-27/full_ifrs/full_ifrs-cor_2025-03-27.xsd",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:concept-catalog.concepts.ifrs"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "Each US GAAP concept in Naive's catalog names its IFRS equivalent where one is clear (EE-290), so a business that reports under IFRS reads the same facts. The importer refuses an equivalent the taxonomy lacks or whose period type differs."
+      }
+    },
+    {
+      "id": "sec-33-10514-inline-xbrl",
+      "title": "Inline XBRL Filing of Tagged Data (Release No. 33-10514)",
+      "authors": [
+        "US Securities and Exchange Commission"
+      ],
+      "year": 2018,
+      "kind": "law",
+      "method": "standards",
+      "summary": "The SEC rule that phased in Inline XBRL from 2019 and requires each company extension element to be anchored to the closest US GAAP element with a wider meaning, so an extension says what standard concept it narrows.",
+      "url": "https://www.sec.gov/rules/final/2018/33-10514.pdf",
+      "informs": [
+        "field:extension-taxonomy.elements.anchor",
+        "field:concept-catalog.concepts.anchor"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "Naive refuses an extension element with no anchor (EE-290): a business's own concept, and each of Naive's own, names the shared concept it narrows."
+      }
+    },
+    {
+      "id": "xbrl-dimensions-1-0",
+      "title": "XBRL Dimensions 1.0",
+      "authors": [
+        "XBRL International"
+      ],
+      "year": 2006,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The XBRL specification of dimensional facts: a fact's context carries a member of each axis (an explicit dimension) it is reported against, beside its period and entity, and an axis's members form a domain.",
+      "url": "https://www.xbrl.org/specification/dimensions/rec-2012-01-25/dimensions-rec-2006-09-18+corrected-errata-2012-01-25-clean.html",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:financial-facts.facts.dimensions",
+        "field:dimension-catalog.dimensions"
+      ],
+      "stance": {
+        "is": "adapted",
+        "why": "A Naive fact carries a member per dimension as an XBRL context does (EE-290), keyed by Naive's shared dimension ids rather than axis QNames, so a dimension XBRL has no axis for (industry, market level) works the same way."
+      }
+    },
+    {
+      "id": "iso-4217-currency-codes",
+      "title": "ISO 4217 Codes for the representation of currencies",
+      "authors": [
+        "ISO/TC 68"
+      ],
+      "year": 2015,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The three-letter codes for currencies (USD, EUR, GBP), which XBRL units name as iso4217:<code>.",
+      "url": "https://www.iso.org/iso-4217-currency-codes.html",
+      "informs": [
+        "field:financial-facts.facts.unit"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "A monetary fact's unit is iso4217:<code> (EE-290). Naive checks the code's shape and not the list (not built)."
+      }
+    },
+    {
+      "id": "ucum",
+      "title": "The Unified Code for Units of Measure",
+      "authors": [
+        "Regenstrief Institute"
+      ],
+      "year": 2017,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "A code system for units of measure with a formal grammar: 1 for a pure number, % for a percentage, and annotations in braces such as {shares} for a count of things.",
+      "url": "https://ucum.org/ucum",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:financial-facts.facts.unit"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "Every fact that is not money names its unit in UCUM as ucum:<code> (EE-290): ucum:1 for a ratio, ucum:{shares} for shares."
+      }
+    },
+    {
+      "id": "iso-3166-country-codes",
+      "title": "ISO 3166 Codes for the representation of names of countries and their subdivisions",
+      "authors": [
+        "ISO/TC 46"
+      ],
+      "year": 2020,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "Two-letter country codes (ISO 3166-1 alpha-2, such as US) and subdivision codes (ISO 3166-2, such as US-CA).",
+      "url": "https://www.iso.org/iso-3166-country-codes.html",
+      "informs": [
+        "field:extension-taxonomy.members.standard_map"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "A geography member maps to an ISO 3166 code so businesses compare (EE-290). Naive checks the code's shape and not the list (not built)."
+      }
+    },
+    {
+      "id": "aicpa-prospective-financial-information",
+      "title": "Guide: Prospective Financial Information",
+      "authors": [
+        "American Institute of Certified Public Accountants"
+      ],
+      "year": 2017,
+      "kind": "book",
+      "method": "standards",
+      "summary": "The AICPA's guide to preparing and presenting financial forecasts and projections: a forecast is the expected result given the responsible party's assumptions, a projection the result given one or more hypothetical assumptions, and either discloses the significant assumptions it rests on.",
+      "url": "https://www.aicpa-cima.com/cpe-learning/publication/prospective-financial-information-guide",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:financial-facts.facts.scenario",
+        "field:financial-facts.assumptions"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "Naive's scenarios keep forecast and projection apart as the guide does, and a prospective fact names the assumptions it rests on (EE-290)."
+      }
     }
   ]
 }

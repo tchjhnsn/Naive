@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "concept-catalog.schema.json",
+  "title": "Concept catalog",
+  "description": "The financial reporting concepts Naive's finance records use, at packages/naive/src/functions/finance/concepts.json (EE-290): each a concept of the US GAAP Financial Reporting Taxonomy (FASB, prefix us-gaap), the SEC Reporting Taxonomy (srt) or the Document and Entity Information taxonomy (dei), named by its QName, with its standard label, period type, balance and data type as the taxonomy publishes them, and the IFRS Accounting Taxonomy concept (ifrs-full) that is its clear equivalent, or null when there is none. A handful of concepts no published taxonomy has (a use of proceeds line, break-even revenue, unit economics, margins) are Naive's own, prefix naive, and each names its anchor, the published concept it narrows, as the SEC requires of a company extension (Inline XBRL anchoring, 2019). A concept is in the catalog because an element of a function's registry names it as a home (packages/naive/src/functions/<function>/elements.json) or an anchor needs it. Written by scripts/import-us-gaap.ts from the taxonomy files as published, which refreshes every published field and writes the same bytes on a rerun, and checked by packages/naive/src/checks/check-financial-facts.ts. It holds names and attributes only: no definition, reference or documentation text from either taxonomy.",
+  "type": "object",
+  "required": ["taxonomies", "concepts"],
+  "additionalProperties": false,
+  "properties": {
+    "taxonomies": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The taxonomy releases the published fields were read from, one per prefix.",
+      "items": {
+        "type": "object",
+        "required": ["prefix", "name", "version", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "prefix": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The prefix a QName of this taxonomy takes, such as us-gaap" },
+          "name": { "type": "string", "minLength": 1 },
+          "version": { "type": "string", "minLength": 1, "description": "The release, such as 2026 or 2025-03-27" },
+          "source": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "A reference id in packages/naive/src/records/layers/<layer>/references/references.json" }
+        }
+      }
+    },
+    "note": { "type": "string" },
+    "concepts": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Sorted by QName.",
+      "items": {
+        "type": "object",
+        "required": ["qname", "label", "period_type", "balance", "data_type", "ifrs"],
+        "additionalProperties": false,
+        "properties": {
+          "qname": { "type": "string", "pattern": "^[a-z][a-z0-9-]*:[A-Z][A-Za-z0-9]*$", "description": "prefix:LocalName, such as us-gaap:Revenues" },
+          "label": { "type": "string", "minLength": 1, "description": "The taxonomy's standard label (role label, en-US), or Naive's own for a naive concept" },
+          "period_type": { "enum": ["instant", "duration"], "description": "xbrli:periodType: a value at a date, or over a period" },
+          "balance": { "enum": ["debit", "credit", null], "description": "xbrli:balance, or null when the taxonomy gives none" },
+          "data_type": { "type": "string", "pattern": "^[a-z][a-z0-9-]*:[A-Za-z]+ItemType$", "description": "The XBRL item type, such as xbrli:monetaryItemType, xbrli:sharesItemType or xbrli:pureItemType" },
+          "ifrs": { "type": ["string", "null"], "pattern": "^ifrs-full:[A-Z][A-Za-z0-9]*$", "description": "The IFRS Accounting Taxonomy concept that is a clear equivalent, with the same period type, or null" },
+          "anchor": { "type": "string", "pattern": "^(us-gaap|srt|dei):[A-Z][A-Za-z0-9]*$", "description": "For a naive concept only: the published concept it narrows, which must be in the catalog" },
+          "says": { "type": "string", "description": "For a naive concept only: what it is, in Naive's own words" }
+        },
+        "if": { "properties": { "qname": { "pattern": "^naive:" } } },
+        "then": { "required": ["anchor", "says"] },
+        "else": { "not": { "anyOf": [{ "required": ["anchor"] }, { "required": ["says"] }] } }
+      }
+    }
+  }
+}

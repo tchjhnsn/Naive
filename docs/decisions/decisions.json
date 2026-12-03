@@ -6067,6 +6067,77 @@
           "expect": "exists"
         }
       ]
+    },
+    {
+      "id": "EE-290",
+      "date": "2026-12-03",
+      "decision": "A business's finance values are financial facts in the XBRL model. Naive keeps a concept catalog (packages/naive/src/functions/finance/concepts.json, record type concept-catalog) of US GAAP, SRT and DEI concepts with their standard label, period type, balance, data type and IFRS equivalent, written by scripts/import-us-gaap.ts from the published taxonomy files, plus naive: concepts for values no published taxonomy has, each anchored to the published concept it narrows; and a dimension catalog (packages/naive/src/functions/dimensions.json, record type dimension-catalog) of 28 dimensions shared by all 13 functions, each with its XBRL axis where one exists and the standard its members map to (ISO 3166, NAICS or ASC 606). Each business keeps its members of those dimensions and its extension elements, each with an anchor, in finance/taxonomy.json (record type extension-taxonomy), and its facts in finance/facts/<id>.json (record type financial-facts): concept, value, unit (ISO 4217 or UCUM), decimals, an instant or a duration, a member per dimension, a scenario (actual, budget, forecast, projection or target), the assumptions a prospective fact rests on, and a source with a citation. Period and scenario are fields of a fact and never dimension keys. An element of a function's registry (EE-283) names the dimensions it is reported by, and a home in the facts names its concepts and scenarios, which together with the record and field make its one home; finance gets its registry, five documents and 29 elements. packages/naive/src/checks/check-financial-facts.ts holds the catalogs, taxonomies and facts to each other. The chart of accounts, the fiscal calendar, the full ISO 4217 and ISO 3166 code lists, write-time enforcement and writing an XBRL filing are not built.",
+      "why": "Torian on 2026-12-03 asked for the standards Naive lacks, the first a financial reporting taxonomy with dimensions, built standards first (EE-014). Finance values held as loose numbers could not be compared across businesses or translated into a filing, and every function was about to coin its own dimensions. XBRL with US GAAP is what regulators, auditors and accounting systems already read, so Naive adopts its shape and its terms rather than inventing them. The design is docs/design/FINANCIAL_FACTS_2026-12-03.md.",
+      "status": "in-force",
+      "related": [
+        "EE-014",
+        "EE-283",
+        "EE-278",
+        "EE-264"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/functions/finance/concepts.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/functions/dimensions.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/functions/finance/elements.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/checks/check-financial-facts.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "scripts/import-us-gaap.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "record",
+          "target": "concept-catalog",
+          "expect": "exists"
+        },
+        {
+          "kind": "record",
+          "target": "dimension-catalog",
+          "expect": "exists"
+        },
+        {
+          "kind": "record",
+          "target": "extension-taxonomy",
+          "expect": "exists"
+        },
+        {
+          "kind": "record",
+          "target": "financial-facts",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "docs/design/FINANCIAL_FACTS_2026-12-03.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
     }
   ]
 }

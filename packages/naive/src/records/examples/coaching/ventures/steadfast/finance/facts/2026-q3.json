@@ -1,0 +1,94 @@
+{
+  "id": "2026-q3",
+  "title": "Third quarter 2026, actual and forecast",
+  "note": "The quarter's actual revenue and spend from the books, cash from the operating account, and the fourth quarter's forecast revenue, each a fact in the XBRL model (EE-290). Money is in US dollars, whole dollars.",
+  "assumptions": [
+    {
+      "id": "client-growth",
+      "statement": "About 8 new clients a month at $189 a month, with no more than one in ten leaving each month.",
+      "source": "finance/budget/fy2026-base: the April revenue line's assumption, from validation/pricing"
+    },
+    {
+      "id": "january-program",
+      "statement": "A January cohort of the 12-week program sells in December, so December revenue rises by about $2,500.",
+      "source": "finance/budget/fy2026-base: the December revenue line"
+    }
+  ],
+  "facts": [
+    {
+      "id": "revenue-q3",
+      "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+      "value": 23400,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": { "start": "2026-07-01", "end": "2026-09-30" },
+      "scenario": "actual",
+      "source": { "kind": "system-of-record", "cite": "it/connections/accounting-software", "quote": "Income, July to September 2026: 23,400.00" }
+    },
+    {
+      "id": "revenue-q3-monthly",
+      "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+      "value": 21404,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": { "start": "2026-07-01", "end": "2026-09-30" },
+      "dimensions": { "product": "monthly-coaching", "channel": "direct-to-consumer", "customer_type": "nongovernment", "geography": "us" },
+      "scenario": "actual",
+      "source": { "kind": "system-of-record", "cite": "it/connections/accounting-software", "quote": "Coaching, monthly: 21,404.00" }
+    },
+    {
+      "id": "program-revenue-q3",
+      "concept": "steadfast:ProgramRevenue",
+      "value": 1996,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": { "start": "2026-07-01", "end": "2026-09-30" },
+      "dimensions": { "product": "twelve-week-program", "channel": "direct-to-consumer" },
+      "scenario": "actual",
+      "source": { "kind": "system-of-record", "cite": "it/connections/accounting-software", "quote": "12-week program, earned: 1,996.00" }
+    },
+    {
+      "id": "opex-q3",
+      "concept": "us-gaap:OperatingExpenses",
+      "value": 2733,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": { "start": "2026-07-01", "end": "2026-09-30" },
+      "scenario": "actual",
+      "source": { "kind": "system-of-record", "cite": "finance/spend", "quote": "software, payment fees, insurance and ads, July to September" }
+    },
+    {
+      "id": "cash-nov",
+      "concept": "us-gaap:CashAndCashEquivalentsAtCarryingValue",
+      "value": 21600,
+      "unit": "iso4217:USD",
+      "decimals": 0,
+      "period": { "instant": "2026-11-30" },
+      "dimensions": { "instrument": "operating" },
+      "scenario": "actual",
+      "source": { "kind": "system-of-record", "cite": "money/operating", "quote": "balance 2160000 cents as of 2026-11-30, from the bank's November statement" }
+    },
+    {
+      "id": "revenue-q4-forecast",
+      "concept": "us-gaap:Revenues",
+      "value": 34500,
+      "unit": "iso4217:USD",
+      "decimals": -2,
+      "period": { "start": "2026-10-01", "end": "2026-12-31" },
+      "dimensions": { "geography": "us" },
+      "scenario": "forecast",
+      "assumptions": ["client-growth", "january-program"],
+      "source": { "kind": "narrative", "cite": "finance/budget/fy2026-base", "quote": "coaching-revenue 10000, 11000 and 13500 for October to December" }
+    },
+    {
+      "id": "gross-margin-q3",
+      "concept": "naive:GrossMargin",
+      "value": 0.9,
+      "unit": "ucum:1",
+      "decimals": 2,
+      "period": { "start": "2026-07-01", "end": "2026-09-30" },
+      "scenario": "actual",
+      "source": { "kind": "system-of-record", "cite": "it/connections/accounting-software", "quote": "Gross profit over income, July to September" }
+    }
+  ]
+}

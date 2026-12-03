@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dimension-catalog.schema.json",
+  "title": "Dimension catalog",
+  "description": "The dimensions every function's elements share, at packages/naive/src/functions/dimensions.json (EE-290). An element names what a value is; a dimension says which part of it the value is: which segment, product, place, customer or scenario. XBRL stores a fact this way, a concept with a member on each axis it is reported against, so each dimension names the standard it follows and, where XBRL has one, the axis (a dimension item of us-gaap, srt or dei) with its standard label. Each dimension is defined once here and every function's registry (packages/naive/src/functions/<function>/elements.json) names its elements' dimensions from it; a function that needs a dimension this list lacks adds it here with its standard. A business's own members of each dimension are in its extension taxonomy (finance/taxonomy.json, extension-taxonomy.schema.json), never in this file. Period and scenario are not axes a member list fills: a fact carries its period and its scenario in fields of their own (financial-facts.schema.json). Axis labels are written by scripts/import-us-gaap.ts from the taxonomy files, and packages/naive/src/checks/check-financial-facts.ts checks the catalog.",
+  "type": "object",
+  "required": [
+    "dimensions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "note": {
+      "type": "string"
+    },
+    "decided": {
+      "type": "string",
+      "pattern": "^EE-\\d+$"
+    },
+    "dimensions": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Sorted by id.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "says",
+          "standard",
+          "xbrl_axis"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "says": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What a member of it is, in Naive's own words"
+          },
+          "standard": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The standard it follows, such as ASC 280 or ISO 3166"
+          },
+          "xbrl_axis": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^(us-gaap|srt|dei):[A-Z][A-Za-z0-9]*Axis$",
+            "description": "The XBRL axis it is reported on, or null when XBRL has none"
+          },
+          "axis_label": {
+            "type": "string",
+            "description": "The axis's standard label as the taxonomy publishes it; written by the importer"
+          },
+          "context": {
+            "enum": [
+              "period",
+              "scenario"
+            ],
+            "description": "For the two dimensions a fact carries in a field of its own rather than in its dimension map"
+          },
+          "standard_map": {
+            "enum": [
+              "iso-3166",
+              "naics",
+              "asc-606"
+            ],
+            "description": "The standard classification a member of this dimension maps to so businesses compare, when there is one"
+          },
+          "codes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            "description": "With standard_map asc-606: the categories of ASC 606-10-55-92's examples for this dimension a member may map to, in Naive's own words"
+          }
+        },
+        "dependentRequired": {
+          "codes": [
+            "standard_map"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1491,6 +1491,35 @@
       "note": "NAICS 2022 as the US Census Bureau publishes it, levels 2 to 6 (EE-278): each code and its title verbatim from Census, with the three ranged sectors (31-33, 44-45, 48-49) as one code each. Written by scripts/import-naics.ts from the Census file as published and checked by check-naics.ts"
     },
     {
+      "id": "concept-catalog",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "method",
+      "data": "reference",
+      "schema": "packages/naive/src/records/concept-catalog.schema.json",
+      "generator": "packages/naive/src/engine/generators/concept-catalog.ts",
+      "paths": [
+        "packages/naive/src/functions/finance/concepts.json"
+      ],
+      "refs": [
+        { "field": "taxonomies[].source", "to": "reference", "checked_by": "packages/naive/src/checks/check-financial-facts.ts" }
+      ],
+      "note": "The financial reporting concepts Naive's finance records use (EE-290): US GAAP Financial Reporting Taxonomy, SRT and DEI concepts by QName with their standard label, period type, balance and data type, the IFRS Accounting Taxonomy equivalent where one is clear, and Naive's own anchored concepts. Written by scripts/import-us-gaap.ts from the taxonomy files"
+    },
+    {
+      "id": "dimension-catalog",
+      "layer": "purpose",
+      "function": null,
+      "level": "method",
+      "data": "reference",
+      "schema": "packages/naive/src/records/dimension-catalog.schema.json",
+      "generator": "packages/naive/src/engine/generators/dimension-catalog.ts",
+      "paths": [
+        "packages/naive/src/functions/dimensions.json"
+      ],
+      "note": "The dimensions every function's elements share (EE-290): one definition each, with its standard and its XBRL axis where XBRL has one. Each function's registry names its elements' dimensions from it, and a business's members of each are in its extension taxonomy. Axis labels written by scripts/import-us-gaap.ts"
+    },
+    {
       "id": "spdx-licenses",
       "layer": "governance",
       "function": null,
@@ -3552,6 +3581,46 @@
         "packages/naive/src/records/examples/**/people/founders/*.json"
       ],
       "note": "One file per founder, linked to the founder agreement (EE-082)"
+    },
+    {
+      "id": "financial-facts",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/financial-facts.schema.json",
+      "generator": "packages/naive/src/engine/generators/financial-facts.ts",
+      "writer": "function",
+      "paths": [
+        "instance/**/finance/facts/*.json",
+        "packages/naive/src/records/examples/**/finance/facts/*.json"
+      ],
+      "refs": [
+        { "field": "facts[].concept", "to": "concept-catalog", "checked_by": "packages/naive/src/checks/check-financial-facts.ts" },
+        { "field": "facts[].dimensions", "to": "dimension-catalog", "checked_by": "packages/naive/src/checks/check-financial-facts.ts" },
+        { "field": "facts[].dimensions", "to": "extension-taxonomy", "checked_by": "packages/naive/src/checks/check-financial-facts.ts" }
+      ],
+      "note": "A set of the business's financial facts in the XBRL model (EE-290): each a concept, a value, a unit (ISO 4217 or UCUM), decimals, an instant or a duration, a member per dimension, a scenario (actual, budget, forecast, projection, target) and a cited source (system of record, filed statement, narrative), with the assumptions its prospective facts rest on. check-financial-facts.ts holds every fact to the concept and dimension catalogs and the business's extension taxonomy. Only the finance agent (finance-agent) or a person writes it (writer function)"
+    },
+    {
+      "id": "extension-taxonomy",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/extension-taxonomy.schema.json",
+      "generator": "packages/naive/src/engine/generators/extension-taxonomy.ts",
+      "writer": "function",
+      "paths": [
+        "instance/**/finance/taxonomy.json",
+        "packages/naive/src/records/examples/**/finance/taxonomy.json"
+      ],
+      "refs": [
+        { "field": "members[].dimension", "to": "dimension-catalog", "checked_by": "packages/naive/src/checks/check-financial-facts.ts" },
+        { "field": "members[].standard_map.code", "to": "naics", "checked_by": "packages/naive/src/checks/check-financial-facts.ts" },
+        { "field": "elements[].anchor", "to": "concept-catalog", "checked_by": "packages/naive/src/checks/check-financial-facts.ts" }
+      ],
+      "note": "The business's own extension of the shared catalogs, as an SEC filer's company extension taxonomy extends US GAAP (EE-290): its members of each shared dimension, each mapped to ISO 3166, NAICS or an ASC 606 category or left its own, and its extension elements, each naming the shared concept it narrows (SEC Inline XBRL anchoring). Only the finance agent (finance-agent) or a person writes it (writer function)"
     },
     {
       "id": "fund-thesis",

@@ -859,6 +859,40 @@ export type Competitor = {
   created_from?: SignalAddress;
 };
 
+/** The financial reporting concepts Naive's finance records use, at packages/naive/src/functions/finance/concepts.json (EE-290): each a concept of the US GAAP Financial Reporting Taxonomy (FASB, prefix us-gaap), the SEC Reporting Taxonomy (srt) or the Document and Entity Information taxonomy (dei), named by its QName, with its standard label, period type, balance and data type as the taxonomy publishes them, and the IFRS Accounting Taxonomy concept (ifrs-full) that is its clear equivalent, or null when there is none. A handful of concepts no published taxonomy has (a use of proceeds line, break-even revenue, unit economics, margins) are Naive's own, prefix naive, and each names its anchor, the published concept it narrows, as the SEC requires of a company extension (Inline XBRL anchoring, 2019). A concept is in the catalog because an element of a function's registry names it as a home (packages/naive/src/functions/<function>/elements.json) or an anchor needs it. Written by scripts/import-us-gaap.ts from the taxonomy files as published, which refreshes every published field and writes the same bytes on a rerun, and checked by packages/naive/src/checks/check-financial-facts.ts. It holds names and attributes only: no definition, reference or documentation text from either taxonomy. */
+export type ConceptCatalog = {
+  /** The taxonomy releases the published fields were read from, one per prefix. */
+  taxonomies: {
+    /** The prefix a QName of this taxonomy takes, such as us-gaap */
+    prefix: string;
+    name: string;
+    /** The release, such as 2026 or 2025-03-27 */
+    version: string;
+    /** A reference id in packages/naive/src/records/layers/<layer>/references/references.json */
+    source: string;
+  }[];
+  note?: string;
+  /** Sorted by QName. */
+  concepts: {
+    /** prefix:LocalName, such as us-gaap:Revenues */
+    qname: string;
+    /** The taxonomy's standard label (role label, en-US), or Naive's own for a naive concept */
+    label: string;
+    /** xbrli:periodType: a value at a date, or over a period */
+    period_type: "instant" | "duration";
+    /** xbrli:balance, or null when the taxonomy gives none */
+    balance: "debit" | "credit" | null;
+    /** The XBRL item type, such as xbrli:monetaryItemType, xbrli:sharesItemType or xbrli:pureItemType */
+    data_type: string;
+    /** The IFRS Accounting Taxonomy concept that is a clear equivalent, with the same period type, or null */
+    ifrs: string | null;
+    /** For a naive concept only: the published concept it narrows, which must be in the catalog */
+    anchor?: string;
+    /** For a naive concept only: what it is, in Naive's own words */
+    says?: string;
+  }[];
+};
+
 /** One outside system a venture connects, at <venture>/it/connections/<id>.json, owned by the it function (lead agents design, "Capability clusters and connections"). Its fields are the eight-point connection contract of the whole-venture monorepo thesis: (1) the records and fields the outside system is authoritative for, (2) the sync direction, (3) the allowed reads and writes with least-privilege scopes, (4) the events it sends and how each is signed, (5) the stable external id with provenance and last-synced time, (6) the actions that need a person's approval, each naming its decision class, (7) idempotency, retries and reconciliation, and (8) the deletion, export and disconnect plan. It also says what goes stale, what blocks and what degrades when the connection fails, which a lead reads. A connection says what is allowed and what is authoritative; the app's connectors do the acting, and a connector being present is not permission to act. packages/naive/src/checks/check-connections.ts refuses a send, payment or signature action without its approval class and a claim of authority over a field another source owns in the source map. */
 export type Connection = {
   /** The connection's id, the same as its file name without .json. */
@@ -1830,6 +1864,31 @@ export type DetectorLine = {
   decision?: string;
 };
 
+/** The dimensions every function's elements share, at packages/naive/src/functions/dimensions.json (EE-290). An element names what a value is; a dimension says which part of it the value is: which segment, product, place, customer or scenario. XBRL stores a fact this way, a concept with a member on each axis it is reported against, so each dimension names the standard it follows and, where XBRL has one, the axis (a dimension item of us-gaap, srt or dei) with its standard label. Each dimension is defined once here and every function's registry (packages/naive/src/functions/<function>/elements.json) names its elements' dimensions from it; a function that needs a dimension this list lacks adds it here with its standard. A business's own members of each dimension are in its extension taxonomy (finance/taxonomy.json, extension-taxonomy.schema.json), never in this file. Period and scenario are not axes a member list fills: a fact carries its period and its scenario in fields of their own (financial-facts.schema.json). Axis labels are written by scripts/import-us-gaap.ts from the taxonomy files, and packages/naive/src/checks/check-financial-facts.ts checks the catalog. */
+export type DimensionCatalog = {
+  note?: string;
+  decided?: string;
+  /** Sorted by id. */
+  dimensions: {
+    id: string;
+    name: string;
+    /** What a member of it is, in Naive's own words */
+    says: string;
+    /** The standard it follows, such as ASC 280 or ISO 3166 */
+    standard: string;
+    /** The XBRL axis it is reported on, or null when XBRL has none */
+    xbrl_axis: string | null;
+    /** The axis's standard label as the taxonomy publishes it; written by the importer */
+    axis_label?: string;
+    /** For the two dimensions a fact carries in a field of its own rather than in its dimension map */
+    context?: "period" | "scenario";
+    /** The standard classification a member of this dimension maps to so businesses compare, when there is one */
+    standard_map?: "iso-3166" | "naics" | "asc-606";
+    /** With standard_map asc-606: the categories of ASC 606-10-55-92's examples for this dimension a member may map to, in Naive's own words */
+    codes?: string[];
+  }[];
+};
+
 /** Which documents a venture makes, in which format, from which records, and in what order (EE-218), at packages/naive/src/functions/documents.json. A record is the source of truth and a document is an artifact rendered from records, never the record. The catalog is opinionated: each format says what it is for and the rules say when slides beat a printed document, so an agent does not guess. The ladder is the order every document climbs, a printable reading copy a person approved before any interactive page and the page before the live site; each rung names the extra records and decision classes it needs, in the shape packages/naive/src/engine/prerequisites.ts reads (EE-217). packages/naive/src/checks/check-documents.ts checks what this schema cannot: one root rung, no cycle, every kind's rungs reachable, every format and function known, every section's record path in the data model, and a venture's own document artifacts climbing in order. */
 export type DocumentCatalog = {
   version: string;
@@ -1949,7 +2008,7 @@ export type DocumentCatalog = {
   }[];
 };
 
-/** One function's essential documents and the elements they are made of, each element with exactly one home: one record type and the fields of it that hold the element (EE-283). The registry sits in the function module at packages/naive/src/functions/<function>/elements.json. packages/naive/src/checks/check-elements.ts holds it to the data model: every home is a record type with those fields, no field is the home of two elements, every element a document names exists, and every element is used by a document. Building a document from records starts here: a section reads an element's home and nothing else. */
+/** One function's essential documents and the elements they are made of, each element with exactly one home: one record type and the fields of it that hold the element (EE-283). The registry sits in the function module at packages/naive/src/functions/<function>/elements.json. packages/naive/src/checks/check-elements.ts holds it to the data model: every home is a record type with those fields, no field is the home of two elements, every element a document names exists, and every element is used by a document, every dimension an element names is in packages/naive/src/functions/dimensions.json, and every concept a home names is in packages/naive/src/functions/finance/concepts.json (EE-290). Building a document from records starts here: a section reads an element's home and nothing else. */
 export type DocumentElements = {
   /** The function id (packages/naive/src/functions/departments.json) */
   function: string;
@@ -1969,6 +2028,7 @@ export type DocumentElements = {
     elements: string[];
   }[];
   elements: {
+    /** E1 and on in Strategy, F1 and on in Finance: a letter for the function and a number, unique within the registry */
     id: string;
     name: string;
     /** What the element is, in a sentence */
@@ -1978,7 +2038,13 @@ export type DocumentElements = {
       record: string;
       /** The top-level fields of that record type (or a dotted path into one) that hold it */
       fields: string[];
+      /** For an element held as financial facts (financial-facts.facts): the concept QNames from packages/naive/src/functions/finance/concepts.json whose facts are the element. With concepts, one home is one field, one concept and one scenario, so two elements may share a field but never a concept in the same scenario (EE-290) */
+      concepts?: string[];
+      /** With concepts: the scenarios whose facts are the element, such as actual for revenue and forecast for a sales forecast */
+      scenarios?: ("actual" | "budget" | "forecast" | "projection" | "target")[];
     };
+    /** The dimensions the element's values are reported by, ids from packages/naive/src/functions/dimensions.json, the one list every function shares (EE-290) */
+    dimensions?: string[];
     note?: string;
   }[];
 };
@@ -2458,6 +2524,103 @@ export type ExperimentPrev = string;
 
 /** sha256 of prev followed by this line without its hash field, as JSON with sorted keys */
 export type ExperimentHash = string;
+
+/** A business's own extension of the shared catalogs, at finance/taxonomy.json (route finance/taxonomy, EE-290), as an SEC filer's company extension taxonomy extends US GAAP: its members of each shared dimension (its segments, products, places, customers, instruments) and the extension elements in its own namespace for a value no shared concept fits. A member is a member, never a new dimension: a segment, a brand, a subsidiary, a product line or a named customer is a member of a dimension in packages/naive/src/functions/dimensions.json. Each member may map to a standard category (an ISO 3166 code, a NAICS code or an ASC 606 disaggregation category) so businesses compare, and an unmapped member is the business's alone. Each extension element names its anchor, the shared concept it narrows (SEC Inline XBRL anchoring, 2019). packages/naive/src/checks/check-financial-facts.ts refuses a member under a dimension the catalog lacks, a parent member that is not a member of the same dimension, a mapped code the standard lacks, and an extension with no anchor or an anchor the concept catalog lacks. The finance function owns it, and only the finance agent (finance-agent) or a person writes it. */
+export type ExtensionTaxonomy = {
+  /** The business's own prefix for its extension elements, usually its venture id. It must not be a shared prefix (us-gaap, srt, dei, ifrs-full, naive) */
+  namespace: string;
+  note?: string;
+  /** The business's members of the shared dimensions. */
+  members: {
+    /** A dimension id in packages/naive/src/functions/dimensions.json */
+    dimension: string;
+    /** Unique within its dimension */
+    id: string;
+    label: string;
+    /** A member of the same dimension it rolls up to */
+    parent?: string;
+    /** The standard category it maps to, or null when it is the business's own */
+    standard_map: null | {
+      /** ISO 3166 (a country, alpha-2, or a subdivision such as US-CA), NAICS 2022, or an ASC 606-10-55-91 disaggregation category */
+      system: "iso-3166" | "naics" | "asc-606";
+      code: string;
+    };
+    /** The member's QName in a filing, when the business files one */
+    xbrl_member?: string;
+    /** Where the member comes from: a record route or path, a filing's member name, or a quote */
+    source: string;
+  }[];
+  /** Extension elements in the business's own namespace. */
+  elements: {
+    /** <namespace>:LocalName */
+    qname: string;
+    label: string;
+    /** The shared concept in packages/naive/src/functions/finance/concepts.json that it narrows */
+    anchor: string;
+    period_type: "instant" | "duration";
+    balance: "debit" | "credit" | null;
+    data_type: string;
+    source: string;
+  }[];
+};
+
+/** A set of a business's financial facts, at finance/facts/<id>.json (route finance/facts/[id], EE-290), shaped as XBRL shapes a fact: a concept, a value, a unit, a precision, a period and a member on each dimension it is reported against, plus the scenario it belongs to and the source it rests on. One file holds the facts of one statement, filing, plan or period, as an XBRL instance holds a filing's facts. A concept is a QName from packages/naive/src/functions/finance/concepts.json or an extension element of the business's own extension taxonomy (finance/taxonomy.json); a dimension is an id from packages/naive/src/functions/dimensions.json and its member one of the business's members of it. Prospective facts (forecast, projection) name the assumptions they rest on, kept in the same file, as AICPA guidance on prospective financial information asks. packages/naive/src/checks/check-financial-facts.ts holds every fact to the catalogs: a concept that exists, a period of the concept's period type, a unit of its data type, a dimension one of the concept's elements declares, a member the business has, an assumption the file holds, and no two facts that are the same fact with different values. The finance function owns it, and only the finance agent (finance-agent) or a person writes it. */
+export type FinancialFacts = {
+  /** The file name without .json, such as 2026-q3 */
+  id: string;
+  title: string;
+  note?: string;
+  /** The assumptions the file's prospective facts rest on. */
+  assumptions?: {
+    id: string;
+    statement: string;
+    /** The record route or path it comes from, or why the founder holds it */
+    source: string;
+  }[];
+  facts: {
+    /** Unique within the file */
+    id: string;
+    /** A concept QName from the concept catalog or the business's extension taxonomy */
+    concept: string;
+    value: number;
+    /** iso4217:<code> for money (ISO 4217), or ucum:<code> for anything else (UCUM): ucum:1 for a pure ratio, ucum:% for a percentage, ucum:{shares} for a number of shares, ucum:{customers} for a count of things */
+    unit: string;
+    /** XBRL decimals: the number of decimal places the value is accurate to (0 for whole units, -3 for thousands), or INF when exact */
+    decimals: number | "INF";
+    /** An instant for an instant concept, or a start and an end for a duration concept (the XBRL context period; the end date is inclusive) */
+    period: {
+      /**
+       * @format date
+       */
+      instant: string;
+    } | {
+      /**
+       * @format date
+       */
+      start: string;
+      /**
+       * @format date
+       */
+      end: string;
+    };
+    /** Dimension id to the business's member id, one member per dimension. A fact with no dimensions is the total for the whole business. Period and scenario are fields of their own and never keys here */
+    dimensions?: {
+      [key: string]: string;
+    };
+    /** actual, what happened; budget, what the business plans to spend and earn; forecast, what it expects given its assumptions (AICPA); projection, what would happen under a hypothetical assumption (AICPA); target, what it aims for */
+    scenario: "actual" | "budget" | "forecast" | "projection" | "target";
+    /** Ids of the file's assumptions this fact rests on */
+    assumptions?: string[];
+    source: {
+      /** system-of-record, read from the business's books or bank (a money account, the spend register, an accounting system); filed-statement, read from a statement filed with a regulator or a lender; narrative, read from a plan, a pitch or an interview */
+      kind: "system-of-record" | "filed-statement" | "narrative";
+      /** The record route or path, the filing's URL, or the document it was read from */
+      cite: string;
+      /** The words or the line the value was read from, when it came from a document */
+      quote?: string;
+    };
+  }[];
+};
 
 /** One entry of the venture's asset register (ISO 55000:2024 asset; APQC 10.3.2, update work and asset records), at assets/register/<id>.json (route assets/register/[id]): one piece of physical equipment the venture owns, leases or uses, who holds it, what it cost and how it left. Register every purchase above the capitalization threshold the founder sets with finance, and every portable device that holds data whatever its cost. Intangible assets (domains, trademarks, code) are not fixed assets. The assets function owns it, and only the assets agent (role assets-agent) or a person writes it (writer function in packages/naive/src/records/data-model.json). */
 export type FixedAsset = {

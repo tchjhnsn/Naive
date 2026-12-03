@@ -1,0 +1,245 @@
+{
+  "decided": "EE-290",
+  "note": "The dimensions every function shares (EE-290), from the Dogfood dimensions draft of 2026-12-03 with its axes checked against the published taxonomies: scenario is srt:StatementScenarioAxis, expense by nature is us-gaap:NatureOfExpenseAxis (ASU 2024-03), and market or customer type has no XBRL axis of its own, so channel alone keeps us-gaap:ContractWithCustomerSalesChannelAxis. axis_label is written by scripts/import-us-gaap.ts.",
+  "dimensions": [
+    {
+      "id": "agency",
+      "name": "Agency or authority",
+      "says": "The named regulator, court or registry.",
+      "standard": "none needed",
+      "xbrl_axis": null
+    },
+    {
+      "id": "asset_class",
+      "name": "Asset class",
+      "says": "Land, buildings, equipment, leasehold improvements, software; for intangibles, the intangible type.",
+      "standard": "ASC 360, ASC 350",
+      "xbrl_axis": "us-gaap:PropertyPlantAndEquipmentByTypeAxis",
+      "axis_label": "Long-Lived Asset, Class [Axis]"
+    },
+    {
+      "id": "award_type",
+      "name": "Award type",
+      "says": "Stock options, restricted stock units, performance units, purchase plan.",
+      "standard": "ASC 718",
+      "xbrl_axis": "us-gaap:AwardTypeAxis",
+      "axis_label": "Award Type [Axis]"
+    },
+    {
+      "id": "case",
+      "name": "Legal case",
+      "says": "One proceeding, by caption.",
+      "standard": "ASC 450",
+      "xbrl_axis": "srt:LitigationCaseAxis",
+      "axis_label": "Litigation Case [Axis]"
+    },
+    {
+      "id": "cash_flow_activity",
+      "name": "Cash flow activity",
+      "says": "Operating, investing or financing.",
+      "standard": "ASC 230",
+      "xbrl_axis": null
+    },
+    {
+      "id": "channel",
+      "name": "Sales channel",
+      "says": "Direct, distributor, retail, online.",
+      "standard": "ASC 606-10-55-91(g)",
+      "xbrl_axis": "us-gaap:ContractWithCustomerSalesChannelAxis",
+      "standard_map": "asc-606",
+      "codes": [
+        "direct-to-consumer",
+        "through-intermediaries"
+      ],
+      "axis_label": "Contract with Customer, Sales Channel [Axis]"
+    },
+    {
+      "id": "committee",
+      "name": "Board committee",
+      "says": "Audit, compensation, nominating and governance.",
+      "standard": "NYSE and Nasdaq listing rules",
+      "xbrl_axis": null
+    },
+    {
+      "id": "contract",
+      "name": "Contract type and duration",
+      "says": "Fixed price, time and materials, subscription; short or long term.",
+      "standard": "ASC 606-10-55-91(d,e)",
+      "xbrl_axis": "us-gaap:ContractWithCustomerDurationAxis",
+      "standard_map": "asc-606",
+      "codes": [
+        "fixed-price",
+        "time-and-materials",
+        "short-term",
+        "long-term"
+      ],
+      "axis_label": "Contract with Customer, Duration [Axis]"
+    },
+    {
+      "id": "customer",
+      "name": "Customer or counterparty",
+      "says": "A named party (major customer, supplier, lender, investor), pointing to a party record.",
+      "standard": "ASC 280-10-50-42; srt:MajorCustomersAxis",
+      "xbrl_axis": "srt:MajorCustomersAxis",
+      "axis_label": "Customer [Axis]"
+    },
+    {
+      "id": "customer_type",
+      "name": "Market or customer type",
+      "says": "Customer category such as government, enterprise, consumer.",
+      "standard": "ASC 606-10-55-91(c)",
+      "xbrl_axis": null,
+      "standard_map": "asc-606",
+      "codes": [
+        "government",
+        "nongovernment"
+      ]
+    },
+    {
+      "id": "expense_function",
+      "name": "Expense by function",
+      "says": "Research and development, sales and marketing, general and administrative.",
+      "standard": "ASC 220; ASU 2024-03",
+      "xbrl_axis": "us-gaap:IncomeStatementLocationAxis",
+      "axis_label": "Statement of Income Location, Balance [Axis] (Deprecated 2026)"
+    },
+    {
+      "id": "expense_nature",
+      "name": "Expense by nature",
+      "says": "Employee compensation, depreciation, amortization, purchases of inventory and other natural expense categories.",
+      "standard": "ASU 2024-03 (ASC 220-40)",
+      "xbrl_axis": "us-gaap:NatureOfExpenseAxis",
+      "axis_label": "Nature of Expense [Axis]"
+    },
+    {
+      "id": "geography",
+      "name": "Geography",
+      "says": "Country or region, as ISO 3166 codes where possible.",
+      "standard": "ASC 280-10-50-41; ISO 3166",
+      "xbrl_axis": "srt:StatementGeographicalAxis",
+      "standard_map": "iso-3166",
+      "axis_label": "Geographical [Axis]"
+    },
+    {
+      "id": "industry",
+      "name": "Industry",
+      "says": "A NAICS code.",
+      "standard": "NAICS 2022",
+      "xbrl_axis": null,
+      "standard_map": "naics"
+    },
+    {
+      "id": "instrument",
+      "name": "Instrument",
+      "says": "A debt instrument, security or investment type (notes, credit facility, commercial paper, money market fund).",
+      "standard": "ASC 470, ASC 320",
+      "xbrl_axis": "us-gaap:DebtInstrumentAxis",
+      "axis_label": "Debt Instrument [Axis]"
+    },
+    {
+      "id": "ip_type",
+      "name": "IP type",
+      "says": "Patent, trademark, copyright, trade secret, domain.",
+      "standard": "WIPO categories",
+      "xbrl_axis": null
+    },
+    {
+      "id": "legal_entity",
+      "name": "Legal entity",
+      "says": "The parent or a named subsidiary the value belongs to.",
+      "standard": "dei:LegalEntityAxis",
+      "xbrl_axis": "dei:LegalEntityAxis",
+      "axis_label": "Legal Entity [Axis]"
+    },
+    {
+      "id": "market_level",
+      "name": "Market level",
+      "says": "TAM, SAM or SOM.",
+      "standard": "standard market sizing",
+      "xbrl_axis": null
+    },
+    {
+      "id": "measure",
+      "name": "Measure",
+      "says": "The named measure a goal, key result or metric is about.",
+      "standard": "OKR practice; ISO 42010 viewpoint",
+      "xbrl_axis": null
+    },
+    {
+      "id": "partner_role",
+      "name": "Partner role",
+      "says": "Supplier, distributor, lender, platform, contractor, co-marketer.",
+      "standard": "Business Model Canvas key partners",
+      "xbrl_axis": null
+    },
+    {
+      "id": "period",
+      "name": "Period",
+      "says": "The duration or date the value holds for.",
+      "standard": "XBRL context period",
+      "xbrl_axis": null,
+      "context": "period"
+    },
+    {
+      "id": "product",
+      "name": "Product or service",
+      "says": "A product line, end market or service the value is for.",
+      "standard": "ASC 606-10-55-91; srt:ProductOrServiceAxis",
+      "xbrl_axis": "srt:ProductOrServiceAxis",
+      "axis_label": "Product and Service [Axis]"
+    },
+    {
+      "id": "scenario",
+      "name": "Scenario",
+      "says": "Actual, budget, forecast, projection or target.",
+      "standard": "srt:StatementScenarioAxis; AICPA forecast and projection",
+      "xbrl_axis": "srt:StatementScenarioAxis",
+      "context": "scenario",
+      "axis_label": "Scenario [Axis]"
+    },
+    {
+      "id": "segment",
+      "name": "Business segment",
+      "says": "A reportable or operating segment as the business reports it.",
+      "standard": "ASC 280",
+      "xbrl_axis": "us-gaap:StatementBusinessSegmentsAxis",
+      "axis_label": "Segments [Axis]"
+    },
+    {
+      "id": "stock_class",
+      "name": "Class of stock",
+      "says": "Common, preferred, by series.",
+      "standard": "ASC 505",
+      "xbrl_axis": "us-gaap:StatementClassOfStockAxis",
+      "axis_label": "Class of Stock [Axis]"
+    },
+    {
+      "id": "tax_jurisdiction",
+      "name": "Tax jurisdiction",
+      "says": "Federal, state, foreign, by country; and current or deferred.",
+      "standard": "ASU 2023-09 (ASC 740)",
+      "xbrl_axis": "us-gaap:IncomeTaxAuthorityAxis",
+      "axis_label": "Income Tax Jurisdiction [Axis]"
+    },
+    {
+      "id": "timing",
+      "name": "Timing of transfer",
+      "says": "At a point in time or over time.",
+      "standard": "ASC 606-10-55-91(f)",
+      "xbrl_axis": "us-gaap:TimingOfTransferOfGoodOrServiceAxis",
+      "standard_map": "asc-606",
+      "codes": [
+        "point-in-time",
+        "over-time"
+      ],
+      "axis_label": "Timing of Transfer of Good or Service [Axis]"
+    },
+    {
+      "id": "use_line",
+      "name": "Use of proceeds line",
+      "says": "The line in a use of funds table.",
+      "standard": "SEC Regulation S-K Item 504; Form C",
+      "xbrl_axis": null
+    }
+  ]
+}

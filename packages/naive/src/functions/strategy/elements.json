@@ -208,7 +208,12 @@
           "jobs",
           "where_to_find"
         ]
-      }
+      },
+      "dimensions": [
+        "geography",
+        "customer_type",
+        "industry"
+      ]
     },
     {
       "id": "E6",
@@ -261,7 +266,15 @@
           "som",
           "segments"
         ]
-      }
+      },
+      "dimensions": [
+        "market_level",
+        "geography",
+        "customer_type",
+        "industry",
+        "period",
+        "scenario"
+      ]
     },
     {
       "id": "E10",
@@ -282,7 +295,10 @@
         "fields": [
           "industry"
         ]
-      }
+      },
+      "dimensions": [
+        "legal_entity"
+      ]
     },
     {
       "id": "E12",
@@ -298,7 +314,11 @@
           "does_not",
           "stance"
         ]
-      }
+      },
+      "dimensions": [
+        "product",
+        "geography"
+      ]
     },
     {
       "id": "E13",
@@ -318,7 +338,12 @@
         "fields": [
           "revenue_streams"
         ]
-      }
+      },
+      "dimensions": [
+        "segment",
+        "product",
+        "channel"
+      ]
     },
     {
       "id": "E15",
@@ -328,7 +353,11 @@
         "fields": [
           "channels"
         ]
-      }
+      },
+      "dimensions": [
+        "channel",
+        "geography"
+      ]
     },
     {
       "id": "E16",
@@ -338,7 +367,11 @@
         "fields": [
           "key_partners"
         ]
-      }
+      },
+      "dimensions": [
+        "customer",
+        "partner_role"
+      ]
     },
     {
       "id": "E17",
@@ -434,7 +467,12 @@
           "owner",
           "status"
         ]
-      }
+      },
+      "dimensions": [
+        "measure",
+        "scenario",
+        "period"
+      ]
     },
     {
       "id": "E26",
@@ -445,7 +483,12 @@
         "fields": [
           "cycle"
         ]
-      }
+      },
+      "dimensions": [
+        "measure",
+        "scenario",
+        "period"
+      ]
     },
     {
       "id": "E27",
@@ -462,7 +505,12 @@
           "budget",
           "status"
         ]
-      }
+      },
+      "dimensions": [
+        "legal_entity",
+        "segment",
+        "period"
+      ]
     },
     {
       "id": "E28",
@@ -472,7 +520,11 @@
         "fields": [
           "milestones"
         ]
-      }
+      },
+      "dimensions": [
+        "product",
+        "period"
+      ]
     },
     {
       "id": "E29",
@@ -483,7 +535,12 @@
         "fields": [
           "measures"
         ]
-      }
+      },
+      "dimensions": [
+        "measure",
+        "scenario",
+        "period"
+      ]
     }
   ]
 }

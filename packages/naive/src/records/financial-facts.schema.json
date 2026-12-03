@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "financial-facts.schema.json",
+  "title": "Financial facts",
+  "description": "A set of a business's financial facts, at finance/facts/<id>.json (route finance/facts/[id], EE-290), shaped as XBRL shapes a fact: a concept, a value, a unit, a precision, a period and a member on each dimension it is reported against, plus the scenario it belongs to and the source it rests on. One file holds the facts of one statement, filing, plan or period, as an XBRL instance holds a filing's facts. A concept is a QName from packages/naive/src/functions/finance/concepts.json or an extension element of the business's own extension taxonomy (finance/taxonomy.json); a dimension is an id from packages/naive/src/functions/dimensions.json and its member one of the business's members of it. Prospective facts (forecast, projection) name the assumptions they rest on, kept in the same file, as AICPA guidance on prospective financial information asks. packages/naive/src/checks/check-financial-facts.ts holds every fact to the catalogs: a concept that exists, a period of the concept's period type, a unit of its data type, a dimension one of the concept's elements declares, a member the business has, an assumption the file holds, and no two facts that are the same fact with different values. The finance function owns it, and only the finance agent (finance-agent) or a person writes it.",
+  "type": "object",
+  "required": ["id", "title", "facts"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "The file name without .json, such as 2026-q3" },
+    "title": { "type": "string", "minLength": 1 },
+    "note": { "type": "string" },
+    "assumptions": {
+      "type": "array",
+      "description": "The assumptions the file's prospective facts rest on.",
+      "items": {
+        "type": "object",
+        "required": ["id", "statement", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+          "statement": { "type": "string", "minLength": 1 },
+          "source": { "type": "string", "minLength": 1, "description": "The record route or path it comes from, or why the founder holds it" }
+        }
+      }
+    },
+    "facts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "concept", "value", "unit", "decimals", "period", "scenario", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "Unique within the file" },
+          "concept": { "type": "string", "pattern": "^[a-z][a-z0-9-]*:[A-Z][A-Za-z0-9]*$", "description": "A concept QName from the concept catalog or the business's extension taxonomy" },
+          "value": { "type": "number" },
+          "unit": { "type": "string", "pattern": "^(iso4217:[A-Z]{3}|ucum:\\S+)$", "description": "iso4217:<code> for money (ISO 4217), or ucum:<code> for anything else (UCUM): ucum:1 for a pure ratio, ucum:% for a percentage, ucum:{shares} for a number of shares, ucum:{customers} for a count of things" },
+          "decimals": { "oneOf": [{ "type": "integer" }, { "const": "INF" }], "description": "XBRL decimals: the number of decimal places the value is accurate to (0 for whole units, -3 for thousands), or INF when exact" },
+          "period": {
+            "description": "An instant for an instant concept, or a start and an end for a duration concept (the XBRL context period; the end date is inclusive)",
+            "oneOf": [
+              { "type": "object", "required": ["instant"], "additionalProperties": false, "properties": { "instant": { "type": "string", "format": "date" } } },
+              { "type": "object", "required": ["start", "end"], "additionalProperties": false, "properties": { "start": { "type": "string", "format": "date" }, "end": { "type": "string", "format": "date" } } }
+            ]
+          },
+          "dimensions": {
+            "type": "object",
+            "description": "Dimension id to the business's member id, one member per dimension. A fact with no dimensions is the total for the whole business. Period and scenario are fields of their own and never keys here",
+            "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+            "additionalProperties": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }
+          },
+          "scenario": { "enum": ["actual", "budget", "forecast", "projection", "target"], "description": "actual, what happened; budget, what the business plans to spend and earn; forecast, what it expects given its assumptions (AICPA); projection, what would happen under a hypothetical assumption (AICPA); target, what it aims for" },
+          "assumptions": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }, "description": "Ids of the file's assumptions this fact rests on" },
+          "source": {
+            "type": "object",
+            "required": ["kind", "cite"],
+            "additionalProperties": false,
+            "properties": {
+              "kind": { "enum": ["system-of-record", "filed-statement", "narrative"], "description": "system-of-record, read from the business's books or bank (a money account, the spend register, an accounting system); filed-statement, read from a statement filed with a regulator or a lender; narrative, read from a plan, a pitch or an interview" },
+              "cite": { "type": "string", "minLength": 1, "description": "The record route or path, the filing's URL, or the document it was read from" },
+              "quote": { "type": "string", "description": "The words or the line the value was read from, when it came from a document" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
