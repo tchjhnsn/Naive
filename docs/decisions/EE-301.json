@@ -1,0 +1,22 @@
+{
+  "id": "EE-301",
+  "date": "2026-12-03",
+  "decision": "Naive's descriptor is \"a venture in a box\": one live model of a business, in which everything the business is and does is a stateful object in one graph. The docs describe that graph first and the build order never. Every description opens with the seven points: the business is the root object and its position is computed from what is inside it; inside it the 13 functions broken into APQC elements, whose definitions are the PCF encoded in code and whose state and capability level are per business; around the elements the objects that each have a statechart, workflows, records, documents with their sections and elements, decisions, goals, bets, gaps, workers and teams; one event stream of every write, run, decision and the clock, from which state is replayed; edges that carry state, so a record written moves its element toward operating and a failing upstream degrades what it feeds; authority as part of the model, with some transitions only a person makes; and every surface a view of the one graph over the version-controlled record store. \"Composable ERP built on a version-controlled record store, with digital workers\" and the four layers (A record store platform, B framework, C harnesses, D agents) stay true as how the box is built, and Naive is still a venture development framework (EE-024): the descriptor leads and the genus follows. The description is docs/design/VENTURE_IN_A_BOX_2026-12-03.md, which is the top-level frame above docs/design/ARCHITECTURE_2026-11-28.md. Rewriting the root README, every README under packages/, agents/, frameworks/ and scripts/, and AGENTS.md in that order follows in its own pull requests.",
+  "why": "Torian on 2026-12-03: \"all of our documentation needs to be updated for Naive. 'A Venture in a Box' is a near perfect descriptor.\" Earlier the same day, about the stateful graph: \"it IS WHAT NAIVE IS. It is the whole product.\" The READMEs and AGENTS.md listed what had been built, in build order, and never said what the system is, so a reader met 21 lifecycles and no model. The unification of those lifecycles is EE-300, in design and not built; this decision is about what the docs say, and it describes only what exists.",
+  "status": "in-force",
+  "related": [
+    "EE-024",
+    "EE-118",
+    "EE-126",
+    "EE-188",
+    "EE-190"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/VENTURE_IN_A_BOX_2026-12-03.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}
