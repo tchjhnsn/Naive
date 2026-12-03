@@ -1,5 +1,7 @@
 # Observed ventures in Naive: claims, relations, sources, cards, refresh and evals
 
+
+Followed by `REFERENCE_LIBRARY_APP_2026-12-03.md`: the app that makes the reference library browsable and queryable (company and people index, search, company view).
 Design only; nothing here is built. Open as draft PR tchjhnsn/Naive#161. Torian delegated the open questions on Nov 26 ("Research or just consider the best approaches to these questions and let's go with your recommendations") and decided Q8 himself; section 11 records the answers, and the features and PR plan below already follow them. First written 2026-11-26, about 6:40 AM CST, revised about 7:05 AM CST, by Grok Bot (executor), from the Partners agent's research and the usenaive dry run.
 
 **Repos read**
