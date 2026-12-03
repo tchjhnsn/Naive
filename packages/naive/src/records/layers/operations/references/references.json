@@ -134,6 +134,26 @@
       "method": "standards"
     },
     {
+      "id": "census-napcs-2022-trilateral-concordance",
+      "title": "Concordance: 2022 NAPCS Trilateral Product Codes to NAPCS-Based Collection Codes",
+      "authors": [
+        "US Census Bureau"
+      ],
+      "year": 2022,
+      "kind": "dataset",
+      "summary": "The US Census Bureau's concordance of 2022 NAPCS trilateral products to the 2022 Economic Census collection broad lines, one spreadsheet (2022_NAPCS_Trilateral_Product_Code_to_NAPCS-Based_Collection_Code_FINAL_050.xlsx, last modified 2022-08-18). Its second sheet has the columns 2022 NAPCS Trilateral Product Code, 2022 Part (PT) Indicator, 2022 NAPCS Trilateral Product Description, 2022 NAPCS-Based Collection Code and its description: 3,528 rows over 1,072 trilateral products, each an 11-digit code, with seven collection lines marked NA because no trilateral product holds them. A work of the US government and in the public domain.",
+      "url": "https://www2.census.gov/programs-surveys/economic-census/technical-documentation/napcs/2022_NAPCS_Trilateral_Product_Code_to_NAPCS-Based_Collection_Code_FINAL_050.xlsx",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:napcs.codes"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "NAPCS is Naive's classification of what a business sells (napcs-2022), and this is the Census file listing the trilateral products with their titles that could be fetched: scripts/import-napcs.ts reads it as published. The NAPCS structure pages at census.gov/naics/napcs, which carry the section to subgroup titles, refused the fetch, so those levels are not built (EE-293)."
+      },
+      "method": "standards"
+    },
+    {
       "id": "parshall-lopez-luzuriaga-2026-cdr",
       "title": "Measuring AI's Economic Reach: A Multi-Dimensional Task Taxonomy",
       "authors": [

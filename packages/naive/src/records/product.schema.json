@@ -260,6 +260,10 @@
       "items": {
         "$ref": "contributor.schema.json"
       }
+    },
+    "classification": {
+      "$ref": "product-classification.schema.json",
+      "description": "What the product is, as NAPCS classifies what is sold (EE-293): {system: \"napcs\", code, label}, the shape venture.json uses for its NAICS industry. venture.json says what industry the business is in; this says what this product is. packages/naive/src/checks/check-napcs.ts fails a code the committed NAPCS reference does not hold."
     }
   },
   "additionalProperties": false

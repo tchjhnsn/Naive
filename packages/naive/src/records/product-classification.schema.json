@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "product-classification.schema.json",
+  "title": "ProductClassification",
+  "description": "What a product or a service is, as NAPCS classifies it (EE-293), in the shape venture.json uses for its NAICS industry: the system, the code and its label. A part schema, referenced by product.schema.json and service-offer.schema.json for their optional classification. The code is any code of the committed NAPCS reference (packages/naive/src/functions/napcs.json), which today holds the trilateral products, the 11-digit level at which NAPCS names a product. packages/naive/src/checks/check-napcs.ts fails a code the reference does not hold and warns on a label that is not its title. UNSPSC is not built.",
+  "type": "object",
+  "required": ["system", "code"],
+  "additionalProperties": false,
+  "properties": {
+    "system": { "enum": ["napcs"], "description": "NAPCS (North American Product Classification System), demand-oriented: what is sold, goods and services alike" },
+    "code": { "type": "string", "pattern": "^(\\d{2}|\\d{3}|\\d{5}|\\d{7}|\\d{9}|\\d{11})$" },
+    "label": { "type": "string" }
+  }
+}

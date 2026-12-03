@@ -260,6 +260,29 @@
       }
     },
     {
+      "id": "napcs-2022",
+      "title": "North American Product Classification System 2022",
+      "authors": [
+        "Statistics Canada",
+        "US Census Bureau",
+        "INEGI"
+      ],
+      "year": 2022,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "Demand-oriented classification of the goods and services businesses sell, the companion of NAICS: six levels (section, subsection, division, group, subgroup, trilateral product), with an 11-digit code at the trilateral product level. NAICS classifies the business by how it produces; NAPCS classifies what it sells.",
+      "url": "https://www.census.gov/naics/napcs/",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:product.classification",
+        "field:service-offer.classification"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "What a business sells is classified by the standard its industry code's makers publish for products, so a product card and a service offer name a NAPCS code in the shape venture.json uses for its NAICS industry (EE-293). UNSPSC, the procurement classification, is not built."
+      }
+    },
+    {
       "id": "gics-msci",
       "title": "Global Industry Classification Standard",
       "authors": [

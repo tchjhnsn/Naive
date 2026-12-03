@@ -267,6 +267,11 @@
           "field": "business_model",
           "to": "business-models",
           "checked_by": "packages/naive/src/checks/check-ventures.ts"
+        },
+        {
+          "field": "classification.code",
+          "to": "napcs",
+          "checked_by": "packages/naive/src/checks/check-napcs.ts"
         }
       ]
     },
@@ -1491,6 +1496,21 @@
       "note": "NAICS 2022 as the US Census Bureau publishes it, levels 2 to 6 (EE-278): each code and its title verbatim from Census, with the three ranged sectors (31-33, 44-45, 48-49) as one code each. Written by scripts/import-naics.ts from the Census file as published and checked by check-naics.ts"
     },
     {
+      "id": "napcs",
+      "layer": "operations",
+      "function": null,
+      "level": "method",
+      "schema": "packages/naive/src/records/napcs.schema.json",
+      "generator": "packages/naive/src/engine/generators/napcs.ts",
+      "paths": [
+        "packages/naive/src/functions/napcs.json"
+      ],
+      "refs": [
+        { "field": "source", "to": "reference", "checked_by": "packages/naive/src/checks/check-napcs.ts" }
+      ],
+      "note": "NAPCS 2022 as the US Census Bureau publishes it (EE-293): each trilateral product, the 11-digit level at which NAPCS names a product, with its title verbatim from Census; the section to subgroup levels are not built. Written by scripts/import-napcs.ts from the Census file as published and checked by check-napcs.ts, which also fails a product card's or a service offer's classification code the file does not hold"
+    },
+    {
       "id": "spdx-licenses",
       "layer": "governance",
       "function": null,
@@ -2102,6 +2122,11 @@
           "field": "product",
           "to": "product",
           "checked_by": null
+        },
+        {
+          "field": "classification.code",
+          "to": "napcs",
+          "checked_by": "packages/naive/src/checks/check-napcs.ts"
         }
       ],
       "note": "One service catalogue entry (ITIL 4 service catalogue management; APQC PCF 5.1.2): outcome, inclusions and exclusions, price model and price, duration and prerequisites. Owned by the service-delivery function; only the service-delivery agent (service-delivery-agent) or a person writes it (writer function)"

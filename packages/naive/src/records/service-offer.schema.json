@@ -20,6 +20,7 @@
     "runbook": { "type": "string", "description": "Where the offer's delivery runbook is, as a venture path" },
     "product": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The product card this offer belongs to, by id, when the venture keeps one" },
     "status": { "enum": ["draft", "offered", "retired"], "description": "offered once a person has approved it for sale" },
+    "classification": { "$ref": "product-classification.schema.json", "description": "What the service is, as NAPCS classifies what is sold (EE-293): {system: \"napcs\", code, label}, the shape venture.json uses for its NAICS industry. packages/naive/src/checks/check-napcs.ts fails a code the committed NAPCS reference does not hold." },
     "note": { "type": "string" }
   }
 }

@@ -3541,7 +3541,7 @@ export type IdeaProfile = {
       value?: IdeaProfileIndustry;
       [key: string]: unknown;
     };
-    /** What it would sell, in plain words. NAPCS codes are not built (plan item 2). */
+    /** What it would sell, in plain words. The NAPCS reference is built (EE-293, packages/naive/src/functions/napcs.json), and a product card and a service offer carry a NAPCS classification; reading this slot into a NAPCS code is not built. */
     offering?: IdeaProfileSlot & {
       value?: string[];
       [key: string]: unknown;
@@ -5237,6 +5237,26 @@ export type NaiveConfigRule = {
   note?: string;
 };
 
+/** The North American Product Classification System as the US Census Bureau publishes it, at packages/naive/src/functions/napcs.json (EE-293): the codes of one NAPCS version with each title verbatim from Census, and nothing more (no definitions, examples or cross-references). NAPCS classifies what a business sells, goods and services alike, as NAICS classifies the business. Its structure has six levels, each a fixed number of digits: 1 section (2 digits), 2 subsection (3), 3 division (5), 4 group (7), 5 subgroup (9) and 6 trilateral product (11). A code's parent is its first digits at the level above, so 11101010101 has 111010101, 1110101, 11101, 111 and 11 above it. levels says which levels the file holds: a code's parent is required only when its level is held, so a file that holds the trilateral products alone is whole. packages/naive/src/engine/napcs.ts gives a code's level, parent, ancestors and children. NAPCS is a work of the US government and in the public domain. Written by scripts/import-napcs.ts and checked across codes by packages/naive/src/checks/check-napcs.ts. */
+export type Napcs = {
+  /** The NAPCS version, the year Census names it by, such as 2022. */
+  version: string;
+  /** A reference id in packages/naive/src/records/layers/<layer>/references/references.json. */
+  source: string;
+  note?: string;
+  /** The levels the file holds, ascending: 1 section, 2 subsection, 3 division, 4 group, 5 subgroup, 6 trilateral product. Every code's level is one of them, and a code's parent must be in the file only when the parent's level is. */
+  levels: (1 | 2 | 3 | 4 | 5 | 6)[];
+  /** Every code of the levels the file holds, sorted by code as a string, which puts a parent before its children. */
+  codes: {
+    /** The NAPCS code: 2, 3, 5, 7, 9 or 11 digits, one length per level. */
+    code: string;
+    /** The code's title, verbatim from Census, with no space at either end. */
+    title: string;
+    /** 1 section, 2 subsection, 3 division, 4 group, 5 subgroup, 6 trilateral product: the level its number of digits stands for. */
+    level: 1 | 2 | 3 | 4 | 5 | 6;
+  }[];
+};
+
 /** Whether each concept of the Next.js translation ledger is built, and the docs page that explains it. Checked by packages/naive/src/checks/check-nextjs-status.ts. */
 export type NextjsStatus = {
   about: string;
@@ -6476,6 +6496,14 @@ export type ProductCapability = {
   };
 };
 
+/** What a product or a service is, as NAPCS classifies it (EE-293), in the shape venture.json uses for its NAICS industry: the system, the code and its label. A part schema, referenced by product.schema.json and service-offer.schema.json for their optional classification. The code is any code of the committed NAPCS reference (packages/naive/src/functions/napcs.json), which today holds the trilateral products, the 11-digit level at which NAPCS names a product. packages/naive/src/checks/check-napcs.ts fails a code the reference does not hold and warns on a label that is not its title. UNSPSC is not built. */
+export type ProductClassification = {
+  /** NAPCS (North American Product Classification System), demand-oriented: what is sold, goods and services alike */
+  system: "napcs";
+  code: string;
+  label?: string;
+};
+
 /** One product of a venture, stored as a card at products/<id>.json (EE-011). It holds the product's own market, job, technology, offering and business model; Product Anatomy judges it against the venture's core and assigns its portfolio role per phase. */
 export type Product = {
   id: string;
@@ -6542,6 +6570,8 @@ export type Product = {
   license?: string;
   /** Who contributed to the product and what each did, as CRediT roles (EE-264). Optional, and never a substitute for ownership: who owns the venture is governance/ownership.json. */
   contributors?: Contributor[];
+  /** What the product is, as NAPCS classifies what is sold (EE-293): {system: "napcs", code, label}, the shape venture.json uses for its NAICS industry. venture.json says what industry the business is in; this says what this product is. packages/naive/src/checks/check-napcs.ts fails a code the committed NAPCS reference does not hold. */
+  classification?: ProductClassification;
 };
 
 /** The library of attributes a founder profile can add, each with the types its entries may take, and the templates that start a profile from a set of them. */
@@ -7497,6 +7527,8 @@ export type ServiceOffer = {
   product?: string;
   /** offered once a person has approved it for sale */
   status: "draft" | "offered" | "retired";
+  /** What the service is, as NAPCS classifies what is sold (EE-293): {system: "napcs", code, label}, the shape venture.json uses for its NAICS industry. packages/naive/src/checks/check-napcs.ts fails a code the committed NAPCS reference does not hold. */
+  classification?: ProductClassification;
   note?: string;
 };
 
