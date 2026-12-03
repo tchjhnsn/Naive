@@ -1,180 +1,128 @@
 /-
-  Digital workers (EE-235; docs/design/ROLES_AS_AGENTS_2026-11-28.md, step 7). A digital worker is one role deployed
-  as a running agent, recorded at `operations/workers/<id>.json`. This file models the statechart in
-  `packages/naive/src/engine/agents/worker-state.ts` and proves its properties for every phase, event, actor and
-  trace, not a sample.
+  Digital workers (EE-235; docs/design/ROLES_AS_AGENTS_2026-11-28.md, step 7) on the one machine of the venture
+  graph (EE-300). A digital worker is one role deployed as a running agent, recorded at
+  `operations/workers/<id>.json`.
+
+  The worker's own table is no longer written here. It is `Graph.Generated.worker`, which `scripts/graph-lean.ts`
+  writes from `packages/naive/src/engine/kinds/worker.ts`, and `Naive/Generated/GraphCases.lean` checks the Lean
+  machine against the TypeScript one over every state, event, guard reading and actor of it. What is left here is
+  what is the worker's own: the three properties that shipped, now corollaries of `Naive/Graph/Machine.lean` proved
+  once for every kind, and the reach rule, which is not part of the machine.
 
   Correspondence with the TypeScript:
 
-  * `Phase`, `Event` and `Actor` are the TypeScript unions of the same names, constructor for string. The TypeScript
-    event `end` is `finish` here, because `end` is a Lean keyword.
-  * `transition` is the TypeScript `transition`'s `to`, the `MOVES` table read in the same order. The TypeScript also
-    returns a reason when it leaves the phase as it was; the reason is not modelled.
-  * `reach` is the TypeScript `reachOf`. Write globs are natural numbers standing for the TypeScript strings, and a
-    glob is inside another only when they are equal. The TypeScript `within` also lets `a/x` sit inside `a/*`; that
-    glob containment is not modelled.
-  * `propose` is the record a deployment writes: its writes are the asked globs that the bound (the role's reach and
-    the deployer's) holds, which `narrowWrites` in `packages/naive/src/engine/agents/reach.ts` computes.
+  * `table` is the worker kind's table as `describe` in `machine.ts` gives it, so a state is its status as a string
+    and `absent` is the state before the worker is proposed.
+  * `Writes` is the data the machine carries for a worker, its write globs. A glob is a natural number standing for
+    the TypeScript string, and a glob is inside another only when they are equal. The TypeScript `narrowWrites`
+    also lets `a/x` sit inside `a/*`; that glob containment is not modelled.
+  * `keep` is the kind's `reduce` read at the writes: no event of a worker changes them.
+  * `reach` is the TypeScript `reachOf`, and `propose` the record a deployment writes: its writes are the asked
+    globs that the bound (the role's reach and the deployer's) holds, which `narrowWrites` computes.
 
-  Proved: ended is absorbing (`ended_absorbing`); only a person moves a worker into active, by activate or resume
-  (`only_person_activates`), so along any trace from absent an active worker had a person's event
-  (`active_needs_person`); an agent's event never activates (`agent_never_activates`); a step never changes the
-  writes (`step_writes`), so writes never widen (`writes_never_widen`), and along a whole trace either
-  (`run_writes_never_widen`); what a worker may write is inside its writes (`reach_sub`) and empty unless it is active
-  (`reach_inactive`); a proposed worker's writes are inside the bound it was proposed under (`propose_within`); and
-  every non-ended phase reaches ended by an expiry (`expire_ends`).
+  Proved: the table is well formed (`wf`); ended is absorbing, so nothing leaves it whoever fires what
+  (`ended_absorbing`, from `absorbing_stays`); only a person moves a worker into active, by activate
+  (`only_person_activates`) or by resume (`only_person_resumes`), both from `only_person`; no step changes the
+  writes (`step_writes`), so they never widen along a whole run of events (`writes_never_widen`, from
+  `never_widens_sound`); what a worker may write is inside its writes (`reach_sub`) and empty unless it is active
+  (`reach_inactive`); and a proposed worker's writes are inside the bound it was proposed under (`propose_within`).
+
+  Not restated here: the trace-level `active_needs_person`, which said that a proposed worker active after any run
+  of events met an event a person caused. It needs a generic lemma over `replay`, that nothing but a person's event
+  reaches a state only a person's acts lead to, and `Naive/Graph/Machine.lean` has none; the single-step property
+  it rested on is `only_person_activates` here and a case per state, event and actor in the generated cases.
 
   Core Lean only, no Mathlib, and no `Concept` definition, so the agreement test asks no admitted term of this file.
-  The generated cases in `Naive/Generated/WorkerCases.lean` check the TypeScript table against this one.
 -/
+import Naive.Generated.GraphTables
 
 namespace Workers
 
-/-- [D] The phase of a worker: absent before it is proposed, then one of its four statuses. -/
-inductive Phase where
-  | absent
-  | proposed
-  | active
-  | suspended
-  | ended
-  deriving DecidableEq, Repr
+open Graph
+open Graph.Generated
 
-/-- [D] The six events. `finish` is the TypeScript `end`. -/
-inductive Event where
-  | propose
-  | activate
-  | suspend
-  | resume
-  | finish
-  | expire
-  deriving DecidableEq, Repr
+/-- [D] The worker kind's table, generated from `packages/naive/src/engine/kinds/worker.ts`. -/
+abbrev table : Table := worker
 
-/-- [D] Who causes an event. -/
-inductive Actor where
-  | person
-  | agent
-  deriving DecidableEq, Repr
+/-- [D] The state nothing leaves, as the table holds it. -/
+def ended : StateSpec := { name := "ended", stage := .gone, absorbing := true }
 
-/-- [D] `transition` in worker-state.ts: the `MOVES` table, and the phase unchanged for every move it lacks. -/
-def transition : Phase → Event → Actor → Phase
-  | .absent, .propose, _ => .proposed
-  | .proposed, .activate, .person => .active
-  | .proposed, .finish, _ => .ended
-  | .proposed, .expire, _ => .ended
-  | .active, .suspend, _ => .suspended
-  | .active, .finish, _ => .ended
-  | .active, .expire, _ => .ended
-  | .suspended, .resume, .person => .active
-  | .suspended, .finish, _ => .ended
-  | .suspended, .expire, _ => .ended
-  | p, _, _ => p
+/-- [D] The activate event, which only a person fires. -/
+def activate : EventSpec := { kind := "activate", cls := .act, fire := .person, agent := .refuse, overridable := false }
 
-/-- [D] A worker as the router reads it: its phase and its write globs. -/
-structure Worker where
-  phase : Phase
-  writes : List Nat
-  deriving DecidableEq, Repr
+/-- [D] The resume event, which only a person fires. -/
+def resume : EventSpec := { kind := "resume", cls := .act, fire := .person, agent := .refuse, overridable := false }
 
-/-- [D] One event applied to a worker: the phase moves and the writes stay. -/
-def step (w : Worker) (e : Event) (a : Actor) : Worker := { w with phase := transition w.phase e a }
+/-- [S] The table is well formed: every row names a state and an event the kind has, and nothing leaves an
+    absorbing state. `kindProblems` in the TypeScript checks these and more. -/
+theorem wf : table.WF := by
+  have h : ∀ r ∈ table.moves, r.to = none ∨ ∃ x ∈ table.states, some x.name = r.to := by decide
+  refine ⟨by decide, ?_, by decide, by decide⟩
+  intro r hr n hn
+  rcases h r hr with hnone | ⟨x, hx, hxn⟩
+  · rw [hn] at hnone
+    simp at hnone
+  · rw [hn] at hxn
+    exact ⟨x, hx, Option.some.inj hxn⟩
 
-/-- [D] A trace of events applied in order. -/
-def run : Worker → List (Event × Actor) → Worker
-  | w, [] => w
-  | w, (e, a) :: es => run (step w e a) es
+/-- [S] Ended is absorbing: no event by anyone leaves it, because the table gives it no row. False if any move
+    left ended. -/
+theorem ended_absorbing (k : String) (a : Act) (g : String → Bool) :
+    step table ended.name k a g
+      = { to := ended.name, verdict := .refused (if (eventOf table k).isSome then .noRow else .noEvent) } :=
+  absorbing_stays table wf ended (by decide) rfl k a g
 
-/-- [D] `reachOf`: what the worker may write, its writes while active and nothing otherwise. -/
-def reach (w : Worker) : List Nat := if w.phase = .active then w.writes else []
+/-- [S] Only a person activates a worker: an agent's or a system's activate never moves it. False if the table let
+    an agent activate one. -/
+theorem only_person_activates (s : String) (a : Act) (g : String → Bool) (hq : a.principal ≠ Principal.person) :
+    (step table s "activate" a g).verdict ≠ .moved :=
+  only_person table s "activate" a g activate (by decide) rfl hq
 
-/-- [D] The worker a deployment writes: proposed, with the asked globs that the bound holds. -/
-def propose (asked bound : List Nat) : Worker :=
-  { phase := .proposed, writes := asked.filter (fun g => decide (g ∈ bound)) }
+/-- [S] Only a person resumes a suspended worker, which is the other way into active. -/
+theorem only_person_resumes (s : String) (a : Act) (g : String → Bool) (hq : a.principal ≠ Principal.person) :
+    (step table s "resume" a g).verdict ≠ .moved :=
+  only_person table s "resume" a g resume (by decide) rfl hq
 
-/-- [S] Ended is absorbing: no event by anyone leaves it. False if any move left ended. -/
-theorem ended_absorbing (e : Event) (a : Actor) : transition .ended e a = .ended := by
-  cases e <;> cases a <;> rfl
+/-- [D] The data the machine carries for a worker: its write globs. -/
+abbrev Writes := List Nat
 
-/-- [S] Only a person moves a worker into active. False if an agent's activate or resume were allowed. -/
-theorem only_person_activates (p : Phase) (e : Event) (a : Actor) (hp : p ≠ .active)
-    (h : transition p e a = .active) : a = .person := by
-  cases p <;> cases e <;> cases a <;> first | rfl | exact absurd rfl hp | exact absurd h (by decide)
+/-- [D] The worker kind's `reduce` read at the writes: no event of a worker changes them. -/
+def keep : Writes → String → String → Writes := fun d _ _ => d
 
-/-- [S] An agent's event never moves a worker into active. -/
-theorem agent_never_activates (p : Phase) (e : Event) (hp : p ≠ .active) : transition p e .agent ≠ .active := by
-  intro h
-  exact absurd (only_person_activates p e .agent hp h) (by decide)
+/-- [S] A step leaves the writes as they were, whatever the event did. -/
+theorem step_writes (g : String → String → Bool) (n : Node Writes) (l : Line) :
+    (stepNode table keep g n l).data = n.data := by
+  cases hv : (step table n.status l.event l.act (g n.status)).verdict <;>
+    simp [stepNode, hv, keep]
 
-/-- [S] Along a trace, a worker that ends active either started active or met an event a person caused. -/
-theorem run_active (es : List (Event × Actor)) (w : Worker) (h : (run w es).phase = .active) :
-    w.phase = .active ∨ ∃ x ∈ es, x.2 = .person := by
-  induction es generalizing w with
-  | nil => exact Or.inl h
-  | cons x es ih =>
-    obtain ⟨e, a⟩ := x
-    have h' : (run (step w e a) es).phase = .active := h
-    cases ih (step w e a) h' with
-    | inl hs =>
-      by_cases hw : w.phase = .active
-      · exact Or.inl hw
-      · exact Or.inr ⟨(e, a), List.Mem.head _, only_person_activates w.phase e a hw hs⟩
-    | inr hx =>
-      obtain ⟨y, hy, hy2⟩ := hx
-      exact Or.inr ⟨y, List.Mem.tail _ hy, hy2⟩
+/-- [S] Writes never widen: along a whole run of a worker's events, every write glob was a write glob at the
+    start. False if any event of the table widened them. -/
+theorem writes_never_widen (g : String → String → Bool) (es : List Line) (n : Node Writes) :
+    (replay table keep g n es).data ⊆ n.data :=
+  never_widens_sound table keep g (fun d => d)
+    (fun m l x hx => by rw [step_writes g m l] at hx; exact hx) es n
 
-/-- [S] A worker proposed and then moved by any trace is active only if a person caused one of the events. -/
-theorem active_needs_person (asked bound : List Nat) (es : List (Event × Actor))
-    (h : (run (propose asked bound) es).phase = .active) : ∃ x ∈ es, x.2 = .person := by
-  cases run_active es (propose asked bound) h with
-  | inl hp =>
-    have hq : (propose asked bound).phase = .proposed := rfl
-    rw [hq] at hp
-    exact absurd hp (by decide)
-  | inr hx => exact hx
-
-/-- [S] A step leaves the writes as they were. -/
-theorem step_writes (w : Worker) (e : Event) (a : Actor) : (step w e a).writes = w.writes := rfl
-
-/-- [S] Writes never widen: after any event, every write glob was a write glob before. -/
-theorem writes_never_widen (w : Worker) (e : Event) (a : Actor) (g : Nat) (h : g ∈ (step w e a).writes) :
-    g ∈ w.writes := by
-  rw [step_writes] at h
-  exact h
-
-/-- [S] Along a whole trace the writes never widen either. -/
-theorem run_writes (es : List (Event × Actor)) (w : Worker) : (run w es).writes = w.writes := by
-  induction es generalizing w with
-  | nil => rfl
-  | cons x es ih =>
-    obtain ⟨e, a⟩ := x
-    exact (ih (step w e a)).trans (step_writes w e a)
-
-/-- [S] Along a whole trace, every write glob was a write glob at the start. -/
-theorem run_writes_never_widen (es : List (Event × Actor)) (w : Worker) (g : Nat) (h : g ∈ (run w es).writes) :
-    g ∈ w.writes := by
-  rw [run_writes] at h
-  exact h
+/-- [D] `reachOf` in worker.ts: what the worker may write, its writes while active and nothing otherwise. -/
+def reach (n : Node Writes) : Writes := if n.status = "active" then n.data else []
 
 /-- [S] What a worker may write is inside its writes. -/
-theorem reach_sub (w : Worker) (g : Nat) (h : g ∈ reach w) : g ∈ w.writes := by
+theorem reach_sub (n : Node Writes) (x : Nat) (h : x ∈ reach n) : x ∈ n.data := by
   unfold reach at h
-  by_cases hp : w.phase = .active
-  · rw [if_pos hp] at h
-    exact h
-  · rw [if_neg hp] at h
-    cases h
+  by_cases hp : n.status = "active"
+  · simpa [hp] using h
+  · simp [hp] at h
 
 /-- [S] A worker that is not active may write nothing. False if a proposed, suspended or ended worker kept reach. -/
-theorem reach_inactive (w : Worker) (hp : w.phase ≠ .active) : reach w = [] := by
-  unfold reach
-  rw [if_neg hp]
+theorem reach_inactive (n : Node Writes) (hp : n.status ≠ "active") : reach n = [] := by
+  simp [reach, hp]
+
+/-- [D] The node a deployment writes: proposed, with the asked globs that the bound holds. -/
+def propose (asked bound : Writes) : Node Writes :=
+  { status := "proposed", data := asked.filter (fun g => decide (g ∈ bound)) }
 
 /-- [S] A proposed worker's writes are inside the bound: the role's reach and the deployer's. -/
-theorem propose_within (asked bound : List Nat) (g : Nat) (h : g ∈ (propose asked bound).writes) : g ∈ bound := by
-  have h2 : g ∈ asked.filter (fun g => decide (g ∈ bound)) := h
+theorem propose_within (asked bound : Writes) (x : Nat) (h : x ∈ (propose asked bound).data) : x ∈ bound := by
+  have h2 : x ∈ asked.filter (fun g => decide (g ∈ bound)) := h
   exact of_decide_eq_true (List.mem_filter.mp h2).2
-
-/-- [S] Every phase but absent is ended after an expiry, whoever causes it. -/
-theorem expire_ends (p : Phase) (a : Actor) (h₁ : p ≠ .absent) : transition p .expire a = .ended := by
-  cases p <;> cases a <;> first | rfl | exact absurd rfl h₁
 
 end Workers

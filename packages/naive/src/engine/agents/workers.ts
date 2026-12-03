@@ -25,7 +25,8 @@
 // worker it is. Only a person issues one, only to an active worker, and it expires with the worker; ending a worker,
 // by hand or by its expiry, revokes its tokens, and a suspended worker's tokens answer again only once it resumes.
 //
-// The statechart is worker-state.ts, modelled in packages/naive/lean/Naive/Workers.lean: a worker is proposed, then
+// The statechart is the worker kind's table (packages/naive/src/engine/kinds/worker.ts), run by the one machine of the
+// venture graph and modelled in packages/naive/lean/Naive/Workers.lean: a worker is proposed, then
 // active only once a person activates it (the hook the staffing gate, EE-236, uses), suspended and resumed, and ended
 // for good. Its reach is reach.ts: the record's globs narrowed on every write to its role's reach and its deployer's,
 // only while it is active and unexpired. A person role is never deployed, and a worker never deploys another.
@@ -54,8 +55,8 @@ import { functionAgent, naivePath } from "./function-spec.ts";
 import { WORKERS, deployerReach, functionOfAgent, narrowWrites, portfolioOf, readWorker, roleReach, workerOfAgent, workerReach } from "./reach.ts";
 import { VENTURE_ROLES, isPersonRole, loadRoles } from "../../roles/roles.ts";
 import { TEAMS, readTeam, vacantSeat } from "./teams.ts";
-import { eventBetween, transition } from "./worker-state.ts";
-import type { Actor, Phase, WorkerEvent } from "./worker-state.ts";
+import { eventBetween, fieldRules, transition } from "../kinds/worker.ts";
+import type { Actor, Phase, WorkerEvent } from "../kinds/worker.ts";
 import type { Role, Team, Worker } from "../../records/types/records.d.ts";
 
 export { WORKERS, readWorker, workerOfAgent, workerReach } from "./reach.ts";
@@ -262,24 +263,33 @@ export function movePlan(rec: Worker, input: MoveInput, ctx: MoveContext): Plan<
   return { ok: true, record: next };
 }
 
-/** Fields no write may change once a worker is proposed: who it is, what it was deployed as and by whom. */
-const FIXED = ["id", "role", "mode", "level", "sponsor", "started_at", "deployed_by", "task", "skills", "plan", "team"] as const;
+/** One field of a worker record, read by the name the kind's field rules give it. */
+const valueAt = (rec: Worker, field: string): unknown => (rec as unknown as Record<string, unknown>)[field];
+/** The write globs a field holds, for a rule that says the field never widens. */
+const globsAt = (rec: Worker, field: string): string[] => {
+  const v = valueAt(rec, field);
+  return Array.isArray(v) ? v.filter((g): g is string => typeof g === "string") : [];
+};
 
 /**
  * The router's rule for a write to a worker record (applied before the schema, like goals and bets): the status moves
- * only along the statechart, so an agent never activates or resumes one; an agent proposes a worker only in its own
+ * only along the kind's table, so an agent never activates or resumes one; an agent proposes a worker only in its own
  * name; nobody widens a worker's writes or changes what it was deployed as; and an ended worker stays as it ended.
- * Returns the reason, or null.
+ * The fields each rule covers are the kind's own `fields`, so they are named once. Returns the reason, or null.
  */
 export function workerWriteRefusal({ stored, input, person, by }: { stored: Worker | null; input: Worker; person: boolean; by?: string | null }): string | null {
   const from: Phase = stored?.status ?? "absent";
   if (stored?.status === "ended") return `${stored.id} has ended and stays as it ended: deploy a new worker`;
   if (stored) {
-    const changed = FIXED.filter((k) => JSON.stringify(stored[k]) !== JSON.stringify(input[k]));
+    const rules = fieldRules(stored.status) ?? {};
+    const changed = (rules.frozen ?? []).filter((k) => JSON.stringify(valueAt(stored, k)) !== JSON.stringify(valueAt(input, k)));
     if (changed.length) return `${stored.id} keeps the ${changed.join(", ")} it was deployed with: deploy a new worker instead`;
-    const { wider } = narrowWrites(input.writes, stored.writes);
-    if (wider.length) return `${stored.id}'s writes never widen: ${wider.join(", ")} is not in what it was given`;
-    if (!person && stored.expires !== input.expires) return `only a person changes when ${stored.id} expires`;
+    for (const field of rules.never_widens ?? []) {
+      const { wider } = narrowWrites(globsAt(input, field), globsAt(stored, field));
+      if (wider.length) return `${stored.id}'s ${field} never widen: ${wider.join(", ")} is not in what it was given`;
+    }
+    for (const field of person ? [] : rules.person_only?.fields ?? [])
+      if (valueAt(stored, field) !== valueAt(input, field)) return `only a person changes when ${stored.id} ${field}`;
   }
   if (from === input.status) return null;
   const event = eventBetween(from, input.status);

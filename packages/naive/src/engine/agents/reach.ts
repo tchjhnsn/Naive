@@ -30,7 +30,7 @@ import { routes } from "../../records/routes/routes.ts";
 import { PLANS, routeGlob } from "../../platform/access.ts";
 import { catalog } from "../departments.ts";
 import { ventureFile } from "../../core/venture-paths.ts";
-import { reachOf } from "./worker-state.ts";
+import { reachOf } from "../kinds/worker.ts";
 import { isPersonRole, loadRoles } from "../../roles/roles.ts";
 import type { DataModel, Worker } from "../../records/types/records.d.ts";
 import { nowIso } from "../../platform/clock.ts";
@@ -155,7 +155,7 @@ export function deployerReach(by: string, dir?: string | null): string[] | null 
 
 /**
  * A worker's reach at `now`: its record's globs that its role's reach and its deployer's still cover, and why the
- * reach is gone when it is. Only an active worker has reach (reachOf in worker-state.ts).
+ * reach is gone when it is. Only an active worker has reach (reachOf in packages/naive/src/engine/kinds/worker.ts).
  */
 export function workerReach(rec: Worker, dir: string | null | undefined, now: string): { writes: string[]; gone: string | null } {
   const role = roleReach(rec.role, dir);
