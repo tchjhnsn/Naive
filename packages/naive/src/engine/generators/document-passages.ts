@@ -5,7 +5,8 @@
 // section left out shows what to write. The draft goes to the write chain for documents/<kind>.md (route
 // documents/[id]), so the gate and provenance apply as to any other record, and provenance says who wrote it and when.
 import { cli } from "./generate.ts";
-import { catalog, kind, passagePath, passagesMarkdown } from "../documents.ts";
+import { catalog, kind, passagesMarkdown } from "../documents.ts";
+import { passagePath } from "../document-sources.ts";
 
 export const record = "document-passages";
 export const describe = () => ({ record, ask: [
