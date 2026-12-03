@@ -13,6 +13,11 @@
   "technology": "A coach-written program in a training app, weekly video check-ins and a group chat",
   "ai": "none",
   "offering": "service",
+  "classification": {
+    "system": "napcs",
+    "code": "24108070203",
+    "label": "Fitness evaluation and personal fitness training services"
+  },
   "software": false,
   "business_model": [
     "subscription"

@@ -21,6 +21,11 @@
   ],
   "runbook": "programs/service-delivery.md",
   "product": "coaching",
+  "classification": {
+    "system": "napcs",
+    "code": "24108070203",
+    "label": "Fitness evaluation and personal fitness training services"
+  },
   "status": "offered",
   "note": "Billed monthly and cancelled any time before the next billing date. Price set by decision price-monthly."
 }

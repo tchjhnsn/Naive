@@ -102,6 +102,8 @@ export const REGISTRY: Registry = {
   "packages/naive/src/checks/check-pcf-test.ts": plain("proves the PCF check breaks on each rule on copies"),
   "packages/naive/src/checks/check-naics.ts": plain("the Census NAICS list as data (EE-278): schema shape, a source that is a reference id, unique codes, levels that agree with a code's digits and every parent present, so no term is decided"),
   "packages/naive/src/checks/check-naics-test.ts": plain("proves the NAICS check breaks on each rule on copies"),
+  "packages/naive/src/checks/check-napcs.ts": plain("the Census NAPCS list as data (EE-293): schema shape, a source that is a reference id, unique codes, levels that agree with a code's digits and are listed, every parent a listed level calls for, and each product card's or service offer's classification code looked up in the list, so no term is decided"),
+  "packages/naive/src/checks/check-napcs-test.ts": plain("proves the NAPCS check breaks on each rule on copies and on small ventures"),
   "packages/naive/src/checks/check-elements.ts": plain("each function's document elements as data (EE-283): schema shape, the function and its APQC category, ids listed once, each home a record type with the named schema fields and no field the home of two elements, and every document element and kind present, so no term is decided"),
   "packages/naive/src/checks/check-elements-test.ts": plain("proves the document elements check breaks on each rule on copies"),
   "packages/naive/src/checks/check-runs.ts": plain("proof of work for workflow runs (EE-227): it matches each step result's evidence against provenance line hashes, sessions, roles, times, route patterns and blob hashes; it compares hashes, strings and times, it does not decide what a thing is"),

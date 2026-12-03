@@ -13,6 +13,11 @@
   "software": true,
   "repo": "relay",
   "offering": "product",
+  "classification": {
+    "system": "napcs",
+    "code": "51301010102",
+    "label": "Published applications software"
+  },
   "scope": {
     "level": "system"
   },
