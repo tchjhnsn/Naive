@@ -5,7 +5,7 @@ Design only; nothing here is built. Written 2026-12-03 for Torian, who decided o
 - One app that the companies plug into, not a data room generated per company.
 - An index of every company and every key person.
 - The data is queryable.
-- Build it in Naive. The query index is SQLite on the machine for now; Postgres on Neon comes later, when the app is hosted and Torian opens the account.
+- Build the import, index and queries in Naive. The screens are built in Mentura3's `web/` (Torian, 2026-12-03, so they don't wait on Naive's website work); Mentura3 is to be private. The query index is SQLite on the machine for now; Postgres on Neon comes later, when the app is hosted and Torian opens the account.
 - First companies: NVIDIA, SpaceX and Anthropic. Willamette and Debellation stay as the depth examples.
 
 It builds on `docs/design/OBSERVED_VENTURES_2026-11-26.md`. That design names the watched companies the **reference library**, keeps them in Dogfood's private `library/` with Git as the source of truth, and treats Neon as a derived copy. This design keeps all of that and adds the app.
@@ -86,12 +86,12 @@ The Postgres version on Neon later takes the same tables, so the API doesn't cha
 
 ## 6. The app
 
-New routes under `/workspace/library`, built with the workspace's components:
+The screens live in Mentura3's `web/` (Torian, 2026-12-03), at routes under `/library`. They read the reference library at run time through Naive's library API (L5) and never commit company or people data into Mentura3; that data stays in Dogfood. They follow the workspace's two-rail layout:
 
-- `/workspace/library`: the index, with Companies (name, industry, filings span, coverage per function), People (name, roles, companies) and one search box over both.
-- `/workspace/library/<company>/<function>`: the Willamette layout. Rail 1 is the 13 functions plus Source documents, rail 2 the kinds in that function, the sidebar its documents with coverage and "Not in the filings". A function with nothing in it shows as a gap, not hidden.
-- `/workspace/library/<company>/<function>/<doc>`: the document. Statements carry source chips; a filing opens in full with every codebook passage marked and tagged.
-- `/workspace/library/people/<id>`: a person's roles across companies, each with its source.
+- `/library`: the index, with Companies (name, industry, filings span, coverage per function), People (name, roles, companies) and one search box over both.
+- `/library/<company>/<function>`: the Willamette layout. Rail 1 is the 13 functions plus Source documents, rail 2 the kinds in that function, the sidebar its documents with coverage and "Not in the filings". A function with nothing in it shows as a gap, not hidden.
+- `/library/<company>/<function>/<doc>`: the document. Statements carry source chips; a filing opens in full with every codebook passage marked and tagged.
+- `/library/people/<id>`: a person's roles across companies, each with its source.
 
 Accessibility carries over from the prototype: labelled navigation for each rail and the sidebar, kind toggles as pressed buttons, focus moved to the page on navigation and announced, a skip link.
 
@@ -104,9 +104,9 @@ Accessibility carries over from the prototype: labelled navigation for each rail
 | L3 | Naive | `packages/naive/src/library/`: `readPack`, the eval loader on it, `naive library import`, `library-person.schema.json` and its check, and the EE decision record | Round trip: import Willamette, export it again, compare; the eval loader still passes its tests |
 | L4 | Naive | `naive library index` builds `$NAIVE_LIBRARY/.naive/library.sqlite` with FTS5 | Row counts match the reference library; rebuilding gives the same rows |
 | L5 | Naive | REST routes in `server.ts` and `openapi.ts`, plus the three `mentura_library_*` MCP tools | Route tests; `naive openapi` lists them |
-| L6 | Naive | `/workspace/library`: index, company view, document reader, person page. Blocked until the website work in `site/` is done (Torian, 2026-12-03) | Playwright at desktop and phone widths; keyboard pass |
+| L6 | Mentura3 | `web/` `/library`: index, company view, document reader, person page, reading Naive's library API at run time; no company or people data committed (Torian, 2026-12-03) | Playwright at desktop and phone widths; keyboard pass |
 
-L1 and L2 go to Cursor under T005 and T006. L3 to L5 go to pstack workers in Naive, in order, and touch no `site/` code; L6 waits for the website. Until then the library is queried through the API and MCP. Willamette is the first import, because its records are already reviewed, then NVIDIA once it clears T005 review.
+L1 and L2 go to Cursor under T005 and T006. L3 to L5 go to pstack workers in Naive, in order, and touch no `site/` code. L6 goes to Mentura3 once L5 serves the API, so nothing waits on Naive's website work. Willamette is the first import, because its records are already reviewed, then NVIDIA once it clears T005 review.
 
 ## 8. Decided, deferred, open
 
