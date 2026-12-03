@@ -6,7 +6,8 @@
 //
 // Every case renders a kind added to a copy of the catalog from records held in memory, so nothing touches a venture.
 
-import { catalog, footnoted, gathered, passagePath, passagesFrom, passagesMarkdown, renderMarkdown, renderSections, unfootnoted, type Read } from "./documents.ts";
+import { catalog, footnoted, passagesFrom, passagesMarkdown, renderMarkdown, renderSections, unfootnoted, type Read } from "./documents.ts";
+import { passagePath } from "./document-sources.ts";
 import { draft } from "./generators/document-passages.ts";
 import type { DocumentCatalog } from "../records/types/records.d.ts";
 
@@ -152,7 +153,6 @@ const d = draft({ kind: "business-plan", section: "executive-summary", text: "We
 t("the generator drafts documents/<kind>.md for one passage", d.ok && d.route === "documents/business-plan" && d.file === "documents/business-plan.md"
   && passagesFrom(String(d.draft)).get("executive-summary") === "We coach runners.", d);
 t("the generator refuses a section that is not written or a hole of the kind", !draft({ kind: "business-plan", section: "nowhere", text: "x" }).ok, "");
-t("a * never gathers a summary that sits beside the records", !gathered("money/_summary.json") && gathered("money/card.json") && !gathered("_summary.json"), "");
 
 console.log(failed ? `${failed} failed` : "all passed");
 process.exitCode = failed ? 1 : 0;
