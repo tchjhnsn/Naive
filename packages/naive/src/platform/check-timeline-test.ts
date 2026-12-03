@@ -1,0 +1,52 @@
+// check-timeline on the example ventures, and a judge log that was edited after it was chained.
+//
+//   node packages/naive/src/platform/check-timeline-test.ts
+
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chainLine } from "./run-chain.ts";
+import { checkTree, reportText } from "./check-timeline.ts";
+
+const EXAMPLES = [
+  "packages/naive/src/records/examples/workspace",
+  "packages/naive/src/records/examples/software",
+  "packages/naive/src/records/examples/coaching",
+];
+
+let passed = 0;
+const test = (name: string, fn: () => void): void => { fn(); passed++; console.log(`ok ${name}`); };
+
+test("every example venture's old logs decode to the records as they stand", () => {
+  const root = fileURLToPath(new URL("../../../..", import.meta.url));
+  let lines = 0, explained = 0, baseline = 0, ventures = 0;
+  for (const rel of EXAMPLES) {
+    const report = checkTree(join(root, rel));
+    assert.deepEqual(report.errors, [], `${rel}\n${report.errors.join("\n")}`);
+    lines += report.lines;
+    explained += report.explained;
+    baseline += report.baseline;
+    ventures += report.ventures;
+  }
+  assert.ok(lines > 0 && explained > 0, "the examples have provenance the log explains");
+  console.log(`  ${reportText({ errors: [], ventures, lines, explained, baseline })}`);
+});
+
+test("a hand-edited judge line fails the chain, and a line from before the chain does not", () => {
+  const dir = mkdtempSync(join(tmpdir(), "timeline-"));
+  writeFileSync(join(dir, "venture.json"), `${JSON.stringify({ id: "t", name: "T" })}\n`);
+  mkdirSync(join(dir, ".naive"));
+  const first = chainLine("genesis", { at: "2026-01-01T00:00:00.000Z", site: "proof", questions: ["a"], cached: [], asked: ["a"], seq: 1, timeline_key: "k1" });
+  const second = chainLine(String(first.hash), { at: "2026-01-01T00:00:01.000Z", site: "proof", questions: ["b"], cached: [], asked: ["b"], seq: 2, timeline_key: "k2" });
+  const file = join(dir, ".naive/judge-answers.jsonl");
+  writeFileSync(file, `${JSON.stringify({ at: "2020-01-01T00:00:00.000Z", site: "old", questions: [], cached: [], asked: [] })}\n${JSON.stringify(first)}\n${JSON.stringify(second)}\n`);
+  assert.deepEqual(checkTree(dir).errors, []);
+  const edited = { ...first, site: "changed" };
+  writeFileSync(file, `${JSON.stringify({ at: "2020-01-01T00:00:00.000Z", site: "old", questions: [], cached: [], asked: [] })}\n${JSON.stringify(edited)}\n${JSON.stringify(second)}\n`);
+  const broken = checkTree(dir);
+  assert.ok(broken.errors.some((e) => e.includes("judge")), broken.errors.join("\n"));
+});
+
+console.log(`\n${passed} tests passed`);
