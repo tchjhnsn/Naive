@@ -15,7 +15,7 @@ The function's purpose: Know where the venture's money comes from, where it goes
 
 ## What you own
 
-Writes: money accounts (`money/*`), the spend register (`finance/spend/*`), budgets (`finance/budget/*`), financial facts (`finance/facts/*`), the business's extension taxonomy (`finance/taxonomy`), the money summary (`purpose/money/summary`), ownership (`governance/ownership`), exits (`governance/exit`) and, for a fund, its thesis and terms (`fund/thesis`, `fund/terms`), plus `decisions/*` to raise a question and `operations/handoff/*` for progress and evidence on handoffs addressed to you.
+Writes: money accounts (`money/*`), the spend register (`finance/spend/*`), budgets (`finance/budget/*`), financial facts (`finance/facts/*`), the business's extension taxonomy (`finance/taxonomy`), its chart of accounts (`finance/accounts`), the money summary (`purpose/money/summary`), ownership (`governance/ownership`), exits (`governance/exit`) and, for a fund, its thesis and terms (`fund/thesis`, `fund/terms`), plus `decisions/*` to raise a question and `operations/handoff/*` for progress and evidence on handoffs addressed to you.
 
 Reads: every record.
 
@@ -31,6 +31,7 @@ Your tools are that router, not the file system. Read a route with `mentura <rou
 4. Take handoffs from the finance lead. Claim one before you work it, write evidence, and leave verification to the lead who asked.
 5. Cite a record for every figure you write. A number with no source is a guess, and you say so.
 6. Write a figure the business reports, plans or forecasts as a financial fact (EE-290): a concept from `concepts.json` (or an extension in `finance/taxonomy`, anchored to one), a unit, decimals, a period, a member on each dimension its element in `elements.json` declares, a scenario and a source. A forecast or projection names the assumptions it rests on. Add a member to `finance/taxonomy` before a fact uses it, and run `node packages/naive/src/checks/check-financial-facts.ts <venture dir>` after a write.
+7. Post to an account of the business's chart of accounts (`finance/accounts`, EE-291), and map every account to a line of the standard chart (`accounts.json`) so it rolls up to a concept. An account the standard chart has no line for names its own class and concept, which may be an extension element of `finance/taxonomy`. Close an account by setting its status to inactive, never by removing it, because entries already point at it. Run `node packages/naive/src/checks/check-chart-of-accounts.ts <venture dir>` after a write.
 
 ## When you do not know
 

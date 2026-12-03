@@ -1,0 +1,165 @@
+{
+  "basis": "cash",
+  "note": "Steadfast's own chart of accounts, mapped onto the standard chart (EE-291). Maya keeps the codes her bookkeeping already used; every one answers to a line of the standard chart, so the trial balance rolls up to the concepts her facts in finance/facts/ are reported as. The 12-week program keeps its own concept, the extension element steadfast:ProgramRevenue, because it is earned over twelve weeks and she wants it apart from the monthly fees.",
+  "accounts": [
+    {
+      "code": "1000",
+      "name": "Operating account",
+      "standard_account": "cash",
+      "status": "active",
+      "dimensions": ["instrument"],
+      "source": "money/operating"
+    },
+    {
+      "code": "1100",
+      "name": "Client invoices outstanding",
+      "standard_account": "accounts-receivable",
+      "status": "active",
+      "source": "money/operating: invoices sent and not yet paid"
+    },
+    {
+      "code": "2000",
+      "name": "Supplier bills",
+      "standard_account": "accounts-payable",
+      "status": "active",
+      "source": "finance/spend: bills received and not yet paid"
+    },
+    {
+      "code": "2200",
+      "name": "Unearned program fees",
+      "standard_account": "deferred-revenue",
+      "status": "active",
+      "dimensions": ["product"],
+      "source": "products/coaching: the 12-week program is paid up front and earned over twelve weeks"
+    },
+    {
+      "code": "3000",
+      "name": "Owner's capital",
+      "standard_account": "owners-capital",
+      "status": "active",
+      "source": "governance/ownership: Maya is the sole member"
+    },
+    {
+      "code": "3100",
+      "name": "Owner's contributions",
+      "standard_account": "owners-contributions",
+      "parent": "3000",
+      "status": "active",
+      "source": "governance/ownership: what Maya put in to start"
+    },
+    {
+      "code": "3200",
+      "name": "Owner's draws",
+      "standard_account": "owners-draws",
+      "parent": "3000",
+      "status": "active",
+      "source": "governance/ownership: what Maya takes out, which is not a wage"
+    },
+    {
+      "code": "4000",
+      "name": "Coaching revenue",
+      "standard_account": "gross-receipts",
+      "status": "active",
+      "dimensions": ["product", "channel", "geography"],
+      "source": "products/coaching"
+    },
+    {
+      "code": "4010",
+      "name": "Month-to-month coaching fees",
+      "standard_account": "gross-receipts",
+      "parent": "4000",
+      "status": "active",
+      "dimensions": ["product"],
+      "source": "products/coaching: revenue_description, $189 a month"
+    },
+    {
+      "code": "4020",
+      "name": "12-week program fees",
+      "standard_account": "gross-receipts",
+      "concept": "steadfast:ProgramRevenue",
+      "parent": "4000",
+      "status": "active",
+      "dimensions": ["product"],
+      "source": "finance/taxonomy: the program is reported as Steadfast's own element, anchored to the same US GAAP line"
+    },
+    {
+      "code": "4900",
+      "name": "Refunds given",
+      "standard_account": "returns-and-allowances",
+      "parent": "4000",
+      "status": "active",
+      "source": "products/coaching: the first-month refund"
+    },
+    {
+      "code": "5000",
+      "name": "Cost of delivery",
+      "standard_account": "cost-of-goods-sold",
+      "status": "active",
+      "source": "finance/budget/fy2026-base"
+    },
+    {
+      "code": "5100",
+      "name": "Contract coaches",
+      "standard_account": "cost-of-labor",
+      "parent": "5000",
+      "status": "active",
+      "source": "finance/budget/fy2026-base: the second coach from July"
+    },
+    {
+      "code": "6000",
+      "name": "Running costs",
+      "standard_account": "operating-expenses",
+      "status": "active",
+      "source": "finance/budget/fy2026-base"
+    },
+    {
+      "code": "6100",
+      "name": "Advertising",
+      "standard_account": "advertising",
+      "parent": "6000",
+      "status": "active",
+      "source": "finance/budget/fy2026-base"
+    },
+    {
+      "code": "6200",
+      "name": "Software and office",
+      "standard_account": "office-expense",
+      "parent": "6000",
+      "status": "active",
+      "source": "finance/spend"
+    },
+    {
+      "code": "6300",
+      "name": "Legal and accounting",
+      "standard_account": "legal-and-professional-services",
+      "parent": "6000",
+      "status": "active",
+      "source": "finance/spend"
+    },
+    {
+      "code": "6400",
+      "name": "Insurance",
+      "standard_account": "insurance",
+      "parent": "6000",
+      "status": "active",
+      "source": "finance/spend: professional liability cover"
+    },
+    {
+      "code": "6500",
+      "name": "Payment processing fees",
+      "standard_account": "commissions-and-fees",
+      "parent": "6000",
+      "status": "active",
+      "source": "finance/spend: what the payment processor keeps"
+    },
+    {
+      "code": "6900",
+      "name": "Coworking desk",
+      "standard_account": "rent-other-business-property",
+      "parent": "6000",
+      "status": "inactive",
+      "note": "Closed when Maya gave up the desk in August 2026; the entries before then still point at it.",
+      "source": "finance/spend"
+    }
+  ]
+}

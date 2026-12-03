@@ -1491,6 +1491,24 @@
       "note": "NAICS 2022 as the US Census Bureau publishes it, levels 2 to 6 (EE-278): each code and its title verbatim from Census, with the three ranged sectors (31-33, 44-45, 48-49) as one code each. Written by scripts/import-naics.ts from the Census file as published and checked by check-naics.ts"
     },
     {
+      "id": "account-catalog",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "method",
+      "data": "reference",
+      "schema": "packages/naive/src/records/account-catalog.schema.json",
+      "generator": "packages/naive/src/engine/generators/account-catalog.ts",
+      "paths": [
+        "packages/naive/src/functions/finance/accounts.json"
+      ],
+      "refs": [
+        { "field": "classes[].source", "to": "reference", "checked_by": "packages/naive/src/checks/check-chart-of-accounts.ts" },
+        { "field": "accounts[].source.standard", "to": "reference", "checked_by": "packages/naive/src/checks/check-chart-of-accounts.ts" },
+        { "field": "accounts[].concept", "to": "concept-catalog", "checked_by": "packages/naive/src/checks/check-chart-of-accounts.ts" }
+      ],
+      "note": "The standard chart of accounts Naive ships (EE-291): classes from the elements of financial statements of FASB Concepts Statement No. 8 Chapter 4, and accounts from the lines of Schedule C (Form 1040) and Schedule L, Balance Sheets per Books (Forms 1120, 1120-S and 1065), each rolling up to a concept of the concept catalog. No account numbers: an id is a slug and a business keeps its own codes"
+    },
+    {
       "id": "concept-catalog",
       "layer": "purpose",
       "function": "finance",
@@ -3601,6 +3619,26 @@
         { "field": "facts[].dimensions", "to": "extension-taxonomy", "checked_by": "packages/naive/src/checks/check-financial-facts.ts" }
       ],
       "note": "A set of the business's financial facts in the XBRL model (EE-290): each a concept, a value, a unit (ISO 4217 or UCUM), decimals, an instant or a duration, a member per dimension, a scenario (actual, budget, forecast, projection, target) and a cited source (system of record, filed statement, narrative), with the assumptions its prospective facts rest on. check-financial-facts.ts holds every fact to the concept and dimension catalogs and the business's extension taxonomy. Only the finance agent (finance-agent) or a person writes it (writer function)"
+    },
+    {
+      "id": "chart-of-accounts",
+      "layer": "purpose",
+      "function": "finance",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/chart-of-accounts.schema.json",
+      "generator": "packages/naive/src/engine/generators/chart-of-accounts.ts",
+      "writer": "function",
+      "paths": [
+        "instance/**/finance/accounts.json",
+        "packages/naive/src/records/examples/**/finance/accounts.json"
+      ],
+      "refs": [
+        { "field": "accounts[].standard_account", "to": "account-catalog", "checked_by": "packages/naive/src/checks/check-chart-of-accounts.ts" },
+        { "field": "accounts[].concept", "to": "concept-catalog", "checked_by": "packages/naive/src/checks/check-chart-of-accounts.ts" },
+        { "field": "accounts[].dimensions", "to": "dimension-catalog", "checked_by": "packages/naive/src/checks/check-chart-of-accounts.ts" }
+      ],
+      "note": "The business's own chart of accounts (EE-291): its own account codes mapped onto the standard chart, so a trial balance rolls up to the concepts its financial facts are reported as. An account is closed by going inactive, never removed. Only the finance agent (finance-agent) or a person writes it (writer function)"
     },
     {
       "id": "extension-taxonomy",

@@ -1012,6 +1012,87 @@
         "is": "adopted",
         "why": "Naive's scenarios keep forecast and projection apart as the guide does, and a prospective fact names the assumptions it rests on (EE-290)."
       }
+    },
+    {
+      "id": "fasb-concepts-statement-8",
+      "title": "Statement of Financial Accounting Concepts No. 8, Conceptual Framework for Financial Reporting, Chapter 4, Elements of Financial Statements",
+      "authors": [
+        "Financial Accounting Standards Board"
+      ],
+      "year": 2021,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "FASB's definitions of the elements a financial statement is made of: an asset is a present right to an economic benefit, a liability a present obligation to transfer one, equity the residual, and revenues and expenses the inflows and outflows from delivering what the entity is in business to deliver. Published free on fasb.org.",
+      "url": "https://www.fasb.org/concepts-statements",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:account-catalog.classes"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "The classes of Naive's standard chart of accounts are these elements (EE-291), so a class is defined once by the standard and never by Naive."
+      }
+    },
+    {
+      "id": "irs-schedule-c",
+      "title": "Schedule C (Form 1040), Profit or Loss From Business (Sole Proprietorship), 2026",
+      "authors": [
+        "Internal Revenue Service"
+      ],
+      "year": 2026,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The income, expense and cost of goods sold lines every US sole proprietor and single-member LLC reports: Part I income (lines 1 to 7), Part II expenses (lines 8 to 27b and line 30) and Part III cost of goods sold (lines 33 to 42), with the accounting method on line F. A work of the US government, in the public domain.",
+      "url": "https://www.irs.gov/pub/irs-pdf/f1040sc.pdf",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:account-catalog.accounts",
+        "field:chart-of-accounts.basis"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "The revenue, cost of goods sold and operating expense accounts of Naive's standard chart are this form's lines, named as it names them (EE-291): a US small business already keeps its books to them, and no free numbered chart of accounts standard exists to take instead."
+      }
+    },
+    {
+      "id": "irs-schedule-l",
+      "title": "Schedule L, Balance Sheets per Books, and Schedule M-2 (Forms 1120, 1120-S and 1065), 2026",
+      "authors": [
+        "Internal Revenue Service"
+      ],
+      "year": 2026,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The balance sheet lines a US corporation, S corporation or partnership reports from its own books: assets (Form 1120 Schedule L lines 1 to 15), liabilities and equity (lines 16 to 28), the partners' capital accounts of Form 1065 Schedule L line 21, and the contributions and distributions of its Schedule M-2. A work of the US government, in the public domain.",
+      "url": "https://www.irs.gov/pub/irs-pdf/f1120.pdf",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:account-catalog.accounts"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "The asset, liability and equity accounts of Naive's standard chart are these lines, named as the forms name them (EE-291). Schedule C has no balance sheet, so this is the other half of the same public-domain source."
+      }
+    },
+    {
+      "id": "xbrl-gl-taxonomy-framework",
+      "title": "XBRL Global Ledger Taxonomy Framework (XBRL GL)",
+      "authors": [
+        "XBRL International"
+      ],
+      "year": 2016,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The open standard for transactional reporting: a platform-neutral way to carry ledger and journal detail, where an account is identified by the entity's own accountMainID and carries the reporting element it summarises, so a ledger rolls up to a report and a reported figure drills back to its entries. It deliberately requires no standard chart of accounts and instead ties an entity's own chart to one.",
+      "url": "https://www.xbrl.org/the-standard/what/global-ledger/",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:chart-of-accounts.accounts"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "Naive follows its model rather than inventing one (EE-291): a business keeps its own account codes, and the mapping to the reported concept is what makes the ledger roll up. Naive stores records as JSON and does not emit XBRL GL instances."
+      }
     }
   ]
 }

@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "account-catalog.schema.json",
+  "title": "Account catalog",
+  "description": "The standard chart of accounts Naive ships, at packages/naive/src/functions/finance/accounts.json (EE-291): the accounts a small business keeps, each from a published source and each rolling up to a concept in packages/naive/src/functions/finance/concepts.json, so a ledger adds up to the facts a statement reports. The classes are the elements of financial statements of FASB Concepts Statement No. 8, Chapter 4. The accounts are the line items of the forms a US small business already files: Schedule C (Form 1040) for income, expenses and cost of goods sold, and Schedule L, Balance Sheets per Books (Forms 1120, 1120-S and 1065), for assets, liabilities and equity, with a few accounts taken straight from a US GAAP concept where neither form names a line. Naive ships no account numbers, because no free numbering standard for a commercial chart exists: an account's id is a slug and a business keeps its own codes in its own chart (record type chart-of-accounts), as XBRL GL keeps the entity's own accountMainID. Checked by packages/naive/src/checks/check-chart-of-accounts.ts.",
+  "type": "object",
+  "required": ["classes", "accounts"],
+  "additionalProperties": false,
+  "properties": {
+    "decided": { "type": "string", "pattern": "^EE-[0-9]{3}$" },
+    "note": { "type": "string" },
+    "classes": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The account classes, the elements of financial statements a chart is arranged by.",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "normal_balance", "statement", "says", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "enum": ["asset", "liability", "equity", "revenue", "expense"] },
+          "name": { "type": "string", "minLength": 1 },
+          "normal_balance": { "enum": ["debit", "credit"], "description": "The side an account of this class increases on, which is the xbrli:balance its concept must carry; a contra account carries the other side" },
+          "statement": { "enum": ["balance-sheet", "income-statement"], "description": "A balance-sheet class takes an instant concept and an income-statement class a duration concept" },
+          "says": { "type": "string", "minLength": 1, "description": "What the class is, in Naive's own words" },
+          "source": { "type": "string", "minLength": 1, "description": "A reference id in packages/naive/src/records/layers/<layer>/references/references.json" }
+        }
+      }
+    },
+    "accounts": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Sorted by id.",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "class", "concept", "says", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "A slug, not a number: Naive ships no account numbers" },
+          "name": { "type": "string", "minLength": 1, "description": "The line's name as its source names it, verbatim where the source is a form" },
+          "class": { "enum": ["asset", "liability", "equity", "revenue", "expense"] },
+          "parent": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "The account it rolls up into, which must be of the same class" },
+          "concept": { "type": "string", "pattern": "^[a-z][a-z0-9-]*:[A-Z][A-Za-z0-9]*$", "description": "The QName in the concept catalog this account is reported as; several accounts may roll up to one concept, because the chart is the detail and the concept is the reported line" },
+          "contra": { "type": "boolean", "description": "True when the account reduces the line it rolls up to (an allowance, accumulated depreciation, returns and allowances, treasury stock, a draw), so its normal balance is the other side of its class's" },
+          "says": { "type": "string", "minLength": 1, "description": "What belongs in the account, in Naive's own words" },
+          "source": {
+            "type": "object",
+            "required": ["standard", "locator"],
+            "additionalProperties": false,
+            "properties": {
+              "standard": { "type": "string", "minLength": 1, "description": "A reference id in packages/naive/src/records/layers/<layer>/references/references.json" },
+              "locator": { "type": "string", "minLength": 1, "description": "Where in that source the line is: \"Part II, line 8\", \"Form 1120, Schedule L, line 1\", or the concept QName when the account comes from the taxonomy alone" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

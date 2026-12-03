@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "chart-of-accounts.schema.json",
+  "title": "Chart of accounts",
+  "description": "A business's own chart of accounts, at finance/accounts.json (route finance/accounts, EE-291), mapped onto the standard chart Naive ships (packages/naive/src/functions/finance/accounts.json). The business keeps its own account codes, whatever its books or its accounting system use, as XBRL GL keeps the entity's own accountMainID; standard_account is the line of the standard chart the account answers to, and through it the concept the account rolls up to, so a trial balance becomes the financial facts of finance/facts/<id>.json without anyone retyping a number. An account that fits no standard line names its own class and concept instead, and a concept of its own may be an extension element of finance/taxonomy.json. An account is never deleted, because an entry already points at it: it is closed by setting status to inactive. basis is the accounting method the business keeps its books on, the choice Schedule C (Form 1040) line F asks for. packages/naive/src/checks/check-chart-of-accounts.ts holds the chart to the standard chart, the concept catalog and the dimension catalog. The finance function owns it, and only the finance agent (finance-agent) or a person writes it.",
+  "type": "object",
+  "required": ["basis", "accounts"],
+  "additionalProperties": false,
+  "properties": {
+    "basis": { "enum": ["cash", "accrual", "other"], "description": "The accounting method the books are kept on, as Schedule C (Form 1040) line F asks it: cash, accrual or other" },
+    "note": { "type": "string" },
+    "accounts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["code", "name", "standard_account", "status", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "code": { "type": "string", "minLength": 1, "description": "The business's own account code, as its books write it (4000, 4010-SUB, Sales). Unique in the chart" },
+          "name": { "type": "string", "minLength": 1 },
+          "standard_account": {
+            "description": "The id of the account in the standard chart this one answers to, or null when none fits, in which case the account names its own class and concept",
+            "oneOf": [{ "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }, { "type": "null" }]
+          },
+          "class": { "enum": ["asset", "liability", "equity", "revenue", "expense"], "description": "Only for an account with no standard account; otherwise the standard account's class, and the check refuses a class that differs from it" },
+          "concept": { "type": "string", "pattern": "^[a-z][a-z0-9-]*:[A-Z][A-Za-z0-9]*$", "description": "The concept this account is reported as, when it differs from the standard account's: a QName in the concept catalog or an extension element of finance/taxonomy.json" },
+          "contra": { "type": "boolean", "description": "True when the account reduces the line it rolls up to; otherwise the standard account's" },
+          "parent": { "type": "string", "minLength": 1, "description": "The code of the account in this chart it rolls up into" },
+          "status": { "enum": ["active", "inactive"], "description": "An account is closed by going inactive, never removed, because entries already point at it" },
+          "dimensions": {
+            "type": "array",
+            "description": "The dimensions every entry on this account carries, each an id in packages/naive/src/functions/dimensions.json, so a fact built from this account is reported by them",
+            "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+            "uniqueItems": true
+          },
+          "note": { "type": "string" },
+          "source": { "type": "string", "minLength": 1, "description": "Where the account comes from: a record route or path, the accounting system it was read from, or why the business keeps it" }
+        }
+      }
+    }
+  }
+}

@@ -37,6 +37,8 @@ Work in one order every period: categories, then entries, then allocations, then
 
 Intercompany matching, consolidation, the trial balance and management adjustments are steps to consider, because a single-entity venture with no double-entry ledger has none of them. Every unexplained difference goes to the founder as a decision.
 
+Every category you post to is an account of the business's chart of accounts (`finance/accounts`, EE-291), and the chart maps each of the business's own codes to a line of the standard chart Naive ships (`accounts.json` in this module), which carries the concept the account rolls up to. Keep the codes the bookkeeping already used; Naive ships none. Add an account before an entry needs it, give it the standard account it answers to, and leave the class and the concept to the standard chart unless there is no line for it, in which case the account names its own class and concept, which may be an extension element of `finance/taxonomy`. Close an account by setting its status to inactive, never by removing it, because the entries before then still point at it. `node packages/naive/src/checks/check-chart-of-accounts.ts <venture dir>` must pass after a change. Journal entries, a trial balance and rolling a trial balance up into the facts are not built.
+
 ### 9.3.3 Perform fixed-asset accounting
 
 Runs `workflows/9-3-3-perform-fixed-asset-accounting.json`.

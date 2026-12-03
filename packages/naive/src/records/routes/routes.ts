@@ -402,7 +402,7 @@ const PACKAGE_ROUTE: Readonly<Record<string, string>> = {
   "decision-record": "decisions",
   "validation-interview": "validation/interviews", "validation-feedback": "validation/feedback", bug: "product/bugs", "product-capability": "product/capabilities", "version-scope": "product/versions",
   customer: "customers", investor: "investors", party: "parties", "saved-view": "views", "document-passages": "documents", "money-account": "money", "raw-source": "raw/sources", triage: "raw/triage",
-  "spend-register": "finance/spend", budget: "finance/budget", "financial-facts": "finance/facts", "extension-taxonomy": "finance/taxonomy", "lead-plan": "operations/lead", "time-box": "operations/time-box", meeting: "operations/meeting",
+  "spend-register": "finance/spend", budget: "finance/budget", "financial-facts": "finance/facts", "extension-taxonomy": "finance/taxonomy", "chart-of-accounts": "finance/accounts", "lead-plan": "operations/lead", "time-box": "operations/time-box", meeting: "operations/meeting",
   worker: "operations/workers", team: "operations/teams", "worker-memory": "operations/worker-memory",
   "fixed-asset": "assets/register", lease: "assets/leases", risk: "legal/risks", obligation: "legal/obligations",
   people: "people", founder: "people/founders", "fund-thesis": "fund/thesis", "fund-terms": "fund/terms", deal: "deals",

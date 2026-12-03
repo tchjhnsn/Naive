@@ -6138,6 +6138,60 @@
           "expect": "exists"
         }
       ]
+    },
+    {
+      "id": "EE-291",
+      "date": "2026-12-03",
+      "decision": "Naive ships a standard chart of accounts and each business keeps its own chart mapped onto it. The standard chart is packages/naive/src/functions/finance/accounts.json (record type account-catalog): five classes, the elements of financial statements of FASB Concepts Statement No. 8 Chapter 4, each with its normal balance and its statement, and 83 accounts taken line by line from Schedule C (Form 1040) for income, cost of goods sold and expenses and from Schedule L, Balance Sheets per Books (Forms 1120, 1120-S and 1065) for assets, liabilities and equity, each naming the form and line it came from and the concept of the EE-290 concept catalog it rolls up to. Naive ships no account numbers, because no freely usable standard numbers the accounts of a commercial business: an account's id is a slug, and a business keeps its own codes in finance/accounts.json (record type chart-of-accounts, route finance/accounts), which is XBRL GL's model of an accountMainID mapped to a reporting concept. A business's account names its code, its name, the standard account it answers to or null, its status, the dimensions it is kept by, and optionally its own concept, class, contra and parent; its basis is cash, accrual or other, which is Schedule C line F. A contra account reduces its parent, so it carries the opposite normal balance and keeps its parent's concept, which is why the standard chart needed no new concept. packages/naive/src/checks/check-chart-of-accounts.ts holds both to each other and to the concept and dimension catalogs. Account numbers, journal entries, a trial balance, rolling a trial balance up into financial facts, write-time enforcement, classes beyond the five and a chart for a business outside the United States are not built.",
+      "why": "EE-290 gave a business a way to say one number in the XBRL model, but a business does not write facts, it posts entries to accounts it already has names and numbers for. Without the bridge, every business would map its ledger to concepts by hand and no two would agree. Standards first (EE-014): the classes are the conceptual framework US GAAP itself rests on, the accounts are the lines a US small business is already obliged to answer, and the business's own codes follow XBRL GL rather than a numbering scheme Naive would have had to invent. The design is docs/design/CHART_OF_ACCOUNTS_2026-12-03.md.",
+      "status": "in-force",
+      "related": [
+        "EE-290",
+        "EE-283",
+        "EE-014"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/functions/finance/accounts.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/account-catalog.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/chart-of-accounts.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/checks/check-chart-of-accounts.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "record",
+          "target": "account-catalog",
+          "expect": "exists"
+        },
+        {
+          "kind": "record",
+          "target": "chart-of-accounts",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "docs/design/CHART_OF_ACCOUNTS_2026-12-03.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
     }
   ]
 }

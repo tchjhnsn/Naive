@@ -1,8 +1,8 @@
 {
   "function": "finance",
   "apqc": "9.0",
-  "spec": "Financial facts in the XBRL model (docs/design/FINANCIAL_FACTS_2026-12-03.md): 5 documents and 29 of the 30 finance elements of the Dogfood draft; F24, fiscal year and accounting basis, waits for the fiscal calendar",
-  "decided": "EE-290",
+  "spec": "Financial facts in the XBRL model (docs/design/FINANCIAL_FACTS_2026-12-03.md) and the chart of accounts (docs/design/CHART_OF_ACCOUNTS_2026-12-03.md): 6 documents and 31 elements. F24 is the accounting basis, homed in the chart of accounts since EE-291; the fiscal year it was once paired with waits for the fiscal calendar (not built)",
+  "decided": "EE-291",
   "documents": [
     {
       "id": "D1",
@@ -75,6 +75,16 @@
         "F6",
         "F15",
         "F25"
+      ]
+    },
+    {
+      "id": "D6",
+      "name": "Chart of accounts",
+      "kind": null,
+      "why": "The founder and the bookkeeper, whenever money is recorded: which account an entry goes to and what the books are kept on",
+      "elements": [
+        "F24",
+        "F31"
       ]
     }
   ],
@@ -759,6 +769,28 @@
         "asset_class",
         "segment"
       ]
+    },
+    {
+      "id": "F24",
+      "name": "Accounting basis",
+      "says": "Whether the books record money when it moves or when it is earned and owed",
+      "home": {
+        "record": "chart-of-accounts",
+        "fields": [
+          "basis"
+        ]
+      }
+    },
+    {
+      "id": "F31",
+      "name": "Chart of accounts",
+      "says": "Every account the business posts to, its class, and the concept it rolls up to",
+      "home": {
+        "record": "chart-of-accounts",
+        "fields": [
+          "accounts"
+        ]
+      }
     }
   ]
 }
