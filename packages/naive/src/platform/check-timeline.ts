@@ -4,6 +4,7 @@
 // blob is gone is a baseline of the record as it stands. A broken chain, a line that does not decode, or a blob
 // that disagrees with the record is an error. The judge log and the run log are checked as chains: a line
 // written before the chain is left as it is, and a line rewritten after the chain began fails.
+// A sequence number is one place on the timeline, so the same number in two journals is an error.
 //
 //   node packages/naive/src/platform/check-timeline.ts <workspace or venture dir>
 //
@@ -16,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import { blobFile } from "../core/blobs.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { checkRunChain, type RunLine } from "./run-chain.ts";
-import { decodeProvenance, journalFile, type JournalId } from "./graph/timeline.ts";
+import { decodeProvenance, journalFile, JOURNALS, type JournalId } from "./graph/timeline.ts";
 import type { Sha } from "./graph/machine.ts";
 
 export interface TimelineReport {
@@ -107,6 +108,22 @@ export function checkVenture(dir: string): Omit<TimelineReport, "ventures"> {
   for (const journal of ["judge", "runs"] as const) {
     const path = journalFile(dir, journal);
     if (path) errors.push(...chainErrors(id, journal, path));
+  }
+  const seen = new Map<number, string>();
+  for (const journal of JOURNALS) {
+    const path = journalFile(dir, journal);
+    if (!path || !existsSync(path)) continue;
+    for (const [i, text] of readFileSync(path, "utf8").split("\n").entries()) {
+      if (!text.trim()) continue;
+      let line: Record<string, unknown>;
+      try { line = JSON.parse(text) as Record<string, unknown>; }
+      catch { continue; }
+      if (typeof line.seq !== "number") continue;
+      const where = `${journal}:${i + 1}`;
+      const prior = seen.get(line.seq);
+      if (prior !== undefined) errors.push(`${id}: sequence ${line.seq} is on ${prior} and on ${where}`);
+      else seen.set(line.seq, where);
+    }
   }
   return { errors, lines, explained, baseline };
 }

@@ -37,13 +37,14 @@ import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { runMain } from "../core/effect/run.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { artifactKind, type ArtifactRef } from "../engine/artifact-kind.ts";
-import { catalog as readCatalog, format as formatOf, kind as kindOf, outputPath, passagePath, unfootnoted } from "../engine/documents.ts";
+import { catalog as readCatalog, format as formatOf, kind as kindOf, outputPath, unfootnoted } from "../engine/documents.ts";
+import { reads, sourceOf } from "../engine/document-sources.ts";
 import { adapters as readAdapters } from "../engine/adapters.ts";
 import { voiceCheck } from "../engine/brand.ts";
 import { inheritedConfig } from "../engine/naive-config.ts";
 import { appendFindings, LOG, type LintFinding } from "../engine/lint-findings.ts";
 import { checkCitations, parseCited, type Support } from "../engine/citations.ts";
-import { globRegExp, readDataModel, venturePaths } from "../records/index.ts";
+import { readDataModel, venturePaths } from "../records/index.ts";
 import { documentLadderErrors, type Document } from "./check-documents.ts";
 import type { Adapter, Artifact, DataModel, DocumentCatalog, MarketingBrand, MarketingBrandRule, NaiveConfig } from "../records/types/records.d.ts";
 import { now } from "../platform/clock.ts";
@@ -147,25 +148,28 @@ type Section = DocumentCatalog["kinds"][number]["sections"][number];
 /** The section-cited findings for one section's blocks. */
 function citeErrors(s: Section, blocks: Block[], kindId: string): string[] {
   const out: string[] = [];
-  // A hole or a written section shows its passage from documents/<kind>.md, cited, or only what is missing (EE-282).
-  const passage = s.hole !== undefined || s.write !== undefined;
+  // What the section reads, through the one resolver (document-sources.ts): its `from`, or, for a hole or a written
+  // section, the document's own passages at documents/<kind>.md (EE-282).
+  const src = sourceOf(s, kindId);
+  const passage = src !== null && src.passage;
   if (passage && !blocks.some((b) => b.lines.length === 1 && SOURCE.test(b.lines[0]))) {
     if (!blocks.length || blocks.some((b) => b.lines.some((l) => !HOLE.test(l))))
       out.push(s.hole !== undefined ? `section ${s.title} is a declared hole and must show only "_Still to prepare:", never a fact`
         : `section ${s.title} is written and must show its passage, cited, or "_Not written yet."`);
     return out;
   }
-  const from = passage ? globRegExp(passagePath(kindId)) : s.from === undefined ? null : globRegExp(s.from);
+  const cites = (path: string): boolean => src === null || reads(src.from, path);
+  const what = src?.from ?? "no record";
   const wants = passage ? s.id : s.as === "table" ? undefined : s.field;
   let pending: string | null = null;
   for (const b of blocks) {
     const first = b.lines[0];
-    const src = SOURCE.exec(first);
-    if (src && b.lines.length === 1) {
-      const paths = ticked(src[1]), fields = ticked(src[2]);
-      const stray = paths.find((p) => from && !from.test(p));
+    const line = SOURCE.exec(first);
+    if (line && b.lines.length === 1) {
+      const paths = ticked(line[1]), fields = ticked(line[2]);
+      const stray = paths.find((p) => !cites(p));
       if (pending === null) out.push(`section ${s.title} has a Source line with nothing above it to cite`);
-      else if (stray) out.push(`section ${s.title} cites ${stray}, which is not a record it reads (${passage ? passagePath(kindId) : s.from})`);
+      else if (stray) out.push(`section ${s.title} cites ${stray}, which is not a record it reads (${what})`);
       else if (wants && (fields.length !== 1 || fields[0] !== wants)) out.push(`section ${s.title} cites the field ${fields.join(", ") || "(none)"} of ${paths.join(", ")}, not ${wants}`);
       pending = null;
       continue;
@@ -174,7 +178,7 @@ function citeErrors(s: Section, blocks: Block[], kindId: string): string[] {
     const writer = WRITER.exec(first);
     if (writer) {
       if (pending !== null) out.push(`section ${s.title} says "${pending}" and cites no record`);
-      if (from && !from.test(writer[1])) out.push(`section ${s.title} cites ${writer[1]}, which is not a record it reads (${s.from})`);
+      if (!cites(writer[1])) out.push(`section ${s.title} cites ${writer[1]}, which is not a record it reads (${what})`);
       pending = null;
       continue;
     }

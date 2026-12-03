@@ -51,7 +51,7 @@ flowchart TD
 ## Run and test
 
 - `node packages/naive/src/platform/graph/machine-test.ts` is the machine's test, and `node packages/naive/src/platform/graph/timeline-test.ts` is the timeline's. `node test.ts` runs both.
-- `node packages/naive/src/platform/check-timeline.ts <venture dir>` decodes the venture's old provenance and checks the judge and run chains.
+- `node packages/naive/src/platform/check-timeline.ts <venture dir>` decodes the venture's old provenance, checks the judge and run chains, and fails when two journals share a sequence number.
 - `node scripts/graph-lean.ts` writes [`GraphTables.lean`](../../../lean/Naive/Generated/GraphTables.lean) and [`GraphCases.lean`](../../../lean/Naive/Generated/GraphCases.lean) from the kinds registered here, and `--check` exits 1 when a committed file is stale. `lake build` in `packages/naive/lean` then checks every case against the model.
 - The generated cases run `stepByGuards`, which is the kind's own table and the real `step` with the guards read by name and with `reduce`, `raises`, `clears` and `timers` left out, because the Lean model models the control and not the data. One generator then covers every kind whatever its real guards read. A kind's own guards, reduce and timers are tested in `machine-test.ts` instead.
 

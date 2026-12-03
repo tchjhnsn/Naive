@@ -49,4 +49,20 @@ test("a hand-edited judge line fails the chain, and a line from before the chain
   assert.ok(broken.errors.some((e) => e.includes("judge")), broken.errors.join("\n"));
 });
 
+test("a sequence number two journals share fails, and two different numbers do not", () => {
+  const dir = mkdtempSync(join(tmpdir(), "timeline-seq-"));
+  writeFileSync(join(dir, "venture.json"), `${JSON.stringify({ id: "t", name: "T" })}\n`);
+  writeFileSync(join(dir, "a.json"), "{}\n");
+  mkdirSync(join(dir, ".naive"));
+  const prov = chainLine("genesis", { at: "2026-01-01T00:00:00.000Z", entity: "a.json", activity: "write", sha256: "aa", seq: 1, timeline_key: "p" });
+  const run = chainLine("genesis", { at: "2026-01-01T00:00:01.000Z", workflow: "strategy/intake", outcome: "done", seq: 1, timeline_key: "r" });
+  writeFileSync(join(dir, "provenance.jsonl"), `${JSON.stringify(prov)}\n`);
+  writeFileSync(join(dir, ".naive/workflow-runs.jsonl"), `${JSON.stringify(run)}\n`);
+  const shared = checkTree(dir);
+  assert.ok(shared.errors.some((e) => e.includes("sequence 1") && e.includes("provenance:1") && e.includes("runs:1")), shared.errors.join("\n"));
+  const next = chainLine("genesis", { at: "2026-01-01T00:00:01.000Z", workflow: "strategy/intake", outcome: "done", seq: 2, timeline_key: "r2" });
+  writeFileSync(join(dir, ".naive/workflow-runs.jsonl"), `${JSON.stringify(next)}\n`);
+  assert.deepEqual(checkTree(dir).errors, []);
+});
+
 console.log(`\n${passed} tests passed`);
