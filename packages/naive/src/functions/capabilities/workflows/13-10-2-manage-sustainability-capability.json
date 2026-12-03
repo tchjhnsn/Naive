@@ -40,12 +40,12 @@
     },
     {
       "id": "perform-sustainability-reporting",
-      "do": "Compute each measure for the window from the records its definition names, draft the statement with the figure, the window and the method beside it and every gap shown as a gap, and hand it to the founder, since publishing it commits the venture.",
+      "do": "Compute each measure for the window from the records its definition names, write each answer as a sustainability disclosure naming the catalog entry it meets, with the figure, its unit, the window, the method and the records it cites, draft the statement with every gap shown as a gap, and hand it to the founder, since publishing it commits the venture.",
       "engine": "person",
       "skill": "manage-sustainability",
       "activity": "13.10.2.3",
       "ask": true,
-      "writes": ["capabilities/processes/[id]", "operations/handoff/[id]"],
+      "writes": ["capabilities/processes/[id]", "capabilities/sustainability/[id]", "operations/handoff/[id]"],
       "raises": ["domain-fact"]
     },
     {

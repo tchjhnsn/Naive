@@ -1,0 +1,9 @@
+{
+  "id": "ghg-scope-2-2026",
+  "disclosure": "ghg-scope-2",
+  "period": { "start": "2026-01-01", "end": "2026-12-31" },
+  "measure": { "value": 0, "unit": "t{CO2e}" },
+  "narrative": "Steadfast rents no premises and buys no electricity, heat or cooling of its own: coaching runs on video calls from the coach's home and the website is hosted by a provider. Its scope 2 is zero, and the emissions of the hosting and the video calls fall in scope 3 category 1, which is not yet estimated.",
+  "method": "No energy purchase appears among the spend records for the year; the two services that use energy are bought as subscriptions, so they are scope 3 for Steadfast.",
+  "cites": ["finance/spend/website-host", "finance/spend/video-calls"]
+}

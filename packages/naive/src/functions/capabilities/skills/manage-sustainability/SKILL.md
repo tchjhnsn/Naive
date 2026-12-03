@@ -39,15 +39,15 @@ Runs `workflows/13-10-2-manage-sustainability-capability.json`.
 
 A commitment that changes nobody's steps is not kept, so the first part of keeping one is writing what each person or supplier does differently, inside the process they already run. Questions that come in are answered from the venture's own records, the unanswerable ones are listed, and every reply is handed to the founder to send.
 
-Reporting is arithmetic plus honesty: compute each measure for the window from the records its definition names, put the figure, the window and the method together, show each gap as a gap, and hand the statement to the founder, since publishing it commits the venture. The trap is a statement that reads better than the records support; it is the one a customer or a regulator will quote back.
+Reporting is arithmetic plus honesty: compute each measure for the window from the records its definition names, put the figure, the window and the method together, show each gap as a gap, and hand the statement to the founder, since publishing it commits the venture. Each answer is a sustainability disclosure at `capabilities/sustainability/<id>`: it names the entry it meets in `packages/naive/src/functions/capabilities/sustainability-disclosures.json` (a GRI disclosure such as `gri-305-1`, an IFRS S2 paragraph such as `ifrs-s2-29a`, or a GHG Protocol scope such as `ghg-scope-2`), the period, the figure with its UCUM unit (`t{CO2e}`, `kW.h`) or a narrative, the method, and the records it cites, and `node packages/naive/src/checks/check-sustainability.ts <venture dir>` checks the entry and every cite exist. The trap is a statement that reads better than the records support; it is the one a customer or a regulator will quote back.
 
 ## Records
 
 Read: `legal/obligations`, `customers`, `investors`, `investor-relations/updates`, `finance/spend`, `supply-chain/suppliers`, `governance/publication-policy`, `capabilities/processes`, `operations/handoff`.
 
-Write: `capabilities/processes/[id]` for the requirement list, the goals as recorded, the drafted policy, the measure definitions and the reported figures, `operations/handoff/[id]` for the plan, the incoming questions and the drafted statements, and `decisions/*` to raise a goal, a policy or a statement for approval.
+Write: `capabilities/processes/[id]` for the requirement list, the goals as recorded, the drafted policy and the measure definitions, `capabilities/sustainability/[id]` for each reported figure or answer, one per disclosure and period, `operations/handoff/[id]` for the plan, the incoming questions and the drafted statements, and `decisions/*` to raise a goal, a policy or a statement for approval.
 
-A sustainability report record, an emissions inventory and a questionnaire register are not built: the requirement list and the measure definitions sit on a process record, each statement is a draft on a handoff until the founder approves it, and a published statement becomes marketing's or investor relations' record, not this function's.
+An emissions inventory, calculating emissions, assurance, filing and a questionnaire register are not built: the requirement list and the measure definitions sit on a process record, each answer is a sustainability disclosure held as a draft until the founder approves it, and a published statement becomes marketing's or investor relations' record, not this function's.
 
 ## Standards
 

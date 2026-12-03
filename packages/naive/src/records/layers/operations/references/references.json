@@ -487,6 +487,103 @@
         "is": "adopted",
         "why": "The library's data steward is DAMA's steward: it defines data, watches its quality and audits its use; the database architect, accountable for 8.4, is the owner's side, and the systems that hold the data are the custodian's."
       }
+    },
+    {
+      "id": "issb-2023-ifrs-s1",
+      "title": "IFRS S1 General Requirements for Disclosure of Sustainability-related Financial Information",
+      "authors": [
+        "International Sustainability Standards Board"
+      ],
+      "year": 2023,
+      "kind": "standard",
+      "summary": "The ISSB's baseline for sustainability-related financial disclosure: a business discloses the sustainability-related risks and opportunities that could reasonably be expected to affect its prospects, under four core content areas (governance, strategy, risk management, metrics and targets). Copyright IFRS Foundation: Naive stores its paragraph locators and its own summaries, never its text.",
+      "url": "https://www.ifrs.org/issued-standards/ifrs-sustainability-standards-navigator/ifrs-s1-general-requirements/",
+      "informs": [
+        "field:sustainability-catalog.entries"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "What an investor usually means by a sustainability disclosure framework; the catalog's ifrs-s1 entries locate its core content areas (EE-297)."
+      },
+      "method": "standards"
+    },
+    {
+      "id": "issb-2023-ifrs-s2",
+      "title": "IFRS S2 Climate-related Disclosures",
+      "authors": [
+        "International Sustainability Standards Board"
+      ],
+      "year": 2023,
+      "kind": "standard",
+      "summary": "The ISSB's climate standard: the four core content areas for climate-related risks and opportunities, and seven cross-industry metric categories in paragraph 29, (a) greenhouse gas emissions by scope measured with the GHG Protocol through (g) remuneration. Copyright IFRS Foundation: Naive stores paragraph locators and its own summaries only.",
+      "url": "https://www.ifrs.org/issued-standards/ifrs-sustainability-standards-navigator/ifrs-s2-climate-related-disclosures/",
+      "informs": [
+        "field:sustainability-catalog.entries"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "The catalog's ifrs-s2 entries locate its core content areas, paragraph 29's metric categories and its climate-related targets (EE-297)."
+      },
+      "method": "standards"
+    },
+    {
+      "id": "gri-2021-standards",
+      "title": "GRI Standards (Universal Standards 2021 and topic standards)",
+      "authors": [
+        "Global Sustainability Standards Board"
+      ],
+      "year": 2021,
+      "kind": "standard",
+      "summary": "The Global Reporting Initiative's modular standards for reporting a business's impacts on the economy, environment and people: GRI 1 Foundation, GRI 2 General Disclosures (2-1 to 2-30), GRI 3 Material Topics (3-1 to 3-3), and topic standards numbered 201 to 418, each disclosure numbered within its standard (305-1). Free to download and use for reporting; copyright GRI, so Naive stores numbers, titles and its own summaries only.",
+      "url": "https://www.globalreporting.org/standards/",
+      "informs": [
+        "field:sustainability-catalog.entries"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "The most used impact reporting framework, and what a customer's supplier questionnaire usually cites; the catalog's gri entries carry its numbers and titles (EE-297)."
+      },
+      "method": "standards"
+    },
+    {
+      "id": "ghg-protocol-corporate-2004",
+      "title": "The Greenhouse Gas Protocol: A Corporate Accounting and Reporting Standard, revised edition",
+      "authors": [
+        "World Resources Institute",
+        "World Business Council for Sustainable Development"
+      ],
+      "year": 2004,
+      "kind": "standard",
+      "summary": "Defines how a business accounts for its greenhouse gas emissions and sorts them into scope 1 (direct), scope 2 (purchased energy) and scope 3 (the rest of the value chain). IFRS S2 and GRI 305 both measure emissions by it.",
+      "url": "https://ghgprotocol.org/corporate-standard",
+      "informs": [
+        "field:sustainability-catalog.entries"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "The scopes every emissions disclosure is reported in; the catalog's ghg-scope entries name them (EE-297). Calculating emissions by it is not built."
+      },
+      "method": "standards"
+    },
+    {
+      "id": "ghg-protocol-scope3-2011",
+      "title": "Corporate Value Chain (Scope 3) Accounting and Reporting Standard",
+      "authors": [
+        "World Resources Institute",
+        "World Business Council for Sustainable Development"
+      ],
+      "year": 2011,
+      "kind": "standard",
+      "summary": "Supplements the Corporate Standard with the 15 categories of scope 3 emissions, eight upstream and seven downstream, from purchased goods and services to investments.",
+      "url": "https://ghgprotocol.org/corporate-value-chain-scope-3-standard",
+      "informs": [
+        "field:sustainability-catalog.entries"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "The catalog's 15 scope 3 categories are its categories, by number and title (EE-297)."
+      },
+      "method": "standards"
     }
   ]
 }

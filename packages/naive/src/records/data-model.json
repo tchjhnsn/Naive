@@ -2189,6 +2189,41 @@
       "note": "One recurring business process in the process catalog (APQC PCF 13.1, SIPOC): purpose, one owner, trigger, suppliers, inputs, outputs and customers, the working procedure with its control points, and cycle time, rework rate and first-pass yield. Only the capabilities agent or a person writes it (writer function)"
     },
     {
+      "id": "sustainability-catalog",
+      "layer": "operations",
+      "function": "capabilities",
+      "level": "method",
+      "schema": "packages/naive/src/records/sustainability-catalog.schema.json",
+      "generator": "packages/naive/src/engine/generators/sustainability-catalog.ts",
+      "paths": [
+        "packages/naive/src/functions/capabilities/sustainability-disclosures.json"
+      ],
+      "refs": [
+        { "field": "frameworks[].source", "to": "reference", "checked_by": "packages/naive/src/checks/check-sustainability.ts" }
+      ],
+      "note": "The sustainability disclosures a business may be asked to report against (EE-297): IFRS S1 and S2 by core content area and paragraph, the GRI Standards by number, and the GHG Protocol's scopes and scope 3 categories, each an id, the framework's own number, its title and Naive's one-line summary, never the standard's text. Checked by check-sustainability.ts"
+    },
+    {
+      "id": "sustainability-disclosure",
+      "layer": "operations",
+      "function": "capabilities",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/sustainability-disclosure.schema.json",
+      "generator": "packages/naive/src/engine/generators/sustainability-disclosure.ts",
+      "writer": "function",
+      "paths": [
+        "instance/**/capabilities/sustainability/*.json",
+        "packages/naive/src/records/examples/**/capabilities/sustainability/*.json"
+      ],
+      "refs": [
+        { "field": "disclosure", "to": "sustainability-catalog", "checked_by": "packages/naive/src/checks/check-sustainability.ts" },
+        { "field": "cites", "to": "(route table)", "checked_by": "packages/naive/src/checks/check-sustainability.ts" }
+      ],
+      "note": "One answer to one sustainability disclosure for one reporting period (EE-297, APQC 13.10.2.3): the catalog entry, the period, a measure with its UCUM unit or a narrative, and the records it is drawn from. Assurance, calculating emissions and filing are not built",
+      "decision_class": "public-commitment"
+    },
+    {
       "id": "postmortem",
       "layer": "operations",
       "function": "capabilities",

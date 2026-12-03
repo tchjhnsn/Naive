@@ -1,0 +1,20 @@
+{
+  "id": "EE-297",
+  "date": "2026-12-03",
+  "decision": "A business that must report on sustainability points its records at the standard disclosures. packages/naive/src/functions/capabilities/sustainability-disclosures.json (record type sustainability-catalog) is the catalog: IFRS S1 and IFRS S2 of the ISSB by core content area and paragraph (with IFRS S2 paragraph 29's seven cross-industry metric categories and its climate-related targets), the GRI Universal Standards with every GRI 2 and GRI 3 disclosure, the GRI topic standards by number with the disclosures of GRI 302 Energy and GRI 305 Emissions, and the GHG Protocol's scopes 1, 2 and 3 with the 15 scope 3 categories. Each entry is an id, the framework's own number or paragraph, its title and a one-line summary in Naive's own words; no text of any standard is stored. A sustainability-disclosure record at capabilities/sustainability/<id>.json (route capabilities/sustainability/[id], class public-commitment) names one entry, the reporting period, a measure with its UCUM unit or a narrative or both, the method in words, and at least one cited record. packages/naive/src/checks/check-sustainability.ts holds the catalog together and each disclosure to it: the entry exists and every cited record exists. The capabilities function owns both, because APQC files sustainability under 13.0 (13.10 Manage sustainability, 13.10.2.3 Perform sustainability reporting) and the capabilities module already runs 13.10 with the manage-sustainability skill; neither risk and compliance (11.0) nor external relationships (12.0) has a sustainability element. Assurance, calculating emissions, filing, the disclosures of the other GRI topic standards, the GRI sector standards, GRI 101 to 103, the ISSB's industry-based guidance and its 2025 amendments to IFRS S2, and a UCUM parser are not built.",
+  "why": "Torian on 2026-12-03 asked for the standards Naive lacks, sustainability reporting among them, built from the codebase with its READMEs and specs. The manage-sustainability skill already names the GHG Protocol, GRI and IFRS S1 and S2 as what a customer or an investor means by a disclosure framework, but no record could say which disclosure an answer meets. Standards first (EE-014): the frameworks' own ids and titles locate each requirement, and the licences of the IFRS Foundation, GRI and the GHG Protocol allow naming and citing them but not reproducing their text, so Naive stores locators and its own summaries. The design is docs/design/SUSTAINABILITY_DISCLOSURES_2026-12-03.md.",
+  "status": "in-force",
+  "related": [
+    "EE-014",
+    "EE-278",
+    "EE-264",
+    "EE-153"
+  ],
+  "affects": [
+    { "kind": "path", "target": "packages/naive/src/functions/capabilities/sustainability-disclosures.json", "root": "repo", "expect": "exists" },
+    { "kind": "path", "target": "packages/naive/src/checks/check-sustainability.ts", "root": "repo", "expect": "exists" },
+    { "kind": "record", "target": "sustainability-catalog", "expect": "exists" },
+    { "kind": "record", "target": "sustainability-disclosure", "expect": "exists" },
+    { "kind": "path", "target": "docs/design/SUSTAINABILITY_DISCLOSURES_2026-12-03.md", "root": "repo", "expect": "exists" }
+  ]
+}

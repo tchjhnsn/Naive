@@ -8165,6 +8165,82 @@ export type SupportPolicy = {
   note?: string;
 };
 
+/** The sustainability disclosures a business may be asked to report against, at packages/naive/src/functions/capabilities/sustainability-disclosures.json (EE-297): the frameworks (IFRS S1 and IFRS S2 of the ISSB, the GRI Standards, and the GHG Protocol's scopes) and their entries, each with its id, the framework's own number or paragraph, its title and a one-line summary in Naive's own words. No text of any standard is copied: ids, numbers and titles locate the requirement, and the reader reads the standard itself. Entries form a tree through parent, from a framework's top entry down to a disclosure or a scope 3 category. A sustainability-disclosure record names one entry by its id. Checked across entries by packages/naive/src/checks/check-sustainability.ts. */
+export type SustainabilityCatalog = {
+  /**
+   * The date the catalog was last read against the frameworks' published editions.
+   * @format date
+   */
+  version: string;
+  note?: string;
+  frameworks: {
+    /** Naive's id for the framework, the prefix of every entry id under it. */
+    id: string;
+    /** The framework's title as its issuer publishes it. */
+    title: string;
+    issuer: string;
+    /** The edition the entries were read from, such as 2023 or 2021. */
+    edition: string;
+    /** A reference id in packages/naive/src/records/layers/<layer>/references/references.json. */
+    source: string;
+  }[];
+  /** Every entry, a parent before its children. */
+  entries: {
+    /** Naive's id for the entry, unique across the catalog, such as gri-305-1 or ghg-scope-3-06. */
+    id: string;
+    /** The id of the framework the entry belongs to. */
+    framework: string;
+    /** The framework's own number or locator: GRI 305, 305-1, IFRS S2 paragraph 29(a), Scope 3 category 6. */
+    code: string;
+    /** The entry's title as the framework names it, or for a paragraph Naive's short name for what it asks. */
+    title: string;
+    /** One line in Naive's own words saying what the entry asks a business to report, never the standard's text. */
+    summary: string;
+    /** The entry this one sits under. A framework's top entries have none. */
+    parent?: string;
+  }[];
+};
+
+/** One answer a business gives to one sustainability disclosure for one reporting period (EE-297), at capabilities/sustainability/<id>.json: the catalog entry it answers (packages/naive/src/functions/capabilities/sustainability-disclosures.json), the period, a measure with its UCUM unit or a narrative or both, and the records the answer is drawn from. A figure that no named record backs is not reported, so cites is never empty. Checked across files by packages/naive/src/checks/check-sustainability.ts: the entry exists and every cited record exists. Assurance, calculating emissions and filing are not built: the measure is the value a person or an agent computed elsewhere, with its method said in words. */
+export type SustainabilityDisclosure = {
+  /** The file's name, such as gri-302-1-2026. */
+  id: string;
+  /** The id of the catalog entry answered, such as gri-302-1 or ghg-scope-2. */
+  disclosure: string;
+  /** The reporting period, both days included. */
+  period: {
+    /**
+     * @format date
+     */
+    start: string;
+    /**
+     * @format date
+     */
+    end: string;
+  };
+  measure?: {
+    value: number;
+    /** A case-sensitive UCUM code (Unified Code for Units of Measure): kW.h, GJ, m3, t. An annotation in braces names what is counted, such as t{CO2e}. Use 1 for a count or a ratio. */
+    unit: string;
+  };
+  /** The answer in words, for an entry that asks for a description, or the context a figure needs. */
+  narrative?: string;
+  /** How the measure was reached from the cited records, in words, with any estimate said to be one. */
+  method?: string;
+  /** The records the answer is drawn from, each a route (finance/spend/website-host) or a path in the business (finance/spend/website-host.json). */
+  cites: string[];
+  note?: string;
+} & ({
+  measure: {
+    value: number;
+    /** A case-sensitive UCUM code (Unified Code for Units of Measure): kW.h, GJ, m3, t. An annotation in braces names what is counted, such as t{CO2e}. Use 1 for a count or a ratio. */
+    unit: string;
+  };
+} | {
+  /** The answer in words, for an entry that asks for a description, or the context a figure needs. */
+  narrative: string;
+});
+
 /** Strengths, weaknesses, opportunities and threats, at <business>/foundation/swot.json (EE-283, Humphrey's SWOT). Each item says the point, the records that show it (bets, competitors, risks, results, interviews) and what the business will do about it, so the analysis cites evidence instead of holding it. The SWOT document, the strategic plan and the business plan read it. */
 export type Swot = {
   /** The business this record belongs to */

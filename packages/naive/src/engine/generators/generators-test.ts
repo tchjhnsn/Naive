@@ -55,6 +55,8 @@ import * as ventureAnatomy from "./venture-anatomy.ts";
 import * as risk from "./risk.ts";
 import * as marketingMessage from "./marketing-message.ts";
 import * as problemPriority from "./problem-priority.ts";
+import * as sustainabilityCatalog from "./sustainability-catalog.ts";
+import * as sustainabilityDisclosure from "./sustainability-disclosure.ts";
 import { readFileSync } from "node:fs";
 
 let fails = 0;
@@ -382,6 +384,15 @@ t("swot: each item cites its evidence", swot.draft({ strengths: [{ item: "Client
 const ini = initiative.draft({ name: "Launch group coaching", serves: ["grow-revenue"], milestones: [{ name: "First cohort of ten", status: "planned" }] });
 t("strategic-initiative: the id comes from the name and the route names it", ini.ok && ini.draft?.id === "launch-group-coaching" && ini.route === "foundation/initiatives/launch-group-coaching");
 t("strategic-initiative: an initiative serving no goal is refused", !initiative.draft({ name: "Launch group coaching" }).ok);
+
+const susFile = readFileSync(new URL("../../functions/capabilities/sustainability-disclosures.json", import.meta.url), "utf8");
+const susCat = sustainabilityCatalog.draft(JSON.parse(susFile));
+t("sustainability-catalog: the committed catalog drafts and formats to the same bytes", susCat.ok && susCat.draft !== undefined && sustainabilityCatalog.format(susCat.draft) === susFile);
+t("sustainability-catalog: an entry before its parent is refused", !sustainabilityCatalog.draft({ version: "2026-12-03", frameworks: [{ id: "gri", title: "GRI", issuer: "GRI", edition: "2021", source: "gri-2021-standards" }],
+  entries: [{ id: "gri-305-1", framework: "gri", code: "305-1", title: "Direct", summary: "x", parent: "gri-305" }, { id: "gri-305", framework: "gri", code: "GRI 305", title: "Emissions", summary: "x" }] }).ok);
+const sd = sustainabilityDisclosure.draft({ disclosure: "gri-302-1", period: { start: "2026-01-01", end: "2026-12-31" }, measure: { value: 12, unit: "GJ" }, cites: ["finance/spend/power"] });
+t("sustainability-disclosure: the id comes from the entry and the year, and the route names it", sd.ok && sd.draft?.id === "gri-302-1-2026" && sd.route === "capabilities/sustainability/gri-302-1-2026");
+t("sustainability-disclosure: an answer citing no record is refused", !sustainabilityDisclosure.draft({ disclosure: "gri-302-1", period: { start: "2026-01-01", end: "2026-12-31" }, narrative: "x", cites: [] }).ok);
 
 console.log(fails ? `${fails} failed` : "record generators: all pass");
 process.exitCode = fails ? 1 : 0;

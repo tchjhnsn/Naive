@@ -2,7 +2,7 @@
   "name": "capabilities",
   "title": "Capabilities",
   "kind": "data",
-  "purpose": "How the venture works, as opposed to what it does (APQC PCF 13.1 and 13.3): one capabilities/processes/<id>.json per recurring process in the process catalog, with its owner, procedure, control points and health measures, and one capabilities/postmortems/<id>.json per blameless postmortem. The capabilities function owns it, so only the capabilities agent or a person writes these records. Never complete.",
+  "purpose": "How the venture works, as opposed to what it does (APQC PCF 13.1 and 13.3): one capabilities/processes/<id>.json per recurring process in the process catalog, with its owner, procedure, control points and health measures, one capabilities/postmortems/<id>.json per blameless postmortem, and one capabilities/sustainability/<id>.json per answer to a sustainability disclosure for a period (APQC 13.10.2.3, EE-297). The capabilities function owns it, so only the capabilities agent or a person writes these records. Never complete.",
   "function": "capabilities",
   "required": [],
   "optional": [],
@@ -16,14 +16,18 @@
   "layer": "operations",
   "records": [
     "process",
-    "postmortem"
+    "postmortem",
+    "sustainability-disclosure"
   ],
   "schemas": [
     "packages/naive/src/records/process.schema.json",
-    "packages/naive/src/records/postmortem.schema.json"
+    "packages/naive/src/records/postmortem.schema.json",
+    "packages/naive/src/records/sustainability-disclosure.schema.json"
   ],
   "templates": [],
-  "checks": [],
+  "checks": [
+    "packages/naive/src/checks/check-sustainability.ts"
+  ],
   "skill": null,
   "use_model": [],
   "complete": false

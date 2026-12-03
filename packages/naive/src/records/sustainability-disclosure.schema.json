@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sustainability-disclosure.schema.json",
+  "title": "SustainabilityDisclosure",
+  "description": "One answer a business gives to one sustainability disclosure for one reporting period (EE-297), at capabilities/sustainability/<id>.json: the catalog entry it answers (packages/naive/src/functions/capabilities/sustainability-disclosures.json), the period, a measure with its UCUM unit or a narrative or both, and the records the answer is drawn from. A figure that no named record backs is not reported, so cites is never empty. Checked across files by packages/naive/src/checks/check-sustainability.ts: the entry exists and every cited record exists. Assurance, calculating emissions and filing are not built: the measure is the value a person or an agent computed elsewhere, with its method said in words.",
+  "type": "object",
+  "required": ["id", "disclosure", "period", "cites"],
+  "anyOf": [{ "required": ["measure"] }, { "required": ["narrative"] }],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The file's name, such as gri-302-1-2026." },
+    "disclosure": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The id of the catalog entry answered, such as gri-302-1 or ghg-scope-2." },
+    "period": {
+      "type": "object",
+      "required": ["start", "end"],
+      "additionalProperties": false,
+      "description": "The reporting period, both days included.",
+      "properties": {
+        "start": { "type": "string", "format": "date" },
+        "end": { "type": "string", "format": "date" }
+      }
+    },
+    "measure": {
+      "type": "object",
+      "required": ["value", "unit"],
+      "additionalProperties": false,
+      "properties": {
+        "value": { "type": "number" },
+        "unit": { "type": "string", "minLength": 1, "description": "A case-sensitive UCUM code (Unified Code for Units of Measure): kW.h, GJ, m3, t. An annotation in braces names what is counted, such as t{CO2e}. Use 1 for a count or a ratio." }
+      }
+    },
+    "narrative": { "type": "string", "minLength": 1, "description": "The answer in words, for an entry that asks for a description, or the context a figure needs." },
+    "method": { "type": "string", "minLength": 1, "description": "How the measure was reached from the cited records, in words, with any estimate said to be one." },
+    "cites": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "The records the answer is drawn from, each a route (finance/spend/website-host) or a path in the business (finance/spend/website-host.json)."
+    },
+    "note": { "type": "string" }
+  }
+}

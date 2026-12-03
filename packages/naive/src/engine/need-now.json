@@ -1604,6 +1604,16 @@
       },
       "why": "A blameless review after something went wrong, with owned actions, once there are customers to let down (Google SRE ch. 15)"
     },
+    "sustainability-disclosure": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.1,
+        "scale": 0.3,
+        "platform": 0.5
+      },
+      "why": "An answer to a sustainability disclosure, once a customer, an investor or a regulation asks the business for one (APQC 13.10.2.3)"
+    },
     "raise": {
       "base": {
         "discovery": 0,

@@ -412,6 +412,6 @@ const PACKAGE_ROUTE: Readonly<Record<string, string>> = {
   "service-offer": "service-delivery/offers", engagement: "service-delivery/engagements",
   opportunity: "sales/opportunities", "support-policy": "support/policy", "support-case": "support/cases",
   raise: "investor-relations/raises", "stakeholder-update": "investor-relations/updates",
-  process: "capabilities/processes", postmortem: "capabilities/postmortems",
+  process: "capabilities/processes", postmortem: "capabilities/postmortems", "sustainability-disclosure": "capabilities/sustainability",
   ...BRAND_ROUTES, // Brand hook: marketing/brand, public/assets, glossary (packages/naive/src/engine/brand.ts).
 };

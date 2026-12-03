@@ -4,7 +4,7 @@
 
 The exemplar of a finished business folder: what a person's file system holds after running a business on Naive for most of a year. The business is invented. Steadfast Coaching is a one-person online strength coaching service for busy parents that grew to 58 clients and one contractor, and now stands in the Beachhead phase. Every name, client, number and date in it is fiction, and every record agrees with the others: the price a decision set is the price the offers charge, the clients the goals count are the clients the customer records list, and the requirement a postmortem led to is the one the check-in process enforces.
 
-It holds 86 of the 128 record types a business can keep (`level: venture` in `../../data-model.json`), across all 12 functions the business runs. The other software example (`../software`) is smaller and covers a software product.
+It holds 91 of the 138 record types a business can keep (`level: venture` in `../../data-model.json`), across all 12 functions the business runs. The other software example (`../software`) is smaller and covers a software product.
 
 ## Where things are
 
@@ -23,7 +23,7 @@ It holds 86 of the 128 record types a business can keep (`level: venture` in `..
 | `ventures/steadfast/people/`, `governance/` | The people, founder profile and team plan; ownership, decision rights, delegation, publication policy, internal terms and exit |
 | `ventures/steadfast/legal/`, `supply-chain/`, `assets/`, `it/` | Risks and obligations, suppliers and a purchase order, two fixed assets, and three connections |
 | `ventures/steadfast/operations/` | Activity assignments, element owners, lead plans, the Fall Reset campaign time box, three meetings, four digital workers, the coaching team and two handoffs |
-| `ventures/steadfast/capabilities/`, `evidence/`, `knowledge/`, `artifacts/` | Two processes, a postmortem, four evidence results, a judgment and an approved one-pager with its reading copy |
+| `ventures/steadfast/capabilities/`, `evidence/`, `knowledge/`, `artifacts/` | Two processes, a postmortem, a sustainability disclosure (its scope 2 emissions for 2026, citing two spend records), four evidence results, a judgment and an approved one-pager with its reading copy |
 | `ventures/steadfast/views/` | Five saved views: the sales pipeline and the capabilities as boards, Maya's open decisions as a table, the goals as cards and the meetings by day. `naive obsidian` turns them into Bases views |
 | `ventures/steadfast/decisions/` | Four decided decisions and one still open with two candidates (in-person workshops) |
 | `ventures/steadfast/provenance.jsonl` | One baseline line per record, so each record's bytes can be proven against the log |

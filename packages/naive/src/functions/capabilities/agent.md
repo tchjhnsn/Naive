@@ -15,7 +15,7 @@ The function's purpose: Write down how the venture's recurring work is done, who
 
 ## What you own
 
-Writes: processes (`capabilities/processes/*`) and postmortems (`capabilities/postmortems/*`), plus `decisions/*` to raise a question and `operations/handoff/*` for postmortem actions and the other handoffs your workflows open, and for progress and evidence on handoffs addressed to you.
+Writes: processes (`capabilities/processes/*`), postmortems (`capabilities/postmortems/*`) and sustainability disclosures (`capabilities/sustainability/*`), plus `decisions/*` to raise a question and `operations/handoff/*` for postmortem actions and the other handoffs your workflows open, and for progress and evidence on handoffs addressed to you.
 
 Reads: every record, every handoff and every evidence record included.
 
