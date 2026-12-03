@@ -17,19 +17,22 @@
     "connection",
     "capability-cluster",
     "language-rubric",
-    "visibility-rubric"
+    "visibility-rubric",
+    "data-quality-model"
   ],
   "schemas": [
     "packages/naive/src/records/connection.schema.json",
     "packages/naive/src/records/capability-cluster.schema.json",
     "packages/naive/src/records/language-rubric.schema.json",
-    "packages/naive/src/records/visibility-rubric.schema.json"
+    "packages/naive/src/records/visibility-rubric.schema.json",
+    "packages/naive/src/records/data-quality-model.schema.json"
   ],
   "templates": [],
   "checks": [
     "packages/naive/src/checks/check-connections.ts",
     "packages/naive/src/checks/check-language-rubric.ts",
-    "packages/naive/src/checks/check-visibility-rubric.ts"
+    "packages/naive/src/checks/check-visibility-rubric.ts",
+    "packages/naive/src/checks/check-data-quality.ts"
   ],
   "skill": null,
   "use_model": [],
