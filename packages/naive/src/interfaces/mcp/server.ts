@@ -78,6 +78,15 @@ export const TOOLS = [
     task: { type: "string", description: "The task in plain words, for the judge to label when functions is not given" },
     measure: { type: "string", description: "The telos measure the task serves, when there is one" },
     classes: { type: "array", items: { type: "string" }, description: "The decision classes the task needs, such as spend-money" }, venture } } },
+  // The reference library (packages/naive/src/interfaces/api/library.ts): observed companies from public filings, read-only, from NAIVE_LIBRARY_DIR.
+  { name: "mentura_library_search", description: "Search the reference library of observed companies built from public filings: companies, people in public roles, statements quoted from filings, XBRL measure names and the text of annual reports, prospectuses and press releases. Each hit names its company and the document or record it came from; open a document with mentura_library_facts.", inputSchema: { type: "object", properties: {
+    q: { type: "string", description: "The words to find" }, kind: { enum: ["company", "person", "fact", "measure", "document"], description: "Only hits of this kind" },
+    company: { type: "string", description: "Only this company's hits, by its library id such as nvidia" }, limit: { type: "number", description: "At most this many hits, 30 by default" } }, required: ["q"] } },
+  { name: "mentura_library_facts", description: "A company's data room from the reference library: with company alone, the overview, the 13 functions with their documents and the gaps; with document, that document's tables and statements, each value citing the filing it came from; with concept, every reported value of one XBRL concept such as us-gaap:Revenues. A gap means the public record does not show it: say so rather than fill it.", inputSchema: { type: "object", properties: {
+    company: { type: "string", description: "The company's library id, from mentura_library_search or kind company" }, document: { type: "string", description: "A document id from the data room, such as income-statement" },
+    concept: { type: "string", description: "An XBRL concept, such as us-gaap:NetIncomeLoss" } }, required: ["company"] } },
+  { name: "mentura_library_person", description: "A person named in a public role in the reference library (director, officer, auditor partner), with every company and role, each citing its filing. Names and public roles only. Give person, an id from a search hit of kind person.", inputSchema: { type: "object", properties: {
+    person: { type: "string", description: "The person's id from a search hit" } }, required: ["person"] } },
 ];
 
 let client: string | null = null; // the harness, as it named itself at initialize
@@ -88,7 +97,7 @@ type Args = {
   prefetch?: boolean | string[], header_only?: boolean, record?: unknown, derived_from?: string[], decision?: unknown, note?: string,
   confidence?: number, model?: string, id?: string, answer?: string, function?: string, system?: string, address?: string, frame?: string,
   text?: string, lookup?: unknown, render?: string[], value?: number | string, as_is?: boolean, role?: string, functions?: unknown,
-  measure?: string, classes?: string[],
+  measure?: string, classes?: string[], q?: string, kind?: string, company?: string, limit?: number, document?: string, concept?: string, person?: string,
 };
 /** A JSON-RPC 2.0 message from the client: only the fields this server reads. */
 export type Message = {
@@ -180,6 +189,19 @@ export async function handle(msg: Message, notify: (m: unknown) => void = () => 
           const { JudgeWithheld } = await import("../../engine/caching.ts");
           try { r = { ok: true, result: await routeText(a.task, dir, { measure: a.measure ?? null }) }; }
           catch (e) { r = { ok: false, error: e instanceof JudgeWithheld ? `the task was not labelled: ${e.message}. Give functions (and classes) yourself, as without a judge` : (e as Error).message }; }
+          break;
+        }
+        case "mentura_library_search": case "mentura_library_facts": case "mentura_library_person": {
+          const { libraryRoute } = await import("../api/library.ts");
+          const q = new URLSearchParams(Object.entries({ q: a.q, kind: a.kind, company: a.company, limit: a.limit, concept: a.concept })
+            .filter(([, v]) => v !== undefined && v !== "").map(([k, v]): [string, string] => [k, String(v)]));
+          const company = encodeURIComponent(a.company ?? "");
+          const path = params.name === "mentura_library_search" ? "/library/search"
+            : params.name === "mentura_library_person" ? `/library/people/${encodeURIComponent(a.person ?? "")}`
+            : a.document ? `/library/companies/${company}/documents/${encodeURIComponent(a.document)}`
+            : a.concept ? `/library/companies/${company}/measures` : `/library/companies/${company}`;
+          const [, body] = libraryRoute(path, q) ?? [404, { ok: false, error: "no library endpoint" }];
+          r = body as Reply;
           break;
         }
         default: return fail(-32602, `unknown tool ${params.name}`);

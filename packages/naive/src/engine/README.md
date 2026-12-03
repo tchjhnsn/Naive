@@ -19,6 +19,7 @@ What a venture's records mean and do: the lifecycle, need-now, decisions, freshn
 |---|---|
 | [`agents/`](./agents/README.md) | The function and lead agents derived from Naive's data, the role briefs, write reach and the digital workers (EE-124, EE-235). |
 | `features/` | Feature flags for work behind a switch. |
+| [`library/`](./library/README.md) | The reference library: observed companies from public filings, imported into one queryable SQLite index and shown as data rooms by the 13 functions (EE-285). |
 | `generators/` | One generator per framework file, each writing the file this repository commits. |
 | `migrations/` | One module per migration `naive upgrade` runs, named in `upgrades.json`. |
 | [`recipes/`](./recipes/README.md) | The recipe sandbox, the eval sets and the scoring (autoresearch). |

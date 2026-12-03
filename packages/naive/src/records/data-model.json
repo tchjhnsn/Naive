@@ -1365,6 +1365,19 @@
       "note": "For each fact kept once in its system of record, every place that repeats it; live children must show the parent's value (EE-042)"
     },
     {
+      "id": "data-room-catalog",
+      "layer": "knowledge",
+      "function": null,
+      "level": "method",
+      "schema": "packages/naive/src/records/data-room-catalog.schema.json",
+      "generator": "packages/naive/src/engine/generators/data-room-catalog.ts",
+      "form": "json",
+      "paths": [
+        "packages/naive/src/engine/library/data-room.json"
+      ],
+      "note": "The reference library's data room (EE-285): the five kinds, the 13 functions and each document with the builder that fills it from the index and the gap it shows"
+    },
+    {
       "id": "freshness-profiles",
       "layer": "knowledge",
       "function": null,

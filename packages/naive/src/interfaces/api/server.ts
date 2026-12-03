@@ -13,6 +13,7 @@
 //   GET  /openapi.json                              this API's contract, OpenAPI 3.1 (openapi.ts)
 //   GET  /routes, /groups                           the route table; route groups by phase
 //   GET  /types/<record type>/schema                the record type's JSON Schema and the table columns it gives (packages/naive/src/records/tables.ts)
+//   GET  /library/...                               the reference library's read-only queries, from NAIVE_LIBRARY_DIR (library.ts)
 //   GET  /ventures                                  ventures in the workspace
 //   GET  /templates/<route>                         a record's template
 //   GET  /ventures/<venture>                        the venture overview (system/overview)
@@ -41,6 +42,7 @@ import { parseBearer, tokenWorker } from "../../platform/worker-tokens.ts";
 import { call, groups, resolve, routes, ventureDir, ventures } from "../../router/router.ts";
 import { readDataModel, readSchema } from "../../records/index.ts";
 import { componentName, openapiDocument } from "./openapi.ts";
+import { libraryRoute } from "./library.ts";
 import { columnsOf, parseRowQuery, queryRows, type RowQuery } from "../../records/tables.ts";
 import { validateValue } from "../../records/validate.ts";
 import { listRouteOf, rowFields, SAVED_VIEW, viewProblems } from "../../records/views.ts";
@@ -142,6 +144,8 @@ export async function route(method: string | undefined, url: string | undefined,
   const path = decodeURIComponent(parsed.pathname).replace(/\/+$/, "");
   if (method === "GET" && path === "/openapi.json") return [200, openapiDocument()];
   if (method === "GET" && path === "/routes") return [200, routes()];
+  const library = method === "GET" ? libraryRoute(path, parsed.searchParams) : null;
+  if (library) return library;
   if (method === "GET" && path === "/ventures") return [200, ventures().map(({ id, name, phase }) => ({ id, name, phase }))];
   let m = path.match(/^\/templates\/(.+)$/);
   if (method === "GET" && m) { const r = await call({ route: m[1], action: "template" }); return [status(r), r]; }

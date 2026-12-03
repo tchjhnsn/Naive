@@ -160,6 +160,7 @@ export function openapiDocument(): Obj {
     description: "Every endpoint answers with this envelope. Extra fields carry provenance, freshness and drafts.",
   };
 
+  const companyParam: Json = { name: "company", in: "path", required: true, schema: { type: "string", pattern: "^[a-z0-9-]+$" } };
   const paths: Obj = {
     "/openapi.json": { get: { operationId: "openapi", summary: "This document.", responses: { "200": { description: "The OpenAPI document.", content: { "application/json": { schema: { type: "object" } } } } } } },
     "/routes": { get: { operationId: "listRoutes", summary: "The route table.", responses: { "200": { description: "Every route.", content: { "application/json": { schema: { type: "array", items: { type: "object" } } } } } } } },
@@ -183,6 +184,15 @@ export function openapiDocument(): Obj {
         responses: { "200": answer({ type: "object", properties: { record: { type: "string" }, schema: { type: "object" }, columns: { type: "array", items: { $ref: `${COMPONENT}Column` } } } }), ...failures },
       },
     },
+    // The reference library (library.ts): read-only, served only when NAIVE_LIBRARY_DIR names an index.
+    "/library/companies": { get: { operationId: "libraryCompanies", tags: ["library"], summary: "Every company in the reference library.", responses: { "200": answer({ type: "array", items: { type: "object" } }), ...failures } } },
+    "/library/companies/{company}": { parameters: [companyParam], get: { operationId: "libraryDataRoom", tags: ["library"], summary: "A company's data room: overview, the 13 functions with their documents, and gaps.", responses: { "200": answer({ type: "object" }), ...failures } } },
+    "/library/companies/{company}/documents/{document}": { parameters: [companyParam, { name: "document", in: "path", required: true, schema: { type: "string" } }], get: { operationId: "libraryDocument", tags: ["library"], summary: "One document of a data room, its blocks with citations.", responses: { "200": answer({ type: "object" }), ...failures } } },
+    "/library/companies/{company}/texts/{document}": { parameters: [companyParam, { name: "document", in: "path", required: true, schema: { type: "string" } }], get: { operationId: "libraryText", tags: ["library"], summary: "A stored filing's text, for a citation to open at its quote.", responses: { "200": answer({ type: "object", properties: { document: { type: "object" }, text: { type: "string" } } }), ...failures } } },
+    "/library/companies/{company}/measures": { parameters: [companyParam, { name: "concept", in: "query", required: true, schema: { type: "string" } }], get: { operationId: "libraryMeasures", tags: ["library"], summary: "Every reported value of one XBRL concept.", responses: { "200": answer({ type: "array", items: { type: "object" } }), ...failures } } },
+    "/library/search": { parameters: ["q", "kind", "company", "limit"].map((name): Json => ({ name, in: "query", required: name === "q", schema: name === "kind" ? { enum: ["company", "person", "fact", "measure", "document"] } : name === "limit" ? { type: "integer", maximum: 200 } : { type: "string" } })), get: { operationId: "librarySearch", tags: ["library"], summary: "Full-text search over companies, people, statements, measure names and filing texts.", responses: { "200": answer({ type: "array", items: { type: "object" } }), ...failures } } },
+    "/library/people": { get: { operationId: "libraryPeople", tags: ["library"], summary: "People in public roles, across companies.", responses: { "200": answer({ type: "array", items: { type: "object" } }), ...failures } } },
+    "/library/people/{person}": { parameters: [{ name: "person", in: "path", required: true, schema: { type: "string", pattern: "^[a-z0-9-]+$" } }], get: { operationId: "libraryPerson", tags: ["library"], summary: "One person and every public role they hold.", responses: { "200": answer({ type: "object" }), ...failures } } },
     "/ventures/{venture}": { parameters: [ventureParam], get: { operationId: "ventureOverview", summary: "The venture overview (system/overview).", responses: { "200": answer(), ...failures } } },
   };
 

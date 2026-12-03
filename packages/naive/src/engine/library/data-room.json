@@ -1,0 +1,62 @@
+{
+  "version": "0.1.0",
+  "note": "The one data-room layout every observed business is shown in: an overview, then Naive's 13 functions in APQC order, each with the documents built from the business's records. A document's kind is fixed here by what it is built from, never typed per business: a register holds standing facts replaced on change, a ledger dated rows only ever added to, a guide what the business intends, an assessment its reading of its situation, a source the filings themselves. A document whose records are missing is shown as a gap with the reason. Read by packages/naive/src/engine/observed/data-room.ts.",
+  "kinds": {
+    "register": "Standing facts. An entry is replaced when the fact changes.",
+    "ledger": "Dated entries that are only ever added to, never edited.",
+    "guide": "What the business intends. Changes only when management decides to change it.",
+    "assessment": "The business reading its own situation. Interpretation, not fact, and it dates quickly.",
+    "source": "The evidence every other page cites, kept as filed."
+  },
+  "functions": [
+    { "id": "strategy", "label": "Strategy", "description": "Vision, strategy, the business model and plans." },
+    { "id": "products", "label": "Products and services", "description": "Developing and managing products and services." },
+    { "id": "marketing-and-sales", "label": "Marketing and sales", "description": "Markets, customers, channels, pricing and selling." },
+    { "id": "supply-chain", "label": "Supply chain", "description": "Sourcing, making and delivering physical products." },
+    { "id": "service-delivery", "label": "Service delivery", "description": "Delivering services to customers." },
+    { "id": "customer-service", "label": "Customer service", "description": "Supporting customers after the sale." },
+    { "id": "human-capital", "label": "People", "description": "Hiring, developing and paying people." },
+    { "id": "it", "label": "IT", "description": "Information technology and systems." },
+    { "id": "finance", "label": "Finance", "description": "Accounting, reporting, capital and tax." },
+    { "id": "assets", "label": "Assets", "description": "Land, buildings, equipment and other physical assets." },
+    { "id": "risk-and-compliance", "label": "Risk and compliance", "description": "Risks, compliance, legal matters and resilience." },
+    { "id": "external-relationships", "label": "External relationships", "description": "Investors, the board, government, community and partners." },
+    { "id": "capabilities", "label": "Capabilities", "description": "Business capabilities, knowledge and improvement." }
+  ],
+  "documents": [
+    { "id": "company-profile", "function": "strategy", "kind": "register", "title": "Company profile", "lede": "Who the company is: its legal name, identifiers, listing, home and industry.", "build": "profile", "elements": ["E1", "E11"] },
+    { "id": "business-description", "function": "strategy", "kind": "guide", "title": "Business description", "lede": "What the company says it does and means to do, in its own words.", "build": "statements", "owner": "strategy", "gap": "No statement of what the business does has been read from its filings yet." },
+    { "id": "income-statement", "function": "finance", "kind": "ledger", "title": "Income statement by year", "lede": "Revenue, costs and profit for each fiscal year, as filed in XBRL.", "build": "annual", "period": "duration", "lines": [
+      { "label": "Revenue", "concepts": ["us-gaap:Revenues", "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax", "us-gaap:SalesRevenueNet", "us-gaap:SalesRevenueGoodsNet"], "total": true },
+      { "label": "Cost of revenue", "concepts": ["us-gaap:CostOfRevenue", "us-gaap:CostOfGoodsAndServicesSold", "us-gaap:CostOfGoodsSold"] },
+      { "label": "Gross profit", "concepts": ["us-gaap:GrossProfit"] },
+      { "label": "Research and development", "concepts": ["us-gaap:ResearchAndDevelopmentExpense"] },
+      { "label": "Operating income", "concepts": ["us-gaap:OperatingIncomeLoss"] },
+      { "label": "Net income", "concepts": ["us-gaap:NetIncomeLoss", "us-gaap:ProfitLoss"], "total": true },
+      { "label": "Diluted earnings per share", "concepts": ["us-gaap:EarningsPerShareDiluted"], "unit": "per-share" }
+    ], "gap": "No annual income statement has been filed in XBRL." },
+    { "id": "balance-sheet", "function": "finance", "kind": "ledger", "title": "Balance sheet by year", "lede": "What the company owned and owed at each fiscal year end.", "build": "annual", "period": "instant", "lines": [
+      { "label": "Cash and equivalents", "concepts": ["us-gaap:CashAndCashEquivalentsAtCarryingValue", "us-gaap:CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"] },
+      { "label": "Total assets", "concepts": ["us-gaap:Assets"], "total": true },
+      { "label": "Total liabilities", "concepts": ["us-gaap:Liabilities"] },
+      { "label": "Long-term debt", "concepts": ["us-gaap:LongTermDebtNoncurrent", "us-gaap:LongTermDebt"] },
+      { "label": "Shareholders' equity", "concepts": ["us-gaap:StockholdersEquity", "us-gaap:StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"], "total": true }
+    ], "gap": "No year-end balance sheet has been filed in XBRL." },
+    { "id": "cash-flows", "function": "finance", "kind": "ledger", "title": "Cash flows by year", "lede": "Cash from operations, investment and financing for each fiscal year.", "build": "annual", "period": "duration", "lines": [
+      { "label": "Operating activities", "concepts": ["us-gaap:NetCashProvidedByUsedInOperatingActivities"], "total": true },
+      { "label": "Investing activities", "concepts": ["us-gaap:NetCashProvidedByUsedInInvestingActivities"] },
+      { "label": "Financing activities", "concepts": ["us-gaap:NetCashProvidedByUsedInFinancingActivities"] },
+      { "label": "Capital expenditure", "concepts": ["us-gaap:PaymentsToAcquirePropertyPlantAndEquipment", "us-gaap:PaymentsToAcquireProductiveAssets"] }
+    ], "gap": "No annual cash flow statement has been filed in XBRL." },
+    { "id": "shares-outstanding", "function": "finance", "kind": "ledger", "title": "Shares outstanding", "lede": "Common shares outstanding on each date the company reported them.", "build": "series", "concepts": ["dei:EntityCommonStockSharesOutstanding"], "gap": "No count of shares outstanding has been filed." },
+    { "id": "reported-measures", "function": "finance", "kind": "register", "title": "Every reported measure", "lede": "Each value the company has filed in XBRL, with its latest figure and how many times it was reported.", "build": "measures", "gap": "No XBRL measures have been filed." },
+    { "id": "financial-reports", "function": "finance", "kind": "source", "title": "Annual reports, quarterly reports and prospectuses", "lede": "The filings the financial pages are read from, kept as filed.", "build": "files", "forms": ["10-K", "10-K/A", "10-Q", "10-Q/A", "20-F", "S-1", "S-1/A", "S-1MEF", "424B1", "424B3", "424B4", "ARS", "10-KT"], "gap": "No annual report, quarterly report or prospectus is on file." },
+    { "id": "listing-and-holders", "function": "external-relationships", "kind": "register", "title": "Listing and holders", "lede": "Where the shares trade and how many holders of record the company reports.", "build": "statements", "elements": ["X1", "X5"], "withListing": true, "gap": "No statement about the listing or holders of record has been read from the filings yet." },
+    { "id": "board-and-officers", "function": "external-relationships", "kind": "register", "title": "Board and officers", "lede": "The people the filings name in public roles: directors, officers and founders.", "build": "people", "gap": "The people named in the filings have not been read yet." },
+    { "id": "auditor-and-advisors", "function": "external-relationships", "kind": "register", "title": "Auditor and advisors", "lede": "The independent auditor and other outside advisors the filings name.", "build": "statements", "elements": ["X13"], "organizations": true, "gap": "No auditor or advisor has been read from the filings yet." },
+    { "id": "external-statements", "function": "external-relationships", "kind": "register", "title": "Agreements and other relationships", "lede": "Material agreements, regulators, trade groups and community ties the filings state.", "build": "statements", "owner": "external-relationships", "rest": true, "gap": "No other relationship has been read from the filings yet." },
+    { "id": "investor-communications", "function": "external-relationships", "kind": "source", "title": "Current reports, proxies and ownership filings", "lede": "What the company tells investors between annual reports, and who reports owning it.", "build": "files", "forms": ["8-K", "8-K/A", "DEF 14A", "DEFA14A", "PRE 14A", "SC 13G", "SC 13G/A", "SCHEDULE 13G", "SCHEDULE 13G/A", "SC 13D", "SC 13D/A", "SCHEDULE 13D", "SCHEDULE 13D/A"], "gap": "No current report, proxy or ownership filing is on file." },
+    { "id": "legal-proceedings", "function": "risk-and-compliance", "kind": "register", "title": "Legal proceedings", "lede": "What the company states about lawsuits and other proceedings against it.", "build": "statements", "elements": ["X10"], "gap": "No statement about legal proceedings has been read from the filings yet." },
+    { "id": "filing-history", "function": "risk-and-compliance", "kind": "ledger", "title": "Filing history", "lede": "Every filing the company has made with the SEC, newest first.", "build": "filings", "gap": "No filings are on record." }
+  ]
+}
