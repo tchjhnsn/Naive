@@ -22,14 +22,15 @@ import { validateValue } from "../records/validate.ts";
 /** One record that failed: its logical path, its schema and the validator's lines. */
 export type RecordFinding = { file: string, schema: string, errors: string[] };
 
-const SKIP = /(^|\/)(\.[^/]*|_drafts|_eval|_private|node_modules)(\/|$)/;
+/** What is never a record: held drafts, hidden folders, _eval/, _private/ and installed packages. */
+export const SKIP = /(^|\/)(\.[^/]*|_drafts|_eval|_private|node_modules)(\/|$)/;
 const FORMS = new Set(["json", "json-list", "json-lines"]);
 
-/** The schema that governs a logical path, or null: the most specific venture glob of a JSON record type wins. */
-export function governing(): (file: string) => { schema: string, form: string } | null {
+/** The record type and schema that govern a logical path, or null: the most specific venture glob of a JSON record type wins. */
+export function governing(): (file: string) => { record: string, schema: string, form: string } | null {
   const rules = readDataModel().records
     .filter((r) => r.schema && FORMS.has(r.form ?? "json"))
-    .flatMap((r) => venturePaths(r).map((g) => ({ re: globRegExp(g), weight: g.replace(/\*\*\//g, "").replace(/\*/g, "").length, schema: String(r.schema), form: r.form ?? "json" })));
+    .flatMap((r) => venturePaths(r).map((g) => ({ re: globRegExp(g), weight: g.replace(/\*\*\//g, "").replace(/\*/g, "").length, record: r.id, schema: String(r.schema), form: r.form ?? "json" })));
   return (file) => rules.filter((r) => r.re.test(file)).sort((a, b) => b.weight - a.weight)[0] ?? null;
 }
 

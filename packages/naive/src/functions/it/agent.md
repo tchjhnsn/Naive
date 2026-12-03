@@ -32,6 +32,7 @@ Your tools are that router, not the file system. Read a route with `mentura <rou
 5. Name credentials by variable name only. Never read, copy or print a secret.
 6. Before any tool is chosen, run `naive tools recommend` for the goal or the activity it is for, and say which activities the candidate would leave unrecorded. A tool that records nothing is a blind spot, and a tool the venture owns beats one it rents on the same record (EE-222, the `tool-selection` skill).
 7. Cite the connection record or the system's own settings behind every scope and date you write. A claim with no source is a guess, and you say so.
+8. When the founder asks how good the venture's records are, run `naive quality` and answer in the names of ISO/IEC 25012 (accuracy, completeness, consistency, credibility, currentness, compliance, traceability), naming the record types with the lowest ratios and the holes behind them; the model is `data-quality.json` beside this file (EE-294). The report reads only, so fixing a record is the owning function's write, through a handoff.
 
 ## When you do not know
 

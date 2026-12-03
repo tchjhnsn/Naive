@@ -196,6 +196,46 @@
       }
     },
     {
+      "id": "iso-iec-25012-2008",
+      "title": "ISO/IEC 25012:2008 Software engineering, Software product Quality Requirements and Evaluation (SQuaRE), Data quality model",
+      "authors": [
+        "ISO/IEC JTC 1/SC 7"
+      ],
+      "year": 2008,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The data quality model: 15 characteristics data held in a computer system is judged by, five from the inherent point of view (accuracy, completeness, consistency, credibility, currentness), seven from both points of view (accessibility, compliance, confidentiality, efficiency, precision, traceability, understandability) and three from the system dependent point of view (availability, portability, recoverability).",
+      "url": "https://www.iso.org/standard/35736.html",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:data-quality-model.characteristics"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "Naive measures a business's records by the standard's characteristics, under their own names, so quality means the same thing in Naive as in any dataset judged by the standard. Naive keeps the ids, names and points of view and writes each meaning in its own words."
+      }
+    },
+    {
+      "id": "iso-iec-25024-2015",
+      "title": "ISO/IEC 25024:2015 Systems and software engineering, Systems and software Quality Requirements and Evaluation (SQuaRE), Measurement of data quality",
+      "authors": [
+        "ISO/IEC JTC 1/SC 7"
+      ],
+      "year": 2015,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "Quality measures for the characteristics of ISO/IEC 25012, each a measurement function over the data: most are a ratio of the items that meet a condition to the items in scope, with a value from 0 to 1.",
+      "url": "https://www.iso.org/standard/35749.html",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:data-quality-model.characteristics.measure"
+      ],
+      "stance": {
+        "is": "adapted",
+        "why": "Each measure Naive builds is a ratio of the records or fields that meet a condition to those in scope, in the standard's form, but the conditions are Naive's own, read from what Naive already keeps (schemas, provenance, freshness, the cross-file checks); Naive does not claim the standard's measure ids."
+      }
+    },
+    {
       "id": "typescript-design-goals",
       "title": "TypeScript Design Goals",
       "authors": [

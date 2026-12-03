@@ -1,0 +1,147 @@
+{
+  "standard": "iso-iec-25012-2008",
+  "measures_standard": "iso-iec-25024-2015",
+  "note": "The data quality model of ISO/IEC 25012:2008 (EE-294): its 15 characteristics by id, name and point of view, with a meaning in Naive's own words and not the standard's. A built measure is a ratio after ISO/IEC 25024:2015, the items that meet the condition over the items in scope, computed by packages/naive/src/engine/data-quality.ts from what Naive already keeps. The ids are the standard's names, so quality means the same thing here and anywhere else the standard is used.",
+  "characteristics": [
+    {
+      "id": "accuracy",
+      "name": "Accuracy",
+      "point_of_view": "inherent",
+      "meaning": "The values say what is true of the thing they describe.",
+      "measure": {
+        "status": "built",
+        "unit": "record",
+        "counts": "a record that cites a supporting evidence item of its own, or whose bytes are those of its last provenance line and a person wrote that line, as the gap reads a baseline (EE-267); an agent's unchecked write is an estimate",
+        "code": ["packages/naive/src/engine/gap.ts"]
+      }
+    },
+    {
+      "id": "completeness",
+      "name": "Completeness",
+      "point_of_view": "inherent",
+      "meaning": "Every value the record's type expects is there.",
+      "measure": {
+        "status": "built",
+        "unit": "field",
+        "counts": "a top-level field the record type's schema declares that the record fills (not missing, null, an empty string, an empty list or an empty object); a declared field no record of the type fills is a hole",
+        "code": ["packages/naive/src/records/index.ts", "packages/naive/src/platform/check-records.ts"]
+      }
+    },
+    {
+      "id": "consistency",
+      "name": "Consistency",
+      "point_of_view": "inherent",
+      "meaning": "The values agree with each other and with the records they name.",
+      "measure": {
+        "status": "built",
+        "unit": "record",
+        "counts": "a record of a type the cross-file checks read that none of them reports: the derivation chain (goals, requirements, capabilities, bets, pre-registrations) and authorship (product cards and artifacts); a record of any other type is out of scope",
+        "code": ["packages/naive/src/checks/check-derivation.ts", "packages/naive/src/checks/check-authorship.ts"]
+      }
+    },
+    {
+      "id": "credibility",
+      "name": "Credibility",
+      "point_of_view": "inherent",
+      "meaning": "People can believe the values, given who stated them.",
+      "measure": {
+        "status": "built",
+        "unit": "record",
+        "counts": "a record whose last provenance line that set its bytes names a person; an agent's line counts against it, with the agent's confidence reported beside the ratio",
+        "code": ["packages/naive/src/core/provenance.ts", "packages/naive/src/engine/phase-proof.ts"]
+      }
+    },
+    {
+      "id": "currentness",
+      "name": "Currentness",
+      "point_of_view": "inherent",
+      "meaning": "The values are recent enough for what they are used for.",
+      "measure": {
+        "status": "built",
+        "unit": "record",
+        "counts": "a record the freshness profiles judge fresh: not stale by age, by phase or by a dependency, and not expired",
+        "code": ["packages/naive/src/engine/freshness.ts"]
+      }
+    },
+    {
+      "id": "accessibility",
+      "name": "Accessibility",
+      "point_of_view": "inherent-and-system-dependent",
+      "meaning": "Everyone who needs the data can reach it, people with disabilities included.",
+      "measure": { "status": "not-built", "why": "Naive keeps no record of who needs a record or how they reach it, so there is nothing to count." }
+    },
+    {
+      "id": "compliance",
+      "name": "Compliance",
+      "point_of_view": "inherent-and-system-dependent",
+      "meaning": "The data follows the standards and rules that apply to it.",
+      "measure": {
+        "status": "built",
+        "unit": "record",
+        "counts": "a record that is valid against its record type's JSON Schema, which is where Naive writes the standards a record follows",
+        "code": ["packages/naive/src/platform/check-records.ts"]
+      }
+    },
+    {
+      "id": "confidentiality",
+      "name": "Confidentiality",
+      "point_of_view": "inherent-and-system-dependent",
+      "meaning": "Only those allowed to read the data can read it.",
+      "measure": { "status": "not-built", "why": "packages/naive/src/platform/check-private.ts refuses a private record or field that could reach a model, as a gate, but no ratio of protected records is computed." }
+    },
+    {
+      "id": "efficiency",
+      "name": "Efficiency",
+      "point_of_view": "inherent-and-system-dependent",
+      "meaning": "The data can be stored and processed without waste.",
+      "measure": { "status": "not-built", "why": "Naive measures no storage or processing cost per record." }
+    },
+    {
+      "id": "precision",
+      "name": "Precision",
+      "point_of_view": "inherent-and-system-dependent",
+      "meaning": "The values are exact enough to tell apart what must be told apart.",
+      "measure": { "status": "not-built", "why": "A schema states a type and sometimes a pattern, but no record type states the precision its values need, so there is no line to measure against." }
+    },
+    {
+      "id": "traceability",
+      "name": "Traceability",
+      "point_of_view": "inherent-and-system-dependent",
+      "meaning": "Who changed the data, and when, can be followed back.",
+      "measure": {
+        "status": "built",
+        "unit": "record",
+        "counts": "a record whose current bytes are those of its last provenance line, written through the router (proven) or adopted by a person's baseline (EE-227); how many of those also have their bytes in the blob store is reported beside the ratio",
+        "code": ["packages/naive/src/engine/phase-proof.ts", "packages/naive/src/core/blobs.ts"]
+      }
+    },
+    {
+      "id": "understandability",
+      "name": "Understandability",
+      "point_of_view": "inherent-and-system-dependent",
+      "meaning": "People can read the data and know what it means.",
+      "measure": { "status": "not-built", "why": "The premise lint rates ambiguity per record type (EE-264), but no measure here reads it, and language tags for a record's text are not built." }
+    },
+    {
+      "id": "availability",
+      "name": "Availability",
+      "point_of_view": "system-dependent",
+      "meaning": "The data can be retrieved when it is needed.",
+      "measure": { "status": "not-built", "why": "Naive keeps no log of reads that failed or of the time a store was down." }
+    },
+    {
+      "id": "portability",
+      "name": "Portability",
+      "point_of_view": "system-dependent",
+      "meaning": "The data can move to another system and keep its quality.",
+      "measure": { "status": "not-built", "why": "Records are JSON files with schemas, but nothing measures a move to another system." }
+    },
+    {
+      "id": "recoverability",
+      "name": "Recoverability",
+      "point_of_view": "system-dependent",
+      "meaning": "The data keeps its quality after a failure.",
+      "measure": { "status": "not-built", "why": "The blob store keeps the bytes of each write, but nothing measures a restore after a failure." }
+    }
+  ]
+}

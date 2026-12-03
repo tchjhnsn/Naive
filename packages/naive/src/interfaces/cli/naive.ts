@@ -100,6 +100,8 @@
 //                                                   portfolio by product and category; report is one capability's
 //                                                   place, status history, goals, RICE, bugs, feedback, adoption and
 //                                                   proof, with a hole for each fact no record holds
+//   naive quality [--json]                          the quality of the records by the ISO/IEC 25012 data quality
+//                                                   model (EE-294), per record type and for the business
 //   naive position [--json]                         where the business is: its phase, the subphases running inside
 //                                                   it (several while a parallel group is open), each checkpoint met
 //                                                   or unmet with what it still needs and what would produce it,
@@ -732,6 +734,11 @@ else if (cmd === "build" || cmd === "start") {
   const [what = "list"] = args.filter((a) => !a.startsWith("--"));
   if (!["list", "report"].includes(what)) { console.error("usage: naive features [list|report <id>] [--json] [--md]"); process.exit(2); }
   process.exit(run("packages/naive/src/engine/feature-report.ts", [here(), ...args]));
+} else if (cmd === "quality") {
+  // The quality of the business's records by the ISO/IEC 25012 data quality model (packages/naive/src/engine/data-quality.ts,
+  // EE-294), per record type and for the business. --json passes through. It reads only.
+  const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
+  process.exit(run("packages/naive/src/engine/data-quality.ts", [here(), ...args]));
 } else if (cmd === "bets") {
   // The venture's strategic claims (EE-221, packages/naive/src/router/orchestration/bets.ts). register, confidence
   // and resolve are a person's; show and score read only.

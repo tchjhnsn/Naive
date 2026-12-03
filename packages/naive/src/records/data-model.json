@@ -3623,6 +3623,22 @@
       "note": "The capability clusters of the whole-venture monorepo thesis: one outside tool per cluster, not one per function. Each names the functions that depend on it and the gap kinds that justify an outside tool (regulated authority, a network or money rail, a runtime, a UI preference). It names no vendor (lead agents design, build plan item 7)"
     },
     {
+      "id": "data-quality-model",
+      "layer": "operations",
+      "function": "it",
+      "level": "method",
+      "schema": "packages/naive/src/records/data-quality-model.schema.json",
+      "generator": "packages/naive/src/engine/generators/data-quality-model.ts",
+      "paths": [
+        "packages/naive/src/functions/it/data-quality.json"
+      ],
+      "refs": [
+        { "field": "standard", "to": "reference", "checked_by": "packages/naive/src/checks/check-data-quality.ts" },
+        { "field": "measures_standard", "to": "reference", "checked_by": "packages/naive/src/checks/check-data-quality.ts" }
+      ],
+      "note": "The ISO/IEC 25012:2008 data quality model (EE-294): its 15 characteristics with their points of view and Naive's own one-line meanings, and for each whether Naive measures it after ISO/IEC 25024:2015 or why not. packages/naive/src/engine/data-quality.ts measures a business's records by it"
+    },
+    {
       "id": "language-rubric",
       "layer": "operations",
       "function": "it",

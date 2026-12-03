@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "data-quality-model.schema.json",
+  "title": "Data quality model",
+  "description": "The ISO/IEC 25012:2008 data quality model as Naive carries it, at packages/naive/src/functions/it/data-quality.json (EE-294): the standard's 15 characteristics, each with its id, its name, its point of view (inherent, inherent and system dependent, or system dependent) and a one-line meaning in Naive's own words, never the standard's text. Each characteristic says whether Naive measures it, and how, after the measurement functions of ISO/IEC 25024:2015 (a ratio of the items that meet a condition to the items in scope), or why it is not built. packages/naive/src/engine/data-quality.ts computes the built measures over a business's records and packages/naive/src/checks/check-data-quality.ts holds this file and that code to each other.",
+  "type": "object",
+  "required": ["standard", "measures_standard", "characteristics"],
+  "additionalProperties": false,
+  "properties": {
+    "standard": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The reference id of the data quality model, in packages/naive/src/records/layers/<layer>/references/references.json."
+    },
+    "measures_standard": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The reference id of the standard the measures follow, in the same references files."
+    },
+    "note": { "type": "string" },
+    "characteristics": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "point_of_view", "meaning", "measure"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z-]*$", "description": "The characteristic's name, lower-cased: the id the measures and the report use." },
+          "name": { "type": "string", "description": "The characteristic's name as the standard gives it." },
+          "point_of_view": {
+            "enum": ["inherent", "inherent-and-system-dependent", "system-dependent"],
+            "description": "Which of the standard's two points of view the characteristic belongs to: the data itself, the system that holds it, or both."
+          },
+          "meaning": { "type": "string", "description": "One line in Naive's own words: what having this characteristic means for a record." },
+          "measure": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["status", "unit", "counts", "code"],
+                "additionalProperties": false,
+                "properties": {
+                  "status": { "const": "built" },
+                  "unit": { "enum": ["record", "field"], "description": "What one item counted is: a record, or a field a record type's schema declares." },
+                  "counts": { "type": "string", "description": "The condition an item meets to count in the ratio's numerator, in Naive's words; the denominator is every item in scope." },
+                  "code": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "type": "string" },
+                    "description": "The existing modules the measure reads its facts from, repository paths."
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["status", "why"],
+                "additionalProperties": false,
+                "properties": {
+                  "status": { "const": "not-built" },
+                  "why": { "type": "string", "description": "What Naive does not keep, or does not compute, that the measure would need." }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

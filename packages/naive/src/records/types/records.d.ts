@@ -1160,6 +1160,38 @@ export type DataModelSettles = {
 /** What a host does with the file when it commits a venture's working copy. record (the default): written whole through the store. log: append-only, so a commit may only add lines at the end. derived: a cache Naive rebuilds, which a host may keep or drop */
 export type DataModelKind = "record" | "log" | "derived";
 
+/** The ISO/IEC 25012:2008 data quality model as Naive carries it, at packages/naive/src/functions/it/data-quality.json (EE-294): the standard's 15 characteristics, each with its id, its name, its point of view (inherent, inherent and system dependent, or system dependent) and a one-line meaning in Naive's own words, never the standard's text. Each characteristic says whether Naive measures it, and how, after the measurement functions of ISO/IEC 25024:2015 (a ratio of the items that meet a condition to the items in scope), or why it is not built. packages/naive/src/engine/data-quality.ts computes the built measures over a business's records and packages/naive/src/checks/check-data-quality.ts holds this file and that code to each other. */
+export type DataQualityModel = {
+  /** The reference id of the data quality model, in packages/naive/src/records/layers/<layer>/references/references.json. */
+  standard: string;
+  /** The reference id of the standard the measures follow, in the same references files. */
+  measures_standard: string;
+  note?: string;
+  characteristics: {
+    /** The characteristic's name, lower-cased: the id the measures and the report use. */
+    id: string;
+    /** The characteristic's name as the standard gives it. */
+    name: string;
+    /** Which of the standard's two points of view the characteristic belongs to: the data itself, the system that holds it, or both. */
+    point_of_view: "inherent" | "inherent-and-system-dependent" | "system-dependent";
+    /** One line in Naive's own words: what having this characteristic means for a record. */
+    meaning: string;
+    measure: {
+      status: "built";
+      /** What one item counted is: a record, or a field a record type's schema declares. */
+      unit: "record" | "field";
+      /** The condition an item meets to count in the ratio's numerator, in Naive's words; the denominator is every item in scope. */
+      counts: string;
+      /** The existing modules the measure reads its facts from, repository paths. */
+      code: string[];
+    } | {
+      status: "not-built";
+      /** What Naive does not keep, or does not compute, that the measure would need. */
+      why: string;
+    };
+  }[];
+};
+
 /** One company in the fund's pipeline (deals/<id>.json), from sourced to invested or passed. An investment it makes becomes a nested venture under portfolio/. */
 export type Deal = {
   id: string;

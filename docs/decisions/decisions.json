@@ -6067,6 +6067,32 @@
           "expect": "exists"
         }
       ]
+    },
+    {
+      "id": "EE-294",
+      "date": "2026-12-03",
+      "decision": "Naive measures the quality of a business's records by the ISO/IEC 25012:2008 data quality model, under the standard's own characteristic names and points of view, with measures in the form ISO/IEC 25024:2015 gives them: a ratio of the items that meet a condition to the items in scope. The model is data at packages/naive/src/functions/it/data-quality.json (record type data-quality-model): the 15 characteristics with Naive's own one-line meanings, never the standard's text, and for each a built measure or why it is not built. Seven are built from facts Naive already keeps, with no new rule: accuracy (supporting evidence or a person's provenance line, as the gap reads it), completeness (declared fields filled, with holes per type), consistency (the derivation and authorship cross-file checks), credibility (a person wrote the last line), currentness (freshness), compliance (schema validation) and traceability (proven or adopted bytes, with the blob store counted beside it). The other eight are not built. packages/naive/src/engine/data-quality.ts computes them per record type and per business, naive quality and the route system/quality serve it, and check-data-quality.ts holds the model to the standard and to the code.",
+      "why": "Torian on 2026-12-03 asked for the standards Naive lacks, a data quality standard among them, so that quality means the same thing in Naive and in the ventures dataset. Naive already judged records many ways, each in its own words; ISO/IEC 25012 is the standard model for data quality and names those same judgments, so adopting its names makes the numbers comparable without inventing a term (EE-014). The design is docs/design/DATA_QUALITY_2026-12-03.md.",
+      "status": "in-force",
+      "related": [
+        "EE-014",
+        "EE-227",
+        "EE-267"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "docs/design/DATA_QUALITY_2026-12-03.md",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/functions/it/data-quality.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
     }
   ]
 }
