@@ -1,5 +1,7 @@
 # Naive's architecture
 
+> Read `VENTURE_IN_A_BOX_2026-12-03.md` first (EE-301). It is the top-level frame: Naive is a venture in a box, one live model of a business in which everything the business is and does is a stateful object in one graph. This document is unchanged and still holds. Its eight viewpoints are views of that graph, and it is where each stakeholder concern, each governing check and each "not built" lives.
+
 Date: 2026-11-28. This is an architecture description after ISO/IEC/IEEE 42010:2022, not a plan. It describes the system that is in this repository at this commit. Every claim about the system was read in the code, and each one names the file it was read from. The stakeholders and their concerns are the one judgement in it. Anything the code does not do says "not built" in the sentence that mentions it.
 
 It replaces two documents as the overview: `docs/design/NAIVE_SYSTEMS_2026-11-01.md`, which described the six question systems before the role library, the judge seam and proof of work existed, and `docs/design/MONOREPO_ROUTER_INVERSION_2026-11-05.md`, which described the unit layering while it was still being built. Both stay as the record of what was decided then.
