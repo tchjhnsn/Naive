@@ -4,6 +4,8 @@ Up: [records](../README.md)
 
 ## What this is
 
+How a node is addressed. Every route a business has is generated here from the data model, so the router, the engine and the checks all name a node the same way.
+
 The route table and the pure helpers that read it. Every route a venture has is generated here from the data model (read through [`packages/naive/src/records`](../README.md)), the layer and package manifests and `packages/naive/src/engine/need-now.json`, never written by hand (EE-030, EE-032). It moved here from `packages/naive/src/router/router.ts` in the monorepo rebuild, so that the engine and the checks read the route table without importing the router, which imports them. It imports only Node built-ins, [`packages/naive/src/core`](../../core/README.md) and [`packages/naive/src/records`](../README.md).
 
 ## Where things are

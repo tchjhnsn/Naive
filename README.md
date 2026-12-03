@@ -1,10 +1,29 @@
 # Naive
 
-Naive is a venture development framework (EE-024): the conventions, record types, routes, checks and agents a builder uses to run a venture, the way Next.js is the conventions a developer uses to build an app. This is Naive's own repository (EE-118), split out of tchjhnsn/everything-ecosystem with its history on 2026-11-05.
+Naive is **a venture in a box**: one live model of a business, in which everything the business is and does is a stateful object in one graph.
 
-A venture's records sit in the venture's own folder as JSON files. Every read and write goes through one router, which checks the record against its schema, applies the venture's decision rights and appends a line to a hash-chained provenance log. Naive works offline, needs no account and names no vendor.
+1. **The business is the root object.** Where it stands inside its phase, which subphases are active or blocked and what it may do, is worked out from what is inside it on every call and stored nowhere, so it cannot drift from the records (`naive position`, `naive capabilities`). The phase itself is a stored field a person moves (`naive phase`).
+2. **Inside it are the 13 functions**, each broken into APQC elements: category, process group, process, activity and task. The definitions are the Process Classification Framework's own prose, carried here as data. Each element also carries a state for this business (absent, started, operating, degraded, retired) and a capability level (`naive effects`).
+3. **Around the elements are the objects that do the work**, each with a lifecycle of its own: the workflows that perform an element, the records they read and write, the documents built from records section by section, and the decisions, goals, bets, pre-registrations, target parts, gaps, workers and teams. Dimensions, members and facts are node kinds the model calls for and are not built.
+4. **One event stream drives it.** Every write is a line in the venture's hash-chained provenance log, every run a line in the run log, and business time comes from one clock. State is replayed from those lines, so a record reads as it stood at any past time (`naive goals history`, `naive goals show <id> --at <iso>`) and the elements read as of a date (`naive effects --at <iso>`). The whole business as of a date is not built.
+5. **Edges carry state.** A record written moves the element that writes it toward operating; an element that is absent, retired or degraded degrades every element it feeds and caps its level (`naive graph`, `naive effects`).
+6. **Authority is part of the model.** Some moves are a person's alone: decide a decision, accept a target part, register a bet or a pre-registration, settle a goal, activate a worker. Agents do the rest under the gate, and the router refuses, or holds as a draft, a write that is not theirs to make.
+7. **Every surface is a view of the one graph.** The CLI, the MCP server, the local HTTP API, the Obsidian mirror and Mentura's screens all go through one router, and the version-controlled record store sits underneath.
+
+[`docs/design/VENTURE_IN_A_BOX_2026-12-03.md`](./docs/design/VENTURE_IN_A_BOX_2026-12-03.md) is the full description, with the object graph, the event stream, how the four layers map onto them and what is built and not built (EE-301).
+
+**What kind of thing the box is.** A venture development framework (EE-024): the conventions, record types, routes, checks and agents a builder uses to run a venture, the way Next.js is the conventions a developer uses to build an app. A venture in a box says what it is; a framework says what kind of thing it is. This is Naive's own repository (EE-118), split out of tchjhnsn/everything-ecosystem with its history on 2026-11-05.
 
 Private for now (G-035). Which parts become public is decided later.
+
+## How much of the graph is one graph today
+
+The box is real. The single graph is not yet, and the docs say so where it matters.
+
+- Twenty-one node kinds carry a lifecycle, in four different shapes: a total transition function replayed from events, a total `transition(from, event, actor)`, an adjacency table with the status stored on the record, and a stored status enum checked where it is used. Four of them have a Lean model of the machine: elements, workers, gaps and subphases, in [`packages/naive/lean/`](./packages/naive/lean/README.md). The design doc's table lists every one with its file and its shape.
+- State is derived for elements, gaps, position, capabilities and freshness, and stored for workers, goals, bets, pre-registrations, decisions, version scopes, handoffs, meetings and the phase. A stored status can disagree with its own history.
+- The one graph that propagates state, [`element-graph.ts`](./packages/naive/src/engine/element-graph.ts) with [`element-state.ts`](./packages/naive/src/engine/element-state.ts) and [`element-effects.ts`](./packages/naive/src/engine/element-effects.ts), sees only APQC elements. Roles and documents are dropped from the effects pass.
+- There is no single node interface, no single replay over every event source, and nothing that notices a new fact or document and relates it to what is already there. Unifying them is the venture graph design, in design now and not built.
 
 ## Install and run
 
@@ -25,50 +44,159 @@ npm install
 node test.ts
 ```
 
-`npm install` runs `node scripts/build.ts`, which writes `dist/`, the compiled package (EE-159). An app installing Naive from npm or a git pin runs `dist/`; this repository's own tests and CLIs run the TypeScript source. `node test.ts` runs every test and check and reports each one. CI runs it on every pull request that is not a draft.
+`npm install` runs `node scripts/build.ts`, which writes `dist/`, the compiled package (EE-159). An app installing Naive from npm or a git pin runs `dist/`; this repository's own tests and CLIs run the TypeScript source. `node test.ts` runs every test and check and reports each one. CI runs it once per pull request, when the pull request is marked ready for review, in four shards side by side. Before a push, `node scripts/quick-check.ts` runs only the tests and checks a change touches.
 
-## The one command
+`naive` is the one command a founder needs (EE-162). Run it inside a venture and it finds the `venture.json` in the current directory or a parent. Any command `naive` does not have itself runs as the same `mentura` command, which stays as an alias. `naive help` lists every command, and the header of [`packages/naive/src/interfaces/cli/naive.ts`](./packages/naive/src/interfaces/cli/naive.ts) documents each one with its flags. The sections below put each command under the object it serves.
 
-`naive` is the one command a founder needs (EE-162). Run it inside a venture and it finds the `venture.json` in the current directory or a parent. Any command `naive` does not have itself runs as the same `mentura` command, which stays as an alias.
+## The business
+
+The root object. Its phase is the one thing about it that is stored, in `venture.json`; everything else about where it stands is worked out from the records on each call.
 
 | Command | What it does |
 |---|---|
 | `naive new` | Start a venture: create-venture's questions and scaffold |
+| `naive position` | Where the business is: its phase, the subphases running inside it, each checkpoint met or unmet, and what each one unlocks |
+| `naive capabilities` | What the business may do: each capability a checkpoint unlocks, open or locked, and what a locked one still needs |
+| `naive need-now` | What the venture needs now, soon, or should hold back, the next unmet checkpoint's records first |
+| `naive phase` | The stage gate: its exit criteria, and moving to the next phase once a person has met them |
+| `naive phase recycle <phase> --by <person> --why <text>` | Move the business back to an earlier phase, recorded as a decided decision |
 | `naive check` | Run every check that reads a venture |
-| `naive due` | Which function workflows are due now, and why |
+
+The five phases (discovery, validation, beachhead, scale, platform) are modules in [`phases/`](./packages/naive/src/phases/README.md), each with its subphases, their entry and exit checkpoints, its stage gate, the exit evidence it requires and the function workflows active in it (EE-126).
+
+## Functions and elements
+
+The 13 functions in `packages/naive/src/functions/departments.json` are APQC's cross-industry categories, and each one breaks down into process groups, processes, activities and tasks. The element is the unit of work the business performs; the state and the capability level sit on it.
+
+| Command | What it does |
+|---|---|
+| `naive graph` | The element graph: which elements feed which, through the routes the workflows write and read |
+| `naive effects` | Each element's state and capability level, and the harm it takes from what feeds it; for one element, what happens downstream if it were absent, weak or strong |
+| `naive owners` | The accountable owner of each element the business runs, a person or an agent, and where it came from |
+| `naive activities briefing` | What each function's process groups need from a person, and how many activities are the agent's |
+| `naive tools recommend` | Which activities a goal needs to be visible, and the tool kinds that cover each |
+
+Each function is a module in [`functions/`](./packages/naive/src/functions/README.md) with an agent, workflows, a decision matrix and skills. The framework APQC publishes is carried in `packages/naive/src/functions/pcf.json`, the activity catalog in `packages/naive/src/functions/activities.json`.
+
+## Workflows and runs
+
+A workflow performs an element. It says what must exist before it may run, what each step does, which engine runs the step and what the step writes.
+
+| Command | What it does |
+|---|---|
+| `naive due` | Which workflows are due now and why, from each one's trigger, the run log and the provenance log |
 | `naive blocked` | Every workflow that is locked, and what must exist first |
-| `naive timebox` | Every campaign and sprint, where it stands and which exit criteria are met |
-| `naive phase` | Where the venture is in its lifecycle, and its gate's exit criteria |
-| `naive phase recycle <phase> --by <person> --why <text>` | Move the venture back to an earlier phase, recorded as a decided decision |
-| `naive agent run <role> "<task>"` | Run a role on a task through `NAIVE_AGENT_CMD` |
 | `naive workflow run <function>/<workflow>` | Run a workflow step by step and record its proof |
 | `naive runs verify <run>` | Check a run's proof against the provenance log |
-| `naive workers` | The venture's digital workers |
-| `naive sync pull` | Merge what the business store changed into this working copy |
+| `naive skipped` | The work left behind: occurrences a person skipped and steps a run left out |
+| `naive loop` | What the loop would do with each due workflow under the venture's loop modes |
+| `naive timebox` | Every campaign and sprint, where it stands and which exit criteria are met |
+
+An agent's word that it finished a step is not evidence (EE-227). Each done step's evidence is the hashes of the provenance lines written under that step, and `naive runs verify` checks each line against the log and prints the judge's review beside the code verdict (EE-261).
+
+## Records and the store
+
+One JSON file per thing the business knows. A record type is governed by a schema in [`records/`](./packages/naive/src/records/README.md), addressed by a route that follows the Next.js App Router (EE-032), and written through one router.
+
+| Command | What it does |
+|---|---|
+| `mentura <route> read --venture <id>` | Read one record through the router |
+| `mentura <route> write --venture <id>` | Write one: the schema, the gate, the one-writer rule, agent reach, a provenance line and the blob behind it |
+| `naive sync pull` | Merge what the business store changed into this working copy; same-field conflicts become decisions |
+| `naive watch` | Find records changed outside the router and file a decision for each |
+| `naive signals pull` | Render what new signals say into records through the venture's listeners |
+
+[`router/`](./packages/naive/src/router/README.md) holds the one write path, and [`platform/`](./packages/naive/src/platform/README.md) is the version-controlled record store under it: the merge, access, the clock, redaction, the run log's chain and the store's integrity checks. `docs/reference/ROUTES.md` lists every route a venture has.
+
+## Documents
+
+A document is a surface a person works on, and the records are its parts (EE-282). A section is bound to a record and field, written by a person, or a hole where no record holds the fact.
+
+| Command | What it does |
+|---|---|
+| `naive render` | The document catalog, or one document's reading copy written from the records it cites |
+| `naive lint artifacts` | Check each artifact against the type it declares |
+| `naive copy check` | The copy gate: it refuses while any page element has no record a person stands behind |
+| `naive obsidian` | The business as Obsidian notes, one per record, with a table per record type and per saved view |
+
+The catalog is `packages/naive/src/functions/documents.json`: the formats, the rules for choosing one, the ladder from reading copy to slides to live, and the kinds with the records each section reads.
+
+## Decisions and authority
+
+An open decision carries its candidates, and only a person decides one. A record a person has not settled is a draft the gate holds.
+
+| Command | What it does |
+|---|---|
+| `mentura decide <decision> --venture <id>` | A person answers an open decision |
+| `mentura merge <decision> --venture <id>` | Write the chosen candidate into the record it decides |
+| `mentura withdraw <decision> --venture <id>` | Take a question, or one idea on it, off the table |
+| `naive lint premises` | Attack the premises of the goals, requirements, exit criteria, constraints and decisions |
+
+Decision rights and delegation say who may decide what, and a one-way door always goes to a person. Several write rules in the router say which moves on a lifecycle are a person's alone: settling a decision, a goal's status, a bet's registration and resolution, a pre-registration's registration, a target part's acceptance, a worker's activation and a version scope's commitment. Some of them refuse an agent's write outright and some hold it as a draft for a person to accept.
+
+## Goals, bets, targets and gaps
+
+What the business means to be, what it claims, and the distance between the two.
+
+| Command | What it does |
+|---|---|
+| `naive goals` | The goal tree: each goal under the goal it serves, its status, measures and owner |
+| `naive bets` | Each claim, the fixed form of it, what would show it wrong, the evidence both ways and the outcome |
+| `naive prereg` | The pre-registrations: the thesis, the measures with their thresholds and dates, and what does not count as evidence |
+| `naive target` | The target architecture: each part's slot, origin and acceptance |
+| `naive target gap` | Each accepted part met or open against its baseline, and whether it blocks the phase gate |
+| `naive problems` | The customer problem tree, and the ranking the interviews support |
+| `naive features` | Feature reports from the records, with a hole for each fact no record holds |
+
+## Workers, roles and teams
+
+A role is a catalog entry; a digital worker is one role deployed as a running agent, recorded in the business, and only a person activates one (EE-235).
+
+| Command | What it does |
+|---|---|
+| `naive agent run <role> "<task>"` | Run a role on a task through `NAIVE_AGENT_CMD` |
+| `naive workers` | The live workers, how many are active by role, function and mode, and every change from provenance |
+| `naive staffing` | The specification gates asked of the records, then the staffing plan a person decides |
+| `naive role check <role>` | Run a role's program: the checks derived from its `role.json` and the library's own |
+| `naive sandbox <claude-code\|codex>` | The harness settings that deny direct writes to records and allow the MCP server |
+
+[`roles/`](./packages/naive/src/roles/README.md) is the role library, and [`agents/`](./agents/README.md) holds the roles that work on Naive itself (EE-238).
+
+## Events and time
+
+| Source | Where | Chained |
+|---|---|---|
+| Writes (EE-031) | the venture's `provenance.jsonl`, with the bytes in `.naive/blobs/` | yes |
+| Workflow runs (EE-182, EE-227) | `.naive/workflow-runs.jsonl` | yes |
+| Detection ledgers | `governance/detectors/<id>.trials.jsonl` | yes |
+| Traces (EE-121) | the venture's `traces/<session>.jsonl`, OpenTelemetry GenAI spans | yes |
+| Judge answers (EE-252), freshness, lint findings, telemetry | `.naive/judge-answers.jsonl` and the logs beside it | no |
+| Business time | `packages/naive/src/platform/clock.ts`, pinned by `NAIVE_NOW` | n/a |
+
+`naive trace show` prints a session as a tree. Transaction time comes from the provenance log and the blob store; application time (`valid_from`, `valid_to`) exists only on Venture Anatomy cells, and generalizing it is not built.
+
+## The judge
+
+Naive asks a classifier only where a judgment is genuinely System 1, and never lets it decide. Every judgment goes through `judge()` in [`engine/caching.ts`](./packages/naive/src/engine/caching.ts), behind the judgment cache (EE-252). It asks the host's judge hook when hosted, else the command in `NAIVE_JUDGE_CMD`. The questions a site asks are data, kept in `<site>.questions.json` beside the module that asks them (EE-253). With no judge, or without a person's consent to send, each caller falls back to its rule and says that it was not asked.
+
+## Surfaces
+
+| Command | What it does |
+|---|---|
 | `naive mcp` | Serve the venture to an agent over MCP on stdio |
+| `naive api` | Serve the router over HTTP on 127.0.0.1, with the beta gate |
 | `naive dev` | The setup page and the board, live |
+| `naive openapi` | The local API's contract, generated from the route table and the record schemas |
 
-`naive help` lists every command. The header of [`packages/naive/src/interfaces/cli/naive.ts`](./packages/naive/src/interfaces/cli/naive.ts) documents each one with its flags.
+Every one of them calls the same router, so a write through any surface meets the same schema, gate, reach and provenance.
 
-## What a venture is made of
+## How the box is built: four layers
 
-- **Records.** One JSON file per thing the venture knows, each governed by a schema in [`packages/naive/src/records/`](./packages/naive/src/records/README.md). `data-model.json` lists every record type with its owning layer and the function that writes it.
-- **Routes.** Each record type is addressed by a route (`foundation/problem`, `operations/workers/[id]`), which follows the Next.js App Router (EE-032). `docs/reference/ROUTES.md` lists every route a venture has.
-- **The router.** [`router/`](./packages/naive/src/router/README.md) holds the one write path: the schema, the gate, the one-writer rule, agent reach, the provenance line and the blob that backs it. The CLI, the MCP server and the local HTTP API are three interfaces over it.
-- **Functions.** The work sits by function, one module for each of the 13 in `packages/naive/src/functions/departments.json`, which follow APQC's Process Classification Framework. Each module has an agent, workflows, a decision matrix and skills. See [`functions/`](./packages/naive/src/functions/README.md).
-- **Phases.** Five lifecycle phases (discovery, validation, beachhead, scale, platform), each a module with a stage gate, the exit evidence it requires and the function workflows active in it (EE-126). See [`phases/`](./packages/naive/src/phases/README.md).
-- **Roles and workers.** [`roles/`](./packages/naive/src/roles/README.md) is the role library: one record per role, person or agent, linked to the APQC elements it answers for. A **digital worker** is one role deployed as a running agent, recorded in the venture, and only a person activates one (EE-235).
-- **Decisions.** An open decision carries its candidates, and only a person decides. A record a person has not settled is a draft the gate holds.
-- **Governance.** Decision rights and delegation say who may decide what. A one-way door always goes to a person.
+A is the version-controlled record store platform: records, schemas, storage, history, the gate, sync and the HTTP API. B is the framework: phases, the 13 functions, workflows, roles, decisions, terms and proofs. C is the harnesses: the CLI, the MCP server, the plugin, the site and the workspace. D is the agents. A imports only A, B imports A and B, and C and D import any layer. `scripts/layers.json` gives every source file its layer and `node scripts/layer-rules.ts` fails on an import that goes the wrong way. The design is `docs/design/TOP_DOWN_REORGANIZATION_2026-11-30.md`.
 
-## Judging and proof
+Layer A is the substrate under the graph, B defines the node kinds and the edges, C are the views of it, and D are the workers acting in it.
 
-Naive asks a classifier only where a judgment is genuinely System 1, and never lets it decide. Two rules hold:
-
-- **One judge seam.** Every judgment goes through `judge()` in [`engine/caching.ts`](./packages/naive/src/engine/caching.ts), behind the judgment cache (EE-252). It asks the host's judge hook when hosted, else the command in `NAIVE_JUDGE_CMD`. The questions a site asks are data, kept in `<site>.questions.json` beside the module that asks them (EE-253). With no judge, or without a person's consent to send, each caller falls back to its rule and says that it was not asked.
-- **Proof of work.** An agent's word that it finished a step is not evidence (EE-227). A workflow run carries one result per step, and each done step's evidence is the hashes of the provenance lines written under that step. `naive runs verify` checks each line against the log and prints the judge's review beside the code verdict (EE-261).
-
-## What Naive is, and who it is for
+## Who it is for
 
 **A venture's scaffolding is a central data management structure** (EE-085). Everything a venture knows sits in one place, under one set of conventions: its foundation, products, customers, people, money, decisions and evidence, with pointers to the systems that keep the rest (the code repository, the bank, the payments account). The records live in the venture; anything they point to stays in its own system of record, and `sources.json` says where.
 
@@ -79,9 +207,7 @@ Naive asks a classifier only where a judgment is genuinely System 1, and never l
 
 **Naive is not a software engineering framework.** How software gets built is MAD's job (EE-038). Naive is lightly opinionated about code: it leans toward a monorepo for most software, and otherwise only asks that the code be connected, with a pointer between the knowledge base and the code base. It is opinionated about file conventions: what each record is, where it routes, and how the knowledge base points at the code.
 
-## What kind of thing it is
-
-A **venture development framework** (proposed genus, EE-024), in the same genus as web development frameworks. A web framework gives a developer conventions, a project structure, generators, a test runner and plug-in packages, and calls the developer's code. This one gives a builder the same for a venture:
+The genus is the one a web development framework belongs to (EE-024):
 
 | Web development framework | Naive |
 |---|---|
@@ -109,12 +235,12 @@ Mentura lives in its own repository and depends on Naive by version (EE-118). Na
 | [`agents/`](./agents/README.md) | Naive's own roles, which work on this repository, and the chief of staff agent that ships with it (EE-238) |
 | `docs/` | `decisions/` (the `EE-NNN` log, one `EE-<NNN>.json` per decision, with `decisions.json` generated from them by `node scripts/decisions.ts`), `design/`, `reference/ROUTES.md`, `upgrades/`, `reviews/` and [`readme-template.md`](./docs/readme-template.md) |
 | [`frameworks/`](./frameworks/README.md), `beta/` | The frameworks Naive ships beside the function modules, and the plugin beta's capabilities |
-| `scripts/` | The build, the dependency rules, the importers for APQC, O\*NET and SciNet, and the TypeScript converter |
+| `scripts/` | The build, the layer and dependency rules, the importers for APQC, O\*NET and SciNet, and the TypeScript converter |
 | `schema/` | `venture-paths.mjs`, a re-export kept for one release for an installed create-venture that imports it by path |
 | `repos/` | Vendored source of the libraries Naive depends on, read-only reference, not shipped |
 | `site/` | Naive's docs and marketing site, a Nextra app on Next.js, its own npm project |
 
-A layer (purpose, knowledge, operations, evidence, governance, interface) organizes record types in the data model, and each layer's manifest is at `packages/naive/src/records/layers/<layer>/layer.json`. Knowledge is the memory layer where every record is stored, and the other layers define what they write there (EE-036). The skills, templates and frameworks Naive ships sit by function, not by layer (EE-118 step 7).
+A layer in the older sense (purpose, knowledge, operations, evidence, governance, interface) organizes record types in the data model, and each layer's manifest is at `packages/naive/src/records/layers/<layer>/layer.json`. Knowledge is the memory layer where every record is stored, and the other layers define what they write there (EE-036). The skills, templates and frameworks Naive ships sit by function, not by layer (EE-118 step 7).
 
 ## The Claude Code plugin
 
@@ -129,6 +255,7 @@ From a clone, add it by path instead: `/plugin marketplace add /path/to/naive`, 
 
 ## Where to go next
 
+- [`docs/design/VENTURE_IN_A_BOX_2026-12-03.md`](./docs/design/VENTURE_IN_A_BOX_2026-12-03.md) describes the box and its graph in full (EE-301).
 - [`AGENTS.md`](./AGENTS.md) is the fullest map of this repository, and every check it runs. An agent reads it first.
 - [`packages/naive/src/README.md`](./packages/naive/src/README.md) is the code, unit by unit.
 - `docs/decisions/` is the decision log, one file per decision. To add one, write `docs/decisions/EE-<NNN>.json` and run `node scripts/decisions.ts`, which regenerates `docs/decisions/decisions.json`: that file is generated and checked, never edited by hand, and of two pull requests that each add a decision it is the only file that can conflict, unless they take the same id, which conflicts in that decision file as well. Resolving either is mechanical: run `node scripts/decisions.ts`, after renaming the file to the next free id when another pull request took it. Every decision here is cited by id (`EE-NNN`), never by a vault path, because this repository may be cloned alone.

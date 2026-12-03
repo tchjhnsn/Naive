@@ -11,6 +11,8 @@ description: "How the knowledge layer reaches the sources a venture keeps record
 
 Up: [store](../README.md)
 
+The connectors a node is read and written through, and the matrix that says which source masters which field of it.
+
 The knowledge layer is where every record is stored and found. It does not copy records into one place. Each venture keeps its records wherever it already works, and the store reaches each source through a connector (EE-037). Naive ships the filesystem connector only; an app that hosts Naive, such as Mentura, registers the connectors that reach a vendor.
 
 ## The parts

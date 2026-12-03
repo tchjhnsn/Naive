@@ -13,6 +13,8 @@ Up: [src](../README.md)
 
 ## What this is
 
+Where most of the graph's lifecycles live: the APQC element's state and its propagation, the digital worker's, the target gap's, the subphase walk, and the machines on goals, bets, pre-registrations, decisions, documents, freshness and workflow runs.
+
 What a venture's records mean and do: the lifecycle, need-now, decisions, freshness, the loop and the runners, the upgrades and migrations, the agents and the record generators. The unit sits above records, terms and store and below checks, so nothing here imports the router. The modules that compose routes are in [`../router/orchestration/`](../router/orchestration/README.md).
 
 | Path | Holds |

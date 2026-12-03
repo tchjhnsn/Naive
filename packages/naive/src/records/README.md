@@ -4,6 +4,8 @@ Up: [src](../README.md)
 
 ## What this is
 
+The node kinds themselves: every record type a business can hold, the schema that governs it, the route it is addressed by, and the data model that says which function owns it and what it refers to.
+
 The record types and the resolver for them: every `<name>.schema.json` the framework ships, the data model (`data-model.json`), the generated TypeScript types, the validator, the route table and the example ventures. Code that reads a schema or the data model asks `index.ts` where it is instead of building the path from a folder name, so moving a file changes this module and no loader. It imports nothing in the repository, and `node scripts/dependency-rules.ts` fails if it does.
 
 The notes below the table are the per-type facts, one bullet per record type or group, with the decision that added it.

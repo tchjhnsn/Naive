@@ -4,6 +4,8 @@ Up: [src](../README.md)
 
 ## What this is
 
+The substrate under the graph: every node's bytes, their history, and who may read and write them.
+
 The version-controlled record store, layer A of Naive's four layers (AGENTS.md, Layers; docs/design/TOP_DOWN_REORGANIZATION_2026-11-30.md, R4). It holds the parts of the store that were already free of the framework: offline sync's merge, conflict apply and sign-in token, who may read and write which route, the clock, redaction, the run log's hash chain, the Effect pin, and the checks of a store's integrity (records against their schemas, the provenance and trace chains, private fields, source maps, where-used lists, record paths, direct writes and write scope). It imports only `core`, `records` and `store`, and `node scripts/dependency-rules.ts` fails on any other import (`imports_only` in `scripts/dependency-rules.json`). The rest of layer A still sits in `engine/`, `router/` and `checks/` while it imports the framework (below).
 
 ## Where things are

@@ -4,6 +4,8 @@ Up: [src](../README.md)
 
 ## What this is
 
+Below every node kind: where a business's files sit, the provenance log each write appends to, the instrumentation of a call and one action's memo scope. Nothing here knows what a record means.
+
 The first code package of the monorepo rebuild. It holds the modules every layer needs and that import nothing else in the repository: where a venture's logical files sit, the venture's hash-chained provenance log, the instrumentation of calls, and one action's memo scope. They moved here from the old `schema` and `interface` folders, and now sit in `packages/naive/src/core/` (EE-118 step 5), so that the layers stop importing each other through them. Venture packages, which are records and not code, live in [`packages/naive/library/packages/`](../../library/packages/) (EE-116).
 
 ## Where things are

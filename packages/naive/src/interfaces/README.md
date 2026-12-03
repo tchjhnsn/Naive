@@ -4,6 +4,8 @@ Up: [src](../README.md)
 
 ## What this is
 
+Every surface is a view of the one graph. The CLIs, the MCP server and the local HTTP API all go through the router, so a write through any of them meets the same schema, gate, reach and provenance, and nothing here holds state of its own.
+
 The ways a person, or an agent, works with a venture: the `naive` and `mentura` CLIs, the MCP server and the local HTTP API, all over one router (EE-030). Also the skills the Claude Code plugin ships, the harness adapters, the agent harness and the operator console.
 
 ## Where things are

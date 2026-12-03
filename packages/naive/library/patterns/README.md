@@ -4,6 +4,8 @@ Up: [library](../README.md)
 
 ## What this is
 
+The building blocks a maker adopts into a target architecture. A block is a candidate part for one slot of the Venture Anatomy Matrix, and adopting one is a person's decision, never the catalog's.
+
 The pattern library (EE-268). Each file is one catalog of reusable building blocks, record type `pattern-catalog` ([`pattern-catalog.schema.json`](../../src/records/pattern-catalog.schema.json)). TOGAF 10 calls the abstract block an architecture building block and a business's own adopted copy a solution building block, and each catalog names that standard. A block fills one slot of the Venture Anatomy Matrix ([`venture-anatomy.json`](../../src/functions/strategy/venture-anatomy.json)), says in one or two sentences of Naive's own words what it is, names the blocks it requires and the blocks it conflicts with, lists a few companies that use it as evidence (never as patterns) and points to the source's own entry.
 
 ## Where things are
