@@ -42,5 +42,31 @@ def conformance : Table := {
     { src := "settled", event := "close", to := some "closed", guards := [] }
   ]
 }
+/-- The gap kind's table, as describe in machine.ts gives it. -/
+def gap : Table := {
+  states := [
+    { name := "unread", stage := .absent, absorbing := false },
+    { name := "met", stage := .done, absorbing := false },
+    { name := "open", stage := .«open», absorbing := false },
+    { name := "changing_thing", stage := .«open», absorbing := false },
+    { name := "target_changed", stage := .gone, absorbing := true }
+  ],
+  events := [
+    { kind := "evidence-matches", cls := .reaction, fire := .system "evidence", agent := .refuse, overridable := false },
+    { kind := "evidence-differs", cls := .reaction, fire := .system "evidence", agent := .refuse, overridable := false },
+    { kind := "change-the-thing", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "change-the-target", cls := .act, fire := .person, agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "unread", event := "evidence-matches", to := some "met", guards := [] },
+    { src := "changing_thing", event := "evidence-matches", to := some "met", guards := [] },
+    { src := "unread", event := "evidence-differs", to := some "open", guards := [] },
+    { src := "met", event := "evidence-differs", to := some "open", guards := [] },
+    { src := "open", event := "evidence-differs", to := none, guards := [] },
+    { src := "changing_thing", event := "evidence-differs", to := none, guards := [] },
+    { src := "open", event := "change-the-thing", to := some "changing_thing", guards := [] },
+    { src := "open", event := "change-the-target", to := some "target_changed", guards := ["has-reason"] }
+  ]
+}
 
 end Graph.Generated
