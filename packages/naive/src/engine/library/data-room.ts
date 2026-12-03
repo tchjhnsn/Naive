@@ -24,7 +24,7 @@ const DOCS = catalog.documents as DocDef[];
 export type Cell = string | number | null;
 export type Block =
   | { type: "facts"; rows: { label: string; value: string; cite?: Citation }[] }
-  | { type: "table"; caption?: string; unit?: string; columns: string[]; rows: { label: string; cells: Cell[]; total?: boolean; cite?: Citation[] }[] }
+  | { type: "table"; caption?: string; unit?: string; columns: string[]; rows: { label: string; cells: Cell[]; total?: boolean; unit?: string; cite?: Citation[] }[] }
   | { type: "statements"; items: { text: string; element: string; cite: Citation | null }[] }
   | { type: "files"; items: { title: string; form: string; date: string; url: string; document: string }[] }
   | { type: "gap"; text: string };
@@ -93,7 +93,7 @@ function annualTable(src: ObservedSource, def: DocDef, years = 10): Block[] {
   const by = group(src.measures);
   const rows = (def.lines ?? []).map((line) => {
     const hits = periods.map((p) => lineValue(by, line, p));
-    return { label: line.label, total: line.total, cells: hits.map((h) => h?.amount ?? null), cite: hits.filter((h): h is Measure => h !== null).map(citeOf) };
+    return { label: line.label, total: line.total, ...(line.unit ? { unit: line.unit } : {}), cells: hits.map((h) => h?.amount ?? null), cite: hits.filter((h): h is Measure => h !== null).map(citeOf) };
   }).filter((r) => r.cells.some((c) => c !== null));
   if (!rows.length) return [{ type: "gap", text: def.gap }];
   return [...(note ? [{ type: "gap" as const, text: note }] : []), { type: "table", unit: "USD", columns: periods.map((p) => p.label), rows }];
