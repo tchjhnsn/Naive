@@ -1,14 +1,14 @@
 // Tests the reference library end to end on a small business folder written here: the CSV parser, the import
 // (party records through writeRecord, the SQLite index), full-text search, the data room and its gaps, and the
-// /library endpoints. No dataset is needed. Run: node packages/naive/src/engine/library/library-test.ts
+// /library endpoints. No dataset is needed. Run: node packages/naive/src/interfaces/tests/library-test.ts
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseCsv } from "./source.ts";
-import { importBusiness } from "./import.ts";
-import { loadCompany, openIndex, search } from "./index-db.ts";
-import { dataRoom, renderDocument } from "./data-room.ts";
+import { parseCsv } from "../../engine/library/source.ts";
+import { importBusiness } from "../../engine/library/import.ts";
+import { loadCompany, openIndex, search } from "../../engine/library/index-db.ts";
+import { dataRoom, renderDocument } from "../../engine/library/data-room.ts";
 
 const root = mkdtempSync(join(tmpdir(), "library-test-"));
 try {
@@ -61,7 +61,7 @@ try {
   db.close();
 
   // The endpoints answer from NAIVE_LIBRARY_DIR and say so when it is not set.
-  const { libraryRoute } = await import("../../interfaces/api/library.ts");
+  const { libraryRoute } = await import("../api/library.ts");
   delete process.env.NAIVE_LIBRARY_DIR;
   assert.equal(libraryRoute("/library/companies", new URLSearchParams())?.[0], 404);
   process.env.NAIVE_LIBRARY_DIR = to;

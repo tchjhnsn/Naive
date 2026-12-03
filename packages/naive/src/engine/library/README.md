@@ -16,14 +16,14 @@ The reference library (EE-285): observed companies built from public filings, im
 | [`data-room.json`](./data-room.json) | The data room's catalog: the five kinds, the 13 functions and each document with its function, kind, builder and gap text. |
 | [`data-room.ts`](./data-room.ts) | `dataRoom(src)` (overview, functions, gaps) and `renderDocument(src, id)`. Statements take each fiscal year filed in XBRL, else the quarters a newly listed company has filed so far, and say which. |
 | [`cli.ts`](./cli.ts) | `naive library import`, `index`, `companies`, `search`, `room`, `doc` and `people`. |
-| [`library-test.ts`](./library-test.ts) | The test, on a small business folder it writes. |
+| [`library-test.ts`](../../interfaces/tests/library-test.ts) | The test, on a small business folder it writes; it sits with the interface tests because it also calls the `/library` endpoints. |
 
 ## Run and test
 
 - `naive library import <business dir>... --to <library dir> [--texts]` imports businesses; `--texts` also indexes the text of their filings. Re-importing a business replaces it and nothing else.
 - `naive library index --to <library dir>` rebuilds `library.sqlite` from the folder each company was imported from.
 - `naive library search "<words>" [--kind company|person|fact|measure|document] [--company <id>]`, `naive library room <id>`, `naive library doc <id> <document>`, `naive library companies` and `naive library people [<id>]` query it, with `--json` for the answer as JSON. The folder is `--to`, else `NAIVE_LIBRARY_DIR`.
-- `node packages/naive/src/engine/library/library-test.ts` tests the parser, the import, search, the data room and the `/library` endpoints.
+- `node packages/naive/src/interfaces/tests/library-test.ts` tests the parser, the import, search, the data room and the `/library` endpoints.
 
 ## How it connects
 
