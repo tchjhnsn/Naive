@@ -355,6 +355,8 @@ export type Artifact = {
   document_kind?: string;
   /** The format it was rendered in (EE-218). The catalog gives each format a rung, and the ladder is fail closed: a rung is built only once the rung below it is a live artifact a person approved. */
   format?: "md" | "pdf" | "docx" | "pptx" | "html" | "site";
+  /** The language the artifact is in, as a BCP 47 language tag (EE-295). naive render writes the document's language here: its passages' own lang, else the business's default (venture.json language). The reading copy carries it as Pandoc's lang metadata, which an HTML render writes as the lang attribute. */
+  language?: LanguageTag;
   /** The role that made it, as a role id (EE-231). The artifact lint names it on each finding, so naive lint report can count findings by role. */
   role?: string;
   /** The harness adapter that rendered it, as the adapter's name in packages/naive/src/interfaces/adapters/ (EE-231). The artifact lint checks the format is one that harness's artifacts list yields, and names it on each finding. */
@@ -4066,6 +4068,43 @@ export type LanguageRubric = {
   }[];
 };
 
+/** The subtags of one file of the IANA Language Subtag Registry, at packages/naive/src/functions/language-subtags.json (EE-295, reference iana-language-subtag-registry): every language, extended language, script, region and variant subtag, the grandfathered tags, and the deprecated entries with the value that replaced them. It is what Naive needs to tell a valid BCP 47 language tag from a typo, and nothing more: no description, comment, prefix, macrolanguage or other registry field, and no redundant tag, since a redundant tag is valid by its subtags. A range the registry writes as a..b (qaa..qtz, the private use languages) is kept as it is written. Written by scripts/import-language-subtags.ts from the registry file IANA publishes; every subtag is in the case the registry writes it. */
+export type LanguageSubtags = {
+  /**
+   * The registry's File-Date: the day IANA last changed the file the subtags come from.
+   * @format date
+   */
+  file_date: string;
+  /** A reference id in packages/naive/src/records/layers/<layer>/references/references.json. */
+  source: string;
+  note?: string;
+  /** Every primary language subtag (ISO 639 codes and the private use range qaa..qtz), sorted. */
+  language: LanguageSubtagsList;
+  /** Every extended language subtag, sorted: the three letters that may follow a macrolanguage, as in zh-yue. */
+  extlang: LanguageSubtagsList;
+  /** Every script subtag (ISO 15924), sorted. */
+  script: LanguageSubtagsList;
+  /** Every region subtag (ISO 3166-1 alpha-2 and UN M.49), sorted. */
+  region: LanguageSubtagsList;
+  /** Every variant subtag, sorted. */
+  variant: LanguageSubtagsList;
+  /** Every grandfathered tag, a whole tag registered before RFC 4646 that its subtags alone would not make valid (i-klingon, zh-min-nan), sorted. */
+  grandfathered: LanguageSubtagsList;
+  /** Every entry the registry marks deprecated, sorted by type and then subtag. A deprecated subtag is still a subtag, so a tag that names one is valid; packages/naive/src/checks/check-language.ts warns on it, naming the preferred value when the registry gives one. */
+  deprecated: {
+    type: "language" | "extlang" | "script" | "region" | "variant" | "grandfathered" | "redundant";
+    /** The subtag, or the whole tag for a grandfathered or redundant entry. */
+    subtag: string;
+    /** The registry's Preferred-Value, when it gives one. */
+    preferred?: string;
+  }[];
+};
+
+export type LanguageSubtagsList = string[];
+
+/** The language a piece of written content is in, as a BCP 47 language tag (RFC 5646, reference ietf-2009-rfc-5646-bcp-47, EE-295): a language subtag, then an optional script, region, variants, extensions and private use subtags joined by hyphens, such as en, en-US, pt-BR, zh-Hant-TW or sr-Latn. It is the same string an HTML lang attribute, an HTTP Content-Language header and a Pandoc lang variable take. The pattern here only keeps out what is plainly not a tag; packages/naive/src/engine/language-tag.ts parses the grammar, and packages/naive/src/checks/check-language.ts fails a tag that is not well formed or names a subtag the IANA Language Subtag Registry does not hold (packages/naive/src/functions/language-subtags.json). */
+export type LanguageTag = string;
+
 /** What one layer of the framework repository holds, at <layer>/layer.json and packages/naive/src/records/layer.json for the system layer (EE-018, EE-071). A layer organizes the framework repo. It is not a venture package. Venture packages live at packages/naive/library/packages/<name>/package.json. A kit is Mentura's word, at platform/kits/. packages/naive/src/checks/check-data-model.ts checks this file. */
 export type Layer = {
   layer: "system" | "purpose" | "knowledge" | "operations" | "evidence" | "governance" | "interface";
@@ -4516,6 +4555,8 @@ export type MarketingMessage = {
   kind: MarketingMessageKind;
   /** The words themselves, as a reader sees them. One element holds one piece of text, so a person approves or rejects it on its own. */
   text: string;
+  /** The language the words are in, as a BCP 47 language tag such as en-US or es-MX (EE-295). Unset: the business's default language (venture.json language). Each element is one language, so an element in a second language is its own record; translating one into another is not built. */
+  language?: LanguageTag;
   /** What to call this element when a person is asked about it (Name and tagline, What to do next). */
   label?: string;
   /** The sitemap page this fills: a path in marketing/sitemap pages[].path, such as / or /about. Absent for the site's chrome, which every page shows. */
@@ -9315,6 +9356,10 @@ export type Venture = {
   phase: "discovery" | "validation" | "beachhead" | "scale" | "platform";
   /** The venture's IANA time zone, when it differs from its workspace's (packages/naive/src/platform/clock.ts); its dates, activity days and derived calendar events are read in it. Unset: the workspace's, else the system's */
   timeZone?: string;
+  /** The language the business writes in by default, as a BCP 47 language tag such as en-US (EE-295). A marketing message, an artifact or a document's passages that names no language of its own is in this one. Unset: no language is declared, and nothing Naive renders names one. */
+  language?: LanguageTag;
+  /** Every language the business writes in, as BCP 47 language ranges matched by RFC 4647 basic filtering (EE-295): en takes en-US and en-GB. A record whose language no range here matches is refused by packages/naive/src/checks/check-language.ts, and the default language must be matched too. Unset: the default language alone. */
+  languages?: LanguageTag[];
   /** The lifecycle playbook the venture follows (packages/naive/src/functions/products/frameworks/product-anatomy/playbooks/<id>.json): the order of its decisions and the evidence that clears each phase gate. Absent means product-first, Naive's default. */
   lifecycle_playbook?: string;
   /** Why the venture exists and how far through the phases it means to go. hobby follows the IRS sense: not engaged in for profit. */

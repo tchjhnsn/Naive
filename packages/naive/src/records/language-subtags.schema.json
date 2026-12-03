@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "language-subtags.schema.json",
+  "title": "IANA language subtags",
+  "description": "The subtags of one file of the IANA Language Subtag Registry, at packages/naive/src/functions/language-subtags.json (EE-295, reference iana-language-subtag-registry): every language, extended language, script, region and variant subtag, the grandfathered tags, and the deprecated entries with the value that replaced them. It is what Naive needs to tell a valid BCP 47 language tag from a typo, and nothing more: no description, comment, prefix, macrolanguage or other registry field, and no redundant tag, since a redundant tag is valid by its subtags. A range the registry writes as a..b (qaa..qtz, the private use languages) is kept as it is written. Written by scripts/import-language-subtags.ts from the registry file IANA publishes; every subtag is in the case the registry writes it.",
+  "type": "object",
+  "required": ["file_date", "source", "language", "extlang", "script", "region", "variant", "grandfathered", "deprecated"],
+  "additionalProperties": false,
+  "properties": {
+    "file_date": { "type": "string", "format": "date", "description": "The registry's File-Date: the day IANA last changed the file the subtags come from." },
+    "source": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "A reference id in packages/naive/src/records/layers/<layer>/references/references.json." },
+    "note": { "type": "string" },
+    "language": { "$ref": "#/$defs/list", "description": "Every primary language subtag (ISO 639 codes and the private use range qaa..qtz), sorted." },
+    "extlang": { "$ref": "#/$defs/list", "description": "Every extended language subtag, sorted: the three letters that may follow a macrolanguage, as in zh-yue." },
+    "script": { "$ref": "#/$defs/list", "description": "Every script subtag (ISO 15924), sorted." },
+    "region": { "$ref": "#/$defs/list", "description": "Every region subtag (ISO 3166-1 alpha-2 and UN M.49), sorted." },
+    "variant": { "$ref": "#/$defs/list", "description": "Every variant subtag, sorted." },
+    "grandfathered": { "$ref": "#/$defs/list", "description": "Every grandfathered tag, a whole tag registered before RFC 4646 that its subtags alone would not make valid (i-klingon, zh-min-nan), sorted." },
+    "deprecated": {
+      "type": "array",
+      "description": "Every entry the registry marks deprecated, sorted by type and then subtag. A deprecated subtag is still a subtag, so a tag that names one is valid; packages/naive/src/checks/check-language.ts warns on it, naming the preferred value when the registry gives one.",
+      "items": {
+        "type": "object",
+        "required": ["type", "subtag"],
+        "additionalProperties": false,
+        "properties": {
+          "type": { "enum": ["language", "extlang", "script", "region", "variant", "grandfathered", "redundant"] },
+          "subtag": { "type": "string", "minLength": 1, "description": "The subtag, or the whole tag for a grandfathered or redundant entry." },
+          "preferred": { "type": "string", "minLength": 1, "description": "The registry's Preferred-Value, when it gives one." }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "list": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Za-z0-9.-]+$" } }
+  }
+}

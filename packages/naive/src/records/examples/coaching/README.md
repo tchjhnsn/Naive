@@ -11,7 +11,7 @@ It holds 86 of the 128 record types a business can keep (`level: venture` in `..
 | Path | Holds |
 |---|---|
 | `workspace.json` | The workspace that holds the one business |
-| `ventures/steadfast/venture.json` | Who the business is: its promise, industry (NAICS 611620), phase and the functions it runs |
+| `ventures/steadfast/venture.json` | Who the business is: its promise, industry (NAICS 611620), phase, the language it writes in (`en-US`, EE-295) and the functions it runs |
 | `ventures/steadfast/raw/`, `ideas/` | The founder's idea in her own words, the idea map and graph built from it, an interview note, and a triage of a later dump |
 | `ventures/steadfast/foundation/` | The telos, goals, requirements, bets, the pre-registration that tested demand before anything was built, the problem tree, the customer profile, constraints, exit criteria and the target architecture |
 | `ventures/steadfast/validation/` | Five interviews, the solution, pricing, product-market fit, go-to-market, plan, operations readiness and beta feedback |

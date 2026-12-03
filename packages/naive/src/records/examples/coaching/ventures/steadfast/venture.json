@@ -5,6 +5,7 @@
   "type": "services-business",
   "parent": null,
   "phase": "beachhead",
+  "language": "en-US",
   "industry": {
     "system": "naics",
     "code": "611620",

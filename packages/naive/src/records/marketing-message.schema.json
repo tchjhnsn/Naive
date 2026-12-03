@@ -16,6 +16,7 @@
     },
     "kind": { "$ref": "#/$defs/kind" },
     "text": { "type": "string", "minLength": 1, "description": "The words themselves, as a reader sees them. One element holds one piece of text, so a person approves or rejects it on its own." },
+    "language": { "$ref": "language-tag.schema.json", "description": "The language the words are in, as a BCP 47 language tag such as en-US or es-MX (EE-295). Unset: the business's default language (venture.json language). Each element is one language, so an element in a second language is its own record; translating one into another is not built." },
     "label": { "type": "string", "description": "What to call this element when a person is asked about it (Name and tagline, What to do next)." },
     "page": { "type": "string", "description": "The sitemap page this fills: a path in marketing/sitemap pages[].path, such as / or /about. Absent for the site's chrome, which every page shows." },
     "item": { "type": "string", "description": "The sitemap section this fills (pages[].sections[].item, such as what or next-step), or a chrome item of the marketing matrix (tagline)." },

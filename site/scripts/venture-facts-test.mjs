@@ -44,6 +44,11 @@ try {
   text = facts();
   expect("changed wording does not reach the site until re-approved", !JSON.parse(text).promise, text);
 
+  expect("a business that declares no language gives the site none", !("language" in JSON.parse(text)), text);
+  w("venture.json", { id: "canary", name: "Canary", type: "software-startup", parent: null, owner: "self", status: "active", layers: {}, phase: "discovery", language: "en-GB", core: { promise: "We help founders decide what is next, and more." } });
+  text = facts();
+  expect("the business's default language reaches the site for its <html lang> (EE-295)", JSON.parse(text).language === "en-GB", text);
+
   w("foundation/problem.visibility.json", { fields: { statement: { visibility: "variant" } } });
   w("marketing/content/problem.mdx", "---\nvariant_of: foundation/problem.json#statement\npublish: true\napproved_by: Founder\n---\nBuilding is easy now. Knowing what to decide next is not.\n");
   text = facts();

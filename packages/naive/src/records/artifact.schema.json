@@ -57,6 +57,10 @@
       "enum": ["md", "pdf", "docx", "pptx", "html", "site"],
       "description": "The format it was rendered in (EE-218). The catalog gives each format a rung, and the ladder is fail closed: a rung is built only once the rung below it is a live artifact a person approved."
     },
+    "language": {
+      "$ref": "language-tag.schema.json",
+      "description": "The language the artifact is in, as a BCP 47 language tag (EE-295). naive render writes the document's language here: its passages' own lang, else the business's default (venture.json language). The reading copy carries it as Pandoc's lang metadata, which an HTML render writes as the lang attribute."
+    },
     "role": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]*$",

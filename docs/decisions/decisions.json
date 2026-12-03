@@ -6067,6 +6067,33 @@
           "expect": "exists"
         }
       ]
+    },
+    {
+      "id": "EE-295",
+      "date": "2026-12-03",
+      "decision": "Every piece of written content says which language it is in as a BCP 47 language tag (RFC 5646), and a business's languages are RFC 4647 language ranges matched by basic filtering. The business's default language is venture.json language, a fact about the business beside timeZone, and the languages it writes in are venture.json languages, the default alone when unset. A marketing message and an artifact carry an optional language field, and a document's passages and its reading copy carry Pandoc's lang in YAML front matter, so a harness render keeps the language. Naive keeps the subtags of one IANA Language Subtag Registry file at packages/naive/src/functions/language-subtags.json, written by scripts/import-language-subtags.ts, with no descriptions. packages/naive/src/engine/language-tag.ts parses and validates a tag and packages/naive/src/checks/check-language.ts refuses an invalid tag or a record in a language the business does not write in. naive render, naive copy gaps and the site's facts and html lang carry the tag. Translation workflows, extended filtering and lookup, the registry's prefix rules and per-element lang in the site's containers are not built.",
+      "why": "Torian on 2026-12-03 asked for the standards Naive lacks to be built, language tags among them, so a business can write in more than one language. BCP 47 is the standard every HTML lang attribute, HTTP Content-Language header and Pandoc document already reads, so adopting it as is costs nothing to anyone reading Naive's output (EE-014). The design is docs/design/LANGUAGE_TAGS_2026-12-03.md.",
+      "status": "in-force",
+      "related": [
+        "EE-014",
+        "EE-216",
+        "EE-218",
+        "EE-282"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "docs/design/LANGUAGE_TAGS_2026-12-03.md",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/functions/language-subtags.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
     }
   ]
 }

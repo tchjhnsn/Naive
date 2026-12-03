@@ -95,6 +95,17 @@
       "type": "string",
       "description": "The venture's IANA time zone, when it differs from its workspace's (packages/naive/src/platform/clock.ts); its dates, activity days and derived calendar events are read in it. Unset: the workspace's, else the system's"
     },
+    "language": {
+      "$ref": "language-tag.schema.json",
+      "description": "The language the business writes in by default, as a BCP 47 language tag such as en-US (EE-295). A marketing message, an artifact or a document's passages that names no language of its own is in this one. Unset: no language is declared, and nothing Naive renders names one."
+    },
+    "languages": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 1,
+      "items": { "$ref": "language-tag.schema.json" },
+      "description": "Every language the business writes in, as BCP 47 language ranges matched by RFC 4647 basic filtering (EE-295): en takes en-US and en-GB. A record whose language no range here matches is refused by packages/naive/src/checks/check-language.ts, and the default language must be matched too. Unset: the default language alone."
+    },
     "lifecycle_playbook": {
       "type": "string",
       "pattern": "^[a-z0-9-]+$",

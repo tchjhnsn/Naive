@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "language-tag.schema.json",
+  "title": "Language tag",
+  "description": "The language a piece of written content is in, as a BCP 47 language tag (RFC 5646, reference ietf-2009-rfc-5646-bcp-47, EE-295): a language subtag, then an optional script, region, variants, extensions and private use subtags joined by hyphens, such as en, en-US, pt-BR, zh-Hant-TW or sr-Latn. It is the same string an HTML lang attribute, an HTTP Content-Language header and a Pandoc lang variable take. The pattern here only keeps out what is plainly not a tag; packages/naive/src/engine/language-tag.ts parses the grammar, and packages/naive/src/checks/check-language.ts fails a tag that is not well formed or names a subtag the IANA Language Subtag Registry does not hold (packages/naive/src/functions/language-subtags.json).",
+  "type": "string",
+  "minLength": 1,
+  "pattern": "^[A-Za-z0-9]{1,8}(-[A-Za-z0-9]{1,8})*$"
+}

@@ -7,7 +7,8 @@
 // approved its wording as public, or its approved public variant (an MDX file with variant_of). Every
 // other field is internal and is left out, so the site never shows an internal record's own words.
 // Fields asked for: foundation/problem.json statement, segment and forms; venture.json core.promise (the
-// mission); the tagline decision's answer; every approved marketing-message record (EE-216); and, under layout, those
+// mission); the business's default language (venture.json language, EE-295); the tagline decision's answer; every
+// approved marketing-message record (EE-216), with its own language when it names one; and, under layout, those
 // messages placed into containers (EE-280) by the layout role's placeMessages, page by page in sitemap order, with the
 // chrome. The home page and the footer render the containers and nothing else. A freeze whose placement has a problem
 // writes nothing. Phases are method level (Naive's purpose/frameworks, read from the installed package), not the venture's.
@@ -31,7 +32,11 @@ if (freeze && !process.env.NAIVE_VENTURE) throw new Error("--freeze needs NAIVE_
 let facts;
 if (process.env.NAIVE_VENTURE) {
   const root = resolve(process.env.NAIVE_VENTURE);
-  facts = { venture: json(join(root, "venture.json")).id };
+  const profile = json(join(root, "venture.json"));
+  facts = { venture: profile.id };
+  // The business's default language (EE-295), a BCP 47 tag the site writes as <html lang>; each message names its own
+  // only when it has one, so a word in another language carries its lang where it sits.
+  if (typeof profile.language === "string") facts.language = profile.language;
   const put = (name, rel, field) => {
     const v = publicValue(root, rel, field);
     if (v) facts[name] = { value: v.value, source: v.from === "field" ? `${rel}#${field}` : v.from };
@@ -52,7 +57,7 @@ if (process.env.NAIVE_VENTURE) {
     for (const e of report(root).elements) {
       if (e.state !== "live") continue;
       const m = json(join(root, e.file));
-      facts.messages[e.element] = { text: m.text, kind: m.kind, ...(m.destination ? { destination: m.destination } : {}), source: e.file, cites: m.cites.filter((c) => !c.record.startsWith("/")).map((c) => c.record + (c.field ? `#${c.field}` : "")) };
+      facts.messages[e.element] = { text: m.text, kind: m.kind, ...(typeof m.language === "string" ? { language: m.language } : {}), ...(m.destination ? { destination: m.destination } : {}), source: e.file, cites: m.cites.filter((c) => !c.record.startsWith("/")).map((c) => c.record + (c.field ? `#${c.field}` : "")) };
     }
     facts.copy_gate = { ok: true, mode: g.mode };
     // The layout (EE-280): every approved message in a container, so no word on a page is loose.

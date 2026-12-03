@@ -68,11 +68,15 @@ export type Source = { record: string; file: string | null; field?: string; stat
 export type Element = {
   element: string; kind: string; label: string; page: string | null; item: string; chrome: boolean;
   route: string; file: string; state: State; text?: string; decision?: string; candidates?: number; from: Source[];
+  /** The language the words are in (EE-295): the message's own BCP 47 tag, else the business's default; absent when neither says. */
+  language?: string;
 };
 /** How the words get approved: element by element, or in one pass because a person chose that. */
 export type Approval = { mode: "per-element" | "one-shot"; decision: string; chosen_by?: string; chosen_at?: string; why?: string; skipped?: string[] };
 /** The gap report: every element a page shows, with what holds it and what it is waiting on. */
 export type Report = {
+  /** The business's default language, venture.json language, or null when it declares none (EE-295). */
+  language: string | null;
   venture: string | null; phase: string | null; sitemap: { file: string; state: State } | null; approval: Approval;
   elements: Element[]; missing: string[]; unapproved: string[];
 };
@@ -183,7 +187,8 @@ export function approval(dir: string): Approval {
 
 /** The gap report: every element, the record that holds it, and what each missing one is waiting on. */
 export function report(dir: string, opts: { page?: string } = {}): Report {
-  const venture = load<{ id?: string; phase?: string }>(join(dir, "venture.json"));
+  const venture = load<{ id?: string; phase?: string; language?: string }>(join(dir, "venture.json"));
+  const fallback = typeof venture?.language === "string" ? venture.language : undefined;
   const { sitemap, elements } = planned(dir);
   const only = opts.page ? `/${opts.page.replace(/^\//, "")}` : null;
   const want = only ? elements.filter((e) => e.chrome || e.page === only || e.page === opts.page) : elements;
@@ -192,10 +197,12 @@ export function report(dir: string, opts: { page?: string } = {}): Report {
     const st = stateOf(dir, file);
     const record = st.state === "live" ? load<MarketingMessage>(ventureFile(dir, file)) : null;
     const from = (record?.cites?.map((c) => c.record + (c.field ? `#${c.field}` : "")) ?? e.from).map((ref) => sourceOf(dir, ref));
-    return { element: e.element, kind: record?.kind ?? e.kind, label: record?.label ?? e.label, page: e.page, item: e.item, chrome: e.chrome,
+    const el: Element = { element: e.element, kind: record?.kind ?? e.kind, label: record?.label ?? e.label, page: e.page, item: e.item, chrome: e.chrome,
       route: `${MESSAGES}/${e.element}`, file, ...st, ...(record?.text ? { text: record.text } : {}), from };
+    const language = record?.language ?? fallback;
+    return { ...el, ...(language ? { language } : {}) };
   });
-  return { venture: venture?.id ?? null, phase: venture?.phase ?? null, sitemap, approval: approval(dir), elements: out,
+  return { language: fallback ?? null, venture: venture?.id ?? null, phase: venture?.phase ?? null, sitemap, approval: approval(dir), elements: out,
     missing: out.filter((e) => e.state === "missing").map((e) => e.element), unapproved: out.filter((e) => e.state !== "live").map((e) => e.element) };
 }
 
@@ -410,7 +417,7 @@ function printReport(r: Report): void {
   if (r.approval.mode === "one-shot") console.log(`  one-shot: ${r.approval.chosen_by ?? "a person"} chose to skip approving the text (decision ${r.approval.decision}). Pages built from here are marked unapproved.`);
   for (const e of r.elements) {
     console.log(`\n${e.element.padEnd(20)} ${MARKS[e.state].padEnd(12)} ${e.kind} ${e.chrome ? "(chrome)" : `on ${e.page} as ${e.item}`}`);
-    if (e.text) console.log(`  "${e.text.length > 100 ? `${e.text.slice(0, 100)}...` : e.text}"`);
+    if (e.text) console.log(`  "${e.text.length > 100 ? `${e.text.slice(0, 100)}...` : e.text}"${e.language ? ` (${e.language})` : ""}`);
     if (e.decision) console.log(`  decision ${e.decision} is open with ${e.candidates ?? 0} option(s)`);
     for (const s of e.from) console.log(`  from ${s.record}: ${MARKS[s.state]}${s.decision ? ` (decision ${s.decision})` : ""}`);
   }

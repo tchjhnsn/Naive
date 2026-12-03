@@ -20,7 +20,7 @@
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
-import { catalog as documentCatalog, cellText, kind as kindOf, passagePath, passagesFrom, passagesMarkdown, gathered, renderMarkdown, renderSections, type Read, type RenderedSection, type Section } from "../../engine/documents.ts";
+import { catalog as documentCatalog, cellText, kind as kindOf, languageOf, passagePath, passagesFrom, passagesMarkdown, gathered, renderMarkdown, renderSections, type Read, type RenderedSection, type Section } from "../../engine/documents.ts";
 import { globRegExp } from "../../records/index.ts";
 import { routes } from "../../records/routes/routes.ts";
 import { call } from "../../router/router.ts";
@@ -289,6 +289,8 @@ export async function readBack(dir: string, mirror: string, { dryRun = false, ca
     if (!route || !isObj(body)) { for (const r of results) r.failed.push({ route: path, error: `${path} has no route that takes a write` }); continue; }
     await send(route, writes.reduce((b, w) => setAt(b, w.field, w.value), body), writes.map((w) => w.field), results);
   }
-  for (const n of notes) if (n.edits.passages) await send(`documents/${n.kind}`, { text: passagesMarkdown(catalog, n.kind, n.edits.passages) }, [...n.edits.passages.keys()], [n.result]);
+  // The passages keep the language they already declare (EE-295): an edit to the words never drops it.
+  const langOf = (kindId: string) => { const t = read(passagePath(kindId))[0]?.body; return typeof t === "string" ? languageOf(t) : undefined; };
+  for (const n of notes) if (n.edits.passages) await send(`documents/${n.kind}`, { text: passagesMarkdown(catalog, n.kind, n.edits.passages, langOf(n.kind)) }, [...n.edits.passages.keys()], [n.result]);
   return notes.map((n) => n.result).filter((r) => r.written.length || r.refused.length || r.failed.length);
 }

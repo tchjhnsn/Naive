@@ -10,7 +10,8 @@
 //                                    renderers are the harness's (its adapter names the skill), not Naive's
 //
 // The reading copy is Markdown, rendered in house, so the framework carries no document dependency. Every section
-// cites the record it came from; a record that is missing is shown as missing and never filled in. A written section,
+// cites the record it came from; a record that is missing is shown as missing and never filled in. The copy and its
+// artifact record name the document's language (EE-295): the lang its passages declare, else venture.json language. A written section,
 // or a hole a person filled, shows the passage kept in documents/<kind>.md and cites it (EE-282).
 //
 // It fails closed on the ladder: a format above the reading copy is refused until the rung below it is a live
@@ -23,7 +24,7 @@ import { Refused } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { runMain } from "../core/effect/run.ts";
 import { ventureFile } from "../core/venture-paths.ts";
-import { artifactPath, catalog, climbTo, gathered, kind, outputPath, passagePath, prerequisites, rung, format as formatOf, renderMarkdown, type Requires } from "./documents.ts";
+import { artifactPath, catalog, climbTo, gathered, kind, languageOf, outputPath, passagePath, prerequisites, rung, format as formatOf, renderMarkdown, type Requires } from "./documents.ts";
 import { decisionFiles } from "./decisions.ts";
 import { gatherFacts, judge, requirementsIn } from "./prerequisites.ts";
 import { readDataModel, venturePaths } from "../records/index.ts";
@@ -133,8 +134,11 @@ export const render = (venture: string, kindId: string, want: string, { now = no
     for (const s of k.sections) if (s.from !== undefined && !found.has(s.from)) found.set(s.from, yield* readSection(venture, s.from));
     // The document's own passages (EE-282): the written sections and the holes a person filled, read when any section is one.
     if (k.sections.some((s) => s.write !== undefined || s.hole !== undefined)) found.set(passagePath(k.id), yield* readSection(venture, passagePath(k.id)));
-    const profile = (yield* fs.exists(ventureFile(venture, "venture.json"))) ? (yield* readJson(ventureFile(venture, "venture.json"))) as { name?: unknown } : {};
-    const md = renderMarkdown(c, k.id, (from) => found.get(from) ?? [], { at: now, ...(typeof profile.name === "string" ? { business: profile.name } : {}) });
+    const profile = (yield* fs.exists(ventureFile(venture, "venture.json"))) ? (yield* readJson(ventureFile(venture, "venture.json"))) as { name?: unknown; language?: unknown } : {};
+    // The document's language (EE-295): its passages' own lang, else the business's default. Neither is a guess.
+    const passages = found.get(passagePath(k.id))?.[0]?.body;
+    const language = (typeof passages === "string" ? languageOf(passages) : undefined) ?? (typeof profile.language === "string" ? profile.language : undefined);
+    const md = renderMarkdown(c, k.id, (from) => found.get(from) ?? [], { at: now, ...(typeof profile.name === "string" ? { business: profile.name } : {}), ...(language ? { language } : {}) });
     const cited = new Map([...found.values()].flat().map((s) => [s.path, s.body] as const));
 
     const out = outputPath(k.id, r.id, "md");
@@ -147,6 +151,7 @@ export const render = (venture: string, kindId: string, want: string, { now = no
       audience: k.audience.join(", "),
       document_kind: k.id,
       format: "md",
+      ...(language ? { language } : {}),
       built_at: now,
       built_from: cited.size
         ? [...cited].map(([path, body]) => ({ record: path, sha256: sha(typeof body === "string" ? body : JSON.stringify(body)) }))

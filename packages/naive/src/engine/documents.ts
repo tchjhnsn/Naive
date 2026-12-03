@@ -88,6 +88,19 @@ export const outputPath = (kindId: string, rungId: string, ext: string): string 
  */
 export const passagePath = (kindId: string): string => `documents/${kindId}.md`;
 
+/**
+ * The language a Markdown text says it is in (EE-295): the `lang` field of the YAML front matter it opens with, the
+ * variable Pandoc reads as the document's BCP 47 language tag and writes as an HTML lang attribute. Only a plain
+ * `lang: <tag>` line is read, quoted or not; undefined when the text has no front matter or no lang in it. Pure.
+ */
+export function languageOf(text: string): string | undefined {
+  const m = /^---\n([\s\S]*?)\n---(\n|$)/.exec(text.replace(/\r\n/g, "\n"));
+  const line = m?.[1].split("\n").map((l) => /^lang:\s*["']?([^"'\s]+)["']?\s*$/.exec(l)).find(Boolean);
+  return line ? line[1] : undefined;
+}
+/** The front matter that says a Markdown text's language, or nothing when it has none. Pure. */
+export const languageFrontMatter = (language?: string): string[] => (language ? ["---", `lang: ${language}`, "---", ""] : []);
+
 const SECTION = /<!-- naive:section ([a-z0-9-]+) -->\n([\s\S]*?)<!-- naive:end -->/g;
 /** A line a render writes that is not the person's words: a placeholder for what is missing, or a citation. */
 const MACHINE = /^(_(Not recorded|To write|Still to prepare|Not written yet|To be written from)[^_]*_|Source: .*|\[\^\d+\]: .*)$/;
@@ -110,13 +123,14 @@ export function passagesFrom(text: string): Map<string, string> {
 
 /**
  * The passages file for one document kind: its title, then every written section and hole in catalog order under its
- * heading, holding the person's words or, when there are none yet, the sentence saying what to write. Pure.
+ * heading, holding the person's words or, when there are none yet, the sentence saying what to write. With a language,
+ * it opens with front matter naming it (languageOf reads it back), so the passages say which language they are in. Pure.
  */
-export function passagesMarkdown(c: DocumentCatalog, kindId: string, passages: ReadonlyMap<string, string> | Record<string, string>): string {
+export function passagesMarkdown(c: DocumentCatalog, kindId: string, passages: ReadonlyMap<string, string> | Record<string, string>, language?: string): string {
   const k = kind(c, kindId);
   if (!k) throw new Error(`no document kind ${kindId} in ${CATALOG}: ${c.kinds.map((x) => x.id).join(", ")}`);
   const get = (id: string) => (passages instanceof Map ? passages.get(id) : (passages as Record<string, string>)[id])?.trim() ?? "";
-  const lines = [`# ${k.title}`, ""];
+  const lines = [...languageFrontMatter(language), `# ${k.title}`, ""];
   for (const s of k.sections) {
     if (s.write === undefined && s.hole === undefined) continue;
     const text = get(s.id);
@@ -370,7 +384,7 @@ export function unfootnoted(text: string): string {
 }
 
 /** Who a document is for and where it stands, for its title block. */
-export type TitleBlock = { business?: string; status?: "draft" | "ready" | "approved"; approved_by?: string };
+export type TitleBlock = { business?: string; status?: "draft" | "ready" | "approved"; approved_by?: string; language?: string };
 
 const longDate = (iso: string): string => {
   const d = new Date(iso);
@@ -384,14 +398,16 @@ const longDate = (iso: string): string => {
  * record or on the person's words. A fact no record holds is shown as missing and never filled in. `read` returns
  * every record matching a section's `from` (one for a plain path, any number for a path with *) and the document's
  * own passages at passagePath(kind). With `markers`, each section is wrapped in `<!-- naive:section <id> -->` and
- * `<!-- naive:end -->`, which a reader never sees, and a table carries its rows' record paths before it.
+ * `<!-- naive:end -->`, which a reader never sees, and a table carries its rows' record paths before it. With a
+ * `language`, a BCP 47 language tag (EE-295), the copy opens with front matter naming it as Pandoc's lang, so a PDF,
+ * Word or HTML render made from it carries the language.
  */
-export function renderMarkdown(c: DocumentCatalog, kindId: string, read: Read, { at, business, status = "draft", approved_by, ...opts }: { at: string } & TitleBlock & RenderOptions): string {
+export function renderMarkdown(c: DocumentCatalog, kindId: string, read: Read, { at, business, status = "draft", approved_by, language, ...opts }: { at: string } & TitleBlock & RenderOptions): string {
   const k = kind(c, kindId);
   if (!k) throw new Error(`no document kind ${kindId} in ${CATALOG}: ${c.kinds.map((x) => x.id).join(", ")}`);
   const made = sectionsOf(c, k.id, read, opts);
   const state = status === "approved" ? `Approved${approved_by ? ` by ${approved_by}` : ""}` : status === "ready" ? "Ready for review" : "Draft";
-  const lines = [`# ${k.title}`, "", [business ? `**${business}**` : null, longDate(at), state].filter(Boolean).join(" · "), ""];
+  const lines = [...languageFrontMatter(language), `# ${k.title}`, "", [business ? `**${business}**` : null, longDate(at), state].filter(Boolean).join(" · "), ""];
   const { body, notes } = footnoted(made.flatMap((m) => m.lines));
   lines.push(...body);
   const waiting = made.filter((m) => m.missing);

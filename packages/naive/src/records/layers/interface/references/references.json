@@ -24,6 +24,74 @@
         "is": "adopted",
         "why": "Its line between a workflow and an agent is the line between an AI harness and an agent harness: in an agent harness the model directs its own steps and tool use."
       }
+    },
+    {
+      "id": "ietf-2009-rfc-5646-bcp-47",
+      "title": "RFC 5646 (BCP 47): Tags for Identifying Languages",
+      "authors": [
+        "Addison Phillips",
+        "Mark Davis"
+      ],
+      "year": 2009,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The language tag: a language subtag, then an optional script, region, variants, extensions and private use subtags joined by hyphens (en, en-US, zh-Hant-TW, sr-Latn), with the grammar a well-formed tag follows, the rule that a valid tag names only subtags in the IANA registry, and the case conventions a tag is written in (lower case, a title-case script, an upper-case region), though case carries no meaning.",
+      "url": "https://www.rfc-editor.org/rfc/rfc5646",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:venture.language",
+        "field:venture.languages",
+        "field:marketing-message.language",
+        "field:artifact.language",
+        "field:document-passages.lang"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "Every piece of written content says its language as a BCP 47 language tag, the same string an HTML lang attribute, an HTTP Content-Language header and a Pandoc lang variable take (EE-295). packages/naive/src/engine/language-tag.ts parses its grammar."
+      }
+    },
+    {
+      "id": "ietf-2006-rfc-4647-bcp-47",
+      "title": "RFC 4647 (BCP 47): Matching of Language Tags",
+      "authors": [
+        "Addison Phillips",
+        "Mark Davis"
+      ],
+      "year": 2006,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "How a language range (en, de-CH, *) is compared with language tags: basic filtering matches a tag equal to the range or starting with it followed by a hyphen, ignoring case, and * matches every tag; extended filtering and lookup are its other two schemes.",
+      "url": "https://www.rfc-editor.org/rfc/rfc4647",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:venture.languages"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "The languages a business writes in are language ranges, and a record's tag belongs to the business when basic filtering matches it, so a business that writes in en takes en-GB and en-US (EE-295). Extended filtering and lookup are not built."
+      }
+    },
+    {
+      "id": "iana-language-subtag-registry",
+      "title": "IANA Language Subtag Registry",
+      "authors": [
+        "Internet Assigned Numbers Authority"
+      ],
+      "year": 2026,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The registry RFC 5646 keeps at IANA: every language, extended language, script, region and variant subtag a language tag may use, the grandfathered and redundant whole tags, and which entries are deprecated with the value that replaced them. It draws on ISO 639 for languages, ISO 15924 for scripts, and ISO 3166-1 and UN M.49 for regions.",
+      "url": "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry",
+      "checked": "2026-12-03",
+      "informs": [
+        "field:venture.language",
+        "field:marketing-message.language",
+        "field:artifact.language"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "A tag is valid only when its subtags are registered, so Naive carries the subtags of one registry file (packages/naive/src/functions/language-subtags.json), with each deprecated subtag and its preferred value and none of the descriptions (EE-295)."
+      }
     }
   ]
 }

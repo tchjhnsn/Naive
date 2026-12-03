@@ -43,6 +43,10 @@ This is the founder's rule and the catalog enforces it (EE-218). Build down the 
 
 **Quote a record, never restate it (EE-260).** A block the renderer wrote is the cited field's own words, so the artifact lint's `section-supported` rule passes it by code. If you reword a block, the lint asks the judge whether the field still supports your words and reports it when the field contradicts them or says nothing; with no judge it says only the code check ran. In a reply that says what a record says, quote it: your sentence, then the record's exact words on lines starting `> `, then `Source: <route or path>#<field>`. A quote that is not in that field is marked fabricated without any model.
 
+## Language comes from the records
+
+A document is in one language. `naive render` takes it from the passages' front matter (`lang: es-MX` at the top of `documents/<kind>.md`), else from `venture.json` `language`, and writes it as `lang` front matter on the reading copy and `language` on the artifact record (EE-295). Keep that front matter when you build a PDF, Word or HTML rung from the reading copy: it is the variable Pandoc reads for the document's language. Never guess a language no record names.
+
 ## Style comes from the brand, by name
 
 Each kind's `style` names the brand fields it is styled with, such as `marketing-brand` `voice`, `fonts` and `colors`, or `marketing-design-system` `components` (EE-230). The values are the venture's, in `marketing/brand.json` and `marketing/design-system.json`; the catalog names only which fields apply. `naive render <kind> --format <format>` prints them for every format it leaves to the harness. Use those fields and no others. When the venture has not written a field, that is a hole to raise, never a colour or a typeface to pick yourself.

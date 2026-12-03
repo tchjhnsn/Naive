@@ -1506,6 +1506,21 @@
       "note": "The identifiers of one SPDX License List release (EE-264): the license identifiers, the deprecated ones and the license exception identifiers, and no license text. Written by scripts/import-spdx.ts; packages/naive/src/engine/spdx.ts parses a product's or an artifact's license expression against it"
     },
     {
+      "id": "language-subtags",
+      "layer": "interface",
+      "function": null,
+      "level": "method",
+      "schema": "packages/naive/src/records/language-subtags.schema.json",
+      "generator": "packages/naive/src/engine/generators/language-subtags.ts",
+      "paths": [
+        "packages/naive/src/functions/language-subtags.json"
+      ],
+      "refs": [
+        { "field": "source", "to": "reference", "checked_by": "packages/naive/src/checks/check-language.ts" }
+      ],
+      "note": "The subtags of one IANA Language Subtag Registry file (EE-295): every language, extlang, script, region and variant subtag, the grandfathered tags and the deprecated entries with their preferred values, and no descriptions. Written by scripts/import-language-subtags.ts; packages/naive/src/engine/language-tag.ts validates a BCP 47 language tag against it"
+    },
+    {
       "id": "pcf-roles",
       "layer": "operations",
       "function": null,

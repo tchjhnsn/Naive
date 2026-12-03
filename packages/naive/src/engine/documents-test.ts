@@ -1,12 +1,12 @@
 // Tests the pure document render (EE-218, EE-282): a section bound to records as text, a list or a table, a written
-// section and a hole filled from documents/<kind>.md, the read-back markers, the structured sections, and the copy laid
+// section and a hole filled from documents/<kind>.md, the language each says it is in (EE-295), the read-back markers, the structured sections, and the copy laid
 // out for a reader: a title block, footnoted citations and one Still to prepare list.
 //
 //   node packages/naive/src/engine/documents-test.ts
 //
 // Every case renders a kind added to a copy of the catalog from records held in memory, so nothing touches a venture.
 
-import { catalog, footnoted, gathered, passagePath, passagesFrom, passagesMarkdown, renderMarkdown, renderSections, unfootnoted, type Read } from "./documents.ts";
+import { catalog, footnoted, gathered, languageOf, passagePath, passagesFrom, passagesMarkdown, renderMarkdown, renderSections, unfootnoted, type Read } from "./documents.ts";
 import { draft } from "./generators/document-passages.ts";
 import type { DocumentCatalog } from "../records/types/records.d.ts";
 
@@ -153,6 +153,15 @@ t("the generator drafts documents/<kind>.md for one passage", d.ok && d.route ==
   && passagesFrom(String(d.draft)).get("executive-summary") === "We coach runners.", d);
 t("the generator refuses a section that is not written or a hole of the kind", !draft({ kind: "business-plan", section: "nowhere", text: "x" }).ok, "");
 t("a * never gathers a summary that sits beside the records", !gathered("money/_summary.json") && gathered("money/card.json") && !gathered("_summary.json"), "");
+
+// The language (EE-295): Pandoc's lang in front matter, on the copy and on the passages, and read back.
+const french = renderMarkdown(c, "plan", read(true), { at: "2026-12-01T00:00:00Z", language: "fr-CA" });
+t("a copy with a language opens with front matter naming it as lang", french.startsWith("---\nlang: fr-CA\n---\n\n# "), french.slice(0, 80));
+t("a copy with no language has no front matter", md.startsWith("# "), md.slice(0, 40));
+t("languageOf reads the lang a copy declares", languageOf(french) === "fr-CA" && languageOf(md) === undefined, languageOf(french));
+t("languageOf reads a quoted lang among other front matter, and none outside it", languageOf("---\ntitle: x\nlang: \"es-MX\"\n---\nbody") === "es-MX" && languageOf("# t\nlang: en") === undefined, "");
+const passagesFr = passagesMarkdown(c, "plan", { summary: "Nous entra\u00eenons." }, "fr");
+t("passages with a language open with front matter and still read back by section", languageOf(passagesFr) === "fr" && passagesFrom(passagesFr).get("summary") === "Nous entra\u00eenons.", passagesFr);
 
 console.log(failed ? `${failed} failed` : "all passed");
 process.exitCode = failed ? 1 : 0;
