@@ -7611,6 +7611,3459 @@
           ]
         }
       ]
+    },
+    {
+      "id": "board-minutes",
+      "title": "Board minutes",
+      "function": "external-relationships",
+      "purpose": "Keep the record of what the board did at one meeting. It follows the parts of minutes in Robert's Rules of Order Newly Revised (robert-2020-rules-of-order): the kind of meeting, who presided and who recorded, attendance and quorum, whether the last minutes were approved, each motion as adopted and how it was decided, and adjournment. Corporate law asks a corporation to keep them.",
+      "audience": [
+        "board",
+        "counsel"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 2,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "board",
+          "title": "The board",
+          "from": "governance/board.json",
+          "as": "table",
+          "items": "boards",
+          "columns": [
+            {
+              "title": "Board",
+              "field": "id"
+            },
+            {
+              "title": "Kind",
+              "field": "kind"
+            },
+            {
+              "title": "Meets",
+              "field": "meets"
+            },
+            {
+              "title": "Reserved matters",
+              "field": "reserved_matters"
+            }
+          ]
+        },
+        {
+          "id": "attendance",
+          "title": "Attendance and quorum",
+          "write": "The date, time and place, who presided and who recorded, the directors present and absent, and that a quorum was present."
+        },
+        {
+          "id": "previous",
+          "title": "The last minutes",
+          "write": "Whether the minutes of the last meeting were approved as read or as corrected."
+        },
+        {
+          "id": "resolutions",
+          "title": "Motions and resolutions",
+          "hole": "Each motion as adopted, who moved it and how the vote went, which no record type holds; a board resolution record under governance/ would hold them."
+        },
+        {
+          "id": "adjournment",
+          "title": "Adjournment",
+          "write": "When the meeting adjourned, and the secretary's name and signature."
+        }
+      ]
+    },
+    {
+      "id": "written-consent",
+      "title": "Written consent of the board",
+      "function": "external-relationships",
+      "purpose": "Let the directors act without meeting, by each signing the same resolutions. It follows the action by unanimous written consent that Delaware General Corporation Law section 141(f) allows (dgcl-141-board-of-directors): recitals, resolutions, the effective date and every director's signature.",
+      "audience": [
+        "board",
+        "counsel"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf",
+        "docx"
+      ],
+      "why_format": "It is read alone and kept, and counsel or the other party marks up the terms, so it is a document with a Word copy and never slides.",
+      "words_per_page": 400,
+      "pages": 1,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "board",
+          "title": "The board",
+          "from": "governance/board.json",
+          "as": "table",
+          "items": "boards",
+          "columns": [
+            {
+              "title": "Board",
+              "field": "id"
+            },
+            {
+              "title": "Kind",
+              "field": "kind"
+            },
+            {
+              "title": "Meets",
+              "field": "meets"
+            }
+          ]
+        },
+        {
+          "id": "recitals",
+          "title": "Recitals",
+          "write": "The facts that make the action necessary, each a short paragraph."
+        },
+        {
+          "id": "resolutions",
+          "title": "Resolutions",
+          "hole": "Each resolution the directors adopt, which no record type holds; a board resolution record under governance/ would hold them."
+        },
+        {
+          "id": "effective",
+          "title": "Effective date",
+          "write": "The date the consent takes effect, and that it may be signed in counterparts and delivered electronically."
+        },
+        {
+          "id": "signatures",
+          "title": "Signatures",
+          "write": "Each director's name, signature and the date they signed."
+        }
+      ]
+    },
+    {
+      "id": "press-release",
+      "title": "Press release",
+      "function": "external-relationships",
+      "purpose": "Tell journalists one piece of news so they can report it. It follows the parts of a news release in the inverted pyramid: a headline, a dateline, a lead paragraph that answers who, what, when, where and why, the body, a quote, a paragraph about the business and a media contact. Issuing it is a public commitment, so a person decides it.",
+      "audience": [
+        "public",
+        "investor"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 1,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "headline",
+          "title": "Headline",
+          "write": "One line that says the news."
+        },
+        {
+          "id": "lead",
+          "title": "Dateline and lead",
+          "write": "The city and date of release, then one paragraph that says who did what, when, where and why."
+        },
+        {
+          "id": "body",
+          "title": "The details",
+          "write": "The facts behind the news, most important first."
+        },
+        {
+          "id": "quote",
+          "title": "Quote",
+          "write": "One sentence from a named person that says what the news means."
+        },
+        {
+          "id": "about",
+          "title": "About the business",
+          "from": "foundation/mission.json",
+          "field": "statement"
+        },
+        {
+          "id": "contact",
+          "title": "Media contact",
+          "write": "Who a journalist writes to, by role, and how."
+        }
+      ]
+    },
+    {
+      "id": "data-room-index",
+      "title": "Data room index",
+      "function": "external-relationships",
+      "purpose": "Let an investor or acquirer doing due diligence find each document they ask for. It follows the folders of a due diligence request list: corporate records, capitalization, finance, material contracts, intellectual property, people, legal and compliance, and the product, and it lists the documents the business has prepared and approved.",
+      "audience": [
+        "investor",
+        "counsel"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 2,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "request",
+          "title": "The request it answers",
+          "write": "Who asked, for which transaction, and the request list this index answers."
+        },
+        {
+          "id": "documents",
+          "title": "Documents prepared",
+          "from": "artifacts/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Document",
+              "field": "title"
+            },
+            {
+              "title": "Kind",
+              "field": "document_kind"
+            },
+            {
+              "title": "Format",
+              "field": "format"
+            },
+            {
+              "title": "Approved by",
+              "field": "approved_by"
+            },
+            {
+              "title": "Built",
+              "field": "built_at"
+            }
+          ]
+        },
+        {
+          "id": "materials",
+          "title": "Materials for each raise",
+          "from": "investor-relations/raises/*.json",
+          "as": "table",
+          "items": "materials",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Raise",
+              "field": "^title"
+            },
+            {
+              "title": "Material",
+              "field": "kind"
+            },
+            {
+              "title": "Where",
+              "field": "ref"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "folders",
+          "title": "Folders still to fill",
+          "hole": "Each folder of the request list with the files in it and who may see them, such as material contracts and intellectual property assignments, which no record type holds; a data room record under investor-relations/ would hold them."
+        }
+      ]
+    },
+    {
+      "id": "code-of-conduct",
+      "title": "Code of conduct",
+      "function": "risk-and-compliance",
+      "purpose": "Say how everyone in the business is expected to act and how to raise a concern. It follows the parts an effective compliance and ethics program asks of a code under section 8B2.1 of the US Sentencing Guidelines (ussg-8b2-1-compliance-and-ethics): the values, the standards of conduct, how to report a concern without retaliation, what happens on a breach, and each person's acknowledgement.",
+      "audience": [
+        "team",
+        "public"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 2,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "values",
+          "title": "What we value",
+          "from": "foundation/values.json",
+          "as": "table",
+          "items": "values",
+          "columns": [
+            {
+              "title": "Value",
+              "field": "name"
+            },
+            {
+              "title": "What it means",
+              "field": "meaning"
+            }
+          ]
+        },
+        {
+          "id": "will-not",
+          "title": "What we will not do",
+          "from": "foundation/values.json",
+          "field": "will_not",
+          "as": "list",
+          "optional": true
+        },
+        {
+          "id": "standards",
+          "title": "Standards of conduct",
+          "write": "How people treat customers, each other and the law: honesty, fair dealing, gifts, confidentiality and conflicts of interest."
+        },
+        {
+          "id": "speak-up",
+          "title": "Raising a concern",
+          "write": "How to report a concern, to whom, and the promise that nobody is punished for reporting in good faith."
+        },
+        {
+          "id": "breaches",
+          "title": "When someone falls short",
+          "write": "How a breach is looked into and what can follow."
+        },
+        {
+          "id": "acknowledgement",
+          "title": "Acknowledgement",
+          "write": "The line each person signs to say they have read the code and will follow it."
+        }
+      ]
+    },
+    {
+      "id": "conflict-of-interest-policy",
+      "title": "Conflict of interest policy",
+      "function": "risk-and-compliance",
+      "purpose": "Make sure a person with a personal interest in a decision says so and stands aside from it. It follows the sample conflict of interest policy in the instructions for IRS Form 1023 (irs-form-1023-conflict-of-interest-policy): purpose, definitions, the duty to disclose, the procedure for deciding, records of proceedings and periodic statements.",
+      "audience": [
+        "board",
+        "team"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 2,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "purpose",
+          "title": "Purpose",
+          "write": "Why the policy exists and whom it covers."
+        },
+        {
+          "id": "definitions",
+          "title": "Definitions",
+          "write": "What counts as an interested person and a financial interest here."
+        },
+        {
+          "id": "disclosure",
+          "title": "The duty to disclose",
+          "write": "When and to whom a person discloses an interest."
+        },
+        {
+          "id": "decisions",
+          "title": "Who decides",
+          "from": "governance/decision-rights.json",
+          "as": "table",
+          "items": "classes",
+          "columns": [
+            {
+              "title": "Decision",
+              "field": "id"
+            },
+            {
+              "title": "Owner",
+              "field": "owner"
+            },
+            {
+              "title": "Level",
+              "field": "level"
+            }
+          ]
+        },
+        {
+          "id": "procedure",
+          "title": "How a conflict is decided",
+          "write": "How the people without the interest decide whether a conflict exists and what to do, with the interested person out of the room."
+        },
+        {
+          "id": "records",
+          "title": "Disclosures on record",
+          "hole": "Each disclosed interest, who disclosed it, when, and how it was resolved, which no record type holds; a disclosure record under legal/ would hold them."
+        },
+        {
+          "id": "statements",
+          "title": "Yearly statements",
+          "write": "The statement each person signs every year to say they have read the policy and disclosed every interest."
+        }
+      ]
+    },
+    {
+      "id": "business-continuity-plan",
+      "title": "Business continuity plan",
+      "function": "risk-and-compliance",
+      "purpose": "Let the business keep its most important activities going through a disruption and recover them in time. It follows the business continuity plan and business impact analysis of ISO 22301:2019 clause 8 (iso-22301-2019-business-continuity): prioritized activities, how long each can stop, what each depends on, who responds and how the business recovers.",
+      "audience": [
+        "founder",
+        "team"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 4,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "activities",
+          "title": "Activities to keep going",
+          "from": "capabilities/processes/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Process",
+              "field": "name"
+            },
+            {
+              "title": "Owner",
+              "field": "owner"
+            },
+            {
+              "title": "Starts when",
+              "field": "trigger"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "impact",
+          "title": "How long each can stop",
+          "hole": "For each activity, how long it can stop before the harm is unacceptable and the time it must be recovered within, which no record type holds; a business impact analysis record under legal/ would hold them."
+        },
+        {
+          "id": "dependencies",
+          "title": "What each depends on",
+          "from": "it/connections/*.json",
+          "as": "table",
+          "optional": true,
+          "columns": [
+            {
+              "title": "System",
+              "field": "title"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            },
+            {
+              "title": "What stops",
+              "field": "failure.blocks"
+            },
+            {
+              "title": "What goes stale",
+              "field": "failure.stale"
+            },
+            {
+              "title": "What degrades",
+              "field": "failure.degrades"
+            }
+          ]
+        },
+        {
+          "id": "suppliers",
+          "title": "Suppliers it relies on",
+          "from": "supply-chain/suppliers/*.json",
+          "as": "table",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Supplier",
+              "field": "name"
+            },
+            {
+              "title": "Single source",
+              "field": "single_source"
+            },
+            {
+              "title": "Lead time in days",
+              "field": "lead_time_days"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "response",
+          "title": "Response",
+          "write": "Who leads the response, who is told and how, and where people work if the usual place is gone."
+        },
+        {
+          "id": "recovery",
+          "title": "Recovery and exercises",
+          "write": "How the business returns to normal, how it checks it has, and when the plan is next exercised."
+        }
+      ]
+    },
+    {
+      "id": "incident-response-plan",
+      "title": "Incident response plan",
+      "function": "risk-and-compliance",
+      "purpose": "Let the business handle a security incident the same way every time. It follows the incident response life cycle of NIST SP 800-61 Revision 2 (nist-sp-800-61r2-incident-handling): preparation, detection and analysis, containment, eradication and recovery, and post-incident activity.",
+      "audience": [
+        "founder",
+        "team"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 3,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "preparation",
+          "title": "Preparation",
+          "write": "Who handles an incident, how to reach them at any hour, and what they need ready."
+        },
+        {
+          "id": "systems",
+          "title": "Systems in scope",
+          "from": "it/connections/*.json",
+          "as": "table",
+          "optional": true,
+          "columns": [
+            {
+              "title": "System",
+              "field": "title"
+            },
+            {
+              "title": "Kind",
+              "field": "system"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "detection",
+          "title": "Detection and analysis",
+          "write": "How an incident is noticed, how its severity is judged and who is told first."
+        },
+        {
+          "id": "containment",
+          "title": "Containment, eradication and recovery",
+          "write": "How the damage is stopped, the cause removed and the systems restored."
+        },
+        {
+          "id": "notify",
+          "title": "Who must be told",
+          "from": "legal/obligations/*.json",
+          "as": "table",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Obligation",
+              "field": "title"
+            },
+            {
+              "title": "Kind",
+              "field": "kind"
+            },
+            {
+              "title": "Authority",
+              "field": "authority"
+            },
+            {
+              "title": "Due",
+              "field": "due_date"
+            }
+          ]
+        },
+        {
+          "id": "lessons",
+          "title": "Lessons from past incidents",
+          "from": "capabilities/postmortems/*.json",
+          "field": "lessons",
+          "as": "list",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "insurance-schedule",
+      "title": "Insurance schedule",
+      "function": "risk-and-compliance",
+      "purpose": "Let the founder, a landlord or an investor see what cover the business holds and when it renews. It follows the fields of a certificate of liability insurance: insurer, policy number, line of cover, limits, and the effective and expiry dates.",
+      "audience": [
+        "founder",
+        "board",
+        "counsel"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 1,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "policies",
+          "title": "Policies held",
+          "hole": "Each policy: insurer, policy number, line of cover, limits, deductible, premium, and the effective and expiry dates, which no record type holds; an insurance policy record under legal/ would hold them."
+        },
+        {
+          "id": "required",
+          "title": "Cover others require",
+          "from": "assets/leases/*.json",
+          "as": "table",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Counterparty",
+              "field": "counterparty"
+            },
+            {
+              "title": "Kind",
+              "field": "kind"
+            },
+            {
+              "title": "Cover required",
+              "field": "insurance_required"
+            }
+          ]
+        },
+        {
+          "id": "broker",
+          "title": "Broker and claims",
+          "write": "Who places the cover and whom to call to make a claim."
+        }
+      ]
+    },
+    {
+      "id": "information-security-policy",
+      "title": "Information security policy",
+      "function": "risk-and-compliance",
+      "purpose": "Say how the business protects the information it holds and who must do what. It follows the policy ISO/IEC 27001:2022 clause 5.2 asks for (iso-iec-27001-2022-information-security) and groups the controls by the four themes of its Annex A, named here by their ids only. Who may read and write what is in the data and access policy.",
+      "audience": [
+        "team"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 3,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "purpose",
+          "title": "Purpose and commitment",
+          "write": "Why information security matters to this business, and its commitment to meet its requirements and keep improving."
+        },
+        {
+          "id": "systems",
+          "title": "Information systems in scope",
+          "from": "it/connections/*.json",
+          "as": "table",
+          "optional": true,
+          "columns": [
+            {
+              "title": "System",
+              "field": "title"
+            },
+            {
+              "title": "Reads",
+              "field": "access.reads"
+            },
+            {
+              "title": "Writes",
+              "field": "access.writes"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "a5",
+          "title": "Organizational controls (A.5)",
+          "write": "The rules for roles, suppliers, incidents and compliance."
+        },
+        {
+          "id": "a6",
+          "title": "People controls (A.6)",
+          "write": "Screening, terms of work, awareness and what happens when someone leaves."
+        },
+        {
+          "id": "a7",
+          "title": "Physical controls (A.7)",
+          "write": "Premises, equipment and media."
+        },
+        {
+          "id": "assets",
+          "title": "Equipment that holds data",
+          "from": "assets/register/*.json",
+          "as": "table",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Asset",
+              "field": "name"
+            },
+            {
+              "title": "Category",
+              "field": "category"
+            },
+            {
+              "title": "Holds data",
+              "field": "holds_data"
+            },
+            {
+              "title": "Custodian",
+              "field": "custodian"
+            }
+          ]
+        },
+        {
+          "id": "a8",
+          "title": "Technological controls (A.8)",
+          "write": "Devices, access, backups, logging, encryption and secure development."
+        }
+      ]
+    },
+    {
+      "id": "offer-letter",
+      "title": "Offer letter",
+      "function": "human-capital",
+      "purpose": "Offer a person a job in writing so both sides know the terms before the first day. It follows the usual parts of an offer letter: the position and start date, pay, benefits, the nature of employment, the conditions of the offer and acceptance.",
+      "audience": [
+        "team",
+        "counsel"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf",
+        "docx"
+      ],
+      "why_format": "It is read alone and kept, and counsel or the other party marks up the terms, so it is a document with a Word copy and never slides.",
+      "words_per_page": 400,
+      "pages": 2,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "business",
+          "title": "The business",
+          "from": "venture.json",
+          "field": "name"
+        },
+        {
+          "id": "position",
+          "title": "Position",
+          "write": "The title, start date, place of work and who the person reports to."
+        },
+        {
+          "id": "pay",
+          "title": "Pay and equity",
+          "hole": "The salary or rate, the pay schedule and any equity grant, which no record type holds for a person before they join; a compensation record under people/ would hold them."
+        },
+        {
+          "id": "benefits",
+          "title": "Benefits",
+          "hole": "The benefits the person gets, which no record type holds; a people policy record under people/ would hold them."
+        },
+        {
+          "id": "employment",
+          "title": "Nature of employment",
+          "write": "Whether employment is at will or for a term, and the notice either side gives."
+        },
+        {
+          "id": "conditions",
+          "title": "Conditions",
+          "write": "What the offer depends on, such as proof of the right to work and signing the confidentiality and invention assignment agreement."
+        },
+        {
+          "id": "acceptance",
+          "title": "Acceptance",
+          "write": "How and by when to accept, and the line the person signs."
+        }
+      ]
+    },
+    {
+      "id": "contractor-agreement",
+      "title": "Independent contractor agreement",
+      "function": "human-capital",
+      "purpose": "Engage an independent contractor on clear terms. It follows the usual parts of an independent contractor agreement: the parties, the services, the fees, the contractor's independent status, intellectual property and confidentiality, term and termination, governing law and signatures.",
+      "audience": [
+        "team",
+        "counsel"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf",
+        "docx"
+      ],
+      "why_format": "It is read alone and kept, and counsel or the other party marks up the terms, so it is a document with a Word copy and never slides.",
+      "words_per_page": 400,
+      "pages": 2,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "business",
+          "title": "The business",
+          "from": "venture.json",
+          "field": "name"
+        },
+        {
+          "id": "parties",
+          "title": "The parties",
+          "write": "The legal names and addresses of the business and the contractor."
+        },
+        {
+          "id": "services",
+          "title": "Services",
+          "write": "What the contractor delivers and by when."
+        },
+        {
+          "id": "fees",
+          "title": "Fees and invoicing",
+          "hole": "The rate, how invoices are sent and when they are paid, which no record type holds; a contract record under people/ would hold them."
+        },
+        {
+          "id": "status",
+          "title": "Independent status",
+          "write": "That the contractor controls how the work is done, supplies their own tools, pays their own taxes and is not an employee."
+        },
+        {
+          "id": "ip",
+          "title": "Intellectual property and confidentiality",
+          "write": "That the work product belongs to the business, and what the contractor keeps confidential."
+        },
+        {
+          "id": "term",
+          "title": "Term, termination and law",
+          "write": "How long the agreement runs, how either side ends it, and the law that governs it."
+        },
+        {
+          "id": "signatures",
+          "title": "Signatures",
+          "write": "Each party's name, title, signature and date."
+        }
+      ]
+    },
+    {
+      "id": "performance-review",
+      "title": "Performance review",
+      "function": "human-capital",
+      "purpose": "Tell a person how their work measured up against what they set out to do, and what comes next. It follows a goal-based review: the goals for the period, results against each, strengths and gaps, a rating, a development plan and sign-off.",
+      "audience": [
+        "team"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 2,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "person",
+          "title": "Who and when",
+          "write": "Who is reviewed, by whom, and the period the review covers."
+        },
+        {
+          "id": "goals",
+          "title": "Goals in the period",
+          "from": "foundation/goals/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Goal",
+              "field": "statement"
+            },
+            {
+              "title": "Owner",
+              "field": "owner"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            },
+            {
+              "title": "Due",
+              "field": "due"
+            }
+          ]
+        },
+        {
+          "id": "results",
+          "title": "Results",
+          "write": "What the person achieved against each goal they owned, with the evidence."
+        },
+        {
+          "id": "assessment",
+          "title": "Strengths and gaps",
+          "write": "Where the person did well and where they fell short, each with an example."
+        },
+        {
+          "id": "rating",
+          "title": "Rating",
+          "hole": "The rating on the business's scale, which no record type holds; a review record under people/ would hold the scale and each rating."
+        },
+        {
+          "id": "development",
+          "title": "Development plan",
+          "write": "What the person will learn or practise next, and the support they get."
+        },
+        {
+          "id": "sign-off",
+          "title": "Sign-off",
+          "write": "The reviewer's and the person's names and the date, and any comment the person adds."
+        }
+      ]
+    },
+    {
+      "id": "compensation-policy",
+      "title": "Compensation policy",
+      "function": "human-capital",
+      "purpose": "Say how the business sets, reviews and explains pay. It follows the usual parts of a pay policy: the philosophy, the roles and their pay ranges, equity, benefits, and how pay is reviewed.",
+      "audience": [
+        "team",
+        "founder"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 2,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "philosophy",
+          "title": "Philosophy",
+          "write": "What the business pays for and how it compares with the market."
+        },
+        {
+          "id": "roles",
+          "title": "Roles",
+          "from": "operations/team-plan.json",
+          "as": "table",
+          "items": "roles",
+          "columns": [
+            {
+              "title": "Role",
+              "field": "name"
+            },
+            {
+              "title": "Held by",
+              "field": "occupant"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "ranges",
+          "title": "Pay ranges",
+          "hole": "The pay range of each role or level, which no record type holds; a compensation record under people/ would hold them."
+        },
+        {
+          "id": "equity",
+          "title": "Equity granted",
+          "from": "governance/ownership.json",
+          "as": "table",
+          "items": "grants",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Holder",
+              "field": "holder"
+            },
+            {
+              "title": "Class",
+              "field": "class"
+            },
+            {
+              "title": "Amount",
+              "field": "amount"
+            },
+            {
+              "title": "Granted",
+              "field": "granted"
+            }
+          ]
+        },
+        {
+          "id": "benefits",
+          "title": "Benefits",
+          "hole": "The benefits each person gets, which no record type holds; a people policy record under people/ would hold them."
+        },
+        {
+          "id": "review",
+          "title": "How pay is reviewed",
+          "write": "When pay is reviewed, what it is reviewed against, and who decides."
+        }
+      ]
+    },
+    {
+      "id": "onboarding-checklist",
+      "title": "Onboarding checklist",
+      "function": "human-capital",
+      "purpose": "Make sure a new person has what they need on day one and knows the business by day ninety. It follows the four levels of onboarding, compliance, clarification, culture and connection, in the SHRM Foundation's guide (bauer-2010-onboarding-new-employees).",
+      "audience": [
+        "team"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 2,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "before",
+          "title": "Before day one",
+          "write": "The paperwork to sign, such as the right-to-work and tax forms and the signed agreement, and who prepares equipment and accounts."
+        },
+        {
+          "id": "access",
+          "title": "Systems to open",
+          "from": "it/connections/*.json",
+          "as": "table",
+          "optional": true,
+          "columns": [
+            {
+              "title": "System",
+              "field": "title"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            },
+            {
+              "title": "Reads",
+              "field": "access.reads"
+            }
+          ]
+        },
+        {
+          "id": "equipment",
+          "title": "Equipment",
+          "from": "assets/register/*.json",
+          "as": "table",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Asset",
+              "field": "name"
+            },
+            {
+              "title": "Category",
+              "field": "category"
+            },
+            {
+              "title": "Custodian",
+              "field": "custodian"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "people",
+          "title": "Who is who",
+          "from": "people/people.json",
+          "as": "table",
+          "items": "people",
+          "columns": [
+            {
+              "title": "Name",
+              "field": "name"
+            },
+            {
+              "title": "Role",
+              "field": "role"
+            },
+            {
+              "title": "Reports to",
+              "field": "reports_to"
+            }
+          ]
+        },
+        {
+          "id": "first-days",
+          "title": "The first days",
+          "write": "What the person does in the first day and week, and who they meet."
+        },
+        {
+          "id": "first-ninety",
+          "title": "The first ninety days",
+          "write": "What the person should know and have done by day thirty, sixty and ninety, and when they check in."
+        }
+      ]
+    },
+    {
+      "id": "user-research-report",
+      "title": "User research report",
+      "function": "products",
+      "purpose": "Tell the team what interviews with users found and what to do about it. It follows the usual parts of a research report: the objective, the method, the participants, the findings and the recommendations.",
+      "audience": [
+        "founder",
+        "team"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 3,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "objective",
+          "title": "Objective",
+          "write": "The question the research set out to answer."
+        },
+        {
+          "id": "method",
+          "title": "Method",
+          "write": "How participants were found and how the interviews were run."
+        },
+        {
+          "id": "participants",
+          "title": "Participants",
+          "from": "validation/interviews/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Interview",
+              "field": "id"
+            },
+            {
+              "title": "Date",
+              "field": "at"
+            },
+            {
+              "title": "Person",
+              "field": "person"
+            },
+            {
+              "title": "Profile",
+              "field": "icp"
+            },
+            {
+              "title": "Consent",
+              "field": "consent.given"
+            }
+          ]
+        },
+        {
+          "id": "problems",
+          "title": "Problems raised",
+          "from": "validation/interviews/*.json",
+          "as": "table",
+          "items": "problems",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Interview",
+              "field": "^id"
+            },
+            {
+              "title": "Problem",
+              "field": "problem"
+            },
+            {
+              "title": "Raised",
+              "field": "raised"
+            },
+            {
+              "title": "Ranked first",
+              "field": "ranked_first"
+            },
+            {
+              "title": "Pays for a workaround",
+              "field": "pays_for_workaround"
+            }
+          ]
+        },
+        {
+          "id": "workarounds",
+          "title": "What they use today",
+          "from": "validation/interviews/*.json",
+          "as": "table",
+          "items": "current_solutions",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Interview",
+              "field": "^id"
+            },
+            {
+              "title": "For",
+              "field": "for"
+            },
+            {
+              "title": "What it does",
+              "field": "what_it_does"
+            },
+            {
+              "title": "What it does not",
+              "field": "what_it_doesnt"
+            }
+          ]
+        },
+        {
+          "id": "findings",
+          "title": "Findings",
+          "write": "What the interviews showed, each finding with how many participants it came from."
+        },
+        {
+          "id": "recommendations",
+          "title": "Recommendations",
+          "write": "What the team should do next because of it."
+        }
+      ]
+    },
+    {
+      "id": "campaign-brief",
+      "title": "Campaign brief",
+      "function": "marketing-and-sales",
+      "purpose": "Give everyone working on a campaign the same objective, audience and message before work starts. It follows the parts of a campaign brief: objective, audience, message, channels, budget, timing and measures.",
+      "audience": [
+        "team",
+        "founder"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 2,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "campaigns",
+          "title": "Campaigns",
+          "from": "operations/time-boxes/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Campaign",
+              "field": "title"
+            },
+            {
+              "title": "Kind",
+              "field": "kind"
+            },
+            {
+              "title": "Goal",
+              "field": "goal"
+            },
+            {
+              "title": "Starts",
+              "field": "starts"
+            },
+            {
+              "title": "Ends",
+              "field": "ends"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "objective",
+          "title": "Objective",
+          "write": "What the campaign must achieve, as a number and a date."
+        },
+        {
+          "id": "audience",
+          "title": "Audience",
+          "from": "foundation/icp/*.json",
+          "field": "who"
+        },
+        {
+          "id": "message",
+          "title": "Message",
+          "from": "foundation/value-proposition.json",
+          "field": "statement"
+        },
+        {
+          "id": "channels",
+          "title": "Channels",
+          "write": "Where the campaign runs and why there."
+        },
+        {
+          "id": "budget",
+          "title": "Budget",
+          "hole": "The money the campaign may spend, which no record type holds per campaign; a campaign record under marketing/ would hold it."
+        },
+        {
+          "id": "measures",
+          "title": "Measures",
+          "write": "How the result is counted, and when it is judged."
+        }
+      ]
+    },
+    {
+      "id": "case-study",
+      "title": "Case study",
+      "function": "marketing-and-sales",
+      "purpose": "Show a prospect how one customer's problem was solved and what changed. It follows the challenge, solution and result structure of a customer case study, with a customer quote. Publishing it is a public commitment and needs the customer's written permission.",
+      "audience": [
+        "public",
+        "customer"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 2,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "customer",
+          "title": "The customer",
+          "from": "customers/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Customer",
+              "field": "name"
+            },
+            {
+              "title": "Who they are",
+              "field": "summary"
+            }
+          ]
+        },
+        {
+          "id": "challenge",
+          "title": "Challenge",
+          "write": "The problem the customer had and what it cost them."
+        },
+        {
+          "id": "engagement",
+          "title": "What we did",
+          "from": "service-delivery/engagements/*.json",
+          "as": "table",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Engagement",
+              "field": "title"
+            },
+            {
+              "title": "Client",
+              "field": "client"
+            },
+            {
+              "title": "Start",
+              "field": "start"
+            },
+            {
+              "title": "End",
+              "field": "end"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "solution",
+          "title": "Solution",
+          "write": "What the business did and how."
+        },
+        {
+          "id": "results",
+          "title": "Results",
+          "write": "What changed for the customer, in numbers the customer agreed to publish."
+        },
+        {
+          "id": "quote",
+          "title": "In their words",
+          "write": "A quote from a named person at the customer."
+        },
+        {
+          "id": "permission",
+          "title": "Permission",
+          "write": "Who at the customer approved publication, and when."
+        }
+      ]
+    },
+    {
+      "id": "content-calendar",
+      "title": "Content calendar",
+      "function": "marketing-and-sales",
+      "purpose": "Plan what the business publishes, where and when, and show what has gone out. It follows the columns of an editorial calendar: date, channel, topic, format, owner and status.",
+      "audience": [
+        "team"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 1,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "themes",
+          "title": "Themes",
+          "write": "The themes for the period and why they matter to the audience."
+        },
+        {
+          "id": "channels",
+          "title": "Channels",
+          "from": "governance/publication-policy.json",
+          "as": "table",
+          "items": "channels",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Channel",
+              "field": "name"
+            },
+            {
+              "title": "Kind",
+              "field": "kind"
+            },
+            {
+              "title": "Destination",
+              "field": "destination"
+            }
+          ]
+        },
+        {
+          "id": "planned",
+          "title": "Planned pieces",
+          "hole": "Each planned piece: date, channel, topic, format, owner and status, which no record type holds; a content plan record under marketing/ would hold them."
+        },
+        {
+          "id": "published",
+          "title": "Published",
+          "from": "governance/publications.json",
+          "as": "table",
+          "items": "entries",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Channel",
+              "field": "channel"
+            },
+            {
+              "title": "Kind",
+              "field": "kind"
+            },
+            {
+              "title": "Published",
+              "field": "at"
+            },
+            {
+              "title": "Where",
+              "field": "url"
+            },
+            {
+              "title": "Approved by",
+              "field": "approved_by"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "purchase-order",
+      "title": "Purchase order",
+      "function": "supply-chain",
+      "purpose": "Tell a supplier exactly what the business is buying, at what price, delivered where and when. It follows the usual fields of a purchase order: buyer, supplier, order number and date, each line's item, quantity, unit and price, the total, the delivery date and place under an Incoterms 2020 rule (icc-incoterms-2020), the payment terms and an authorizing signature.",
+      "audience": [
+        "partner",
+        "founder"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 1,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "business",
+          "title": "The business",
+          "from": "venture.json",
+          "field": "name"
+        },
+        {
+          "id": "orders",
+          "title": "Orders",
+          "from": "supply-chain/purchase-orders/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Order",
+              "field": "id"
+            },
+            {
+              "title": "Supplier",
+              "field": "supplier"
+            },
+            {
+              "title": "Ordered",
+              "field": "ordered_on"
+            },
+            {
+              "title": "Deliver by",
+              "field": "delivery_date"
+            },
+            {
+              "title": "Incoterm",
+              "field": "incoterm"
+            },
+            {
+              "title": "Named place",
+              "field": "named_place"
+            },
+            {
+              "title": "Payment terms",
+              "field": "payment_terms"
+            },
+            {
+              "title": "Total",
+              "field": "total"
+            },
+            {
+              "title": "Currency",
+              "field": "currency"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "lines",
+          "title": "Lines",
+          "from": "supply-chain/purchase-orders/*.json",
+          "as": "table",
+          "items": "lines",
+          "columns": [
+            {
+              "title": "Order",
+              "field": "^id"
+            },
+            {
+              "title": "Item",
+              "field": "item"
+            },
+            {
+              "title": "Quantity",
+              "field": "quantity"
+            },
+            {
+              "title": "Unit",
+              "field": "unit"
+            },
+            {
+              "title": "Unit price",
+              "field": "unit_price"
+            }
+          ]
+        },
+        {
+          "id": "terms",
+          "title": "Conditions of purchase",
+          "write": "The conditions that apply to every order, such as inspection, rejection and late delivery."
+        },
+        {
+          "id": "authorization",
+          "title": "Authorized by",
+          "write": "The name, title and signature of the person who approved the order."
+        }
+      ]
+    },
+    {
+      "id": "supplier-agreement",
+      "title": "Supplier agreement",
+      "function": "supply-chain",
+      "purpose": "Set the terms the business buys on from a supplier, once, so each order need not. It follows the usual parts of a supply agreement: the parties, what is supplied, ordering and lead times, prices and payment, delivery under an Incoterms 2020 rule, quality and inspection, term, liability and law, and signatures.",
+      "audience": [
+        "partner",
+        "counsel"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf",
+        "docx"
+      ],
+      "why_format": "It is read alone and kept, and counsel or the other party marks up the terms, so it is a document with a Word copy and never slides.",
+      "words_per_page": 400,
+      "pages": 2,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "business",
+          "title": "The business",
+          "from": "venture.json",
+          "field": "name"
+        },
+        {
+          "id": "suppliers",
+          "title": "Suppliers and what they supply",
+          "from": "supply-chain/suppliers/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Supplier",
+              "field": "name"
+            },
+            {
+              "title": "Supplies",
+              "field": "supplies"
+            },
+            {
+              "title": "Kind",
+              "field": "kind"
+            },
+            {
+              "title": "Lead time in days",
+              "field": "lead_time_days"
+            },
+            {
+              "title": "Minimum order",
+              "field": "moq"
+            },
+            {
+              "title": "Certifications",
+              "field": "certifications"
+            }
+          ]
+        },
+        {
+          "id": "ordering",
+          "title": "Ordering",
+          "write": "How orders are placed and confirmed, forecasts, and what happens when a lead time slips."
+        },
+        {
+          "id": "prices",
+          "title": "Prices and payment",
+          "hole": "The agreed prices, how they change and the payment terms, which no record type holds per supplier; a supply agreement record under supply-chain/ would hold them."
+        },
+        {
+          "id": "delivery",
+          "title": "Delivery",
+          "write": "The Incoterms 2020 rule and named place, and when risk passes to the business."
+        },
+        {
+          "id": "quality",
+          "title": "Quality and inspection",
+          "write": "The specifications, how goods are inspected, and what happens to goods that fail."
+        },
+        {
+          "id": "term",
+          "title": "Term, liability and law",
+          "write": "How long the agreement runs, how it ends, the limits of liability and the governing law."
+        },
+        {
+          "id": "signatures",
+          "title": "Signatures",
+          "write": "Each party's name, title, signature and date."
+        }
+      ]
+    },
+    {
+      "id": "bill-of-materials",
+      "title": "Bill of materials",
+      "function": "supply-chain",
+      "purpose": "List every part and material that goes into a product, so it can be bought, built and costed. It follows the columns of a bill of materials: level, part number, description, quantity per unit, unit of measure, supplier and cost.",
+      "audience": [
+        "team",
+        "partner"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 1,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "products",
+          "title": "Products",
+          "from": "products/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Product",
+              "field": "name"
+            },
+            {
+              "title": "Offering",
+              "field": "offering"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "items",
+          "title": "Parts and materials",
+          "hole": "Each part or material: level, part number, description, quantity per unit, unit of measure, supplier and cost, which no record type holds; a bill of materials record under supply-chain/ would hold them."
+        },
+        {
+          "id": "suppliers",
+          "title": "Suppliers",
+          "from": "supply-chain/suppliers/*.json",
+          "as": "table",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Supplier",
+              "field": "name"
+            },
+            {
+              "title": "Supplies",
+              "field": "supplies"
+            },
+            {
+              "title": "Single source",
+              "field": "single_source"
+            },
+            {
+              "title": "Lead time in days",
+              "field": "lead_time_days"
+            }
+          ]
+        },
+        {
+          "id": "revision",
+          "title": "Revision",
+          "write": "The revision of this bill, what changed and who approved it."
+        }
+      ]
+    },
+    {
+      "id": "maintenance-schedule",
+      "title": "Maintenance schedule",
+      "function": "assets",
+      "purpose": "Keep the business's equipment working by planning its upkeep instead of waiting for it to break. It follows a planned maintenance schedule in the spirit of ISO 55000 asset management (iso-55000-2024-asset-management): each asset, the task, how often, when it was last done, when it is next due and who does it.",
+      "audience": [
+        "team"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 1,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "assets",
+          "title": "Assets",
+          "from": "assets/register/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Asset",
+              "field": "name"
+            },
+            {
+              "title": "Category",
+              "field": "category"
+            },
+            {
+              "title": "Location",
+              "field": "location"
+            },
+            {
+              "title": "Custodian",
+              "field": "custodian"
+            },
+            {
+              "title": "Warranty ends",
+              "field": "warranty_end"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "tasks",
+          "title": "Planned tasks",
+          "hole": "Each maintenance task: the asset, what is done, how often, when it was last done, when it is next due and who does it, which no record type holds; a maintenance plan record under assets/ would hold them."
+        },
+        {
+          "id": "contacts",
+          "title": "When something breaks",
+          "write": "Whom to call for each kind of equipment, and how a fault is reported."
+        }
+      ]
+    },
+    {
+      "id": "disaster-recovery-plan",
+      "title": "Disaster recovery plan",
+      "function": "it",
+      "purpose": "Let the business restore its systems and data after a failure, in a known order and time. It follows the information system contingency plan of NIST SP 800-34 (nist-sp-800-34-contingency-planning): the systems, their recovery objectives, backups, the recovery procedure, who does it, and testing.",
+      "audience": [
+        "founder",
+        "team"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 3,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "systems",
+          "title": "Systems",
+          "from": "it/connections/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "System",
+              "field": "title"
+            },
+            {
+              "title": "Source",
+              "field": "source"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            },
+            {
+              "title": "What stops when it fails",
+              "field": "failure.blocks"
+            }
+          ]
+        },
+        {
+          "id": "objectives",
+          "title": "Recovery objectives",
+          "hole": "For each system, how long it may be down and how much data may be lost, its recovery time and recovery point objectives, which no record type holds; a recovery objective record under it/ would hold them."
+        },
+        {
+          "id": "exit",
+          "title": "Getting the data back",
+          "from": "it/connections/*.json",
+          "as": "table",
+          "optional": true,
+          "columns": [
+            {
+              "title": "System",
+              "field": "title"
+            },
+            {
+              "title": "Export",
+              "field": "exit.export"
+            },
+            {
+              "title": "Disconnect",
+              "field": "exit.disconnect"
+            }
+          ]
+        },
+        {
+          "id": "backups",
+          "title": "Backups",
+          "write": "What is backed up, how often, where the copies live and who can restore them."
+        },
+        {
+          "id": "procedure",
+          "title": "Recovery procedure",
+          "write": "The order systems come back in, the steps for each, and who does them."
+        },
+        {
+          "id": "testing",
+          "title": "Testing",
+          "write": "When the plan is tested and what the last test showed."
+        }
+      ]
+    },
+    {
+      "id": "project-charter",
+      "title": "Project charter",
+      "function": "capabilities",
+      "purpose": "Authorize a project and give its manager the authority to use the business's resources on it. It follows the project charter of the PMBOK Guide (pmi-2021-pmbok-guide): purpose, objectives and success criteria, high-level requirements, summary milestones, budget, stakeholders, risks, and the sponsor's authorization.",
+      "audience": [
+        "founder",
+        "team"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 2,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "initiatives",
+          "title": "The projects",
+          "from": "foundation/initiatives/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Project",
+              "field": "name"
+            },
+            {
+              "title": "Why",
+              "field": "why"
+            },
+            {
+              "title": "Owner",
+              "field": "owner"
+            },
+            {
+              "title": "Starts",
+              "field": "starts"
+            },
+            {
+              "title": "Ends",
+              "field": "ends"
+            },
+            {
+              "title": "Budget",
+              "field": "budget.amount"
+            },
+            {
+              "title": "Currency",
+              "field": "budget.currency"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "milestones",
+          "title": "Summary milestones",
+          "from": "foundation/initiatives/*.json",
+          "as": "table",
+          "items": "milestones",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Project",
+              "field": "^name"
+            },
+            {
+              "title": "Milestone",
+              "field": "name"
+            },
+            {
+              "title": "Due",
+              "field": "due"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "requirements",
+          "title": "Requirements and scope",
+          "write": "What the project must deliver, how success is judged, and what is out of scope."
+        },
+        {
+          "id": "stakeholders",
+          "title": "Stakeholders",
+          "write": "Who the project affects and who must be kept informed."
+        },
+        {
+          "id": "risks",
+          "title": "Risks",
+          "write": "The main risks to the project and what is assumed."
+        },
+        {
+          "id": "authorization",
+          "title": "Authorization",
+          "write": "Who sponsors the project, who manages it and with what authority, and the sponsor's signature."
+        }
+      ]
+    },
+    {
+      "id": "raci-matrix",
+      "title": "Responsibility assignment matrix",
+      "function": "capabilities",
+      "purpose": "Show who does, who answers for, who is asked and who is told about each piece of work. It follows the RACI responsibility assignment matrix of the PMBOK Guide (pmi-2021-pmbok-guide): responsible, accountable, consulted and informed, with one accountable party per activity.",
+      "audience": [
+        "team"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 2,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "people",
+          "title": "People",
+          "from": "people/people.json",
+          "as": "table",
+          "items": "people",
+          "columns": [
+            {
+              "title": "Name",
+              "field": "name"
+            },
+            {
+              "title": "Role",
+              "field": "role"
+            },
+            {
+              "title": "Reports to",
+              "field": "reports_to"
+            }
+          ]
+        },
+        {
+          "id": "decisions",
+          "title": "Who decides",
+          "from": "governance/decision-rights.json",
+          "as": "table",
+          "items": "classes",
+          "columns": [
+            {
+              "title": "Decision",
+              "field": "id"
+            },
+            {
+              "title": "What it covers",
+              "field": "description"
+            },
+            {
+              "title": "Owner",
+              "field": "owner"
+            },
+            {
+              "title": "Level",
+              "field": "level"
+            }
+          ]
+        },
+        {
+          "id": "matrix",
+          "title": "The matrix",
+          "hole": "Who is responsible, accountable, consulted and informed for each activity. naive owners lists the accountable owner of each APQC element, and no record type holds the responsible, consulted and informed parts; a RACI record under operations/ would hold them."
+        }
+      ]
+    },
+    {
+      "id": "quality-manual",
+      "title": "Quality manual",
+      "function": "capabilities",
+      "purpose": "Describe how the business makes sure what it delivers is right and keeps getting better. Its sections are the headings of ISO 9001:2015 clauses 4 to 10 (iso-9001-2015-quality-management), named by their numbers, with the business's own words and records under each.",
+      "audience": [
+        "team",
+        "customer"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 4,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "context",
+          "title": "Context of the organization (clause 4)",
+          "write": "What the business does, for whom, and the scope of its quality management system."
+        },
+        {
+          "id": "leadership",
+          "title": "Leadership (clause 5)",
+          "write": "The quality policy, and who answers for it."
+        },
+        {
+          "id": "planning",
+          "title": "Planning (clause 6)",
+          "from": "legal/risks/*.json",
+          "as": "table",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Risk",
+              "field": "title"
+            },
+            {
+              "title": "Owner",
+              "field": "owner"
+            },
+            {
+              "title": "Treatment",
+              "field": "treatment"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "support",
+          "title": "Support (clause 7)",
+          "write": "The people, skills, tools and documented information the system needs, and how documents are controlled."
+        },
+        {
+          "id": "operation",
+          "title": "Operation (clause 8)",
+          "from": "capabilities/processes/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Process",
+              "field": "name"
+            },
+            {
+              "title": "Purpose",
+              "field": "purpose"
+            },
+            {
+              "title": "Owner",
+              "field": "owner"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "evaluation",
+          "title": "Performance evaluation (clause 9)",
+          "from": "capabilities/processes/*.json",
+          "as": "table",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Process",
+              "field": "name"
+            },
+            {
+              "title": "Runs",
+              "field": "measures.runs"
+            },
+            {
+              "title": "Rework rate",
+              "field": "measures.rework_rate"
+            },
+            {
+              "title": "As of",
+              "field": "measures.as_of"
+            }
+          ]
+        },
+        {
+          "id": "improvement",
+          "title": "Improvement (clause 10)",
+          "from": "capabilities/postmortems/*.json",
+          "as": "table",
+          "items": "actions",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Action",
+              "field": "action"
+            },
+            {
+              "title": "Owner",
+              "field": "owner"
+            },
+            {
+              "title": "Due",
+              "field": "due"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "annual-operating-plan",
+      "title": "Annual operating plan",
+      "function": "strategy",
+      "purpose": "Turn the strategy into the year's work: what the business will achieve, through which initiatives, with what money and people. It follows the parts of an annual operating plan: the year's objectives, the initiatives behind them, the budget, the headcount plan and the assumptions.",
+      "audience": [
+        "founder",
+        "board",
+        "team"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 3,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "goals",
+          "title": "The year's objectives",
+          "from": "foundation/goals/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Objective",
+              "field": "statement"
+            },
+            {
+              "title": "Cycle",
+              "field": "cycle"
+            },
+            {
+              "title": "Owner",
+              "field": "owner"
+            },
+            {
+              "title": "Due",
+              "field": "due"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "initiatives",
+          "title": "Initiatives",
+          "from": "foundation/initiatives/*.json",
+          "as": "table",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Initiative",
+              "field": "name"
+            },
+            {
+              "title": "Owner",
+              "field": "owner"
+            },
+            {
+              "title": "Starts",
+              "field": "starts"
+            },
+            {
+              "title": "Ends",
+              "field": "ends"
+            },
+            {
+              "title": "Budget",
+              "field": "budget.amount"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "budget",
+          "title": "Budget",
+          "from": "finance/budget/*.json",
+          "as": "table",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Budget",
+              "field": "title"
+            },
+            {
+              "title": "Scenario",
+              "field": "scenario"
+            },
+            {
+              "title": "Start",
+              "field": "start"
+            },
+            {
+              "title": "End",
+              "field": "end"
+            },
+            {
+              "title": "Currency",
+              "field": "currency"
+            },
+            {
+              "title": "Opening cash",
+              "field": "opening_cash"
+            }
+          ]
+        },
+        {
+          "id": "headcount",
+          "title": "People",
+          "from": "operations/team-plan.json",
+          "as": "table",
+          "items": "roles",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Role",
+              "field": "name"
+            },
+            {
+              "title": "Held by",
+              "field": "occupant"
+            },
+            {
+              "title": "Needed by",
+              "field": "needed_by"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "assumptions",
+          "title": "Assumptions",
+          "write": "What the plan assumes about customers, prices and costs, and what would change it."
+        }
+      ]
+    },
+    {
+      "id": "statement-of-work",
+      "title": "Statement of work",
+      "function": "service-delivery",
+      "purpose": "Fix what one engagement delivers, how each deliverable is accepted, when, for what price, and how changes are agreed. It follows the procurement statement of work in the PMBOK Guide (pmi-2021-pmbok-guide): scope, deliverables with acceptance criteria, schedule, price and change control.",
+      "audience": [
+        "customer",
+        "counsel"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf",
+        "docx"
+      ],
+      "why_format": "It is read alone and kept, and counsel or the other party marks up the terms, so it is a document with a Word copy and never slides.",
+      "words_per_page": 400,
+      "pages": 2,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "engagements",
+          "title": "Engagements",
+          "from": "service-delivery/engagements/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Engagement",
+              "field": "title"
+            },
+            {
+              "title": "Client",
+              "field": "client"
+            },
+            {
+              "title": "Offer",
+              "field": "offer"
+            },
+            {
+              "title": "Start",
+              "field": "start"
+            },
+            {
+              "title": "End",
+              "field": "end"
+            },
+            {
+              "title": "Price model",
+              "field": "price_model"
+            },
+            {
+              "title": "Budget",
+              "field": "budget"
+            },
+            {
+              "title": "Currency",
+              "field": "currency"
+            }
+          ]
+        },
+        {
+          "id": "scope",
+          "title": "Scope",
+          "write": "What the work includes and what it does not."
+        },
+        {
+          "id": "deliverables",
+          "title": "Deliverables and acceptance",
+          "from": "service-delivery/engagements/*.json",
+          "as": "table",
+          "items": "deliverables",
+          "columns": [
+            {
+              "title": "Engagement",
+              "field": "^title"
+            },
+            {
+              "title": "Deliverable",
+              "field": "description"
+            },
+            {
+              "title": "Accepted when",
+              "field": "acceptance"
+            },
+            {
+              "title": "Due",
+              "field": "due"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "changes",
+          "title": "Changes",
+          "from": "service-delivery/engagements/*.json",
+          "as": "table",
+          "items": "changes",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Engagement",
+              "field": "^title"
+            },
+            {
+              "title": "Change",
+              "field": "change"
+            },
+            {
+              "title": "Price impact",
+              "field": "price_impact"
+            },
+            {
+              "title": "Days impact",
+              "field": "days_impact"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            }
+          ]
+        },
+        {
+          "id": "signatures",
+          "title": "Signatures",
+          "write": "Each party's name, title, signature and date."
+        }
+      ]
+    },
+    {
+      "id": "meeting-minutes",
+      "title": "Meeting minutes",
+      "function": "capabilities",
+      "purpose": "Keep the record of what a working meeting covered, decided and handed on. It follows the parts of minutes: the meeting and its goal, each agenda item and its result, what was said, and the outcome with its follow-up.",
+      "audience": [
+        "team"
+      ],
+      "artifact_kind": "document",
+      "highest_rung": "reading-copy",
+      "formats": [
+        "md",
+        "pdf"
+      ],
+      "why_format": "It is read alone and in order, and printed or filed, so it is a document and never slides.",
+      "words_per_page": 400,
+      "pages": 2,
+      "style": [
+        {
+          "record_type": "marketing-brand",
+          "field": "name"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "voice"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "fonts"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "typefaces"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "colors"
+        },
+        {
+          "record_type": "marketing-brand",
+          "field": "marks"
+        }
+      ],
+      "sections": [
+        {
+          "id": "meetings",
+          "title": "Meetings",
+          "from": "operations/meetings/*.json",
+          "as": "table",
+          "columns": [
+            {
+              "title": "Meeting",
+              "field": "title"
+            },
+            {
+              "title": "Goal",
+              "field": "goal"
+            },
+            {
+              "title": "Scheduled",
+              "field": "scheduled_for"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            },
+            {
+              "title": "Goal reached",
+              "field": "outcome.reached"
+            }
+          ]
+        },
+        {
+          "id": "agenda",
+          "title": "Agenda and results",
+          "from": "operations/meetings/*.json",
+          "as": "table",
+          "items": "agenda",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Meeting",
+              "field": "^title"
+            },
+            {
+              "title": "Item",
+              "field": "title"
+            },
+            {
+              "title": "Owner",
+              "field": "owner"
+            },
+            {
+              "title": "Status",
+              "field": "status"
+            },
+            {
+              "title": "Result",
+              "field": "result"
+            }
+          ]
+        },
+        {
+          "id": "minutes",
+          "title": "Minutes",
+          "from": "operations/meetings/*.json",
+          "as": "table",
+          "items": "minutes",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Meeting",
+              "field": "^title"
+            },
+            {
+              "title": "At",
+              "field": "at"
+            },
+            {
+              "title": "By",
+              "field": "by"
+            },
+            {
+              "title": "Item",
+              "field": "item"
+            },
+            {
+              "title": "Note",
+              "field": "text"
+            }
+          ]
+        },
+        {
+          "id": "outcome",
+          "title": "Outcome and follow-up",
+          "from": "operations/meetings/*.json",
+          "as": "table",
+          "optional": true,
+          "columns": [
+            {
+              "title": "Meeting",
+              "field": "title"
+            },
+            {
+              "title": "Outcome",
+              "field": "outcome.summary"
+            },
+            {
+              "title": "Follow-up",
+              "field": "outcome.follow_up"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

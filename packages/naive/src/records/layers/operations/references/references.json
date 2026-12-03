@@ -487,6 +487,283 @@
         "is": "adopted",
         "why": "The library's data steward is DAMA's steward: it defines data, watches its quality and audits its use; the database architect, accountable for 8.4, is the owner's side, and the systems that hold the data are the custodian's."
       }
+    },
+    {
+      "id": "robert-2020-rules-of-order",
+      "title": "Robert's Rules of Order Newly Revised (12th edition)",
+      "authors": [
+        "Henry M. Robert III",
+        "Daniel H. Honemann",
+        "Thomas J. Balch",
+        "Daniel E. Seabold",
+        "Shmuel Gerber"
+      ],
+      "year": 2020,
+      "kind": "book",
+      "method": "practitioner",
+      "summary": "Parliamentary procedure for deliberative assemblies, including what minutes record: the kind of meeting, who presided and recorded, approval of the previous minutes, each main motion as adopted and how it was decided, and adjournment.",
+      "url": "https://robertsrules.com/",
+      "informs": [
+        "field:document-catalog.kinds"
+      ],
+      "stance": {
+        "is": "adapted",
+        "why": "The board-minutes kind takes its sections from the content of minutes it describes (EE-298)."
+      }
+    },
+    {
+      "id": "dgcl-141-board-of-directors",
+      "title": "Delaware General Corporation Law, Title 8, Section 141: Board of directors",
+      "authors": [
+        "State of Delaware"
+      ],
+      "year": 2024,
+      "kind": "law",
+      "method": "standards",
+      "summary": "Sets how a corporation's board acts, and in subsection (f) lets the directors act without a meeting when all of them consent in writing or by electronic transmission.",
+      "url": "https://delcode.delaware.gov/title8/c001/sc04/index.html",
+      "informs": [
+        "field:document-catalog.kinds"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "The written-consent kind is the action by unanimous written consent that subsection (f) allows (EE-298). Other states and the Model Business Corporation Act have a like rule; Naive names Delaware as the common case."
+      }
+    },
+    {
+      "id": "ussg-8b2-1-compliance-and-ethics",
+      "title": "United States Sentencing Guidelines Manual, Section 8B2.1: Effective Compliance and Ethics Program",
+      "authors": [
+        "United States Sentencing Commission"
+      ],
+      "year": 2024,
+      "kind": "law",
+      "method": "standards",
+      "summary": "The elements of an effective compliance and ethics program: standards and procedures, oversight, training, a way to report concerns without fear of retaliation, and consistent discipline.",
+      "url": "https://www.ussc.gov/guidelines/2024-guidelines-manual/annotated-2024-chapter-8",
+      "informs": [
+        "field:document-catalog.kinds"
+      ],
+      "stance": {
+        "is": "adapted",
+        "why": "The code-of-conduct kind takes its sections from these elements (EE-298)."
+      }
+    },
+    {
+      "id": "irs-form-1023-conflict-of-interest-policy",
+      "title": "Instructions for Form 1023, Appendix A: Sample Conflict of Interest Policy",
+      "authors": [
+        "Internal Revenue Service"
+      ],
+      "year": 2020,
+      "kind": "standard",
+      "method": "organizational",
+      "summary": "A sample policy in articles: purpose, definitions, procedures (the duty to disclose, deciding whether a conflict exists, addressing it), records of proceedings, compensation, annual statements and periodic reviews.",
+      "url": "https://www.irs.gov/instructions/i1023",
+      "informs": [
+        "field:document-catalog.kinds"
+      ],
+      "stance": {
+        "is": "adapted",
+        "why": "The conflict-of-interest-policy kind follows its parts, written for any business and not only a charity (EE-298)."
+      }
+    },
+    {
+      "id": "iso-22301-2019-business-continuity",
+      "title": "ISO 22301:2019 Security and resilience: Business continuity management systems, Requirements",
+      "authors": [
+        "ISO/TC 292"
+      ],
+      "year": 2019,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "Requirements for a business continuity management system; clause 8 asks for a business impact analysis and risk assessment, continuity strategies, business continuity plans and procedures, and an exercise programme.",
+      "url": "https://www.iso.org/standard/75106.html",
+      "informs": [
+        "field:document-catalog.kinds"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "The business-continuity-plan kind takes its sections from clause 8, named in Naive's own words (EE-298)."
+      }
+    },
+    {
+      "id": "nist-sp-800-61r2-incident-handling",
+      "title": "NIST SP 800-61 Revision 2: Computer Security Incident Handling Guide",
+      "authors": [
+        "Paul Cichonski",
+        "Tom Millar",
+        "Tim Grance",
+        "Karen Scarfone"
+      ],
+      "year": 2012,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The incident response life cycle: preparation; detection and analysis; containment, eradication and recovery; and post-incident activity. Revision 3 (2025) reorganizes the guidance around the NIST Cybersecurity Framework 2.0 functions.",
+      "url": "https://csrc.nist.gov/pubs/sp/800/61/r2/final",
+      "informs": [
+        "field:document-catalog.kinds"
+      ],
+      "stance": {
+        "is": "adapted",
+        "why": "The incident-response-plan kind takes its sections from the Revision 2 life cycle, which a small business can follow without adopting the whole framework (EE-298); Revision 3 is the later edition."
+      }
+    },
+    {
+      "id": "iso-iec-27001-2022-information-security",
+      "title": "ISO/IEC 27001:2022 Information security, cybersecurity and privacy protection: Information security management systems, Requirements",
+      "authors": [
+        "ISO/IEC JTC 1/SC 27"
+      ],
+      "year": 2022,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "Requirements for an information security management system. Clause 5.2 asks for an information security policy, and Annex A lists reference controls in four themes: organizational (A.5), people (A.6), physical (A.7) and technological (A.8).",
+      "url": "https://www.iso.org/standard/27001",
+      "informs": [
+        "field:document-catalog.kinds"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "The information-security-policy kind groups its sections by the four Annex A themes, named by id and in Naive's own words, and copies no control text (EE-298)."
+      }
+    },
+    {
+      "id": "bauer-2010-onboarding-new-employees",
+      "title": "Onboarding New Employees: Maximizing Success",
+      "authors": [
+        "Talya N. Bauer"
+      ],
+      "year": 2010,
+      "kind": "paper",
+      "method": "practitioner",
+      "summary": "The SHRM Foundation's guide to onboarding, with its four levels: compliance, clarification, culture and connection.",
+      "url": "https://www.shrm.org/foundation",
+      "informs": [
+        "field:document-catalog.kinds"
+      ],
+      "stance": {
+        "is": "adapted",
+        "why": "The onboarding-checklist kind orders its sections by the four levels (EE-298)."
+      }
+    },
+    {
+      "id": "icc-incoterms-2020",
+      "title": "Incoterms 2020",
+      "authors": [
+        "International Chamber of Commerce"
+      ],
+      "year": 2019,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "Eleven rules for the delivery of goods in sale contracts, each saying where risk passes from seller to buyer and who arranges and pays for carriage.",
+      "url": "https://iccwbo.org/business-solutions/incoterms-rules/incoterms-2020/",
+      "informs": [
+        "field:document-catalog.kinds"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "The purchase-order and supplier-agreement kinds name the delivery term by its Incoterms 2020 rule, which the purchase-order record already holds (EE-298)."
+      }
+    },
+    {
+      "id": "iso-55000-2024-asset-management",
+      "title": "ISO 55000:2024 Asset management: Vocabulary, overview and principles",
+      "authors": [
+        "ISO/TC 251"
+      ],
+      "year": 2024,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The terms, overview and principles of managing physical and other assets over their life to realize value.",
+      "url": "https://www.iso.org/standard/83053.html",
+      "informs": [
+        "field:document-catalog.kinds"
+      ],
+      "stance": {
+        "is": "adapted",
+        "why": "The maintenance-schedule kind is a planned maintenance schedule in its spirit; Naive takes no requirement from the ISO 55000 family (EE-298)."
+      }
+    },
+    {
+      "id": "nist-sp-800-34-contingency-planning",
+      "title": "NIST SP 800-34 Revision 1: Contingency Planning Guide for Federal Information Systems",
+      "authors": [
+        "Marianne Swanson",
+        "Pauline Bowen",
+        "Amy Wohl Phillips",
+        "Dean Gallup",
+        "David Lynes"
+      ],
+      "year": 2010,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "How to plan for restoring information systems after a disruption: a business impact analysis with recovery time and recovery point objectives, preventive controls, recovery strategies, and an information system contingency plan that is tested and maintained.",
+      "url": "https://csrc.nist.gov/pubs/sp/800/34/r1/upd1/final",
+      "informs": [
+        "field:document-catalog.kinds"
+      ],
+      "stance": {
+        "is": "adapted",
+        "why": "The disaster-recovery-plan kind takes its sections from the information system contingency plan (EE-298)."
+      }
+    },
+    {
+      "id": "pmi-2021-pmbok-guide",
+      "title": "A Guide to the Project Management Body of Knowledge (PMBOK Guide), Seventh Edition",
+      "authors": [
+        "Project Management Institute"
+      ],
+      "year": 2021,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The standard for project management and its guide, whose artifacts include the project charter, the statement of work and the responsibility assignment matrix (RACI).",
+      "url": "https://www.pmi.org/standards/pmbok",
+      "informs": [
+        "field:document-catalog.kinds"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "The project-charter, statement-of-work and raci-matrix kinds follow these artifacts (EE-298)."
+      }
+    },
+    {
+      "id": "iso-9001-2015-quality-management",
+      "title": "ISO 9001:2015 Quality management systems: Requirements",
+      "authors": [
+        "ISO/TC 176/SC 2"
+      ],
+      "year": 2015,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "Requirements for a quality management system in clauses 4 to 10: context of the organization, leadership, planning, support, operation, performance evaluation and improvement. Clause 7.5.3 asks that documented information be controlled: identified, reviewed, approved, versioned, distributed, retained and disposed of.",
+      "url": "https://www.iso.org/standard/62085.html",
+      "informs": [
+        "field:document-catalog.kinds"
+      ],
+      "stance": {
+        "is": "adopted",
+        "why": "The quality-manual kind uses the clause headings and nothing else (EE-298). For clause 7.5.3, a rendered document's artifact record and its provenance line already identify, approve and version it."
+      }
+    },
+    {
+      "id": "iso-15489-1-2016-records-management",
+      "title": "ISO 15489-1:2016 Information and documentation: Records management, Concepts and principles",
+      "authors": [
+        "ISO/TC 46/SC 11"
+      ],
+      "year": 2016,
+      "kind": "standard",
+      "method": "standards",
+      "summary": "The concepts and principles of creating, capturing and managing records, including deciding how long each kind of record is kept and how it is disposed of.",
+      "url": "https://www.iso.org/standard/62542.html",
+      "informs": [
+        "field:document-catalog.kinds"
+      ],
+      "stance": {
+        "is": "alternative",
+        "why": "Considered for EE-298: a retention period is a jurisdiction's rule for a kind of record, so it belongs in a records schedule a business keeps, which no record type holds yet (not built), and not in the catalog."
+      }
     }
   ]
 }

@@ -1,0 +1,27 @@
+{
+  "id": "EE-298",
+  "date": "2026-12-03",
+  "decision": "The document catalog holds the standard documents each of the 13 functions produces. Thirty kinds join it, bringing it to 84: board minutes, written consent of the board, press release and data room index (external relationships); code of conduct, conflict of interest policy, business continuity plan after ISO 22301, incident response plan after NIST SP 800-61 Revision 2, insurance schedule and information security policy by ISO/IEC 27001 Annex A theme (risk and compliance); offer letter, independent contractor agreement, performance review, compensation policy and onboarding checklist (human capital); user research report (products); campaign brief, case study and content calendar (marketing and sales); purchase order, supplier agreement and bill of materials (supply chain); maintenance schedule (assets); disaster recovery plan after NIST SP 800-34 (IT); project charter and responsibility assignment matrix after the PMBOK Guide, quality manual by ISO 9001 clause heading, and meeting minutes (capabilities); annual operating plan (strategy); and statement of work (service delivery). Each section is bound to an existing record field, written by a person, or a hole naming the record type that would hold it. An agreement a counterparty marks up is also made as docx. Investor update, product requirements document, lease register and postmortem already exist under other names and are not added. No data room class field is added, because nothing reads it; document control already lives on the artifact record and provenance; record retention belongs in a records schedule no record type holds yet (not built). The finance statements wait for EE-290.",
+  "why": "Torian on 2026-12-03 18:12Z: \"if all of this was missing, there is likely also gaps in our documents too.\" An audit against the standard documents of each function found these missing. The design is docs/design/DOCUMENT_GAPS_2026-12-03.md.",
+  "status": "in-force",
+  "related": [
+    "EE-218",
+    "EE-282",
+    "EE-284",
+    "EE-290"
+  ],
+  "affects": [
+    {
+      "kind": "path",
+      "target": "docs/design/DOCUMENT_GAPS_2026-12-03.md",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/functions/documents.json",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

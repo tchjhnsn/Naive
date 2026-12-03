@@ -13,6 +13,8 @@ import { dirname, join } from "node:path";
 import type { Artifact, DocumentCatalog } from "../records/types/records.d.ts";
 import { readDataModel } from "../records/index.ts";
 import { ARTIFACT_SCHEMA, CATALOG, DATA_MODEL, DEPARTMENTS, FUNCTIONS } from "./check-documents.ts";
+import { render as renderKind } from "../engine/render-document.ts";
+import { runPromise } from "../core/effect/run.ts";
 
 const repo = new URL("../../../../", import.meta.url).pathname;
 const CHECK = join(repo, "packages/naive/src/checks/check-documents.ts");
@@ -277,6 +279,23 @@ t("the test environment and the schedule are holes, because no record type holds
   && /## When the testing happens\n\n_Still to prepare: The dates the testing is planned for/.test(plan.md), plan.md);
 t("the behaviours under test are a hole, because the data model maps no feature file",
   /## The behaviours under test\n\n_Still to prepare: The behaviours each check runs, written as Gherkin scenarios\._/.test(plan.md), plan.md);
+
+// Every kind in the catalog renders from the coaching example, the finished business folder, with each required
+// section under its own heading, whether its records are there or it is still to prepare (EE-298).
+{
+  const coaching = join(tmp, "steadfast");
+  cpSync(join(repo, "packages/naive/src/records/examples/coaching/ventures/steadfast"), coaching, { recursive: true });
+  const broke: unknown[] = [];
+  for (const k of original.kinds) {
+    try {
+      const r = await runPromise(renderKind(coaching, k.id, "md", { now: "2026-12-03T00:00:00Z" }));
+      const text = r.output ? readFileSync(join(coaching, r.output), "utf8") : "";
+      const absent = k.sections.filter((s) => !s.optional && !text.includes(`\n## ${s.title}\n`)).map((s) => s.id);
+      if (!text.startsWith(`# ${k.title}\n`) || absent.length) broke.push({ kind: k.id, absent });
+    } catch (e) { broke.push({ kind: k.id, error: String(e) }); }
+  }
+  t(`all ${original.kinds.length} kinds render from the coaching example with every required section`, broke.length === 0, broke);
+}
 
 const specDocuments = run(CHECK, [copy]);
 t("every specification and the test plan sit on the reading copy, which the ladder accepts",
