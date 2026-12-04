@@ -3,13 +3,16 @@
 // Code gets an Edit deny rule and an absolute denyWrite per place, the sandbox on with no unsandboxed retry, and the
 // naive MCP server allowed; Codex gets a read-only sandbox and the naive MCP server; --worker runs the server as an
 // active worker and refuses any other; an unknown harness and a folder with no venture.json are refused.
+// --element (EE-302) limits the places to the routes that element's steps write. The settings for 3.5.1.6 match
+// fixtures/sandbox-3.5.1.6.json for both harnesses. An unknown element is refused. --element and --worker together
+// is refused.
 //
 //   node packages/naive/src/engine/harness-sandbox-test.ts
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { ventureFile } from "../core/venture-paths.ts";
 import { protectedPlaces, sandboxFor } from "./harness-sandbox.ts";
 
@@ -51,6 +54,19 @@ try {
   expect("an unknown harness is refused, naming the ones there are", !unknown.ok && unknown.error.includes("claude-code, codex"), unknown);
   const none = sandboxFor(tmp, "codex");
   expect("a folder with no venture.json is refused", !none.ok, none);
+
+  const want = JSON.parse(readFileSync(join(here, "fixtures/sandbox-3.5.1.6.json"), "utf8")) as {
+    element: string; routes: string[]; places: string[]; "claude-code": unknown; codex: unknown;
+  };
+  const shown = (files: unknown): unknown => JSON.parse(JSON.stringify(files).split(resolve(dir)).join("<abs>"));
+  const el = sandboxFor(dir, "claude-code", { element: "3.5.1.6" });
+  expect("claude-code settings for element 3.5.1.6 match the fixture", el.ok && el.element === want.element && JSON.stringify(el.routes) === JSON.stringify(want.routes) && JSON.stringify(el.places) === JSON.stringify(want.places) && el.actor === null && JSON.stringify(shown(el.files)) === JSON.stringify(want["claude-code"]), el);
+  const elx = sandboxFor(dir, "codex", { element: "3.5.1.6" });
+  expect("codex settings for element 3.5.1.6 match the fixture", elx.ok && elx.element === want.element && JSON.stringify(elx.routes) === JSON.stringify(want.routes) && JSON.stringify(elx.places) === JSON.stringify(want.places) && JSON.stringify(shown(elx.files)) === JSON.stringify(want.codex), elx);
+  const missingEl = sandboxFor(dir, "claude-code", { element: "99.9" });
+  expect("an unknown element is refused, naming the id", !missingEl.ok && missingEl.error.includes("no element 99.9"), missingEl);
+  const both = sandboxFor(dir, "codex", { element: "3.5.1.6", worker: "finance-worker-dunning" });
+  expect("--element and --worker together is refused, naming both flags", !both.ok && both.error.includes("--element") && both.error.includes("--worker"), both);
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }

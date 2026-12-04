@@ -4615,6 +4615,10 @@
       "reason": "EE-302: the framework cells naive anatomy show 3.5.1.6 --json prints, read by packages/naive/src/engine/anatomy/framework-test.ts; a fixture, not a record"
     },
     {
+      "path": "packages/naive/src/engine/fixtures/sandbox-3.5.1.6.json",
+      "reason": "EE-302: the harness settings naive sandbox --element 3.5.1.6 prints, read by packages/naive/src/engine/harness-sandbox-test.ts; a fixture, not a record"
+    },
+    {
       "path": "packages/naive/src/terms/fixtures/ontology-gate/pricing-admit.json",
       "reason": "A handoff package the membership gate admits, read by packages/naive/src/terms/ontology-gate-test.ts; a fixture, not a record"
     },
