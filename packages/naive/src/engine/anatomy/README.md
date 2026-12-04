@@ -92,7 +92,7 @@ flowchart TD
 
 ## How it connects
 
-- Called by [`naive.ts`](../../interfaces/cli/naive.ts), as `naive anatomy show`. [`check-anatomy.ts`](../../checks/check-anatomy.ts) grades with `--complete` by calling `cellOf` and passing no members, because that check does not call `frameworkCells` yet.
+- Called by [`naive.ts`](../../interfaces/cli/naive.ts), as `naive anatomy show`, and by [`check-anatomy.ts`](../../checks/check-anatomy.ts) when `--complete` grades each PCF element with `frameworkCells`.
 - `framework.ts` calls [`element-graph.ts`](../element-graph.ts) for the graph, and `cellOf` and `grade` in [`cells.ts`](./cells.ts). `function-cells.ts` calls `frameworkCells` and `rollUp`. It reads the contains edges for the tree and does not read a workflow, a role or a record type.
 - The profiles and the parts are [`anatomy-profiles.json`](../../functions/anatomy-profiles.json) and [`anatomy-parts.json`](../../functions/anatomy-parts.json). [`check-anatomy.ts`](../../checks/check-anatomy.ts) refuses a part, level and performer that the profiles do not cover once. `ruleId` lives in [`anatomy-profiles.ts`](../generators/anatomy-profiles.ts).
 - Records: none. The report is computed and written nowhere.

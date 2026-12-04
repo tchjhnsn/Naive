@@ -547,7 +547,10 @@ A imports only A, B imports A and B, and C and D import any layer.
   An agent-performed element is activated when that cell is built or verified, and refused otherwise, and the refusal names the cell.
   A worker with no element, and an element a person performs, still activate.
   The shipped graph has no control node, and practice and control still have no source.
-  `--complete` fails on each element whose grade is not complete, naming each cell that is neither verified nor not applicable. It builds each cell with no members, so a required cell is absent. `naive check` runs the check without that flag.
+  `--complete` grades each element with `frameworkCells`, so a required cell keeps the neighbours the graph holds and is not absent for lack of members.
+  It fails on each element whose grade is not complete, naming each cell that is neither verified nor not applicable.
+  Built is the ceiling and complete means verified, so `--complete` fails on the shipped PCF.
+  `naive check` runs the check and does not pass `--complete`.
   The seven parts no other record holds are record type `element-anatomy`, one file per element at `packages/naive/src/functions/<function>/anatomy/<element>.json`, keyed by hierarchy id, drafted by an agent whose provenance cites EE-302.
   `packages/naive/src/engine/element-anatomy.ts` reads each of the seven cells as built or absent, and the route is `system/element-anatomy`.
   Strategy's category 1.0 and process groups 1.1, 1.2, 1.3 and 1.4 are filled, and `node packages/naive/src/checks/check-element-anatomy.ts` fails when one of those cells does not read built (`node packages/naive/src/checks/check-element-anatomy-test.ts`).

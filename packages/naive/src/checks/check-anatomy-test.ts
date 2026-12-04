@@ -3,8 +3,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { anatomyErrors, completeErrors, frameworkCells, schemaErrors, PARTS, PROFILES } from "./check-anatomy.ts";
+import { anatomyErrors, completeErrors, gradeElements, schemaErrors, PARTS, PROFILES } from "./check-anatomy.ts";
 import { cellOf, type Cell, type Level } from "../engine/anatomy/cells.ts";
+import { frameworkCells } from "../engine/anatomy/framework.ts";
+import { buildGraph, type GraphInput } from "../engine/element-graph.ts";
 import { draft, ruleId } from "../engine/generators/anatomy-profiles.ts";
 import type { AnatomyParts, AnatomyProfiles } from "../records/types/records.d.ts";
 
@@ -71,7 +73,8 @@ const verifiedCells = (element: string, level: Level): Cell[] => parts.parts.map
   element, level, performer: "agent", part: part.id, layer: "framework", members: [{ id: part.id, state: "verified" }], profiles,
 })));
 const sound = verifiedCells("3.5.1.6", 4);
-t("verified members on the shipped profiles grade complete", completeErrors([{ element: "3.5.1.6", cells: sound }]).length === 0);
+const soundLines = completeErrors([{ element: "3.5.1.6", cells: sound }]);
+t("verified members on the shipped profiles grade complete", soundLines.length === 0 && soundLines.every((line) => !line.includes("absent")));
 const copy = structuredClone(sound);
 const identityAt = copy.findIndex((cell) => cell.part === "identity");
 const identity = copy[identityAt];
@@ -80,14 +83,37 @@ copy[identityAt] = { ...identity, state: "declared" };
 const named = completeErrors([{ element: "3.5.1.6", cells: copy }]);
 t("a copy that breaks one cell names that cell", named.length === 1 && named[0] === "element 3.5.1.6: cell identity on the framework layer is declared, so the grade is declared");
 t("the untouched profiles still pass", anatomyErrors(parts, profiles).length === 0);
-const absent = frameworkCells("1.0", 1, parts, profiles);
-t("a required cell with no members is named absent", absent.errors.length === 0 && completeErrors([{ element: "1.0", cells: absent.cells }]).includes("element 1.0: cell identity on the framework layer is absent, so the grade is absent"));
 
-const cli = (args: string[]) => spawnSync(process.execPath, [join(repo, "packages/naive/src/checks/check-anatomy.ts"), ...args], { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
+// frameworkCells reads neighbours. Identity's member is the element, so the cell is built. A not-applicable cell is not named absent.
+const graphInput: GraphInput = {
+  elements: [
+    { id: "1.0", name: "Vision", level: 1, parent: null },
+    { id: "1.1", name: "Group", level: 2, parent: "1.0" },
+  ],
+  functions: [{ id: "strategy", category: "1.0" }],
+  workflows: [{
+    id: "intake", function: "strategy", title: "Intake", trigger: { kind: "schedule", cadence: "weekly" }, reads: [],
+    steps: [{ id: "ask", do: "Ask", engine: "generate", activity: "1.1" }],
+  }],
+  records: {},
+};
+const graph = buildGraph(graphInput);
+const report = frameworkCells(graph, "1.1", parts, profiles, "agent");
+if (!report) throw new Error("1.1 is in the graph");
+const graded = gradeElements(graph, parts, profiles, [{ id: "1.1", level: 2 }]);
+const identityLine = graded.find((line) => line.includes("cell identity on the framework layer"));
+const quiet = report.cells.filter((cell) => cell.state === "verified" || cell.state === "not-applicable");
+t("identity from frameworkCells is built and is not named absent", identityLine !== undefined && identityLine.includes("cell identity on the framework layer is built") && !identityLine.includes("cell identity on the framework layer is absent"));
+t("a cell frameworkCells grades verified or not applicable is not reported absent", quiet.length > 0 && quiet.every((cell) => !graded.some((line) => line.includes(`cell ${cell.part} on the framework layer is absent`))));
+const broken = report.cells.map((cell) => cell.part === "identity" ? { ...cell, state: "declared" as const } : cell);
+const brokenLines = completeErrors([{ element: "1.1", cells: broken }]);
+t("a broken copy of a frameworkCells report names that cell", brokenLines.some((line) => line.includes("element 1.1: cell identity on the framework layer is declared")));
+
+const cli = (args: string[]) => spawnSync(process.execPath, [join(repo, "packages/naive/src/checks/check-anatomy.ts"), ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 const plain = cli([]);
 t("the check passes without --complete", plain.status === 0);
 const full = cli(["--complete"]);
-t("--complete on the shipped elements names an absent identity cell", full.status === 1 && full.stderr.includes("element 1.0: cell identity on the framework layer is absent"));
+t("--complete names a cell and does not call identity absent for lack of members", full.status === 1 && full.stderr.includes("element 1.0: cell identity on the framework layer is built") && !full.stderr.includes("cell identity on the framework layer is absent"));
 
 console.log(fails ? `${fails} failed` : "element anatomy check: all pass");
 process.exitCode = fails ? 1 : 0;

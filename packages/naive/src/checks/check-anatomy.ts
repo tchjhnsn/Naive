@@ -13,12 +13,12 @@
 //   - a rule's id is not the one derived from it: <part>.<levels ascending, joined by ->, then .<performer> when it
 //     names only one performer (ruleId in ../engine/generators/anatomy-profiles.ts);
 //   - for some part, level and performer no rule applies (uncovered) or more than one does (covered twice).
-// With --complete it also grades each element's framework cells (cellOf, then grade and complete in
-// ../engine/anatomy/cells.ts) and fails on each element whose grade is not complete, naming each cell that is
-// not verified and not not-applicable. The reader that would supply members is not built, so each cell is built
-// with no members and a required cell is absent. The performer is agent, because who performs the work is the
-// business layer, which is not built. A venture directory on the command line is ignored: the files live in the
-// framework. --json prints the counts and every finding.
+// With --complete it grades each element's framework cells through frameworkCells in
+// ../engine/anatomy/framework.ts and fails on each element whose grade is not complete, naming each cell that is
+// neither verified nor not applicable. The members are that element's neighbours on the element graph, so a
+// required cell with those neighbours is not absent. Built is the ceiling. A cell the graph holds is built, and
+// complete still means verified. The performer is agent, because the business layer is not built. A venture
+// directory on the command line is ignored. The files live in the framework. --json prints the counts and every finding.
 //
 // It reads files through VentureFs (EE-125). Findings exit 1; a file that cannot be read exits 2.
 
@@ -28,7 +28,9 @@ import { CannotRun } from "../core/effect/errors.ts";
 import { readJson } from "../core/effect/fs.ts";
 import { describe, runMain } from "../core/effect/run.ts";
 import { validateValue } from "../records/validate.ts";
-import { cellOf, complete, grade, type Cell, type Level } from "../engine/anatomy/cells.ts";
+import { complete, grade, type Cell, type Level } from "../engine/anatomy/cells.ts";
+import { frameworkCells } from "../engine/anatomy/framework.ts";
+import { buildGraph, shippedInput, type ElementGraph } from "../engine/element-graph.ts";
 import { ruleId } from "../engine/generators/anatomy-profiles.ts";
 import type { AnatomyParts, AnatomyProfiles } from "../records/types/records.d.ts";
 
@@ -80,22 +82,6 @@ export function anatomyErrors(cat: AnatomyParts, prof: AnatomyProfiles): string[
 const asLevel = (n: number): Level | null => (n === 1 || n === 2 || n === 3 || n === 4 || n === 5 ? n : null);
 
 /**
- * The framework cells of one element (EE-302). Members are empty because the reader is not built, so a required
- * cell is absent. The performer is agent because the business layer, which says who performs the work, is not built.
- * A coverage defect is a finding and not a cell.
- */
-export function frameworkCells(element: string, level: Level, parts: AnatomyParts, profiles: AnatomyProfiles): { cells: Cell[]; errors: string[] } {
-  const cells: Cell[] = [];
-  const errors: string[] = [];
-  for (const part of parts.parts) {
-    const cell = cellOf({ element, level, performer: "agent", part: part.id, layer: "framework", members: [], profiles });
-    if ("_tag" in cell) errors.push(`element ${element}: cell ${part.id} at level ${level} for agent has ${cell.found} rules, so it has no grade`);
-    else cells.push(cell);
-  }
-  return { cells, errors };
-}
-
-/**
  * One line per cell that keeps an element's grade from complete (EE-302). grade and complete are the cells module's
  * own checks. A cell that is verified or not-applicable does not hold the grade down, so it is not named.
  */
@@ -111,16 +97,21 @@ export function completeErrors(rows: readonly { element: string; cells: readonly
   return out;
 }
 
-/** The --complete findings: each element's framework cells, then the cells that keep its grade from complete. */
-export function gradeElements(parts: AnatomyParts, profiles: AnatomyProfiles, elements: readonly { id: string; level: number }[]): string[] {
+/**
+ * The --complete findings. frameworkCells supplies each element's cells from the graph. A required cell keeps
+ * those members, and completeErrors names each cell that keeps the grade from complete. An element the graph
+ * does not hold has no cells, so it is named and no empty cell is built for it.
+ */
+export function gradeElements(graph: ElementGraph, parts: AnatomyParts, profiles: AnatomyProfiles, elements: readonly { id: string; level: number }[]): string[] {
   const errors: string[] = [];
-  const rows: { element: string; cells: Cell[] }[] = [];
+  const rows: { element: string; cells: readonly Cell[] }[] = [];
   for (const element of elements) {
     const level = asLevel(element.level);
     if (level === null) { errors.push(`element ${element.id}: level ${element.level} is outside 1 to 5`); continue; }
-    const built = frameworkCells(element.id, level, parts, profiles);
-    errors.push(...built.errors);
-    rows.push({ element: element.id, cells: built.cells });
+    const report = frameworkCells(graph, element.id, parts, profiles, "agent");
+    if (!report) { errors.push(`element ${element.id}: the element graph has no framework cells for it`); continue; }
+    for (const defect of report.defects) errors.push(`element ${element.id}: cell ${defect.part} at level ${defect.level} for ${defect.performer} has ${defect.found} rules, so it has no grade`);
+    rows.push({ element: element.id, cells: report.cells });
   }
   return [...errors, ...completeErrors(rows)];
 }
@@ -157,7 +148,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (wantComplete && checked.parts && checked.profiles) {
       const elements = elementsOf(yield* read(PCF));
       if (!elements) yield* Effect.fail(new CannotRun({ message: `${PCF}: it has no elements list` }));
-      else errors = [...errors, ...gradeElements(checked.parts, checked.profiles, elements)];
+      else errors = [...errors, ...gradeElements(buildGraph(yield* shippedInput()), checked.parts, checked.profiles, elements)];
     }
     const { parts, profiles } = checked;
     const counts = parts && profiles ? { groups: parts.groups.length, parts: parts.parts.length, levels: profiles.levels.length, performers: profiles.performers.length, rules: profiles.rules.length } : null;
