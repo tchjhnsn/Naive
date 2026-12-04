@@ -1,0 +1,16 @@
+{
+  "id": "EE-303",
+  "date": "2026-12-04",
+  "decision": "Who a document is written for is one catalog, packages/naive/src/functions/audiences.json, and one id enum, packages/naive/src/records/audience.schema.json. The ids are founder, team, employee, board, investor, lender, advisor, counsel, customer, partner, supplier, regulator and public. A document kind, an artifact and a stakeholder update use those ids, and an artifact may also name the parties it is written for. A stakeholder update's old values, investors, board, advisors and investors-and-board, migrate to the new ids. A document for anyone outside the team does not read a private or sensitive field. The reading copy says Written for and the catalog titles. A route that serves the audience catalog is not built.",
+  "why": "Torian approved the design on 2026-12-04.",
+  "status": "in-force",
+  "related": ["EE-218", "EE-025", "EE-064"],
+  "affects": [
+    { "kind": "path", "target": "packages/naive/src/functions/audiences.json", "root": "repo", "expect": "exists" },
+    { "kind": "path", "target": "packages/naive/src/records/audience.schema.json", "root": "repo", "expect": "exists" },
+    { "kind": "path", "target": "packages/naive/src/records/audience-catalog.schema.json", "root": "repo", "expect": "exists" },
+    { "kind": "path", "target": "packages/naive/src/checks/check-audience.ts", "root": "repo", "expect": "exists" },
+    { "kind": "path", "target": "packages/naive/src/engine/documents.ts", "root": "repo", "expect": "exists" },
+    { "kind": "path", "target": "packages/naive/src/engine/migrations/stakeholder-audiences.ts", "root": "repo", "expect": "exists" }
+  ]
+}

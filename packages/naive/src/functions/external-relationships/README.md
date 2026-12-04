@@ -19,7 +19,7 @@ The external relationships function (APQC 12.0, Manage External Relationships). 
 | [workflows/monthly-investor-update.json](./workflows/monthly-investor-update.json) | Workflow: draft the monthly investor update; its first step, `check-holders`, stops the run unless someone besides the founders holds equity or a SAFE |
 | [workflows/weekly-raise-review.json](./workflows/weekly-raise-review.json) | Workflow: review an open raise each week |
 | [skills/fundraise](./skills/fundraise) | Skill: Run a fundraise as a bounded project in a raise record: the ask and milestone, start and stop dates, the securities exemption, materials, target investors and every meeting with its follow-up |
-| [skills/stakeholder-update](./skills/stakeholder-update) | Skill: Compose a stakeholder update tailored to audience + cadence. |
+| [skills/stakeholder-update](./skills/stakeholder-update) | Skill: Compose a stakeholder update for audience ids from the audience catalog (EE-303), on a cadence. |
 | [templates/research-program.md](./templates/research-program.md) | Template: the function's starter research program (autoresearch). Init and `naive upgrade` copy it to a venture's `programs/external-relationships.md` once, when the venture lists this function in venture.json departments and has no program; the copy is then the founder's, and only a person writes it |
 
 ## APQC processes
