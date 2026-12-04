@@ -188,6 +188,8 @@
 //                                                   read that no workflow writes or written that none reads (EE-188);
 //                                                   --role gives a role's derived depends-on both ways, its elements
 //                                                   by RACI part and its artifacts (EE-234)
+//   naive anatomy show <element> [--json]           one element's framework cells, the neighbours along each part's
+//                                                   edges, graded by the profile (EE-302). The business layer is not built
 //   naive effects [<element>] [--at <iso>] [--json]  each element's state, capability level (ISO/IEC 33020, capped at
 //                                                   3) and the harm and caps it takes from what feeds it; for one
 //                                                   element, what happens downstream if it were absent, weak or
@@ -659,6 +661,15 @@ else if (cmd === "build" || cmd === "start") {
   // --function <id>, --element <id>, --json and --mermaid passed through. It needs no venture; --venture <dir> narrows
   // it to the functions the business lists in venture.json departments.
   process.exit(run("packages/naive/src/engine/element-graph.ts", rest));
+} else if (cmd === "anatomy") {
+  // Framework cells of one element (packages/naive/src/engine/anatomy/framework.ts, EE-302). show <element> [--json]
+  // prints the cells. It reads the shipped graph and no venture. The business layer is not built.
+  const [what, element, ...more] = rest;
+  if (what !== "show" || !element || element.startsWith("--")) {
+    console.error("usage: naive anatomy show <element> [--json]");
+    process.exit(2);
+  }
+  process.exit(run("packages/naive/src/engine/anatomy/framework.ts", ["show", element, ...more]));
 } else if (cmd === "effects") {
   // Each element's state, capability level and effects for the venture (packages/naive/src/engine/element-effects.ts,
   // EE-190), or for one element what happens downstream if it were absent, weak or strong. --at and --json pass through.

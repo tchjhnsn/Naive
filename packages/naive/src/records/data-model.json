@@ -1643,7 +1643,7 @@
           "checked_by": "packages/naive/src/checks/check-anatomy.ts"
         }
       ],
-      "note": "The parts every APQC element has, in groups, each a cell per element graded absent, declared, built, verified or not applicable (EE-302, element anatomy). Each part names where the framework and a business hold it and the element graph's node kinds and edges its cell is read along. Reading the cells is not built"
+      "note": "The parts every APQC element has, in groups, each a cell per element graded absent, declared, built, verified or not applicable (EE-302, element anatomy). Each part names where the framework and a business hold it and the element graph's node kinds and edges its cell is read along. frameworkCells reads the framework cells along those edges. The business layer is not built"
     },
     {
       "id": "anatomy-profiles",
@@ -4609,6 +4609,10 @@
     {
       "path": "packages/naive/src/engine/fixtures/graph-3.5.1.6-neighbours.json",
       "reason": "EE-302: the neighbours naive graph --element 3.5.1.6 --json prints, read by packages/naive/src/engine/element-graph-test.ts; a fixture, not a record"
+    },
+    {
+      "path": "packages/naive/src/engine/fixtures/anatomy-3.5.1.6.json",
+      "reason": "EE-302: the framework cells naive anatomy show 3.5.1.6 --json prints, read by packages/naive/src/engine/anatomy/framework-test.ts; a fixture, not a record"
     },
     {
       "path": "packages/naive/src/terms/fixtures/ontology-gate/pricing-admit.json",
