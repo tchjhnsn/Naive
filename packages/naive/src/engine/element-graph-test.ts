@@ -6,7 +6,7 @@
 // a copy that drops it, the links derived from shipped facts, and naive graph --element 3.5.1.6 --json against a fixture.
 import { spawnSync } from "node:child_process";
 import { runSync } from "../core/effect/run.ts";
-import { buildGraph, downstream, elementNeighbours, elementOf, frameworkLinks, functionMermaid, narrowTo, roleCycles, roleMermaid, roleView, shippedInput, skillProcessGroup, toJson, unfed, unread, upstream } from "./element-graph.ts";
+import { buildGraph, downstream, elementNeighbours, elementOf, elementWork, frameworkLinks, functionMermaid, narrowTo, roleCycles, roleMermaid, roleView, shippedInput, skillProcessGroup, toJson, unfed, unread, upstream } from "./element-graph.ts";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -108,6 +108,10 @@ expect("the shipped graph builds the same twice", JSON.stringify(toJson(buildGra
 expect("every one of the 13 functions is an element node", toJson(shipped).nodes.filter((n) => n.kind === "element" && n.level === 1).length === 13);
 const toPipeline = upstream(shipped, "3.5.1.6").find((n) => n.element.id === "1.1.1.1");
 expect("identifying competitors (1.1.1.1) feeds managing the pipeline (3.5.1.6) through the competitor record", toPipeline !== undefined && toPipeline.evidence.some((f) => f.writer === "strategy/competitor-review" && f.step === "identify-competitors" && f.reader === "marketing-and-sales/weekly-pipeline-review" && f.record === "competitor"), toPipeline);
+const id111 = elementWork(shipped, "1.1.1.1");
+expect("an element's steps write, skills and raised classes are the graph's own facts (EE-302)", id111?.routes.join() === "purpose/competitor/[id]" && id111.skills.join() === "competitor-research,define-the-business-concept-and-long-term-vision" && id111.classes.length === 0, id111);
+const id136 = elementWork(shipped, "1.1.3.6");
+expect("a step's raised class is that element's, and an unknown id is none", id136?.routes.join() === "foundation/constraints" && id136.classes.join() === "strategy-or-constitution" && id136.skills.join() === "define-the-business-concept-and-long-term-vision" && elementWork(shipped, "99.9") === null, id136);
 expect("strategy feeds marketing and sales, and finance feeds it through spend", downstream(shipped, "strategy").some((n) => n.element.function === "marketing-and-sales") && upstream(shipped, "it").some((n) => n.element.function === "finance" && n.evidence.some((f) => f.record === "spend-register")));
 expect("venture.json is read by every intake and written by no workflow", unfed(shipped).find((r) => r.route === "venture")?.by.filter((w) => String(w).endsWith("/intake")).length === 13);
 

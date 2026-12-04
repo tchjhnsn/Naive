@@ -6,7 +6,7 @@ Up: [engine](../README.md)
 
 The node kinds of the venture graph (EE-300), layer B: one file per kind, each a table the one machine in [`../../platform/graph/machine.ts`](../../platform/graph/README.md) interprets. A kind says which states a thing of its sort has, which events it has, which rows move it, what data it carries and which record projects it; it holds no logic of its own, so every rule a kind states is read by the same `step` and proved once in Lean for every kind.
 
-The worker is the first real kind. It replaced the hand-written statechart that was `engine/agents/worker-state.ts`, with the rules unchanged: the machine is total, ended is absorbing, only a person moves a worker into active, no event changes its writes, and only an active worker has reach.
+The worker is the first real kind. It replaced the hand-written statechart that was `engine/agents/worker-state.ts`, with the rules unchanged: the machine is total, ended is absorbing, only a person moves a worker into active, no event changes its writes, and only an active worker has reach. Its frozen fields include `element` (EE-302), the hierarchy id it was deployed for, and the table of states, events and rows is unchanged, so the Lean worker model is unchanged.
 
 ```mermaid
 stateDiagram-v2
