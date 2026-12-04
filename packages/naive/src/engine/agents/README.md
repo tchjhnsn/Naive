@@ -51,7 +51,7 @@ flowchart LR
   decision -->|a person accepts: naive workers promote| durable["durable role"]
 ```
 
-A worker may name one APQC element (EE-302). The element is fixed once the worker is proposed. Its writes are the routes that element's steps write, from `elementWork` in [`../element-graph.ts`](../element-graph.ts), intersected with its role's reach and the globs on its record. The narrower set holds. A worker with no element keeps the reach it had. Its brief loads that element's skills and the decision classes its steps raise, from the same graph facts. Its own memory stays writable. `naive workers activate` reads the controls cell. Members come from `elementNeighbours` control neighbours, which are ids with no state, so the shipped empty list is an absent cell. An agent-performed element is refused until that cell is built or verified, and the refusal names the cell. An element a person performs is activated as before.
+A worker may name one APQC element (EE-302). The element is fixed once the worker is proposed. Its writes are the routes that element's steps write, from `elementWork` in [`../element-graph.ts`](../element-graph.ts), intersected with its role's reach and the globs on its record. The narrower set holds. A worker with no element keeps the reach it had. Its brief loads that element's skills and the decision classes its steps raise, from the same graph facts. Its own memory stays writable. `naive workers activate` reads the controls cell from `frameworkCells` in [`../anatomy/framework.ts`](../anatomy/framework.ts). An agent-performed element is activated when that cell is built or verified, and refused otherwise, and the refusal names the cell. A worker with no element, and an element a person performs, are activated as before. Practice and control still have no source. The shipped graph has no control node, so an agent-performed element stays refused until one exists.
 
 ```mermaid
 flowchart LR
@@ -59,8 +59,8 @@ flowchart LR
   named -->|no| allow["allow"]
   named -->|yes| who{"who performs the element"}
   who -->|a person| allow
-  who -->|an agent| cell["cellOf part controls"]
-  neighbours["elementNeighbours controls, ids and no state"] --> cell
+  who -->|an agent| cell["frameworkCells, the cell whose part is controls"]
+  graph["element graph"] --> cell
   cell -->|built or verified| allow
   cell -->|any other state| refuse["refuse, naming the controls cell"]
 ```
