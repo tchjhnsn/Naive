@@ -64,6 +64,15 @@ const md = renderMarkdown(c, "plan", read(true), { at: "2026-12-01T00:00:00Z", b
 // The citation checks read the copy with its footnotes put back inline, as the artifact lint does.
 const plain = unfootnoted(md);
 t("the copy opens with a title block: the title, then the business, the date and the status", md.startsWith("# Plan\n\n**Steadfast Coaching** · December 1, 2026 · Draft\n"), md.slice(0, 120));
+t("the title block says who it is written for, in the catalog's titles", md.includes("\n\nWritten for Investor and Partner.\n"), md.slice(0, 220));
+t("readers are named after the titles", renderMarkdown(c, "plan", read(true), { at: "2026-12-01T00:00:00Z", business: "Steadfast Coaching", readers: ["Gym North", "Gym South"] }).includes("Written for Investor and Partner: Gym North and Gym South."));
+t("more than two readers use commas and a final and", renderMarkdown(c, "plan", read(true), { at: "2026-12-01T00:00:00Z", readers: ["Ada", "Bo", "Cy"] }).includes("Written for Investor and Partner: Ada, Bo and Cy."));
+{
+  const odd = structuredClone(c);
+  const plan = odd.kinds.find((k) => k.id === "plan");
+  if (plan) (plan as { audience: string[] }).audience = ["investor", "no-such"];
+  t("an unknown audience id is shown as the id", renderMarkdown(odd, "plan", read(true), { at: "2026-12-01T00:00:00Z" }).includes("Written for Investor and no-such."));
+}
 t("an approved copy says who approved it", renderMarkdown(c, "plan", read(true), { at: "2026-12-01T00:00:00Z", status: "approved", approved_by: "Torian" }).includes(" · Approved by Torian\n"), "");
 t("citations are footnotes: a mark on the claim and the note at the end, no Source line in the body",
   md.includes("## The problem\n\nRunners stop after injury. [^1]\n\n## What we sell") && /\n\[\^1\]: Source: `foundation\/problem\.json` \(`statement`\)\n/.test(md)

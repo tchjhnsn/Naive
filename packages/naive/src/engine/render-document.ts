@@ -36,6 +36,27 @@ import { nowIso } from "../platform/clock.ts";
 export type Rendered = { kind: string; rung: string; format: string; output?: string; record?: string; instructions: string[] };
 
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+
+/** Party names for an artifact's readers, and the paths to write back. Missing parties keep the id. */
+const readerNames = (venture: string, artifact: string) => Effect.gen(function* () {
+  const fs = yield* VentureFs;
+  const file = ventureFile(venture, artifact);
+  if (!(yield* fs.exists(file))) return null;
+  const body = (yield* readJson(file).pipe(Effect.orElseSucceed(() => null))) as { readers?: unknown } | null;
+  if (!body || !Array.isArray(body.readers)) return null;
+  const paths: string[] = [];
+  const names: string[] = [];
+  for (const rel of body.readers) {
+    if (typeof rel !== "string") continue;
+    paths.push(rel);
+    const id = /^parties\/([a-z0-9][a-z0-9-]*)\.json$/.exec(rel)?.[1] ?? rel;
+    const party = ventureFile(venture, rel);
+    if (!(yield* fs.exists(party))) { names.push(id); continue; }
+    const rec = (yield* readJson(party).pipe(Effect.orElseSucceed(() => null))) as { name?: unknown } | null;
+    names.push(rec && typeof rec.name === "string" && rec.name ? rec.name : id);
+  }
+  return paths.length ? { paths, names } : null;
+});
 const dir = (path: string) => path.replace(/\/[^/]*$/, "");
 
 /** The brand fields a kind is styled with (EE-230), grouped by the venture record that holds them. */
@@ -135,7 +156,8 @@ export const render = (venture: string, kindId: string, want: string, { now = no
     // The document's own passages (EE-282): the written sections and the holes a person filled, read when any section is one.
     if (k.sections.some((s) => s.write !== undefined || s.hole !== undefined)) found.set(passagePath(k.id), yield* readSection(venture, passagePath(k.id)));
     const profile = (yield* fs.exists(ventureFile(venture, "venture.json"))) ? (yield* readJson(ventureFile(venture, "venture.json"))) as { name?: unknown } : {};
-    const md = renderMarkdown(c, k.id, (from) => found.get(from) ?? [], { at: now, ...(typeof profile.name === "string" ? { business: profile.name } : {}) });
+    const prior = yield* readerNames(venture, artifactPath(k.id, r.id));
+    const md = renderMarkdown(c, k.id, (from) => found.get(from) ?? [], { at: now, ...(typeof profile.name === "string" ? { business: profile.name } : {}), ...(prior ? { readers: prior.names } : {}) });
     const cited = new Map([...found.values()].flat().map((s) => [s.path, s.body] as const));
 
     const out = outputPath(k.id, r.id, "md");
@@ -146,6 +168,7 @@ export const render = (venture: string, kindId: string, want: string, { now = no
       kind: k.artifact_kind,
       title: k.title,
       audience: k.audience,
+      ...(prior ? { readers: prior.paths } : {}),
       document_kind: k.id,
       format: "md",
       built_at: now,
