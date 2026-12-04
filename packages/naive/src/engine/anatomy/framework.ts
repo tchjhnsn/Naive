@@ -4,7 +4,8 @@
 // names. cellOf grades them. This file does not grade, and it does not read a workflow, a role or a record
 // type except as a node the graph already holds.
 //
-// The business layer is A6 and is not built. Practice and control have no source. A part whose framework
+// Business cells are business.ts. This report is the framework layer, so its business field stays "not built".
+// Practice and control have no source. A part whose framework
 // text starts with "not built", and whose cell has no members, is reported as not built. No record is
 // invented for it.
 //
@@ -31,7 +32,7 @@ const TO_ROUTE = ["reads", "writes", "listens"] as const;
 export type FrameworkReport = {
   readonly element: { readonly id: string, readonly name: string, readonly level: Level, readonly function: string | null },
   readonly layer: "framework",
-  /** The profile the cells are graded under. A person's cells are the business layer and are not built. */
+  /** The profile the cells are graded under. Business cells are a separate report. */
   readonly performer: AnatomyProfilesPerformer,
   readonly business: "not built",
   /** A member the graph holds is built. Nothing here reads a test or an example as exercising the cell. */
@@ -189,7 +190,7 @@ export function formatFramework(report: FrameworkReport): string {
   lines.push(`${report.element.id} ${report.element.name}`);
   lines.push(`level ${report.element.level}${fn}`);
   const who = report.performer === "agent" ? "an agent" : "a person";
-  lines.push(`framework, graded as ${who}. The business layer is not built.`);
+  lines.push(`framework, graded as ${who}. Business cells are naive anatomy count and naive anatomy gaps.`);
   lines.push("Built is the ceiling. No cell is verified.");
   lines.push("");
   const c = report.grade.counts;

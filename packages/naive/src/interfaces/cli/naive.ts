@@ -189,7 +189,9 @@
 //                                                   --role gives a role's derived depends-on both ways, its elements
 //                                                   by RACI part and its artifacts (EE-234)
 //   naive anatomy show <element> [--json]           one element's framework cells, the neighbours along each part's
-//                                                   edges, graded by the profile (EE-302). The business layer is not built
+//                                                   edges, graded by the profile (EE-302)
+//   naive anatomy count [--json]                    business cells counted with enumerate's selectors (EE-302)
+//   naive anatomy gaps [--json]                     business cells that are not verified and not not-applicable
 //   naive effects [<element>] [--at <iso>] [--json]  each element's state, capability level (ISO/IEC 33020, capped at
 //                                                   3) and the harm and caps it takes from what feeds it; for one
 //                                                   element, what happens downstream if it were absent, weak or
@@ -663,11 +665,17 @@ else if (cmd === "build" || cmd === "start") {
   // it to the functions the business lists in venture.json departments.
   process.exit(run("packages/naive/src/engine/element-graph.ts", rest));
 } else if (cmd === "anatomy") {
-  // Framework cells of one element (packages/naive/src/engine/anatomy/framework.ts, EE-302). show <element> [--json]
-  // prints the cells. It reads the shipped graph and no venture. The business layer is not built.
-  const [what, element, ...more] = rest;
+  // Framework cells are show (packages/naive/src/engine/anatomy/framework.ts). Business cells are count and gaps
+  // (packages/naive/src/engine/anatomy/business.ts, EE-302). show reads the shipped graph and no venture.
+  // count and gaps read the venture. --json passes through.
+  const [what, ...tail] = rest;
+  if (what === "count" || what === "gaps") {
+    const flags = tail.filter((a, i) => a !== "--venture" && tail[i - 1] !== "--venture");
+    process.exit(run("packages/naive/src/engine/anatomy/business.ts", [here(), what, ...flags]));
+  }
+  const [element, ...more] = tail;
   if (what !== "show" || !element || element.startsWith("--")) {
-    console.error("usage: naive anatomy show <element> [--json]");
+    console.error("usage: naive anatomy show <element> [--json]\n       naive anatomy count [--element <id>] [--category <id>] [--level <n>] [--part <id>] [--layer business|framework] [--state <state>] [--json]\n       naive anatomy gaps [the same selectors] [--json]");
     process.exit(2);
   }
   process.exit(run("packages/naive/src/engine/anatomy/framework.ts", ["show", element, ...more]));

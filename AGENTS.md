@@ -537,7 +537,7 @@ A imports only A, B imports A and B, and C and D import any layer.
   `anatomyOf` in `packages/naive/src/engine/anatomy/function-cells.ts` builds each element's cells with `frameworkCells` and rolls them from the task through the activity, the process and the process group to the category with `rollUp`.
   A level 4 cell whose rule in `packages/naive/src/functions/anatomy-profiles.json` is inherited cites that rule.
   A parent with a child that is not complete is not complete (`node packages/naive/src/engine/anatomy/function-cells-test.ts`).
-  The business layer, `naive anatomy count`, `naive anatomy gaps` and a command that prints one function's roll-up are not built.
+  The business layer, `naive anatomy count` and `naive anatomy gaps` are built from assignments, workers, runs, connections and provenance, the routes `system/anatomy` and `system/anatomy/[element]` read those cells and write nothing, and a function roll-up command and business cells for goals, owners, role overlays, decision rights, artifacts and element effects are not built.
   The element graph holds the skill, measure, decision-class, tool, worker, practice and control nodes those parts name (`packages/naive/src/engine/element-graph.ts`).
   The graph does not read practice and control from the element-anatomy record yet (not built).
   The overlap rule (`node packages/naive/src/engine/anatomy/overlap.ts <venture dir> [--propose] [--json]`, EE-302) finds record types that steps attached to more than one element write, keeps the element the data model's function or the source map names, and files every other one as one open decision `overlap-<record type>` through the decision door.
