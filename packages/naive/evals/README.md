@@ -4,6 +4,8 @@ Up: [naive](../README.md)
 
 ## What this is
 
+Evidence about the framework, not nodes of any business's graph.
+
 Public eval files (EE-198). One file is a canary plus items. Each item has an id, a split of exemplar or held-out, a record path, a label of accept, reject or null, and labelled_by. A held-out item passes `held-out-item` when its id is in no exemplar file and no prompt fixture. A label is non-null only when labelled_by names a person, judged by `person-label`. The faithful-author term is not on main, so person-label states that rule. Observed-company evals are not in this repository.
 
 ## Where things are

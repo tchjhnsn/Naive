@@ -4,6 +4,8 @@ Up: [src](../README.md)
 
 ## What this is
 
+The node kinds between the business and the work: one module per function, each the root of the APQC elements beneath it (process group, process and activity) and the home of the workflows that perform them.
+
 One module per function of a venture, the 13 in [`departments.json`](./departments.json) (APQC's cross-industry categories, EE-047). Each module holds the skills, templates, frameworks and kits Naive ships for that function. They came out of the six layer folders (purpose, knowledge, operations, evidence, governance, interface) in EE-118 step 7: each item went to the function that owns it. The layers' own manifests, tooling lists and references moved to [`../records/layers/`](../records/layers/), because a layer still organizes record types in the data model. The interface layer's skills went to [`../interfaces/skills/`](../interfaces/skills/), because they are about using Naive, not about a venture function.
 
 ## A complete module

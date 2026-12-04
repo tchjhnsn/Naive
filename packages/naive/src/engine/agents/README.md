@@ -4,6 +4,8 @@ Up: [engine](../README.md)
 
 ## What this is
 
+The agents that act in the box: one function agent per function and one lead agent per portfolio, with the brief each is given. They are derived from Naive's own data; the node in a business is the worker record a deployment writes.
+
 The function agents and lead agents, derived from Naive's own data (EE-124; they moved here from everything-ecosystem `platform/agents/`). There is no list of agents: every function in [`departments.json`](../../functions/departments.json) is a function agent, and every role in the role library ([`../../roles/`](../../roles/)) with a portfolio is a lead. The library's loader, [`roles.ts`](../../roles/roles.ts), sits with the library in layer B, and the agents here read it. The specs import no agent framework, so any harness can read them; Mentura builds its deepagents from them, and any MCP client reads them through Naive's MCP server (`mentura_agent_brief`, `mentura_route_task`), so no harness plugin is needed to staff an agent.
 
 ## Where things are

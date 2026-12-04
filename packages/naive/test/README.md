@@ -4,6 +4,8 @@ Up: [naive](../README.md)
 
 ## What this is
 
+Fixtures, not nodes of any business's graph.
+
 Fixtures and data the tests read: the verification cases for the lints and playbooks, the golden benchmarks and the evals.
 
 ## Where things are

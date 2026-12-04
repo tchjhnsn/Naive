@@ -1,5 +1,7 @@
 # Validation kit
 
+In the box this kit is a reading of evidence nodes: one record per sub-score, graded from the evidence each one cites.
+
 Purpose layer, second kit (EE-026). How probable it is that a venture is validated, from cited evidence rather than a declared phase.
 
 | Part | Where |

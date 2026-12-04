@@ -4,6 +4,8 @@ Up: [src](../README.md)
 
 ## What this is
 
+The rules read over the graph at rest. A checker walks a business's nodes and the edges declared between them, prints what holds and what does not, and writes nothing; the lifecycles themselves are in [`../engine/`](../engine/README.md) and the write-time rules in [`../router/`](../router/README.md).
+
 The checkers and lints of the framework; the checks of the record store's integrity (records, provenance, traces, private fields, source maps, where-used lists, record paths, direct writes, write scope) are in [`../platform/`](../platform/README.md). A checker reads a workspace, a venture or the repository, prints what holds and what does not, and exits 1 on a failure; it never edits a record. Lints answer through routes such as `money/lint` and `people/lint`. A symbolic check reaches the EE-095 term engine, `admit` or a Lean theorem (`packages/naive/src/terms/bypass-guard-test.ts`).
 
 ## Where things are

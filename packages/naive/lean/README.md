@@ -2,6 +2,8 @@
 
 Up: [naive](../README.md)
 
+Where a machine in the box is proved rather than asserted. Four of the graph's lifecycles have a Lean model of their transitions here, each with generated cases that hold the TypeScript to the model: the APQC element ([`Naive/Elements.lean`](./Naive/Elements.lean)), the digital worker ([`Naive/Workers.lean`](./Naive/Workers.lean)), the target gap ([`Naive/Gaps.lean`](./Naive/Gaps.lean)) and the subphase walk ([`Naive/Subphases.lean`](./Naive/Subphases.lean)). The other files here prove definitions, not lifecycles.
+
 Proofs that settle Naive's definitions. When a term is contested (is this person a founder? is every co-founder a founder?), the answer comes from running a check or a proof, not from asking someone how it was defined.
 
 - `Naive/Concept.lean`: the engine. A concept is a list of named, decidable properties; `passes`, `failed` (why not), `IsA`, `Disjoint`, and `refine_isA` (adding properties narrows a concept).
