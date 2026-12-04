@@ -376,12 +376,13 @@ async function dev(dir: string): Promise<void> {
 
 // The checks that read a venture, run on this venture: it and the ventures nested in it, not its neighbours.
 // Every checker that takes a venture folder is here. A checker of Naive's own files (the data model, nouns, the docs)
-// is not: node test.ts runs those. checks.off and checks.warn in naive.config.json are honoured, by the checker's
-// path in Naive (packages/naive/src/checks/check-telos.ts), as the router's check action honours them.
+// is not: node test.ts runs those. check-anatomy is the exception that is here and still reads no venture: it checks
+// the framework's anatomy files and ignores the directory this passes. checks.off and checks.warn in naive.config.json
+// are honoured, by the checker's path in Naive (packages/naive/src/checks/check-telos.ts), as the router's check action honours them.
 const CHECKS = ["check-ventures", "check-venture-mode", "check-config", "check-people", "check-owners", "check-departments", "check-team", "check-roles", "check-delegation", "check-governance",
   "check-provenance", "check-traces", "check-sources", "check-records", "check-data-packages", "check-where-used", "check-private", "check-connections", "check-signals",
   "check-telos", "check-goals", "check-derivation", "check-runs", "check-problems", "check-validation", "check-pre-registration", "check-execution", "check-detectors", "check-documents",
-  "check-bets", "check-target", "check-reasons", "check-validation-study", "check-recipes", "check-assets", "check-brand", "check-publication", "check-citations", "check-authorship", "check-observed",
+  "check-bets", "check-target", "check-reasons", "check-validation-study", "check-recipes", "check-assets", "check-brand", "check-publication", "check-citations", "check-anatomy", "check-authorship", "check-observed",
   "lint-investors", "lint-product", "lint-money", "lint-customers", "lint-validation", "lint-finance", "lint-legal", "lint-people", "lint-foundation"];
 function check(dir: string): number {
   let failed = 0;

@@ -2,7 +2,9 @@
 //   node packages/naive/src/checks/check-anatomy-test.ts
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { anatomyErrors, schemaErrors, PARTS, PROFILES } from "./check-anatomy.ts";
+import { spawnSync } from "node:child_process";
+import { anatomyErrors, completeErrors, frameworkCells, schemaErrors, PARTS, PROFILES } from "./check-anatomy.ts";
+import { cellOf, type Cell, type Level } from "../engine/anatomy/cells.ts";
 import { draft, ruleId } from "../engine/generators/anatomy-profiles.ts";
 import type { AnatomyParts, AnatomyProfiles } from "../records/types/records.d.ts";
 
@@ -59,6 +61,33 @@ r = cr(); r.rules = r.rules.filter((x) => x.part !== "external-links"); t("a par
 // The generator derives ids and drafts a file that passes.
 const g = draft({ ...profiles, rules: profiles.rules.map(({ id: _id, ...rest }) => rest) });
 t("the generator derives every rule id the shipped profiles carry", g.ok && JSON.stringify((g as { draft: AnatomyProfiles }).draft.rules.map((x) => x.id)) === JSON.stringify(profiles.rules.map((x) => x.id)));
+
+// Completeness (EE-302). grade and complete decide it. A copy with one cell short of verified names that cell.
+const asCell = (cell: Cell | { _tag: string }): Cell => {
+  if ("_tag" in cell) throw new Error("expected a cell");
+  return cell;
+};
+const verifiedCells = (element: string, level: Level): Cell[] => parts.parts.map((part) => asCell(cellOf({
+  element, level, performer: "agent", part: part.id, layer: "framework", members: [{ id: part.id, state: "verified" }], profiles,
+})));
+const sound = verifiedCells("3.5.1.6", 4);
+t("verified members on the shipped profiles grade complete", completeErrors([{ element: "3.5.1.6", cells: sound }]).length === 0);
+const copy = structuredClone(sound);
+const identityAt = copy.findIndex((cell) => cell.part === "identity");
+const identity = copy[identityAt];
+if (!identity || identity.state === "not-applicable") throw new Error("identity is required at level 4 for an agent");
+copy[identityAt] = { ...identity, state: "declared" };
+const named = completeErrors([{ element: "3.5.1.6", cells: copy }]);
+t("a copy that breaks one cell names that cell", named.length === 1 && named[0] === "element 3.5.1.6: cell identity on the framework layer is declared, so the grade is declared");
+t("the untouched profiles still pass", anatomyErrors(parts, profiles).length === 0);
+const absent = frameworkCells("1.0", 1, parts, profiles);
+t("a required cell with no members is named absent", absent.errors.length === 0 && completeErrors([{ element: "1.0", cells: absent.cells }]).includes("element 1.0: cell identity on the framework layer is absent, so the grade is absent"));
+
+const cli = (args: string[]) => spawnSync(process.execPath, [join(repo, "packages/naive/src/checks/check-anatomy.ts"), ...args], { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
+const plain = cli([]);
+t("the check passes without --complete", plain.status === 0);
+const full = cli(["--complete"]);
+t("--complete on the shipped elements names an absent identity cell", full.status === 1 && full.stderr.includes("element 1.0: cell identity on the framework layer is absent"));
 
 console.log(fails ? `${fails} failed` : "element anatomy check: all pass");
 process.exitCode = fails ? 1 : 0;
