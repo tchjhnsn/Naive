@@ -401,7 +401,8 @@ Records are what every other object is written as, and the store is what holds t
   A provenance line with no `events` decodes from the blob it names, or as `baseline` from the record as it stands when that blob was never stored.
   `step` takes `baseline` for every kind that does not define it, and sets the state to what `stored.read` says of the record.
   New judge-answer lines are chained by the run log's rule and take their number from the counter.
-  A line written before that chain is read as it was, a hand-edited chained line fails `node packages/naive/src/platform/check-timeline.ts`, and so does a sequence number that two journals share. `naive check` runs it.
+  A line written before that chain is read as it was, a hand-edited chained line fails `node packages/naive/src/platform/check-timeline.ts`, and so does a sequence number that two journals share.
+  `naive check` runs it.
   `record` writes provenance through that port, which this module sets to `appendLine`, and `recordRun` calls `appendLine` for the run log, so both take the same counter and the same lock.
   A new provenance line gains `seq`, `timeline_key` and `events`, and its `hash` covers those fields.
   A new run line gains `seq` and `timeline_key`, and its `hash` covers them.
