@@ -434,6 +434,16 @@ A imports only A, B imports A and B, and C and D import any layer.
   `--element --json` adds `neighbours` for those seven kinds.
   The neighbours of 3.5.1.6 are committed at `packages/naive/src/engine/fixtures/graph-3.5.1.6-neighbours.json`.
   Reading a business's own workflows is not built (`node packages/naive/src/engine/element-graph-test.ts`).
+- `naive anatomy show <element> [--performer agent|person] [--json]` (`packages/naive/src/engine/anatomy/show.ts`, EE-302) shows one element's framework cells.
+  For each part in `packages/naive/src/functions/anatomy-parts.json`, the members are that element's neighbours along the part's edges, read from the element graph and from nowhere else, and `cellOf` in `packages/naive/src/engine/anatomy/cells.ts` grades them.
+  A neighbour that resolved is built.
+  The report's ceiling is built, because no test or example exercises a framework cell, and the report says so.
+  The performer is the activity kind's (`kindOf` in `packages/naive/src/engine/activity-kinds.ts`), else agent, unless `--performer` names one, and it only chooses the profile rule.
+  The identity cell's member is the element itself.
+  A part with no edge has no member, so the cell is absent unless its profile rule says otherwise.
+  Practice, control, purpose, service offered, external links, the accountable owner, the orchestrating agent and the performer have no edge or no source yet (not built).
+  The business layer, `naive anatomy count`, `naive anatomy gaps` and rolling a parent up from its children are not built.
+  `naive anatomy show 3.5.1.6` matches `packages/naive/src/engine/fixtures/anatomy-3.5.1.6.json` (`node packages/naive/src/engine/anatomy/query-test.ts`).
 - `naive effects [<element>] [--at <iso>] [--json]` (`packages/naive/src/engine/element-effects.ts`, EE-190) gives each element of the graph its state, capability level and effects for the venture.
   The rules are pure in `packages/naive/src/engine/element-state.ts`: the statechart absent, started, operating, degraded (with its causes and the state it left) and retired, a total `transition` over record written, run finished, run failed, run overdue, record stale, upstream down, workflow blocked, cause cleared and retire, with retired absorbing; a capability level after ISO/IEC 33020 from evidence, capped at 3 because Naive keeps no measure bound to an element (levels 4 and 5 not built), with 2 and 3 finished runs for levels 2 and 3 as unvalidated priors; and propagation over the feeds edges, where an absent, retired or degraded upstream degrades every started, operating or degraded element it feeds, naming it and the root, and each level is capped at the weakest upstream level plus 1 (an unvalidated prior), repeated to a fixpoint that terminates on cycles.
   An element's own state replays, in time order, the live provenance writes to its record types (any record starts it, a transactional one says it operates), its workflows' finished, failed and skipped runs, and at now its overdue schedules, the stale records freshness finds and its workflows `naive due` reports blocked on their prerequisites (EE-272).
@@ -533,7 +543,8 @@ A imports only A, B imports A and B, and C and D import any layer.
   `rollUp` makes a parent complete only when it and every child are, and its grade is the lowest of its own and its children's (`node packages/naive/src/engine/anatomy/cells-test.ts`).
   `enumerate` in `packages/naive/src/engine/anatomy/count.ts` lists the members of the cells a selector names, by element, category (the level 1 hierarchy id, matched on the element id's first number), level, part, layer and state, and `count` is the length of that list.
   A state of not applicable counts the cells and returns one entry per cell with no member (`node packages/naive/src/engine/anatomy/count-test.ts`).
-  The readers, the business layer and `naive anatomy` are not built.
+  The framework reader is `naive anatomy show`, above.
+  The business layer is not built.
 - `node packages/naive/src/checks/check-naics.ts [--json]` checks the NAICS reference (`packages/naive/src/functions/naics.json`, EE-278): every NAICS 2022 code from two to six digits with its title verbatim from the US Census Bureau and its level, public domain.
   A range Census publishes as one sector (31-33, 44-45, 48-49) is one level 2 code, and a three-digit code whose first two digits it holds (311, 325, 336) has it as its parent; every other code's parent is its code less the last digit.
   It fails on a schema error, a source that is not a reference id, a repeated code, a level that disagrees with the code and a missing parent; `--json` prints counts per level and per sector (`node packages/naive/src/checks/check-naics-test.ts`).

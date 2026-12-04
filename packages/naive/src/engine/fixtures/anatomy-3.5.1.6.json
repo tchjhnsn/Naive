@@ -1,0 +1,1373 @@
+{
+  "element": {
+    "id": "3.5.1.6",
+    "name": "Manage opportunity pipeline",
+    "level": 4,
+    "function": "marketing-and-sales"
+  },
+  "layer": "framework",
+  "performer": "agent",
+  "ceiling": "built",
+  "note": "Built is the ceiling. No test or example exercises a framework cell.",
+  "grade": "absent",
+  "counts": {
+    "absent": 4,
+    "declared": 0,
+    "built": 7,
+    "verified": 0,
+    "not-applicable": 13
+  },
+  "cells": [
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "identity",
+      "layer": "framework",
+      "state": "built",
+      "members": [
+        {
+          "id": "3.5.1.6",
+          "state": "built"
+        }
+      ]
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "purpose",
+      "layer": "framework",
+      "state": "not-applicable",
+      "members": [],
+      "reason": {
+        "kind": "inherited",
+        "rule": "purpose.4-5"
+      }
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "outcome",
+      "layer": "framework",
+      "state": "built",
+      "members": [
+        {
+          "id": "revenue",
+          "state": "built"
+        }
+      ]
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "goals-and-requirements",
+      "layer": "framework",
+      "state": "not-applicable",
+      "members": [],
+      "reason": {
+        "kind": "inherited",
+        "rule": "goals-and-requirements.2-3-4-5"
+      }
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "measures",
+      "layer": "framework",
+      "state": "not-applicable",
+      "members": [
+        {
+          "id": "revenue",
+          "state": "built"
+        }
+      ],
+      "reason": {
+        "kind": "inherited",
+        "rule": "measures.4-5"
+      }
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "accountable-owner",
+      "layer": "framework",
+      "state": "absent",
+      "members": []
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "roles",
+      "layer": "framework",
+      "state": "not-applicable",
+      "members": [],
+      "reason": {
+        "kind": "inherited",
+        "rule": "roles.4-5"
+      }
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "performer",
+      "layer": "framework",
+      "state": "absent",
+      "members": []
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "stakeholders",
+      "layer": "framework",
+      "state": "not-applicable",
+      "members": [],
+      "reason": {
+        "kind": "inherited",
+        "rule": "stakeholders.3-4-5"
+      }
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "orchestrating-agent",
+      "layer": "framework",
+      "state": "not-applicable",
+      "members": [],
+      "reason": {
+        "kind": "inherited",
+        "rule": "orchestrating-agent.2-3-4-5"
+      }
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "workers",
+      "layer": "framework",
+      "state": "absent",
+      "members": []
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "workflows",
+      "layer": "framework",
+      "state": "built",
+      "members": [
+        {
+          "id": "marketing-and-sales/3-5-1-manage-leads-opportunities",
+          "state": "built"
+        },
+        {
+          "id": "marketing-and-sales/weekly-pipeline-review",
+          "state": "built"
+        }
+      ]
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "skills",
+      "layer": "framework",
+      "state": "not-applicable",
+      "members": [
+        {
+          "id": "develop-and-manage-sales-plans",
+          "state": "built"
+        },
+        {
+          "id": "pipeline-review",
+          "state": "built"
+        }
+      ],
+      "reason": {
+        "kind": "inherited",
+        "rule": "skills.4.agent"
+      }
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "practices",
+      "layer": "framework",
+      "state": "not-applicable",
+      "members": [],
+      "reason": {
+        "kind": "inherited",
+        "rule": "practices.4-5"
+      }
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "decision-classes",
+      "layer": "framework",
+      "state": "not-applicable",
+      "members": [
+        {
+          "id": "domain-fact",
+          "state": "built"
+        }
+      ],
+      "reason": {
+        "kind": "inherited",
+        "rule": "decision-classes.2-3-4-5"
+      }
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "controls",
+      "layer": "framework",
+      "state": "absent",
+      "members": []
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "inputs-and-outputs",
+      "layer": "framework",
+      "state": "built",
+      "members": [
+        {
+          "id": "customers",
+          "state": "built"
+        },
+        {
+          "id": "customers/[id]",
+          "state": "built"
+        },
+        {
+          "id": "decisions/*",
+          "state": "built"
+        },
+        {
+          "id": "foundation/icp",
+          "state": "built"
+        },
+        {
+          "id": "foundation/telos",
+          "state": "built"
+        },
+        {
+          "id": "governance/publication-policy",
+          "state": "built"
+        },
+        {
+          "id": "markets",
+          "state": "built"
+        },
+        {
+          "id": "operations/handoff/[id]",
+          "state": "built"
+        },
+        {
+          "id": "operations/time-box",
+          "state": "built"
+        },
+        {
+          "id": "product",
+          "state": "built"
+        },
+        {
+          "id": "purpose/account",
+          "state": "built"
+        },
+        {
+          "id": "purpose/competitor",
+          "state": "built"
+        },
+        {
+          "id": "sales/opportunities",
+          "state": "built"
+        },
+        {
+          "id": "sales/opportunities/[id]",
+          "state": "built"
+        },
+        {
+          "id": "validation/go-to-market",
+          "state": "built"
+        },
+        {
+          "id": "venture",
+          "state": "built"
+        }
+      ]
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "record-types",
+      "layer": "framework",
+      "state": "built",
+      "members": [
+        {
+          "id": "customer",
+          "state": "built"
+        },
+        {
+          "id": "decision-record",
+          "state": "built"
+        },
+        {
+          "id": "handoff",
+          "state": "built"
+        },
+        {
+          "id": "opportunity",
+          "state": "built"
+        }
+      ]
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "document-kinds",
+      "layer": "framework",
+      "state": "not-applicable",
+      "members": [
+        {
+          "id": "adr",
+          "state": "built"
+        },
+        {
+          "id": "board-update",
+          "state": "built"
+        },
+        {
+          "id": "brief",
+          "state": "built"
+        },
+        {
+          "id": "memo",
+          "state": "built"
+        },
+        {
+          "id": "test-plan",
+          "state": "built"
+        }
+      ],
+      "reason": {
+        "kind": "inherited",
+        "rule": "document-kinds.2-3-4-5"
+      }
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "interfaces",
+      "layer": "framework",
+      "state": "built",
+      "members": [
+        {
+          "id": "customers",
+          "state": "built"
+        },
+        {
+          "id": "customers/[id]",
+          "state": "built"
+        },
+        {
+          "id": "decisions/*",
+          "state": "built"
+        },
+        {
+          "id": "foundation/icp",
+          "state": "built"
+        },
+        {
+          "id": "foundation/telos",
+          "state": "built"
+        },
+        {
+          "id": "governance/publication-policy",
+          "state": "built"
+        },
+        {
+          "id": "markets",
+          "state": "built"
+        },
+        {
+          "id": "operations/handoff/[id]",
+          "state": "built"
+        },
+        {
+          "id": "operations/time-box",
+          "state": "built"
+        },
+        {
+          "id": "product",
+          "state": "built"
+        },
+        {
+          "id": "purpose/account",
+          "state": "built"
+        },
+        {
+          "id": "purpose/competitor",
+          "state": "built"
+        },
+        {
+          "id": "sales/opportunities",
+          "state": "built"
+        },
+        {
+          "id": "sales/opportunities/[id]",
+          "state": "built"
+        },
+        {
+          "id": "validation/go-to-market",
+          "state": "built"
+        }
+      ]
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "applications-and-tools",
+      "layer": "framework",
+      "state": "not-applicable",
+      "members": [],
+      "reason": {
+        "kind": "inherited",
+        "rule": "applications-and-tools.3-4-5"
+      }
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "service-offered",
+      "layer": "framework",
+      "state": "not-applicable",
+      "members": [],
+      "reason": {
+        "kind": "not-at-level",
+        "rule": "service-offered.4-5"
+      }
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "feeds-and-depends-on",
+      "layer": "framework",
+      "state": "built",
+      "members": [
+        {
+          "id": "1.1.1.1",
+          "state": "built"
+        },
+        {
+          "id": "1.1.1.2",
+          "state": "built"
+        },
+        {
+          "id": "1.1.1.3",
+          "state": "built"
+        },
+        {
+          "id": "1.1.4.2",
+          "state": "built"
+        },
+        {
+          "id": "1.2.1.2",
+          "state": "built"
+        },
+        {
+          "id": "1.2.2.1",
+          "state": "built"
+        },
+        {
+          "id": "1.2.2.2",
+          "state": "built"
+        },
+        {
+          "id": "1.2.8.2",
+          "state": "built"
+        },
+        {
+          "id": "1.4.1.4",
+          "state": "built"
+        },
+        {
+          "id": "12.2.1.2",
+          "state": "built"
+        },
+        {
+          "id": "12.2.3.1",
+          "state": "built"
+        },
+        {
+          "id": "12.2.3.2",
+          "state": "built"
+        },
+        {
+          "id": "12.2.3.3",
+          "state": "built"
+        },
+        {
+          "id": "12.4.5.2",
+          "state": "built"
+        },
+        {
+          "id": "12.4.5.5",
+          "state": "built"
+        },
+        {
+          "id": "13.4.3.1",
+          "state": "built"
+        },
+        {
+          "id": "2.1.1.1",
+          "state": "built"
+        },
+        {
+          "id": "2.1.1.3",
+          "state": "built"
+        },
+        {
+          "id": "2.1.1.5",
+          "state": "built"
+        },
+        {
+          "id": "2.1.1.6",
+          "state": "built"
+        },
+        {
+          "id": "2.1.2.3",
+          "state": "built"
+        },
+        {
+          "id": "2.1.2.4",
+          "state": "built"
+        },
+        {
+          "id": "2.1.3.3",
+          "state": "built"
+        },
+        {
+          "id": "2.1.4.1",
+          "state": "built"
+        },
+        {
+          "id": "2.1.4.10",
+          "state": "built"
+        },
+        {
+          "id": "2.1.4.2",
+          "state": "built"
+        },
+        {
+          "id": "2.1.4.5",
+          "state": "built"
+        },
+        {
+          "id": "2.2.1.3",
+          "state": "built"
+        },
+        {
+          "id": "2.2.2.4",
+          "state": "built"
+        },
+        {
+          "id": "2.2.2.5",
+          "state": "built"
+        },
+        {
+          "id": "2.2.3.3",
+          "state": "built"
+        },
+        {
+          "id": "2.3.2.3",
+          "state": "built"
+        },
+        {
+          "id": "2.3.3.5",
+          "state": "built"
+        },
+        {
+          "id": "2.3.4.1",
+          "state": "built"
+        },
+        {
+          "id": "2.3.4.2",
+          "state": "built"
+        },
+        {
+          "id": "2.3.4.5",
+          "state": "built"
+        },
+        {
+          "id": "3.1.1.1",
+          "state": "built"
+        },
+        {
+          "id": "3.1.1.2",
+          "state": "built"
+        },
+        {
+          "id": "3.1.1.3",
+          "state": "built"
+        },
+        {
+          "id": "3.1.1.4",
+          "state": "built"
+        },
+        {
+          "id": "3.1.1.5",
+          "state": "built"
+        },
+        {
+          "id": "3.1.1.6",
+          "state": "built"
+        },
+        {
+          "id": "3.1.2.1",
+          "state": "built"
+        },
+        {
+          "id": "3.1.2.2",
+          "state": "built"
+        },
+        {
+          "id": "3.1.2.3",
+          "state": "built"
+        },
+        {
+          "id": "3.1.2.4",
+          "state": "built"
+        },
+        {
+          "id": "3.2.3.1",
+          "state": "built"
+        },
+        {
+          "id": "3.2.3.2",
+          "state": "built"
+        },
+        {
+          "id": "3.2.3.3",
+          "state": "built"
+        },
+        {
+          "id": "3.2.3.4",
+          "state": "built"
+        },
+        {
+          "id": "3.2.4.1",
+          "state": "built"
+        },
+        {
+          "id": "3.2.4.2",
+          "state": "built"
+        },
+        {
+          "id": "3.2.4.3",
+          "state": "built"
+        },
+        {
+          "id": "3.2.4.4",
+          "state": "built"
+        },
+        {
+          "id": "3.2.4.5",
+          "state": "built"
+        },
+        {
+          "id": "3.2.4.6",
+          "state": "built"
+        },
+        {
+          "id": "3.2.4.7",
+          "state": "built"
+        },
+        {
+          "id": "3.2.4.8",
+          "state": "built"
+        },
+        {
+          "id": "3.2.4.9",
+          "state": "built"
+        },
+        {
+          "id": "3.2.5.1",
+          "state": "built"
+        },
+        {
+          "id": "3.2.5.2",
+          "state": "built"
+        },
+        {
+          "id": "3.2.5.3",
+          "state": "built"
+        },
+        {
+          "id": "3.2.5.4",
+          "state": "built"
+        },
+        {
+          "id": "3.2.5.5",
+          "state": "built"
+        },
+        {
+          "id": "3.2.6.1",
+          "state": "built"
+        },
+        {
+          "id": "3.2.6.2",
+          "state": "built"
+        },
+        {
+          "id": "3.2.6.3",
+          "state": "built"
+        },
+        {
+          "id": "3.2.6.4",
+          "state": "built"
+        },
+        {
+          "id": "3.2.6.5",
+          "state": "built"
+        },
+        {
+          "id": "3.2.6.6",
+          "state": "built"
+        },
+        {
+          "id": "3.2.6.7",
+          "state": "built"
+        },
+        {
+          "id": "3.2.6.8",
+          "state": "built"
+        },
+        {
+          "id": "3.2.7.1",
+          "state": "built"
+        },
+        {
+          "id": "3.2.7.2",
+          "state": "built"
+        },
+        {
+          "id": "3.2.7.3",
+          "state": "built"
+        },
+        {
+          "id": "3.2.7.4",
+          "state": "built"
+        },
+        {
+          "id": "3.2.7.5",
+          "state": "built"
+        },
+        {
+          "id": "3.3.2.1",
+          "state": "built"
+        },
+        {
+          "id": "3.3.2.2",
+          "state": "built"
+        },
+        {
+          "id": "3.3.2.3",
+          "state": "built"
+        },
+        {
+          "id": "3.3.2.4",
+          "state": "built"
+        },
+        {
+          "id": "3.3.3.1",
+          "state": "built"
+        },
+        {
+          "id": "3.3.3.10",
+          "state": "built"
+        },
+        {
+          "id": "3.3.3.11",
+          "state": "built"
+        },
+        {
+          "id": "3.3.3.12",
+          "state": "built"
+        },
+        {
+          "id": "3.3.3.2",
+          "state": "built"
+        },
+        {
+          "id": "3.3.3.3",
+          "state": "built"
+        },
+        {
+          "id": "3.3.3.4",
+          "state": "built"
+        },
+        {
+          "id": "3.3.3.5",
+          "state": "built"
+        },
+        {
+          "id": "3.3.3.6",
+          "state": "built"
+        },
+        {
+          "id": "3.3.3.7",
+          "state": "built"
+        },
+        {
+          "id": "3.3.3.8",
+          "state": "built"
+        },
+        {
+          "id": "3.3.3.9",
+          "state": "built"
+        },
+        {
+          "id": "3.3.4.1",
+          "state": "built"
+        },
+        {
+          "id": "3.3.4.2",
+          "state": "built"
+        },
+        {
+          "id": "3.3.4.3",
+          "state": "built"
+        },
+        {
+          "id": "3.3.4.4",
+          "state": "built"
+        },
+        {
+          "id": "3.3.4.5",
+          "state": "built"
+        },
+        {
+          "id": "3.3.4.6",
+          "state": "built"
+        },
+        {
+          "id": "3.3.4.7",
+          "state": "built"
+        },
+        {
+          "id": "3.3.4.8",
+          "state": "built"
+        },
+        {
+          "id": "3.3.5.1",
+          "state": "built"
+        },
+        {
+          "id": "3.3.5.2",
+          "state": "built"
+        },
+        {
+          "id": "3.3.5.3",
+          "state": "built"
+        },
+        {
+          "id": "3.3.5.4",
+          "state": "built"
+        },
+        {
+          "id": "3.3.5.5",
+          "state": "built"
+        },
+        {
+          "id": "3.3.6.1",
+          "state": "built"
+        },
+        {
+          "id": "3.3.6.2",
+          "state": "built"
+        },
+        {
+          "id": "3.3.6.3",
+          "state": "built"
+        },
+        {
+          "id": "3.3.6.4",
+          "state": "built"
+        },
+        {
+          "id": "3.3.6.5",
+          "state": "built"
+        },
+        {
+          "id": "3.3.7.1",
+          "state": "built"
+        },
+        {
+          "id": "3.3.7.2",
+          "state": "built"
+        },
+        {
+          "id": "3.3.7.3",
+          "state": "built"
+        },
+        {
+          "id": "3.3.7.4",
+          "state": "built"
+        },
+        {
+          "id": "3.4.1.1",
+          "state": "built"
+        },
+        {
+          "id": "3.4.1.2",
+          "state": "built"
+        },
+        {
+          "id": "3.4.1.3",
+          "state": "built"
+        },
+        {
+          "id": "3.4.1.4",
+          "state": "built"
+        },
+        {
+          "id": "3.4.2.1",
+          "state": "built"
+        },
+        {
+          "id": "3.4.2.10",
+          "state": "built"
+        },
+        {
+          "id": "3.4.2.11",
+          "state": "built"
+        },
+        {
+          "id": "3.4.2.12",
+          "state": "built"
+        },
+        {
+          "id": "3.4.2.2",
+          "state": "built"
+        },
+        {
+          "id": "3.4.2.3",
+          "state": "built"
+        },
+        {
+          "id": "3.4.2.4",
+          "state": "built"
+        },
+        {
+          "id": "3.4.2.5",
+          "state": "built"
+        },
+        {
+          "id": "3.4.2.6",
+          "state": "built"
+        },
+        {
+          "id": "3.4.2.7",
+          "state": "built"
+        },
+        {
+          "id": "3.4.2.8",
+          "state": "built"
+        },
+        {
+          "id": "3.4.2.9",
+          "state": "built"
+        },
+        {
+          "id": "3.4.3.1",
+          "state": "built"
+        },
+        {
+          "id": "3.4.3.2",
+          "state": "built"
+        },
+        {
+          "id": "3.4.3.3",
+          "state": "built"
+        },
+        {
+          "id": "3.4.3.4",
+          "state": "built"
+        },
+        {
+          "id": "3.4.3.5",
+          "state": "built"
+        },
+        {
+          "id": "3.4.3.6",
+          "state": "built"
+        },
+        {
+          "id": "3.5.1.1",
+          "state": "built"
+        },
+        {
+          "id": "3.5.1.2",
+          "state": "built"
+        },
+        {
+          "id": "3.5.1.3",
+          "state": "built"
+        },
+        {
+          "id": "3.5.1.4",
+          "state": "built"
+        },
+        {
+          "id": "3.5.1.5",
+          "state": "built"
+        },
+        {
+          "id": "3.5.1.7",
+          "state": "built"
+        },
+        {
+          "id": "3.5.1.8",
+          "state": "built"
+        },
+        {
+          "id": "3.5.2.1",
+          "state": "built"
+        },
+        {
+          "id": "3.5.2.2",
+          "state": "built"
+        },
+        {
+          "id": "3.5.2.3",
+          "state": "built"
+        },
+        {
+          "id": "3.5.2.4",
+          "state": "built"
+        },
+        {
+          "id": "3.5.2.5",
+          "state": "built"
+        },
+        {
+          "id": "3.5.3.1",
+          "state": "built"
+        },
+        {
+          "id": "3.5.3.10",
+          "state": "built"
+        },
+        {
+          "id": "3.5.3.11",
+          "state": "built"
+        },
+        {
+          "id": "3.5.3.12",
+          "state": "built"
+        },
+        {
+          "id": "3.5.3.13",
+          "state": "built"
+        },
+        {
+          "id": "3.5.3.14",
+          "state": "built"
+        },
+        {
+          "id": "3.5.3.15",
+          "state": "built"
+        },
+        {
+          "id": "3.5.3.2",
+          "state": "built"
+        },
+        {
+          "id": "3.5.3.3",
+          "state": "built"
+        },
+        {
+          "id": "3.5.3.4",
+          "state": "built"
+        },
+        {
+          "id": "3.5.3.5",
+          "state": "built"
+        },
+        {
+          "id": "3.5.3.6",
+          "state": "built"
+        },
+        {
+          "id": "3.5.3.7",
+          "state": "built"
+        },
+        {
+          "id": "3.5.3.8",
+          "state": "built"
+        },
+        {
+          "id": "3.5.3.9",
+          "state": "built"
+        },
+        {
+          "id": "3.5.4.1",
+          "state": "built"
+        },
+        {
+          "id": "3.5.4.2",
+          "state": "built"
+        },
+        {
+          "id": "3.5.4.3",
+          "state": "built"
+        },
+        {
+          "id": "3.5.4.4",
+          "state": "built"
+        },
+        {
+          "id": "3.5.4.5",
+          "state": "built"
+        },
+        {
+          "id": "3.5.4.6",
+          "state": "built"
+        },
+        {
+          "id": "3.5.4.7",
+          "state": "built"
+        },
+        {
+          "id": "3.5.5.1",
+          "state": "built"
+        },
+        {
+          "id": "3.5.5.2",
+          "state": "built"
+        },
+        {
+          "id": "3.5.5.3",
+          "state": "built"
+        },
+        {
+          "id": "3.5.5.4",
+          "state": "built"
+        },
+        {
+          "id": "4.1.2.1",
+          "state": "built"
+        },
+        {
+          "id": "4.1.2.2",
+          "state": "built"
+        },
+        {
+          "id": "4.1.2.3",
+          "state": "built"
+        },
+        {
+          "id": "4.1.2.4",
+          "state": "built"
+        },
+        {
+          "id": "4.1.2.5",
+          "state": "built"
+        },
+        {
+          "id": "4.1.2.6",
+          "state": "built"
+        },
+        {
+          "id": "4.1.2.7",
+          "state": "built"
+        },
+        {
+          "id": "5.2.1.1",
+          "state": "built"
+        },
+        {
+          "id": "5.2.1.2",
+          "state": "built"
+        },
+        {
+          "id": "5.2.1.3",
+          "state": "built"
+        },
+        {
+          "id": "5.2.1.4",
+          "state": "built"
+        },
+        {
+          "id": "5.2.1.5",
+          "state": "built"
+        },
+        {
+          "id": "5.2.1.6",
+          "state": "built"
+        },
+        {
+          "id": "5.2.1.7",
+          "state": "built"
+        },
+        {
+          "id": "5.2.1.8",
+          "state": "built"
+        },
+        {
+          "id": "5.4.1.1",
+          "state": "built"
+        },
+        {
+          "id": "5.4.1.2",
+          "state": "built"
+        },
+        {
+          "id": "5.4.1.3",
+          "state": "built"
+        },
+        {
+          "id": "5.4.1.4",
+          "state": "built"
+        },
+        {
+          "id": "5.4.1.5",
+          "state": "built"
+        },
+        {
+          "id": "5.4.1.6",
+          "state": "built"
+        },
+        {
+          "id": "5.4.1.7",
+          "state": "built"
+        },
+        {
+          "id": "7.1.1.6",
+          "state": "built"
+        },
+        {
+          "id": "7.1.3.4",
+          "state": "built"
+        },
+        {
+          "id": "7.2.1.3",
+          "state": "built"
+        },
+        {
+          "id": "7.2.3.4",
+          "state": "built"
+        },
+        {
+          "id": "7.2.4.1",
+          "state": "built"
+        },
+        {
+          "id": "7.2.4.3",
+          "state": "built"
+        },
+        {
+          "id": "8.1.4.6",
+          "state": "built"
+        },
+        {
+          "id": "8.2.1.5",
+          "state": "built"
+        },
+        {
+          "id": "8.2.2.4",
+          "state": "built"
+        },
+        {
+          "id": "8.2.3.1",
+          "state": "built"
+        },
+        {
+          "id": "8.2.5.9",
+          "state": "built"
+        },
+        {
+          "id": "8.3.2.3",
+          "state": "built"
+        },
+        {
+          "id": "8.3.6.4",
+          "state": "built"
+        },
+        {
+          "id": "8.6.3.6",
+          "state": "built"
+        },
+        {
+          "id": "8.7.8.4",
+          "state": "built"
+        },
+        {
+          "id": "9.1.5.1",
+          "state": "built"
+        },
+        {
+          "id": "9.1.5.2",
+          "state": "built"
+        },
+        {
+          "id": "9.1.5.3",
+          "state": "built"
+        },
+        {
+          "id": "9.1.5.4",
+          "state": "built"
+        },
+        {
+          "id": "9.1.5.5",
+          "state": "built"
+        },
+        {
+          "id": "9.1.5.6",
+          "state": "built"
+        },
+        {
+          "id": "9.1.5.7",
+          "state": "built"
+        },
+        {
+          "id": "9.2.1.1",
+          "state": "built"
+        },
+        {
+          "id": "9.2.1.2",
+          "state": "built"
+        },
+        {
+          "id": "9.2.1.3",
+          "state": "built"
+        },
+        {
+          "id": "9.2.1.4",
+          "state": "built"
+        },
+        {
+          "id": "9.2.1.5",
+          "state": "built"
+        },
+        {
+          "id": "9.2.1.6",
+          "state": "built"
+        },
+        {
+          "id": "9.2.1.7",
+          "state": "built"
+        }
+      ]
+    },
+    {
+      "element": "3.5.1.6",
+      "level": 4,
+      "part": "external-links",
+      "layer": "framework",
+      "state": "not-applicable",
+      "members": [],
+      "reason": {
+        "kind": "inherited",
+        "rule": "external-links.4-5"
+      }
+    }
+  ]
+}

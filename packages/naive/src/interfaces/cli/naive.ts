@@ -182,6 +182,9 @@
 //   naive openapi
 //                                                   the language rubric's criteria, or a ranking of a system's
 //                                                   candidates on it; a person decides (EE-189)
+//   naive anatomy show <element> [--performer agent|person] [--json]
+//                                                   one element's framework cells: its neighbours along each part's
+//                                                   edges, graded by cellOf. Built is the ceiling (EE-302)
 //   naive graph [--venture <dir>] [--function <id> | --element <id> | --role <id>] [--json] [--mermaid]
 //                                                   the element graph: which APQC elements feed which through the
 //                                                   routes the function workflows write and read, and the routes
@@ -654,6 +657,10 @@ else if (cmd === "build" || cmd === "start") {
   // EE-217). --json passes through.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   process.exit(run("packages/naive/src/engine/prerequisites.ts", [here(), ...args]));
+} else if (cmd === "anatomy") {
+  // Framework cells of one element (packages/naive/src/engine/anatomy/show.ts, EE-302). show is the only action.
+  // --performer and --json pass through. It reads the element graph and writes nothing.
+  process.exit(run("packages/naive/src/engine/anatomy/show.ts", rest));
 } else if (cmd === "graph") {
   // The element graph over the shipped function modules (packages/naive/src/engine/element-graph.ts, EE-188), with
   // --function <id>, --element <id>, --json and --mermaid passed through. It needs no venture; --venture <dir> narrows
