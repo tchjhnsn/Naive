@@ -51,7 +51,19 @@ flowchart LR
   decision -->|a person accepts: naive workers promote| durable["durable role"]
 ```
 
-A worker may name one APQC element (EE-302). The element is fixed once the worker is proposed. Its writes are the routes that element's steps write, from `elementWork` in [`../element-graph.ts`](../element-graph.ts), intersected with its role's reach and the globs on its record. The narrower set holds. A worker with no element keeps the reach it had. Its brief loads that element's skills and the decision classes its steps raise, from the same graph facts. Skill and decision-class nodes are not built. Its own memory stays writable. Activation does not read the controls cell.
+A worker may name one APQC element (EE-302). The element is fixed once the worker is proposed. Its writes are the routes that element's steps write, from `elementWork` in [`../element-graph.ts`](../element-graph.ts), intersected with its role's reach and the globs on its record. The narrower set holds. A worker with no element keeps the reach it had. Its brief loads that element's skills and the decision classes its steps raise, from the same graph facts. Its own memory stays writable. `naive workers activate` reads the controls cell. Members come from `elementNeighbours` control neighbours, which are ids with no state, so the shipped empty list is an absent cell. An agent-performed element is refused until that cell is built or verified, and the refusal names the cell. An element a person performs is activated as before.
+
+```mermaid
+flowchart LR
+  activate["naive workers activate"] --> named{"the worker names an element"}
+  named -->|no| allow["allow"]
+  named -->|yes| who{"who performs the element"}
+  who -->|a person| allow
+  who -->|an agent| cell["cellOf part controls"]
+  neighbours["elementNeighbours controls, ids and no state"] --> cell
+  cell -->|built or verified| allow
+  cell -->|any other state| refuse["refuse, naming the controls cell"]
+```
 
 ```mermaid
 flowchart LR
