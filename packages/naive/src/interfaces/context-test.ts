@@ -21,7 +21,10 @@ process.env.NAIVE_SESSION_DIR = join(tmp, "sessions");
 delete process.env.MENTURA_SESSION; delete process.env.NAIVE_INSTRUMENT;
 const tandem = join(ws, "ventures/tandem");
 const config = (c: unknown) => writeFileSync(join(tandem, "naive.config.json"), JSON.stringify(c, null, 2));
-config({ instrumentation: { events: true } });
+// A loaded CI runner can take more than the 3000 ms default to run need-now in its own process, which made P-12
+// read a pending template and fail. The default is a product setting, so the test gives the template room instead.
+const SLOW_RUNNER_MS = 60_000;
+config({ instrumentation: { events: true }, context: { template_ms: SLOW_RUNNER_MS } });
 
 const { call: routerCall, judge } = await import("../router/router.ts");
 const { read, typed } = await import("./tests/answer.ts");
@@ -90,13 +93,13 @@ expect("N-7 a sibling route keeps the stack and AGENTS.md and swaps only the rec
 
 // P-12 and F-6: the template is recomputed every time, never part of the layout, and never blocks.
 expect("P-12 the template holds need-now and open decisions, computed now", again.result.template.need_now?.phase && typeof again.result.template.decisions?.open === "number"
-  && again.result.template.computed_at !== full.result.template.computed_at);
+  && again.result.template.computed_at !== full.result.template.computed_at, JSON.stringify({ full: full.result.template, again: again.result.template }));
 expect("F-6 no layout part holds a computed value", !/need_now|"decisions"/.test(JSON.stringify(full.result.layout)));
 config({ instrumentation: { events: true }, context: { template_ms: 1 } });
 const t0 = Date.now();
 const slow = await nav("purpose/validation/problem");
 expect("F-6 a template that runs past its limit comes back pending and the read still answers", slow.ok && slow.result.template.pending?.length === 2 && slow.result.result?.evidence?.length > 0 && Date.now() - t0 < 4000, JSON.stringify(slow.result?.template));
-config({ instrumentation: { events: true } });
+config({ instrumentation: { events: true }, context: { template_ms: SLOW_RUNNER_MS } });
 
 // N-3, L-12: prefetch the refs, what it reads first, what waits on it and the next step.
 const lt = await nav("product/shop-lite");

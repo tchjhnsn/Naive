@@ -4,6 +4,8 @@ Up: [naive](../README.md)
 
 ## What this is
 
+Nodes a business can adopt whole instead of writing one at a time: a venture package is a bundle of records by function, and the pattern library is the catalog of building blocks a target architecture part adopts.
+
 The venture package library (EE-070, EE-071, step 6). A venture package is a folder of records a venture adopts by function, such as foundation, people or money; `catalog.json` lists them. The library also holds the pattern library (EE-268), catalogs of building blocks a business can adopt into its Venture Anatomy Matrix.
 
 ## Where things are

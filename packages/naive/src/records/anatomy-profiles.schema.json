@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "anatomy-profiles.schema.json",
+  "title": "Anatomy profiles",
+  "description": "Which cells of the element anatomy apply (EE-302): for each part (anatomy-parts.schema.json), APQC level (1 category to 5 task) and performer (agent or person), exactly one rule says whether the cell is required, inherited from the parent, not used at this level, or not applicable because a person performs it. A not-applicable cell cites the id of the rule that makes it so, and a rule's id is derived from its part, its levels and, when it names one performer, that performer. The profiles sit at packages/naive/src/functions/anatomy-profiles.json; packages/naive/src/checks/check-anatomy.ts holds every part, level and performer to exactly one rule.",
+  "type": "object",
+  "required": [
+    "version",
+    "decision",
+    "levels",
+    "performers",
+    "outcomes",
+    "rules"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "The profiles' version"
+    },
+    "decision": {
+      "type": "string",
+      "pattern": "^EE-\\d+$",
+      "description": "The decision that adopted them"
+    },
+    "note": {
+      "type": "string"
+    },
+    "levels": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/level"
+      },
+      "description": "The APQC levels the rules cover"
+    },
+    "performers": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/performer"
+      },
+      "description": "Who may perform an element"
+    },
+    "outcomes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/outcome"
+      },
+      "description": "What a rule may say of a cell"
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "part",
+          "levels",
+          "performers",
+          "outcome",
+          "why"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*\\.[1-5](-[1-5])*(\\.[a-z]+)?$",
+            "description": "<part>.<levels joined by ->, with .<performer> when the rule names one performer"
+          },
+          "part": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "description": "The id of the part it covers"
+          },
+          "levels": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/level"
+            }
+          },
+          "performers": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/performer"
+            }
+          },
+          "outcome": {
+            "$ref": "#/$defs/outcome"
+          },
+          "why": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "level": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "performer": {
+      "type": "string",
+      "enum": [
+        "agent",
+        "person"
+      ]
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "required",
+        "inherited",
+        "not-at-level",
+        "person-performs"
+      ]
+    }
+  }
+}

@@ -1,5 +1,7 @@
 # SDLC catalog
 
+In the box this catalog is a definition and not a business's node: it says what software work exists, so that a workflow, an APQC element, a role and a decision class can all name the same process.
+
 What software work exists, written as knowledge Naive can reason over (requirement R-26). `catalog.json` lists the processes of the software life cycle after ISO/IEC/IEEE 12207:2017, in its four groups (agreement, organizational project-enabling, technical management, technical). Each technical process has three activities (prepare, perform, manage results) and the tasks under them. Every task names:
 
 - the **decision classes** it needs, from the venture's decision rights (`packages/naive/template/governance/decision-rights.json`);

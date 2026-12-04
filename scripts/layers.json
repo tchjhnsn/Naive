@@ -53,7 +53,9 @@
     "packages/naive/src/records/research-methods.ts": "B",
 
     "packages/naive/src/engine": "B",
+    "packages/naive/src/engine/anatomy": "B",
     "packages/naive/src/engine/agents": "D",
+    "packages/naive/src/engine/kinds": "B",
     "packages/naive/src/engine/agents/teams.ts": "B",
     "packages/naive/src/engine/caching.ts": "A",
     "packages/naive/src/engine/freshness.ts": "A",

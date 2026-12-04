@@ -122,7 +122,7 @@
               "additionalProperties": false,
               "properties": {
                 "record_type": { "enum": ["marketing-brand", "marketing-design-system"], "description": "The brand record type, as packages/naive/src/records/data-model.json names it." },
-                "field": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$", "description": "A dotted path to a field that record type's schema defines, such as voice.rules or components." }
+                "field": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\[[A-Za-z0-9_-]*\\])?(\\.[A-Za-z_][A-Za-z0-9_]*(\\[[A-Za-z0-9_-]*\\])?)*$", "description": "A field path (EE-300) to a field that record type's schema defines: a.b, a[].b for every item of a list, a[key].b for one, such as voice.rules or components." }
               }
             }
           },
@@ -139,7 +139,7 @@
                 "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
                 "title": { "type": "string", "minLength": 1 },
                 "from": { "type": "string", "minLength": 1, "description": "The logical path of the record it reads, such as foundation/problem.json. A path with * reads every record it matches, one block each." },
-                "field": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$", "description": "A dotted path to a string or a list of strings in that record, or in each item at items for a list. Without it the section names the record and leaves the words to the writer. A table reads its columns instead." },
+                "field": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\[[A-Za-z0-9_-]*\\])?(\\.[A-Za-z_][A-Za-z0-9_]*(\\[[A-Za-z0-9_-]*\\])?)*$", "description": "A field path (EE-300) to a string or a list of strings in that record, or in each item at items for a list. Without it the section names the record and leaves the words to the writer. A table reads its columns instead." },
                 "optional": { "type": "boolean", "description": "True when a hole is left out instead of shown: a missing record, or a record with nothing in the field, leaves the section out rather than printing what is not recorded." },
                 "hole": { "type": "string", "minLength": 1, "description": "In place of from: a fact the document needs that no record type holds yet, said in one plain sentence with the record that would hold it (EE-230). The reading copy shows it as a hole, so the gap stays visible until a record type is added and the section reads it, unless the document's own record (documents/<kind>.md) holds a passage for the section, which the copy shows and cites instead (EE-282)." },
                 "write": { "type": "string", "minLength": 1, "description": "In place of from and hole: one plain sentence saying what the person writes here, prose no other record type holds (EE-282). The passage is kept in the document's own record, documents/<kind>.md, under this section's id; until it is written the reading copy shows the sentence as what to write." },
@@ -154,11 +154,11 @@
                     "additionalProperties": false,
                     "properties": {
                       "title": { "type": "string", "minLength": 1 },
-                      "field": { "type": "string", "pattern": "^\\^?[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$", "description": "A dotted field of the row, or with a leading ^ of the record a row from items sits in." }
+                      "field": { "type": "string", "pattern": "^\\^?[A-Za-z_][A-Za-z0-9_]*(\\[[A-Za-z0-9_-]*\\])?(\\.[A-Za-z_][A-Za-z0-9_]*(\\[[A-Za-z0-9_-]*\\])?)*$", "description": "A field path (EE-300) read from the row, or with a leading ^ read from the record a row from items sits in." }
                     }
                   }
                 },
-                "items": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$", "description": "A dotted path to an array inside each record whose items become the rows of a table or the bullets of a list, such as lines in a budget. Without it each record is one row." }
+                "items": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\[[A-Za-z0-9_-]*\\])?(\\.[A-Za-z_][A-Za-z0-9_]*(\\[[A-Za-z0-9_-]*\\])?)*$", "description": "A field path (EE-300) naming an array inside each record whose items become the rows of a table or the bullets of a list, such as lines in a budget. Without it each record is one row." }
               }
             }
           }

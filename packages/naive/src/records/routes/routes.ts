@@ -242,6 +242,9 @@ function buildRoutes(): Route[] {
     cmd("identity/venture-anatomy", "packages/naive/src/engine/venture-anatomy.ts", "The Venture Anatomy Matrix, the venture's architecture description after ISO/IEC/IEEE 42010 (EE-157): eleven sub-matrices, each with its owner, cells known, estimated or unknown, the confidence share, Regulation S-K coverage and nesting"),
     ...load<VentureAnatomy>(join(repo, "packages/naive/src/functions/strategy/venture-anatomy.json")).submatrices.map((s) =>
       cmd(`identity/venture-anatomy/${s.id}`, "packages/naive/src/engine/venture-anatomy.ts", `One sub-matrix of the Venture Anatomy Matrix, ${s.label}: the ${s.record ?? "(not built)"} records it reads, its owner, cells by status and the S-K items it covers (EE-157)`, { args: ["--sub", s.id] })),
+    cmd("system/element-anatomy", "packages/naive/src/engine/element-anatomy.ts", "The element anatomy records (EE-302), not the Venture Anatomy Matrix: one record per APQC element for purpose, outcome, practices, service offered, external links, and the skill and control facts no other record holds. A value names one hierarchy id and the answer is that element's seven cells, each built or absent. Strategy's category and process groups are filled. The other functions are not built", { venture_arg: "id" }),
+    cmd("system/anatomy", "packages/naive/src/engine/anatomy/business.ts", "The business layer of the element anatomy (EE-302): every element's cells, graded from the venture's assignments, workers, runs, connections and provenance. A part is not applicable when the function is not in venture.json departments or a person's decided decision turns it off. Reads only and writes nothing", { args: ["read"], actions: ["read", "run", "view", "layout"] }),
+    cmd("system/anatomy/[element]", "packages/naive/src/engine/anatomy/business.ts", "One element's business cells (EE-302). The element id is the hierarchy id, such as 3.5.1.6. Reads only and writes nothing", { args: ["read"], actions: ["read", "run", "view", "layout"] }),
     // The briefing a person reads (EE-180): the whole briefing, and each function's at its own route.
     cmd("operations/activity-briefing", "packages/naive/src/engine/activity-briefing.ts", "The briefing a person reads about the venture's activities, APQC levels 1 and 2 (EE-180): each function the venture lists with its APQC category and process groups, and under each group the activities a person performs, the activities an agent performs and a person approves, each by the venture's assignment or by default from its kind, and how many are left to the function's agent. Derived on each read from operations/activity-assignments and the catalog's kinds; writes nothing, and open decisions, handoffs and results are not in it (not built)"),
     ...load<DepartmentCatalog>(join(repo, "packages/naive/src/functions/departments.json")).departments.map((d) =>
@@ -325,8 +328,9 @@ export function resolve(route: string): Resolved {
     if (concrete.startsWith(`${head}/`) && concrete.length > head.length + 1) return { r, params: { pattern: concrete.slice(head.length + 1) }, alias };
   }
   // A deep item's id is the rest of the route, slashes included: marketing/content/home/what.
-  for (const r of rs.filter((x) => x.route.endsWith("/[id]"))) {
-    const head = r.route.slice(0, -"/[id]".length);
+  // system/anatomy/[element] is the same shape. The element id may hold dots and is one segment.
+  for (const r of rs.filter((x) => /\/\[(id|element)\]$/.test(x.route))) {
+    const head = r.route.replace(/\/\[(id|element)\]$/, "");
     if (concrete.startsWith(`${head}/`) && concrete.length > head.length + 1 && (deepItem(r) || !concrete.slice(head.length + 1).includes("/"))) return { r, params: { id: concrete.slice(head.length + 1) }, alias };
   }
   return { r: null, params: {}, alias };

@@ -4,6 +4,8 @@ Up: [naive](../README.md)
 
 ## What this is
 
+The box, in code. `records/` defines the node kinds, `engine/` holds the lifecycles on them, `router/` is the one write path, `platform/` the version-controlled store underneath, `phases/` and `functions/` the business and the elements inside it, and `interfaces/` the surfaces that read the graph.
+
 Naive's code in units (EE-118 step 5). Each unit imports only the units below it: core, then records, then terms and store, then platform, then engine, then checks, then router, then interfaces. functions holds the 13 function modules (step 7), and phases the five phase modules (EE-126), which import only core. roles holds the role library, whose `role.ts` programs import core and checks (EE-237). `node scripts/dependency-rules.ts` enforces the order and fails on a new import cycle between units.
 
 ## Where things are

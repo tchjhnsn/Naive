@@ -132,6 +132,10 @@ try {
   const thing = approve(dir, "gap-business-problem", { by: "Torian", answer: "change-the-thing" });
   const r4 = gap();
   expect("change-the-thing decided: changing_thing, still blocking while the baseline is unknown", thing.ok && partOf(r4, "problem")?.state === "changing_thing" && partOf(r4, "problem")?.blocking === true, partOf(r4, "problem"));
+  writeRecord(dir, "foundation/problem.json", { venture: "v", statement: "Founders cannot find last week's notes.", segment: "Small founding teams", evidence: [evidence("interviews")] }, { route: "foundation/problem", agent: { kind: "agent", id: "strategy-agent", via: "cli" } });
+  const twice = partOf(gap(), "problem");
+  expect("evidence that differs again under the same change-the-thing stays changing_thing and counts both readings",
+    twice?.reading === "differs" && twice.state === "changing_thing" && twice.differed === 2 && twice.blocking === true, twice);
   writeRecord(dir, "foundation/problem.json", { venture: "v", statement: "Founders lose track of their decisions.", segment: "Small founding teams", evidence: [evidence("interviews")] }, { route: "foundation/problem", agent: { kind: "agent", id: "strategy-agent", via: "cli" } });
   const r5 = gap();
   expect("once a record cites evidence that matches, the gap is met and the block clears", partOf(r5, "problem")?.reading === "matches" && partOf(r5, "problem")?.state === "met" && !partOf(r5, "problem")?.blocking && r5.counts.blocking === 0, partOf(r5, "problem"));

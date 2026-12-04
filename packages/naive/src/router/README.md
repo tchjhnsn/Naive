@@ -4,6 +4,8 @@ Up: [src](../README.md)
 
 ## What this is
 
+Where an event enters the graph. Every write goes through one path here: the schema, the gate, the one-writer rule, agent reach, the rules that reserve a lifecycle move for a person, the provenance line and the blob behind it.
+
 The routes' actions, shared by the CLI, the MCP server and the HTTP API (EE-030). Routes follow the Next.js App Router (EE-032). The route table itself is generated in [`packages/naive/src/records/routes`](../records/routes/README.md); renamed routes keep resolving through `route-aliases.json`.
 
 A write whose record has a `venture` field naming another venture is refused before the schema check, so a record carried over from one venture is never filed under another.
@@ -47,6 +49,8 @@ flowchart TD
 ```
 
 Still plain, run inside the program as they are: the hooks that read files themselves (`ownerOfWrite`, `reachOfWrite`, `prerequisiteOfWrite`, `heldDraft`, `ledgerHook` and the decision lookups in `../engine/decisions.ts`), the raw source commit (`raw-source.ts`, run with `Effect.promise`), the recipe route (`recipes.ts`) and `around` in `writes.ts`, which adds what a write changed and what comes next. Reads, layouts, checks and command routes are plain async code too.
+
+`system/anatomy/[element]` is a command route (EE-302). The router passes the element id to the script as `--element`. The route reads and does not write.
 
 ## Where things are
 
