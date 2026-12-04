@@ -4452,7 +4452,7 @@
     },
     {
       "path": "site/package.json",
-      "reason": "The developer-docs site's npm manifest (EE-034); not a record"
+      "reason": "The site's npm manifest (EE-034); not a record"
     },
     {
       "path": "packages/naive/src/records/examples/docket-scenarios.json",
@@ -4481,26 +4481,6 @@
     {
       "path": "site/brand/tokens.json",
       "reason": "W3C design tokens for the site theme (EE-080); not a venture record"
-    },
-    {
-      "path": "site/content/docs/meta.json",
-      "reason": "Sidebar order for the docs collection (EE-088); not a record"
-    },
-    {
-      "path": "site/content/docs/get-started/meta.json",
-      "reason": "Sidebar order for a docs section (EE-088); not a record"
-    },
-    {
-      "path": "site/content/docs/guides/meta.json",
-      "reason": "Sidebar order for a docs section (EE-088); not a record"
-    },
-    {
-      "path": "site/content/docs/concepts/meta.json",
-      "reason": "Sidebar order for a docs section (EE-088); not a record"
-    },
-    {
-      "path": "site/content/docs/reference/meta.json",
-      "reason": "Sidebar order for a docs section (EE-088); not a record"
     },
     {
       "path": "site/content/marketing/meta.json",
@@ -4560,7 +4540,7 @@
     },
     {
       "path": "site/**/*.json",
-      "reason": "The docs site's own configuration, lockfile, frozen facts and gate lists (site/AGENTS.md); the site is an app in this repository, not records"
+      "reason": "The site's own configuration, lockfile, frozen facts and gate lists (site/AGENTS.md); the site is an app in this repository, not records"
     },
     {
       "path": "naive.data-model.json",

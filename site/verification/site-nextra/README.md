@@ -2,6 +2,8 @@
 
 A small TLA+ model of what one request to the Naive site comes back as, after docs and templates moved behind the waitlist (R-45). TLC checks it. The pstack statechart command draws the chart.
 
+**Out of date since 2026-12-04.** The docs pages, their Markdown and llms exports, their Open Graph images and the old paths that redirected to them were removed, and `site/proxy.ts` now gates only `/templates`. The model below still describes the docs routes, so the rules about docs, `llms.txt` and old paths no longer describe the site. Revising the model is not built.
+
 The model is the request, not the React tree. Each action is one request, and the comment in `SiteRoutes.tla` names the file that answers it.
 
 ## Rules

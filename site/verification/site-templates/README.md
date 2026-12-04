@@ -2,7 +2,7 @@
 
 How a file in this repository becomes a card on `/templates`, then a filter result, a detail page, and a Use command.
 
-The loader is `site/lib/templates/catalog.mjs`. It reads venture types, packages, the decision sets `create-venture` writes, frames, kits, skills, handoffs, the docs guides, and files tagged playbook. It also reads `library/packages/<function>/playbooks/` (JSON with `id`, `title`, and `purpose` or `when`, or Markdown with a heading). That directory is empty on this branch. A file added there is listed on the next build without a change to the loader.
+The loader is `site/lib/templates/catalog.mjs`. It reads venture types, packages, the decision sets `create-venture` writes, frames, kits, skills, handoffs, and files tagged playbook. It also reads `library/packages/<function>/playbooks/` (JSON with `id`, `title`, and `purpose` or `when`, or Markdown with a heading). That directory is empty on this branch. A file added there is listed on the next build without a change to the loader.
 
 ## Rules
 

@@ -8,7 +8,7 @@ export type DocPage = {
   description: string;
   lastReviewed: string;
   body: string;
-  collection: "docs" | "marketing";
+  collection: "marketing";
 };
 
 const contentRoot = join(process.cwd(), "content");
@@ -22,12 +22,11 @@ function readMdx(file: string) {
   return { data, body: text.slice(end + 5).replace(/\{\/\*[\s\S]*?\*\/\}\n?/g, "").trim() };
 }
 
-function publicUrl(collection: "docs" | "marketing", parts: string[]) {
-  if (collection === "docs") return `/${["docs", ...parts].join("/")}`;
+function publicUrl(parts: string[]) {
   return parts.length ? `/${parts.join("/")}` : "/";
 }
 
-function listCollection(collection: "docs" | "marketing"): DocPage[] {
+function listCollection(collection: "marketing"): DocPage[] {
   const pages: DocPage[] = [];
   const walk = (dir: string, parts: string[]) => {
     const meta = JSON.parse(readFileSync(join(dir, "meta.json"), "utf8")) as { pages: string[] };
@@ -42,7 +41,7 @@ function listCollection(collection: "docs" | "marketing"): DocPage[] {
       const { data, body } = readMdx(file);
       const segments = name === "index" ? parts : [...parts, name];
       pages.push({
-        url: publicUrl(collection, segments),
+        url: publicUrl(segments),
         title: data.title ?? name,
         description: data.description ?? "",
         lastReviewed: data.lastReviewed ?? "",
@@ -58,16 +57,11 @@ function listCollection(collection: "docs" | "marketing"): DocPage[] {
 let cached: DocPage[] | undefined;
 
 export function listPages(): DocPage[] {
-  cached ??= [...listCollection("docs"), ...listCollection("marketing")];
+  cached ??= listCollection("marketing");
   return cached;
 }
 
 export function findPage(url: string): DocPage | undefined {
   const normalized = url === "/" ? "/" : url.replace(/\/$/, "");
   return listPages().find((page) => page.url === normalized);
-}
-
-export function markdownFor(page: DocPage) {
-  if (page.body.includes("##")) return `${page.body}\n`;
-  return `# ${page.title}\n\n${page.body}\n`;
 }

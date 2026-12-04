@@ -6,7 +6,6 @@ const COLORS: Record<string, string> = {
   Kit: "#1d4e89",
   Skill: "#2f5d3a",
   Handoff: "#6a3d55",
-  Guide: "#1d4e89",
   Playbook: "#2f5d3a",
 };
 

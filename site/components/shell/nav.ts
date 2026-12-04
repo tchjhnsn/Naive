@@ -7,10 +7,6 @@ export const footerNav = [
   { href: "/waitlist", label: "Waitlist" },
 ] as const;
 
-// The repository is private, so no page links to it. The docs theme uses it for its edit links.
-export const githubUrl = "https://github.com/tchjhnsn/naive";
-
 export function navCurrent(pathname: string, href: string) {
-  if (href === "/docs") return pathname === "/docs" || pathname.startsWith("/docs/");
   return pathname === href || pathname.startsWith(`${href}/`);
 }

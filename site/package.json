@@ -1,10 +1,10 @@
 {
   "name": "naive-site",
   "private": true,
-  "description": "Naive's developer docs and marketing pages, built with Nextra on Next.js. Its own npm project inside the Naive repository, using Naive from the same checkout. Unpublished until the owner approves (EE-025, EE-088).",
+  "description": "Naive's marketing pages, built with Nextra on Next.js. Its own npm project inside the Naive repository, using Naive from the same checkout. Unpublished until the owner approves (EE-025, EE-088).",
   "type": "module",
   "scripts": {
-    "data": "node scripts/data.mjs && node scripts/venture-facts.mjs && node scripts/tokens.mjs",
+    "data": "node scripts/venture-facts.mjs && node scripts/tokens.mjs",
     "predev": "npm run data && node scripts/nextra-meta.mjs",
     "dev": "NEXT_TELEMETRY_DISABLED=1 next dev",
     "postinstall": "node scripts/patch-nextra.mjs",

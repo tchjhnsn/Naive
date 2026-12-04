@@ -1,6 +1,7 @@
 import { generateStaticParamsFor } from "nextra/pages";
 
-export async function paramsFor(prefix: "docs" | "marketing") {
+// Nextra reads every page under content/. The site's only collection is content/marketing/.
+export async function paramsFor(prefix: "marketing") {
   const all = await generateStaticParamsFor("mdxPath")();
   return all.flatMap((entry) => {
     const segments = entry.mdxPath;
@@ -9,12 +10,11 @@ export async function paramsFor(prefix: "docs" | "marketing") {
   });
 }
 
-export function contentPath(prefix: "docs" | "marketing", mdxPath?: string[]) {
+export function contentPath(prefix: "marketing", mdxPath?: string[]) {
   return [prefix, ...(mdxPath ?? [])];
 }
 
-export function pageUrl(prefix: "docs" | "marketing", mdxPath?: string[]) {
+export function pageUrl(_prefix: "marketing", mdxPath?: string[]) {
   const rest = mdxPath ?? [];
-  if (prefix === "docs") return rest.length ? `/docs/${rest.join("/")}` : "/docs";
   return rest.length ? `/${rest.join("/")}` : "/";
 }

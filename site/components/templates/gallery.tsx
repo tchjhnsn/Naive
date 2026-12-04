@@ -48,7 +48,7 @@ export function Gallery({ items }: { items: CardItem[] }) {
         <h1>Templates and playbooks</h1>
         <p>
           Records already in this repository. A template is a venture type, package, decision set, frame, or kit.
-          A playbook is a skill, handoff, guide, or a file tagged playbook. Each card is read from those files when the site builds.
+          A playbook is a skill, handoff, or a file tagged playbook. Each card is read from those files when the site builds.
         </p>
       </div>
       <div className="tpl-layout">

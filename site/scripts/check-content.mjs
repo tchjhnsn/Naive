@@ -2,15 +2,13 @@
 //
 // Checks frontmatter, no import/export, the component allowlist, no body H1, heading levels,
 // a language on every code fence, alt text on every image, every page listed in a meta.json,
-// internal links and anchors, a stage for every docs page and every named command
-// (content/stages.json), and a rank and an area for every changelog entry.
+// internal links and anchors, and each page's owner. The site's only collection is content/marketing/:
+// the docs pages were removed on 2026-12-04, and the documentation is the READMEs on GitHub.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parse } from "yaml";
 import { z } from "zod";
-import { RANKS } from "../lib/areas.ts";
-import { STAGES, daysSince } from "../lib/stages.ts";
 import { sourceProblems } from "naive-framework/src/roles/web-and-digital-interface-designer/layout.mjs";
 
 const root = new URL("../content/", import.meta.url).pathname;
@@ -27,20 +25,17 @@ const shared = {
   sources: z.array(z.string().url()).optional(),
 };
 const schemas = {
-  docs: z.object({ ...shared, type: z.enum(["tutorial", "how-to", "reference", "explanation"]) }).strict(),
   marketing: z.object({ ...shared, audience: z.string().optional() }).strict(),
 };
+// The components mdx-components.tsx registers.
 const allow = new Set([
-  "Callout", "Cards", "Card", "Steps", "Step", "Tabs", "Tab", "Accordions", "Accordion",
-  "Files", "Folder", "File", "TypeTable", "RouteTable", "Groups", "Glossary", "Kits",
-  "Decisions", "Page", "Statement", "Section", "Features", "Feature", "Closing", "CTA", "Fact",
-  "FactList", "Lifecycle", "WaitlistForm", "Changelog", "Day", "Entry", "Stage", "Stages",
+  "Page", "Statement", "Section", "Features", "Feature", "Closing", "CTA", "Fact",
+  "FactList", "Lifecycle", "WaitlistForm",
 ]);
 // The container components (EE-280): the renderers the home page has, and each file held to the layout role's source rules.
 const CONTAINERS = new URL("../components/containers/", import.meta.url).pathname;
 const registry = readFileSync(join(CONTAINERS, "index.tsx"), "utf8").match(/export const renderers\b[^\n]*?=\s*\{([^}]*)\}/);
 const renderers = new Set((registry?.[1] ?? "").split(",").map((x) => x.trim()).filter(Boolean));
-const extraRoutes = new Set(["/llms.txt", "/llms-full.txt"]);
 const errors = [];
 const fail = (where, message) => errors.push(`${where}: ${message}`);
 
@@ -98,8 +93,8 @@ function withoutFences(body) {
 const pages = [];
 for (const file of walk(root).filter((f) => f.endsWith(".mdx"))) {
   const rel = relative(root, file);
-  const collection = rel.startsWith("docs/") ? "docs" : rel.startsWith("marketing/") ? "marketing" : null;
-  if (!collection) { fail(rel, "outside docs/ and marketing/"); continue; }
+  const collection = rel.startsWith("marketing/") ? "marketing" : null;
+  if (!collection) { fail(rel, "outside marketing/"); continue; }
   const text = readFileSync(file, "utf8");
   const split = splitFrontmatter(text, rel);
   if (!split) continue;
@@ -141,7 +136,7 @@ for (const file of walk(root).filter((f) => f.endsWith(".mdx"))) {
   const inside = rel.slice(collection.length + 1).replace(/\.mdx$/, "");
   const parts = inside.split("/");
   if (parts.at(-1) === "index") parts.pop();
-  const url = collection === "docs" ? `/${["docs", ...parts].filter(Boolean).join("/")}` : `/${parts.join("/")}`;
+  const url = `/${parts.join("/")}`;
   pages.push({ rel, collection, inside, url: url === "/" ? "/" : url.replace(/\/$/, ""), slugs, body: prose, owner: split.data.owner });
 }
 
@@ -183,14 +178,13 @@ for (const page of pages) {
   for (const href of hrefs) {
     const target = resolveLink(page, href);
     if (!target) continue;
-    if (extraRoutes.has(target.url)) continue;
     const found = byUrl.get(target.url);
     if (!found) { fail(page.rel, `link not found: ${href}`); continue; }
     if (target.hash && !found.slugs.has(target.hash)) fail(page.rel, `anchor not found: ${href}`);
   }
 }
 
-for (const collection of ["docs", "marketing"]) {
+for (const collection of ["marketing"]) {
   const base = join(root, collection);
   const metas = walk(base).filter((f) => f.endsWith("meta.json"));
   const listed = new Set();
@@ -237,60 +231,6 @@ for (const page of pages) {
   if (!contributorsOf(page.rel)) fail(page.rel, "no contributors in owners.json");
 }
 
-// Stages (content/stages.json): every docs page has one, every entry is a known stage, a since date
-// is a date, a deprecated entry names its replacement and removal date, every <Stage id> names a
-// command the file lists, and a Preview older than preview_warn_days warns.
-const warnings = [];
-const stageEntry = z.object({
-  maturity: z.enum(STAGES),
-  since: reviewed.optional(),
-  replaced_by: z.string().min(1).optional(),
-  removal: reviewed.optional(),
-}).strict().refine((e) => e.maturity !== "deprecated" || (e.replaced_by && e.removal), "a deprecated entry names replaced_by and removal");
-const stagesFile = JSON.parse(readFileSync(join(root, "stages.json"), "utf8"));
-const stageFile = z.object({
-  $comment: z.string().optional(),
-  new_days: z.number().int().positive(),
-  preview_warn_days: z.number().int().positive(),
-  pages: z.record(z.string(), stageEntry),
-  commands: z.record(z.string().regex(/^naive [a-z-]+( [a-z-]+)?$/), stageEntry.refine((e) => e.since, "a command has a since date")),
-}).strict().safeParse(stagesFile);
-if (!stageFile.success) fail("stages.json", stageFile.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
-const now = new Date();
-for (const page of pages.filter((p) => p.collection === "docs")) {
-  if (!stagesFile.pages?.[page.inside]) fail(page.rel, `no stage in stages.json (pages.${page.inside})`);
-  for (const match of page.body.matchAll(/<Stage\s+id="([^"]+)"/g)) {
-    if (!stagesFile.commands?.[match[1]]) fail(page.rel, `<Stage id="${match[1]}"> names no command in stages.json`);
-  }
-}
-for (const key of Object.keys(stagesFile.pages ?? {})) {
-  if (!pages.some((p) => p.collection === "docs" && p.inside === key)) fail("stages.json", `pages.${key} is not a docs page`);
-}
-for (const [kind, map] of [["pages", stagesFile.pages ?? {}], ["commands", stagesFile.commands ?? {}]]) {
-  for (const [key, entry] of Object.entries(map)) {
-    if (entry.maturity === "preview" && entry.since && daysSince(entry.since, now) > stagesFile.preview_warn_days) {
-      warnings.push(`stages.json: ${kind}.${key} has been Preview since ${entry.since}; make it Stable or Deprecated`);
-    }
-  }
-}
-
-// Changelog entries: every <Entry> has a known rank and pull requests whose areas
-// content/changelog-areas.json holds (node scripts/changelog-areas.mjs fills it).
-const areasFile = JSON.parse(readFileSync(join(root, "changelog-areas.json"), "utf8"));
-const changelog = pages.find((p) => p.rel === join("docs", "changelog.mdx"));
-if (changelog) {
-  for (const match of changelog.body.matchAll(/<Entry\b([^>]*)>/g)) {
-    const rank = match[1].match(/\brank="([^"]+)"/)?.[1];
-    const pr = match[1].match(/\bpr=(?:\{(\d+)\}|"([\d ,]+)")/);
-    if (!rank || !RANKS.includes(rank)) fail(changelog.rel, `entry has no known rank: <Entry${match[1]}>`);
-    if (!pr) { fail(changelog.rel, `entry names no pull request: <Entry${match[1]}>`); continue; }
-    for (const n of (pr[1] ?? pr[2]).split(/[\s,]+/).filter(Boolean)) {
-      if (!areasFile[n]) fail(changelog.rel, `#${n} is not in changelog-areas.json; run node scripts/changelog-areas.mjs`);
-    }
-  }
-}
-
-if (warnings.length) console.warn(warnings.join("\n"));
 if (errors.length) {
   console.error(errors.join("\n"));
   process.exit(1);
