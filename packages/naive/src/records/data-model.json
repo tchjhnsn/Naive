@@ -4607,6 +4607,10 @@
       "reason": "EE-099: the record types still without a record generator, read by check-data-model.ts; a ratchet list, not a record"
     },
     {
+      "path": "packages/naive/src/engine/fixtures/sandbox-3.5.1.6.json",
+      "reason": "EE-302: the harness settings naive sandbox --element 3.5.1.6 prints, read by packages/naive/src/engine/harness-sandbox-test.ts; a fixture, not a record"
+    },
+    {
       "path": "packages/naive/src/engine/fixtures/graph-3.5.1.6-neighbours.json",
       "reason": "EE-302: the neighbours naive graph --element 3.5.1.6 --json prints, read by packages/naive/src/engine/element-graph-test.ts; a fixture, not a record"
     },

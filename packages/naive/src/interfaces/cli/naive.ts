@@ -204,9 +204,10 @@
 //                                                   tick now and again every 15 minutes, or every <duration>
 //   naive loop mode [<manual|ask|auto> [--function <id> | --workflow <function>/<workflow>] --by <person>]
 //                                                   show each workflow's mode, or set one as a person
-//   naive sandbox <claude-code|codex> [--worker <id>] [--json]
+//   naive sandbox <claude-code|codex> [--worker <id>] [--element <id>] [--json]
 //                                                   print the harness settings that deny direct writes to records and
-//                                                   allow the naive MCP server; writes nothing
+//                                                   allow the naive MCP server; --element limits the places to that
+//                                                   element's routes (EE-302); writes nothing
 //   naive watch [--once] [--list] [--every <duration>] [--json]
 //                                                   find records changed outside the router and file a decision for
 //                                                   each: adopt the change or restore the last recorded version
