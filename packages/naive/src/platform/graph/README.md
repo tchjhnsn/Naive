@@ -8,7 +8,7 @@ The one machine every stateful node of a venture runs (EE-300, the venture graph
 
 Three classes of event settle most of the hard questions. An act is what an actor does and may be refused or held. An observation is what happened and is never refused when the system its `by` names fires it, because it already happened. A timer is the clock reaching a time the state itself names, and is never logged. A reaction is an event one node's logged line implies for another, fired during replay and never logged either.
 
-The node kinds themselves are layer B, one file per kind in the engine, and nothing here imports them. The timeline that orders events, the door that admits them, propagation over edges and the checkpoint cache are the files beside this one, and none of them is built yet.
+The node kinds themselves are layer B, one file per kind in [`../../engine/kinds/`](../../engine/kinds/README.md), and nothing here imports them. The worker is the first (EE-235). The timeline that orders events, the door that admits them, propagation over edges and the checkpoint cache are the files beside this one, and none of them is built yet.
 
 ## Where things are
 
@@ -44,12 +44,12 @@ flowchart TD
 
 ## How it connects
 
-- Called by: [`kinds/gap.ts`](../../engine/kinds/gap.ts) in layer B, which describes the gap kind and folds its events through `step`. The door, the timeline and propagation are the files beside this one and are not built, so `register` and `kinds()` have no caller today and `describe` is the pure half a kind, the test and the generator use.
+- Called by: [`../../engine/kinds/worker.ts`](../../engine/kinds/README.md), the worker kind, through `describe`, and [`kinds/gap.ts`](../../engine/kinds/gap.ts), which describes the gap kind and folds its events through `step`. The door, the timeline and propagation are the files beside this one and are not built, so `register` and `kinds()` have no caller today.
 - Calls: `node:crypto` alone, for the sha256 of a kind's table. It imports no other unit, so layer A's rule holds.
 - Records: none. A kind says in its `stored` which record projects it, and the projection is the door's work, not the machine's.
 
 ## Not built
 
-- The door, the timeline, propagation over edges and the checkpoint cache (EE-300, the units after this one). The node kinds themselves are one file per kind in the engine, and the gap is the first ([`kinds/gap.ts`](../../engine/kinds/gap.ts)).
+- The door, the timeline, propagation over edges and the checkpoint cache (EE-300, the units after this one). Of the node kinds, the worker and the gap are built.
 - The field path parser: the machine holds the `FieldPath` type alone and the one parser lives with the document resolver.
 - A `kindProblems` rule for a timer whose event has no row in the state that names it. A timer's due instant comes from the node's data, so which state names it is not in the table; the check only requires that every timer event has a row somewhere.

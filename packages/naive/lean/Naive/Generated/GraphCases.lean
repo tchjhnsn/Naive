@@ -289,4 +289,136 @@ example : step gap "unread" "no-such-event" { principal := .agent, system := "",
 example : step gap "unread" "no-such-event" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .noEvent } := by decide
 example : step gap "unread" "no-such-event" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .noEvent } := by decide
 
+/-! ## worker: 129 cases over 5 states and 6 events -/
+
+example : step worker "absent" "propose" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .moved } := by decide
+example : step worker "absent" "propose" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .moved } := by decide
+example : step worker "absent" "propose" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "proposed", verdict := .moved } := by decide
+example : step worker "absent" "propose" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .moved } := by decide
+example : step worker "absent" "activate" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step worker "absent" "activate" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step worker "absent" "activate" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step worker "absent" "activate" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step worker "absent" "suspend" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step worker "absent" "suspend" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step worker "absent" "suspend" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step worker "absent" "suspend" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step worker "absent" "resume" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step worker "absent" "resume" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step worker "absent" "resume" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step worker "absent" "resume" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step worker "absent" "end" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step worker "absent" "end" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step worker "absent" "end" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step worker "absent" "end" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step worker "absent" "expire" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step worker "absent" "expire" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step worker "absent" "expire" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step worker "absent" "expire" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step worker "absent" "expire" { principal := .system, system := "judge", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step worker "proposed" "propose" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .noRow } := by decide
+example : step worker "proposed" "propose" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .noRow } := by decide
+example : step worker "proposed" "propose" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .noRow } := by decide
+example : step worker "proposed" "propose" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .noRow } := by decide
+example : step worker "proposed" "activate" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .moved } := by decide
+example : step worker "proposed" "activate" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .authority } := by decide
+example : step worker "proposed" "activate" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .authority } := by decide
+example : step worker "proposed" "activate" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .authority } := by decide
+example : step worker "proposed" "suspend" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .noRow } := by decide
+example : step worker "proposed" "suspend" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .noRow } := by decide
+example : step worker "proposed" "suspend" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .noRow } := by decide
+example : step worker "proposed" "suspend" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .noRow } := by decide
+example : step worker "proposed" "resume" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .noRow } := by decide
+example : step worker "proposed" "resume" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .noRow } := by decide
+example : step worker "proposed" "resume" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .noRow } := by decide
+example : step worker "proposed" "resume" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .noRow } := by decide
+example : step worker "proposed" "end" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .moved } := by decide
+example : step worker "proposed" "end" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .moved } := by decide
+example : step worker "proposed" "end" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "ended", verdict := .moved } := by decide
+example : step worker "proposed" "end" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .moved } := by decide
+example : step worker "proposed" "expire" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .authority } := by decide
+example : step worker "proposed" "expire" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .authority } := by decide
+example : step worker "proposed" "expire" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .authority } := by decide
+example : step worker "proposed" "expire" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .moved } := by decide
+example : step worker "proposed" "expire" { principal := .system, system := "judge", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .refused .authority } := by decide
+example : step worker "active" "propose" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .noRow } := by decide
+example : step worker "active" "propose" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .noRow } := by decide
+example : step worker "active" "propose" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .noRow } := by decide
+example : step worker "active" "propose" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .noRow } := by decide
+example : step worker "active" "activate" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .noRow } := by decide
+example : step worker "active" "activate" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .noRow } := by decide
+example : step worker "active" "activate" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .noRow } := by decide
+example : step worker "active" "activate" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .noRow } := by decide
+example : step worker "active" "suspend" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "suspended", verdict := .moved } := by decide
+example : step worker "active" "suspend" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "suspended", verdict := .moved } := by decide
+example : step worker "active" "suspend" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "suspended", verdict := .moved } := by decide
+example : step worker "active" "suspend" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "suspended", verdict := .moved } := by decide
+example : step worker "active" "resume" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .noRow } := by decide
+example : step worker "active" "resume" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .noRow } := by decide
+example : step worker "active" "resume" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .noRow } := by decide
+example : step worker "active" "resume" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .noRow } := by decide
+example : step worker "active" "end" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .moved } := by decide
+example : step worker "active" "end" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .moved } := by decide
+example : step worker "active" "end" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "ended", verdict := .moved } := by decide
+example : step worker "active" "end" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .moved } := by decide
+example : step worker "active" "expire" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .authority } := by decide
+example : step worker "active" "expire" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .authority } := by decide
+example : step worker "active" "expire" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .authority } := by decide
+example : step worker "active" "expire" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .moved } := by decide
+example : step worker "active" "expire" { principal := .system, system := "judge", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .refused .authority } := by decide
+example : step worker "suspended" "propose" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "suspended", verdict := .refused .noRow } := by decide
+example : step worker "suspended" "propose" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "suspended", verdict := .refused .noRow } := by decide
+example : step worker "suspended" "propose" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "suspended", verdict := .refused .noRow } := by decide
+example : step worker "suspended" "propose" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "suspended", verdict := .refused .noRow } := by decide
+example : step worker "suspended" "activate" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "suspended", verdict := .refused .noRow } := by decide
+example : step worker "suspended" "activate" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "suspended", verdict := .refused .noRow } := by decide
+example : step worker "suspended" "activate" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "suspended", verdict := .refused .noRow } := by decide
+example : step worker "suspended" "activate" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "suspended", verdict := .refused .noRow } := by decide
+example : step worker "suspended" "suspend" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "suspended", verdict := .refused .noRow } := by decide
+example : step worker "suspended" "suspend" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "suspended", verdict := .refused .noRow } := by decide
+example : step worker "suspended" "suspend" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "suspended", verdict := .refused .noRow } := by decide
+example : step worker "suspended" "suspend" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "suspended", verdict := .refused .noRow } := by decide
+example : step worker "suspended" "resume" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "active", verdict := .moved } := by decide
+example : step worker "suspended" "resume" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "suspended", verdict := .refused .authority } := by decide
+example : step worker "suspended" "resume" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "suspended", verdict := .refused .authority } := by decide
+example : step worker "suspended" "resume" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "suspended", verdict := .refused .authority } := by decide
+example : step worker "suspended" "end" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .moved } := by decide
+example : step worker "suspended" "end" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .moved } := by decide
+example : step worker "suspended" "end" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "ended", verdict := .moved } := by decide
+example : step worker "suspended" "end" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .moved } := by decide
+example : step worker "suspended" "expire" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "suspended", verdict := .refused .authority } := by decide
+example : step worker "suspended" "expire" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "suspended", verdict := .refused .authority } := by decide
+example : step worker "suspended" "expire" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "suspended", verdict := .refused .authority } := by decide
+example : step worker "suspended" "expire" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .moved } := by decide
+example : step worker "suspended" "expire" { principal := .system, system := "judge", party := false, overriding := false } (fun _ => false) = { to := "suspended", verdict := .refused .authority } := by decide
+example : step worker "ended" "propose" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "propose" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "propose" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "propose" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "activate" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "activate" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "activate" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "activate" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "suspend" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "suspend" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "suspend" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "suspend" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "resume" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "resume" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "resume" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "resume" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "end" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "end" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "end" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "end" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "expire" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "expire" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "expire" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "expire" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "ended" "expire" { principal := .system, system := "judge", party := false, overriding := false } (fun _ => false) = { to := "ended", verdict := .refused .noRow } := by decide
+example : step worker "absent" "no-such-event" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
+example : step worker "absent" "no-such-event" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
+example : step worker "absent" "no-such-event" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
+example : step worker "absent" "no-such-event" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
+
 end Graph.Cases

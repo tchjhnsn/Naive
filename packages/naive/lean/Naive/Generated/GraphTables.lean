@@ -68,5 +68,35 @@ def gap : Table := {
     { src := "open", event := "change-the-target", to := some "target_changed", guards := ["has-reason"] }
   ]
 }
+/-- The worker kind's table, as describe in machine.ts gives it. -/
+def worker : Table := {
+  states := [
+    { name := "absent", stage := .absent, absorbing := false },
+    { name := "proposed", stage := .proposed, absorbing := false },
+    { name := "active", stage := .«open», absorbing := false },
+    { name := "suspended", stage := .«open», absorbing := false },
+    { name := "ended", stage := .gone, absorbing := true }
+  ],
+  events := [
+    { kind := "propose", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "activate", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "suspend", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "resume", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "end", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "expire", cls := .timer, fire := .system "clock", agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "absent", event := "propose", to := some "proposed", guards := [] },
+    { src := "proposed", event := "activate", to := some "active", guards := [] },
+    { src := "active", event := "suspend", to := some "suspended", guards := [] },
+    { src := "suspended", event := "resume", to := some "active", guards := [] },
+    { src := "proposed", event := "end", to := some "ended", guards := [] },
+    { src := "active", event := "end", to := some "ended", guards := [] },
+    { src := "suspended", event := "end", to := some "ended", guards := [] },
+    { src := "proposed", event := "expire", to := some "ended", guards := [] },
+    { src := "active", event := "expire", to := some "ended", guards := [] },
+    { src := "suspended", event := "expire", to := some "ended", guards := [] }
+  ]
+}
 
 end Graph.Generated
