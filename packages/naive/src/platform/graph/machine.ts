@@ -315,6 +315,13 @@ export function mayFire(by: Authority, ctx: Pick<StepCtx, "actor" | "party">): b
 export function step<S extends string, D, M extends Record<string, unknown>>(
   kind: NodeKind<S, D, M>, state: NodeState<S, D>, event: EventOf<M>, ctx: StepCtx,
 ): Outcome<S, D> {
+  // Every kind takes baseline, the observation for a record written before its events were logged. It is not a row
+  // of the table: the record's own bytes are the state, and a kind that defines its own baseline event uses that row.
+  if (event.kind === "baseline" && kind.stored && kind.events[event.kind as keyof M & string] === undefined) {
+    const read = kind.stored.read(event.payload);
+    if (!read) return stay(state, { rule: "no-event", why: `${kind.id} cannot read what the record claims`, refuse_rule: null });
+    return { to: { s: read.s, data: read.data, causes: [] }, moved: true, held: false, refused: null };
+  }
   const spec: EventSpec<unknown> | undefined = kind.events[event.kind];
   if (!spec) return stay(state, { rule: "no-event", why: `${kind.id} has no event ${event.kind}`, refuse_rule: null });
   const rows = kind.moves.filter((m) => froms(m).includes(state.s) && m.on === event.kind);
@@ -345,7 +352,7 @@ export function step<S extends string, D, M extends Record<string, unknown>>(
   return { to: { s: to, data, causes }, moved: true, held: false, refused: null };
 }
 
-/** One logged event of one node, as the machine needs it. The timeline's stamp is not built. */
+/** One logged event of one node, as the machine needs it. The timeline's stamp is timeline.ts; occurrenceOf adapts one. */
 export interface Occurrence {
   readonly node: NodeId;
   readonly kind: string;

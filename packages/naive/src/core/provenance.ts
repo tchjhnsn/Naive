@@ -13,7 +13,6 @@
 // record is called synchronously by every router write, so the lock waits by sleeping the process, as before. The
 // Effect versions carry the suffix Effect (recordEffect, entriesEffect, recordGateEffect, lockFile and the rest).
 
-import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { basename, dirname, join } from "node:path";
 import { Effect, Option } from "effect";
@@ -24,6 +23,9 @@ import { VentureFs } from "./effect/fs.ts";
 import { runSync } from "./effect/run.ts";
 import { traceContextOf } from "./effect/tracer.ts";
 import { currentSpan, emit } from "./instrumentation.ts";
+import { lineHash, sha256 as sha, sorted } from "./line-hash.ts";
+import { registerTimelineLock } from "./timeline-port.ts";
+import { timelineAppend } from "./timeline-registry.ts";
 import { ventureFile } from "./venture-paths.ts";
 import type { ProvenanceEntry } from "../records/types/records.d.ts";
 
@@ -55,9 +57,7 @@ export type RecordInput = {
 export type LockStat = { ino: number; mtimeMs: number };
 
 export const LOG = "provenance.jsonl";
-const sha = (s: string | Buffer) => createHash("sha256").update(s).digest("hex");
-const sorted = (x: unknown): unknown => Array.isArray(x) ? x.map(sorted) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, v]) => [k, sorted(v)])) : x;
-export const lineHash = (prev: string, entry: Record<string, unknown>): string => { const { hash: _hash, ...rest } = entry; return sha(prev + JSON.stringify(sorted(rest))); };
+export { lineHash };
 
 /** The SHA-256 of a file's bytes. */
 export const contentHashEffect = (file: string): Effect.Effect<string, IoError | NotFound, "naive/VentureFs"> => Effect.gen(function* () {
@@ -166,6 +166,7 @@ export const lockFile = (lock: string): Effect.Effect<string, IoError, "naive/Ve
 
 /** Runs `use` while this process holds the lock file. */
 export const withLockFileEffect = <A, E>(lock: string, use: Effect.Effect<A, E, "naive/VentureFs">): Effect.Effect<A, E | IoError, "naive/VentureFs"> => Effect.scoped(Effect.andThen(lockFile(lock), use));
+registerTimelineLock(withLockFileEffect);
 
 /** The lines of a provenance log (the venture's or a gate sidecar), or none when it is missing. */
 export const readJsonlEffect = (file: string): Effect.Effect<Entry[], IoError | ParseError, "naive/VentureFs"> => Effect.gen(function* () {
@@ -258,24 +259,23 @@ export const recordEffect = (dir: string, { entity, route, activity, agent, deri
     hash = sha256;
     if (content !== undefined && blobHash(content) === sha256) yield* writeBlobEffect(dir, content);
   }
-  // The chain is read and extended inside a lock, so two processes writing at once cannot both chain onto one line.
-  const log = ventureFile(dir, LOG);
+  // One counter and one lock, shared with the run log and the judge log. The port is appendLine once
+  // platform/graph/timeline.ts has loaded, and appendJournal until then. Both write the same bytes.
+  // A new line gains seq, timeline_key and events. prev and hash stay the chain. Old lines are not rewritten.
   const effectSpan = yield* Effect.option(Effect.currentSpan);
-  const entry = yield* withLockFileEffect(join(dirname(log), `.${basename(log)}.lock`), Effect.gen(function* () {
-    const prior = yield* entriesEffect(dir);
-    const last = prior.at(-1);
-    const prev = last ? last.hash : "genesis";
-    // A write made inside a trace span names it (EE-121), so what changed points to the step that changed it: an
-    // instrumentation span (withSpan), else the Effect span the write runs in when NaiveTracer writes it for this venture.
-    const cur = currentSpan() ?? Option.match(effectSpan, { onNone: () => null, onSome: (s) => traceContextOf(s, dir) });
-    const span = cur ? { trace_id: cur.trace_id, span_id: cur.span_id, ...(cur.session && cur.session !== cur.trace_id ? { session: cur.session } : {}) } : undefined;
-    const fields: Omit<Entry, "hash"> = { at: new Date().toISOString(), entity, route, activity, agent,
-      derived_from: derived_from?.length ? derived_from : undefined, span, decision, note, override, confidence, confidence_by, agent_confidence, source, statement, statements, sha256: hash, prev };
-    for (const [k, v] of Object.entries(fields)) if (v === undefined) Reflect.deleteProperty(fields, k);
-    const entry: Entry = { ...fields, hash: lineHash(prev, fields) };
-    yield* fs.append(log, JSON.stringify(entry) + "\n");
-    return entry;
-  }));
+  const cur = currentSpan() ?? Option.match(effectSpan, { onNone: () => null, onSome: (s) => traceContextOf(s, dir) });
+  const span = cur ? { trace_id: cur.trace_id, span_id: cur.span_id, ...(cur.session && cur.session !== cur.trace_id ? { session: cur.session } : {}) } : undefined;
+  const at = new Date().toISOString();
+  const fields: Record<string, unknown> = { at, entity, route, activity, agent,
+    derived_from: derived_from?.length ? derived_from : undefined, span, decision, note, override, confidence, confidence_by, agent_confidence, source, statement, statements, sha256: hash };
+  for (const [k, v] of Object.entries(fields)) if (v === undefined) delete fields[k];
+  const events = entity.includes("#") ? [] : [{ node: `record/${entity}`, kind: activity, payload: { entity, sha256: hash } }];
+  const key = sha(`${hash}\0${entity}\0${activity}\0${at}\0${Math.random()}`);
+  const write = timelineAppend();
+  if (!write) return yield* new IoError({ path: ventureFile(dir, LOG), op: "append", cause: "the timeline port is not registered" });
+  const written = yield* write(dir, "provenance", fields, events, key).pipe(Effect.mapError((e): IoError | ParseError =>
+    e._tag === "ParseError" || e._tag === "IoError" ? e : new IoError({ path: ventureFile(dir, LOG), op: "append", cause: e })));
+  const entry = written.line as Entry;
   // Context hook: every provenance entry (write, draft, accept, confirm, decision) is an instrumentation event (P-4).
   yield* Effect.sync(() => emit(dir, { kind: "provenance", activity: entry.activity, entity: entry.entity, route: entry.route, decision: entry.decision, by: entry.agent?.kind, via: entry.agent?.via }));
   yield* fireTriggersEffect(dir);

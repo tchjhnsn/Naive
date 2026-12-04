@@ -72,6 +72,7 @@ import { asOfStore, cutFor, inEval, observedBy, refusal as asOfRefusal } from ".
 import { writeCheckEffect } from "./write-check.ts";
 import { checkPlan, gateWriteEffect, heldDraft, ledgerHook, ownerOfWrite, prerequisiteOfWrite, reachOfWrite } from "./gate-hooks.ts";
 // Appends (packages/naive/src/router/appends.ts): one hash-chained line added to a log route, such as the detection ledger.
+import "../platform/graph/timeline.ts";
 import { appendLine } from "./appends.ts";
 import { commitRawSource } from "./raw-source.ts";
 import { claimHandoff, handoffWriteRuleEffect } from "./handoff-claim.ts";

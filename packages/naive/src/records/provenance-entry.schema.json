@@ -201,6 +201,21 @@
       "pattern": "^[0-9a-f]{64}$",
       "description": "sha256 of prev followed by this line without its hash field, as JSON with sorted keys"
     },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "This line's place on the venture's one timeline (EE-300). Absent on a line written before the counter."
+    },
+    "timeline_key": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The idempotency key of the append that wrote this line. A retry with the same key returns this line."
+    },
+    "events": {
+      "type": "array",
+      "description": "The node events this line is. Absent on a line written before events existed; that line is decoded from the blob it names.",
+      "items": { "$ref": "#/$defs/event" }
+    },
     "rechained_from": {
       "type": "object",
       "required": [
@@ -297,6 +312,19 @@
             "escalate_to": { "type": "string", "minLength": 1, "description": "Who receives the package after the retries. The default module says founder." }
           }
         }
+      }
+    }
+  },
+  "$defs": {
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["node", "kind"],
+      "description": "One node event on a provenance line: the node, the event kind and its payload.",
+      "properties": {
+        "node": { "type": "string", "minLength": 1, "description": "The node id, kind/key or kind/key#part." },
+        "kind": { "type": "string", "minLength": 1, "description": "The event kind. baseline is the observation for a record the log could not explain." },
+        "payload": { "description": "The event's payload. A baseline payload is the record the line names, when its bytes can be read." }
       }
     }
   },

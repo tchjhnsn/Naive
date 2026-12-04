@@ -363,4 +363,30 @@ test("a derived kind that runs after an unregistered kind, and a cycle among der
   assert.equal(a.stepByGuards([])({ s: "a", data: null, causes: [] }, "go", {}, ctx(PERSON)).refused?.rule, "no-event");
 });
 
+test("baseline sets the state to what the record claims, and a record that claims nothing is refused", () => {
+  const kind = {
+    id: "thing" as KindId, source: "events" as const,
+    states: { absent: { stage: "absent" as const }, open: { stage: "open" as const } },
+    initial: { s: "absent" as const, data: { n: 0 } },
+    events: {},
+    moves: [],
+    stored: {
+      record: "things/[id]",
+      read: (record: unknown) => {
+        const n = (record as { n?: unknown }).n;
+        return typeof n === "number" ? { s: "open" as const, data: { n } } : null;
+      },
+      write: (state: NodeState<"absent" | "open", { n: number }>) => ({ n: state.data.n }),
+    },
+  };
+  const opened = step(kind, { s: "absent", data: { n: 0 }, causes: [] }, { kind: "baseline", payload: { n: 4 } }, ctx(PERSON, { admitted: true }));
+  assert.equal(opened.moved, true);
+  assert.equal(opened.to.s, "open");
+  assert.equal(opened.to.data.n, 4);
+  assert.deepEqual(opened.to.causes, []);
+  const none = step(kind, { s: "absent", data: { n: 0 }, causes: [] }, { kind: "baseline", payload: {} }, ctx(PERSON, { admitted: true }));
+  assert.equal(none.moved, false);
+  assert.equal(none.refused?.rule, "no-event");
+});
+
 console.log(`\n${passed} tests passed`);
