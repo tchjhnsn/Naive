@@ -1,7 +1,7 @@
 // Checks the element anatomy (EE-302): the parts every APQC element has, packages/naive/src/functions/anatomy-parts.json,
 // and the profiles that say which cells apply, packages/naive/src/functions/anatomy-profiles.json.
 //
-//   node packages/naive/src/checks/check-anatomy.ts [--json]
+//   node packages/naive/src/checks/check-anatomy.ts [--json] [--complete]
 //
 // It fails when:
 //   - either file does not match its schema (anatomy-parts.schema.json, anatomy-profiles.schema.json), which also
@@ -13,7 +13,12 @@
 //   - a rule's id is not the one derived from it: <part>.<levels ascending, joined by ->, then .<performer> when it
 //     names only one performer (ruleId in ../engine/generators/anatomy-profiles.ts);
 //   - for some part, level and performer no rule applies (uncovered) or more than one does (covered twice).
-// --json prints the counts and every finding.
+// With --complete it grades each element's framework cells through frameworkCells in
+// ../engine/anatomy/framework.ts and fails on each element whose grade is not complete, naming each cell that is
+// neither verified nor not applicable. The members are that element's neighbours on the element graph, so a
+// required cell with those neighbours is not absent. Built is the ceiling. A cell the graph holds is built, and
+// complete still means verified. The performer is agent, because the business layer is not built. A venture
+// directory on the command line is ignored. The files live in the framework. --json prints the counts and every finding.
 //
 // It reads files through VentureFs (EE-125). Findings exit 1; a file that cannot be read exits 2.
 
@@ -23,6 +28,9 @@ import { CannotRun } from "../core/effect/errors.ts";
 import { readJson } from "../core/effect/fs.ts";
 import { describe, runMain } from "../core/effect/run.ts";
 import { validateValue } from "../records/validate.ts";
+import { complete, grade, type Cell, type Level } from "../engine/anatomy/cells.ts";
+import { frameworkCells } from "../engine/anatomy/framework.ts";
+import { buildGraph, shippedInput, type ElementGraph } from "../engine/element-graph.ts";
 import { ruleId } from "../engine/generators/anatomy-profiles.ts";
 import type { AnatomyParts, AnatomyProfiles } from "../records/types/records.d.ts";
 
@@ -30,6 +38,7 @@ import type { AnatomyParts, AnatomyProfiles } from "../records/types/records.d.t
 const root = process.env.EE_ROOT?.replace(/\/?$/, "/") ?? new URL("../../../..", import.meta.url).pathname;
 export const PARTS = "packages/naive/src/functions/anatomy-parts.json";
 export const PROFILES = "packages/naive/src/functions/anatomy-profiles.json";
+const PCF = "packages/naive/src/functions/pcf.json";
 
 /** The schema's findings for one file, or none. */
 export const schemaErrors = (schema: string, value: unknown): string[] => {
@@ -70,6 +79,56 @@ export function anatomyErrors(cat: AnatomyParts, prof: AnatomyProfiles): string[
   return out;
 }
 
+const asLevel = (n: number): Level | null => (n === 1 || n === 2 || n === 3 || n === 4 || n === 5 ? n : null);
+
+/**
+ * One line per cell that keeps an element's grade from complete (EE-302). grade and complete are the cells module's
+ * own checks. A cell that is verified or not-applicable does not hold the grade down, so it is not named.
+ */
+export function completeErrors(rows: readonly { element: string; cells: readonly Cell[] }[]): string[] {
+  const out: string[] = [];
+  for (const row of rows) {
+    const graded = grade(row.cells);
+    if (graded.grade === "complete" && complete(row.cells)) continue;
+    const holding = row.cells.filter((cell) => cell.state !== "verified" && cell.state !== "not-applicable");
+    if (!holding.length) out.push(`element ${row.element}: grade is ${graded.grade}`);
+    for (const cell of holding) out.push(`element ${row.element}: cell ${cell.part} on the ${cell.layer} layer is ${cell.state}, so the grade is ${graded.grade}`);
+  }
+  return out;
+}
+
+/**
+ * The --complete findings. frameworkCells supplies each element's cells from the graph. A required cell keeps
+ * those members, and completeErrors names each cell that keeps the grade from complete. An element the graph
+ * does not hold has no cells, so it is named and no empty cell is built for it.
+ */
+export function gradeElements(graph: ElementGraph, parts: AnatomyParts, profiles: AnatomyProfiles, elements: readonly { id: string; level: number }[]): string[] {
+  const errors: string[] = [];
+  const rows: { element: string; cells: readonly Cell[] }[] = [];
+  for (const element of elements) {
+    const level = asLevel(element.level);
+    if (level === null) { errors.push(`element ${element.id}: level ${element.level} is outside 1 to 5`); continue; }
+    const report = frameworkCells(graph, element.id, parts, profiles, "agent");
+    if (!report) { errors.push(`element ${element.id}: the element graph has no framework cells for it`); continue; }
+    for (const defect of report.defects) errors.push(`element ${element.id}: cell ${defect.part} at level ${defect.level} for ${defect.performer} has ${defect.found} rules, so it has no grade`);
+    rows.push({ element: element.id, cells: report.cells });
+  }
+  return [...errors, ...completeErrors(rows)];
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+const elementsOf = (value: unknown): { id: string; level: number }[] | null => {
+  if (!isObject(value) || !Array.isArray(value.elements)) return null;
+  const list: readonly unknown[] = value.elements;
+  const out: { id: string; level: number }[] = [];
+  for (const element of list) {
+    if (!isObject(element) || typeof element.id !== "string" || typeof element.level !== "number") return null;
+    out.push({ id: element.id, level: element.level });
+  }
+  return out;
+};
+
 const read = (file: string) => readJson(join(root, file)).pipe(Effect.mapError((e) => new CannotRun({ message: `${file}: ${describe(e)}`, cause: e })));
 
 /** Reads both files, checks each against its schema, and when both pass, against each other. */
@@ -82,7 +141,16 @@ export const checkAnatomy = Effect.gen(function* () {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const json = process.argv.includes("--json");
-  await runMain(Effect.map(checkAnatomy, ({ errors, parts, profiles }) => {
+  const wantComplete = process.argv.includes("--complete");
+  await runMain(Effect.gen(function* () {
+    const checked = yield* checkAnatomy;
+    let errors = checked.errors;
+    if (wantComplete && checked.parts && checked.profiles) {
+      const elements = elementsOf(yield* read(PCF));
+      if (!elements) yield* Effect.fail(new CannotRun({ message: `${PCF}: it has no elements list` }));
+      else errors = [...errors, ...gradeElements(buildGraph(yield* shippedInput()), checked.parts, checked.profiles, elements)];
+    }
+    const { parts, profiles } = checked;
     const counts = parts && profiles ? { groups: parts.groups.length, parts: parts.parts.length, levels: profiles.levels.length, performers: profiles.performers.length, rules: profiles.rules.length } : null;
     if (json) console.log(JSON.stringify({ ok: !errors.length, errors, counts }, null, 2));
     if (errors.length) { if (!json) for (const e of errors) console.error(`FAIL  ${e}`); process.exitCode = 1; return; }
