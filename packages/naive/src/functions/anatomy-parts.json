@@ -81,14 +81,10 @@
       "group": "why",
       "name": "Goals and requirements",
       "definition": "The goals the element serves and the requirements that constrain it.",
-      "framework": "goals in the function's function.json",
+      "framework": "not built: function.json lists measures, not goals, and the element graph has no goal node",
       "business": "goal and requirement records that name the element's function",
-      "nodes": [
-        "goal"
-      ],
-      "edges": [
-        "serves"
-      ]
+      "nodes": [],
+      "edges": []
     },
     {
       "id": "measures",
@@ -109,14 +105,12 @@
       "group": "people",
       "name": "Accountable owner",
       "definition": "The one role or person who answers for the element.",
-      "framework": "the default rule in packages/naive/src/engine/element-owners.ts",
+      "framework": "the default rule in packages/naive/src/engine/element-owners.ts. The graph has no accountable edge. A role's raci edge names the part, and a separate accountable edge is not built",
       "business": "operations/element-owners.json",
       "nodes": [
         "role"
       ],
-      "edges": [
-        "accountable"
-      ]
+      "edges": []
     },
     {
       "id": "roles",
@@ -150,10 +144,9 @@
       "name": "Stakeholders",
       "definition": "Who is consulted or informed about the element's work and its results.",
       "framework": "RACI consulted and informed links",
-      "business": "the same, plus parties named on the element's records",
+      "business": "the same. Parties named on the element's records are not built as graph nodes",
       "nodes": [
-        "role",
-        "party"
+        "role"
       ],
       "edges": [
         "raci"
@@ -164,15 +157,13 @@
       "group": "agents",
       "name": "Orchestrating agent",
       "definition": "The function agent or lead that coordinates the element's work.",
-      "framework": "the function agent and the lead whose portfolio holds the function",
+      "framework": "the function agent and the lead whose portfolio holds the function. The orchestrates edge is not built",
       "business": "an active worker of that role",
       "nodes": [
         "role",
         "worker"
       ],
-      "edges": [
-        "orchestrates"
-      ]
+      "edges": []
     },
     {
       "id": "workers",
@@ -222,7 +213,7 @@
       "group": "work",
       "name": "Practices",
       "definition": "The methods, frameworks and standards the element follows.",
-      "framework": "packages/naive/src/functions/<function>/anatomy/<element>.json, record type element-anatomy, each practice naming a path in this repository",
+      "framework": "not built: the graph has practice nodes and follows edges and does not read them yet; the element-anatomy record at packages/naive/src/functions/<function>/anatomy/<element>.json holds each practice",
       "business": "inherited from the framework",
       "nodes": [
         "practice"
@@ -250,7 +241,7 @@
       "group": "work",
       "name": "Controls",
       "definition": "The rules, enforced in code, that limit what the element's work may do: router reach and gate, harness settings and the operating system sandbox.",
-      "framework": "gate rules, write reach and the element's sandbox policy; control facts no other record holds are on the element-anatomy record",
+      "framework": "not built: the graph has control nodes and governed-by edges and does not read them yet; gate rules, write reach and the sandbox policy hold controls, and control facts no other record holds are on the element-anatomy record",
       "business": "the business's gate config and the installed policy",
       "nodes": [
         "control"

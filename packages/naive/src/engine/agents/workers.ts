@@ -6,7 +6,7 @@
 //   naive workers count [--json]                    active workers by role, by function and by mode
 //   naive workers history [<id>] [--json]           every change to a worker record, from the provenance log
 //   naive workers deploy <role> --sponsor <person> [--mode temporary|durable] [--level <1..7>] [--writes a,b]
-//                        [--ttl "4 hours"] [--task "<text>"] [--skills a,b] [--team <id>] [--by <who>]
+//                        [--ttl "4 hours"] [--task "<text>"] [--skills a,b] [--team <id>] [--element <id>] [--by <who>]
 //                                                   write a proposed worker; a person's deployment is activated at once;
 //                                                   with --team it takes a vacant seat of its role on that team (EE-277)
 //   naive workers activate <id> --by <person> [--decision <id>]   only a person activates
@@ -29,7 +29,8 @@
 // venture graph and modelled in packages/naive/lean/Naive/Workers.lean: a worker is proposed, then
 // active only once a person activates it (the hook the staffing gate, EE-236, uses), suspended and resumed, and ended
 // for good. Its reach is reach.ts: the record's globs narrowed on every write to its role's reach and its deployer's,
-// only while it is active and unexpired. A person role is never deployed, and a worker never deploys another.
+// only while it is active and unexpired. An element (EE-302) narrows that further to the routes the element's steps
+// write. A person role is never deployed, and a worker never deploys another.
 //
 // naive agent spawn (EE-213) deploys a temporary worker of a function agent. When a person spawns it, it is activated
 // at once in the person's name; when the agent spawns it, it waits, proposed, for a person to activate it.
@@ -140,6 +141,8 @@ export interface DeployInput {
   readonly plan?: { readonly decision: string, readonly candidate: string },
   /** The team it is deployed onto (EE-277): it takes a vacant seat of its role there. */
   readonly team?: string,
+  /** One APQC hierarchy id (EE-302). Fixed once proposed. Its steps' routes narrow the writes. */
+  readonly element?: string,
 }
 
 /** What a deployment needs to know, read before the plan so the plan is pure. */
@@ -201,6 +204,8 @@ export function deployPlan(input: DeployInput, ctx: DeployContext): Plan<Worker>
   const { writes, wider } = narrowWrites(asked, bound);
   if (wider.length) return no("never-wider", `${wider.join(", ")} is outside what ${role} may write${ctx.deployerWrites === null ? "" : ` inside ${by}'s reach`}, and a worker is never wider than its role or its deployer`, `It may be given ${bound.join(", ") || "nothing"}.`);
   if (!writes.length) return no("never-wider", `${role} has no write reach ${by} may give`, ctx.byIsLead ? `${role}'s reach is outside ${by}'s portfolio.` : undefined);
+  const element = input.element?.trim();
+  if (element && !/^[0-9]+(\.[0-9]+)*$/.test(element)) return no("element", `${element} is not an APQC hierarchy id`, "A hierarchy id such as 1.1.1.1, or leave it out.");
   const team = input.team?.trim();
   if (team) {
     if (!ctx.team?.record) return no("team", `this venture has no team ${team}`, `Write ${TEAMS}/${team}.json first, or deploy with no --team.`);
@@ -221,7 +226,7 @@ export function deployPlan(input: DeployInput, ctx: DeployContext): Plan<Worker>
   return { ok: true, record: {
     id: workerId(role, task, ctx.taken), role, mode, level, sponsor, writes, ...(task ? { task } : {}), ...(skills.length ? { skills } : {}),
     started_at, ...(expires ? { expires } : {}), status: "proposed", deployed_by: by,
-    ...(input.run ? { run: input.run } : {}), ...(input.session ? { session: input.session } : {}), ...(input.plan ? { plan: { ...input.plan } } : {}), ...(team ? { team } : {}),
+    ...(input.run ? { run: input.run } : {}), ...(input.session ? { session: input.session } : {}), ...(input.plan ? { plan: { ...input.plan } } : {}), ...(team ? { team } : {}), ...(element ? { element } : {}),
   } };
 }
 
@@ -576,7 +581,7 @@ export const promote = (dir: string, role: string, by: string): Effect.Effect<Ro
 
 // The command line.
 
-const VALUED = ["--venture", "--sponsor", "--mode", "--level", "--writes", "--ttl", "--task", "--skills", "--by", "--decision", "--function", "--merge", "--name", "--description", "--at", "--team", "--worker"];
+const VALUED = ["--venture", "--sponsor", "--mode", "--level", "--writes", "--ttl", "--task", "--skills", "--by", "--decision", "--function", "--merge", "--name", "--description", "--at", "--team", "--element", "--worker"];
 
 export function main(argv: string[]): number {
   const [dir, cmd = "list", ...rest] = argv;
@@ -606,8 +611,8 @@ export function main(argv: string[]): number {
   if (cmd === "deploy") {
     const mode = flag("--mode") as DeployInput["mode"] | undefined;
     const level = flag("--level");
-    const w = runSync(deploy(dir, { role: positional[0] ?? "", by, sponsor: flag("--sponsor") ?? "", mode, level: level === undefined ? undefined : Number(level), writes: list("--writes"), ttl: flag("--ttl"), task: flag("--task"), skills: list("--skills"), team: flag("--team") }));
-    out(w, `deployed ${w.id} as ${w.role}: ${w.status}${w.status === "proposed" ? `. A person activates it: naive workers activate ${w.id} --by <person>` : ""}. It writes ${w.writes.join(", ")}.`);
+    const w = runSync(deploy(dir, { role: positional[0] ?? "", by, sponsor: flag("--sponsor") ?? "", mode, level: level === undefined ? undefined : Number(level), writes: list("--writes"), ttl: flag("--ttl"), task: flag("--task"), skills: list("--skills"), team: flag("--team"), element: flag("--element") }));
+    out(w, `deployed ${w.id} as ${w.role}: ${w.status}${w.status === "proposed" ? `. A person activates it: naive workers activate ${w.id} --by <person>` : ""}. It writes ${w.writes.join(", ")}${w.element ? `, as element ${w.element}` : ""}.`);
     return 0;
   }
   if (["activate", "suspend", "resume", "end"].includes(cmd)) {
