@@ -26,8 +26,9 @@
 // lower-cased, and numbers compared as numbers). With several records (two markets) one evidenced value equal to the
 // target is a match. Nothing else is compared: no synonym, no range and no judge.
 //
-// Each part is met, open (differs) or open (unknown), and its gap's state follows the statechart in gap-state.ts with
-// the part's decision, gap-business-<part> or gap-product-<product>-<part>. A gap blocks only when the part's slot reads
+// Each part is met, open (differs) or open (unknown), and its gap's state follows the gap kind
+// (packages/naive/src/engine/kinds/gap.ts), one node kind of the venture graph, read with the part's decision,
+// gap-business-<part> or gap-product-<product>-<part>. A gap blocks only when the part's slot reads
 // a record type the current phase's gate names as evidence (packages/naive/src/phases/<phase>/phase.json) and its state
 // is open or changing_thing. Gaps on other parts are reported only. --propose files one open decision per blocking gap
 // that has none, drafted by strategy-agent, with two EE-211 candidates: change-the-thing, which writes nothing and
@@ -46,7 +47,7 @@
 // stays changing_thing, because the engine keeps no history of readings, and a part whose target changed is not
 // given a fresh gap decision (both not built).
 //
-// Reading is an Effect over VentureFs (EE-125). The rules are pure (baselineOf, gateOf and the statechart), and the
+// Reading is an Effect over VentureFs (EE-125). The rules are pure (baselineOf, gateOf and the gap kind), and the
 // decision doors in packages/naive/src/engine/decisions.ts write the decisions.
 
 import { createHash } from "node:crypto";
@@ -57,9 +58,12 @@ import { runMain } from "../core/effect/run.ts";
 import { entriesEffect, type Entry } from "../core/provenance.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { loadPhase } from "../phases/phases.ts";
+import { nowIso } from "../platform/clock.ts";
+import type { Instant } from "../platform/graph/machine.ts";
 import { readDataModel, venturePaths } from "../records/index.ts";
 import { addCandidate, decisionFile, propose } from "./decisions.ts";
-import { CHANGE_THE_TARGET, CHANGE_THE_THING, holds, normalize, readValues, stateOf, type GapDecision, type GapState, type Reading } from "./gap-state.ts";
+import { CHANGE_THE_TARGET, CHANGE_THE_THING, normalize, readValues, type GapDecision, type Reading } from "./gap-state.ts";
+import { gapStateOf, holds, type GapState } from "./kinds/gap.ts";
 import { CANVAS } from "./lean-canvas.ts";
 import { filesFor } from "./phase-gate.ts";
 import { SETTLES } from "./phase-proof.ts";
@@ -91,7 +95,7 @@ export type Linked = { route: string; kind: "telos" | "goal" | "requirement" | "
 export type PartGap = {
   part: string; slot: string; reads: string[];
   target: string | null; baseline: string | null; reading: Reading; why: string; evidence: string[];
-  state: GapState; gated: boolean; blocking: boolean;
+  state: GapState; differed: number; gated: boolean; blocking: boolean;
   decision: { id: string; status: string; answer: string | null } | null;
 };
 export type TargetGap = { level: "business" | "product"; product: string | null; target: string; parts: PartGap[]; unaccepted: string[] };
@@ -164,12 +168,14 @@ export const gapId = (level: Level, part: string): string => (level.product ? `g
 /** A decision record as the statechart reads it. Pure. */
 export function decisionOf(d: Partial<DecisionRecord>): GapDecision {
   const reason = (d.reasons ?? []).map((r) => r.claim).filter((c) => typeof c === "string" && c.trim() !== "").join("; ");
-  return { status: String(d.status ?? "open"), answer: typeof d.answer === "string" ? d.answer : null, by: d.provenance?.approved_by ? "person" : null, reason: reason || null };
+  const who = typeof d.provenance?.approved_by === "string" ? d.provenance.approved_by : null;
+  return { status: String(d.status ?? "open"), answer: typeof d.answer === "string" ? d.answer : null, by: who ? "person" : null, who, reason: reason || null };
 }
 
 // ---- Reading (Effect, through VentureFs) ----
 
-type Ctx = { dir: string; lines: Entry[]; def: VentureAnatomy };
+/** What one report reads a venture with: its folder, its provenance, the anatomy definition, and the instant the baselines are read at, which stamps the gap kind's events. */
+type Ctx = { dir: string; lines: Entry[]; def: VentureAnatomy; at: Instant };
 
 /** The evidence a whole record cites: its own supporting evidence items, else its provenance when a person wrote these bytes. */
 const recordCites = (ctx: Ctx, file: string, rec: unknown) => Effect.gen(function* () {
@@ -264,11 +270,12 @@ const targetGap = (ctx: Ctx, level: Level, gate: ReadonlySet<string>) => Effect.
     const reads = readsOf(p.slot, ctx.def);
     const id = gapId(level, p.id);
     const d = yield* readDecision(ctx.dir, id);
-    const state = stateOf(b.reading, d ? decisionOf(d) : null);
+    const node = gapStateOf({ reading: b.reading, decision: d ? decisionOf(d) : null, id, at: ctx.at });
+    const state = node.s;
     const gated = reads.some((r) => gate.has(r));
     out.parts.push({
       part: p.id, slot: slotText(p.slot), reads, target: b.target, baseline: b.baseline, reading: b.reading, why: b.why, evidence: b.evidence,
-      state, gated, blocking: gated && holds(state),
+      state, differed: node.data.differed, gated, blocking: gated && holds(state),
       decision: d ? { id, status: String(d.status ?? "open"), answer: typeof d.answer === "string" ? d.answer : null } : null,
     });
   }
@@ -281,7 +288,7 @@ export const gapReport = (dir: string, opts: Level & { phase?: string } = {}): E
   const phase = opts.phase ?? (isObject(venture) && typeof venture.phase === "string" ? venture.phase : "discovery");
   const mod = yield* loadPhase(phase);
   const reads = [...new Set(mod.gate.evidence.map((e) => e.source))];
-  const ctx: Ctx = { dir, lines: yield* Effect.orElseSucceed(entriesEffect(dir), (): Entry[] => []), def: yield* definitionEffect };
+  const ctx: Ctx = { dir, lines: yield* Effect.orElseSucceed(entriesEffect(dir), (): Entry[] => []), def: yield* definitionEffect, at: nowIso() as Instant };
   const levels: Level[] = opts.product ? [{ product: opts.product }] : [{}, ...(yield* productTargets(dir)).map((product) => ({ product }))];
   const targets: TargetGap[] = [];
   for (const level of levels) targets.push(yield* targetGap(ctx, level, new Set(reads)));
@@ -382,7 +389,7 @@ export const proposeGaps = (dir: string, opts: Level & { via?: string } = {}): E
 });
 
 const READING: Record<Reading, string> = { matches: "met", differs: "open (differs)", unknown: "open (unknown)" };
-const STATE: Record<GapState, string> = { met: "met", open: "open", changing_thing: "changing the thing", target_changed: "target changed" };
+const STATE: Record<GapState, string> = { unread: "unread", met: "met", open: "open", changing_thing: "changing the thing", target_changed: "target changed" };
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const argv = process.argv.slice(2);
