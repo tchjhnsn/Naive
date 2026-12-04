@@ -4,9 +4,13 @@ Up: [engine](../README.md)
 
 ## What this is
 
-The node kinds of the venture graph (EE-300), layer B: one file per kind, each a table the one machine in [`../../platform/graph/machine.ts`](../../platform/graph/README.md) interprets. A kind says which states a thing of its sort has, which events it has, which rows move it, what data it carries and which record projects it; it holds no logic of its own, so every rule a kind states is read by the same `step` and proved once in Lean for every kind.
+The node kinds of the venture graph (EE-300), layer B: one file per kind, each a table the one machine in [`../../platform/graph/machine.ts`](../../platform/graph/README.md) interprets.
+A kind says which states a thing of its sort has, which events it has, which rows move it, what data it carries and which record projects it; it holds no logic of its own, so every rule a kind states is read by the same `step` and proved once in Lean for every kind.
 
-The worker is the first real kind. It replaced the hand-written statechart that was `engine/agents/worker-state.ts`, with the rules unchanged: the machine is total, ended is absorbing, only a person moves a worker into active, no event changes its writes, and only an active worker has reach.
+The worker is the first real kind.
+It replaced the hand-written statechart that was `engine/agents/worker-state.ts`, with the rules unchanged: the machine is total, ended is absorbing, only a person moves a worker into active, no event changes its writes, and only an active worker has reach.
+The element a worker is proposed as is one of the fields the record keeps (EE-302).
+The Lean table does not gain a state, an event or a write glob from that field.
 
 ```mermaid
 stateDiagram-v2
@@ -30,11 +34,13 @@ stateDiagram-v2
 ## Run and test
 
 - `node packages/naive/src/engine/kinds/worker-test.ts` is this folder's test; `node test.ts` runs it.
-- `node scripts/graph-lean.ts` writes the Lean table and cases for every registered kind, this one included, and `--check` exits 1 when a committed file is stale. `lake build` in `packages/naive/lean` then checks the Lean machine against the TypeScript one over every state, event, guard reading and actor, and [`Naive/Workers.lean`](../../../lean/Naive/Workers.lean) proves the three properties that are the worker's own.
+- `node scripts/graph-lean.ts` writes the Lean table and cases for every registered kind, this one included, and `--check` exits 1 when a committed file is stale.
+  `lake build` in `packages/naive/lean` then checks the Lean machine against the TypeScript one over every state, event, guard reading and actor, and [`Naive/Workers.lean`](../../../lean/Naive/Workers.lean) proves the three properties that are the worker's own.
 
 ## How it connects
 
-- Called by: [`../agents/workers.ts`](../agents/README.md) (`movePlan` and `move` walk the table, and `workerWriteRefusal` reads the kind's `fields`) and [`../agents/reach.ts`](../agents/README.md) (`reachOf`). [`scripts/graph-lean.ts`](../../../../../scripts/graph-lean.ts) registers the kind for the Lean generator.
+- Called by: [`../agents/workers.ts`](../agents/README.md) (`movePlan` and `move` walk the table, and `workerWriteRefusal` reads the kind's `fields`) and [`../agents/reach.ts`](../agents/README.md) (`reachOf`).
+  [`scripts/graph-lean.ts`](../../../../../scripts/graph-lean.ts) registers the kind for the Lean generator.
 - Calls: [`../../platform/graph/machine.ts`](../../platform/graph/machine.ts) alone, so layer B imports layer A and nothing else.
 - Records: the worker record (`operations/workers/[id]`), which the kind names in its `stored`.
 

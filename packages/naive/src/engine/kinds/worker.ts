@@ -71,12 +71,12 @@ const asIs = <P,>(): ((raw: unknown) => Parsed<P>) => (raw: unknown): Parsed<P> 
 const act = <P,>(spec: Omit<EventSpec<P>, "class" | "parse">): EventSpec<P> => ({ class: "act", parse: asIs<P>(), ...spec });
 
 /**
- * The fields a worker's record keeps once it is proposed: what it was deployed as never changes, its writes never
- * widen, and only a person moves when it expires. `workerWriteRefusal` in
+ * The fields a worker's record keeps once it is proposed: what it was deployed as never changes, its element (EE-302)
+ * included, its writes never widen, and only a person moves when it expires. `workerWriteRefusal` in
  * packages/naive/src/engine/agents/workers.ts reads these, so the names are written once.
  */
 const FIXED = {
-  frozen: ["id", "role", "mode", "level", "sponsor", "started_at", "deployed_by", "task", "skills", "plan", "team"].map(f),
+  frozen: ["id", "role", "mode", "level", "sponsor", "started_at", "deployed_by", "task", "skills", "plan", "team", "element"].map(f),
   never_widens: [f("writes")],
   person_only: { fields: [f("expires")], agent: "refuse" as const, refuse_rule: "grants-reach" as const },
 };

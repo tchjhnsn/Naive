@@ -4,7 +4,10 @@ Up: [interfaces](../README.md)
 
 ## What this is
 
-Tests that run a module in `packages/naive/src/engine/` through the router: its route via `call`, the MCP server or the HTTP API. They moved here from the old `schema` folder in the monorepo rebuild (router inversion, step 2), because a test that runs a route tests the router and the module together, so it sits above both. That way the engine does not import the router for its tests. The design is [`docs/design/MONOREPO_ROUTER_INVERSION_2026-11-05.md`](../../../../../docs/design/MONOREPO_ROUTER_INVERSION_2026-11-05.md).
+Tests that run a module in `packages/naive/src/engine/` through the router: its route via `call`, the MCP server or the HTTP API.
+They moved here from the old `schema` folder in the monorepo rebuild (router inversion, step 2), because a test that runs a route tests the router and the module together, so it sits above both.
+That way the engine does not import the router for its tests.
+The design is [`docs/design/MONOREPO_ROUTER_INVERSION_2026-11-05.md`](../../../../../docs/design/MONOREPO_ROUTER_INVERSION_2026-11-05.md).
 
 ## Where things are
 
@@ -26,6 +29,7 @@ Tests that run a module in `packages/naive/src/engine/` through the router: its 
 | [`view-draft-test.ts`](./view-draft-test.ts) | Drafting a saved view from a person's words ([`packages/naive/src/engine/view-draft.ts`](../../engine/view-draft.ts)) with a stand-in harness: the prompt holds no record, the no-harness path answers with the prompt, a clean draft passes, a field the record type lacks and a schema failure come back as problems, a reply with no JSON object is a 502, and drafting writes nothing. |
 | [`naive-agent-test.ts`](./naive-agent-test.ts) | `naive agent` through the real CLI: list shows every function agent and lead, brief `--json` is the MCP brief, run with no harness prints the prompt, run hands the prompt to a stand-in `NAIVE_AGENT_CMD` as the role in the venture folder, hosted mode ignores the harness, the brief and the prompt declare the scope level (EE-264) at each of the three levels (project in a venture, global in a venture at the root of its workspace, local with no venture), and an unknown role fails naming the roles. |
 | [`workers-test.ts`](./workers-test.ts) | Digital workers (EE-235): the deploy rules (a person role never deployed, a sponsor who is a person, one task, the role's skills, writes never wider than the role or the deployer, a lead only inside its portfolio), the statechart moves with only a person activating, the router refusing a worker with no record, a proposed worker, a write outside its reach (rule `worker-reach`) and a write that widens or forges its record (rule `worker-lifecycle`), a worker's brief declaring the project level (EE-264), `naive agent spawn` as a temporary worker (active for a person, proposed for an agent), `naive workers` list, count, history, activate and deploy, and a lead's temporary role deployed until it is proposed as durable, which only a person accepts once the venture names its people. |
+| [`worker-element-test.ts`](./worker-element-test.ts) | A worker's element (EE-302): the routes that element's steps write, kept only where they also sit inside the role's reach and the record's globs, a write outside that list refused before the schema, a write inside it landing, and the brief loading the element's skills and decision classes. |
 | [`worker-teams-test.ts`](./worker-teams-test.ts) | A worker on a team with its own memory (EE-277): two data architects on two teams both deploy and are both active, each writes only its own memory while another worker, a lead and a function agent are refused, each brief and prompt shows only that worker's team and memory, a seat an ended worker left is taken again, and check-team catches an unseated worker and a memory that names another worker. |
 | [`mcp-agent-brief-test.ts`](./mcp-agent-brief-test.ts) | The agent tools over the MCP server, started over stdio: `tools/list` has `mentura_agent_brief` and `mentura_route_task`; the brief for `finance-agent` carries its `agent.md` text, workflows, decision matrix and `MENTURA_ACTOR_ID` with no absolute path, and with a venture says whether its team plan staffs the role; the brief declares the project level with a venture and the local level with none (EE-264); `finance-lead` gives the lead spec; an unknown role or venture is an error; a task across finance and risk and compliance routes to `finance-lead`, one function to its agent and a one-way door to a person. |
 | [`naive-agent-test.ts`](./naive-agent-test.ts) | `naive agent` through the real CLI: list shows every function agent and lead, brief `--json` is the MCP brief, run with no harness prints the prompt, run hands the prompt to a stand-in `NAIVE_AGENT_CMD` as the role in the venture folder, hosted mode ignores the harness, and an unknown role fails naming the roles. |
@@ -80,25 +84,30 @@ Tests that run a module in `packages/naive/src/engine/` through the router: its 
 
 ## Run and test
 
-- `node packages/naive/src/interfaces/tests/<name>-test.ts` runs one test. Each prints its checks and exits 1 on a failure.
+- `node packages/naive/src/interfaces/tests/<name>-test.ts` runs one test.
+  Each prints its checks and exits 1 on a failure.
 - `node test.ts` runs all of them.
-- The tests that judge (`caching-test.ts`, `model-steps-test.ts`, `hosted-runtime-test.ts`, `validation-study-test.ts`) use a stand-in judge command or hook and write `judge.send` with `judge.set_by` into the venture's `naive.config.json` first, because the judge seam sends nothing without a person's consent (EE-252). `model-steps-test.ts` and the migrate tests use a stand-in agent in `NAIVE_AGENT_CMD` (EE-255).
+- The tests that judge (`caching-test.ts`, `model-steps-test.ts`, `hosted-runtime-test.ts`, `validation-study-test.ts`) use a stand-in judge command or hook and write `judge.send` with `judge.set_by` into the venture's `naive.config.json` first, because the judge seam sends nothing without a person's consent (EE-252).
+  `model-steps-test.ts` and the migrate tests use a stand-in agent in `NAIVE_AGENT_CMD` (EE-255).
 - Since EE-262 `seams-test.ts` also runs spend matching with no consent and with a stand-in judge, and checks that a linked connection is not unpaid and its line is reported as `unlinked-spend`.
 
 ## How it connects
 
-- Calls: [`packages/naive/src/router/router.ts`](../../router/router.ts), the MCP server and the HTTP API, and the engine, checks and router modules under test. A test that reads the data model or a schema reads it through [`packages/naive/src/records`](../../records/README.md), as `freshness-test.ts` does.
+- Calls: [`packages/naive/src/router/router.ts`](../../router/router.ts), the MCP server and the HTTP API, and the engine, checks and router modules under test.
+  A test that reads the data model or a schema reads it through [`packages/naive/src/records`](../../records/README.md), as `freshness-test.ts` does.
 - `setup-test.ts` points finance at rho with `NAIVE_SYNC_RHO` naming the stand-in `packages/naive/src/records/examples/money-sync/sync.ts`.
 - `setup-test.ts` and `delegation-test.ts` run create-venture from [`packages/create-venture/`](../../../../create-venture/index.mjs), where it moved from the interface folder in step 2 of the Naive layout (EE-118).
 - A test in another unit that does not import the router, the MCP server, the HTTP API or a module in [`packages/naive/src/router/orchestration/`](../../router/orchestration/README.md) stays next to its module, even when it starts the CLI as a child process.
 
 Tests that check a record against its schema run `node packages/naive/src/records/validate.ts`, not Python.
 
-`decision-index-test.ts` also checks `ownScore` on fail-closed decisions due in five and fourteen days: a nearer due date scores higher, and failing closed adds weight (naive#72). It also checks that a one-way door, by `door` or by class, ranks above every framework placeholder and says why.
+`decision-index-test.ts` also checks `ownScore` on fail-closed decisions due in five and fourteen days: a nearer due date scores higher, and failing closed adds weight (naive#72).
+It also checks that a one-way door, by `door` or by class, ranks above every framework placeholder and says why.
 
 `hosted-runtime-test.ts` also runs an effect done-criterion (`runs: "effect"`) hosted with no sandbox hook: it runs on the venture runtime, so it needs none (EE-161).
 
-`durable-handoff-test.ts` kills a durable handoff run inside its second criterion (the criterion kills its own process) and checks that the next run resumes without rerunning the first, writes one evidence file through the router with provenance, and that `naive handoff run` uses run-handoff.ts with the memory engine (EE-161). It also runs a handoff hosted on `durable.engine` postgres through a `sql` hook, and checks the refusal without one.
+`durable-handoff-test.ts` kills a durable handoff run inside its second criterion (the criterion kills its own process) and checks that the next run resumes without rerunning the first, writes one evidence file through the router with provenance, and that `naive handoff run` uses run-handoff.ts with the memory engine (EE-161).
+It also runs a handoff hosted on `durable.engine` postgres through a `sql` hook, and checks the refusal without one.
 
 `recipe-search-test.ts` also kills a durable search right after its first experiment write lands and checks that the next run resumes, writes no step twice and ends at the plain search's tip (EE-161).
 

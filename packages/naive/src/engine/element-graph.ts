@@ -42,6 +42,11 @@
 // graph. Reading the shipped modules is an Effect through VentureFs (EE-125); the role library and the document catalog
 // are read from the repository. State, quality and effects are element-effects.ts (EE-190), which leaves roles out.
 //
+// A worker's element (EE-302) is read here too, so reach and the brief do not open the workflows again. elementWork
+// names the routes a step attached to that element writes, the skills those steps name and the decision classes they
+// raise. shippedElementWork reads the shipped modules once and adds each skill whose process_group is that element or
+// an ancestor of it.
+//
 //   node packages/naive/src/engine/element-graph.ts [--function <id>] [--element <id>] [--role <id>] [--json] [--mermaid]
 //   naive graph [...]
 
@@ -51,7 +56,7 @@ import { join } from "node:path";
 import { readJson } from "../core/effect/fs.ts";
 import { CannotRun } from "../core/effect/errors.ts";
 import type { NaiveError } from "../core/effect/errors.ts";
-import { runMain } from "../core/effect/run.ts";
+import { runMain, runSync } from "../core/effect/run.ts";
 import { routes } from "../records/routes/routes.ts";
 import type { ActivityCatalog, FunctionWorkflow, Pcf, Role } from "../records/types/records.d.ts";
 import { readDataModel } from "../records/index.ts";
@@ -150,6 +155,55 @@ const byElement = (a: string, b: string): number => {
   return 0;
 };
 const byString = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/** An element and its ancestors, nearest first. A missing id or a parent cycle yields what was found. */
+const elementChain = (all: ReadonlyMap<string, ElementIn>, id: string): string[] => {
+  const out: string[] = [];
+  for (let e = all.get(id); e && !out.includes(e.id); e = e.parent === null ? undefined : all.get(e.parent)) out.push(e.id);
+  return out;
+};
+
+/**
+ * The elements a step is attached to: its activity and every ancestor, and its function's category when the graph
+ * has that element. The same rule buildGraph uses for feeds.
+ */
+export function stepElements(all: ReadonlyMap<string, ElementIn>, category: string | undefined, activity: string | undefined): string[] {
+  return [...new Set([...(activity ? elementChain(all, activity) : []), ...(category && all.has(category) ? [category] : [])])];
+}
+
+/** A skill named for an element: its name and the hierarchy id its process_group names. */
+export interface SkillGroup { readonly name: string, readonly processGroup: string | null }
+
+/** What one element gives a worker, read from the graph's own input. */
+export interface ElementWork {
+  /** Route patterns the element's steps write. */
+  readonly writes: readonly string[],
+  /** Skills the steps name, plus skills whose process_group is this element or an ancestor of it. */
+  readonly skills: readonly string[],
+  /** Decision classes the element's steps raise. */
+  readonly decisionClasses: readonly string[],
+}
+
+/**
+ * The routes, skills and decision classes of one element. A step counts when it is attached to the element. A skill
+ * counts when a counted step names it, or when its process_group is the element or an ancestor of the element. Pure.
+ */
+export function elementWork(input: GraphInput, elementId: string, skills: readonly SkillGroup[] = []): ElementWork {
+  const all = new Map(input.elements.map((e) => [e.id, e]));
+  const categoryOf = new Map(input.functions.map((f) => [f.id, f.category]));
+  const writes = new Set<string>(), stepSkills = new Set<string>(), classes = new Set<string>();
+  for (const w of input.workflows) {
+    const category = categoryOf.get(w.function);
+    for (const s of w.steps) {
+      if (!stepElements(all, category, s.activity).includes(elementId)) continue;
+      for (const r of s.writes ?? []) writes.add(r);
+      if (s.skill) stepSkills.add(s.skill);
+      for (const c of s.raises ?? []) classes.add(c);
+    }
+  }
+  for (const s of skills) if (s.processGroup && (s.processGroup === elementId || elementId.startsWith(`${s.processGroup}.`))) stepSkills.add(s.name);
+  return { writes: [...writes].sort(byString), skills: [...stepSkills].sort(byString), decisionClasses: [...classes].sort(byString) };
+}
 const feedKey = (f: Feed): string => [f.writer, f.step, f.wrote, f.reader, f.read, f.via, f.record ?? ""].join("\u0000");
 
 /** Builds the element graph. Pure: the order of the input does not change the result. */
@@ -158,16 +212,8 @@ export function buildGraph(input: GraphInput): ElementGraph {
   const categoryOf = new Map(input.functions.map((f) => [f.id, f.category]));
   const functionOfCategory = new Map(input.functions.map((f) => [f.category, f.id]));
   const workflows = [...input.workflows].sort((a, b) => byString(`${a.function}/${a.id}`, `${b.function}/${b.id}`));
-  const chain = (id: string): string[] => {
-    const out: string[] = [];
-    for (let e = all.get(id); e && !out.includes(e.id); e = e.parent === null ? undefined : all.get(e.parent)) out.push(e.id);
-    return out;
-  };
-  // The elements each step is attached to: its activity's chain and its function's category.
-  const attached = (w: GraphWorkflow, s: GraphWorkflow["steps"][number]): string[] => {
-    const category = categoryOf.get(w.function);
-    return [...new Set([...(s.activity ? chain(s.activity) : []), ...(category && all.has(category) ? [category] : [])])];
-  };
+  const chain = (id: string): string[] => elementChain(all, id);
+  const attached = (w: GraphWorkflow, s: GraphWorkflow["steps"][number]): string[] => stepElements(all, categoryOf.get(w.function), s.activity);
 
   const used = new Set<string>();
   for (const f of input.functions) for (const id of chain(f.category)) used.add(id);
@@ -437,6 +483,21 @@ export const shippedInput = (): Effect.Effect<GraphInput, NaiveError, "naive/Ven
   }
   return { elements, functions, workflows, records: resolveRecords(workflows), ...shippedRoles() };
 });
+
+let shippedCache: GraphInput | undefined;
+
+/** The shipped graph input, read once per process. */
+export function shippedFacts(): GraphInput {
+  shippedCache ??= runSync(shippedInput());
+  return shippedCache;
+}
+
+/** What one shipped element gives a worker. The skill list is each module's SKILL.md process_group. */
+export function shippedElementWork(elementId: string): ElementWork {
+  const input = shippedFacts();
+  const skills = input.functions.flatMap((f) => functionAgent(f.id).skills.map((s) => ({ name: s.name, processGroup: s.processGroup })));
+  return elementWork(input, elementId, skills);
+}
 
 /** The input narrowed to the functions a business lists: their categories, their workflows and the routes those name,
  *  and the roles linked to an element under one of them, each keeping only those links. A role the library links to no

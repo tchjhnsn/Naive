@@ -16,6 +16,11 @@
 //   deployerReach("growth-lead", dir)         // the globs a deployer may give: a lead's whole portfolio; null for a person
 //   workerReach(record, dir, now)             // { writes, gone } after both narrowings
 //
+// A worker may name an element (EE-302), a hierarchy id fixed once it is proposed. Its reach is then also only the
+// routes the element graph says that element's steps write (shippedElementWork in element-graph.ts). The role, the
+// deployer, the record's globs and the element are intersected, so the narrower holds. Its own memory stays beside
+// that list.
+//
 // A worker's memory (EE-277, operations/workers/<id>/memory.json, route operations/worker-memory/[id]) is its own: the
 // worker writes it whenever it has reach, whatever its role and its record's globs, and every other agent is refused,
 // another worker, a function agent and a lead included (rule worker-memory). A person is never checked here, so a
@@ -30,6 +35,8 @@ import { routes } from "../../records/routes/routes.ts";
 import { PLANS, routeGlob } from "../../platform/access.ts";
 import { catalog } from "../departments.ts";
 import { ventureFile } from "../../core/venture-paths.ts";
+import { routeMatches } from "../due.ts";
+import { shippedElementWork } from "../element-graph.ts";
 import { reachOf } from "../kinds/worker.ts";
 import { isPersonRole, loadRoles } from "../../roles/roles.ts";
 import type { DataModel, Worker } from "../../records/types/records.d.ts";
@@ -98,6 +105,25 @@ export function workerOfAgent(role: string | undefined | null): { stem: string; 
  */
 export const within = (child: string, parent: string): boolean => routeGlob(parent).test(child.replace(/\*/g, "x"));
 
+/** Whether a route pattern covers one concrete route. `[id]` and `*` each stand for one segment. */
+const covers = (pattern: string, route: string): boolean => pattern === route || routeMatches(pattern, route) || routeGlob(pattern).test(route);
+/** One stand-in route a pattern matches, so a glob and a `[id]` pattern can be compared. */
+const sample = (pattern: string): string => pattern.replace(/\[[^\]]+\]/g, "x").replace(/\*/g, "x");
+/** Whether every route the child pattern matches, the parent pattern matches too. */
+const patternWithin = (child: string, parent: string): boolean => covers(parent, sample(child));
+
+/**
+ * The patterns that survive both lists: a pattern from either list stays when the other list covers it. A glob that
+ * is wider than an element's route drops out, and an element route that is wider than a glob drops out. Pure.
+ */
+export function intersectPatterns(left: readonly string[], right: readonly string[]): string[] {
+  const out: string[] = [];
+  const add = (p: string): void => { if (!out.includes(p)) out.push(p); };
+  for (const p of left) if (right.some((g) => patternWithin(p, g))) add(p);
+  for (const g of right) if (left.some((p) => patternWithin(g, p))) add(g);
+  return out;
+}
+
 /** The globs of `child` that `parent` covers, and the ones it does not. Pure. */
 export function narrowWrites(child: readonly string[], parent: readonly string[]): { writes: string[]; wider: string[] } {
   const writes: string[] = [], wider: string[] = [];
@@ -155,19 +181,24 @@ export function deployerReach(by: string, dir?: string | null): string[] | null 
 
 /**
  * A worker's reach at `now`: its record's globs that its role's reach and its deployer's still cover, and why the
- * reach is gone when it is. Only an active worker has reach (reachOf in packages/naive/src/engine/kinds/worker.ts).
+ * reach is gone when it is. A worker with an element (EE-302) keeps only the routes that element's steps write, where
+ * those routes also sit inside the globs, so the narrower holds. Only an active worker has reach (reachOf in
+ * packages/naive/src/engine/kinds/worker.ts).
  */
 export function workerReach(rec: Worker, dir: string | null | undefined, now: string): { writes: string[]; gone: string | null } {
   const role = roleReach(rec.role, dir);
   if (role === null) return { writes: [], gone: `its role ${rec.role} is not one an agent is deployed as` };
   const bound = deployerReach(rec.deployed_by, dir);
   const inRole = narrowWrites(rec.writes, role).writes;
-  const writes = bound === null ? inRole : narrowWrites(inRole, bound).writes;
+  const bounded = bound === null ? inRole : narrowWrites(inRole, bound).writes;
+  const writes = rec.element ? intersectPatterns(bounded, shippedElementWork(rec.element).writes) : bounded;
+  const empty = writes.length === 0;
   const gone = rec.status === "proposed" ? "it is proposed and waits for a person to activate it"
     : rec.status === "suspended" ? "it is suspended until a person resumes it"
       : rec.status === "ended" ? `it has ended${rec.ended_how ? ` (${rec.ended_how})` : ""}`
         : rec.expires && Date.parse(rec.expires) <= Date.parse(now) ? `it expired on ${rec.expires}`
-          : writes.length === 0 ? `none of its write globs is inside both ${rec.role}'s reach and ${rec.deployed_by}'s` : null;
+          : empty && rec.element ? `its element ${rec.element} writes none of the routes still inside its record, its role and ${rec.deployed_by}`
+            : empty ? `none of its write globs is inside both ${rec.role}'s reach and ${rec.deployed_by}'s` : null;
   return { writes: gone ? [] : reachOf(rec.status, writes), gone };
 }
 
@@ -184,13 +215,13 @@ export function readWorker(dir: string | null | undefined, id: string): Worker |
  * The router's reach rule: a write by a function agent (role `<function>-agent`) lands only on a route one of its
  * write globs matches, the concrete route or its route-table pattern with [id] as *. A write by a digital worker
  * (EE-235) lands only on a route its record's globs match that its role's reach and its deployer's cover too, and only
- * while it is active and unexpired. A worker's memory (EE-277) is written by that worker alone among agents: any other
- * acting agent is refused (rule worker-memory). Every other role, a person and the projector are not checked here.
- * Returns a refusal or null.
+ * while it is active and unexpired. A worker with an element (EE-302) also has to match a route that element's steps
+ * write. A worker's memory (EE-277) is written by that worker alone among agents: any other acting agent is refused
+ * (rule worker-memory). Every other role, a person and the projector are not checked here. Returns a refusal or null.
  */
 export function reachRefusal({ role, route, table, dir, now }: { role?: string | null; route: string; table?: string; dir?: string | null; now?: string }): { then: "refuse"; rule: string; source: string; matched: string[]; why: string; writes: string[] } | null {
   const pattern = table ? table.replace(/\[id\]/g, "*") : null;
-  const matches = (writes: readonly string[]) => writes.some((g) => routeGlob(g).test(route) || g === pattern);
+  const matches = (writes: readonly string[]) => writes.some((g) => routeGlob(g).test(route) || g === pattern || routeMatches(g, route));
   const owner = memoryOwner(route);
   if (owner !== null && role !== owner) return { then: "refuse", rule: "worker-memory", source: "digital worker memory", matched: ["worker-memory"], writes: [],
     why: `${role ?? "this agent"} may not write ${route}: a worker's memory is its own, written only by ${owner} while it is active and by a person; hand what ${owner} should remember to a person, or to ${owner} as a handoff` };
@@ -209,5 +240,6 @@ export function reachRefusal({ role, route, table, dir, now }: { role?: string |
   if (gone) return refuse(`${role} may not write ${route}: its reach is gone because ${gone}; a person activates it or deploys a new worker, or a person writes it`);
   // Its own memory (EE-277) is beside its record's globs: a worker with reach always writes it.
   if (owner === role || matches(writes)) return null;
-  return refuse(`${role} may not write ${route}: the worker ${role} of ${rec.role} writes only ${writes.join(", ")}, the reach its deployment gives it inside its role's and ${rec.deployed_by}'s; hand the change back to ${rec.deployed_by}, or a person writes it`, writes);
+  const element = rec.element ? ` and its element ${rec.element}` : "";
+  return refuse(`${role} may not write ${route}: the worker ${role} of ${rec.role} writes only ${writes.join(", ")}, the reach its deployment gives it inside its role's and ${rec.deployed_by}'s${element}; hand the change back to ${rec.deployed_by}, or a person writes it`, writes);
 }

@@ -6,9 +6,10 @@
 //   naive workers count [--json]                    active workers by role, by function and by mode
 //   naive workers history [<id>] [--json]           every change to a worker record, from the provenance log
 //   naive workers deploy <role> --sponsor <person> [--mode temporary|durable] [--level <1..7>] [--writes a,b]
-//                        [--ttl "4 hours"] [--task "<text>"] [--skills a,b] [--team <id>] [--by <who>]
+//                        [--ttl "4 hours"] [--task "<text>"] [--skills a,b] [--team <id>] [--element <id>] [--by <who>]
 //                                                   write a proposed worker; a person's deployment is activated at once;
-//                                                   with --team it takes a vacant seat of its role on that team (EE-277)
+//                                                   with --team it takes a vacant seat of its role on that team (EE-277);
+//                                                   with --element it is that hierarchy id, fixed once proposed (EE-302)
 //   naive workers activate <id> --by <person> [--decision <id>]   only a person activates
 //   naive workers suspend|resume|end <id> --by <who>              resume is a person's; suspend and end are open
 //   naive workers expire                            end every worker whose expiry has passed
@@ -140,6 +141,8 @@ export interface DeployInput {
   readonly plan?: { readonly decision: string, readonly candidate: string },
   /** The team it is deployed onto (EE-277): it takes a vacant seat of its role there. */
   readonly team?: string,
+  /** The element it is (EE-302): a hierarchy id, fixed once this deployment is proposed. */
+  readonly element?: string,
 }
 
 /** What a deployment needs to know, read before the plan so the plan is pure. */
@@ -170,6 +173,8 @@ export type Plan<T> =
   | { ok: false; rule: string; error: string; hint?: string; record?: undefined };
 
 const no = <T>(rule: string, error: string, hint?: string): Plan<T> => ({ ok: false, rule, error, ...(hint ? { hint } : {}) });
+/** A hierarchy id, the same pattern as worker.schema.json's element. */
+const HIERARCHY = /^[1-9]\d?(\.0|(\.[1-9]\d{0,2}){1,4})$/;
 
 /** The proposed worker a deployment would write, or why it is refused. Pure. */
 export function deployPlan(input: DeployInput, ctx: DeployContext): Plan<Worker> {
@@ -201,6 +206,8 @@ export function deployPlan(input: DeployInput, ctx: DeployContext): Plan<Worker>
   const { writes, wider } = narrowWrites(asked, bound);
   if (wider.length) return no("never-wider", `${wider.join(", ")} is outside what ${role} may write${ctx.deployerWrites === null ? "" : ` inside ${by}'s reach`}, and a worker is never wider than its role or its deployer`, `It may be given ${bound.join(", ") || "nothing"}.`);
   if (!writes.length) return no("never-wider", `${role} has no write reach ${by} may give`, ctx.byIsLead ? `${role}'s reach is outside ${by}'s portfolio.` : undefined);
+  const element = input.element?.trim();
+  if (element && !HIERARCHY.test(element)) return no("element", `${element} is not a hierarchy id`, "Pass a hierarchy id such as 3.5.1.6.");
   const team = input.team?.trim();
   if (team) {
     if (!ctx.team?.record) return no("team", `this venture has no team ${team}`, `Write ${TEAMS}/${team}.json first, or deploy with no --team.`);
@@ -221,7 +228,7 @@ export function deployPlan(input: DeployInput, ctx: DeployContext): Plan<Worker>
   return { ok: true, record: {
     id: workerId(role, task, ctx.taken), role, mode, level, sponsor, writes, ...(task ? { task } : {}), ...(skills.length ? { skills } : {}),
     started_at, ...(expires ? { expires } : {}), status: "proposed", deployed_by: by,
-    ...(input.run ? { run: input.run } : {}), ...(input.session ? { session: input.session } : {}), ...(input.plan ? { plan: { ...input.plan } } : {}), ...(team ? { team } : {}),
+    ...(input.run ? { run: input.run } : {}), ...(input.session ? { session: input.session } : {}), ...(input.plan ? { plan: { ...input.plan } } : {}), ...(team ? { team } : {}), ...(element ? { element } : {}),
   } };
 }
 
@@ -576,7 +583,7 @@ export const promote = (dir: string, role: string, by: string): Effect.Effect<Ro
 
 // The command line.
 
-const VALUED = ["--venture", "--sponsor", "--mode", "--level", "--writes", "--ttl", "--task", "--skills", "--by", "--decision", "--function", "--merge", "--name", "--description", "--at", "--team", "--worker"];
+const VALUED = ["--venture", "--sponsor", "--mode", "--level", "--writes", "--ttl", "--task", "--skills", "--by", "--decision", "--function", "--merge", "--name", "--description", "--at", "--team", "--element", "--worker"];
 
 export function main(argv: string[]): number {
   const [dir, cmd = "list", ...rest] = argv;
@@ -589,7 +596,7 @@ export function main(argv: string[]): number {
   const now = clockNow().toISOString();
   if (cmd === "list") {
     const all = runSync(readWorkers(dir)).filter((w) => rest.includes("--all") || w.status !== "ended");
-    out(all, all.length ? all.map((w) => `${w.id.padEnd(40)} ${w.status.padEnd(9)} ${w.role} (${w.mode}, level ${w.level}), sponsor ${w.sponsor}${w.team ? `, team ${w.team}` : ""}${w.expires ? `, ${Date.parse(w.expires) <= Date.parse(now) && w.status !== "ended" ? "expired" : "until"} ${w.expires}` : ""}`).join("\n") : "no live workers");
+    out(all, all.length ? all.map((w) => `${w.id.padEnd(40)} ${w.status.padEnd(9)} ${w.role} (${w.mode}, level ${w.level}), sponsor ${w.sponsor}${w.element ? `, element ${w.element}` : ""}${w.team ? `, team ${w.team}` : ""}${w.expires ? `, ${Date.parse(w.expires) <= Date.parse(now) && w.status !== "ended" ? "expired" : "until"} ${w.expires}` : ""}`).join("\n") : "no live workers");
     return 0;
   }
   if (cmd === "count") {
@@ -606,7 +613,7 @@ export function main(argv: string[]): number {
   if (cmd === "deploy") {
     const mode = flag("--mode") as DeployInput["mode"] | undefined;
     const level = flag("--level");
-    const w = runSync(deploy(dir, { role: positional[0] ?? "", by, sponsor: flag("--sponsor") ?? "", mode, level: level === undefined ? undefined : Number(level), writes: list("--writes"), ttl: flag("--ttl"), task: flag("--task"), skills: list("--skills"), team: flag("--team") }));
+    const w = runSync(deploy(dir, { role: positional[0] ?? "", by, sponsor: flag("--sponsor") ?? "", mode, level: level === undefined ? undefined : Number(level), writes: list("--writes"), ttl: flag("--ttl"), task: flag("--task"), skills: list("--skills"), team: flag("--team"), element: flag("--element") }));
     out(w, `deployed ${w.id} as ${w.role}: ${w.status}${w.status === "proposed" ? `. A person activates it: naive workers activate ${w.id} --by <person>` : ""}. It writes ${w.writes.join(", ")}.`);
     return 0;
   }

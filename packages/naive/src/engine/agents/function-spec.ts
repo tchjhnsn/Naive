@@ -55,6 +55,8 @@ export interface Skill {
   readonly name: string,
   /** The skill's folder as the agent sees it, under the module mounted at /function/: /function/skills/telos/. */
   readonly path: string,
+  /** The hierarchy id its frontmatter `process_group` names, or null when it names none. */
+  readonly processGroup: string | null,
 }
 
 /** What departments.json says the function is for. */
@@ -176,7 +178,10 @@ function skillsUnder(module: string): Skill[] {
       if (e.name === "skills") {
         for (const s of readdirSync(sub, { withFileTypes: true })) {
           const md = join(sub, s.name, "SKILL.md");
-          if (s.isDirectory() && existsSync(md)) found.push({ name: skillName(md, s.name), path: `/function/${relative(module, join(sub, s.name))}/` });
+          if (s.isDirectory() && existsSync(md)) {
+            const text = readFileSync(md, "utf8");
+            found.push({ name: skillName(text, md, s.name), path: `/function/${relative(module, join(sub, s.name))}/`, processGroup: processGroup(text) });
+          }
         }
       }
       else walk(sub);
@@ -192,9 +197,16 @@ function skillsUnder(module: string): Skill[] {
   return found.sort((a, b) => a.path.localeCompare(b.path));
 }
 
+/** The hierarchy id a SKILL.md names as process_group, or null. The same frontmatter check-pcf-coverage.ts reads. */
+function processGroup(text: string): string | null {
+  const front = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? "";
+  const m = /^process_group:\s*["']?([0-9.]+)["']?\s*$/m.exec(front);
+  return m ? m[1] : null;
+}
+
 /** The SKILL.md frontmatter name, which deepagents requires to equal the folder name and to be lowercase with hyphens. */
-function skillName(file: string, folder: string): string {
-  const front = /^---\n([\s\S]*?)\n---/.exec(readFileSync(file, "utf8"))?.[1] ?? "";
+function skillName(text: string, file: string, folder: string): string {
+  const front = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? "";
   const name = /^name:\s*["']?([^"'\n]+?)["']?\s*$/m.exec(front)?.[1];
   if (name !== folder) throw new Error(`${file}: its frontmatter name (${name ?? "none"}) must be its folder's name, ${folder}`);
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name) || name.length > 64) throw new Error(`${file}: a skill name is lowercase letters, digits and single hyphens, at most 64 characters`);
