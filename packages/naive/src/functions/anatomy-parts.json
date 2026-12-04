@@ -1,7 +1,7 @@
 {
   "version": "0.1.0",
   "decision": "EE-302",
-  "note": "The 24 parts every APQC element has (EE-302). Each part is a cell per element on two layers, the framework and one business, read as a query over the element graph along the edges it names. Where a part's source says new, Naive holds it nowhere yet.",
+  "note": "The 24 parts every APQC element has (EE-302). Each part is a cell per element on two layers, the framework and one business, read as a query over the element graph along the edges it names. Purpose, outcome, practices, service offered and external links are the element-anatomy record. Skill and control facts no other record holds are on that record too. Where a part's source says new, Naive holds it nowhere yet.",
   "groups": [
     {
       "id": "identity",
@@ -54,7 +54,7 @@
       "group": "identity",
       "name": "Purpose",
       "definition": "One sentence on why the element exists, in Naive's words.",
-      "framework": "new: packages/naive/src/functions/<function>/anatomy.json",
+      "framework": "packages/naive/src/functions/<function>/anatomy/<element>.json, record type element-anatomy",
       "business": "inherited from the framework",
       "nodes": [
         "element"
@@ -66,7 +66,7 @@
       "group": "identity",
       "name": "Outcome",
       "definition": "What is true when the element has done its work, stated so it can be observed.",
-      "framework": "new: packages/naive/src/functions/<function>/anatomy.json",
+      "framework": "packages/naive/src/functions/<function>/anatomy/<element>.json, record type element-anatomy",
       "business": "the result recorded on a goal measure the outcome names",
       "nodes": [
         "element",
@@ -199,7 +199,7 @@
       "group": "work",
       "name": "Skills",
       "definition": "The skills an agent loads to do the element's work.",
-      "framework": "a SKILL.md whose frontmatter process_group names the element",
+      "framework": "a SKILL.md whose frontmatter process_group names the element; skill facts no SKILL.md holds are on the element-anatomy record",
       "business": "the skills the element's worker loads",
       "nodes": [
         "skill"
@@ -213,7 +213,7 @@
       "group": "work",
       "name": "Practices",
       "definition": "The methods, frameworks and standards the element follows.",
-      "framework": "not built: the graph has practice nodes and follows edges, and no source names one yet",
+      "framework": "not built: the graph has practice nodes and follows edges and does not read them yet; the element-anatomy record at packages/naive/src/functions/<function>/anatomy/<element>.json holds each practice",
       "business": "inherited from the framework",
       "nodes": [
         "practice"
@@ -241,7 +241,7 @@
       "group": "work",
       "name": "Controls",
       "definition": "The rules, enforced in code, that limit what the element's work may do: router reach and gate, harness settings and the operating system sandbox.",
-      "framework": "not built: the graph has control nodes and governed-by edges, and no source names one yet",
+      "framework": "not built: the graph has control nodes and governed-by edges and does not read them yet; gate rules, write reach and the sandbox policy hold controls, and control facts no other record holds are on the element-anatomy record",
       "business": "the business's gate config and the installed policy",
       "nodes": [
         "control"
@@ -328,7 +328,7 @@
       "group": "reach",
       "name": "Service offered",
       "definition": "What the element provides to other elements or to customers.",
-      "framework": "new: packages/naive/src/functions/<function>/anatomy.json",
+      "framework": "packages/naive/src/functions/<function>/anatomy/<element>.json, record type element-anatomy",
       "business": "inherited from the framework",
       "nodes": [
         "element"
@@ -354,7 +354,7 @@
       "group": "relations",
       "name": "External links",
       "definition": "The same work named in other frameworks: SCOR, ITIL 4, COBIT 2019, O*NET.",
-      "framework": "new: packages/naive/src/functions/<function>/anatomy.json",
+      "framework": "packages/naive/src/functions/<function>/anatomy/<element>.json, record type element-anatomy",
       "business": "inherited from the framework",
       "nodes": [
         "element"

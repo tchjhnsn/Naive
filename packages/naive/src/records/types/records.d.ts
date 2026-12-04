@@ -2043,6 +2043,64 @@ export type DocumentElements = {
   }[];
 };
 
+/** One APQC element's home for the seven anatomy parts no other record holds (EE-302): purpose, outcome, practices, service offered, external links, and the skill and control facts that no SKILL.md or control record holds. One record per element, keyed by hierarchy id, under the function that owns the element, at packages/naive/src/functions/<function>/anatomy/<element>.json. An agent drafts it and the provenance says so; a person has not approved the wording. This is not anatomy-cell.schema.json, which is one cell of the Venture Anatomy Matrix (EE-157). packages/naive/src/checks/check-element-anatomy.ts holds each record to the PCF, the function, the skill files, the O*NET catalog and the control catalog. The other twelve functions are not built. */
+export type ElementAnatomy = {
+  /** The APQC hierarchy id, which is also the file name */
+  element: string;
+  /** The function (a departments.json id) that owns the element, which is also the folder the file sits in */
+  function: string;
+  /** The element's name, the same words pcf.json uses */
+  name: string;
+  /** One sentence on why the element exists, in Naive's words */
+  purpose: string;
+  /** What is true when the element has done its work, stated so it can be observed */
+  outcome: string;
+  /** The methods and frameworks the element follows, each naming a file in this repository */
+  practices: {
+    name: string;
+    /** A path in this repository that the practice names */
+    ref: string;
+    note?: string;
+  }[];
+  /** What the element provides to other elements or to customers */
+  service_offered: string;
+  /** The same work named in another framework. A code counts only when Naive ships the catalog that holds it */
+  external_links: {
+    /** The framework the link names */
+    framework: "scor" | "itil-4" | "cobit-2019" | "onet";
+    code: string;
+    /** Naive's name for the link */
+    name: string;
+  }[];
+  /** Skill facts no SKILL.md holds. The id is a skill folder under the function. Membership by process_group stays on the SKILL.md */
+  skills: {
+    id: string;
+    fact: string;
+  }[];
+  /** Control facts no other record holds. state says whether that control is enforced in code today. The catalog in element-anatomy.ts is what the state is checked against */
+  controls: {
+    id: "router" | "harness" | "os-sandbox";
+    /** How the control is enforced, code first (EE-254) */
+    engine: "code" | "judge" | "generate" | "person";
+    state: "built" | "not-built";
+    fact: string;
+  }[];
+  /** Who drafted the wording (EE-302, open question 2). An agent's draft has drafted_by and no approval */
+  provenance: {
+    drafted_by: {
+      kind: "agent";
+      /** The agent that drafted the wording */
+      id: string;
+    };
+    /** The decision the draft cites */
+    decision: string;
+    /**
+     * @format date
+     */
+    drafted_at: string;
+  };
+};
+
 /** The accountable owner a venture names for an element of APQC's Process Classification Framework (EE-187): a category, process group, process, activity or task in packages/naive/src/functions/pcf.json. An element with no entry takes its parent's owner, and a category with none is owned by its function's agent. The owner is accountable, the one who answers for the element; who performs an activity is in operations/activity-assignments.json. The file is operations/element-owners.json, and packages/naive/src/engine/element-owners.ts resolves it. */
 export type ElementOwners = {
   /** Per element, by its APQC hierarchy id (3.0 for a category, 3.5 for a process group, 3.5.1.6 for an activity): the role or the person accountable for it */

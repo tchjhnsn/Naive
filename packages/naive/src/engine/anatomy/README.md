@@ -87,5 +87,5 @@ flowchart TD
 ## Not built
 
 - The business layer, which is where a venture's departments and decisions switch a part off, and `naive anatomy count` and `naive anatomy gaps`.
-- Practice and control have no source. Their cells stay absent or not applicable, and the command says not built.
+- The graph reads no practice or control, though the `element-anatomy` record holds them. Their cells stay absent or not applicable, and the command says not built.
 - Verified framework cells. Built is the ceiling, because this reader does not treat a test or an example as exercising a cell.

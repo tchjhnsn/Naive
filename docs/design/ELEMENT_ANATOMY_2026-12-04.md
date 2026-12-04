@@ -29,7 +29,16 @@ The 24 parts are data in `packages/naive/src/functions/anatomy-parts.json`, in e
 | Reach | interfaces, applications and tools, service offered |
 | Relations | feeds and depends on, external links |
 
-Each part names where the framework layer and the business layer read it, and the element graph nodes and edges its cell is a query over. Seven parts (purpose, outcome, practices, service offered, external links, and the new node kinds behind skills and controls) have no home in Naive yet. Dimensions (segment, product, geography) are instances of an element and not parts, so the anatomy of an element is the same for every business that runs it.
+Each part names where the framework layer and the business layer read it, and the element graph nodes and edges its cell is a query over. Purpose, outcome, practices, service offered and external links, and the skill and control facts no other record holds, are record type `element-anatomy`: one record per element, keyed by hierarchy id, under the function that owns the element. An agent drafts the wording and the provenance cites EE-302. Strategy's category 1.0 and process groups 1.1, 1.2, 1.3 and 1.4 are filled. The other twelve functions are not built. Dimensions (segment, product, geography) are instances of an element and not parts, so the anatomy of an element is the same for every business that runs it.
+
+```mermaid
+flowchart LR
+  pcf["pcf.json: hierarchy id and name"] --> rec["element-anatomy record under its function"]
+  rec --> cells["seven cells: built or absent"]
+  onet["onet.json"] --> cells
+  skill["SKILL.md file exists"] --> cells
+  ctl["control catalog: router built"] --> cells
+```
 
 ## Cells, layers and states
 
@@ -103,7 +112,9 @@ A control is enforced, never asked for. The router enforces reach, the gate, dec
 | A9 | `element` on a worker, reach and brief from its cells | a write outside the element is refused |
 | A10 | `naive sandbox --element` | settings match a fixture |
 
-A2, A3, A4, A6, A7 and A10 are built by Cursor from issues. The other twelve functions' new parts follow A5 in dependency order, finance then products.
+A5 is built for strategy: category 1.0 and process groups 1.1, 1.2, 1.3 and 1.4, record type `element-anatomy`, route `system/element-anatomy`.
+
+The other twelve functions are not built. A2, A3, A4, A6, A7 and A10 are built by Cursor from issues. The other functions' new parts follow A5 in dependency order, finance then products.
 
 ## Sources
 

@@ -1665,6 +1665,40 @@
       "note": "For each anatomy part, APQC level and performer, exactly one rule says whether the cell is required, inherited, not used at the level or not applicable because a person performs it (EE-302). A not-applicable cell cites the rule's id, which is derived from its part, levels and lone performer"
     },
     {
+      "id": "element-anatomy",
+      "layer": "interface",
+      "function": null,
+      "level": "method",
+      "schema": "packages/naive/src/records/element-anatomy.schema.json",
+      "generator": "packages/naive/src/engine/generators/element-anatomy.ts",
+      "paths": [
+        "packages/naive/src/functions/*/anatomy/*.json"
+      ],
+      "refs": [
+        {
+          "field": "element",
+          "to": "(pcf elements)",
+          "checked_by": "packages/naive/src/checks/check-element-anatomy.ts"
+        },
+        {
+          "field": "function",
+          "to": "department-catalog",
+          "checked_by": "packages/naive/src/checks/check-element-anatomy.ts"
+        },
+        {
+          "field": "skills[].id",
+          "to": "(function skills)",
+          "checked_by": "packages/naive/src/checks/check-element-anatomy.ts"
+        },
+        {
+          "field": "external_links[].code",
+          "to": "(onet occupations)",
+          "checked_by": "packages/naive/src/checks/check-element-anatomy.ts"
+        }
+      ],
+      "note": "One APQC element's home for the seven anatomy parts no other record holds (EE-302): purpose, outcome, practices, service offered, external links, and the skill and control facts no SKILL.md or control record holds. One file per element under the function that owns it. An agent drafts it and the provenance cites EE-302. Strategy's category and process groups are the first. The other functions are not built. This is not the Venture Anatomy Matrix cell"
+    },
+    {
       "id": "document-catalog",
       "layer": "interface",
       "function": null,

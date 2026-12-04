@@ -533,12 +533,17 @@ A imports only A, B imports A and B, and C and D import any layer.
   A state of not applicable counts the cells and returns one entry per cell with no member (`node packages/naive/src/engine/anatomy/count-test.ts`).
   `frameworkCells` in `packages/naive/src/engine/anatomy/framework.ts` queries one element's framework cells from the element graph (`packages/naive/src/engine/element-graph.ts`): for each part, the neighbours along the edges `anatomy-parts.json` names are the members, and `cellOf` grades them.
   `naive anatomy show <element> [--json]` prints that report, and `naive anatomy show 3.5.1.6 --json` matches `packages/naive/src/engine/fixtures/anatomy-3.5.1.6.json` (`node packages/naive/src/engine/anatomy/framework-test.ts`).
-  Practice and control have no source, so those cells stay absent or not applicable and the command says not built.
+  The graph reads no practice or control, so those cells stay absent or not applicable and the command says not built.
   Framework cells are queried and the business layer is not built.
   The element graph holds the skill, measure, decision-class, tool, worker, practice and control nodes those parts name (`packages/naive/src/engine/element-graph.ts`).
+  The graph does not read practice and control from the element-anatomy record yet (not built).
   The overlap rule (`node packages/naive/src/engine/anatomy/overlap.ts <venture dir> [--propose] [--json]`, EE-302) finds record types that steps attached to more than one element write, keeps the element the data model's function or the source map names, and files every other one as one open decision `overlap-<record type>` through the decision door.
   A rerun files nothing already filed.
   A worker's element narrows its writes to the routes that element's steps write, inside its role's reach and its record's globs, and activation still does not read the controls cell.
+  The seven parts no other record holds are record type `element-anatomy`, one file per element at `packages/naive/src/functions/<function>/anatomy/<element>.json`, keyed by hierarchy id, drafted by an agent whose provenance cites EE-302.
+  `packages/naive/src/engine/element-anatomy.ts` reads each of the seven cells as built or absent, and the route is `system/element-anatomy`.
+  Strategy's category 1.0 and process groups 1.1, 1.2, 1.3 and 1.4 are filled, and `node packages/naive/src/checks/check-element-anatomy.ts` fails when one of those cells does not read built (`node packages/naive/src/checks/check-element-anatomy-test.ts`).
+  The other twelve functions are not built.
 - `node packages/naive/src/checks/check-naics.ts [--json]` checks the NAICS reference (`packages/naive/src/functions/naics.json`, EE-278): every NAICS 2022 code from two to six digits with its title verbatim from the US Census Bureau and its level, public domain.
   A range Census publishes as one sector (31-33, 44-45, 48-49) is one level 2 code, and a three-digit code whose first two digits it holds (311, 325, 336) has it as its parent; every other code's parent is its code less the last digit.
   It fails on a schema error, a source that is not a reference id, a repeated code, a level that disagrees with the code and a missing parent; `--json` prints counts per level and per sector (`node packages/naive/src/checks/check-naics-test.ts`).
