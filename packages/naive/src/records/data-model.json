@@ -1665,6 +1665,18 @@
       "note": "For each anatomy part, APQC level and performer, exactly one rule says whether the cell is required, inherited, not used at the level or not applicable because a person performs it (EE-302). A not-applicable cell cites the rule's id, which is derived from its part, levels and lone performer"
     },
     {
+      "id": "element-anatomy",
+      "layer": "interface",
+      "function": null,
+      "level": "method",
+      "schema": "packages/naive/src/records/element-anatomy.schema.json",
+      "generator": "packages/naive/src/engine/generators/element-anatomy.ts",
+      "paths": [
+        "packages/naive/src/functions/*/anatomy/*.json"
+      ],
+      "note": "One APQC element's seven parts that had no home (EE-302): purpose, outcome, practices, service offered, external links, and the skill facts and control facts no other record holds. One file per element at packages/naive/src/functions/<function>/anatomy/<hierarchy-id>.json. The type is shared, so function is null and each file names its function. A part with text is built and a missing part is not built. The route table serves venture records only, so this has no venture route. Git history is the provenance. Strategy's category 1.0 and its process groups are filled, and the other twelve functions are not"
+    },
+    {
       "id": "document-catalog",
       "layer": "interface",
       "function": null,

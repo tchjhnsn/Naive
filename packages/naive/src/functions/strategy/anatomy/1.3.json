@@ -1,0 +1,13 @@
+{
+  "element": "1.3",
+  "function": "strategy",
+  "decision": "EE-302",
+  "purpose": "Turn the strategy into a few pieces of work with measures, and review them on the evidence.",
+  "outcome": "The initiatives the founder kept have measures, owners and a review, and the ones dropped are named.",
+  "practices": "Initiatives are strategic-initiative records. The function's measures are learning and impact, from function.json. A score never decides.",
+  "service_offered": "It offers the functions the initiatives they execute and the measures a review reads.",
+  "external_links": "APQC PCF 8.0 process group 1.3. No SCOR, ITIL 4, COBIT 2019 or O*NET code is recorded for this group.",
+  "skills": "The agent loads develop-and-measure-strategic-initiatives. That skill's frontmatter names process group 1.3. Which skill an element loads is not a field of any other record.",
+  "controls": "The founder makes the cut of what to do. Execution is handoffs, and the requester reviews a handoff. The router enforces the claim. Installing the harness deny rules, and an operating system sandbox, are not built.",
+  "drafted_by": { "kind": "agent", "id": "cursor" }
+}

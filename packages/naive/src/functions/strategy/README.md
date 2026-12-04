@@ -6,6 +6,23 @@ Up: [functions](../README.md)
 
 The strategy function (APQC 1.0, Develop Vision and Strategy). Its governance side is strategic decisions and the link to the telos; its operations side is planning cadence, market research. This module holds the skills, templates and frameworks Naive ships for it (EE-118 step 7). A function exists even when it ships nothing yet (EE-115), so the folder is here either way.
 
+## Element anatomy (EE-302)
+
+Category 1.0 and its four process groups each have one element-anatomy record under [anatomy/](./anatomy/). The record type is shared by every function, so the data model function is null and each file names `strategy`. The route table builds a route only for a venture record, so this method record has no venture route, the same as anatomy-parts: the file path is the home. An agent drafted them (`drafted_by`), and the git commit is the provenance. A part with text is built. A missing part is not built. The other twelve functions are not filled.
+
+```mermaid
+flowchart TD
+  rec["element-anatomy: one file per hierarchy id"] --> purpose["purpose"]
+  rec --> outcome["outcome"]
+  rec --> practices["practices"]
+  rec --> service["service offered"]
+  rec --> links["external links"]
+  rec --> skills["skill facts no other record holds"]
+  rec --> controls["control facts no other record holds"]
+  purpose --> built["text that validates: built"]
+  missing["a missing part"] --> absent["not built"]
+```
+
 ## Where things are
 
 | Path | Holds |
@@ -46,6 +63,7 @@ The strategy function (APQC 1.0, Develop Vision and Strategy). Its governance si
 | [skills/pre-registration](./skills/pre-registration) | Skill: help a founder write down what would have to be true, how it will be looked for, what does not count as evidence, and what the venture does on each answer, before the mission and the vision (EE-220) |
 | [skills/telos](./skills/telos) | Skill: Start with the end: help the owner state what the venture is for when it has done its job, how anyone would know (measures), what the owners intend to happen then (hold,  |
 | [lean-canvas.json](./lean-canvas.json) | The Lean Canvas (Maurya 2012), the venture's shared kernel (EE-155): nine boxes, each a reference to a record attribute its owning function writes. Strategy owns the canvas and none of the boxes it does not own; `packages/naive/src/engine/lean-canvas.ts` resolves it |
+| [anatomy/](./anatomy/) | One element-anatomy record per APQC element (EE-302), for category 1.0 and process groups 1.1, 1.2, 1.3 and 1.4. Each file holds the seven parts that had no home. [`element-anatomy.ts`](../../engine/element-anatomy.ts) reads one and says which parts are built |
 | [elements.json](./elements.json) | The strategy function's essential documents and the elements they are made of (EE-283): eight documents (business plan, executive summary, business model canvas, strategic plan, annual plan and OKRs, SWOT, competitive analysis, market analysis) and 29 elements, each with exactly one home, a record type and its fields: `venture.json`, the customer profiles, the problem and the competitors, and the strategy records `mission`, `vision`, `values`, `value-proposition`, `market-analysis`, `business-model`, `swot`, `strategic-initiative` and the goals. `packages/naive/src/checks/check-elements.ts` holds it to the data model. Remapping the catalog's strategy kinds onto it is not built |
 | [venture-anatomy.json](./venture-anatomy.json) | The Venture Anatomy Matrix (EE-157), the venture's architecture description after ISO/IEC/IEEE 42010: eleven sub-matrices, each naming its record types, owning function, the Regulation S-K items it covers, the phase it is expected from and how it nests, plus the lean-canvas, business-model-canvas and s1-outline viewpoints. Strategy owns the matrix; `packages/naive/src/engine/venture-anatomy.ts` resolves it |
 | [problem-priority.json](./problem-priority.json) | The customer problem tree's priority definition (EE-219): the standards it follows (Torres's opportunity solution tree, the Logical Framework Approach's problem tree, Jobs to be Done), the weights for the three evidence counts, the statuses the ranking covers, the labels primary, secondary and tertiary, and `requires_target`, the record types that wait for a core problem and a target. The weights are unvalidated priors a venture replaces under `problems` in `naive.config.json`; `packages/naive/src/engine/problems.ts` reads it and `packages/naive/src/checks/check-problems.ts` checks it |

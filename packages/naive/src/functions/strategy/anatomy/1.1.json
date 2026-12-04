@@ -1,0 +1,13 @@
+{
+  "element": "1.1",
+  "function": "strategy",
+  "decision": "EE-302",
+  "purpose": "See the market, the customer and the venture's own limits, and bring the founder one end state in their words.",
+  "outcome": "The outside scan, the customer need, the internal assessment and the vision are records a person stands behind, or named gaps where they are not.",
+  "practices": "The group follows the strategy intake and the competitor review. Competitor research uses public sources only. The founder states the vision. Reference ids are the ones those workflows cite.",
+  "service_offered": "It offers the rest of strategy a vision and a picture of the outside and the inside to build the mission on.",
+  "external_links": "APQC PCF 8.0 process group 1.1. No SCOR, ITIL 4, COBIT 2019 or O*NET code is recorded for this group.",
+  "skills": "The agent loads define-the-business-concept-and-long-term-vision. That skill's frontmatter names process group 1.1. Which skill an element loads is not a field of any other record.",
+  "controls": "The group's process workflows wait on a meeting that closed the strategy intake. A workflow that writes a foundation record also waits on a live pre-registration, and only a person registers that plan. The router enforces the locks. Installing the harness deny rules, and an operating system sandbox, are not built.",
+  "drafted_by": { "kind": "agent", "id": "cursor" }
+}

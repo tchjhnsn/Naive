@@ -1,0 +1,13 @@
+{
+  "element": "1.2",
+  "function": "strategy",
+  "decision": "EE-302",
+  "purpose": "Turn the vision into a mission, options, a standing strategy, an organization and objectives the founder chooses.",
+  "outcome": "The mission, the chosen option, the organizational design and the objectives agree with the records, and the founder has decided each of them.",
+  "practices": "Hold the group to Rumelt's kernel: a diagnosis, a guiding policy and coherent actions. The mission is written into the telos as a draft the founder accepts.",
+  "service_offered": "It offers the other functions a mission and objectives they can derive their own goals from.",
+  "external_links": "APQC PCF 8.0 process group 1.2. No SCOR, ITIL 4, COBIT 2019 or O*NET code is recorded for this group.",
+  "skills": "The agent loads develop-business-strategy. That skill's frontmatter names process group 1.2. Which skill an element loads is not a field of any other record.",
+  "controls": "The founder chooses the mission, the option, the design and the objectives. Those steps are a person's. The router holds an agent's write that settles a decision as a draft. Installing the harness deny rules, and an operating system sandbox, are not built.",
+  "drafted_by": { "kind": "agent", "id": "cursor" }
+}

@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "element-anatomy.schema.json",
+  "title": "Element anatomy",
+  "description": "One APQC element's seven parts that had no home (EE-302): purpose, outcome, practices, the service offered, external links, and the skill facts and control facts no other record holds. One file per element at packages/naive/src/functions/<function>/anatomy/<hierarchy-id>.json, under the function that owns the element. The record type is shared by every function, so the data model names no single function and each file names its own. A part whose text validates is built, and a missing part is not built. The route table builds a route only for a venture record, so this method record has no venture route, the same as anatomy-parts: the file path is the home. Git history is the provenance. This is not anatomy-cell, which is one cell of the Venture Anatomy Matrix.",
+  "type": "object",
+  "required": ["element", "function", "drafted_by"],
+  "additionalProperties": false,
+  "properties": {
+    "element": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+(\\.\\d+)*$",
+      "description": "The APQC hierarchy id, which is also the file name"
+    },
+    "function": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "The function that owns the element, an id in packages/naive/src/functions/departments.json"
+    },
+    "decision": {
+      "type": "string",
+      "pattern": "^EE-\\d+$",
+      "description": "The decision that adopted the record"
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "One sentence on why the element exists, in Naive's words"
+    },
+    "outcome": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "What is true when the element has done its work, stated so it can be observed"
+    },
+    "practices": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "The methods, frameworks and standards the element follows, naming frameworks and reference ids"
+    },
+    "service_offered": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "What the element provides to other elements or to customers"
+    },
+    "external_links": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "The same work named in other frameworks"
+    },
+    "skills": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "Skill facts no other record holds, including which skill an agent loads for this element"
+    },
+    "controls": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "Control facts no other record holds: what code enforces, and what is not built"
+    },
+    "drafted_by": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id"],
+      "description": "Who drafted the record, in the shape decision-record.schema.json uses for drafted_by. An agent's draft names kind agent and the agent's id. The git commit is the provenance.",
+      "properties": {
+        "kind": {
+          "enum": ["person", "agent", "framework"],
+          "description": "framework: Naive asked the question itself, as a convention; a person still answers it"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The person's name or the agent's id"
+        }
+      }
+    }
+  }
+}

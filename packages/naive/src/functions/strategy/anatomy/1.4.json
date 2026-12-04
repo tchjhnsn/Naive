@@ -1,0 +1,13 @@
+{
+  "element": "1.4",
+  "function": "strategy",
+  "decision": "EE-302",
+  "purpose": "Assemble the venture's business model from the records that hold it, and keep it under review.",
+  "outcome": "A business model a person has adopted, with dated assumptions and an owner for each part.",
+  "practices": "The St. Gallen pattern library fills the Venture Anatomy business-model slot (EE-268). A change of model is a strategy-or-constitution decision.",
+  "service_offered": "It offers every function one business model to read, instead of each function keeping its own.",
+  "external_links": "APQC PCF 8.0 process group 1.4. The St. Gallen Business Model Navigator is the pattern library Naive ships for the business-model slot. No SCOR, ITIL 4 or COBIT 2019 code is recorded for this group.",
+  "skills": "The agent loads develop-and-maintain-business-models. That skill's frontmatter names process group 1.4. Which skill an element loads is not a field of any other record.",
+  "controls": "Only a person accepts a target part, including a business-model part. The router refuses an agent's write of accepted_by. Installing the harness deny rules, and an operating system sandbox, are not built.",
+  "drafted_by": { "kind": "agent", "id": "cursor" }
+}

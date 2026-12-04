@@ -1,0 +1,13 @@
+{
+  "element": "1.0",
+  "function": "strategy",
+  "decision": "EE-302",
+  "purpose": "Decide what the venture is for, whom it serves and what it will not do, and hold those choices to the evidence.",
+  "outcome": "The venture has a mission, a vision, a business model and initiatives a person has accepted, and a review that can show they still hold.",
+  "practices": "The category follows Rumelt's kernel (a diagnosis, a guiding policy and coherent actions), the Lean Canvas (EE-155), the Venture Anatomy Matrix (EE-157) and a pre-registration before the strategy documents (EE-220).",
+  "service_offered": "Strategy offers the other functions a foundation they can read: the problem, the customer, the goals, the bets and the target. It does not write their records.",
+  "external_links": "APQC PCF 8.0 category 1.0. This record does not claim a SCOR, ITIL 4, COBIT 2019 or O*NET code for the category.",
+  "skills": "No single skill covers the category. Each process group names its own skill in that group's record. No other record states that split.",
+  "controls": "Writes go through the router under the strategy agent's reach. A one-way door and a decision stay with a person. naive sandbox prints the harness deny rules, and installing them is not built. An operating system sandbox for the element is designed and not built.",
+  "drafted_by": { "kind": "agent", "id": "cursor" }
+}

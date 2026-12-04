@@ -2043,6 +2043,37 @@ export type DocumentElements = {
   }[];
 };
 
+/** One APQC element's seven parts that had no home (EE-302): purpose, outcome, practices, the service offered, external links, and the skill facts and control facts no other record holds. One file per element at packages/naive/src/functions/<function>/anatomy/<hierarchy-id>.json, under the function that owns the element. The record type is shared by every function, so the data model names no single function and each file names its own. A part whose text validates is built, and a missing part is not built. The route table builds a route only for a venture record, so this method record has no venture route, the same as anatomy-parts: the file path is the home. Git history is the provenance. This is not anatomy-cell, which is one cell of the Venture Anatomy Matrix. */
+export type ElementAnatomy = {
+  /** The APQC hierarchy id, which is also the file name */
+  element: string;
+  /** The function that owns the element, an id in packages/naive/src/functions/departments.json */
+  function: string;
+  /** The decision that adopted the record */
+  decision?: string;
+  /** One sentence on why the element exists, in Naive's words */
+  purpose?: string;
+  /** What is true when the element has done its work, stated so it can be observed */
+  outcome?: string;
+  /** The methods, frameworks and standards the element follows, naming frameworks and reference ids */
+  practices?: string;
+  /** What the element provides to other elements or to customers */
+  service_offered?: string;
+  /** The same work named in other frameworks */
+  external_links?: string;
+  /** Skill facts no other record holds, including which skill an agent loads for this element */
+  skills?: string;
+  /** Control facts no other record holds: what code enforces, and what is not built */
+  controls?: string;
+  /** Who drafted the record, in the shape decision-record.schema.json uses for drafted_by. An agent's draft names kind agent and the agent's id. The git commit is the provenance. */
+  drafted_by: {
+    /** framework: Naive asked the question itself, as a convention; a person still answers it */
+    kind: "person" | "agent" | "framework";
+    /** The person's name or the agent's id */
+    id: string;
+  };
+};
+
 /** The accountable owner a venture names for an element of APQC's Process Classification Framework (EE-187): a category, process group, process, activity or task in packages/naive/src/functions/pcf.json. An element with no entry takes its parent's owner, and a category with none is owned by its function's agent. The owner is accountable, the one who answers for the element; who performs an activity is in operations/activity-assignments.json. The file is operations/element-owners.json, and packages/naive/src/engine/element-owners.ts resolves it. */
 export type ElementOwners = {
   /** Per element, by its APQC hierarchy id (3.0 for a category, 3.5 for a process group, 3.5.1.6 for an activity): the role or the person accountable for it */
