@@ -9,6 +9,8 @@
 // otherwise agent. --performer names one instead. It writes nothing. The business layer is not built.
 
 import { Effect } from "effect";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { readJson } from "../../core/effect/fs.ts";
 import { CannotRun } from "../../core/effect/errors.ts";
 import type { NaiveError } from "../../core/effect/errors.ts";
@@ -16,11 +18,11 @@ import { runMain } from "../../core/effect/run.ts";
 import type { AnatomyParts, AnatomyProfiles, AnatomyProfilesPerformer } from "../../records/types/records.d.ts";
 import { readCatalog } from "../activity-proposals.ts";
 import { kindOf } from "../activity-kinds.ts";
-import { naivePath } from "../agents/function-spec.ts";
 import { buildGraph, elementOf, shippedInput } from "../element-graph.ts";
 import type { Cell } from "./cells.ts";
 import { frameworkShow, type FrameworkShow } from "./query.ts";
 
+const repo = fileURLToPath(new URL("../../../../../", import.meta.url));
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isPerformer = (v: string): v is AnatomyProfilesPerformer => v === "agent" || v === "person";
 
@@ -56,8 +58,8 @@ const program = (args: readonly string[]): Effect.Effect<void, NaiveError, "naiv
   }
   const named = flag("--performer");
   if (named !== undefined && !isPerformer(named)) return yield* new CannotRun({ message: "--performer is agent or person" });
-  const partsValue = yield* readJson(naivePath("packages/naive/src/functions/anatomy-parts.json"));
-  const profilesValue = yield* readJson(naivePath("packages/naive/src/functions/anatomy-profiles.json"));
+  const partsValue = yield* readJson(join(repo, "packages/naive/src/functions/anatomy-parts.json"));
+  const profilesValue = yield* readJson(join(repo, "packages/naive/src/functions/anatomy-profiles.json"));
   if (!isObject(partsValue) || !Array.isArray(partsValue.parts) || !isObject(profilesValue) || !Array.isArray(profilesValue.rules)) {
     return yield* new CannotRun({ message: "anatomy-parts.json or anatomy-profiles.json is not the catalog" });
   }
