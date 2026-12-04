@@ -9,11 +9,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { hash, mayKnow, visibilityOf } from "../../../engine/visibility.ts";
 import { leaks } from "../../../engine/check-leaks.ts";
+import { audienceErrors } from "../../../engine/check-public.ts";
 import { build } from "./publish-build.ts";
 
 const repo = new URL("../../../../../..", import.meta.url).pathname;
 let failed = 0;
 const expect = (name: string, ok: unknown, detail?: unknown) => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${JSON.stringify(detail)}`}`); if (!ok) failed++; };
+expect("an audience token that is not a catalog id is named, and an empty one names no audience", audienceErrors("founders, team").join(";") === "audience founders is not an audience id" && audienceErrors("  ").join() === "names no audience" && audienceErrors("founder, team").length === 0);
 
 const ws = mkdtempSync(join(tmpdir(), "leaks-"));
 const v = join(ws, "canary");
@@ -47,7 +49,7 @@ try {
   expect("changed wording does not reach the facts until re-approved", !JSON.parse(out).promise, out);
 
   w("foundation/problem.visibility.json", { fields: { statement: { visibility: "variant" } } });
-  w("marketing/content/problem.mdx", "---\nvariant_of: foundation/problem.json#statement\naudience: founders\npublish: true\napproved_by: Founder\n---\nBuilding is easy now. Knowing what to decide next is not.\n");
+  w("marketing/content/problem.mdx", "---\nvariant_of: foundation/problem.json#statement\naudience: founder\npublish: true\napproved_by: Founder\n---\nBuilding is easy now. Knowing what to decide next is not.\n");
   out = facts();
   expect("a variant field reaches the facts only as its approved public variant", JSON.parse(out).problem?.value === "Building is easy now. Knowing what to decide next is not." && !out.includes("CANARY"), out);
 

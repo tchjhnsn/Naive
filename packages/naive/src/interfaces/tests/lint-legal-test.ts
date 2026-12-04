@@ -35,7 +35,7 @@ const run = (dir: string, args: string[] = ["--json"]) => spawnSync(process.exec
 const json = (r: { stdout: string }): Report | null => { try { return JSON.parse(r.stdout); } catch { return null; } };
 const rulesOf = (body: Report | null): string[] => (body?.findings ?? []).map((f) => f.rule);
 
-const claim = (text: string, extra: string = "") => `---\npublish: true\nclaim: ${text}\nvariant_of: foundation/problem.json\naudience: founders\n${extra}---\n\n${text}\n`;
+const claim = (text: string, extra: string = "") => `---\npublish: true\nclaim: ${text}\nvariant_of: foundation/problem.json\naudience: founder\n${extra}---\n\n${text}\n`;
 const agreement = (holders: string[]) => JSON.stringify({
   signed: null,
   document: "governance/founder-agreement.md",
@@ -72,7 +72,7 @@ const founder = (id: string) => JSON.stringify({ id, name: id, role: "founder", 
   const dir = venture({
     "marketing/content/sourced.mdx": claim("The study measured 12 teams", "source: https://example.com/study\n"),
     "marketing/content/draft.mdx": "---\npublish: false\nclaim: A draft with no source\n---\n\nA draft with no source\n",
-    "marketing/content/page.mdx": "---\npublish: true\naudience: founders\n---\n\nA page that is not a claim.\n",
+    "marketing/content/page.mdx": "---\npublish: true\naudience: founder\n---\n\nA page that is not a claim.\n",
     "governance/founder-agreement.json": agreement(["ada"]),
     "people/founders/ada.json": founder("ada"),
   });

@@ -43,7 +43,7 @@ test("the schema refuses what a party's kind forbids", () => {
 
 const relay = "ventures/relay";
 /** Runs check-ventures on a copy of the software example after `edit` changes it. */
-function checkCopy(edit: (venture: string) => void): { status: number | null; out: string } {
+function checkCopy(edit: (_venture: string) => void): { status: number | null; out: string } {
   const ws = mkdtempSync(join(tmpdir(), "naive-parties-"));
   cpSync(join(ROOT, "packages/naive/src/records/examples/software"), ws, { recursive: true });
   edit(join(ws, relay));
@@ -55,6 +55,15 @@ const writeJson = (file: string, value: unknown) => writeFileSync(file, `${JSON.
 test("the software example's party and the account that names it pass", () => {
   const r = checkCopy(() => {});
   assert.equal(r.status, 0, r.out);
+});
+
+test("an artifact reader that names no party fails, naming it", () => {
+  const r = checkCopy((v) => {
+    mkdirSync(join(v, "artifacts"), { recursive: true });
+    writeJson(join(v, "artifacts/one.json"), { id: "one", readers: ["parties/ghost.json"] });
+  });
+  assert.equal(r.status, 1);
+  assert.match(r.out, /relay\/artifacts\/one: readers parties\/ghost\.json names ghost, which is no party of this venture/);
 });
 
 test("a relationship record that names an unknown party fails, naming it", () => {

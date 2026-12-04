@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { draft } from "../engine/generators/audiences.ts";
 import type { AudienceCatalog } from "../records/types/records.d.ts";
-import { CATALOG, DEPARTMENTS, ENUM_SCHEMA, LAYERS } from "./check-audience.ts";
+import { CATALOG, DATA_MODEL, DEPARTMENTS, DOCUMENTS, ENUM_SCHEMA, LAYERS } from "./check-audience.ts";
 
 const repo = new URL("../../../../", import.meta.url).pathname;
 const CHECK = join(repo, "packages/naive/src/checks/check-audience.ts");
@@ -24,9 +24,10 @@ const run = (args: string[] = [], env: Record<string, string> = {}) => {
 };
 const original = JSON.parse(readFileSync(join(repo, CATALOG), "utf8")) as AudienceCatalog;
 
-/** A small copy of the repository: the catalog, the enum, the departments, and every layer's references. */
+/** A small copy of the repository: the catalogs, the enum, the departments, the record schemas, and every layer's references. */
 function copyRoot(root: string) {
-  for (const f of [CATALOG, ENUM_SCHEMA, DEPARTMENTS]) {
+  const schemas = readdirSync(join(repo, "packages/naive/src/records")).filter((f) => f.endsWith(".schema.json")).map((f) => `packages/naive/src/records/${f}`);
+  for (const f of [CATALOG, ENUM_SCHEMA, DEPARTMENTS, DOCUMENTS, DATA_MODEL, ...schemas]) {
     mkdirSync(dirname(join(root, f)), { recursive: true });
     cpSync(join(repo, f), join(root, f));
   }
@@ -74,6 +75,62 @@ fails("an enum value the catalog does not list", (cat) => { cat.audiences = cat.
 fails("an audience listed twice", (cat) => { cat.audiences.push(structuredClone(audience(cat, "founder"))); }, /audience founder is listed twice/);
 fails("a function that is not a department", (cat) => { audience(cat, "employee").function = "payroll"; }, /function payroll is not a departments\.json id/);
 fails("a source that is not a reference id", (cat) => { audience(cat, "founder").sources = ["not-a-reference"]; }, /source not-a-reference is not a reference id/);
+
+const VENTURE_SCHEMA = "packages/naive/src/records/venture.schema.json";
+const PROBLEM_SCHEMA = "packages/naive/src/records/validation-problem.schema.json";
+/** A copy with one record schema changed, run through the check. */
+function marked(schemaRel: string, change: (_schema: { properties: Record<string, Record<string, unknown>> }) => void) {
+  const root = join(tmp, `p-${++n}`);
+  copyRoot(root);
+  const schema = JSON.parse(readFileSync(join(root, schemaRel), "utf8")) as { properties: Record<string, Record<string, unknown>> };
+  change(schema);
+  writeFileSync(join(root, schemaRel), JSON.stringify(schema) + "\n");
+  return run([], { EE_ROOT: root });
+}
+{
+  const r = marked(VENTURE_SCHEMA, (s) => { s.properties.private = { const: true }; });
+  t("a kind written outside the team may not read a private record", r.status === 1 && /kind site-copy/.test(r.out) && /marked private/.test(r.out) && !/kind software-requirements-spec/.test(r.out), r);
+}
+{
+  const r = marked(VENTURE_SCHEMA, (s) => { s.properties.sensitive = { const: true }; });
+  t("a kind written outside the team may not read a sensitive record", r.status === 1 && /kind site-copy/.test(r.out) && /marked sensitive/.test(r.out) && !/kind software-requirements-spec/.test(r.out), r);
+}
+{
+  const r = marked(PROBLEM_SCHEMA, (s) => { s.properties.statement.private = true; });
+  t("a kind written outside the team may not read a private field", r.status === 1 && /kind one-pager/.test(r.out) && /statement/.test(r.out) && /marked private/.test(r.out) && !/kind software-requirements-spec/.test(r.out), r);
+}
+{
+  const r = marked(PROBLEM_SCHEMA, (s) => { s.properties.private_fields = { const: ["statement"] }; });
+  t("a field named in private_fields is private", r.status === 1 && /kind one-pager/.test(r.out) && /reads statement, which is marked private/.test(r.out), r);
+}
+
+function venture(files: Record<string, unknown>, extra: (_dir: string) => void = () => {}) {
+  const dir = join(tmp, `v-${++n}`);
+  mkdirSync(join(dir, "artifacts"), { recursive: true });
+  writeFileSync(join(dir, "venture.json"), "{}\n");
+  for (const [name, body] of Object.entries(files)) writeFileSync(join(dir, "artifacts", name), JSON.stringify(body) + "\n");
+  extra(dir);
+  return dir;
+}
+{
+  const r = run([venture({ "note.json": { id: "note", document_kind: "one-pager", audience: ["public"] } })]);
+  t("an artifact audience outside its kind is named", r.status === 1 && /audience public is outside one-pager/.test(r.out), r);
+}
+{
+  const r = run([venture({ "note.json": { id: "note", audience: ["public"] } })]);
+  t("an artifact with no document kind is not held to a kind", r.status === 1 && /written for public/.test(r.out) && !/outside/.test(r.out), r);
+}
+{
+  const bare = venture({ "page.json": { id: "page", document_kind: "site-copy", audience: ["public"] } });
+  const r = run([bare]);
+  t("an artifact for the public needs a publication policy and approval", r.status === 1 && /governance\/publication-policy\.json is missing/.test(r.out) && /approved_by is missing/.test(r.out), r);
+  const ready = venture({ "page.json": { id: "page", document_kind: "site-copy", audience: ["public"], approved_by: "Ada" } }, (dir) => {
+    mkdirSync(join(dir, "governance"), { recursive: true });
+    writeFileSync(join(dir, "governance/publication-policy.json"), "{}\n");
+  });
+  const okPublic = run([ready]);
+  t("an artifact for the public with a policy and approval passes", okPublic.status === 0, okPublic);
+}
 
 if (failed) { console.error(`\n${failed} failed`); process.exit(1); }
 console.log("\nall passed");

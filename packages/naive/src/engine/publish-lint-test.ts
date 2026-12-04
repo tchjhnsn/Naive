@@ -54,7 +54,7 @@ try {
   expect("secrets: an API key shape is an error and is masked", sc.some((f) => f.rule === "secrets" && f.severity === "error" && !f.text.includes("abcdefghij")), sc);
 
   // copy distance: a marketing variant that copies its internal record
-  w("operations/marketing/content/launch.mdx", page("variant_of: foundation/problem.json\naudience: founders\npublish: false", internal));
+  w("operations/marketing/content/launch.mdx", page("variant_of: foundation/problem.json\naudience: founder\npublish: false", internal));
   const cd = await check([join(v, "operations/marketing/content")], { venture: v });
   expect("copy distance: a copied run of ten words warns", cd.stages[0] === "copy-distance" && cd.findings.some((f) => f.rule === "copy-distance" && f.severity === "warn"), cd);
   // brand stage runs when a venture is named

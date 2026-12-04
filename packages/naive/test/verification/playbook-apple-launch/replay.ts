@@ -64,7 +64,7 @@ const thin = { id: "kettle", name: "Kettle", description: "A kettle with no job 
 
 const narrative = (body: string, extra: { audience?: string; publish?: boolean; approved_by?: string } = {}) => `---
 variant_of: product/kettle.json
-audience: ${extra.audience ?? "home-cooks"}
+audience: ${extra.audience ?? "customer"}
 publish: ${extra.publish ?? false}
 ${extra.approved_by ? `approved_by: ${extra.approved_by}\n` : ""}---
 ${body}

@@ -27,7 +27,7 @@ interface Reply { ok: boolean, error?: string, gate_rule?: string, result?: unkn
 const ask = async (a: { route: string, action?: string, input?: unknown, actor?: string, actor_id?: string }): Promise<Reply> =>
   await call({ venture: "lab", workspace: ws, action: "read", ...a }) as Reply;
 const result = (r: Reply) => (r.result ?? {}) as { written?: string, draft?: boolean, provenance?: string };
-const variant = (extra = "") => `---\nvariant_of: venture.json\naudience: customers\npublish: false\n${extra}---\n<Hero>Lab, for people who test ideas before they build them.</Hero>\n`;
+const variant = (extra = "") => `---\nvariant_of: venture.json\naudience: customer\npublish: false\n${extra}---\n<Hero>Lab, for people who test ideas before they build them.</Hero>\n`;
 const agent = { actor: "agent", actor_id: "marketing-and-sales-agent" };
 
 try {

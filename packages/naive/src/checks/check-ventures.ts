@@ -15,7 +15,7 @@
 // capability or a requirement of the venture, nothing is both included and excluded, one version of a product has at
 // most one committed or shipped scope, a shipped scope ships only live capabilities, and a scope past proposed names
 // the person who committed it. Party ids are unique within a venture, every party an account, customer, investor or
-// supplier names is one of the venture's parties, and a person's member_of names only organizations among them. A
+// supplier names is one of the venture's parties, a person's member_of names only organizations among them, and an artifact's readers name parties of the venture. A
 // saved view views a record type whose records form a list collection, fits that type's columns (viewProblems), and a
 // function's view names a function of departments.json. Layer locations exist, relative to the venture
 // folder; several markets mark one primary. Warns on a business model outside the vocabulary (its extras and the
@@ -201,6 +201,15 @@ for (const v of ventures.values()) {
     else if (org.kind !== "organization") errors.push(`${v.id}/parties/${p.id}: member of ${o}, which is a ${org.kind}; a person is a member of organizations only`);
   }
   for (const r of v.related) if (r.party !== undefined && !parties.has(r.party)) errors.push(`${r.at}: party ${r.party} is no party of this venture`);
+  for (const f of jsonIn(ventureFile(v.root, "artifacts"))) {
+    const a = load<{ id?: string; readers?: unknown }>(f);
+    if (!Array.isArray(a.readers)) continue;
+    for (const reader of a.readers) {
+      if (typeof reader !== "string") continue;
+      const id = /^parties\/([a-z0-9][a-z0-9-]*)\.json$/.exec(reader)?.[1];
+      if (!id || !parties.has(id)) errors.push(`${v.id}/artifacts/${a.id ?? "artifact"}: readers ${reader} names ${id ?? reader}, which is no party of this venture`);
+    }
+  }
   // Saved views: a definition over one record type's columns, never code.
   for (const s of v.views) {
     const at = `${v.id}/views/${s.id}`;

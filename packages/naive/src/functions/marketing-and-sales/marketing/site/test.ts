@@ -135,8 +135,8 @@ t("a section holds drafted copy, and an invented field is refused by name (EE-21
 t("the public gate blocks content that copies its internal record or is published unapproved", () => {
   const dir = join(venture, "operations/marketing/content/home");
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "problem.mdx"), "---\nvariant_of: purpose/validation/problem.json\naudience: customers\npublish: true\n---\n<Problem>Solo clinics lose four to six visits a week to no-shows and nobody at the clinic has time</Problem>\n");
-  writeFileSync(join(dir, "what.mdx"), "---\nvariant_of: venture.json\naudience: customers\npublish: true\napproved_by: Sam\n---\n<Hero>Relay. Fewer empty slots, for the partners who run clinics' front offices.</Hero>\n");
+  writeFileSync(join(dir, "problem.mdx"), "---\nvariant_of: purpose/validation/problem.json\naudience: customer\npublish: true\n---\n<Problem>Solo clinics lose four to six visits a week to no-shows and nobody at the clinic has time</Problem>\n");
+  writeFileSync(join(dir, "what.mdx"), "---\nvariant_of: venture.json\naudience: customer\npublish: true\napproved_by: Sam\n---\n<Hero>Relay. Fewer empty slots, for the partners who run clinics' front offices.</Hero>\n");
   const r = check(venture);
   const bad = must<{ file: string; errors: string[] }>(r.errors.find((x: { file: string }) => x.file.endsWith("problem.mdx")), "the problem.mdx error");
   ok(r.files === 2 && r.errors.length === 1 && bad.errors.some((e) => /approval/.test(e)) && bad.errors.some((e) => /copies/.test(e)), JSON.stringify(r.errors));
