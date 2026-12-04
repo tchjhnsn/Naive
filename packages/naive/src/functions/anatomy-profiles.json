@@ -1,0 +1,825 @@
+{
+  "version": "0.1.0",
+  "decision": "EE-302",
+  "note": "For each part, level (1 category to 5 task) and performer (agent or person), exactly one rule says whether the cell is required, inherited from the parent, not used at this level, or not applicable because a person performs it. A null cell cites the rule's id. These are a first draft for Torian to mark up (EE-302). The fourth reason, switched off by the business, is not a profile rule: it is venture.json departments or a person's decision.",
+  "levels": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "performers": [
+    "agent",
+    "person"
+  ],
+  "outcomes": [
+    "required",
+    "inherited",
+    "not-at-level",
+    "person-performs"
+  ],
+  "rules": [
+    {
+      "id": "identity.1-2-3-4-5",
+      "part": "identity",
+      "levels": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "every element has an identity"
+    },
+    {
+      "id": "purpose.1-2-3",
+      "part": "purpose",
+      "levels": [
+        1,
+        2,
+        3
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "categories, process groups and processes each say why they exist"
+    },
+    {
+      "id": "purpose.4-5",
+      "part": "purpose",
+      "levels": [
+        4,
+        5
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "inherited",
+      "why": "an activity or task serves its process's purpose"
+    },
+    {
+      "id": "outcome.1-2-3-4",
+      "part": "outcome",
+      "levels": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "each element down to an activity has an observable result"
+    },
+    {
+      "id": "outcome.5",
+      "part": "outcome",
+      "levels": [
+        5
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "not-at-level",
+      "why": "a task's result is its activity's outcome"
+    },
+    {
+      "id": "goals-and-requirements.1",
+      "part": "goals-and-requirements",
+      "levels": [
+        1
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "goals are set for a function"
+    },
+    {
+      "id": "goals-and-requirements.2-3-4-5",
+      "part": "goals-and-requirements",
+      "levels": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "inherited",
+      "why": "an element below a category serves its function's goals"
+    },
+    {
+      "id": "measures.1-2-3",
+      "part": "measures",
+      "levels": [
+        1,
+        2,
+        3
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "measures are kept down to the process, where workflows name them"
+    },
+    {
+      "id": "measures.4-5",
+      "part": "measures",
+      "levels": [
+        4,
+        5
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "inherited",
+      "why": "an activity or task is measured by its process"
+    },
+    {
+      "id": "accountable-owner.1-2-3-4-5",
+      "part": "accountable-owner",
+      "levels": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "every element has one accountable owner"
+    },
+    {
+      "id": "roles.1-2-3",
+      "part": "roles",
+      "levels": [
+        1,
+        2,
+        3
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "the role library links roles down to processes"
+    },
+    {
+      "id": "roles.4-5",
+      "part": "roles",
+      "levels": [
+        4,
+        5
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "inherited",
+      "why": "an activity or task keeps its process's roles"
+    },
+    {
+      "id": "performer.1-2-3",
+      "part": "performer",
+      "levels": [
+        1,
+        2,
+        3
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "not-at-level",
+      "why": "only activities and tasks are performed; the levels above group them"
+    },
+    {
+      "id": "performer.4-5",
+      "part": "performer",
+      "levels": [
+        4,
+        5
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "an activity or task is performed by an agent or a person"
+    },
+    {
+      "id": "stakeholders.1-2",
+      "part": "stakeholders",
+      "levels": [
+        1,
+        2
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "stakeholders are named for a function and its process groups"
+    },
+    {
+      "id": "stakeholders.3-4-5",
+      "part": "stakeholders",
+      "levels": [
+        3,
+        4,
+        5
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "inherited",
+      "why": "a process and below keep their process group's stakeholders"
+    },
+    {
+      "id": "orchestrating-agent.1",
+      "part": "orchestrating-agent",
+      "levels": [
+        1
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "each function has its agent, under a lead"
+    },
+    {
+      "id": "orchestrating-agent.2-3-4-5",
+      "part": "orchestrating-agent",
+      "levels": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "inherited",
+      "why": "the function agent orchestrates every element under it"
+    },
+    {
+      "id": "workers.1-2-3",
+      "part": "workers",
+      "levels": [
+        1,
+        2,
+        3
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "not-at-level",
+      "why": "workers are deployed for activities; the orchestrating agent covers the levels above"
+    },
+    {
+      "id": "workers.4.agent",
+      "part": "workers",
+      "levels": [
+        4
+      ],
+      "performers": [
+        "agent"
+      ],
+      "outcome": "required",
+      "why": "an agent-performed activity is worked by a worker that takes its identity"
+    },
+    {
+      "id": "workers.4-5.person",
+      "part": "workers",
+      "levels": [
+        4,
+        5
+      ],
+      "performers": [
+        "person"
+      ],
+      "outcome": "person-performs",
+      "why": "a person performs it, so no worker is deployed"
+    },
+    {
+      "id": "workers.5.agent",
+      "part": "workers",
+      "levels": [
+        5
+      ],
+      "performers": [
+        "agent"
+      ],
+      "outcome": "inherited",
+      "why": "a task is done by its activity's worker"
+    },
+    {
+      "id": "workflows.1",
+      "part": "workflows",
+      "levels": [
+        1
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "each function module has workflows"
+    },
+    {
+      "id": "workflows.2",
+      "part": "workflows",
+      "levels": [
+        2
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "inherited",
+      "why": "a process group's work runs in its processes' workflows"
+    },
+    {
+      "id": "workflows.3-4",
+      "part": "workflows",
+      "levels": [
+        3,
+        4
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "each process has a workflow and each activity a step"
+    },
+    {
+      "id": "workflows.5",
+      "part": "workflows",
+      "levels": [
+        5
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "not-at-level",
+      "why": "a task is counted under its activity's step (EE-226)"
+    },
+    {
+      "id": "skills.1",
+      "part": "skills",
+      "levels": [
+        1
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "not-at-level",
+      "why": "skills are kept per process group"
+    },
+    {
+      "id": "skills.2",
+      "part": "skills",
+      "levels": [
+        2
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "each process group has a skill"
+    },
+    {
+      "id": "skills.3-4.agent",
+      "part": "skills",
+      "levels": [
+        3,
+        4
+      ],
+      "performers": [
+        "agent"
+      ],
+      "outcome": "inherited",
+      "why": "a process or activity uses its process group's skill"
+    },
+    {
+      "id": "skills.3.person",
+      "part": "skills",
+      "levels": [
+        3
+      ],
+      "performers": [
+        "person"
+      ],
+      "outcome": "inherited",
+      "why": "a process uses its process group's skill"
+    },
+    {
+      "id": "skills.4-5.person",
+      "part": "skills",
+      "levels": [
+        4,
+        5
+      ],
+      "performers": [
+        "person"
+      ],
+      "outcome": "person-performs",
+      "why": "a person performs it, so no agent skill is loaded"
+    },
+    {
+      "id": "skills.5.agent",
+      "part": "skills",
+      "levels": [
+        5
+      ],
+      "performers": [
+        "agent"
+      ],
+      "outcome": "inherited",
+      "why": "a task uses its activity's skill"
+    },
+    {
+      "id": "practices.1-2-3",
+      "part": "practices",
+      "levels": [
+        1,
+        2,
+        3
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "methods and standards are named down to the process"
+    },
+    {
+      "id": "practices.4-5",
+      "part": "practices",
+      "levels": [
+        4,
+        5
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "inherited",
+      "why": "an activity or task follows its process's practices"
+    },
+    {
+      "id": "decision-classes.1",
+      "part": "decision-classes",
+      "levels": [
+        1
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "each function has a decision matrix"
+    },
+    {
+      "id": "decision-classes.2-3-4-5",
+      "part": "decision-classes",
+      "levels": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "inherited",
+      "why": "an element below a category raises its function's classes"
+    },
+    {
+      "id": "controls.1",
+      "part": "controls",
+      "levels": [
+        1
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "each function's agent runs under controls in code"
+    },
+    {
+      "id": "controls.2-3",
+      "part": "controls",
+      "levels": [
+        2,
+        3
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "inherited",
+      "why": "a process group or process runs under its function's controls"
+    },
+    {
+      "id": "controls.4.agent",
+      "part": "controls",
+      "levels": [
+        4
+      ],
+      "performers": [
+        "agent"
+      ],
+      "outcome": "required",
+      "why": "an agent-performed activity's worker runs under a policy built from the element"
+    },
+    {
+      "id": "controls.4.person",
+      "part": "controls",
+      "levels": [
+        4
+      ],
+      "performers": [
+        "person"
+      ],
+      "outcome": "inherited",
+      "why": "a person's work is held by the function's controls on what they write"
+    },
+    {
+      "id": "controls.5",
+      "part": "controls",
+      "levels": [
+        5
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "inherited",
+      "why": "a task runs under its activity's controls"
+    },
+    {
+      "id": "inputs-and-outputs.1-2-3-4",
+      "part": "inputs-and-outputs",
+      "levels": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "an element down to an activity has routes; above the activity the cell is the union of its children"
+    },
+    {
+      "id": "inputs-and-outputs.5",
+      "part": "inputs-and-outputs",
+      "levels": [
+        5
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "not-at-level",
+      "why": "a task's work is its activity's"
+    },
+    {
+      "id": "record-types.1-2-3-4",
+      "part": "record-types",
+      "levels": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "an element down to an activity has record types; above the activity the cell is the union of its children"
+    },
+    {
+      "id": "record-types.5",
+      "part": "record-types",
+      "levels": [
+        5
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "not-at-level",
+      "why": "a task's work is its activity's"
+    },
+    {
+      "id": "document-kinds.1",
+      "part": "document-kinds",
+      "levels": [
+        1
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "documents are catalogued per function"
+    },
+    {
+      "id": "document-kinds.2-3-4-5",
+      "part": "document-kinds",
+      "levels": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "inherited",
+      "why": "an element below a category uses its function's documents"
+    },
+    {
+      "id": "interfaces.1-2-3-4",
+      "part": "interfaces",
+      "levels": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "an element down to an activity has routes the router serves; above the activity the cell is the union of its children"
+    },
+    {
+      "id": "interfaces.5",
+      "part": "interfaces",
+      "levels": [
+        5
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "not-at-level",
+      "why": "a task's work is its activity's"
+    },
+    {
+      "id": "applications-and-tools.1-2",
+      "part": "applications-and-tools",
+      "levels": [
+        1,
+        2
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "the tool catalog names tools per function and process group"
+    },
+    {
+      "id": "applications-and-tools.3-4-5",
+      "part": "applications-and-tools",
+      "levels": [
+        3,
+        4,
+        5
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "inherited",
+      "why": "a process and below use their process group's tools"
+    },
+    {
+      "id": "service-offered.1-2-3",
+      "part": "service-offered",
+      "levels": [
+        1,
+        2,
+        3
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "a function, process group or process provides a service"
+    },
+    {
+      "id": "service-offered.4-5",
+      "part": "service-offered",
+      "levels": [
+        4,
+        5
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "not-at-level",
+      "why": "an activity or task contributes to its process's service"
+    },
+    {
+      "id": "feeds-and-depends-on.1-2-3-4",
+      "part": "feeds-and-depends-on",
+      "levels": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "feeds are drawn between elements of the same level down to the activity"
+    },
+    {
+      "id": "feeds-and-depends-on.5",
+      "part": "feeds-and-depends-on",
+      "levels": [
+        5
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "not-at-level",
+      "why": "a task's feeds are its activity's"
+    },
+    {
+      "id": "external-links.1-2-3",
+      "part": "external-links",
+      "levels": [
+        1,
+        2,
+        3
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "required",
+      "why": "other frameworks map down to the process"
+    },
+    {
+      "id": "external-links.4-5",
+      "part": "external-links",
+      "levels": [
+        4,
+        5
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "inherited",
+      "why": "an activity or task keeps its process's links"
+    }
+  ]
+}
