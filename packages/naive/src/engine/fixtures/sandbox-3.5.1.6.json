@@ -3,8 +3,25 @@
   "routes": [
     "sales/opportunities/[id]"
   ],
-  "places": [
+  "element_places": [
     "sales/opportunities/"
+  ],
+  "places": [
+    ".naive/",
+    "AGENTS.md",
+    "accounts/",
+    "decisions/",
+    "industries/",
+    "knowledge/",
+    "markets/",
+    "operations/",
+    "pillars/",
+    "products/",
+    "profile.md",
+    "programs/",
+    "provenance.jsonl",
+    "sales/opportunities/",
+    "venture.json"
   ],
   "actor": null,
   "claude-code": {
@@ -14,7 +31,21 @@
           "mcp__naive__*"
         ],
         "deny": [
-          "Edit(/sales/opportunities/**)"
+          "Edit(/.naive/**)",
+          "Edit(/AGENTS.md)",
+          "Edit(/accounts/**)",
+          "Edit(/decisions/**)",
+          "Edit(/industries/**)",
+          "Edit(/knowledge/**)",
+          "Edit(/markets/**)",
+          "Edit(/operations/**)",
+          "Edit(/pillars/**)",
+          "Edit(/products/**)",
+          "Edit(/profile.md)",
+          "Edit(/programs/**)",
+          "Edit(/provenance.jsonl)",
+          "Edit(/sales/opportunities/**)",
+          "Edit(/venture.json)"
         ]
       },
       "sandbox": {
@@ -22,7 +53,21 @@
         "allowUnsandboxedCommands": false,
         "filesystem": {
           "denyWrite": [
-            "<abs>/sales/opportunities/"
+            "<abs>/.naive/",
+            "<abs>/AGENTS.md",
+            "<abs>/accounts/",
+            "<abs>/decisions/",
+            "<abs>/industries/",
+            "<abs>/knowledge/",
+            "<abs>/markets/",
+            "<abs>/operations/",
+            "<abs>/pillars/",
+            "<abs>/products/",
+            "<abs>/profile.md",
+            "<abs>/programs/",
+            "<abs>/provenance.jsonl",
+            "<abs>/sales/opportunities/",
+            "<abs>/venture.json"
           ]
         }
       }
@@ -40,6 +85,6 @@
     }
   },
   "codex": {
-    "config.toml": "# The places below are the routes one element writes (EE-302).\n# Codex documents no rule that denies one folder inside a writable workspace, so the business folder stays read-only.\n# place sales/opportunities/\n\n# The business folder is read-only to the agent: Codex documents no rule that denies one folder inside a\n# writable workspace, so records are written only through the naive MCP server. Work on code in its own checkout.\nsandbox_mode = \"read-only\"\napproval_policy = \"on-request\"\n\n[mcp_servers.naive]\ncommand = \"npx\"\nargs = [\"naive\", \"mcp\"]\n"
+    "config.toml": "# The places below are the routes one element writes through the naive MCP server (EE-302).\n# Codex documents no rule that denies one folder inside a writable workspace, so the business folder stays read-only.\n# place sales/opportunities/\n\n# The business folder is read-only to the agent: Codex documents no rule that denies one folder inside a\n# writable workspace, so records are written only through the naive MCP server. Work on code in its own checkout.\nsandbox_mode = \"read-only\"\napproval_policy = \"on-request\"\n\n[mcp_servers.naive]\ncommand = \"npx\"\nargs = [\"naive\", \"mcp\"]\n"
   }
 }

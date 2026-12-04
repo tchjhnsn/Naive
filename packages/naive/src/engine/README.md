@@ -532,13 +532,15 @@ Goal, party, accountable and orchestrates are not edges of this graph. The parts
 
 ## Harness settings for one element (EE-302)
 
-`naive sandbox <claude-code|codex> --element <id>` prints the harness settings for the routes that element's steps write. The routes come from `elementWork` in [`element-graph.ts`](./element-graph.ts), and each route's files come from the route table. `claudeCode` and `codex` are a plain function of those places. The command writes nothing. `--element` and `--worker` together is refused, because the worker path sets the actor and still protects every record place, so the two do not compose. A missing element is an error that names the id. The settings for activity 3.5.1.6 are [`fixtures/sandbox-3.5.1.6.json`](./fixtures/sandbox-3.5.1.6.json).
+`naive sandbox <claude-code|codex> --element <id>` prints the harness settings for an agent working on one element. Every place the whole business protects stays denied, because the element's agent also writes records only through the naive MCP server, and the places the element's routes cover are denied too, even before the business has written them. The routes come from `elementWork` in [`element-graph.ts`](./element-graph.ts), and each route's files come from the route table. The output names the routes and their places (`element_places`) as where the element's MCP writes reach. `claudeCode` and `codex` are a plain function of the places. The command writes nothing. `--element` and `--worker` together is refused, because the worker path sets the actor and the two do not compose yet. A missing element is an error that names the id. The settings for activity 3.5.1.6 are [`fixtures/sandbox-3.5.1.6.json`](./fixtures/sandbox-3.5.1.6.json).
 
 ```mermaid
 flowchart LR
-  steps["element graph: routes the element's steps write"] --> places["places of those routes"]
-  places --> cc["Claude Code: Edit deny and denyWrite on those places"]
-  places --> cx["Codex: the places named, the folder read-only"]
+  biz["every record place of the business"] --> places["places denied"]
+  steps["element graph: routes the element's steps write"] --> eplaces["places of those routes"]
+  eplaces --> places
+  places --> cc["Claude Code: Edit deny and denyWrite on every place"]
+  eplaces --> cx["Codex: the element's places named, the folder read-only"]
   cc --> out["printed settings"]
   cx --> out
 ```

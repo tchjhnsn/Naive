@@ -3,7 +3,8 @@
 // Code gets an Edit deny rule and an absolute denyWrite per place, the sandbox on with no unsandboxed retry, and the
 // naive MCP server allowed; Codex gets a read-only sandbox and the naive MCP server; --worker runs the server as an
 // active worker and refuses any other; an unknown harness and a folder with no venture.json are refused.
-// --element (EE-302) limits the places to the routes that element's steps write. The settings for 3.5.1.6 match
+// --element (EE-302) keeps every place the whole business protects and names the routes that element's steps write,
+// with the places they cover, as where its MCP writes reach. The settings for 3.5.1.6 match
 // fixtures/sandbox-3.5.1.6.json for both harnesses. An unknown element is refused. --element and --worker together
 // is refused.
 //
@@ -56,11 +57,14 @@ try {
   expect("a folder with no venture.json is refused", !none.ok, none);
 
   const want = JSON.parse(readFileSync(join(here, "fixtures/sandbox-3.5.1.6.json"), "utf8")) as {
-    element: string; routes: string[]; places: string[]; "claude-code": unknown; codex: unknown;
+    element: string; routes: string[]; element_places: string[]; places: string[]; "claude-code": unknown; codex: unknown;
   };
   const shown = (files: unknown): unknown => JSON.parse(JSON.stringify(files).split(resolve(dir)).join("<abs>"));
   const el = sandboxFor(dir, "claude-code", { element: "3.5.1.6" });
-  expect("claude-code settings for element 3.5.1.6 match the fixture", el.ok && el.element === want.element && JSON.stringify(el.routes) === JSON.stringify(want.routes) && JSON.stringify(el.places) === JSON.stringify(want.places) && el.actor === null && JSON.stringify(shown(el.files)) === JSON.stringify(want["claude-code"]), el);
+  expect("claude-code settings for element 3.5.1.6 match the fixture", el.ok && el.element === want.element && JSON.stringify(el.routes) === JSON.stringify(want.routes) && JSON.stringify(el.element_places) === JSON.stringify(want.element_places) && JSON.stringify(el.places) === JSON.stringify(want.places) && el.actor === null && JSON.stringify(shown(el.files)) === JSON.stringify(want["claude-code"]), el);
+  const whole = sandboxFor(dir, "claude-code");
+  expect("--element protects every place the whole business protects, never fewer", el.ok && whole.ok && whole.places.every((p) => el.places.includes(p)) && el.places.length > (el.element_places?.length ?? 0), { el: el.ok && el.places, whole: whole.ok && whole.places });
+  expect("each place the element writes sits inside a protected place", el.ok && (el.element_places ?? []).length > 0 && (el.element_places ?? []).every((p) => el.places.some((q) => p === q || (q.endsWith("/") && p.startsWith(q)))), el.ok && el.element_places);
   const elx = sandboxFor(dir, "codex", { element: "3.5.1.6" });
   expect("codex settings for element 3.5.1.6 match the fixture", elx.ok && elx.element === want.element && JSON.stringify(elx.routes) === JSON.stringify(want.routes) && JSON.stringify(elx.places) === JSON.stringify(want.places) && JSON.stringify(shown(elx.files)) === JSON.stringify(want.codex), elx);
   const missingEl = sandboxFor(dir, "claude-code", { element: "99.9" });

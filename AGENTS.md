@@ -555,7 +555,7 @@ A imports only A, B imports A and B, and C and D import any layer.
   `packages/naive/src/engine/element-anatomy.ts` reads each of the seven cells as built or absent, and the route is `system/element-anatomy`.
   Strategy's category 1.0 and process groups 1.1, 1.2, 1.3 and 1.4 are filled, and `node packages/naive/src/checks/check-element-anatomy.ts` fails when one of those cells does not read built (`node packages/naive/src/checks/check-element-anatomy-test.ts`).
   The other twelve functions are not built.
-  `naive sandbox --element` prints the element's routes, and installing the settings is still not built.
+  `naive sandbox --element` keeps every record place denied, adds the places the element's routes cover, and prints those routes as where its MCP writes reach; installing the settings is still not built.
 - `node packages/naive/src/checks/check-naics.ts [--json]` checks the NAICS reference (`packages/naive/src/functions/naics.json`, EE-278): every NAICS 2022 code from two to six digits with its title verbatim from the US Census Bureau and its level, public domain.
   A range Census publishes as one sector (31-33, 44-45, 48-49) is one level 2 code, and a three-digit code whose first two digits it holds (311, 325, 336) has it as its parent; every other code's parent is its code less the last digit.
   It fails on a schema error, a source that is not a reference id, a repeated code, a level that disagrees with the code and a missing parent; `--json` prints counts per level and per sector (`node packages/naive/src/checks/check-naics-test.ts`).
