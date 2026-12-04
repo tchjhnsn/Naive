@@ -531,9 +531,14 @@ A imports only A, B imports A and B, and C and D import any layer.
   `grade` is the lowest state among the applicable cells, and it is complete when every cell is verified or not applicable, with a count of every state.
   `complete` is that check.
   `rollUp` makes a parent complete only when it and every child are, and its grade is the lowest of its own and its children's (`node packages/naive/src/engine/anatomy/cells-test.ts`).
+  `functionCells` in `packages/naive/src/engine/anatomy/function-cells.ts` builds one cell per part for every element of one function, through `cellOf`.
+  A level 4 or level 5 cell whose profile rule is inherited is not applicable and cites that rule's id.
+  `hierarchyParent` reads the parent from the hierarchy id, the same split the element graph uses for a contains edge.
+  The roll walks the parent links, a task into its activity, then the activity into its process, the process into its process group, and the process group into its category.
+  A parent whose own cells are complete is not complete when a child is not (`node packages/naive/src/engine/anatomy/function-cells-test.ts`).
   `enumerate` in `packages/naive/src/engine/anatomy/count.ts` lists the members of the cells a selector names, by element, category (the level 1 hierarchy id, matched on the element id's first number), level, part, layer and state, and `count` is the length of that list.
   A state of not applicable counts the cells and returns one entry per cell with no member (`node packages/naive/src/engine/anatomy/count-test.ts`).
-  The readers, the business layer and `naive anatomy` are not built.
+  The readers that turn graph neighbours into members, the business layer and `naive anatomy` are not built.
 - `node packages/naive/src/checks/check-naics.ts [--json]` checks the NAICS reference (`packages/naive/src/functions/naics.json`, EE-278): every NAICS 2022 code from two to six digits with its title verbatim from the US Census Bureau and its level, public domain.
   A range Census publishes as one sector (31-33, 44-45, 48-49) is one level 2 code, and a three-digit code whose first two digits it holds (311, 325, 336) has it as its parent; every other code's parent is its code less the last digit.
   It fails on a schema error, a source that is not a reference id, a repeated code, a level that disagrees with the code and a missing parent; `--json` prints counts per level and per sector (`node packages/naive/src/checks/check-naics-test.ts`).
