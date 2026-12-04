@@ -9,6 +9,8 @@ description: "Site presence: read a venture's website, judge which pages say wha
 
 # Site presence and the marketing matrix
 
+In the box a public page is a view and not a node: its sections are planned in the sitemap record and its words are message records a person stands behind. This folder is the reading that decides which section each kind of message belongs to.
+
 Version 0.1.0, ours and unevaluated (EE-062, EE-063, EE-064, EE-065). For the demo there are no connections: a founder pastes a link to their marketing site (or their product), and Naive reads it.
 
 ## What it does

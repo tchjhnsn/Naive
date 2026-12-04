@@ -42,5 +42,61 @@ def conformance : Table := {
     { src := "settled", event := "close", to := some "closed", guards := [] }
   ]
 }
+/-- The gap kind's table, as describe in machine.ts gives it. -/
+def gap : Table := {
+  states := [
+    { name := "unread", stage := .absent, absorbing := false },
+    { name := "met", stage := .done, absorbing := false },
+    { name := "open", stage := .«open», absorbing := false },
+    { name := "changing_thing", stage := .«open», absorbing := false },
+    { name := "target_changed", stage := .gone, absorbing := true }
+  ],
+  events := [
+    { kind := "evidence-matches", cls := .reaction, fire := .system "evidence", agent := .refuse, overridable := false },
+    { kind := "evidence-differs", cls := .reaction, fire := .system "evidence", agent := .refuse, overridable := false },
+    { kind := "change-the-thing", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "change-the-target", cls := .act, fire := .person, agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "unread", event := "evidence-matches", to := some "met", guards := [] },
+    { src := "changing_thing", event := "evidence-matches", to := some "met", guards := [] },
+    { src := "unread", event := "evidence-differs", to := some "open", guards := [] },
+    { src := "met", event := "evidence-differs", to := some "open", guards := [] },
+    { src := "open", event := "evidence-differs", to := none, guards := [] },
+    { src := "changing_thing", event := "evidence-differs", to := none, guards := [] },
+    { src := "open", event := "change-the-thing", to := some "changing_thing", guards := [] },
+    { src := "open", event := "change-the-target", to := some "target_changed", guards := ["has-reason"] }
+  ]
+}
+/-- The worker kind's table, as describe in machine.ts gives it. -/
+def worker : Table := {
+  states := [
+    { name := "absent", stage := .absent, absorbing := false },
+    { name := "proposed", stage := .proposed, absorbing := false },
+    { name := "active", stage := .«open», absorbing := false },
+    { name := "suspended", stage := .«open», absorbing := false },
+    { name := "ended", stage := .gone, absorbing := true }
+  ],
+  events := [
+    { kind := "propose", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "activate", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "suspend", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "resume", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "end", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "expire", cls := .timer, fire := .system "clock", agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "absent", event := "propose", to := some "proposed", guards := [] },
+    { src := "proposed", event := "activate", to := some "active", guards := [] },
+    { src := "active", event := "suspend", to := some "suspended", guards := [] },
+    { src := "suspended", event := "resume", to := some "active", guards := [] },
+    { src := "proposed", event := "end", to := some "ended", guards := [] },
+    { src := "active", event := "end", to := some "ended", guards := [] },
+    { src := "suspended", event := "end", to := some "ended", guards := [] },
+    { src := "proposed", event := "expire", to := some "ended", guards := [] },
+    { src := "active", event := "expire", to := some "ended", guards := [] },
+    { src := "suspended", event := "expire", to := some "ended", guards := [] }
+  ]
+}
 
 end Graph.Generated

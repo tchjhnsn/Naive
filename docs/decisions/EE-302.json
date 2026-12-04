@@ -1,0 +1,13 @@
+{
+  "id": "EE-302",
+  "date": "2026-12-04",
+  "decision": "Every APQC element Naive carries has all 24 parts of its anatomy, in eight groups (identity, why, people, agents, work, information, reach, relations), listed as data in packages/naive/src/functions/anatomy-parts.json. Each part of each element is a cell on two layers, the framework and one business, in one of five states: absent, declared, built, verified, or not applicable. A not-applicable cell cites a reason from a closed list: inherited from the parent, a person performs it, not used at this level, or switched off by the business. The first three are rules in packages/naive/src/functions/anatomy-profiles.json, exactly one per part, level and performer, and the fourth is venture.json departments or a person's decision. An element is complete on a layer when every cell is verified or not applicable for an allowed reason, its grade is the lowest state among its applicable cells, and one function enumerates and counts the members of any part. Cells are queries over the element graph, which gains the node kinds it lacks, and are never stored. One accountable element and one writer hold each record type, and an overlap no rule settles is an open decision. A worker deployed for an element takes on its identity, and its controls are code enforced by the router, the harness and an operating system sandbox. The design and the build plan are docs/design/ELEMENT_ANATOMY_2026-12-04.md.",
+  "why": "Torian on 2026-12-04 called what a complete element is \"pivotal to the entire functionality of our system\", chose option A (\"all 24 are accounted for, but some of them will be null on certain elements, and we can know why it is null\"), and asked that controls be written in code and enforceable through sandboxing, that the digital worker take on the identity of the element, and that code do most of the work.",
+  "status": "in-force",
+  "related": ["EE-042", "EE-179", "EE-187", "EE-188", "EE-190", "EE-226", "EE-235", "EE-254", "EE-300"],
+  "affects": [
+    { "kind": "path", "target": "docs/design/ELEMENT_ANATOMY_2026-12-04.md", "root": "repo", "expect": "exists" },
+    { "kind": "path", "target": "packages/naive/src/functions/anatomy-parts.json", "root": "repo", "expect": "exists" },
+    { "kind": "path", "target": "packages/naive/src/functions/anatomy-profiles.json", "root": "repo", "expect": "exists" }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "element-anatomy.schema.json",
+  "title": "Element anatomy",
+  "description": "One APQC element's home for the seven anatomy parts no other record holds (EE-302): purpose, outcome, practices, service offered, external links, and the skill and control facts that no SKILL.md or control record holds. One record per element, keyed by hierarchy id, under the function that owns the element, at packages/naive/src/functions/<function>/anatomy/<element>.json. An agent drafts it and the provenance says so; a person has not approved the wording. This is not anatomy-cell.schema.json, which is one cell of the Venture Anatomy Matrix (EE-157). packages/naive/src/checks/check-element-anatomy.ts holds each record to the PCF, the function, the skill files, the O*NET catalog and the control catalog. The other twelve functions are not built.",
+  "type": "object",
+  "required": [
+    "element",
+    "function",
+    "name",
+    "purpose",
+    "outcome",
+    "practices",
+    "service_offered",
+    "external_links",
+    "skills",
+    "controls",
+    "provenance"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "element": {
+      "type": "string",
+      "pattern": "^\\d+(\\.\\d+)*$",
+      "description": "The APQC hierarchy id, which is also the file name"
+    },
+    "function": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "The function (a departments.json id) that owns the element, which is also the folder the file sits in"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The element's name, the same words pcf.json uses"
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 1,
+      "description": "One sentence on why the element exists, in Naive's words"
+    },
+    "outcome": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What is true when the element has done its work, stated so it can be observed"
+    },
+    "practices": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The methods and frameworks the element follows, each naming a file in this repository",
+      "items": {
+        "type": "object",
+        "required": ["name", "ref"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "ref": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A path in this repository that the practice names"
+          },
+          "note": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "service_offered": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the element provides to other elements or to customers"
+    },
+    "external_links": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The same work named in another framework. A code counts only when Naive ships the catalog that holds it",
+      "items": {
+        "type": "object",
+        "required": ["framework", "code", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "framework": {
+            "enum": ["scor", "itil-4", "cobit-2019", "onet"],
+            "description": "The framework the link names"
+          },
+          "code": { "type": "string", "minLength": 1 },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Naive's name for the link"
+          }
+        }
+      }
+    },
+    "skills": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Skill facts no SKILL.md holds. The id is a skill folder under the function. Membership by process_group stays on the SKILL.md",
+      "items": {
+        "type": "object",
+        "required": ["id", "fact"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "fact": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "controls": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Control facts no other record holds. state says whether that control is enforced in code today. The catalog in element-anatomy.ts is what the state is checked against",
+      "items": {
+        "type": "object",
+        "required": ["id", "engine", "state", "fact"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "enum": ["router", "harness", "os-sandbox"] },
+          "engine": {
+            "enum": ["code", "judge", "generate", "person"],
+            "description": "How the control is enforced, code first (EE-254)"
+          },
+          "state": { "enum": ["built", "not-built"] },
+          "fact": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Who drafted the wording (EE-302, open question 2). An agent's draft has drafted_by and no approval",
+      "required": ["drafted_by", "decision", "drafted_at"],
+      "properties": {
+        "drafted_by": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "id"],
+          "properties": {
+            "kind": { "const": "agent" },
+            "id": { "type": "string", "minLength": 1, "description": "The agent that drafted the wording" }
+          }
+        },
+        "decision": {
+          "type": "string",
+          "pattern": "^EE-\\d+$",
+          "description": "The decision the draft cites"
+        },
+        "drafted_at": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      }
+    }
+  }
+}

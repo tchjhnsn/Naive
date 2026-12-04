@@ -114,9 +114,9 @@
                 "minItems": 1,
                 "items": {
                   "type": "string",
-                  "pattern": "^[a-z_][a-z0-9_]*(\\.[a-z_][a-z0-9_]*)*$"
+                  "pattern": "^[a-z_][a-z0-9_]*(\\[[a-z0-9_-]*\\])?(\\.[a-z_][a-z0-9_]*(\\[[a-z0-9_-]*\\])?)*$"
                 },
-                "description": "The top-level fields of that record type (or a dotted path into one) that hold it"
+                "description": "The fields of that record type that hold it, each a field path (EE-300): a top-level field, a.b into one, a[].b for every item of a list, a[key].b for one"
               }
             }
           },

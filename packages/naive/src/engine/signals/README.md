@@ -4,6 +4,8 @@ Up: [engine](../README.md)
 
 ## What this is
 
+The edge from a signal to a record: the pure render that turns the signals a listener hears into the record it projects.
+
 The pure signal render: build plan item 3 of the signal library design (SIGNAL_LIBRARY_2026-11-06 in the design folder of the everything-ecosystem repository, "Noise belongs to the pair, not the signal" and "Derivation, deterministic and replayable"). It turns signals into records with no model, no I/O and no clock: every input is an argument, `now` included, and only edge listeners read `now`. The nouns are proposed, not admitted.
 
 This folder is private. Only its own files and its front door, the signal engine [`engine/signals.ts`](../signals.ts) beside it (build item 5), may import it. `scripts/dependency-rules.ts` fails on any other import, so pull, explain and replay all go through one module.

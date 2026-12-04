@@ -8,7 +8,7 @@ The one machine every stateful node of a venture runs (EE-300, the venture graph
 
 Three classes of event settle most of the hard questions. An act is what an actor does and may be refused or held. An observation is what happened and is never refused when the system its `by` names fires it, because it already happened. A timer is the clock reaching a time the state itself names, and is never logged. A reaction is an event one node's logged line implies for another, fired during replay and never logged either.
 
-The node kinds themselves are layer B, one file per kind in the engine, and nothing here imports them. The timeline that orders events is [`timeline.ts`](./timeline.ts). The door that admits them, propagation over edges and the checkpoint cache are the files beside this one, and none of those three is built yet.
+The node kinds themselves are layer B, one file per kind in [`../../engine/kinds/`](../../engine/kinds/README.md), and nothing here imports them. The worker is the first (EE-235), and the gap is built beside it. The timeline that orders events is [`timeline.ts`](./timeline.ts). The door that admits them, propagation over edges and the checkpoint cache are the files beside this one, and none of those three is built yet.
 
 ## Where things are
 
@@ -57,13 +57,13 @@ flowchart TD
 
 ## How it connects
 
-- Called by: `appendAnswer` in `../engine/judge-answers.ts`, `recordRun` in `../engine/due.ts`, and `record` in `../../core/provenance.ts` through the port this module registers. `register` and `kinds()` still have no caller, because the door is not built, and `describe` is the pure half the test and the generator use.
-- Calls: `machine.ts` imports `node:crypto` alone, for the sha256 of a kind's table. `timeline.ts` imports `effect`, the clock, the provenance lock and `run-chain.ts`. Neither imports a unit above platform.
+- Called by: `appendAnswer` in `../engine/judge-answers.ts`, `recordRun` in `../engine/due.ts`, and `record` in `../../core/provenance.ts` through the port this module registers. [`../../engine/kinds/worker.ts`](../../engine/kinds/README.md), the worker kind, calls `describe`, and [`kinds/gap.ts`](../../engine/kinds/gap.ts) describes the gap kind and folds its events through `step`. `register` and `kinds()` still have no caller, because the door is not built, and `describe` is the pure half the test and the generator use.
+- Calls: `machine.ts` imports `node:crypto` alone, for the sha256 of a kind's table, and no other unit, so layer A's rule holds. `timeline.ts` imports `effect`, the clock, the provenance lock and `run-chain.ts`. Neither imports a unit above platform.
 - Records: none. A kind says in its `stored` which record projects it, and the projection is the door's work, not the machine's.
 
 ## Not built
 
-- The door, propagation over edges, the checkpoint cache, and the node kinds themselves, one file per kind in the engine (EE-300, the units after this one).
+- The door, propagation over edges and the checkpoint cache (EE-300, the units after this one). Of the node kinds, the worker and the gap are built.
 - Signals as a journal. A signal is content-addressed, and the pull's provenance line is the moment the business took it in.
 - Detector ledgers, experiment logs and the definitions ledger as one file each. The registry names them, and `appendLine` refuses them.
 - The field path parser: the machine holds the `FieldPath` type alone and the one parser lives with the document resolver.

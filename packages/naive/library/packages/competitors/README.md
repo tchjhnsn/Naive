@@ -4,6 +4,8 @@ Up: [library](../../README.md)
 
 ## What this is
 
+This package owns two node kinds of a business's graph: the competitor record, which a person writes, and the competitor signals record beside it, which only the signal projector writes.
+
 The competitors package, a data package (signal library build item 6). It keeps master data for competitors: `competitors/<id>.json`, the person's own record for a competitor or for an alternative the customer uses in its place (what it is, whom it is for, its published price, what it does and does not do, the sources read with their dates, the basis, the stance and a predicted next move, all optional), and `competitors/<id>/signals.json` beside it, what signals say about that competitor, which only the signal projector writes. Torian decided on 2026-11-07 that it is its own package and works without a paid library: its signal types and listeners are open and ship here, and a library such as Mentura's only feeds it more signals of the same types.
 
 The package owns the `competitor` and `competitor-signals` record types. They moved here from the purpose layer's manifest, which the data model allows because the package's `layer` is purpose, and `check-data-model.ts` holds each type to one owner.

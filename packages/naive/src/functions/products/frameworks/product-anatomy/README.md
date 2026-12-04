@@ -9,6 +9,8 @@ description: "Product Anatomy Matrix: fix the venture's core product first, judg
 
 # Product Anatomy Matrix
 
+In the box the Product Anatomy Matrix is a framework for thinking over the product nodes a business already has, not a node kind of its own.
+
 Version 0.2.0 (unevaluated). Nouns follow `packages/naive/src/terms/ontology.md`; phases and gates follow EE-012, with sources in `packages/naive/src/records/layers/purpose/references/references.json`. Research and reasoning: the Claude Doc "Core product framework: research and proposal" (https://claude.ai/artifact/A8e5fEBS3AsszAB2iaBKvd).
 
 ## Order

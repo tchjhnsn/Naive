@@ -13,10 +13,6 @@
       "writes": 1,
       "why": "A generated docs page in this repository"
     },
-    "packages/naive/src/engine/agents/worker-cases.ts": {
-      "writes": 1,
-      "why": "A generated Lean file in this repository, like element-cases.ts"
-    },
     "packages/naive/src/engine/adapters.ts": {
       "writes": 2,
       "why": "A harness adapter's entry files and skill copies in the harness folder, and the adapter state under .naive/"
@@ -60,10 +56,6 @@
     "packages/naive/src/engine/freshness.ts": {
       "writes": 5,
       "why": "Two scratch files in the OS temp folder, an append to the freshness log, and the frozen copy written to an output folder outside the venture"
-    },
-    "packages/naive/src/engine/gap-cases.ts": {
-      "writes": 1,
-      "why": "A generated Lean file in this repository, like element-cases.ts"
     },
     "packages/naive/src/engine/subphase-cases.ts": {
       "writes": 1,
