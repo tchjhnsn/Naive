@@ -18,6 +18,7 @@ What a venture's records mean and do: the lifecycle, need-now, decisions, freshn
 | Path | Holds |
 |---|---|
 | [`agents/`](./agents/README.md) | The function and lead agents derived from Naive's data, the role briefs, write reach and the digital workers (EE-124, EE-235). |
+| [`anatomy/`](./anatomy/README.md) | The overlap rule (EE-302): one accountable element per record type, and one open decision for each overlap the data model and the source map do not settle. |
 | `features/` | Feature flags for work behind a switch. |
 | `generators/` | One generator per framework file, each writing the file this repository commits. |
 | [`kinds/`](./kinds/README.md) | The node kinds of the venture graph, one file per kind, each a table the one machine interprets (EE-300). |
