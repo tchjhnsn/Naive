@@ -18,6 +18,7 @@ What a venture's records mean and do: the lifecycle, need-now, decisions, freshn
 | Path | Holds |
 |---|---|
 | [`agents/`](./agents/README.md) | The function and lead agents derived from Naive's data, the role briefs, write reach and the digital workers (EE-124, EE-235). |
+| [`element-anatomy.ts`](./element-anatomy.ts) | The seven cells of an element-anatomy record (EE-302): purpose, outcome, practices, service offered, external links, skills and controls, each built or absent. Pure `cellsOf`. The route is `system/element-anatomy`. Strategy's category and process groups read built. The other functions are not built. |
 | `features/` | Feature flags for work behind a switch. |
 | `generators/` | One generator per framework file, each writing the file this repository commits. |
 | [`kinds/`](./kinds/README.md) | The node kinds of the venture graph, one file per kind, each a table the one machine interprets (EE-300). |
