@@ -14,7 +14,7 @@ import { call } from "../../router/router.ts";
 import { runSync } from "../../core/effect/run.ts";
 import { agentBrief } from "../../engine/agents/brief.ts";
 import { functionAgent } from "../../engine/agents/function-spec.ts";
-import { deployerReach, narrowWrites, reachRefusal, roleReach, within, workerOfAgent, workerReach } from "../../engine/agents/reach.ts";
+import { deployerReach, intersectWrites, narrowWrites, reachRefusal, roleReach, within, workerOfAgent, workerReach } from "../../engine/agents/reach.ts";
 import { loadRoles } from "../../roles/roles.ts";
 import { countWorkers, deploy, deployPlan, move, movePlan, promote, readWorkers, rolePlan, shipped, ttlMillis, workerId, workerWriteRefusal, writeRole } from "../../engine/agents/workers.ts";
 import type { DeployContext } from "../../engine/agents/workers.ts";
@@ -171,6 +171,42 @@ try {
   expect("once ended, its writes are refused and the refusal says why", !after.ok && after.gate_rule === "worker-reach" && /it has ended \(finished\)/.test(after.error ?? ""), after);
   expect("reachRefusal with no venture folder refuses rather than guessing a reach", reachRefusal({ role: live.id, route: "purpose/competitor/acme" })?.rule === "worker-reach");
 
+  // An element (EE-302) narrows a worker to the routes that element's steps write. 1.1.1.1 writes purpose/competitor/[id] only.
+  const both = ["purpose/competitor/*", "foundation/telos"];
+  expect("strategy's reach includes the competitor route and the telos, and the intersection keeps the narrower",
+    strategy.writes.includes("purpose/competitor/*") && strategy.writes.includes("foundation/telos")
+    && intersectWrites(both, ["purpose/competitor/*"]).join() === "purpose/competitor/*"
+    && intersectWrites(["purpose/competitor/*"], ["purpose/competitor/acme"]).join() === "purpose/competitor/acme");
+  expect("a hierarchy id that is not one is refused at deploy", deployPlan({ ...input, element: "competitors" }, ctx).rule === "element");
+  const plain = runSync(deploy(dir, { role: "strategy-agent", by: "strategy-agent", sponsor: PERSON, task: "Keep today's reach.", writes: both }));
+  const plainLive = runSync(move(dir, plain.id, { event: "activate", by: PERSON }));
+  const plainReach = workerReach(plainLive, dir, plainLive.started_at);
+  expect("a worker with no element keeps the reach its record names", plainReach.gone === null && plainReach.writes.join() === both.join(), plainReach);
+  const telosOpen = await ask({ route: "foundation/telos", action: "write", input: { statement: "An end." }, actor: "agent", actor_id: plainLive.id });
+  expect("with no element, a route its record names is not refused for reach", telosOpen.gate_rule !== "worker-reach", telosOpen);
+  const problem = await ask({ route: "foundation/problem", action: "write", input: { venture: "lab", statement: "The pricing pages disagree.", segment: "founders who sell software", evidence: [] }, actor: "person", actor_id: PERSON });
+  const icp = await ask({ route: "foundation/icp/founders", action: "write", input: { id: "founders", who: "Founders who sell software and read competitor pages themselves." }, actor: "person", actor_id: PERSON });
+  expect("the competitor review's ground is live, so a competitor write can land", problem.ok && icp.ok, { problem, icp });
+  const narrowed = runSync(deploy(dir, { role: "strategy-agent", by: "strategy-agent", sponsor: PERSON, task: "Record one competitor.", writes: both, element: "1.1.1.1" }));
+  expect("a later write that changes or removes the element is refused",
+    /keeps the element/.test(workerWriteRefusal({ stored: narrowed, input: { ...narrowed, element: "1.1.1.2" }, person: true }) ?? "")
+    && /keeps the element/.test(workerWriteRefusal({ stored: narrowed, input: { ...narrowed, element: undefined }, person: true }) ?? ""));
+  const elLive = runSync(move(dir, narrowed.id, { event: "activate", by: PERSON }));
+  const elReach = workerReach(elLive, dir, elLive.started_at);
+  expect("the element's routes narrow the writes to the intersection", elReach.gone === null && elReach.writes.join() === "purpose/competitor/*", elReach);
+  const elOut = await ask({ route: "foundation/telos", action: "write", input: { statement: "An end." }, actor: "agent", actor_id: elLive.id });
+  expect("a write outside the element's routes is refused before the schema",
+    !elOut.ok && elOut.gate_rule === "worker-reach" && !/does not match/.test(elOut.error ?? "") && elOut.may_write?.join() === "purpose/competitor/*", elOut);
+  const elIn = await ask({ route: "purpose/competitor/acme-element", action: "write", input: { id: "acme-element", name: "Acme" }, actor: "agent", actor_id: elLive.id });
+  expect("a write inside the intersection lands", elIn.ok === true && existsSync(join(dir, "competitors/acme-element.json")), elIn);
+  const elBrief = agentBrief(elLive.id, dir);
+  expect("the brief loads the element's skills and the decision classes its steps raise", !(elBrief instanceof Error) && elBrief.element?.id === "1.1.1.1"
+    && elBrief.element.skills.includes("competitor-research") && elBrief.element.skills.includes("define-the-business-concept-and-long-term-vision")
+    && elBrief.element.classes.length === 0 && (elBrief.skills ?? []).some((s) => s.path.includes("competitor-research")) && /element 1\.1\.1\.1/.test(elBrief.how),
+  elBrief instanceof Error ? elBrief.message : elBrief.element);
+  runSync(move(dir, plainLive.id, { event: "end", by: PERSON }));
+  runSync(move(dir, elLive.id, { event: "end", by: PERSON }));
+
   // naive agent spawn: a person's spawn is active and runs; an agent's waits for a person.
   const agent = (args: string[], extra: NodeJS.ProcessEnv = {}) => spawnSync(process.execPath, [join(repo, "packages/naive/src/engine/agents/run.ts"), ...args, "--venture", dir], { encoding: "utf8", env: { ...env, ...extra } });
   const spawned = agent(["spawn", "strategy-agent", "--task", "Check the pricing page of each competitor", "--skills", "competitor-research", "--ttl", "2 hours", "--writes", "purpose/competitor/*", "--by", PERSON, "--print"]);
@@ -222,7 +258,7 @@ try {
   writeFileSync(join(dir, "people/people.json"), JSON.stringify({ venture: "lab", mode: "solo", people: [{ id: "ana", name: PERSON, role: "founder" }] }, null, 2));
   const accepted = runSync(promote(dir, "pricing-analyst", PERSON));
   expect("a person accepts, and the role becomes durable", accepted.status === "durable" && (JSON.parse(readFileSync(join(dir, "governance/roles/pricing-analyst/role.json"), "utf8")) as { status?: string }).status === "durable", accepted);
-  expect("every worker record still validates", runSync(readWorkers(dir)).length === 5);
+  expect("every worker record still validates", runSync(readWorkers(dir)).length === 7);
 }
 catch (e) { expect("the test ran", false, e instanceof Error ? e.stack ?? e.message : String(e)); }
 finally { rmSync(ws, { recursive: true, force: true }); }

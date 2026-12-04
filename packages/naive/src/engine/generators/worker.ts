@@ -22,7 +22,7 @@ export function draft(a: Partial<Worker> & { ttl?: string; taken?: string[] }) {
   const fn = functionOfAgent(role) ?? r?.function;
   const by = a.deployed_by ?? "";
   const plan = deployPlan(
-    { role, by, sponsor: a.sponsor ?? "", mode: a.mode, level: a.level, writes: a.writes, ttl: a.ttl, task: a.task, skills: a.skills, at: a.started_at },
+    { role, by, sponsor: a.sponsor ?? "", mode: a.mode, level: a.level, writes: a.writes, ttl: a.ttl, task: a.task, skills: a.skills, at: a.started_at, element: a.element },
     { roleRecord: r, roleWrites: roleReach(role), deployerWrites: by ? deployerReach(by) : null, byIsLead: !!portfolioOf(by), roleSkills: fn && functionOfAgent(`${fn}-agent`) ? functionAgent(fn).skills.map((s) => s.name) : [],
       sponsorRefused: null, acting: null, taken: new Set(a.taken ?? []), config: shipped() },
   );
