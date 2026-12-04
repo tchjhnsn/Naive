@@ -519,8 +519,8 @@ A imports only A, B imports A and B, and C and D import any layer.
   The profiles are `packages/naive/src/functions/anatomy-profiles.json` (record type `anatomy-profiles`): for each part, APQC level and performer (agent or person), one rule says whether the cell is required, inherited, not used at the level or not applicable because a person performs it.
   A rule's id is derived, not invented: its part, its levels in ascending order joined by `-`, and `.<performer>` when it names only one performer (`ruleId` in `packages/naive/src/engine/generators/anatomy-profiles.ts`, which drafts a rule with no id that way).
   It fails on a schema error (which holds every node kind and edge to kebab case), a group, part or rule id listed twice, a part whose group is not listed, a group no part uses, a rule naming a part the catalog lacks or a level, performer or outcome outside the profiles' own lists, a rule id that is not the derived one, and a part, level and performer that no rule covers or that two rules cover, naming each (`node packages/naive/src/checks/check-anatomy-test.ts`).
-  `cellOf` in `packages/naive/src/engine/anatomy/cells.ts` is pure and has no reader.
-  It takes the members a reader will return later, and the one profile rule.
+  `cellOf` in `packages/naive/src/engine/anatomy/cells.ts` is pure.
+  It takes the members the framework reader returns, and the one profile rule.
   A rule whose outcome is not required makes the cell not applicable and cites that rule.
   A business that switched a required part off, by leaving the function out of venture.json departments or by a decision, makes the cell not applicable too.
   With no members the cell is absent.
@@ -531,9 +531,11 @@ A imports only A, B imports A and B, and C and D import any layer.
   `rollUp` makes a parent complete only when it and every child are, and its grade is the lowest of its own and its children's (`node packages/naive/src/engine/anatomy/cells-test.ts`).
   `enumerate` in `packages/naive/src/engine/anatomy/count.ts` lists the members of the cells a selector names, by element, category (the level 1 hierarchy id, matched on the element id's first number), level, part, layer and state, and `count` is the length of that list.
   A state of not applicable counts the cells and returns one entry per cell with no member (`node packages/naive/src/engine/anatomy/count-test.ts`).
-  The readers, the business layer and `naive anatomy` are not built.
+  `frameworkCells` in `packages/naive/src/engine/anatomy/framework.ts` queries one element's framework cells from the element graph (`packages/naive/src/engine/element-graph.ts`): for each part, the neighbours along the edges `anatomy-parts.json` names are the members, and `cellOf` grades them.
+  `naive anatomy show <element> [--json]` prints that report, and `naive anatomy show 3.5.1.6 --json` matches `packages/naive/src/engine/fixtures/anatomy-3.5.1.6.json` (`node packages/naive/src/engine/anatomy/framework-test.ts`).
+  Practice and control have no source, so those cells stay absent or not applicable and the command says not built.
+  Framework cells are queried and the business layer is not built.
   The element graph holds the skill, measure, decision-class, tool, worker, practice and control nodes those parts name (`packages/naive/src/engine/element-graph.ts`).
-  Practice and control have no source yet (not built).
   The overlap rule (`node packages/naive/src/engine/anatomy/overlap.ts <venture dir> [--propose] [--json]`, EE-302) finds record types that steps attached to more than one element write, keeps the element the data model's function or the source map names, and files every other one as one open decision `overlap-<record type>` through the decision door.
   A rerun files nothing already filed.
   A worker's element narrows its writes to the routes that element's steps write, inside its role's reach and its record's globs, and activation still does not read the controls cell.
