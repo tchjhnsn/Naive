@@ -338,7 +338,7 @@ export type AnatomyCellEnumCell = {
   evidence?: ValidationEvidence[];
 };
 
-/** The parts every APQC element in Naive has (EE-302, element anatomy): each part is one cell per element, graded absent, declared, built, verified or not applicable, on two layers, the framework and one business. The catalog sits at packages/naive/src/functions/anatomy-parts.json, with the parts in groups, each part naming where the framework and a business hold it and the element graph's node kinds and edges its cell is read along. packages/naive/src/checks/check-anatomy.ts holds it to itself and to the profiles (anatomy-profiles.schema.json). frameworkCells reads the framework cells along those edges. The business layer is not built. */
+/** The parts every APQC element in Naive has (EE-302, element anatomy): each part is one cell per element, graded absent, declared, built, verified or not applicable, on two layers, the framework and one business. The catalog sits at packages/naive/src/functions/anatomy-parts.json, with the parts in groups, each part naming where the framework and a business hold it and the element graph's node kinds and edges its cell is read along. packages/naive/src/checks/check-anatomy.ts holds it to itself and to the profiles (anatomy-profiles.schema.json). frameworkCells reads the framework cells along those edges. business.ts reads the business cells from a venture's assignments, workers, runs, connections and provenance. */
 export type AnatomyParts = {
   /** The catalog's version */
   version: string;

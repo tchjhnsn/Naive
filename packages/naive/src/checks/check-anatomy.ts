@@ -17,7 +17,8 @@
 // ../engine/anatomy/framework.ts and fails on each element whose grade is not complete, naming each cell that is
 // neither verified nor not applicable. The members are that element's neighbours on the element graph, so a
 // required cell with those neighbours is not absent. Built is the ceiling. A cell the graph holds is built, and
-// complete still means verified. The performer is agent, because the business layer is not built. A venture
+// complete still means verified. The performer is agent, because --complete grades the framework layer.
+// The business layer is business.ts. A venture
 // directory on the command line is ignored. The files live in the framework. --json prints the counts and every finding.
 //
 // It reads files through VentureFs (EE-125). Findings exit 1; a file that cannot be read exits 2.

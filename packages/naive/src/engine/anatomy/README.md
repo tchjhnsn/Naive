@@ -4,7 +4,7 @@ Up: [engine](../README.md)
 
 ## What this is
 
-Cells, grade, count and the per-function roll-up for the element anatomy (EE-302, [the design](../../../../../docs/design/ELEMENT_ANATOMY_2026-12-04.md)). A cell is one part of one element on one layer, the framework or a business. `cellOf` decides the state from the profile rule and the members. `frameworkCells` is the one member source. The members are the element's neighbours on the element graph, along the edges [`anatomy-parts.json`](../../functions/anatomy-parts.json) names. `function-cells.ts` rolls those cells from the task through the activity to the category. The business layer is not built.
+Cells, grade, count and the per-function roll-up for the element anatomy (EE-302, [the design](../../../../../docs/design/ELEMENT_ANATOMY_2026-12-04.md)). A cell is one part of one element on one layer, the framework or a business. `cellOf` decides the state from the profile rule and the members. `frameworkCells` is the one member source for the framework. The members are the element's neighbours on the element graph, along the edges [`anatomy-parts.json`](../../functions/anatomy-parts.json) names. `function-cells.ts` rolls those cells from the task through the activity to the category. `business.ts` reads the business layer from the venture's records and grades it with the same `cellOf`.
 
 `STATE_ORDER` in [`cells.ts`](./cells.ts) is the order of the applicable states, lowest first: absent, declared, built, verified. `not-applicable` sits outside that order.
 
@@ -30,6 +30,21 @@ flowchart LR
   cellOf --> show["naive anatomy show"]
 ```
 
+The business layer keeps the graph as the owner of workflows, roles and record types. `frameworkCells` supplies those members. The venture's assignments, workers, runs, connections and provenance set each member's state. `venture.json` departments, or a person's decided decision, switches a required part off through `cellOf`'s `off`.
+
+```mermaid
+flowchart TD
+  g["element graph"] --> members["frameworkCells members"]
+  records["assignments, workers, runs, connections, provenance"] --> facts["business facts"]
+  off["departments or a person's decision"] --> cellOf
+  members --> cellOf
+  facts --> cellOf
+  cellOf --> cells["business cells"]
+  cells --> enumerate["enumerate and count"]
+  cells --> gaps["gaps, the cells complete rejects"]
+  cells --> routes["system/anatomy and system/anatomy/element"]
+```
+
 The roll-up walks a task into its activity, then that activity, then its process, its process group and its category. A parent is rolled after its children. It is complete only when its own cells are complete and every child is.
 
 ```mermaid
@@ -50,6 +65,8 @@ flowchart TD
 | [`framework-test.ts`](./framework-test.ts) | The query tests, including a copy that drops one edge, and `naive anatomy show 3.5.1.6 --json` against [`../fixtures/anatomy-3.5.1.6.json`](../fixtures/anatomy-3.5.1.6.json). |
 | [`function-cells.ts`](./function-cells.ts) | `anatomyOf` calls `frameworkCells` for each element of one function. `rollTree` walks task, then activity, then process, then process group, then category, and calls `rollUp`. A level 4 cell whose rule is inherited cites that rule's id. `functionAnatomy` reads the profiles, the parts and the shipped graph through VentureFs. |
 | [`function-cells-test.ts`](./function-cells-test.ts) | A level 4 cell cites the inherited rule from the shipped profiles, the cells match `frameworkCells`, and a parent whose child is not complete is not complete. |
+| [`business.ts`](./business.ts) | `businessCells` grades one element's business cells. The graph members come from `frameworkCells`. Assignments, workers, runs, connections and provenance set the state. `offFor` is departments or a decided decision whose `applies_to` is `{ file: "anatomy", field }` and whose answer is `off`. `countReport` calls `count`. `gapCells` is the cells `complete` rejects, selected the way `enumerate` selects. `naive anatomy count` and `naive anatomy gaps` print them. The routes `system/anatomy` and `system/anatomy/[element]` read the same cells and write nothing. |
+| [`business-test.ts`](./business-test.ts) | A switched-off part is not applicable and cites departments or the decision. Counts on the coaching example match [`../fixtures/anatomy-coaching-count.json`](../fixtures/anatomy-coaching-count.json). |
 | [`overlap.ts`](./overlap.ts) | The overlap rule: one accountable element and one writer per record type, and one open decision `overlap-<record type>` for each overlap neither the data model nor the source map settles. |
 | [`overlap-test.ts`](./overlap-test.ts) | The overlap tests on the coaching example: one decision filed, none on a rerun. |
 
@@ -88,18 +105,21 @@ flowchart TD
 - `node packages/naive/src/engine/anatomy/overlap-test.ts` runs the overlap tests. `node test.ts` runs it.
 - `node packages/naive/src/engine/anatomy/framework-test.ts` runs the framework cell tests. `node test.ts` runs it.
 - `node packages/naive/src/engine/anatomy/function-cells-test.ts` runs the per-function tests. `node test.ts` runs it.
+- `node packages/naive/src/engine/anatomy/business-test.ts` runs the business-layer tests. `node test.ts` runs it.
 - `node packages/naive/src/engine/anatomy/framework.ts show <element> [--json]` prints one element's framework cells. `naive anatomy show <element> [--json]` is the same command.
+- `node packages/naive/src/engine/anatomy/business.ts <venture dir> count [--element <id>] [--category <id>] [--level <n>] [--part <id>] [--layer business|framework] [--state <state>] [--json]` counts business cells. `naive anatomy count` is the same command. The selectors are `enumerate`'s.
+- `node packages/naive/src/engine/anatomy/business.ts <venture dir> gaps [--element <id>] [--category <id>] [--level <n>] [--part <id>] [--layer business|framework] [--state <state>] [--json]` lists the cells `complete` rejects. `naive anatomy gaps` is the same command.
 
 ## How it connects
 
-- Called by [`naive.ts`](../../interfaces/cli/naive.ts), as `naive anatomy show`, and by [`check-anatomy.ts`](../../checks/check-anatomy.ts) when `--complete` grades each PCF element with `frameworkCells`.
+- Called by [`naive.ts`](../../interfaces/cli/naive.ts), as `naive anatomy show`, `naive anatomy count` and `naive anatomy gaps`, and by [`check-anatomy.ts`](../../checks/check-anatomy.ts) when `--complete` grades each PCF element with `frameworkCells`. The routes `system/anatomy` and `system/anatomy/[element]` run `business.ts` and write nothing.
 - `framework.ts` calls [`element-graph.ts`](../element-graph.ts) for the graph, and `cellOf` and `grade` in [`cells.ts`](./cells.ts). `function-cells.ts` calls `frameworkCells` and `rollUp`. It reads the contains edges for the tree and does not read a workflow, a role or a record type.
 - The profiles and the parts are [`anatomy-profiles.json`](../../functions/anatomy-profiles.json) and [`anatomy-parts.json`](../../functions/anatomy-parts.json). [`check-anatomy.ts`](../../checks/check-anatomy.ts) refuses a part, level and performer that the profiles do not cover once. `ruleId` lives in [`anatomy-profiles.ts`](../generators/anatomy-profiles.ts).
 - Records: none. The report is computed and written nowhere.
 
 ## Not built
 
-- The business layer, which is where a venture's departments and decisions switch a part off, and `naive anatomy count` and `naive anatomy gaps`.
 - A command that prints one function's roll-up. `naive anatomy show` prints one element.
+- Business cells for goals, element owners, role overlays, decision rights, artifacts and element effects. The run prover is not called. A done run is built, and a run line that says verified is verified.
 - The graph reads no practice or control, though the `element-anatomy` record holds them. Their cells stay absent or not applicable, and the command says not built.
 - Verified framework cells. Built is the ceiling, because this reader does not treat a test or an example as exercising a cell.

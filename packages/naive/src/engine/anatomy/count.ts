@@ -32,7 +32,8 @@ const firstNumber = (id: string): string => {
   return dot < 0 ? id : id.slice(0, dot);
 };
 
-const selected = (cell: Cell, selector: Selector): boolean => {
+/** True when the cell matches every selector field that is set. enumerate and the business gaps use this. */
+export const selected = (cell: Cell, selector: Selector): boolean => {
   if (selector.element !== undefined && cell.element !== selector.element) return false;
   if (selector.category !== undefined && firstNumber(cell.element) !== firstNumber(selector.category)) return false;
   if (selector.level !== undefined && cell.level !== selector.level) return false;

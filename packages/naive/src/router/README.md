@@ -48,6 +48,8 @@ flowchart TD
 
 Still plain, run inside the program as they are: the hooks that read files themselves (`ownerOfWrite`, `reachOfWrite`, `prerequisiteOfWrite`, `heldDraft`, `ledgerHook` and the decision lookups in `../engine/decisions.ts`), the raw source commit (`raw-source.ts`, run with `Effect.promise`), the recipe route (`recipes.ts`) and `around` in `writes.ts`, which adds what a write changed and what comes next. Reads, layouts, checks and command routes are plain async code too.
 
+`system/anatomy/[element]` is a command route (EE-302). The router passes the element id to the script as `--element`. The route reads and does not write.
+
 ## Where things are
 
 | Path | Holds |
