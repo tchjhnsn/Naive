@@ -13,14 +13,17 @@
 // assignment replacing the verb rule, and a source that names controls, are not built.
 
 import { Effect } from "effect";
+import { join } from "node:path";
 import { readJson } from "../../core/effect/fs.ts";
 import type { NaiveError } from "../../core/effect/errors.ts";
 import type { AnatomyProfiles, AnatomyProfilesPerformer } from "../../records/types/records.d.ts";
 import { readCatalog } from "../activity-proposals.ts";
 import { kindOf, type Kind } from "../activity-kinds.ts";
-import { naivePath } from "../agents/function-spec.ts";
 import { buildGraph, elementNeighbours, elementOf, shippedInput } from "../element-graph.ts";
 import { cellOf, type Cell, type Level, type RuleDefect } from "./cells.ts";
+
+/** The repository root, five levels above this file. */
+const repoRoot = new URL("../../../../../", import.meta.url).pathname;
 
 /** The part this gate reads. */
 export const CONTROLS_PART = "controls";
@@ -96,7 +99,7 @@ export function activationRefusal(facts: ActivationFacts, profiles: AnatomyProfi
 
 /** The shipped profiles. */
 export const readProfiles = (): Effect.Effect<AnatomyProfiles, NaiveError, "naive/VentureFs"> =>
-  Effect.map(readJson(naivePath(PROFILES)), (value) => value as AnatomyProfiles);
+  Effect.map(readJson(join(repoRoot, PROFILES)), (value) => value as AnatomyProfiles);
 
 /** The framework facts for one element: the graph node, the verb-rule performer and the control neighbours. */
 export const readActivationFacts = (element: string): Effect.Effect<ActivationFacts, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
