@@ -418,29 +418,29 @@
       "why": "each process group has a skill"
     },
     {
-      "id": "skills.3-4.agent",
+      "id": "skills.3",
       "part": "skills",
       "levels": [
-        3,
+        3
+      ],
+      "performers": [
+        "agent",
+        "person"
+      ],
+      "outcome": "inherited",
+      "why": "a process uses its process group's skill"
+    },
+    {
+      "id": "skills.4.agent",
+      "part": "skills",
+      "levels": [
         4
       ],
       "performers": [
         "agent"
       ],
       "outcome": "inherited",
-      "why": "a process or activity uses its process group's skill"
-    },
-    {
-      "id": "skills.3.person",
-      "part": "skills",
-      "levels": [
-        3
-      ],
-      "performers": [
-        "person"
-      ],
-      "outcome": "inherited",
-      "why": "a process uses its process group's skill"
+      "why": "an agent-performed activity uses its process group's skill"
     },
     {
       "id": "skills.4-5.person",
