@@ -16,9 +16,11 @@ import { agentBrief } from "../../engine/agents/brief.ts";
 import { functionAgent } from "../../engine/agents/function-spec.ts";
 import { deployerReach, intersectWrites, narrowWrites, reachRefusal, roleReach, within, workerOfAgent, workerReach } from "../../engine/agents/reach.ts";
 import { loadRoles } from "../../roles/roles.ts";
-import { countWorkers, deploy, deployPlan, move, movePlan, promote, readWorkers, rolePlan, shipped, ttlMillis, workerId, workerWriteRefusal, writeRole } from "../../engine/agents/workers.ts";
+import { controlsActivation, countWorkers, deploy, deployPlan, move, movePlan, promote, readWorkers, rolePlan, shipped, ttlMillis, workerId, workerWriteRefusal, writeRole } from "../../engine/agents/workers.ts";
 import type { DeployContext } from "../../engine/agents/workers.ts";
-import type { Worker } from "../../records/types/records.d.ts";
+import { frameworkCells } from "../../engine/anatomy/framework.ts";
+import { buildGraph, toJson, type ElementGraph, type GraphInput } from "../../engine/element-graph.ts";
+import type { AnatomyParts, AnatomyProfiles, Worker } from "../../records/types/records.d.ts";
 
 const repo = new URL("../../../../../", import.meta.url).pathname;
 let failed = 0;
@@ -74,6 +76,42 @@ try {
     deployPlan({ role: "finance-agent", by: "growth-lead", sponsor: PERSON, task: "x", writes: roleReach("finance-agent") ?? [] }, { ...ctx, roleWrites: roleReach("finance-agent"), deployerWrites: deployerReach("growth-lead"), byIsLead: true }).rule === "never-wider"
     && deployPlan({ role: "marketing-and-sales-agent", by: "growth-lead", sponsor: PERSON, task: "x" }, { ...ctx, roleWrites: roleReach("marketing-and-sales-agent"), deployerWrites: deployerReach("growth-lead"), byIsLead: true, roleSkills: [] }).ok);
   expect("a ttl that is not a duration is refused", bad({ ttl: "a while" } as Partial<typeof input>).rule === "ttl");
+
+  // The controls cell (EE-302). The control node exists only in this fixture. The shipped graph has none.
+  const parts = JSON.parse(readFileSync(join(repo, "packages/naive/src/functions/anatomy-parts.json"), "utf8")) as AnatomyParts;
+  const profiles = JSON.parse(readFileSync(join(repo, "packages/naive/src/functions/anatomy-profiles.json"), "utf8")) as AnatomyProfiles;
+  const controlGraph = (controls?: GraphInput["controls"]): ElementGraph => buildGraph({
+    elements: [
+      { id: "1.0", name: "Develop vision and strategy", level: 1, parent: null },
+      { id: "1.1", name: "Define the business concept", level: 2, parent: "1.0" },
+      { id: "1.1.1", name: "Evaluate the external environment", level: 3, parent: "1.1" },
+      { id: "1.1.1.1", name: "Identify competitors", level: 4, parent: "1.1.1" },
+    ],
+    functions: [{ id: "strategy", category: "1.0" }],
+    workflows: [{
+      id: "review", function: "strategy", title: "Review competitors", trigger: { kind: "request" }, reads: [],
+      steps: [{ id: "read", do: "Read the competitor list.", engine: "generate", activity: "1.1.1.1" }],
+    }],
+    records: {},
+    ...(controls ? { controls } : {}),
+  });
+  const bareGraph = controlGraph();
+  const builtGraph = controlGraph([{ id: "router-reach", elements: ["1.1.1.1"] }]);
+  const controlsCell = (g: ElementGraph) => {
+    const report = frameworkCells(g, "1.1.1.1", parts, profiles, "agent");
+    return report?.cells.find((c) => c.part === "controls") ?? report?.defects.find((d) => d.part === "controls");
+  };
+  const absentCell = controlsCell(bareGraph);
+  const builtCell = controlsCell(builtGraph);
+  expect("the fixture graph holds a control node, and the copy without one does not",
+    toJson(builtGraph).nodes.some((n) => n.kind === "control" && n.id === "router-reach") && !toJson(bareGraph).nodes.some((n) => n.kind === "control"));
+  expect("frameworkCells reads that node as a built controls cell, and reads none as absent",
+    !!builtCell && !("_tag" in builtCell) && builtCell.state === "built" && builtCell.members.some((m) => m.id === "router-reach")
+    && !!absentCell && !("_tag" in absentCell) && absentCell.state === "absent" && absentCell.members.length === 0);
+  expect("activation allows a built controls cell", !!builtCell && controlsActivation({ id: "strategy-worker-x", element: "1.1.1.1" }, "agent", builtCell) === null);
+  expect("activation allows a verified controls cell", !!builtCell && !("_tag" in builtCell) && controlsActivation({ id: "strategy-worker-x", element: "1.1.1.1" }, "agent", { ...builtCell, state: "verified" }) === null);
+  expect("an agent-performed element whose controls cell is absent is refused, and the message names the cell", !!absentCell && /controls cell is absent/.test(controlsActivation({ id: "strategy-worker-x", element: "1.1.1.1" }, "agent", absentCell) ?? ""));
+  expect("no element is allowed, and an element a person performs is allowed", !!absentCell && controlsActivation({ id: "strategy-worker-x" }, "agent", absentCell) === null && controlsActivation({ id: "strategy-worker-x", element: "1.1.1.1" }, "person", absentCell) === null);
 
   const planned = deployPlan({ ...input, skills: ["competitor-research"], ttl: "2 hours", writes: ["purpose/competitor/*"] }, ctx);
   const rec = planned.record as Worker;
@@ -191,7 +229,22 @@ try {
   expect("a later write that changes or removes the element is refused",
     /keeps the element/.test(workerWriteRefusal({ stored: narrowed, input: { ...narrowed, element: "1.1.1.2" }, person: true }) ?? "")
     && /keeps the element/.test(workerWriteRefusal({ stored: narrowed, input: { ...narrowed, element: undefined }, person: true }) ?? ""));
+  let controlsRefuse: unknown = null;
+  try { runSync(move(dir, narrowed.id, { event: "activate", by: PERSON })); } catch (e) { controlsRefuse = e; }
+  expect("activate refuses an agent-performed element whose controls cell is not built, and names the cell",
+    controlsRefuse instanceof Error && /controls cell is absent/.test(controlsRefuse.message) && /1\.1\.1\.1/.test(controlsRefuse.message), String(controlsRefuse));
+  const held = runSync(deploy(dir, { role: "strategy-agent", by: "strategy-agent", sponsor: PERSON, task: "Hold the controls cell.", writes: both, element: "1.1.1.1" }));
+  let bareRefuse: unknown = null;
+  try { runSync(move(dir, held.id, { event: "activate", by: PERSON }, { graph: bareGraph })); } catch (e) { bareRefuse = e; }
+  expect("activate refuses a fixture graph that has no control node, and names the cell",
+    bareRefuse instanceof Error && /controls cell is absent/.test(bareRefuse.message) && /1\.1\.1\.1/.test(bareRefuse.message), String(bareRefuse));
+  const landed = runSync(move(dir, held.id, { event: "activate", by: PERSON }, { graph: builtGraph }));
+  expect("activate lands when the fixture graph holds a control node", landed.status === "active" && landed.activated_by === PERSON && landed.element === "1.1.1.1", landed);
+  runSync(move(dir, landed.id, { event: "end", by: PERSON }));
+  writeFileSync(join(dir, "operations/activity-assignments.json"), JSON.stringify({ activities: { "1.1.1.1": { performer: "person" } } }));
   const elLive = runSync(move(dir, narrowed.id, { event: "activate", by: PERSON }));
+  rmSync(join(dir, "operations/activity-assignments.json"));
+  expect("a worker whose element a person performs activates", elLive.status === "active" && elLive.activated_by === PERSON && elLive.element === "1.1.1.1");
   const elReach = workerReach(elLive, dir, elLive.started_at);
   expect("the element's routes narrow the writes to the intersection", elReach.gone === null && elReach.writes.join() === "purpose/competitor/*", elReach);
   const elOut = await ask({ route: "foundation/telos", action: "write", input: { statement: "An end." }, actor: "agent", actor_id: elLive.id });
@@ -258,7 +311,7 @@ try {
   writeFileSync(join(dir, "people/people.json"), JSON.stringify({ venture: "lab", mode: "solo", people: [{ id: "ana", name: PERSON, role: "founder" }] }, null, 2));
   const accepted = runSync(promote(dir, "pricing-analyst", PERSON));
   expect("a person accepts, and the role becomes durable", accepted.status === "durable" && (JSON.parse(readFileSync(join(dir, "governance/roles/pricing-analyst/role.json"), "utf8")) as { status?: string }).status === "durable", accepted);
-  expect("every worker record still validates", runSync(readWorkers(dir)).length === 7);
+  expect("every worker record still validates", runSync(readWorkers(dir)).length === 8);
 }
 catch (e) { expect("the test ran", false, e instanceof Error ? e.stack ?? e.message : String(e)); }
 finally { rmSync(ws, { recursive: true, force: true }); }

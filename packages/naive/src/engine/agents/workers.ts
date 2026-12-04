@@ -9,7 +9,10 @@
 //                        [--ttl "4 hours"] [--task "<text>"] [--skills a,b] [--team <id>] [--element <id>] [--by <who>]
 //                                                   write a proposed worker; a person's deployment is activated at once;
 //                                                   with --team it takes a vacant seat of its role on that team (EE-277)
-//   naive workers activate <id> --by <person> [--decision <id>]   only a person activates
+//   naive workers activate <id> --by <person> [--decision <id>]   only a person activates. The controls cell is read from
+//                                                   frameworkCells (EE-302). An agent-performed element is activated when
+//                                                   that cell is built or verified, and refused otherwise. The refusal
+//                                                   names the cell. No element, or an element a person performs, is unchanged.
 //   naive workers suspend|resume|end <id> --by <who>              resume is a person's; suspend and end are open
 //   naive workers expire                            end every worker whose expiry has passed
 //   naive workers role <id> (--function <fn> | --merge <a,b>) --by <lead or person> [--name <text>] [--description <text>]
@@ -30,7 +33,9 @@
 // active only once a person activates it (the hook the staffing gate, EE-236, uses), suspended and resumed, and ended
 // for good. Its reach is reach.ts: the record's globs narrowed on every write to its role's reach and its deployer's,
 // only while it is active and unexpired. An element (EE-302) narrows that further to the routes the element's steps
-// write. A person role is never deployed, and a worker never deploys another.
+// write. Activation reads that element's controls cell from frameworkCells. The shipped graph has no control node,
+// so an agent-performed element is refused until that cell is built or verified. Practice and control have no source.
+// A person role is never deployed, and a worker never deploys another.
 //
 // naive agent spawn (EE-213) deploys a temporary worker of a function agent. When a person spawns it, it is activated
 // at once in the person's name; when the agent spawns it, it waits, proposed, for a person to activate it.
@@ -58,7 +63,13 @@ import { VENTURE_ROLES, isPersonRole, loadRoles } from "../../roles/roles.ts";
 import { TEAMS, readTeam, vacantSeat } from "./teams.ts";
 import { eventBetween, fieldRules, transition } from "../kinds/worker.ts";
 import type { Actor, Phase, WorkerEvent } from "../kinds/worker.ts";
-import type { Role, Team, Worker } from "../../records/types/records.d.ts";
+import type { Cell, Level, RuleDefect } from "../anatomy/cells.ts";
+import { frameworkCells } from "../anatomy/framework.ts";
+import { elementOf, shippedGraph, type ElementGraph } from "../element-graph.ts";
+import { kindOf, type Kind } from "../activity-kinds.ts";
+import { assignmentOf, readAssignments } from "./assignments.ts";
+import { readCatalog } from "../activity-proposals.ts";
+import type { AnatomyParts, AnatomyProfiles, AnatomyProfilesPerformer, Role, Team, Worker } from "../../records/types/records.d.ts";
 
 export { WORKERS, readWorker, workerOfAgent, workerReach } from "./reach.ts";
 import { now as clockNow } from "../../platform/clock.ts";
@@ -66,6 +77,9 @@ import { issueToken, listTokens, revokeTokens, workerLive } from "../../platform
 
 /** Naive's defaults: unvalidated priors a venture overrides under `workers` in naive.config.json. */
 export const DEFAULTS = "packages/naive/src/engine/workers.json";
+/** The anatomy parts and profiles the controls cell is read against (EE-302). */
+const PARTS = "packages/naive/src/functions/anatomy-parts.json";
+const PROFILES = "packages/naive/src/functions/anatomy-profiles.json";
 export type WorkerConfig = { default_ttl: string; default_level: number; promote_after: number };
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -268,6 +282,55 @@ export function movePlan(rec: Worker, input: MoveInput, ctx: MoveContext): Plan<
   return { ok: true, record: next };
 }
 
+const LEVELS: readonly Level[] = [1, 2, 3, 4, 5];
+const asLevel = (n: number): Level | null => (LEVELS.includes(n as Level) ? n as Level : null);
+
+/**
+ * Who performs an element (EE-302): the venture's assignment when it names one, else the kind of the element's name,
+ * else an agent. Pure. It does not read a workflow.
+ */
+export function elementPerformer(name: string, id: string, kinds: readonly Kind[], assignments: unknown): AnatomyProfilesPerformer {
+  const assigned = assignmentOf(assignments, id)?.performer;
+  if (assigned === "agent" || assigned === "person") return assigned;
+  return kindOf(kinds, name)?.performer ?? "agent";
+}
+
+/**
+ * Whether activation may proceed for this controls cell (EE-302). Plain. No element allows. A person performing the
+ * element allows. An agent performing it allows only when the cell is built or verified, and otherwise the message
+ * names the cell.
+ */
+export function controlsActivation(worker: Pick<Worker, "id" | "element">, performer: AnatomyProfilesPerformer, cell: Cell | RuleDefect): string | null {
+  if (!worker.element) return null;
+  if (performer === "person") return null;
+  if ("_tag" in cell) return `${worker.id} is not activated: element ${worker.element} is performed by an agent and its controls cell has no one rule`;
+  if (cell.state === "built" || cell.state === "verified") return null;
+  return `${worker.id} is not activated: element ${worker.element} is performed by an agent and its controls cell is ${cell.state}`;
+}
+
+const isProfiles = (v: unknown): v is AnatomyProfiles => isObject(v) && Array.isArray(v.rules);
+const isParts = (v: unknown): v is AnatomyParts => isObject(v) && Array.isArray(v.parts);
+
+/** The controls cell of a worker's element, from frameworkCells, and why activation is refused. */
+const controlsReason = (dir: string, rec: Worker, graph?: ElementGraph): Effect.Effect<string | null, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+  if (!rec.element) return null;
+  const g = graph ?? (yield* shippedGraph());
+  const element = elementOf(g, rec.element);
+  if (!element) return `${rec.id} is not activated: element ${rec.element} is not in the element graph, so its controls cell cannot be read`;
+  const level = asLevel(element.level);
+  if (!level) return `${rec.id} is not activated: element ${rec.element} is level ${element.level}, and its controls cell is read for levels 1 to 5`;
+  const parts: unknown = yield* readJson(naivePath(PARTS));
+  const profiles: unknown = yield* readJson(naivePath(PROFILES));
+  if (!isParts(parts) || !isProfiles(profiles)) return `${rec.id} is not activated: the anatomy parts or profiles cannot be read, so its controls cell cannot be read`;
+  const catalog = yield* readCatalog();
+  const performer = elementPerformer(element.name, element.id, catalog.kinds ?? [], yield* readAssignments(dir));
+  const report = frameworkCells(g, element.id, parts, profiles, performer);
+  if (!report) return `${rec.id} is not activated: element ${rec.element} is not in the element graph, so its controls cell cannot be read`;
+  const cell = report.cells.find((c) => c.part === "controls") ?? report.defects.find((d) => d.part === "controls");
+  if (!cell) return performer === "person" ? null : `${rec.id} is not activated: element ${rec.element} is performed by an agent and its controls cell cannot be read`;
+  return controlsActivation(rec, performer, cell);
+});
+
 /** One field of a worker record, read by the name the kind's field rules give it. */
 const valueAt = (rec: Worker, field: string): unknown => (rec as unknown as Record<string, unknown>)[field];
 /** The write globs a field holds, for a rule that says the field never widens. */
@@ -371,8 +434,8 @@ const takeSeat = (dir: string, rec: Worker, by: string, person: boolean): Effect
     agent: agentFromEnv(person ? "person" : "agent", "cli", { id: by }), note: `seated ${rec.id} as ${rec.role} on ${team.id}` });
 });
 
-/** Moves a worker along the statechart: activate, suspend, resume, end or expire. */
-export const move = (dir: string, id: string, input: MoveInput): Effect.Effect<Worker, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+/** Moves a worker along the statechart: activate, suspend, resume, end or expire. Activation reads the controls cell from `graph` when one is given, and from the shipped graph otherwise. */
+export const move = (dir: string, id: string, input: MoveInput, opts: { readonly graph?: ElementGraph } = {}): Effect.Effect<Worker, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
   const rec = readWorker(dir, id);
   if (!rec) return yield* new NotFound({ what: `worker ${id}`, path: `${WORKERS}/${id}.json` });
   const by = input.by?.trim() ?? "";
@@ -387,6 +450,10 @@ export const move = (dir: string, id: string, input: MoveInput): Effect.Effect<W
   }
   const plan = movePlan(rec, input, { person: by !== "" && isPerson(dir, by), decisionRefused });
   if (!plan.ok) return yield* new Refused({ rule: plan.rule, message: plan.error, ...(plan.hint ? { hint: plan.hint } : {}) });
+  if (input.event === "activate") {
+    const controls = yield* controlsReason(dir, rec, opts.graph);
+    if (controls) return yield* new Refused({ rule: "controls-cell", message: controls, hint: "An element a person performs, or a controls cell that is built or verified, can be activated." });
+  }
   const stored = yield* store(dir, plan.record, by, by !== "" && isPerson(dir, by), `${id}: ${rec.status} to ${plan.record.status} (${input.event} by ${by})`);
   // An ended worker's tokens are revoked as it ends, so none outlives it even if its record is later rewritten.
   if (stored.status === "ended") yield* Effect.sync(() => revokeTokens(dir, { worker: id }, by || "naive-workers", input.at ? stamp(input.at) : undefined));
