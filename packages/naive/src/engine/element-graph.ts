@@ -123,10 +123,21 @@ export type GraphEdge =
   | { readonly kind: "raci", readonly raci: Raci }
   | { readonly kind: "produces" }
   | { readonly kind: "depends-on", readonly evidence: readonly Dependency[] };
+/**
+ * What an element's steps do, from the same attachment the feeds use (EE-302): the routes they write, the skills they
+ * name and the decision classes they raise. Skill and decision-class nodes are not built here.
+ */
+export interface ElementWork {
+  readonly routes: readonly string[],
+  readonly skills: readonly string[],
+  readonly classes: readonly string[],
+}
 export interface ElementGraph {
   readonly graph: Graph.DirectedGraph<GraphNode, GraphEdge>,
   /** Each node's key, `<kind>:<id>`, to its index. */
   readonly index: ReadonlyMap<string, Graph.NodeIndex>,
+  /** Per element, the facts of the steps attached to it. An element with none is absent. */
+  readonly work: ReadonlyMap<string, ElementWork>,
 }
 /** A neighbour in the feeds graph and the evidence for the edge. */
 export interface Neighbour { readonly element: ElementNode, readonly evidence: readonly Feed[] }
@@ -206,10 +217,21 @@ export function buildGraph(input: GraphInput): ElementGraph {
   type Read = { reader: string, read: string, via: Feed["via"] };
   const writesOf = new Map<string, Write[]>(), readsOf = new Map<string, Read[]>();
   const push = <T>(m: Map<string, T[]>, k: string, v: T) => { const l = m.get(k); if (l) l.push(v); else m.set(k, [v]); };
+  // The same attachment the feeds use, kept so a caller can ask what an element's steps write, name and raise (EE-302)
+  // without reading the workflows again. No new node kind: skill and decision-class nodes are not built.
+  type Fact = { routes: Set<string>, skills: Set<string>, classes: Set<string> };
+  const facts = new Map<string, Fact>();
+  const note = (id: string, s: GraphWorkflow["steps"][number]): void => {
+    let f = facts.get(id);
+    if (!f) { f = { routes: new Set(), skills: new Set(), classes: new Set() }; facts.set(id, f); }
+    for (const r of s.writes ?? []) f.routes.add(r);
+    if (s.skill) f.skills.add(s.skill);
+    for (const c of s.raises ?? []) f.classes.add(c);
+  };
   for (const w of workflows) {
     const key = `${w.function}/${w.id}`;
     const mine = new Set<string>();
-    for (const s of w.steps) for (const e of attached(w, s)) { mine.add(e); for (const r of s.writes ?? []) push(writesOf, e, { writer: key, step: s.id, wrote: r }); }
+    for (const s of w.steps) for (const e of attached(w, s)) { mine.add(e); note(e, s); for (const r of s.writes ?? []) push(writesOf, e, { writer: key, step: s.id, wrote: r }); }
     const reads: Read[] = [...(w.reads ?? []).map((r): Read => ({ reader: key, read: r, via: "read" })), ...(w.trigger.kind === "event" && w.trigger.route ? [{ reader: key, read: w.trigger.route, via: "trigger" as const }] : [])];
     for (const e of mine) for (const r of reads) push(readsOf, e, r);
   }
@@ -269,11 +291,24 @@ export function buildGraph(input: GraphInput): ElementGraph {
     }
     for (const d of dependsOn) edge(at("role", d.from), at("role", d.to), { kind: "depends-on", evidence: d.evidence });
   });
-  return { graph, index };
+  const work = new Map<string, ElementWork>();
+  for (const [id, f] of facts) work.set(id, { routes: [...f.routes].sort(byString), skills: [...f.skills].sort(byString), classes: [...f.classes].sort(byString) });
+  return { graph, index, work };
 }
 
 const nodeAt = (g: ElementGraph, i: Graph.NodeIndex): GraphNode => Option.getOrThrow(Graph.getNode(g.graph, i));
 const edgeAt = (g: ElementGraph, i: Graph.EdgeIndex): Graph.Edge<GraphEdge> => Option.getOrThrow(Graph.getEdge(g.graph, i));
+
+/**
+ * The routes, skills and decision classes of the steps attached to one element (EE-302): its activity and every
+ * ancestor, and a function's category for every step of that function. Null when the graph has no such element.
+ * The empty work is an element whose steps write, name and raise nothing. Pure.
+ */
+export function elementWork(g: ElementGraph, ref: string): ElementWork | null {
+  const e = elementOf(g, ref);
+  if (!e) return null;
+  return g.work.get(e.id) ?? { routes: [], skills: [], classes: [] };
+}
 
 /** The element an id names: a hierarchy id, a catalog activity id, or a function id for its category. */
 export function elementOf(g: ElementGraph, ref: string): ElementNode | undefined {
@@ -436,6 +471,14 @@ export const shippedInput = (): Effect.Effect<GraphInput, NaiveError, "naive/Ven
     for (const w of spec.workflows) workflows.push((yield* readJson(join(spec.module, "workflows", `${w}.json`))) as GraphWorkflow);
   }
   return { elements, functions, workflows, records: resolveRecords(workflows), ...shippedRoles() };
+});
+
+let cachedGraph: ElementGraph | undefined;
+/** The shipped element graph, built once per process. The read is an Effect; the graph after it is pure. */
+export const shippedGraph = (): Effect.Effect<ElementGraph, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+  if (cachedGraph) return cachedGraph;
+  cachedGraph = buildGraph(yield* shippedInput());
+  return cachedGraph;
 });
 
 /** The input narrowed to the functions a business lists: their categories, their workflows and the routes those name,

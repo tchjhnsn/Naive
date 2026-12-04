@@ -51,6 +51,17 @@ flowchart LR
   decision -->|a person accepts: naive workers promote| durable["durable role"]
 ```
 
+A worker may name one APQC element (EE-302). The element is fixed once the worker is proposed. Its writes are the routes that element's steps write, from `elementWork` in [`../element-graph.ts`](../element-graph.ts), intersected with its role's reach and the globs on its record. The narrower set holds. A worker with no element keeps the reach it had. Its brief loads that element's skills and the decision classes its steps raise, from the same graph facts. Skill and decision-class nodes are not built. Its own memory stays writable. Activation does not read the controls cell.
+
+```mermaid
+flowchart LR
+  role["role reach"] --> cut["intersectWrites"]
+  globs["record globs"] --> cut
+  routes["element routes: the graph's step writes"] --> cut
+  cut --> held["the narrower set, what the worker may write"]
+  none["no element"] --> today["today's reach: record globs inside the role and the deployer"]
+```
+
 The function and lead specs, `brief.ts` and `reach.ts` read the team plan's roles and route globs from the record store's [`access.ts`](../../platform/access.ts).
 
 ## Teams
