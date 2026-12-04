@@ -4,6 +4,8 @@ Up: [packages](../README.md)
 
 ## What this is
 
+The whole box: the node kinds of a business's graph, the lifecycles on them, the one write path into them and the surfaces that read them.
+
 Naive, the venture development framework (EE-024, EE-118). Naive is to a venture what Next.js is to an app: the conventions, the record types, the router and the CLI, MCP server and local API over it, and the checks. A real venture is an instance of the template here and lives in its tenant's own store, outside this repository.
 
 The code is in [`src/`](./src/README.md), in units that import in one direction. Inside it, `functions/` holds one module per function of a venture, `phases/` one per lifecycle phase, `roles/` the role library, and `interfaces/` the CLI, the MCP server, the local API, the harness adapters and the skills.

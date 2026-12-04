@@ -4,6 +4,8 @@ Up: [src](../README.md)
 
 ## What this is
 
+Where a node's bytes come from and go, whichever system of record holds them.
+
 Where a venture's records are read and written: the connector contract, the filesystem connector Naive ships, the source-of-truth matrix and the catalog (EE-037, EE-042). An app adds its own connectors, such as Mentura's GitHub and Postgres connectors, with `registerConnector`.
 
 ## Where things are

@@ -4,6 +4,8 @@ Up: [functions](../README.md)
 
 ## What this is
 
+In the box this module is one function node of the 13, the root of the APQC elements beneath it (process group, process and activity) and the home of the workflows that perform them and the records they write.
+
 The business capabilities function (APQC 13.0, Develop and Manage Business Capabilities). Its governance side is process ownership; its operations side is process improvement, knowledge management, quality. This module holds the skills, templates and frameworks Naive ships for it (EE-118 step 7). A function exists even when it ships nothing yet (EE-115), so the folder is here either way.
 
 The design coverage skill's deep mode (`skills/design-coverage/check.ts`) asks through Naive's one judge seam (EE-252): `NAIVE_JUDGE_CMD`, or the host's judge hook when hosted, behind the judgment cache. It runs only with `--send`, the person's consent, and `node packages/naive/src/functions/capabilities/skills/design-coverage/check-test.ts` tests it with a stand-in judge.

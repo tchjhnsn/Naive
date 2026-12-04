@@ -36,7 +36,8 @@ import { dirname, join, relative, resolve } from "node:path";
 import { globRegExp, readDataModel, venturePaths, VENTURE_PREFIX } from "../../records/index.ts";
 import { nowIso } from "../../platform/clock.ts";
 import type { DataModel, DocumentCatalog, SavedView } from "../../records/types/records.d.ts";
-import { catalog as documentCatalog, gathered, renderMarkdown, type Read } from "../../engine/documents.ts";
+import { catalog as documentCatalog, renderMarkdown, type Read } from "../../engine/documents.ts";
+import { readsOf } from "../../engine/document-sources.ts";
 
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 type Obj = { [k: string]: Json };
@@ -465,8 +466,7 @@ export function mirrorFiles(venture: Obj, records: readonly MirrorRecord[], mode
       return text === undefined ? [] : [{ path: from, body: text }];
     }
     if (!from.includes("*")) return bodies.has(from) ? [{ path: from, body: bodies.get(from) }] : [];
-    const re = globRegExp(from);
-    return [...bodies].filter(([p]) => re.test(p) && gathered(p)).sort(([a], [b]) => a.localeCompare(b)).map(([path, body]) => ({ path, body }));
+    return readsOf(from, [...bodies.keys()].sort((a, b) => a.localeCompare(b))).map((path) => ({ path, body: bodies.get(path) }));
   };
   // A wikilink, as the record notes use, with its pipe escaped so the table keeps its columns.
   const link = (path: string, text: string): string | null => {

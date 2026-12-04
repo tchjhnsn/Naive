@@ -188,6 +188,107 @@ example : step conformance "absent" "no-such-event" { principal := .agent, syste
 example : step conformance "absent" "no-such-event" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
 example : step conformance "absent" "no-such-event" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
 
+/-! ## gap: 98 cases over 5 states and 4 events -/
+
+example : step gap "unread" "evidence-matches" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .authority } := by decide
+example : step gap "unread" "evidence-matches" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .authority } := by decide
+example : step gap "unread" "evidence-matches" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .authority } := by decide
+example : step gap "unread" "evidence-matches" { principal := .system, system := "evidence", party := false, overriding := false } (fun _ => false) = { to := "met", verdict := .moved } := by decide
+example : step gap "unread" "evidence-matches" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .authority } := by decide
+example : step gap "unread" "evidence-differs" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .authority } := by decide
+example : step gap "unread" "evidence-differs" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .authority } := by decide
+example : step gap "unread" "evidence-differs" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .authority } := by decide
+example : step gap "unread" "evidence-differs" { principal := .system, system := "evidence", party := false, overriding := false } (fun _ => false) = { to := "open", verdict := .moved } := by decide
+example : step gap "unread" "evidence-differs" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .authority } := by decide
+example : step gap "unread" "change-the-thing" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .noRow } := by decide
+example : step gap "unread" "change-the-thing" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .noRow } := by decide
+example : step gap "unread" "change-the-thing" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .noRow } := by decide
+example : step gap "unread" "change-the-thing" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .noRow } := by decide
+example : step gap "unread" "change-the-target" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .noRow } := by decide
+example : step gap "unread" "change-the-target" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .noRow } := by decide
+example : step gap "unread" "change-the-target" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .noRow } := by decide
+example : step gap "unread" "change-the-target" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .noRow } := by decide
+example : step gap "met" "evidence-matches" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "met", verdict := .refused .noRow } := by decide
+example : step gap "met" "evidence-matches" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "met", verdict := .refused .noRow } := by decide
+example : step gap "met" "evidence-matches" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "met", verdict := .refused .noRow } := by decide
+example : step gap "met" "evidence-matches" { principal := .system, system := "evidence", party := false, overriding := false } (fun _ => false) = { to := "met", verdict := .refused .noRow } := by decide
+example : step gap "met" "evidence-matches" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "met", verdict := .refused .noRow } := by decide
+example : step gap "met" "evidence-differs" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "met", verdict := .refused .authority } := by decide
+example : step gap "met" "evidence-differs" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "met", verdict := .refused .authority } := by decide
+example : step gap "met" "evidence-differs" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "met", verdict := .refused .authority } := by decide
+example : step gap "met" "evidence-differs" { principal := .system, system := "evidence", party := false, overriding := false } (fun _ => false) = { to := "open", verdict := .moved } := by decide
+example : step gap "met" "evidence-differs" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "met", verdict := .refused .authority } := by decide
+example : step gap "met" "change-the-thing" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "met", verdict := .refused .noRow } := by decide
+example : step gap "met" "change-the-thing" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "met", verdict := .refused .noRow } := by decide
+example : step gap "met" "change-the-thing" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "met", verdict := .refused .noRow } := by decide
+example : step gap "met" "change-the-thing" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "met", verdict := .refused .noRow } := by decide
+example : step gap "met" "change-the-target" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "met", verdict := .refused .noRow } := by decide
+example : step gap "met" "change-the-target" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "met", verdict := .refused .noRow } := by decide
+example : step gap "met" "change-the-target" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "met", verdict := .refused .noRow } := by decide
+example : step gap "met" "change-the-target" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "met", verdict := .refused .noRow } := by decide
+example : step gap "open" "evidence-matches" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "open", verdict := .refused .noRow } := by decide
+example : step gap "open" "evidence-matches" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "open", verdict := .refused .noRow } := by decide
+example : step gap "open" "evidence-matches" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "open", verdict := .refused .noRow } := by decide
+example : step gap "open" "evidence-matches" { principal := .system, system := "evidence", party := false, overriding := false } (fun _ => false) = { to := "open", verdict := .refused .noRow } := by decide
+example : step gap "open" "evidence-matches" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "open", verdict := .refused .noRow } := by decide
+example : step gap "open" "evidence-differs" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "open", verdict := .refused .authority } := by decide
+example : step gap "open" "evidence-differs" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "open", verdict := .refused .authority } := by decide
+example : step gap "open" "evidence-differs" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "open", verdict := .refused .authority } := by decide
+example : step gap "open" "evidence-differs" { principal := .system, system := "evidence", party := false, overriding := false } (fun _ => false) = { to := "open", verdict := .moved } := by decide
+example : step gap "open" "evidence-differs" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "open", verdict := .refused .authority } := by decide
+example : step gap "open" "change-the-thing" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "changing_thing", verdict := .moved } := by decide
+example : step gap "open" "change-the-thing" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "open", verdict := .refused .authority } := by decide
+example : step gap "open" "change-the-thing" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "open", verdict := .refused .authority } := by decide
+example : step gap "open" "change-the-thing" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "open", verdict := .refused .authority } := by decide
+example : step gap "open" "change-the-target" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "open", verdict := .refused .guard } := by decide
+example : step gap "open" "change-the-target" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "open", verdict := .refused .guard } := by decide
+example : step gap "open" "change-the-target" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "open", verdict := .refused .guard } := by decide
+example : step gap "open" "change-the-target" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "open", verdict := .refused .guard } := by decide
+example : step gap "open" "change-the-target" { principal := .person, system := "", party := false, overriding := false } (fun n => (["has-reason"] : List String).contains n) = { to := "target_changed", verdict := .moved } := by decide
+example : step gap "open" "change-the-target" { principal := .agent, system := "", party := false, overriding := false } (fun n => (["has-reason"] : List String).contains n) = { to := "open", verdict := .refused .authority } := by decide
+example : step gap "open" "change-the-target" { principal := .agent, system := "", party := true, overriding := false } (fun n => (["has-reason"] : List String).contains n) = { to := "open", verdict := .refused .authority } := by decide
+example : step gap "open" "change-the-target" { principal := .system, system := "clock", party := false, overriding := false } (fun n => (["has-reason"] : List String).contains n) = { to := "open", verdict := .refused .authority } := by decide
+example : step gap "changing_thing" "evidence-matches" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "changing_thing", verdict := .refused .authority } := by decide
+example : step gap "changing_thing" "evidence-matches" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "changing_thing", verdict := .refused .authority } := by decide
+example : step gap "changing_thing" "evidence-matches" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "changing_thing", verdict := .refused .authority } := by decide
+example : step gap "changing_thing" "evidence-matches" { principal := .system, system := "evidence", party := false, overriding := false } (fun _ => false) = { to := "met", verdict := .moved } := by decide
+example : step gap "changing_thing" "evidence-matches" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "changing_thing", verdict := .refused .authority } := by decide
+example : step gap "changing_thing" "evidence-differs" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "changing_thing", verdict := .refused .authority } := by decide
+example : step gap "changing_thing" "evidence-differs" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "changing_thing", verdict := .refused .authority } := by decide
+example : step gap "changing_thing" "evidence-differs" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "changing_thing", verdict := .refused .authority } := by decide
+example : step gap "changing_thing" "evidence-differs" { principal := .system, system := "evidence", party := false, overriding := false } (fun _ => false) = { to := "changing_thing", verdict := .moved } := by decide
+example : step gap "changing_thing" "evidence-differs" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "changing_thing", verdict := .refused .authority } := by decide
+example : step gap "changing_thing" "change-the-thing" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "changing_thing", verdict := .refused .noRow } := by decide
+example : step gap "changing_thing" "change-the-thing" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "changing_thing", verdict := .refused .noRow } := by decide
+example : step gap "changing_thing" "change-the-thing" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "changing_thing", verdict := .refused .noRow } := by decide
+example : step gap "changing_thing" "change-the-thing" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "changing_thing", verdict := .refused .noRow } := by decide
+example : step gap "changing_thing" "change-the-target" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "changing_thing", verdict := .refused .noRow } := by decide
+example : step gap "changing_thing" "change-the-target" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "changing_thing", verdict := .refused .noRow } := by decide
+example : step gap "changing_thing" "change-the-target" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "changing_thing", verdict := .refused .noRow } := by decide
+example : step gap "changing_thing" "change-the-target" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "changing_thing", verdict := .refused .noRow } := by decide
+example : step gap "target_changed" "evidence-matches" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "target_changed", verdict := .refused .noRow } := by decide
+example : step gap "target_changed" "evidence-matches" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "target_changed", verdict := .refused .noRow } := by decide
+example : step gap "target_changed" "evidence-matches" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "target_changed", verdict := .refused .noRow } := by decide
+example : step gap "target_changed" "evidence-matches" { principal := .system, system := "evidence", party := false, overriding := false } (fun _ => false) = { to := "target_changed", verdict := .refused .noRow } := by decide
+example : step gap "target_changed" "evidence-matches" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "target_changed", verdict := .refused .noRow } := by decide
+example : step gap "target_changed" "evidence-differs" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "target_changed", verdict := .refused .noRow } := by decide
+example : step gap "target_changed" "evidence-differs" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "target_changed", verdict := .refused .noRow } := by decide
+example : step gap "target_changed" "evidence-differs" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "target_changed", verdict := .refused .noRow } := by decide
+example : step gap "target_changed" "evidence-differs" { principal := .system, system := "evidence", party := false, overriding := false } (fun _ => false) = { to := "target_changed", verdict := .refused .noRow } := by decide
+example : step gap "target_changed" "evidence-differs" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "target_changed", verdict := .refused .noRow } := by decide
+example : step gap "target_changed" "change-the-thing" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "target_changed", verdict := .refused .noRow } := by decide
+example : step gap "target_changed" "change-the-thing" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "target_changed", verdict := .refused .noRow } := by decide
+example : step gap "target_changed" "change-the-thing" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "target_changed", verdict := .refused .noRow } := by decide
+example : step gap "target_changed" "change-the-thing" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "target_changed", verdict := .refused .noRow } := by decide
+example : step gap "target_changed" "change-the-target" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "target_changed", verdict := .refused .noRow } := by decide
+example : step gap "target_changed" "change-the-target" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "target_changed", verdict := .refused .noRow } := by decide
+example : step gap "target_changed" "change-the-target" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "target_changed", verdict := .refused .noRow } := by decide
+example : step gap "target_changed" "change-the-target" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "target_changed", verdict := .refused .noRow } := by decide
+example : step gap "unread" "no-such-event" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .noEvent } := by decide
+example : step gap "unread" "no-such-event" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .noEvent } := by decide
+example : step gap "unread" "no-such-event" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .noEvent } := by decide
+example : step gap "unread" "no-such-event" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .noEvent } := by decide
+
 /-! ## target-part: 52 cases over 3 states and 4 events -/
 
 example : step target_part "absent" "add" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .moved } := by decide

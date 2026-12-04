@@ -1,0 +1,365 @@
+{
+  "version": "0.1.0",
+  "decision": "EE-302",
+  "note": "The 24 parts every APQC element has (EE-302). Each part is a cell per element on two layers, the framework and one business, read as a query over the element graph along the edges it names. Purpose, outcome, practices, service offered and external links are the element-anatomy record. Skill and control facts no other record holds are on that record too. Where a part's source says new, Naive holds it nowhere yet.",
+  "groups": [
+    {
+      "id": "identity",
+      "name": "Identity"
+    },
+    {
+      "id": "why",
+      "name": "Why"
+    },
+    {
+      "id": "people",
+      "name": "People"
+    },
+    {
+      "id": "agents",
+      "name": "Agents"
+    },
+    {
+      "id": "work",
+      "name": "Work"
+    },
+    {
+      "id": "information",
+      "name": "Information"
+    },
+    {
+      "id": "reach",
+      "name": "Reach"
+    },
+    {
+      "id": "relations",
+      "name": "Relations"
+    }
+  ],
+  "parts": [
+    {
+      "id": "identity",
+      "group": "identity",
+      "name": "Identity",
+      "definition": "The element's APQC hierarchy id, name and element id, and the function it sits under.",
+      "framework": "packages/naive/src/functions/pcf.json",
+      "business": "the element's function is in venture.json departments",
+      "nodes": [
+        "element"
+      ],
+      "edges": []
+    },
+    {
+      "id": "purpose",
+      "group": "identity",
+      "name": "Purpose",
+      "definition": "One sentence on why the element exists, in Naive's words.",
+      "framework": "packages/naive/src/functions/<function>/anatomy/<element>.json, record type element-anatomy",
+      "business": "inherited from the framework",
+      "nodes": [
+        "element"
+      ],
+      "edges": []
+    },
+    {
+      "id": "outcome",
+      "group": "identity",
+      "name": "Outcome",
+      "definition": "What is true when the element has done its work, stated so it can be observed.",
+      "framework": "packages/naive/src/functions/<function>/anatomy/<element>.json, record type element-anatomy",
+      "business": "the result recorded on a goal measure the outcome names",
+      "nodes": [
+        "element",
+        "measure"
+      ],
+      "edges": [
+        "measures"
+      ]
+    },
+    {
+      "id": "goals-and-requirements",
+      "group": "why",
+      "name": "Goals and requirements",
+      "definition": "The goals the element serves and the requirements that constrain it.",
+      "framework": "not built: function.json lists measures, not goals, and the element graph has no goal node",
+      "business": "goal and requirement records that name the element's function",
+      "nodes": [],
+      "edges": []
+    },
+    {
+      "id": "measures",
+      "group": "why",
+      "name": "Measures",
+      "definition": "The measures that say how well the element is doing.",
+      "framework": "workflow measures and function.json",
+      "business": "goal measures with recorded results",
+      "nodes": [
+        "measure"
+      ],
+      "edges": [
+        "measures"
+      ]
+    },
+    {
+      "id": "accountable-owner",
+      "group": "people",
+      "name": "Accountable owner",
+      "definition": "The one role or person who answers for the element.",
+      "framework": "the default rule in packages/naive/src/engine/element-owners.ts. The graph has no accountable edge. A role's raci edge names the part, and a separate accountable edge is not built",
+      "business": "operations/element-owners.json",
+      "nodes": [
+        "role"
+      ],
+      "edges": []
+    },
+    {
+      "id": "roles",
+      "group": "people",
+      "name": "Roles",
+      "definition": "The roles responsible, accountable, consulted or informed for the element.",
+      "framework": "each role's pcf RACI links, packages/naive/src/functions/pcf-roles.json",
+      "business": "the business's role overlay at governance/roles/",
+      "nodes": [
+        "role"
+      ],
+      "edges": [
+        "raci"
+      ]
+    },
+    {
+      "id": "performer",
+      "group": "people",
+      "name": "Performer",
+      "definition": "Whether an agent or a person performs the element's work.",
+      "framework": "the default kind in packages/naive/src/engine/activity-kinds.ts",
+      "business": "operations/activity-assignments.json",
+      "nodes": [
+        "element"
+      ],
+      "edges": []
+    },
+    {
+      "id": "stakeholders",
+      "group": "people",
+      "name": "Stakeholders",
+      "definition": "Who is consulted or informed about the element's work and its results.",
+      "framework": "RACI consulted and informed links",
+      "business": "the same. Parties named on the element's records are not built as graph nodes",
+      "nodes": [
+        "role"
+      ],
+      "edges": [
+        "raci"
+      ]
+    },
+    {
+      "id": "orchestrating-agent",
+      "group": "agents",
+      "name": "Orchestrating agent",
+      "definition": "The function agent or lead that coordinates the element's work.",
+      "framework": "the function agent and the lead whose portfolio holds the function. The orchestrates edge is not built",
+      "business": "an active worker of that role",
+      "nodes": [
+        "role",
+        "worker"
+      ],
+      "edges": []
+    },
+    {
+      "id": "workers",
+      "group": "agents",
+      "name": "Workers",
+      "definition": "The digital workers deployed for the element, each taking on its identity.",
+      "framework": "library roles whose pcf names the element",
+      "business": "active workers whose element field names it",
+      "nodes": [
+        "worker"
+      ],
+      "edges": [
+        "deployed-for"
+      ]
+    },
+    {
+      "id": "workflows",
+      "group": "work",
+      "name": "Workflows",
+      "definition": "The workflows that do the element's work.",
+      "framework": "a workflow's process (level 3) and a step's activity (level 4)",
+      "business": "runs in .naive/workflow-runs.jsonl",
+      "nodes": [
+        "workflow"
+      ],
+      "edges": [
+        "belongs-to",
+        "performs"
+      ]
+    },
+    {
+      "id": "skills",
+      "group": "work",
+      "name": "Skills",
+      "definition": "The skills an agent loads to do the element's work.",
+      "framework": "a SKILL.md whose frontmatter process_group names the element; skill facts no SKILL.md holds are on the element-anatomy record",
+      "business": "the skills the element's worker loads",
+      "nodes": [
+        "skill"
+      ],
+      "edges": [
+        "uses"
+      ]
+    },
+    {
+      "id": "practices",
+      "group": "work",
+      "name": "Practices",
+      "definition": "The methods, frameworks and standards the element follows.",
+      "framework": "not built: the graph has practice nodes and follows edges and does not read them yet; the element-anatomy record at packages/naive/src/functions/<function>/anatomy/<element>.json holds each practice",
+      "business": "inherited from the framework",
+      "nodes": [
+        "practice"
+      ],
+      "edges": [
+        "follows"
+      ]
+    },
+    {
+      "id": "decision-classes",
+      "group": "work",
+      "name": "Decision classes",
+      "definition": "The decision classes the element raises, with who decides each.",
+      "framework": "the function's decisions.json",
+      "business": "governance/decision-rights.json and governance/delegation.json",
+      "nodes": [
+        "decision-class"
+      ],
+      "edges": [
+        "raises"
+      ]
+    },
+    {
+      "id": "controls",
+      "group": "work",
+      "name": "Controls",
+      "definition": "The rules, enforced in code, that limit what the element's work may do: router reach and gate, harness settings and the operating system sandbox.",
+      "framework": "not built: the graph has control nodes and governed-by edges and does not read them yet; gate rules, write reach and the sandbox policy hold controls, and control facts no other record holds are on the element-anatomy record",
+      "business": "the business's gate config and the installed policy",
+      "nodes": [
+        "control"
+      ],
+      "edges": [
+        "governed-by"
+      ]
+    },
+    {
+      "id": "inputs-and-outputs",
+      "group": "information",
+      "name": "Inputs and outputs",
+      "definition": "The routes the element's work reads and writes.",
+      "framework": "workflow reads and step writes",
+      "business": "provenance lines for those routes",
+      "nodes": [
+        "route"
+      ],
+      "edges": [
+        "reads",
+        "writes"
+      ]
+    },
+    {
+      "id": "record-types",
+      "group": "information",
+      "name": "Record types",
+      "definition": "The record types the element's work writes.",
+      "framework": "the routes a step writes, resolved to record types",
+      "business": "live records of those types",
+      "nodes": [
+        "record"
+      ],
+      "edges": [
+        "writes",
+        "resolves"
+      ]
+    },
+    {
+      "id": "document-kinds",
+      "group": "information",
+      "name": "Document kinds",
+      "definition": "The document kinds built from the element's records.",
+      "framework": "packages/naive/src/functions/documents.json and each function's elements.json",
+      "business": "approved artifacts of those kinds",
+      "nodes": [
+        "document"
+      ],
+      "edges": [
+        "produces",
+        "reads"
+      ]
+    },
+    {
+      "id": "interfaces",
+      "group": "reach",
+      "name": "Interfaces",
+      "definition": "Naive's own APIs for the element's records: the routes the router serves and the MCP tools over them.",
+      "framework": "the route table",
+      "business": "the same routes, reachable for this business",
+      "nodes": [
+        "route"
+      ],
+      "edges": [
+        "resolves"
+      ]
+    },
+    {
+      "id": "applications-and-tools",
+      "group": "reach",
+      "name": "Applications and tools",
+      "definition": "Outside applications and services the element uses, and whether each is present.",
+      "framework": "packages/naive/src/functions/tools.json",
+      "business": "it/connections/ records that pass their check",
+      "nodes": [
+        "tool"
+      ],
+      "edges": [
+        "uses"
+      ]
+    },
+    {
+      "id": "service-offered",
+      "group": "reach",
+      "name": "Service offered",
+      "definition": "What the element provides to other elements or to customers.",
+      "framework": "packages/naive/src/functions/<function>/anatomy/<element>.json, record type element-anatomy",
+      "business": "inherited from the framework",
+      "nodes": [
+        "element"
+      ],
+      "edges": []
+    },
+    {
+      "id": "feeds-and-depends-on",
+      "group": "relations",
+      "name": "Feeds and depends on",
+      "definition": "The elements this one feeds and the elements it depends on.",
+      "framework": "feeds in packages/naive/src/engine/element-graph.ts",
+      "business": "element state in packages/naive/src/engine/element-effects.ts",
+      "nodes": [
+        "element"
+      ],
+      "edges": [
+        "feeds"
+      ]
+    },
+    {
+      "id": "external-links",
+      "group": "relations",
+      "name": "External links",
+      "definition": "The same work named in other frameworks: SCOR, ITIL 4, COBIT 2019, O*NET.",
+      "framework": "packages/naive/src/functions/<function>/anatomy/<element>.json, record type element-anatomy",
+      "business": "inherited from the framework",
+      "nodes": [
+        "element"
+      ],
+      "edges": []
+    }
+  ]
+}

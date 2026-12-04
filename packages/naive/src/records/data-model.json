@@ -1627,6 +1627,78 @@
       "note": "One function's essential documents and the elements they are made of, each element with exactly one home, a record type and its fields (EE-283). A document is built from its elements' homes; the strategy function's registry is the first"
     },
     {
+      "id": "anatomy-parts",
+      "layer": "interface",
+      "function": null,
+      "level": "method",
+      "schema": "packages/naive/src/records/anatomy-parts.schema.json",
+      "generator": "packages/naive/src/engine/generators/anatomy-parts.ts",
+      "paths": [
+        "packages/naive/src/functions/anatomy-parts.json"
+      ],
+      "refs": [
+        {
+          "field": "parts[].group",
+          "to": "(anatomy groups)",
+          "checked_by": "packages/naive/src/checks/check-anatomy.ts"
+        }
+      ],
+      "note": "The parts every APQC element has, in groups, each a cell per element graded absent, declared, built, verified or not applicable (EE-302, element anatomy). Each part names where the framework and a business hold it and the element graph's node kinds and edges its cell is read along. frameworkCells reads the framework cells along those edges. business.ts reads the business cells from a venture's assignments, workers, runs, connections and provenance"
+    },
+    {
+      "id": "anatomy-profiles",
+      "layer": "interface",
+      "function": null,
+      "level": "method",
+      "schema": "packages/naive/src/records/anatomy-profiles.schema.json",
+      "generator": "packages/naive/src/engine/generators/anatomy-profiles.ts",
+      "paths": [
+        "packages/naive/src/functions/anatomy-profiles.json"
+      ],
+      "refs": [
+        {
+          "field": "rules[].part",
+          "to": "anatomy-parts",
+          "checked_by": "packages/naive/src/checks/check-anatomy.ts"
+        }
+      ],
+      "note": "For each anatomy part, APQC level and performer, exactly one rule says whether the cell is required, inherited, not used at the level or not applicable because a person performs it (EE-302). A not-applicable cell cites the rule's id, which is derived from its part, levels and lone performer"
+    },
+    {
+      "id": "element-anatomy",
+      "layer": "interface",
+      "function": null,
+      "level": "method",
+      "schema": "packages/naive/src/records/element-anatomy.schema.json",
+      "generator": "packages/naive/src/engine/generators/element-anatomy.ts",
+      "paths": [
+        "packages/naive/src/functions/*/anatomy/*.json"
+      ],
+      "refs": [
+        {
+          "field": "element",
+          "to": "(pcf elements)",
+          "checked_by": "packages/naive/src/checks/check-element-anatomy.ts"
+        },
+        {
+          "field": "function",
+          "to": "department-catalog",
+          "checked_by": "packages/naive/src/checks/check-element-anatomy.ts"
+        },
+        {
+          "field": "skills[].id",
+          "to": "(function skills)",
+          "checked_by": "packages/naive/src/checks/check-element-anatomy.ts"
+        },
+        {
+          "field": "external_links[].code",
+          "to": "(onet occupations)",
+          "checked_by": "packages/naive/src/checks/check-element-anatomy.ts"
+        }
+      ],
+      "note": "One APQC element's home for the seven anatomy parts no other record holds (EE-302): purpose, outcome, practices, service offered, external links, and the skill and control facts no SKILL.md or control record holds. One file per element under the function that owns it. An agent drafts it and the provenance cites EE-302. Strategy's category and process groups are the first. The other functions are not built. This is not the Venture Anatomy Matrix cell"
+    },
+    {
       "id": "document-catalog",
       "layer": "interface",
       "function": null,
@@ -4533,6 +4605,22 @@
     {
       "path": "packages/naive/src/engine/generators/gaps.json",
       "reason": "EE-099: the record types still without a record generator, read by check-data-model.ts; a ratchet list, not a record"
+    },
+    {
+      "path": "packages/naive/src/engine/fixtures/sandbox-3.5.1.6.json",
+      "reason": "EE-302: the harness settings naive sandbox --element 3.5.1.6 prints, read by packages/naive/src/engine/harness-sandbox-test.ts; a fixture, not a record"
+    },
+    {
+      "path": "packages/naive/src/engine/fixtures/graph-3.5.1.6-neighbours.json",
+      "reason": "EE-302: the neighbours naive graph --element 3.5.1.6 --json prints, read by packages/naive/src/engine/element-graph-test.ts; a fixture, not a record"
+    },
+    {
+      "path": "packages/naive/src/engine/fixtures/anatomy-3.5.1.6.json",
+      "reason": "EE-302: the framework cells naive anatomy show 3.5.1.6 --json prints, read by packages/naive/src/engine/anatomy/framework-test.ts; a fixture, not a record"
+    },
+    {
+      "path": "packages/naive/src/engine/fixtures/anatomy-coaching-count.json",
+      "reason": "EE-302: the counts naive anatomy count prints for the coaching example, read by packages/naive/src/engine/anatomy/business-test.ts; a fixture, not a record"
     },
     {
       "path": "packages/naive/src/terms/fixtures/ontology-gate/pricing-admit.json",

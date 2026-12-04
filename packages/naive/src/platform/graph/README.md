@@ -8,15 +8,14 @@ The one machine every stateful node of a venture runs (EE-300, the venture graph
 
 Three classes of event settle most of the hard questions. An act is what an actor does and may be refused or held. An observation is what happened and is never refused when the system its `by` names fires it, because it already happened. A timer is the clock reaching a time the state itself names, and is never logged. A reaction is an event one node's logged line implies for another, fired during replay and never logged either.
 
-The node kinds themselves are layer B, one file per kind in [`../../engine/kinds/`](../../engine/kinds/README.md), and nothing here imports them. The worker is the first (EE-235) and the target part is the second. The door that admits a write is [`admit.ts`](./admit.ts). The timeline, propagation over edges and the checkpoint cache are the files beside this one, and none of them is built yet.
+The node kinds themselves are layer B, one file per kind in [`../../engine/kinds/`](../../engine/kinds/README.md), and nothing here imports them. The worker is the first (EE-235), the target part is the second, and the gap is a kind too. The door that admits a write is [`admit.ts`](./admit.ts). The timeline that orders events, propagation over edges and the checkpoint cache are the files beside this one, and none of them is built yet.
 
 ## Where things are
 
 | Path | Holds |
 |---|---|
 | [`machine.ts`](./machine.ts) | The interpreter. Node ids (`nodeId`, `parseNodeId`), actors and principals, the five stages, the cause list (`raiseCauses`, `clearCauses`, `standingOf`), the edge kinds, a kind's table (`NodeKind`, `DerivedKind`, `Move`, `EventSpec`, `Authority`), `mayFire`, `step`, `replay`, `describe`, `register`, `kinds` and `kindProblems`. |
-| [`admit.ts`](./admit.ts) | The door (EE-300). `admit` is the one place a write is judged: the table has a row, the guards hold, and the actor may fire it. `authorityTable` is the rows `naive authority` prints. `admitWrite` is the router's entry: it reads who is acting and calls `admitRecord`. Field rules and the worker's own-name rule are judged here too, because decoding a write into events (`stored.intents`) is not built. |
-| [`conformance.ts`](./conformance.ts) | One node kind whose only job is to exercise every feature of the interface: an act anyone may fire and an act only a person may, an act only the party a field names may fire, an observation, a timer, an overridable act, a guard, a self move, an absorbing state, a cause raised and cleared, a reduce and a field rule that never widens. A fixture: it holds no `stored`, so no record projects it and no route serves it. It is shipped rather than kept in a test because `lake build` checks the Lean cases generated from its table, and a case file is only worth building when the table it came from is the committed one. |
+| [`admit.ts`](./admit.ts) | The door (EE-300). `admit` is the one place a write is judged: the table has a row, the guards hold, and the actor may fire it. `authorityTable` is the rows `naive authority` prints. `admitWrite` is the router's entry: it reads who is acting and calls `admitRecord`. Field rules and the worker's own-name rule are judged here too, because decoding a write into events (`stored.intents`) is not built. || [`conformance.ts`](./conformance.ts) | One node kind whose only job is to exercise every feature of the interface: an act anyone may fire and an act only a person may, an act only the party a field names may fire, an observation, a timer, an overridable act, a guard, a self move, an absorbing state, a cause raised and cleared, a reduce and a field rule that never widens. A fixture: it holds no `stored`, so no record projects it and no route serves it. It is shipped rather than kept in a test because `lake build` checks the Lean cases generated from its table, and a case file is only worth building when the table it came from is the committed one. |
 | [`machine-test.ts`](./machine-test.ts) | The folder's test: the node id, the cause list, every outcome of `step`, `replay` with its timers and anomalies, `describe`, `register`, and each rule of `kindProblems` on a table that breaks it. |
 
 The door's three rules, in the order `step` reads them:
@@ -39,18 +38,17 @@ flowchart TD
 
 ## Run and test
 
-- `node packages/naive/src/platform/graph/machine-test.ts` is this folder's test. The door's test is [`../../interfaces/tests/admit-test.ts`](../../interfaces/tests/admit-test.ts), because it reads the engine kinds and platform imports only core, records and store. `node test.ts` runs both.
-- `node scripts/graph-lean.ts` writes [`GraphTables.lean`](../../../lean/Naive/Generated/GraphTables.lean) and [`GraphCases.lean`](../../../lean/Naive/Generated/GraphCases.lean) from the kinds registered here, and `--check` exits 1 when a committed file is stale. `lake build` in `packages/naive/lean` then checks every case against the model.
+- `node packages/naive/src/platform/graph/machine-test.ts` is this folder's test. The door's test is [`../../interfaces/tests/admit-test.ts`](../../interfaces/tests/admit-test.ts), because it reads the engine kinds and platform imports only core, records and store. `node test.ts` runs both.- `node scripts/graph-lean.ts` writes [`GraphTables.lean`](../../../lean/Naive/Generated/GraphTables.lean) and [`GraphCases.lean`](../../../lean/Naive/Generated/GraphCases.lean) from the kinds registered here, and `--check` exits 1 when a committed file is stale. `lake build` in `packages/naive/lean` then checks every case against the model.
 - The generated cases run `stepByGuards`, which is the kind's own table and the real `step` with the guards read by name and with `reduce`, `raises`, `clears` and `timers` left out, because the Lean model models the control and not the data. One generator then covers every kind whatever its real guards read. A kind's own guards, reduce and timers are tested in `machine-test.ts` instead.
 
 ## How it connects
 
-- Called by: [`admit.ts`](./admit.ts), the door, and [`../../engine/kinds/worker.ts`](../../engine/kinds/README.md), the worker kind, through `describe`. The kinds register when [`../../engine/agents/workers.ts`](../../engine/agents/workers.ts) loads, which the router already imports. The timeline and propagation are not built.
+- Called by: [`admit.ts`](./admit.ts), the door, [`../../engine/kinds/worker.ts`](../../engine/kinds/README.md), the worker kind, through `describe`, and [`kinds/gap.ts`](../../engine/kinds/gap.ts), which describes the gap kind and folds its events through `step`. The kinds register when [`../../engine/agents/workers.ts`](../../engine/agents/workers.ts) loads, which the router already imports. The timeline and propagation are not built.
 - Calls: `node:crypto` alone, for the sha256 of a kind's table. It imports no other unit, so layer A's rule holds.
 - Records: none. A kind says in its `stored` which record projects it, and the projection is the door's work, not the machine's.
 
 ## Not built
 
-- The timeline, propagation over edges and the checkpoint cache (EE-300, the units after this one). The door admits the worker and the target part. Admitting the other records is not built.
+- The timeline, propagation over edges and the checkpoint cache (EE-300, the units after this one). The door admits the worker and the target part. Of the node kinds, the worker, the target part and the gap are built. Admitting the other records is not built.
 - The field path parser: the machine holds the `FieldPath` type alone and the one parser lives with the document resolver.
 - A `kindProblems` rule for a timer whose event has no row in the state that names it. A timer's due instant comes from the node's data, so which state names it is not in the table; the check only requires that every timer event has a row somewhere.

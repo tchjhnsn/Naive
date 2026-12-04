@@ -18,6 +18,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { GAP } from "../packages/naive/src/engine/kinds/gap.ts";
 import { REGISTERED as TARGET } from "../packages/naive/src/engine/kinds/target-part.ts";
 import { REGISTERED as WORKER } from "../packages/naive/src/engine/kinds/worker.ts";
 import { REGISTERED as CONFORMANCE } from "../packages/naive/src/platform/graph/conformance.ts";
@@ -27,8 +28,8 @@ import type { Actor, Authority, Instant, KindId, RegisteredKind, StepCtx, System
 export const TABLES = "packages/naive/lean/Naive/Generated/GraphTables.lean";
 export const CASES = "packages/naive/lean/Naive/Generated/GraphCases.lean";
 
-/** Every kind the generator writes, one entry per kind module. Layer B's kinds join this list as they are built. */
-export const KINDS: readonly RegisteredKind[] = [...CONFORMANCE, ...TARGET, ...WORKER].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+/** Every kind the generator writes, one entry per kind module. Layer B's kinds join this list as they are built, one line each. */
+export const KINDS: readonly RegisteredKind[] = [...CONFORMANCE, GAP, ...TARGET, ...WORKER].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
 /** How many guards one state and event may name before the cases drive only none of them and all of them. */
 const GUARD_BOUND = 3;

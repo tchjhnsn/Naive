@@ -4,6 +4,8 @@ Up: [naive](../README.md)
 
 ## What this is
 
+Records that sit under no business, so they are nodes of no business's graph.
+
 Public synthetic exemplars (EE-198). Each one is generated, sits under no venture, and carries the label synthetic only when [`synthetic-record`](../src/terms/terms.ts) passes. `derived_from` cites public inputs. Each citation passes [`allowed-source`](../src/terms/sources.ts). A Dogfood path, a gold path or a run venture fails the check. Gold exemplars are not in this repository. They live in the private Dogfood repo, because a synthetic record keeps the statistical traits of its seed.
 
 ## Where things are

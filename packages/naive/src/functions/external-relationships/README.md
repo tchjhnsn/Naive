@@ -4,6 +4,8 @@ Up: [functions](../README.md)
 
 ## What this is
 
+In the box this module is one function node of the 13, the root of the APQC elements beneath it (process group, process and activity) and the home of the workflows that perform them and the records they write.
+
 The external relationships function (APQC 12.0, Manage External Relationships). Its governance side is who may speak for the venture; its operations side is investor relations, partners, press and government affairs. This module holds the skills, templates and frameworks Naive ships for it (EE-118 step 7). A function exists even when it ships nothing yet (EE-115), so the folder is here either way.
 
 ## Where things are

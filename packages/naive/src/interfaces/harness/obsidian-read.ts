@@ -20,7 +20,8 @@
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
-import { catalog as documentCatalog, cellText, kind as kindOf, passagePath, passagesFrom, passagesMarkdown, gathered, renderMarkdown, renderSections, type Read, type RenderedSection, type Section } from "../../engine/documents.ts";
+import { catalog as documentCatalog, cellText, kind as kindOf, passagesFrom, passagesMarkdown, renderMarkdown, renderSections, type Read, type RenderedSection, type Section } from "../../engine/documents.ts";
+import { passagePath, readsOf } from "../../engine/document-sources.ts";
 import { globRegExp } from "../../records/index.ts";
 import { routes } from "../../records/routes/routes.ts";
 import { call } from "../../router/router.ts";
@@ -105,6 +106,10 @@ export function documentEdits(c: DocumentCatalog, kindId: string, note: string, 
       if (!same(words, typeof r.value === "string" ? r.value : "")) { passages.set(s.id, words); passagesChanged = true; }
       continue;
     }
+    // A field path that names a list or one of its items (EE-300) has no place for the index this read-back needs,
+    // so it is refused rather than written to the wrong field. No shipped section names one (not built).
+    const listed = [s.field, s.items, ...(s.columns ?? []).map((c) => c.field)].some((f) => f !== undefined && /[[\]]/.test(f));
+    if (listed) { refuse(s, "this section reads a field path naming a list or one of its items, which the read-back cannot write back yet"); continue; }
     const as = s.as ?? "text";
     if (as === "table") {
       const rows = rowsOf(raw);
@@ -209,10 +214,7 @@ function readerFor(dir: string): Read {
   };
   walk("");
   const body = (f: string): unknown => { const t = readFileSync(join(dir, f), "utf8"); if (f.endsWith(".md")) return t; try { return JSON.parse(t); } catch { return null; } };
-  return (from) => {
-    const re = globRegExp(from);
-    return files.filter((f) => re.test(f) && (!from.includes("*") || gathered(f))).map((f) => ({ path: f, body: body(f) }));
-  };
+  return (from) => readsOf(from, files).map((f) => ({ path: f, body: body(f) }));
 }
 
 /** The workspace and id the router finds a business folder by. */

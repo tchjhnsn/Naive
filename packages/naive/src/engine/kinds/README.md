@@ -6,7 +6,7 @@ Up: [engine](../README.md)
 
 The node kinds of the venture graph (EE-300), layer B: one file per kind, each a table the one machine in [`../../platform/graph/machine.ts`](../../platform/graph/README.md) interprets. A kind says which states a thing of its sort has, which events it has, which rows move it, what data it carries and which record projects it; it holds no logic of its own, so every rule a kind states is read by the same `step` and proved once in Lean for every kind.
 
-The worker is the first real kind. It replaced the hand-written statechart that was `engine/agents/worker-state.ts`, with the rules unchanged: the machine is total, ended is absorbing, only a person moves a worker into active, no event changes its writes, and only an active worker has reach. The target part is the second. Accepting one is a person's act, and an agent is refused at the door.
+The worker is the first real kind. It replaced the hand-written statechart that was `engine/agents/worker-state.ts`, with the rules unchanged: the machine is total, ended is absorbing, only a person moves a worker into active, no event changes its writes, and only an active worker has reach. Its frozen fields include `element` (EE-302), the hierarchy id it was deployed for, and the table of states, events and rows is unchanged, so the Lean worker model is unchanged. The target part is the second. Accepting one is a person's act, and an agent is refused at the door. The gap is a kind too, and its table is generated with the others.
 
 ```mermaid
 stateDiagram-v2
@@ -31,13 +31,13 @@ stateDiagram-v2
   accepted --> accepted: accept or amend (person)
   accepted --> absent: remove (person)
 ```
-
 ## Where things are
 
 | Path | Holds |
 |---|---|
 | [`worker.ts`](./worker.ts) | The digital worker as a node kind (EE-235, EE-300): its five states, six events and ten rows, the fields a worker's record keeps, the record it shows in, and `transition`, `eventBetween`, `reachOf` and `fieldRules`, the four reads a worker's commands make of the table. |
 | [`target-part.ts`](./target-part.ts) | A part of a target architecture (EE-266, EE-300): absent, proposed or accepted. Anyone may add a part nobody has accepted. Accepting, changing or removing a part a person accepted is a person's act and an agent is refused (`door-elsewhere`), with the sentences the router already returned. |
+| [`gap.ts`](./gap.ts) | The gap between an accepted target part and its baseline (EE-269, EE-300): unread, met, open, changing_thing and the absorbing target_changed. Evidence is a reaction. The two choices are acts only a person may fire. |
 | [`worker-test.ts`](./worker-test.ts) | The folder's test: every status, event and actor through the machine, and the kind itself against `kindProblems`, the stages, the record it reads and writes, and its field rules. |
 
 ## Run and test
@@ -53,7 +53,7 @@ stateDiagram-v2
 
 ## Not built
 
-- Every other kind of the venture graph (EE-300, the units after this one). The target part is built.
+- The target part and the gap are built. Every other kind of the venture graph (EE-300, the units after this one) is not built.
 - The worker kind's `timers`, so nothing fires the expiry on its own; the eleventh unit owns it.
 - `stored.intents`, so a write is not yet decoded into events, and `stored.write` projects the status alone while `movePlan` still stamps who activated or ended a worker and when; the tenth unit owns both.
 - The guard on `propose` that a deployer deploys only its own role or below, which is `deployPlan`'s rule until the door lands; the seventh unit owns it.

@@ -72,11 +72,12 @@ const act = <P,>(spec: Omit<EventSpec<P>, "class" | "parse">): EventSpec<P> => (
 
 /**
  * The fields a worker's record keeps once it is proposed: what it was deployed as never changes, its writes never
- * widen, and only a person moves when it expires. `workerWriteRefusal` in
- * packages/naive/src/engine/agents/workers.ts reads these, so the names are written once.
+ * widen, and only a person moves when it expires. The element it was deployed for (EE-302) is one of those fields.
+ * `workerWriteRefusal` in packages/naive/src/engine/agents/workers.ts reads these, so the names are written once.
+ * The table of states, events and rows is unchanged, and so is the Lean worker model.
  */
 const FIXED = {
-  frozen: ["id", "role", "mode", "level", "sponsor", "started_at", "deployed_by", "task", "skills", "plan", "team"].map(f),
+  frozen: ["id", "role", "mode", "level", "sponsor", "started_at", "deployed_by", "task", "skills", "plan", "team", "element"].map(f),
   never_widens: [f("writes")],
   person_only: { fields: [f("expires")], agent: "refuse" as const, refuse_rule: "grants-reach" as const },
 };

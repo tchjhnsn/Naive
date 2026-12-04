@@ -9,6 +9,8 @@ description: "Four AI labs run through the Product Anatomy Matrix as worked exam
 
 # AI labs on the Product Anatomy Matrix
 
+Worked examples of that framework over outside companies, read from public sources. Nothing here is a node of any business's graph.
+
 Worked examples, requested by Torian on 2026-11-01 to study the frontier labs. Google is left out on purpose.
 
 | Lab | Input | Answers | Output | Main source |
