@@ -1,0 +1,109 @@
+{
+  "note": "The one audience vocabulary (EE-303). Who a document is written for. The ids are audience.schema.json, and the catalog and the enum must agree both ways. A route that serves this catalog is not built.",
+  "audiences": [
+    {
+      "id": "founder",
+      "title": "Founder",
+      "needs": "The founder needs the decisions only they can make, and what the business is betting.",
+      "max_visibility": "team",
+      "function": null,
+      "sources": ["iso-42010-2022-architecture-description"]
+    },
+    {
+      "id": "team",
+      "title": "Team",
+      "needs": "The team needs the work, who does it, and what done looks like.",
+      "max_visibility": "team",
+      "function": null,
+      "sources": ["iso-42010-2022-architecture-description"]
+    },
+    {
+      "id": "employee",
+      "title": "Employee",
+      "needs": "An employee needs what the job asks of them and what they can count on from the business.",
+      "max_visibility": "team",
+      "function": "human-capital",
+      "sources": ["iso-42010-2022-architecture-description"]
+    },
+    {
+      "id": "board",
+      "title": "Board",
+      "needs": "The board needs how the business is doing and the decisions it is asked to make.",
+      "max_visibility": "confidential",
+      "function": "external-relationships",
+      "sources": ["iso-42010-2022-architecture-description"]
+    },
+    {
+      "id": "investor",
+      "title": "Investor",
+      "needs": "An investor needs how the business is doing and what the money is for.",
+      "max_visibility": "confidential",
+      "function": "finance",
+      "sources": ["iso-42010-2022-architecture-description"]
+    },
+    {
+      "id": "lender",
+      "title": "Lender",
+      "needs": "A lender needs whether the business can pay what it owes.",
+      "max_visibility": "confidential",
+      "function": "finance",
+      "sources": ["iso-42010-2022-architecture-description"]
+    },
+    {
+      "id": "advisor",
+      "title": "Advisor",
+      "needs": "An advisor needs the question they are asked and the facts behind it.",
+      "max_visibility": "confidential",
+      "function": "external-relationships",
+      "sources": ["iso-42010-2022-architecture-description"]
+    },
+    {
+      "id": "counsel",
+      "title": "Counsel",
+      "needs": "Counsel needs the obligation, the risk, and the words that would bind the business.",
+      "max_visibility": "confidential",
+      "function": "risk-and-compliance",
+      "sources": ["iso-42010-2022-architecture-description"]
+    },
+    {
+      "id": "customer",
+      "title": "Customer",
+      "needs": "A customer needs what they get, what it costs, and what they do next.",
+      "max_visibility": "public",
+      "function": "marketing-and-sales",
+      "sources": ["iso-42010-2022-architecture-description"]
+    },
+    {
+      "id": "partner",
+      "title": "Partner",
+      "needs": "A partner needs what each side does and what they share.",
+      "max_visibility": "confidential",
+      "function": "external-relationships",
+      "sources": ["iso-42010-2022-architecture-description"]
+    },
+    {
+      "id": "supplier",
+      "title": "Supplier",
+      "needs": "A supplier needs what is ordered, when it is due, and how it is paid.",
+      "max_visibility": "confidential",
+      "function": "supply-chain",
+      "sources": ["iso-42010-2022-architecture-description"]
+    },
+    {
+      "id": "regulator",
+      "title": "Regulator",
+      "needs": "A regulator needs what the business must show and the evidence for it.",
+      "max_visibility": "confidential",
+      "function": "risk-and-compliance",
+      "sources": ["iso-42010-2022-architecture-description"]
+    },
+    {
+      "id": "public",
+      "title": "Public",
+      "needs": "The public needs what the business is and what it will stand behind.",
+      "max_visibility": "public",
+      "function": "marketing-and-sales",
+      "sources": ["iso-42010-2022-architecture-description"]
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "audience-catalog.schema.json",
+  "title": "Audience catalog",
+  "description": "Who a document is written for (EE-303). One entry per audience id in audience.schema.json, each saying what that reader needs from a document, how far its words may travel, and which function answers for that reader when one does. The catalog sits at packages/naive/src/functions/audiences.json. packages/naive/src/checks/check-audience.ts holds it to the enum, to departments.json and to the reference ids. A route that serves it is not built.",
+  "type": "object",
+  "required": ["audiences"],
+  "additionalProperties": false,
+  "properties": {
+    "note": { "type": "string" },
+    "audiences": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The audiences, in the order the catalog lists them. The check compares this set with audience.schema.json and ignores the order.",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "needs", "max_visibility", "function", "sources"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "audience.schema.json" },
+          "title": { "type": "string", "minLength": 1, "description": "The name a reading copy uses for this audience." },
+          "needs": { "type": "string", "minLength": 1, "description": "What this reader needs from a document, in one sentence." },
+          "max_visibility": {
+            "enum": ["public", "confidential", "team"],
+            "description": "How far words written for this audience may travel. public may be published. confidential stays with that reader. team stays inside the business."
+          },
+          "function": {
+            "type": ["string", "null"],
+            "description": "The function in packages/naive/src/functions/departments.json that answers for this reader, or null when no one function does."
+          },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "Reference ids for why this audience is one the vocabulary names.",
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    }
+  }
+}

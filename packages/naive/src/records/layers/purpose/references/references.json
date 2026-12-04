@@ -399,7 +399,8 @@
       "informs": [
         "noun:venture-anatomy",
         "noun:view",
-        "noun:viewpoint"
+        "noun:viewpoint",
+        "field:audience-catalog.audiences"
       ],
       "stance": {
         "is": "adopted",

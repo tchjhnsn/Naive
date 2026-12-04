@@ -39,6 +39,7 @@
     "route-aliases",
     "adapter",
     "artifact",
+    "audience-catalog",
     "document-catalog",
     "document-elements",
     "anatomy-parts",

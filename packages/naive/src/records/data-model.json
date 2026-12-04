@@ -1699,6 +1699,22 @@
       "note": "One APQC element's home for the seven anatomy parts no other record holds (EE-302): purpose, outcome, practices, service offered, external links, and the skill and control facts no SKILL.md or control record holds. One file per element under the function that owns it. An agent drafts it and the provenance cites EE-302. Strategy's category and process groups are the first. The other functions are not built. This is not the Venture Anatomy Matrix cell"
     },
     {
+      "id": "audience-catalog",
+      "layer": "interface",
+      "function": null,
+      "level": "method",
+      "schema": "packages/naive/src/records/audience-catalog.schema.json",
+      "generator": "packages/naive/src/engine/generators/audiences.ts",
+      "paths": [
+        "packages/naive/src/functions/audiences.json"
+      ],
+      "refs": [
+        { "field": "audiences[].function", "to": "department-catalog", "checked_by": "packages/naive/src/checks/check-audience.ts" },
+        { "field": "audiences[].sources", "to": "reference", "checked_by": "packages/naive/src/checks/check-audience.ts" }
+      ],
+      "note": "The one audience vocabulary (EE-303): who a document is written for, what that reader needs, and how far its words may travel. The catalog and audience.schema.json agree both ways. A route that serves the catalog is not built."
+    },
+    {
       "id": "document-catalog",
       "layer": "interface",
       "function": null,

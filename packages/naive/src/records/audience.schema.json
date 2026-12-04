@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "audience.schema.json",
+  "title": "Audience",
+  "description": "The one audience vocabulary (EE-303). A document, an artifact and a stakeholder update name who they are written for with these ids and no others. The catalog at packages/naive/src/functions/audiences.json and this enum must agree both ways: every catalog id is one of these values, and every value here is a catalog id. packages/naive/src/checks/check-audience.ts holds them to each other.",
+  "type": "string",
+  "enum": [
+    "founder",
+    "team",
+    "employee",
+    "board",
+    "investor",
+    "lender",
+    "advisor",
+    "counsel",
+    "customer",
+    "partner",
+    "supplier",
+    "regulator",
+    "public"
+  ]
+}
