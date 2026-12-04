@@ -32,6 +32,22 @@
 // Each depends-on names its evidence: the record type, and the document kind when A needs it as a document's source.
 // A role reading what it produces itself is not a dependency. A cycle of depends-on is reported, never refused.
 //
+// The element anatomy (EE-302) adds the node kinds the parts name and the graph lacked. An element points at what it
+// uses, what measures it, the decision classes it raises, the practices it follows and the controls that govern it.
+// A worker points at the element it is deployed for. Practice and control have no source yet, so the kinds exist and
+// a caller can name them, and the shipped graph holds none.
+//
+//   uses           element -> skill          a SKILL.md whose process_group names the element, and a step's skill on
+//                                            each element that step is attached to
+//   uses           element -> tool           a tool in tools.json whose process_groups name the element
+//   measures       element -> measure        a measure in the function's function.json, on its category, and a
+//                                            workflow's measures, on each element its steps are attached to
+//   raises         element -> decision-class a class in the function's decisions.json, on its category, and a class
+//                                            a step raises, on each element that step is attached to
+//   follows        element -> practice       no source yet (not built)
+//   governed-by    element -> control        no source yet (not built)
+//   deployed-for   worker -> element         an active worker of a business (--venture) whose element names it
+//
 // A step is attached to its activity and every ancestor of it, and always to its function's category. A workflow is
 // attached to every element one of its steps is attached to. Feeds join elements of the same level only, and each
 // names its evidence: the writing workflow, step and route, the reading workflow and route, and the record type. A
@@ -48,7 +64,7 @@
 import { Effect, Graph, Option } from "effect";
 import type { Predicate } from "effect";
 import { join } from "node:path";
-import { readJson } from "../core/effect/fs.ts";
+import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { CannotRun } from "../core/effect/errors.ts";
 import type { NaiveError } from "../core/effect/errors.ts";
 import { runMain } from "../core/effect/run.ts";
@@ -65,8 +81,16 @@ import { kindRecordTypes, recordPaths } from "./document-sources.ts";
 import { routeMatches } from "./due.ts";
 import { functionsOf } from "./research-programs.ts";
 
-/** The part of a function workflow the graph reads. */
-export type GraphWorkflow = Pick<FunctionWorkflow, "id" | "function" | "title" | "trigger" | "reads" | "steps">;
+/** The part of a function workflow the graph reads. `measures` is optional so a fixture that names none still builds. */
+export type GraphWorkflow = Pick<FunctionWorkflow, "id" | "function" | "title" | "trigger" | "reads" | "steps"> & {
+  readonly measures?: readonly string[],
+};
+/** One anatomy fact and the elements it attaches to. The element ids are hierarchy ids or catalog activity ids. */
+export type GraphLink = { readonly id: string, readonly elements: readonly string[] };
+/** A skill and the function module it comes from. */
+export type GraphSkill = GraphLink & { readonly function: string };
+/** A worker of one business. `element` is the hierarchy id it is deployed for, or null when it names none. */
+export type GraphWorker = { readonly id: string, readonly role: string, readonly status: string, readonly element: string | null };
 /** One element as input: a PCF element or a catalog activity, with its parent. */
 export type ElementIn = { readonly id: string, readonly name: string, readonly level: number, readonly parent: string | null };
 export interface GraphInput {
@@ -81,6 +105,20 @@ export interface GraphInput {
   readonly roles?: readonly GraphRole[],
   /** Each document kind a role may produce and the record types its sections read. A kind missing here reads none. */
   readonly documents?: Readonly<Record<string, readonly string[]>>,
+  /** Skills (EE-302). None leaves the graph without skill nodes. */
+  readonly skills?: readonly GraphSkill[],
+  /** Measures, by telos kind (EE-302). */
+  readonly measures?: readonly GraphLink[],
+  /** Decision classes (EE-302). */
+  readonly decisionClasses?: readonly GraphLink[],
+  /** Tools from tools.json (EE-302). A tool with no elements is universal. */
+  readonly tools?: readonly GraphLink[],
+  /** Workers of one business (EE-302). The shipped graph has none. A venture passes its own. */
+  readonly workers?: readonly GraphWorker[],
+  /** Practices (EE-302). No source is shipped, so this stays empty. Not built. */
+  readonly practices?: readonly GraphLink[],
+  /** Controls (EE-302). No source is shipped, so this stays empty. Not built. */
+  readonly controls?: readonly GraphLink[],
 }
 /** The part of a role the graph reads. */
 export type GraphRole = Pick<Role, "id" | "name" | "kind"> & {
@@ -96,7 +134,14 @@ export type RouteNode = { readonly kind: "route", readonly id: string };
 export type RecordNode = { readonly kind: "record", readonly id: string };
 export type DocumentNode = { readonly kind: "document", readonly id: string };
 export type RoleNode = { readonly kind: "role", readonly id: string, readonly name: string, readonly role_kind: Role["kind"] };
-export type GraphNode = ElementNode | WorkflowNode | RouteNode | RecordNode | DocumentNode | RoleNode;
+export type SkillNode = { readonly kind: "skill", readonly id: string, readonly function: string };
+export type MeasureNode = { readonly kind: "measure", readonly id: string };
+export type DecisionClassNode = { readonly kind: "decision-class", readonly id: string };
+export type ToolNode = { readonly kind: "tool", readonly id: string };
+export type WorkerNode = { readonly kind: "worker", readonly id: string, readonly role: string, readonly status: string };
+export type PracticeNode = { readonly kind: "practice", readonly id: string };
+export type ControlNode = { readonly kind: "control", readonly id: string };
+export type GraphNode = ElementNode | WorkflowNode | RouteNode | RecordNode | DocumentNode | RoleNode | SkillNode | MeasureNode | DecisionClassNode | ToolNode | WorkerNode | PracticeNode | ControlNode;
 /** Why role A depends on role B: a record type B produces that A reads, or that a document kind A produces is rendered from. */
 export interface Dependency {
   readonly record: string,
@@ -122,7 +167,8 @@ export type GraphEdge =
   | { readonly kind: "feeds", readonly evidence: readonly Feed[] }
   | { readonly kind: "raci", readonly raci: Raci }
   | { readonly kind: "produces" }
-  | { readonly kind: "depends-on", readonly evidence: readonly Dependency[] };
+  | { readonly kind: "depends-on", readonly evidence: readonly Dependency[] }
+  | { readonly kind: "uses" | "measures" | "raises" | "follows" | "governed-by" | "deployed-for" };
 export interface ElementGraph {
   readonly graph: Graph.DirectedGraph<GraphNode, GraphEdge>,
   /** Each node's key, `<kind>:<id>`, to its index. */
@@ -229,6 +275,20 @@ export function buildGraph(input: GraphInput): ElementGraph {
     if (evidence.size) feeds.push({ from: a.id, to: b.id, evidence: [...evidence.entries()].sort(([x], [y]) => byString(x, y)).map(([, f]) => f) });
   }
 
+  const byId = <T extends { readonly id: string }>(rows: readonly T[] | undefined): T[] => {
+    const seen = new Set<string>();
+    const out: T[] = [];
+    for (const row of [...(rows ?? [])].sort((a, b) => byString(a.id, b.id))) if (!seen.has(row.id)) { seen.add(row.id); out.push(row); }
+    return out;
+  };
+  const skills = byId(input.skills);
+  const measures = byId(input.measures);
+  const decisionClasses = byId(input.decisionClasses);
+  const tools = byId(input.tools);
+  const workers = byId(input.workers);
+  const practices = byId(input.practices);
+  const controls = byId(input.controls);
+
   const index = new Map<string, Graph.NodeIndex>();
   const graph = Graph.directed<GraphNode, GraphEdge>((m) => {
     const add = (n: GraphNode) => { index.set(keyOf(n), Graph.addNode(m, n)); };
@@ -244,6 +304,13 @@ export function buildGraph(input: GraphInput): ElementGraph {
     for (const r of recordTypes) add({ kind: "record", id: r });
     for (const d of documents) add({ kind: "document", id: d });
     for (const r of roles) add({ kind: "role", id: r.id, name: r.name, role_kind: r.kind });
+    for (const s of skills) add({ kind: "skill", id: s.id, function: s.function });
+    for (const m of measures) add({ kind: "measure", id: m.id });
+    for (const c of decisionClasses) add({ kind: "decision-class", id: c.id });
+    for (const t of tools) add({ kind: "tool", id: t.id });
+    for (const w of workers) add({ kind: "worker", id: w.id, role: w.role, status: w.status });
+    for (const p of practices) add({ kind: "practice", id: p.id });
+    for (const c of controls) add({ kind: "control", id: c.id });
     for (const e of elements) { const parent = all.get(e.id)?.parent; if (parent && used.has(parent)) edge(at("element", parent), at("element", e.id), { kind: "contains" }); }
     for (const w of workflows) {
       const wi = at("workflow", `${w.function}/${w.id}`);
@@ -268,6 +335,16 @@ export function buildGraph(input: GraphInput): ElementGraph {
       for (const x of [...new Set(r.reads)].sort(byString)) edge(ri, at("record", x), { kind: "reads" });
     }
     for (const d of dependsOn) edge(at("role", d.from), at("role", d.to), { kind: "depends-on", evidence: d.evidence });
+    const on = (rows: readonly GraphLink[], kind: GraphNode["kind"], edgeKind: "uses" | "measures" | "raises" | "follows" | "governed-by") => {
+      for (const row of rows) for (const id of [...row.elements].sort(byElement)) if (used.has(id)) edge(at("element", id), at(kind, row.id), { kind: edgeKind });
+    };
+    on(skills, "skill", "uses");
+    on(tools, "tool", "uses");
+    on(measures, "measure", "measures");
+    on(decisionClasses, "decision-class", "raises");
+    on(practices, "practice", "follows");
+    on(controls, "control", "governed-by");
+    for (const w of workers) if (w.status === "active" && w.element !== null && used.has(w.element)) edge(at("worker", w.id), at("element", w.element), { kind: "deployed-for" });
   });
   return { graph, index };
 }
@@ -295,6 +372,44 @@ const neighbours = (g: ElementGraph, ref: string, direction: "incoming" | "outgo
 export const upstream = (g: ElementGraph, ref: string): Neighbour[] => neighbours(g, ref, "incoming");
 /** The elements this one feeds, each with its evidence. */
 export const downstream = (g: ElementGraph, ref: string): Neighbour[] => neighbours(g, ref, "outgoing");
+
+/** The anatomy neighbours of one element (EE-302): the nodes on its part edges, each list sorted by id. */
+export interface ElementNeighbours {
+  readonly skills: readonly SkillNode[],
+  readonly measures: readonly MeasureNode[],
+  readonly decision_classes: readonly DecisionClassNode[],
+  readonly tools: readonly ToolNode[],
+  readonly workers: readonly WorkerNode[],
+  readonly controls: readonly ControlNode[],
+  readonly practices: readonly PracticeNode[],
+}
+
+/** The skills, measures, decision classes, tools, workers, controls and practices one element reaches along its part edges. */
+export function elementNeighbours(g: ElementGraph, ref: string): ElementNeighbours {
+  const none = (): ElementNeighbours => ({ skills: [], measures: [], decision_classes: [], tools: [], workers: [], controls: [], practices: [] });
+  const element = elementOf(g, ref);
+  if (!element) return none();
+  const i = g.index.get(keyOf(element));
+  if (i === undefined) return none();
+  const skills: SkillNode[] = [], measures: MeasureNode[] = [], decisionClasses: DecisionClassNode[] = [], tools: ToolNode[] = [], controls: ControlNode[] = [], practices: PracticeNode[] = [];
+  for (const x of Graph.outgoingEdges(g.graph, i).map((e) => edgeAt(g, e))) {
+    const n = nodeAt(g, x.target);
+    if (x.data.kind === "uses" && n.kind === "skill") skills.push(n);
+    else if (x.data.kind === "uses" && n.kind === "tool") tools.push(n);
+    else if (x.data.kind === "measures" && n.kind === "measure") measures.push(n);
+    else if (x.data.kind === "raises" && n.kind === "decision-class") decisionClasses.push(n);
+    else if (x.data.kind === "follows" && n.kind === "practice") practices.push(n);
+    else if (x.data.kind === "governed-by" && n.kind === "control") controls.push(n);
+  }
+  const workers: WorkerNode[] = [];
+  for (const x of Graph.incomingEdges(g.graph, i).map((e) => edgeAt(g, e))) {
+    if (x.data.kind !== "deployed-for") continue;
+    const n = nodeAt(g, x.source);
+    if (n.kind === "worker") workers.push(n);
+  }
+  const byId = <T extends { readonly id: string }>(rows: T[]): T[] => rows.sort((a, b) => byString(a.id, b.id));
+  return { skills: byId(skills), measures: byId(measures), decision_classes: byId(decisionClasses), tools: byId(tools), workers: byId(workers), controls: byId(controls), practices: byId(practices) };
+}
 
 /** Each route node's record types, or the route itself when it resolves to none, and who reads and writes it. */
 const routeUse = (g: ElementGraph) => {
@@ -415,10 +530,93 @@ export function roleMermaid(g: ElementGraph, only?: string): string {
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const FUNCTIONS = "packages/naive/src/functions";
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+
+/** The `process_group` a SKILL.md's frontmatter names, or null. The same read as `processGroupOf` in
+ *  check-pcf-coverage.ts. The engine does not import checks, so the frontmatter read lives here too. */
+export const skillProcessGroup = (text: string): string | null => {
+  const front = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? "";
+  const found = /^process_group:\s*["']?([0-9.]+)["']?\s*$/m.exec(front);
+  return found ? found[1] : null;
+};
+
+/** The facts the anatomy links are derived from. Workflows, skills, function measures, decision rows and tools. */
+export interface FrameworkFacts {
+  readonly elements: readonly ElementIn[],
+  readonly functions: readonly { readonly id: string, readonly category: string }[],
+  readonly workflows: readonly GraphWorkflow[],
+  readonly skills: readonly { readonly id: string, readonly function: string, readonly processGroup: string | null }[],
+  readonly functionMeasures: readonly { readonly function: string, readonly measures: readonly string[] }[],
+  readonly decisionRows: readonly { readonly function: string, readonly classes: readonly string[] }[],
+  readonly tools: readonly GraphLink[],
+}
+
+/** The skill, measure, decision-class and tool links (EE-302). Pure. A step's skill, measures and raised classes
+ *  attach to every element that step is attached to. A skill's process group and a tool's process groups attach to
+ *  that element only. A function's measures and decision classes attach to its category. */
+export function frameworkLinks(facts: FrameworkFacts): Pick<GraphInput, "skills" | "measures" | "decisionClasses" | "tools"> {
+  const parent = new Map(facts.elements.map((e) => [e.id, e.parent]));
+  const chain = (id: string): string[] => {
+    const out: string[] = [];
+    for (let cur: string | null | undefined = id; cur && !out.includes(cur); cur = parent.get(cur) ?? null) out.push(cur);
+    return out;
+  };
+  const categoryOf = new Map(facts.functions.map((f) => [f.id, f.category]));
+  const attached = (w: GraphWorkflow, s: GraphWorkflow["steps"][number]): string[] => {
+    const category = categoryOf.get(w.function);
+    return [...new Set([...(s.activity ? chain(s.activity) : []), ...(category ? [category] : [])])];
+  };
+  const skills = new Map<string, { function: string, elements: Set<string> }>();
+  const touch = (id: string, fn: string, element?: string) => {
+    const cur = skills.get(id) ?? { function: fn, elements: new Set<string>() };
+    if (element) cur.elements.add(element);
+    skills.set(id, cur);
+  };
+  const bag = () => new Map<string, Set<string>>();
+  const measures = bag(), classes = bag();
+  const add = (m: Map<string, Set<string>>, id: string, element: string) => { const set = m.get(id) ?? new Set<string>(); set.add(element); m.set(id, set); };
+  for (const s of facts.skills) { touch(s.id, s.function); if (s.processGroup) touch(s.id, s.function, s.processGroup); }
+  for (const row of facts.functionMeasures) { const category = categoryOf.get(row.function); if (category) for (const id of row.measures) add(measures, id, category); }
+  for (const row of facts.decisionRows) { const category = categoryOf.get(row.function); if (category) for (const id of row.classes) add(classes, id, category); }
+  for (const w of facts.workflows) {
+    const mine = new Set<string>();
+    for (const s of w.steps) for (const e of attached(w, s)) mine.add(e);
+    for (const id of w.measures ?? []) for (const e of mine) add(measures, id, e);
+    for (const s of w.steps) {
+      const at = attached(w, s);
+      if (s.skill) for (const e of at) touch(s.skill, w.function, e);
+      for (const id of s.raises ?? []) for (const e of at) add(classes, id, e);
+    }
+  }
+  const links = (m: Map<string, Set<string>>): GraphLink[] => [...m.entries()].sort(([a], [b]) => byString(a, b)).map(([id, set]) => ({ id, elements: [...set].sort(byElement) }));
+  return {
+    skills: [...skills.entries()].sort(([a], [b]) => byString(a, b)).map(([id, s]) => ({ id, function: s.function, elements: [...s.elements].sort(byElement) })),
+    measures: links(measures),
+    decisionClasses: links(classes),
+    tools: [...facts.tools].sort((a, b) => byString(a.id, b.id)).map((t) => ({ id: t.id, elements: [...new Set(t.elements)].sort(byElement) })),
+  };
+}
+
+/** The workers of one business, from operations/workers/*.json. A file that is not an object is skipped. `element`
+ *  is read when the record names one. The worker schema does not have the field yet (not built). */
+export const readWorkers = (dir: string): Effect.Effect<GraphWorker[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+  const fs = yield* VentureFs;
+  const folder = join(dir, "operations/workers");
+  if (!(yield* fs.isDirectory(folder))) return [];
+  const out: GraphWorker[] = [];
+  for (const name of yield* fs.list(folder)) {
+    if (!name.endsWith(".json")) continue;
+    const value = yield* readJson(join(folder, name)).pipe(Effect.orElseSucceed(() => null));
+    if (!isObject(value) || typeof value.id !== "string") continue;
+    out.push({ id: value.id, role: typeof value.role === "string" ? value.role : "", status: typeof value.status === "string" ? value.status : "", element: typeof value.element === "string" ? value.element : null });
+  }
+  return out.sort((a, b) => byString(a.id, b.id));
+});
 
 /** The input for the shipped function modules: PCF 8.0, the activity catalog, every workflow, the route table, the role
- *  library and the document catalog. */
+ *  library, the document catalog, and the anatomy links (EE-302). Practice, control and worker stay empty here. */
 export const shippedInput = (): Effect.Effect<GraphInput, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+  const fs = yield* VentureFs;
   const pcf: Pcf = yield* readPcf();
   const catalog: ActivityCatalog = yield* readCatalog();
   const departments = yield* readJson(naivePath(`${FUNCTIONS}/departments.json`));
@@ -431,11 +629,31 @@ export const shippedInput = (): Effect.Effect<GraphInput, NaiveError, "naive/Ven
     ...catalog.activities.map((a) => { const parent = a.process ?? a.process_group; return { id: a.id, name: a.statement, level: (levels.get(parent) ?? 2) + 1, parent }; }),
   ];
   const workflows: GraphWorkflow[] = [];
+  const skillFacts: FrameworkFacts["skills"][number][] = [];
+  const functionMeasures: FrameworkFacts["functionMeasures"][number][] = [];
+  const decisionRows: FrameworkFacts["decisionRows"][number][] = [];
   for (const f of functionIds()) {
     const spec = functionAgent(f);
+    const manifest = yield* readJson(join(spec.module, "function.json"));
+    functionMeasures.push({ function: f, measures: strings(isObject(manifest) ? manifest.measures : null) });
+    const decisions = yield* readJson(join(spec.module, "decisions.json")).pipe(Effect.orElseSucceed(() => null));
+    const classes = isObject(decisions) ? (Array.isArray(decisions.rows) ? decisions.rows : []).flatMap((row) => (isObject(row) && typeof row.class === "string" ? [row.class] : [])) : [];
+    decisionRows.push({ function: f, classes });
+    for (const skill of spec.skills) {
+      const rel = skill.path.replace(/^\/function\//, "").replace(/\/$/, "");
+      skillFacts.push({ id: skill.name, function: f, processGroup: skillProcessGroup(yield* fs.readText(join(spec.module, rel, "SKILL.md"))) });
+    }
     for (const w of spec.workflows) workflows.push((yield* readJson(join(spec.module, "workflows", `${w}.json`))) as GraphWorkflow);
   }
-  return { elements, functions, workflows, records: resolveRecords(workflows), ...shippedRoles() };
+  const toolsJson = yield* readJson(naivePath(`${FUNCTIONS}/tools.json`));
+  const toolFacts: GraphLink[] = isObject(toolsJson) && Array.isArray(toolsJson.tools)
+    ? toolsJson.tools.flatMap((t) => (isObject(t) && typeof t.id === "string" ? [{ id: t.id, elements: strings(t.process_groups) }] : []))
+    : [];
+  return {
+    elements, functions, workflows, records: resolveRecords(workflows), ...shippedRoles(),
+    ...frameworkLinks({ elements, functions, workflows, skills: skillFacts, functionMeasures, decisionRows, tools: toolFacts }),
+    workers: [], practices: [], controls: [],
+  };
 });
 
 /** The input narrowed to the functions a business lists: their categories, their workflows and the routes those name,
@@ -453,7 +671,24 @@ export function narrowTo(input: GraphInput, listed: readonly string[]): GraphInp
     const pcf = r.pcf.filter((p) => categories.has(categoryOf(p.id)));
     return r.pcf.length && !pcf.length ? [] : [{ ...r, pcf }];
   });
-  return { ...input, functions, workflows, records: Object.fromEntries(Object.entries(input.records).filter(([k]) => patterns.has(k))), ...(roles ? { roles } : {}) };
+  const under = (id: string) => categories.has(categoryOf(id));
+  const links = (rows: readonly GraphLink[] | undefined): GraphLink[] => (rows ?? []).flatMap((row) => {
+    if (!row.elements.length) return [row];
+    const elements = row.elements.filter(under);
+    return elements.length ? [{ ...row, elements }] : [];
+  });
+  const skills = (input.skills ?? []).flatMap((row) => {
+    if (!keep.has(row.function)) return [];
+    if (!row.elements.length) return [row];
+    const elements = row.elements.filter(under);
+    return elements.length ? [{ ...row, elements }] : [];
+  });
+  const workers = (input.workers ?? []).filter((w) => w.element === null || under(w.element));
+  return {
+    ...input, functions, workflows, records: Object.fromEntries(Object.entries(input.records).filter(([k]) => patterns.has(k))),
+    skills, measures: links(input.measures), decisionClasses: links(input.decisionClasses), tools: links(input.tools),
+    workers, practices: links(input.practices), controls: links(input.controls), ...(roles ? { roles } : {}),
+  };
 }
 
 /** The role library as graph roles, each artifact resolved through artifactKind (an unknown one is left out, and
@@ -498,7 +733,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const listed = venture === undefined ? null : functionsOf(venture);
     if (listed !== null && !listed.length) return yield* new CannotRun({ message: `${venture}/venture.json lists no function in departments` });
     if (listed !== null && fn && !listed.includes(fn)) return yield* new CannotRun({ message: `the business does not list ${fn} in venture.json departments: it lists ${listed.join(", ")}` });
-    const g = buildGraph(listed === null ? yield* shippedInput() : narrowTo(yield* shippedInput(), listed));
+    const shipped = yield* shippedInput();
+    const withWorkers = { ...shipped, workers: venture === undefined ? shipped.workers ?? [] : yield* readWorkers(venture) };
+    const g = buildGraph(listed === null ? withWorkers : narrowTo(withWorkers, listed));
     if (ro !== undefined) {
       const v = roleView(g, ro);
       if (!v) return yield* new CannotRun({ message: `no role ${ro} in the role library (packages/naive/src/roles/)` });
@@ -525,15 +762,24 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (ref !== undefined) {
       const e = elementOf(g, ref);
       if (!e) return yield* new CannotRun({ message: `no element ${ref} in the graph: name a function, an APQC hierarchy id a workflow reaches, or a catalog activity a step performs` });
-      const up = upstream(g, ref), down = downstream(g, ref);
+      const up = upstream(g, ref), down = downstream(g, ref), near = elementNeighbours(g, ref);
       const routesOf = (w: string) => w.split(/[#\s]/)[0];
       const mine = (l: LooseRoute[]) => (fn ? l.filter((r) => r.by.some((b) => routesOf(b).startsWith(`${fn}/`))) : []);
-      if (args.includes("--json")) { console.log(JSON.stringify({ element: e, upstream: up, downstream: down, ...(fn ? { unfed: mine(unfed(g)), unread: mine(unread(g)) } : {}) }, null, 2)); return; }
+      if (args.includes("--json")) { console.log(JSON.stringify({ element: e, upstream: up, downstream: down, neighbours: near, ...(fn ? { unfed: mine(unfed(g)), unread: mine(unread(g)) } : {}) }, null, 2)); return; }
       console.log(label(e));
       for (const [title, list] of [["Fed by", up], ["Feeds", down]] as const) {
         console.log(`\n${title} (${list.length}):`);
         for (const n of list) { console.log(`  ${label(n.element)}`); for (const f of n.evidence) console.log(`    ${evidenceLine(f)}`); }
       }
+      const line = (title: string, rows: readonly { readonly id: string }[]) => console.log(`  ${title} (${rows.length}):${rows.length ? ` ${rows.map((r) => r.id).join(", ")}` : ""}`);
+      console.log("\nNeighbours:");
+      line("skills", near.skills);
+      line("measures", near.measures);
+      line("decision classes", near.decision_classes);
+      line("tools", near.tools);
+      line("workers", near.workers);
+      line("controls", near.controls);
+      line("practices", near.practices);
       if (fn) {
         for (const [title, list] of [["Reads that no workflow writes", mine(unfed(g))], ["Writes that no workflow reads", mine(unread(g))]] as const) {
           console.log(`\n${title} (${list.length}):`);

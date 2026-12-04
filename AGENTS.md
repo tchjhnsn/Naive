@@ -425,6 +425,14 @@ A imports only A, B imports A and B, and C and D import any layer.
   The build is pure and deterministic.
   It needs no venture.
   With `--venture <dir>` it is narrowed by `narrowTo` to the functions the business lists in venture.json departments: their categories and workflows, and each library role linked to an element under one of them, keeping only those links, while a role linked to no element stays; it refuses a `--function` the business does not list and a business that lists none.
+  The anatomy (EE-302) adds skill, measure, decision-class, tool, worker, practice and control nodes.
+  An element `uses` a skill (a SKILL.md `process_group`, and a step's skill on each element that step is attached to) and a tool (each process group in `packages/naive/src/functions/tools.json`).
+  It `measures` with the measures in the function's `function.json` and in its workflows, and `raises` the classes in the function's `decisions.json` and the classes its steps raise.
+  Practice (`follows`) and control (`governed-by`) are declared and have no source yet (not built).
+  Worker nodes come only from a business: `--venture` reads `operations/workers/*.json`, and an active worker whose `element` names an element has a `deployed-for` edge.
+  The worker schema has no `element` field yet (not built).
+  `--element --json` adds `neighbours` for those seven kinds.
+  The neighbours of 3.5.1.6 are committed at `packages/naive/src/engine/fixtures/graph-3.5.1.6-neighbours.json`.
   Reading a business's own workflows is not built (`node packages/naive/src/engine/element-graph-test.ts`).
 - `naive effects [<element>] [--at <iso>] [--json]` (`packages/naive/src/engine/element-effects.ts`, EE-190) gives each element of the graph its state, capability level and effects for the venture.
   The rules are pure in `packages/naive/src/engine/element-state.ts`: the statechart absent, started, operating, degraded (with its causes and the state it left) and retired, a total `transition` over record written, run finished, run failed, run overdue, record stale, upstream down, workflow blocked, cause cleared and retire, with retired absorbing; a capability level after ISO/IEC 33020 from evidence, capped at 3 because Naive keeps no measure bound to an element (levels 4 and 5 not built), with 2 and 3 finished runs for levels 2 and 3 as unvalidated priors; and propagation over the feeds edges, where an absent, retired or degraded upstream degrades every started, operating or degraded element it feeds, naming it and the root, and each level is capped at the weakest upstream level plus 1 (an unvalidated prior), repeated to a fixpoint that terminates on cycles.
@@ -511,6 +519,8 @@ A imports only A, B imports A and B, and C and D import any layer.
   The profiles are `packages/naive/src/functions/anatomy-profiles.json` (record type `anatomy-profiles`): for each part, APQC level and performer (agent or person), one rule says whether the cell is required, inherited, not used at the level or not applicable because a person performs it.
   A rule's id is derived, not invented: its part, its levels in ascending order joined by `-`, and `.<performer>` when it names only one performer (`ruleId` in `packages/naive/src/engine/generators/anatomy-profiles.ts`, which drafts a rule with no id that way).
   It fails on a schema error (which holds every node kind and edge to kebab case), a group, part or rule id listed twice, a part whose group is not listed, a group no part uses, a rule naming a part the catalog lacks or a level, performer or outcome outside the profiles' own lists, a rule id that is not the derived one, and a part, level and performer that no rule covers or that two rules cover, naming each (`node packages/naive/src/checks/check-anatomy-test.ts`).
+  The element graph holds the skill, measure, decision-class, tool, worker, practice and control nodes those parts name (`packages/naive/src/engine/element-graph.ts`).
+  Practice and control have no source yet (not built).
   Reading the cells, the count command and the business layer are not built.
 - `node packages/naive/src/checks/check-naics.ts [--json]` checks the NAICS reference (`packages/naive/src/functions/naics.json`, EE-278): every NAICS 2022 code from two to six digits with its title verbatim from the US Census Bureau and its level, public domain.
   A range Census publishes as one sector (31-33, 44-45, 48-49) is one level 2 code, and a three-digit code whose first two digits it holds (311, 325, 336) has it as its parent; every other code's parent is its code less the last digit.
