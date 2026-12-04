@@ -8,11 +8,9 @@ import Naive.Evals
 import Naive.Founder
 import Naive.Gaps
 import Naive.Generated.ElementCases
-import Naive.Generated.GapCases
 import Naive.Generated.GraphCases
 import Naive.Generated.GraphTables
 import Naive.Generated.SubphaseCases
-import Naive.Generated.WorkerCases
 import Naive.Generated.Ontology
 import Naive.Graph.Causes
 import Naive.Graph.Machine

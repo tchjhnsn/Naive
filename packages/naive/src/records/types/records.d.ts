@@ -338,6 +338,66 @@ export type AnatomyCellEnumCell = {
   evidence?: ValidationEvidence[];
 };
 
+/** The parts every APQC element in Naive has (EE-302, element anatomy): each part is one cell per element, graded absent, declared, built, verified or not applicable, on two layers, the framework and one business. The catalog sits at packages/naive/src/functions/anatomy-parts.json, with the parts in groups, each part naming where the framework and a business hold it and the element graph's node kinds and edges its cell is read along. packages/naive/src/checks/check-anatomy.ts holds it to itself and to the profiles (anatomy-profiles.schema.json). frameworkCells reads the framework cells along those edges. business.ts reads the business cells from a venture's assignments, workers, runs, connections and provenance. */
+export type AnatomyParts = {
+  /** The catalog's version */
+  version: string;
+  /** The decision that adopted it */
+  decision: string;
+  note?: string;
+  groups: {
+    id: string;
+    name: string;
+  }[];
+  parts: {
+    id: string;
+    /** The id of the group it sits in */
+    group: string;
+    name: string;
+    /** What the part is, in a sentence */
+    definition: string;
+    /** Where the framework holds the part, or new: and where it will */
+    framework: string;
+    /** Where one business holds the part */
+    business: string;
+    /** The element graph's node kinds the cell reads */
+    nodes: string[];
+    /** The element graph's edges the cell is read along */
+    edges: string[];
+  }[];
+};
+
+/** Which cells of the element anatomy apply (EE-302): for each part (anatomy-parts.schema.json), APQC level (1 category to 5 task) and performer (agent or person), exactly one rule says whether the cell is required, inherited from the parent, not used at this level, or not applicable because a person performs it. A not-applicable cell cites the id of the rule that makes it so, and a rule's id is derived from its part, its levels and, when it names one performer, that performer. The profiles sit at packages/naive/src/functions/anatomy-profiles.json; packages/naive/src/checks/check-anatomy.ts holds every part, level and performer to exactly one rule. */
+export type AnatomyProfiles = {
+  /** The profiles' version */
+  version: string;
+  /** The decision that adopted them */
+  decision: string;
+  note?: string;
+  /** The APQC levels the rules cover */
+  levels: AnatomyProfilesLevel[];
+  /** Who may perform an element */
+  performers: AnatomyProfilesPerformer[];
+  /** What a rule may say of a cell */
+  outcomes: AnatomyProfilesOutcome[];
+  rules: {
+    /** <part>.<levels joined by ->, with .<performer> when the rule names one performer */
+    id: string;
+    /** The id of the part it covers */
+    part: string;
+    levels: AnatomyProfilesLevel[];
+    performers: AnatomyProfilesPerformer[];
+    outcome: AnatomyProfilesOutcome;
+    why: string;
+  }[];
+};
+
+export type AnatomyProfilesLevel = number;
+
+export type AnatomyProfilesPerformer = "agent" | "person";
+
+export type AnatomyProfilesOutcome = "required" | "inherited" | "not-at-level" | "person-performs";
+
 /** A view built from records for a reader: a document, deck, dashboard, design, page or file. Records are the source of truth and are never what gets published; artifacts are what gets published, and each names the records it was built from, at the revision it read, so naive check can say when one has gone stale. */
 export type Artifact = {
   id: string;
@@ -1909,7 +1969,7 @@ export type DocumentCatalog = {
     style: {
       /** The brand record type, as packages/naive/src/records/data-model.json names it. */
       record_type: "marketing-brand" | "marketing-design-system";
-      /** A dotted path to a field that record type's schema defines, such as voice.rules or components. */
+      /** A field path (EE-300) to a field that record type's schema defines: a.b, a[].b for every item of a list, a[key].b for one, such as voice.rules or components. */
       field: string;
     }[];
     /** The reading copy's sections, in order (EE-282). Each is bound, written or a hole. A bound section names the records it reads (from, field), so every claim in the rendered document cites a record. A written section (write) is prose a person writes that no other record type holds, kept in the document's own record, document-passages at documents/<kind>.md. A hole names a fact no record type holds yet, and a passage in documents/<kind>.md fills it until one does. A bound section shows its records as text, a list or a table. */
@@ -1918,7 +1978,7 @@ export type DocumentCatalog = {
       title: string;
       /** The logical path of the record it reads, such as foundation/problem.json. A path with * reads every record it matches, one block each. */
       from?: string;
-      /** A dotted path to a string or a list of strings in that record, or in each item at items for a list. Without it the section names the record and leaves the words to the writer. A table reads its columns instead. */
+      /** A field path (EE-300) to a string or a list of strings in that record, or in each item at items for a list. Without it the section names the record and leaves the words to the writer. A table reads its columns instead. */
       field?: string;
       /** True when a hole is left out instead of shown: a missing record, or a record with nothing in the field, leaves the section out rather than printing what is not recorded. */
       optional?: boolean;
@@ -1931,10 +1991,10 @@ export type DocumentCatalog = {
       /** The columns of a table section, in order, each a title and a dotted field read from the row (the record, or the item at items). A field starting with ^ reads the record the item sits in, so a row from items can show which record it belongs to. A cell that is a list of strings is joined with commas, and a true or false shows as Yes or No. A table needs columns; packages/naive/src/checks/check-documents.ts fails a table with none. */
       columns?: {
         title: string;
-        /** A dotted field of the row, or with a leading ^ of the record a row from items sits in. */
+        /** A field path (EE-300) read from the row, or with a leading ^ read from the record a row from items sits in. */
         field: string;
       }[];
-      /** A dotted path to an array inside each record whose items become the rows of a table or the bullets of a list, such as lines in a budget. Without it each record is one row. */
+      /** A field path (EE-300) naming an array inside each record whose items become the rows of a table or the bullets of a list, such as lines in a budget. Without it each record is one row. */
       items?: string;
     } & ({
       /** The logical path of the record it reads, such as foundation/problem.json. A path with * reads every record it matches, one block each. */
@@ -1976,11 +2036,69 @@ export type DocumentElements = {
     home: {
       /** The record type that holds it */
       record: string;
-      /** The top-level fields of that record type (or a dotted path into one) that hold it */
+      /** The fields of that record type that hold it, each a field path (EE-300): a top-level field, a.b into one, a[].b for every item of a list, a[key].b for one */
       fields: string[];
     };
     note?: string;
   }[];
+};
+
+/** One APQC element's home for the seven anatomy parts no other record holds (EE-302): purpose, outcome, practices, service offered, external links, and the skill and control facts that no SKILL.md or control record holds. One record per element, keyed by hierarchy id, under the function that owns the element, at packages/naive/src/functions/<function>/anatomy/<element>.json. An agent drafts it and the provenance says so; a person has not approved the wording. This is not anatomy-cell.schema.json, which is one cell of the Venture Anatomy Matrix (EE-157). packages/naive/src/checks/check-element-anatomy.ts holds each record to the PCF, the function, the skill files, the O*NET catalog and the control catalog. The other twelve functions are not built. */
+export type ElementAnatomy = {
+  /** The APQC hierarchy id, which is also the file name */
+  element: string;
+  /** The function (a departments.json id) that owns the element, which is also the folder the file sits in */
+  function: string;
+  /** The element's name, the same words pcf.json uses */
+  name: string;
+  /** One sentence on why the element exists, in Naive's words */
+  purpose: string;
+  /** What is true when the element has done its work, stated so it can be observed */
+  outcome: string;
+  /** The methods and frameworks the element follows, each naming a file in this repository */
+  practices: {
+    name: string;
+    /** A path in this repository that the practice names */
+    ref: string;
+    note?: string;
+  }[];
+  /** What the element provides to other elements or to customers */
+  service_offered: string;
+  /** The same work named in another framework. A code counts only when Naive ships the catalog that holds it */
+  external_links: {
+    /** The framework the link names */
+    framework: "scor" | "itil-4" | "cobit-2019" | "onet";
+    code: string;
+    /** Naive's name for the link */
+    name: string;
+  }[];
+  /** Skill facts no SKILL.md holds. The id is a skill folder under the function. Membership by process_group stays on the SKILL.md */
+  skills: {
+    id: string;
+    fact: string;
+  }[];
+  /** Control facts no other record holds. state says whether that control is enforced in code today. The catalog in element-anatomy.ts is what the state is checked against */
+  controls: {
+    id: "router" | "harness" | "os-sandbox";
+    /** How the control is enforced, code first (EE-254) */
+    engine: "code" | "judge" | "generate" | "person";
+    state: "built" | "not-built";
+    fact: string;
+  }[];
+  /** Who drafted the wording (EE-302, open question 2). An agent's draft has drafted_by and no approval */
+  provenance: {
+    drafted_by: {
+      kind: "agent";
+      /** The agent that drafted the wording */
+      id: string;
+    };
+    /** The decision the draft cites */
+    decision: string;
+    /**
+     * @format date
+     */
+    drafted_at: string;
+  };
 };
 
 /** The accountable owner a venture names for an element of APQC's Process Classification Framework (EE-187): a category, process group, process, activity or task in packages/naive/src/functions/pcf.json. An element with no entry takes its parent's owner, and a category with none is owned by its function's agent. The owner is accountable, the one who answers for the element; who performs an activity is in operations/activity-assignments.json. The file is operations/element-owners.json, and packages/naive/src/engine/element-owners.ts resolves it. */
@@ -9672,7 +9790,7 @@ export type WorkerMemory = {
   }[];
 };
 
-/** One digital worker (EE-235): a role from the role library, or a venture's own role, deployed as a running agent, at operations/workers/<id>.json (route operations/workers/[id]). The id is the role the agent acts as (MENTURA_ACTOR_ID). The record is the reach: the router gives the worker the globs in writes that its role's reach and its deployer's reach still cover, and only while its status is active and it has not expired (reachRefusal in packages/naive/src/engine/agents/reach.ts). Its status follows the statechart in packages/naive/src/engine/agents/worker-state.ts, modelled in packages/naive/lean/Naive/Workers.lean: proposed, then active only once a person activates it, suspended and resumed, and ended for good. A person role (kind person) is never deployed. Several workers of one role may be active at once, each on its own team, and each keeps its own memory at operations/workers/<id>/memory.json (route operations/worker-memory/[id], EE-277), which only it and a person write. A running agent is a digital worker, never an employee. */
+/** One digital worker (EE-235): a role from the role library, or a venture's own role, deployed as a running agent, at operations/workers/<id>.json (route operations/workers/[id]). The id is the role the agent acts as (MENTURA_ACTOR_ID). The record is the reach: the router gives the worker the globs in writes that its role's reach and its deployer's reach still cover, and only while its status is active and it has not expired (reachRefusal in packages/naive/src/engine/agents/reach.ts). An optional element names one APQC hierarchy id (EE-302), and then the worker writes only the routes that element's steps write, inside that reach. Its status follows the worker kind's table in packages/naive/src/engine/kinds/worker.ts, run by the one machine in packages/naive/src/platform/graph/machine.ts and modelled in packages/naive/lean/Naive/Workers.lean: proposed, then active only once a person activates it, suspended and resumed, and ended for good. A person role (kind person) is never deployed. Several workers of one role may be active at once, each on its own team, and each keeps its own memory at operations/workers/<id>/memory.json (route operations/worker-memory/[id], EE-277), which only it and a person write. A running agent is a digital worker, never an employee. */
 export type Worker = {
   /** The role the agent acts as and the file name without .json: <role stem>-worker-<slug>, where the stem is the role id less a trailing -agent. A worker migrated from a temporary specialist (EE-213) keeps its old id, <function>-specialist-<slug>, so its provenance still names it */
   id: string;
@@ -9690,6 +9808,8 @@ export type Worker = {
   task?: string;
   /** The team it works on (EE-277), an id in operations/teams/, on which it holds a seat of its role. Its brief carries the team's mission and what the team owns, so it works on the team's work and hands the rest on. Fixed once it is proposed */
   team?: string;
+  /** The one APQC hierarchy id this worker is (EE-302), a hierarchy id in packages/naive/src/functions/pcf.json. It writes only the routes that element's steps write, and only where those routes also sit inside its role's reach and its writes, so the narrower set holds. A worker with none keeps the reach its role and its writes already give it. Fixed once it is proposed: a later write that changes or removes it is refused */
+  element?: string;
   /** Skills from its role's function module to load, by name */
   skills?: string[];
   /**

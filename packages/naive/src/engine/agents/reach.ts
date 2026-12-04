@@ -14,7 +14,8 @@
 //   workerOfAgent("finance-worker-dunning")   // { stem: "finance", slug: "dunning", function: "finance" }; null otherwise
 //   roleReach("finance-agent", dir)           // the globs a role may write when deployed, or null for one never deployed
 //   deployerReach("growth-lead", dir)         // the globs a deployer may give: a lead's whole portfolio; null for a person
-//   workerReach(record, dir, now)             // { writes, gone } after both narrowings
+//   workerReach(record, dir, now)             // { writes, gone } after both narrowings, and the element's routes (EE-302)
+//   intersectWrites(left, right)              // the narrower glob of each pair one list contains of the other
 //
 // A worker's memory (EE-277, operations/workers/<id>/memory.json, route operations/worker-memory/[id]) is its own: the
 // worker writes it whenever it has reach, whatever its role and its record's globs, and every other agent is refused,
@@ -25,12 +26,14 @@
 //   memoryOwner("operations/worker-memory/x")  // "x"; null for any other route
 
 import { existsSync, readFileSync } from "node:fs";
+import { runSync } from "../../core/effect/run.ts";
 import { readDataModel } from "../../records/index.ts";
 import { routes } from "../../records/routes/routes.ts";
 import { PLANS, routeGlob } from "../../platform/access.ts";
 import { catalog } from "../departments.ts";
 import { ventureFile } from "../../core/venture-paths.ts";
-import { reachOf } from "./worker-state.ts";
+import { elementWork, shippedGraph } from "../element-graph.ts";
+import { reachOf } from "../kinds/worker.ts";
 import { isPersonRole, loadRoles } from "../../roles/roles.ts";
 import type { DataModel, Worker } from "../../records/types/records.d.ts";
 import { nowIso } from "../../platform/clock.ts";
@@ -105,6 +108,24 @@ export function narrowWrites(child: readonly string[], parent: readonly string[]
   return { writes, wider };
 }
 
+/**
+ * The globs both lists match, keeping the narrower of each pair one contains. A glob neither contains is left out.
+ * Pure. A worker's element (EE-302) is intersected with its record's globs this way, so the narrower set holds.
+ */
+export function intersectWrites(left: readonly string[], right: readonly string[]): string[] {
+  const out = new Set<string>();
+  for (const a of left) for (const b of right) {
+    if (within(a, b)) out.add(a);
+    else if (within(b, a)) out.add(b);
+  }
+  return [...out].sort();
+}
+
+/** A workflow route pattern as a write glob: `[id]` is one segment, the same spelling `functionWrites` uses. */
+const asGlob = (route: string): string => route.replaceAll("[id]", "*");
+/** The shipped element graph, once per process. The read goes through VentureFs. */
+const graph = () => runSync(shippedGraph());
+
 /** A lead's own reach: its lead plan, decisions and handoffs (packages/naive/src/engine/agents/lead-spec.ts). */
 const leadOwn = (id: string): string[] => [`operations/lead/${id}`, "decisions/*", "operations/handoff/*"];
 const union = (lists: readonly (readonly string[])[]): string[] => [...new Set(lists.flat())];
@@ -155,19 +176,31 @@ export function deployerReach(by: string, dir?: string | null): string[] | null 
 
 /**
  * A worker's reach at `now`: its record's globs that its role's reach and its deployer's still cover, and why the
- * reach is gone when it is. Only an active worker has reach (reachOf in worker-state.ts).
+ * reach is gone when it is. A worker that names an element (EE-302) writes only the routes the element graph says
+ * that element's steps write, intersected with those globs, and the narrower set holds. A worker with no element
+ * keeps the reach its role and its record already give it. Only an active worker has reach (reachOf in
+ * packages/naive/src/engine/kinds/worker.ts).
  */
 export function workerReach(rec: Worker, dir: string | null | undefined, now: string): { writes: string[]; gone: string | null } {
   const role = roleReach(rec.role, dir);
   if (role === null) return { writes: [], gone: `its role ${rec.role} is not one an agent is deployed as` };
   const bound = deployerReach(rec.deployed_by, dir);
   const inRole = narrowWrites(rec.writes, role).writes;
-  const writes = bound === null ? inRole : narrowWrites(inRole, bound).writes;
+  let writes = bound === null ? inRole : narrowWrites(inRole, bound).writes;
+  let elementMissing: string | null = null;
+  if (rec.element) {
+    const work = elementWork(graph(), rec.element);
+    if (!work) elementMissing = `its element ${rec.element} is not an element the graph carries`;
+    else writes = intersectWrites(writes, work.routes.map(asGlob));
+  }
   const gone = rec.status === "proposed" ? "it is proposed and waits for a person to activate it"
     : rec.status === "suspended" ? "it is suspended until a person resumes it"
       : rec.status === "ended" ? `it has ended${rec.ended_how ? ` (${rec.ended_how})` : ""}`
-        : rec.expires && Date.parse(rec.expires) <= Date.parse(now) ? `it expired on ${rec.expires}`
-          : writes.length === 0 ? `none of its write globs is inside both ${rec.role}'s reach and ${rec.deployed_by}'s` : null;
+        : elementMissing ? elementMissing
+          : rec.expires && Date.parse(rec.expires) <= Date.parse(now) ? `it expired on ${rec.expires}`
+            : writes.length === 0 ? (rec.element
+              ? `none of the routes its element ${rec.element}'s steps write sit inside both ${rec.role}'s reach and ${rec.deployed_by}'s`
+              : `none of its write globs is inside both ${rec.role}'s reach and ${rec.deployed_by}'s`) : null;
   return { writes: gone ? [] : reachOf(rec.status, writes), gone };
 }
 
@@ -184,7 +217,8 @@ export function readWorker(dir: string | null | undefined, id: string): Worker |
  * The router's reach rule: a write by a function agent (role `<function>-agent`) lands only on a route one of its
  * write globs matches, the concrete route or its route-table pattern with [id] as *. A write by a digital worker
  * (EE-235) lands only on a route its record's globs match that its role's reach and its deployer's cover too, and only
- * while it is active and unexpired. A worker's memory (EE-277) is written by that worker alone among agents: any other
+ * while it is active and unexpired. A worker that names an element (EE-302) is narrower still: the route must be one
+ * that element's steps write. A worker's memory (EE-277) is written by that worker alone among agents: any other
  * acting agent is refused (rule worker-memory). Every other role, a person and the projector are not checked here.
  * Returns a refusal or null.
  */

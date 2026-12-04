@@ -188,6 +188,10 @@
 //                                                   read that no workflow writes or written that none reads (EE-188);
 //                                                   --role gives a role's derived depends-on both ways, its elements
 //                                                   by RACI part and its artifacts (EE-234)
+//   naive anatomy show <element> [--json]           one element's framework cells, the neighbours along each part's
+//                                                   edges, graded by the profile (EE-302)
+//   naive anatomy count [--json]                    business cells counted with enumerate's selectors (EE-302)
+//   naive anatomy gaps [--json]                     business cells that are not verified and not not-applicable
 //   naive effects [<element>] [--at <iso>] [--json]  each element's state, capability level (ISO/IEC 33020, capped at
 //                                                   3) and the harm and caps it takes from what feeds it; for one
 //                                                   element, what happens downstream if it were absent, weak or
@@ -200,9 +204,10 @@
 //                                                   tick now and again every 15 minutes, or every <duration>
 //   naive loop mode [<manual|ask|auto> [--function <id> | --workflow <function>/<workflow>] --by <person>]
 //                                                   show each workflow's mode, or set one as a person
-//   naive sandbox <claude-code|codex> [--worker <id>] [--json]
+//   naive sandbox <claude-code|codex> [--worker <id>] [--element <id>] [--json]
 //                                                   print the harness settings that deny direct writes to records and
-//                                                   allow the naive MCP server; writes nothing
+//                                                   allow the naive MCP server; --element limits the places to that
+//                                                   element's routes (EE-302); writes nothing
 //   naive watch [--once] [--list] [--every <duration>] [--json]
 //                                                   find records changed outside the router and file a decision for
 //                                                   each: adopt the change or restore the last recorded version
@@ -374,12 +379,13 @@ async function dev(dir: string): Promise<void> {
 
 // The checks that read a venture, run on this venture: it and the ventures nested in it, not its neighbours.
 // Every checker that takes a venture folder is here. A checker of Naive's own files (the data model, nouns, the docs)
-// is not: node test.ts runs those. checks.off and checks.warn in naive.config.json are honoured, by the checker's
-// path in Naive (packages/naive/src/checks/check-telos.ts), as the router's check action honours them.
+// is not: node test.ts runs those. check-anatomy is the exception that is here and still reads no venture: it checks
+// the framework's anatomy files and ignores the directory this passes. checks.off and checks.warn in naive.config.json
+// are honoured, by the checker's path in Naive (packages/naive/src/checks/check-telos.ts), as the router's check action honours them.
 const CHECKS = ["check-ventures", "check-venture-mode", "check-config", "check-people", "check-owners", "check-departments", "check-team", "check-roles", "check-delegation", "check-governance",
   "check-provenance", "check-traces", "check-sources", "check-records", "check-data-packages", "check-where-used", "check-private", "check-connections", "check-signals",
   "check-telos", "check-goals", "check-derivation", "check-runs", "check-problems", "check-validation", "check-pre-registration", "check-execution", "check-detectors", "check-documents",
-  "check-bets", "check-target", "check-reasons", "check-validation-study", "check-recipes", "check-assets", "check-brand", "check-publication", "check-citations", "check-authorship", "check-observed",
+  "check-bets", "check-target", "check-reasons", "check-validation-study", "check-recipes", "check-assets", "check-brand", "check-publication", "check-citations", "check-anatomy", "check-authorship", "check-observed",
   "lint-investors", "lint-product", "lint-money", "lint-customers", "lint-validation", "lint-finance", "lint-legal", "lint-people", "lint-foundation"];
 function check(dir: string): number {
   let failed = 0;
@@ -659,6 +665,21 @@ else if (cmd === "build" || cmd === "start") {
   // --function <id>, --element <id>, --json and --mermaid passed through. It needs no venture; --venture <dir> narrows
   // it to the functions the business lists in venture.json departments.
   process.exit(run("packages/naive/src/engine/element-graph.ts", rest));
+} else if (cmd === "anatomy") {
+  // Framework cells are show (packages/naive/src/engine/anatomy/framework.ts). Business cells are count and gaps
+  // (packages/naive/src/engine/anatomy/business.ts, EE-302). show reads the shipped graph and no venture.
+  // count and gaps read the venture. --json passes through.
+  const [what, ...tail] = rest;
+  if (what === "count" || what === "gaps") {
+    const flags = tail.filter((a, i) => a !== "--venture" && tail[i - 1] !== "--venture");
+    process.exit(run("packages/naive/src/engine/anatomy/business.ts", [here(), what, ...flags]));
+  }
+  const [element, ...more] = tail;
+  if (what !== "show" || !element || element.startsWith("--")) {
+    console.error("usage: naive anatomy show <element> [--json]\n       naive anatomy count [--element <id>] [--category <id>] [--level <n>] [--part <id>] [--layer business|framework] [--state <state>] [--json]\n       naive anatomy gaps [the same selectors] [--json]");
+    process.exit(2);
+  }
+  process.exit(run("packages/naive/src/engine/anatomy/framework.ts", ["show", element, ...more]));
 } else if (cmd === "effects") {
   // Each element's state, capability level and effects for the venture (packages/naive/src/engine/element-effects.ts,
   // EE-190), or for one element what happens downstream if it were absent, weak or strong. --at and --json pass through.

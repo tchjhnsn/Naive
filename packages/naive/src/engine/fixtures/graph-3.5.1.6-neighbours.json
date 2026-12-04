@@ -1,0 +1,30 @@
+{
+  "skills": [
+    {
+      "kind": "skill",
+      "id": "develop-and-manage-sales-plans",
+      "function": "marketing-and-sales"
+    },
+    {
+      "kind": "skill",
+      "id": "pipeline-review",
+      "function": "marketing-and-sales"
+    }
+  ],
+  "measures": [
+    {
+      "kind": "measure",
+      "id": "revenue"
+    }
+  ],
+  "decision_classes": [
+    {
+      "kind": "decision-class",
+      "id": "domain-fact"
+    }
+  ],
+  "tools": [],
+  "workers": [],
+  "controls": [],
+  "practices": []
+}
