@@ -1627,6 +1627,44 @@
       "note": "One function's essential documents and the elements they are made of, each element with exactly one home, a record type and its fields (EE-283). A document is built from its elements' homes; the strategy function's registry is the first"
     },
     {
+      "id": "anatomy-parts",
+      "layer": "interface",
+      "function": null,
+      "level": "method",
+      "schema": "packages/naive/src/records/anatomy-parts.schema.json",
+      "generator": "packages/naive/src/engine/generators/anatomy-parts.ts",
+      "paths": [
+        "packages/naive/src/functions/anatomy-parts.json"
+      ],
+      "refs": [
+        {
+          "field": "parts[].group",
+          "to": "(anatomy groups)",
+          "checked_by": "packages/naive/src/checks/check-anatomy.ts"
+        }
+      ],
+      "note": "The parts every APQC element has, in groups, each a cell per element graded absent, declared, built, verified or not applicable (EE-302, element anatomy). Each part names where the framework and a business hold it and the element graph's node kinds and edges its cell is read along. Reading the cells is not built"
+    },
+    {
+      "id": "anatomy-profiles",
+      "layer": "interface",
+      "function": null,
+      "level": "method",
+      "schema": "packages/naive/src/records/anatomy-profiles.schema.json",
+      "generator": "packages/naive/src/engine/generators/anatomy-profiles.ts",
+      "paths": [
+        "packages/naive/src/functions/anatomy-profiles.json"
+      ],
+      "refs": [
+        {
+          "field": "rules[].part",
+          "to": "anatomy-parts",
+          "checked_by": "packages/naive/src/checks/check-anatomy.ts"
+        }
+      ],
+      "note": "For each anatomy part, APQC level and performer, exactly one rule says whether the cell is required, inherited, not used at the level or not applicable because a person performs it (EE-302). A not-applicable cell cites the rule's id, which is derived from its part, levels and lone performer"
+    },
+    {
       "id": "document-catalog",
       "layer": "interface",
       "function": null,

@@ -338,6 +338,66 @@ export type AnatomyCellEnumCell = {
   evidence?: ValidationEvidence[];
 };
 
+/** The parts every APQC element in Naive has (EE-302, element anatomy): each part is one cell per element, graded absent, declared, built, verified or not applicable, on two layers, the framework and one business. The catalog sits at packages/naive/src/functions/anatomy-parts.json, with the parts in groups, each part naming where the framework and a business hold it and the element graph's node kinds and edges its cell is read along. packages/naive/src/checks/check-anatomy.ts holds it to itself and to the profiles (anatomy-profiles.schema.json). Reading the cells is not built. */
+export type AnatomyParts = {
+  /** The catalog's version */
+  version: string;
+  /** The decision that adopted it */
+  decision: string;
+  note?: string;
+  groups: {
+    id: string;
+    name: string;
+  }[];
+  parts: {
+    id: string;
+    /** The id of the group it sits in */
+    group: string;
+    name: string;
+    /** What the part is, in a sentence */
+    definition: string;
+    /** Where the framework holds the part, or new: and where it will */
+    framework: string;
+    /** Where one business holds the part */
+    business: string;
+    /** The element graph's node kinds the cell reads */
+    nodes: string[];
+    /** The element graph's edges the cell is read along */
+    edges: string[];
+  }[];
+};
+
+/** Which cells of the element anatomy apply (EE-302): for each part (anatomy-parts.schema.json), APQC level (1 category to 5 task) and performer (agent or person), exactly one rule says whether the cell is required, inherited from the parent, not used at this level, or not applicable because a person performs it. A not-applicable cell cites the id of the rule that makes it so, and a rule's id is derived from its part, its levels and, when it names one performer, that performer. The profiles sit at packages/naive/src/functions/anatomy-profiles.json; packages/naive/src/checks/check-anatomy.ts holds every part, level and performer to exactly one rule. */
+export type AnatomyProfiles = {
+  /** The profiles' version */
+  version: string;
+  /** The decision that adopted them */
+  decision: string;
+  note?: string;
+  /** The APQC levels the rules cover */
+  levels: AnatomyProfilesLevel[];
+  /** Who may perform an element */
+  performers: AnatomyProfilesPerformer[];
+  /** What a rule may say of a cell */
+  outcomes: AnatomyProfilesOutcome[];
+  rules: {
+    /** <part>.<levels joined by ->, with .<performer> when the rule names one performer */
+    id: string;
+    /** The id of the part it covers */
+    part: string;
+    levels: AnatomyProfilesLevel[];
+    performers: AnatomyProfilesPerformer[];
+    outcome: AnatomyProfilesOutcome;
+    why: string;
+  }[];
+};
+
+export type AnatomyProfilesLevel = number;
+
+export type AnatomyProfilesPerformer = "agent" | "person";
+
+export type AnatomyProfilesOutcome = "required" | "inherited" | "not-at-level" | "person-performs";
+
 /** A view built from records for a reader: a document, deck, dashboard, design, page or file. Records are the source of truth and are never what gets published; artifacts are what gets published, and each names the records it was built from, at the revision it read, so naive check can say when one has gone stale. */
 export type Artifact = {
   id: string;

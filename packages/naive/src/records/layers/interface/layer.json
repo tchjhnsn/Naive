@@ -41,6 +41,8 @@
     "artifact",
     "document-catalog",
     "document-elements",
+    "anatomy-parts",
+    "anatomy-profiles",
     "container-catalog",
     "beta-capabilities",
     "saved-view",
