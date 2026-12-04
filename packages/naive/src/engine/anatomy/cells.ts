@@ -1,4 +1,4 @@
-// Cells of the element anatomy (EE-302, A2). Pure. A reader is not built, so every member arrives as an argument.
+// Cells of the element anatomy (EE-302, A2). Pure. Every member arrives as an argument. The framework reader is query.ts.
 //
 // One part of one element on one layer is one cell. STATE_ORDER is the order of the applicable states, lowest first.
 // not-applicable sits outside that order and always carries a reason. The other states never do.

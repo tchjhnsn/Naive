@@ -1643,7 +1643,7 @@
           "checked_by": "packages/naive/src/checks/check-anatomy.ts"
         }
       ],
-      "note": "The parts every APQC element has, in groups, each a cell per element graded absent, declared, built, verified or not applicable (EE-302, element anatomy). Each part names where the framework and a business hold it and the element graph's node kinds and edges its cell is read along. Reading the cells is not built"
+      "note": "The parts every APQC element has, in groups, each a cell per element graded absent, declared, built, verified or not applicable (EE-302, element anatomy). Each part names where the framework and a business hold it and the element graph's node kinds and edges its cell is read along. check-anatomy.ts --complete grades the framework cells from the element graph. The business layer is not built"
     },
     {
       "id": "anatomy-profiles",

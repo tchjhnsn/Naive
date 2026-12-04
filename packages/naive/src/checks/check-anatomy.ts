@@ -1,7 +1,7 @@
 // Checks the element anatomy (EE-302): the parts every APQC element has, packages/naive/src/functions/anatomy-parts.json,
 // and the profiles that say which cells apply, packages/naive/src/functions/anatomy-profiles.json.
 //
-//   node packages/naive/src/checks/check-anatomy.ts [--json]
+//   node packages/naive/src/checks/check-anatomy.ts [--json] [--complete]
 //
 // It fails when:
 //   - either file does not match its schema (anatomy-parts.schema.json, anatomy-profiles.schema.json), which also
@@ -13,6 +13,9 @@
 //   - a rule's id is not the one derived from it: <part>.<levels ascending, joined by ->, then .<performer> when it
 //     names only one performer (ruleId in ../engine/generators/anatomy-profiles.ts);
 //   - for some part, level and performer no rule applies (uncovered) or more than one does (covered twice).
+// --complete also grades every element of the shipped element graph on the framework layer (completeGaps in
+// ../engine/anatomy/query.ts). It fails on each element whose grade is not complete, naming each cell that is not
+// verified or not applicable, and on a coverage defect. It reads no venture. The business layer is not graded.
 // --json prints the counts and every finding.
 //
 // It reads files through VentureFs (EE-125). Findings exit 1; a file that cannot be read exits 2.
@@ -23,6 +26,8 @@ import { CannotRun } from "../core/effect/errors.ts";
 import { readJson } from "../core/effect/fs.ts";
 import { describe, runMain } from "../core/effect/run.ts";
 import { validateValue } from "../records/validate.ts";
+import { buildGraph, shippedInput } from "../engine/element-graph.ts";
+import { completeGaps } from "../engine/anatomy/query.ts";
 import { ruleId } from "../engine/generators/anatomy-profiles.ts";
 import type { AnatomyParts, AnatomyProfiles } from "../records/types/records.d.ts";
 
@@ -82,11 +87,15 @@ export const checkAnatomy = Effect.gen(function* () {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const json = process.argv.includes("--json");
-  await runMain(Effect.map(checkAnatomy, ({ errors, parts, profiles }) => {
-    const counts = parts && profiles ? { groups: parts.groups.length, parts: parts.parts.length, levels: profiles.levels.length, performers: profiles.performers.length, rules: profiles.rules.length } : null;
-    if (json) console.log(JSON.stringify({ ok: !errors.length, errors, counts }, null, 2));
+  const complete = process.argv.includes("--complete");
+  await runMain(Effect.gen(function* () {
+    const catalog = yield* checkAnatomy;
+    const gaps = complete && catalog.parts && catalog.profiles ? completeGaps(buildGraph(yield* shippedInput()), catalog.parts, catalog.profiles) : [];
+    const errors = [...catalog.errors, ...gaps];
+    const counts = catalog.parts && catalog.profiles ? { groups: catalog.parts.groups.length, parts: catalog.parts.parts.length, levels: catalog.profiles.levels.length, performers: catalog.profiles.performers.length, rules: catalog.profiles.rules.length } : null;
+    if (json) console.log(JSON.stringify({ ok: !errors.length, errors, counts, ...(complete ? { gaps } : {}) }, null, 2));
     if (errors.length) { if (!json) for (const e of errors) console.error(`FAIL  ${e}`); process.exitCode = 1; return; }
     if (json || !counts) return;
-    console.log(`element anatomy: ${counts.parts} parts in ${counts.groups} groups; ${counts.rules} rules cover each of ${counts.parts * counts.levels * counts.performers} part, level and performer cells exactly once.`);
+    console.log(`element anatomy: ${counts.parts} parts in ${counts.groups} groups; ${counts.rules} rules cover each of ${counts.parts * counts.levels * counts.performers} part, level and performer cells exactly once.${complete ? " Every element is complete on the framework layer." : ""}`);
   }));
 }
