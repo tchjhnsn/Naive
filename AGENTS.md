@@ -534,7 +534,10 @@ A imports only A, B imports A and B, and C and D import any layer.
   `frameworkCells` in `packages/naive/src/engine/anatomy/framework.ts` queries one element's framework cells from the element graph (`packages/naive/src/engine/element-graph.ts`): for each part, the neighbours along the edges `anatomy-parts.json` names are the members, and `cellOf` grades them.
   `naive anatomy show <element> [--json]` prints that report, and `naive anatomy show 3.5.1.6 --json` matches `packages/naive/src/engine/fixtures/anatomy-3.5.1.6.json` (`node packages/naive/src/engine/anatomy/framework-test.ts`).
   The graph reads no practice or control, so those cells stay absent or not applicable and the command says not built.
-  Framework cells are queried and the business layer is not built.
+  `anatomyOf` in `packages/naive/src/engine/anatomy/function-cells.ts` builds each element's cells with `frameworkCells` and rolls them from the task through the activity, the process and the process group to the category with `rollUp`.
+  A level 4 cell whose rule in `packages/naive/src/functions/anatomy-profiles.json` is inherited cites that rule.
+  A parent with a child that is not complete is not complete (`node packages/naive/src/engine/anatomy/function-cells-test.ts`).
+  The business layer, `naive anatomy count`, `naive anatomy gaps` and a command that prints one function's roll-up are not built.
   The element graph holds the skill, measure, decision-class, tool, worker, practice and control nodes those parts name (`packages/naive/src/engine/element-graph.ts`).
   The graph does not read practice and control from the element-anatomy record yet (not built).
   The overlap rule (`node packages/naive/src/engine/anatomy/overlap.ts <venture dir> [--propose] [--json]`, EE-302) finds record types that steps attached to more than one element write, keeps the element the data model's function or the source map names, and files every other one as one open decision `overlap-<record type>` through the decision door.
