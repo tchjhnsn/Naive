@@ -4573,6 +4573,10 @@
       "reason": "EE-099: the record types still without a record generator, read by check-data-model.ts; a ratchet list, not a record"
     },
     {
+      "path": "packages/naive/src/engine/fixtures/graph-3.5.1.6-neighbours.json",
+      "reason": "EE-302: the neighbours naive graph --element 3.5.1.6 --json prints, read by packages/naive/src/engine/element-graph-test.ts; a fixture, not a record"
+    },
+    {
       "path": "packages/naive/src/terms/fixtures/ontology-gate/pricing-admit.json",
       "reason": "A handoff package the membership gate admits, read by packages/naive/src/terms/ontology-gate-test.ts; a fixture, not a record"
     },
