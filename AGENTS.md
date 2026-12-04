@@ -519,8 +519,8 @@ A imports only A, B imports A and B, and C and D import any layer.
   The profiles are `packages/naive/src/functions/anatomy-profiles.json` (record type `anatomy-profiles`): for each part, APQC level and performer (agent or person), one rule says whether the cell is required, inherited, not used at the level or not applicable because a person performs it.
   A rule's id is derived, not invented: its part, its levels in ascending order joined by `-`, and `.<performer>` when it names only one performer (`ruleId` in `packages/naive/src/engine/generators/anatomy-profiles.ts`, which drafts a rule with no id that way).
   It fails on a schema error (which holds every node kind and edge to kebab case), a group, part or rule id listed twice, a part whose group is not listed, a group no part uses, a rule naming a part the catalog lacks or a level, performer or outcome outside the profiles' own lists, a rule id that is not the derived one, and a part, level and performer that no rule covers or that two rules cover, naming each (`node packages/naive/src/checks/check-anatomy-test.ts`).
-  `cellOf` in `packages/naive/src/engine/anatomy/cells.ts` is pure and has no reader.
-  It takes the members a reader will return later, and the one profile rule.
+  `cellOf` in `packages/naive/src/engine/anatomy/cells.ts` is pure.
+  It takes the members the framework reader returns, and the one profile rule.
   A rule whose outcome is not required makes the cell not applicable and cites that rule.
   A business that switched a required part off, by leaving the function out of venture.json departments or by a decision, makes the cell not applicable too.
   With no members the cell is absent.
@@ -531,9 +531,10 @@ A imports only A, B imports A and B, and C and D import any layer.
   `rollUp` makes a parent complete only when it and every child are, and its grade is the lowest of its own and its children's (`node packages/naive/src/engine/anatomy/cells-test.ts`).
   `enumerate` in `packages/naive/src/engine/anatomy/count.ts` lists the members of the cells a selector names, by element, category (the level 1 hierarchy id, matched on the element id's first number), level, part, layer and state, and `count` is the length of that list.
   A state of not applicable counts the cells and returns one entry per cell with no member (`node packages/naive/src/engine/anatomy/count-test.ts`).
-  The readers, the business layer and `naive anatomy` are not built.
-  The element graph holds the skill, measure, decision-class, tool, worker, practice and control nodes those parts name (`packages/naive/src/engine/element-graph.ts`).
-  Practice and control have no source yet (not built).
+  `frameworkCells` in `packages/naive/src/engine/anatomy/framework.ts` queries one element's framework cells from the element graph (`packages/naive/src/engine/element-graph.ts`): for each part, the neighbours along the edges `anatomy-parts.json` names are the members, and `cellOf` grades them.
+  `naive anatomy show <element> [--json]` prints that report, and `naive anatomy show 3.5.1.6 --json` matches `packages/naive/src/engine/fixtures/anatomy-3.5.1.6.json` (`node packages/naive/src/engine/anatomy/framework-test.ts`).
+  Practice and control have no source, so those cells stay absent or not applicable and the command says not built.
+  Framework cells are queried and the business layer is not built.
 - `node packages/naive/src/checks/check-naics.ts [--json]` checks the NAICS reference (`packages/naive/src/functions/naics.json`, EE-278): every NAICS 2022 code from two to six digits with its title verbatim from the US Census Bureau and its level, public domain.
   A range Census publishes as one sector (31-33, 44-45, 48-49) is one level 2 code, and a three-digit code whose first two digits it holds (311, 325, 336) has it as its parent; every other code's parent is its code less the last digit.
   It fails on a schema error, a source that is not a reference id, a repeated code, a level that disagrees with the code and a missing parent; `--json` prints counts per level and per sector (`node packages/naive/src/checks/check-naics-test.ts`).
