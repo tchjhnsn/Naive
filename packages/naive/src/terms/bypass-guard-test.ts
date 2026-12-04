@@ -58,6 +58,8 @@ export const REGISTRY: Registry = {
   "packages/naive/src/checks/check-visibility-rubric-test.ts": plain("breaks each rule of check-visibility-rubric.ts on copies and temp ventures"),
   "packages/naive/src/checks/check-documents.ts": plain("the document catalog and the ladder (EE-218): formats, kinds and rungs that resolve, and a rung built only above an approved one; it compares ids and reads approved_by, not a term"),
   "packages/naive/src/checks/check-documents-test.ts": plain("breaks each rule of check-documents.ts on copies and temp ventures"),
+  "packages/naive/src/checks/check-audience.ts": plain("the audience vocabulary (EE-303): the catalog and the id enum agree both ways, an artifact audience is a subset of its kind, a kind written outside the team does not read a private or sensitive field, and a public artifact has a publication policy and approved_by; it compares ids, not a term"),
+  "packages/naive/src/checks/check-audience-test.ts": plain("breaks each rule of check-audience.ts on copies and temp ventures"),
   "packages/naive/src/checks/check-problems.ts": plain("the problem tree (EE-219): parents and causes resolve without a cycle, one target, a core problem per profile, and nothing downstream written before them; it compares ids and statuses, not a term"),
   "packages/naive/src/checks/check-problems-test.ts": plain("breaks each rule of check-problems.ts on copies and temp ventures"),
   "packages/naive/src/checks/check-pre-registration.ts": plain("a registered pre-registration against its version in the blob store (EE-220): a frozen field that differs fails; it compares bytes and field values, not a term"),

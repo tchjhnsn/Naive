@@ -11,9 +11,10 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { ventureFile } from "../core/venture-paths.ts";
+import { readSchema } from "../records/index.ts";
 import type { Product, Venture } from "../records/types/records.d.ts";
 
-const AUDIENCES = new Set<string>((JSON.parse(readFileSync(new URL("../records/audience.schema.json", import.meta.url), "utf8")) as { enum: string[] }).enum);
+const AUDIENCES = new Set(((readSchema("audience") as { enum?: unknown[] }).enum ?? []).filter((id): id is string => typeof id === "string"));
 
 /** Frontmatter audience tokens that are not catalog ids. An empty value is the existing "names no audience" error. */
 export function audienceErrors(value: string | undefined): string[] {

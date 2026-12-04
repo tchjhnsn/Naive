@@ -13,6 +13,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { ventureFile } from "../../core/venture-paths.ts";
+import { readSchema } from "../../records/index.ts";
 
 /** The part of the upgrade context (packages/naive/src/engine/upgrades.ts) this migration uses. */
 type Ctx = {
@@ -31,7 +32,7 @@ const OLD: Record<string, readonly string[]> = {
   advisors: ["advisor"],
   "investors-and-board": ["investor", "board"],
 };
-const IDS = new Set((JSON.parse(readFileSync(new URL("../../records/audience.schema.json", import.meta.url), "utf8")) as { enum: string[] }).enum);
+const IDS = new Set(((readSchema("audience") as { enum?: unknown[] }).enum ?? []).filter((id): id is string => typeof id === "string"));
 const json = (x: unknown) => JSON.stringify(x, null, 2) + "\n";
 
 /** The catalog ids an audience becomes, or why it cannot be mapped. Pure. */
