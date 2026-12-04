@@ -4561,6 +4561,10 @@
       "reason": "The dated list of public outputs that leak internal text today, read by packages/naive/src/functions/marketing-and-sales/marketing/canaries-test.ts so a new leak fails and the list only shrinks; test data, not a record"
     },
     {
+      "path": "packages/naive/test/verification/element-graph-3.5.1.6.json",
+      "reason": "The committed output of naive graph --element 3.5.1.6 --json (EE-302), matched by packages/naive/src/engine/element-graph-test.ts; a fixture, not a record"
+    },
+    {
       "path": "packages/naive/src/engine/internal-terms.json",
       "reason": "The framework's default patterns for internal text, read by packages/naive/src/engine/check-leaks.ts (the publishing gate); configuration, not a record"
     },

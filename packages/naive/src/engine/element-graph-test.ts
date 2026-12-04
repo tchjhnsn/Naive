@@ -5,11 +5,11 @@
 // functions a business lists, and naive graph --venture.
 import { spawnSync } from "node:child_process";
 import { runSync } from "../core/effect/run.ts";
-import { buildGraph, downstream, elementOf, functionMermaid, narrowTo, roleCycles, roleMermaid, roleView, shippedInput, toJson, unfed, unread, upstream } from "./element-graph.ts";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { buildGraph, downstream, elementOf, functionMermaid, narrowTo, partNeighbours, roleCycles, roleMermaid, roleView, shippedInput, toJson, unfed, unread, upstream } from "./element-graph.ts";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { GraphInput, GraphRole, GraphWorkflow } from "./element-graph.ts";
+import type { GraphDecisionClass, GraphInput, GraphMeasure, GraphRole, GraphSkill, GraphTool, GraphWorker, GraphWorkflow } from "./element-graph.ts";
 import { loadRoles } from "../roles/roles.ts";
 
 let failed = 0;
@@ -144,6 +144,82 @@ const vj = vOut.status === 0 ? JSON.parse(vOut.stdout) : null;
 const fns = vj ? [...new Set(vj.nodes.filter((n: { kind: string }) => n.kind === "workflow").map((n: { function: string }) => n.function))].sort().join() : "";
 expect("naive graph --venture keeps only the workflows of the functions the business lists", fns === "products,strategy", [fns, vOut.stderr]);
 expect("naive graph --venture refuses a function the business does not list and a business that lists none", naive("--venture", two, "--function", "it").status === 2 && naive("--venture", business([]), "--json").status === 2);
+
+// Anatomy kinds (EE-302). Each new edge is broken by taking its source off a copy.
+const goals = fixture.workflows[0];
+const anatomy: GraphInput = {
+  ...fixture,
+  workflows: [
+    { ...goals, measures: ["pace"], process: "1.1.1", steps: [step("set", { activity: "1.1.1.1", writes: ["goals/[id]"], skill: "planning", raises: ["stop"] }), ...goals.steps.slice(1)] },
+    ...fixture.workflows.slice(1),
+  ],
+  skills: [
+    { id: "plan/vision", function: "plan", name: "vision", process_group: "1.1" },
+    { id: "plan/planning", function: "plan", name: "planning", process_group: null },
+  ] satisfies GraphSkill[],
+  measures: [{ function: "plan", id: "clarity" }, { function: "plan", id: "pace" }] satisfies GraphMeasure[],
+  decisionClasses: [{ function: "plan", id: "go" }] satisfies GraphDecisionClass[],
+  tools: [
+    { id: "board", title: "Board", function: "plan", process_groups: ["1.1"] },
+    { id: "home", title: "Home", function: null, process_groups: [] },
+  ] satisfies GraphTool[],
+  roles: [{ id: "planner", name: "Planner", kind: "agent", pcf: [{ id: "1.1.1.1", raci: "responsible" }], reads: [], artifacts: [], portfolio: ["plan"] }],
+  workers: [
+    { id: "plan-worker-a", role: "plan-agent", status: "active" },
+    { id: "plan-worker-b", role: "planner", status: "active", element: "1.1.1.1" },
+    { id: "plan-worker-c", role: "plan-agent", status: "ended" },
+  ] satisfies GraphWorker[],
+};
+const ag = toJson(buildGraph(anatomy));
+const ahas = (from: string, to: string, kind: string) => ag.edges.some((e) => e.from === from && e.to === to && e.kind === kind);
+expect("a skill's process group and a step's skill are uses edges, and a step can name a skill the frontmatter list does not", ahas("element:1.1", "skill:plan/vision", "uses") && ahas("element:1.1.1.1", "skill:plan/planning", "uses"));
+expect("function.json measures land on the category, and a workflow's measures land on its process", ahas("element:1.0", "measure:plan/clarity", "measures") && ahas("element:1.1.1", "measure:plan/pace", "measures") && !ahas("element:1.1.1.1", "measure:plan/pace", "measures"));
+expect("decisions.json raises from the category, and a step raises from the activity it performs", ahas("element:1.0", "decision-class:go", "raises") && ahas("element:1.1.1.1", "decision-class:stop", "raises"));
+expect("a tool is used by each process group it names, and a universal tool by every category", ahas("element:1.1", "tool:board", "uses") && ahas("element:1.0", "tool:home", "uses") && ahas("element:2.0", "tool:home", "uses") && ahas("element:3.0", "tool:home", "uses"));
+expect("an active function agent orchestrates its category, a lead's worker does too, and a worker's element is deployed-for", ahas("worker:plan-worker-a", "element:1.0", "orchestrates") && ahas("worker:plan-worker-b", "element:1.0", "orchestrates") && ahas("worker:plan-worker-b", "element:1.1.1.1", "deployed-for"));
+expect("an ended worker is a node and orchestrates nothing, and practice and control are never built", ag.nodes.some((n) => n.kind === "worker" && n.id === "plan-worker-c") && !ag.edges.some((e) => e.from === "worker:plan-worker-c") && !ag.nodes.some((n) => n.kind === "practice" || n.kind === "control") && !ag.edges.some((e) => e.kind === "follows" || e.kind === "governed-by"));
+const gone = (over: Partial<GraphInput>, from: string, to: string, kind: string) => !toJson(buildGraph({ ...anatomy, ...over })).edges.some((e) => e.from === from && e.to === to && e.kind === kind);
+expect("dropping a skill's process group drops that uses edge", gone({ skills: anatomy.skills!.map((s) => (s.id === "plan/vision" ? { ...s, process_group: null } : s)) }, "element:1.1", "skill:plan/vision", "uses"));
+expect("dropping a step's skill drops that uses edge", gone({ workflows: anatomy.workflows.map((w) => (w.id === "goals" ? { ...w, steps: w.steps.map((s) => (s.id === "set" ? { ...s, skill: undefined } : s)) } : w)) }, "element:1.1.1.1", "skill:plan/planning", "uses"));
+expect("dropping a function.json measure drops that measures edge", gone({ measures: anatomy.measures!.filter((m) => m.id !== "clarity") }, "element:1.0", "measure:plan/clarity", "measures"));
+expect("dropping a workflow's measures drops that measures edge", gone({ workflows: anatomy.workflows.map((w) => (w.id === "goals" ? { ...w, measures: [] } : w)) }, "element:1.1.1", "measure:plan/pace", "measures"));
+expect("dropping a decisions.json class drops that raises edge", gone({ decisionClasses: [] as GraphDecisionClass[] }, "element:1.0", "decision-class:go", "raises"));
+expect("dropping a step's raises drops that raises edge", gone({ workflows: anatomy.workflows.map((w) => (w.id === "goals" ? { ...w, steps: w.steps.map((s) => (s.id === "set" ? { ...s, raises: [] } : s)) } : w)) }, "element:1.1.1.1", "decision-class:stop", "raises"));
+expect("dropping a tool's process group drops that uses edge", gone({ tools: anatomy.tools!.map((t) => (t.id === "board" ? { ...t, process_groups: [] } : t)) }, "element:1.1", "tool:board", "uses"));
+expect("dropping a universal tool drops its uses edges", gone({ tools: anatomy.tools!.filter((t) => t.id !== "home") }, "element:1.0", "tool:home", "uses"));
+expect("an ended function agent no longer orchestrates", gone({ workers: anatomy.workers!.map((w) => (w.id === "plan-worker-a" ? { ...w, status: "ended" } : w)) }, "worker:plan-worker-a", "element:1.0", "orchestrates"));
+expect("a worker with no element is not deployed-for", gone({ workers: anatomy.workers!.map((w) => (w.id === "plan-worker-b" ? { id: w.id, role: w.role, status: w.status } : w)) }, "worker:plan-worker-b", "element:1.1.1.1", "deployed-for"));
+expect("a worker whose role is not a lead and not a function agent does not orchestrate", gone({ workers: anatomy.workers!.map((w) => (w.id === "plan-worker-b" ? { ...w, role: "stranger" } : w)), roles: anatomy.roles }, "worker:plan-worker-b", "element:1.0", "orchestrates"));
+const ashuffled: GraphInput = {
+  ...anatomy,
+  skills: [...anatomy.skills!].reverse(),
+  measures: [...anatomy.measures!].reverse(),
+  decisionClasses: [...anatomy.decisionClasses!].reverse(),
+  tools: [...anatomy.tools!].reverse().map((t) => ({ ...t, process_groups: [...t.process_groups].reverse() })),
+  workers: [...anatomy.workers!].reverse(),
+  functions: [...anatomy.functions].reverse(),
+};
+expect("the same anatomy input in another order gives the same graph", JSON.stringify(toJson(buildGraph(ashuffled))) === JSON.stringify(ag));
+expect("part neighbours of an element are the anatomy edges both ways", partNeighbours(buildGraph(anatomy), "1.1.1.1").map((n) => `${n.edge} ${n.direction} ${n.node.kind}:${n.node.id}`).join() === "raises out decision-class:stop,uses out skill:plan/planning,deployed-for in worker:plan-worker-b".split(",").sort().join(), partNeighbours(buildGraph(anatomy), "1.1.1.1"));
+expect("no workers in the input leaves the framework graph without worker nodes", !toJson(buildGraph({ ...anatomy, workers: undefined })).nodes.some((n) => n.kind === "worker"));
+const shippedNear = partNeighbours(shipped, "3.5.1.6").map((n) => `${n.edge} ${n.node.kind}:${n.node.id}`).sort();
+expect("managing the pipeline uses the skills its steps name, raises the class they raise, and is measured by the workflow that names no process", shippedNear.includes("uses skill:marketing-and-sales/pipeline-review") && shippedNear.includes("uses skill:marketing-and-sales/develop-and-manage-sales-plans") && shippedNear.includes("raises decision-class:domain-fact") && shippedNear.includes("measures measure:marketing-and-sales/revenue"), shippedNear);
+expect("the shipped framework graph has skills, measures, decision classes and tools, and no worker, practice or control", ["skill", "measure", "decision-class", "tool"].every((k) => toJson(shipped).nodes.some((n) => n.kind === k)) && !toJson(shipped).nodes.some((n) => n.kind === "worker" || n.kind === "practice" || n.kind === "control"));
+const fixtureFile = new URL("../../test/verification/element-graph-3.5.1.6.json", import.meta.url);
+const fixtureText = readFileSync(fixtureFile, "utf8");
+expect("naive graph --element 3.5.1.6 --json matches the committed fixture", out.stdout === fixtureText, out.stderr.slice(0, 400));
+const fixtureJson = out.status === 0 ? JSON.parse(out.stdout) as { neighbours?: { node: { kind: string } }[] } : null;
+expect("the fixture includes the new neighbours", Array.isArray(fixtureJson?.neighbours) && ["skill", "measure", "decision-class"].every((k) => fixtureJson.neighbours!.some((n) => n.node.kind === k)));
+const staffed = business(["strategy"]);
+mkdirSync(join(staffed, "operations/workers"), { recursive: true });
+writeFileSync(join(staffed, "operations/workers/strategy-worker-1.json"), JSON.stringify({ id: "strategy-worker-1", role: "strategy-agent", status: "active" }));
+writeFileSync(join(staffed, "operations/workers/strategy-worker-2.json"), JSON.stringify({ id: "strategy-worker-2", role: "strategy-agent", status: "active", element: "1.1.1.1" }));
+const staffedOut = naive("--venture", staffed, "--element", "1.0", "--json");
+const staffedJson = staffedOut.status === 0 ? JSON.parse(staffedOut.stdout) as { neighbours?: { edge: string, node: { kind: string, id: string } }[] } : null;
+expect("naive graph --venture reads worker records into orchestrates and deployed-for, and the framework graph does not", staffedOut.status === 0 && staffedJson?.neighbours?.some((n) => n.edge === "orchestrates" && n.node.id === "strategy-worker-1") === true && naive("--element", "1.0", "--json").stdout.includes("\"kind\": \"worker\"") === false, staffedOut.stderr);
+const deployed = naive("--venture", staffed, "--element", "1.1.1.1", "--json");
+const deployedJson = deployed.status === 0 ? JSON.parse(deployed.stdout) as { neighbours?: { edge: string, node: { id: string } }[] } : null;
+expect("a worker record that names an element is deployed for it", deployedJson?.neighbours?.some((n) => n.edge === "deployed-for" && n.node.id === "strategy-worker-2") === true, deployed.stderr);
 
 if (failed) { console.error(`${failed} failed`); process.exit(1); }
 console.log("element graph: all passed");

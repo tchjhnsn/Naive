@@ -39,7 +39,8 @@ try {
   mkdirSync(join(dir, "foundation/icp"), { recursive: true });
   writeFileSync(join(dir, "foundation/icp/primary.json"), JSON.stringify({ venture: "v", id: "primary", name: "Solo founder" }));
   const empty = await by(at(2));
-  expect("with no records every element is absent at level 0", Object.values(empty).every((r) => r.effective.state.tag === "absent" && r.effective.level === 0) && Object.keys(empty).length === 25);
+  // Skills name every process group (EE-302), so those elements stay when the process workflows are filtered out.
+  expect("with no records every element is absent at level 0", Object.values(empty).every((r) => r.effective.state.tag === "absent" && r.effective.level === 0) && Object.keys(empty).length === 96);
 
   write("sales/opportunities/o-1.json", "sales/opportunities/o-1", 1);
   appendFileSync(join(dir, "provenance.jsonl"), `${JSON.stringify({ at: at(1), entity: "competitors/draft.json", route: "purpose/competitor/draft", activity: "draft" })}\n`);
@@ -87,7 +88,7 @@ try {
   // Roles (EE-234) take no state: a role whose RACI link reaches an element no workflow touches leaves effects as they were.
   const rolesIn = { ...full, workflows: full.workflows.filter((w) => !/^\d/.test(w.id)) };
   const plain = toJson(buildGraph({ ...rolesIn, roles: [] })).nodes.map((n) => n.key);
-  const loose = full.elements.find((e) => e.level === 2 && !plain.includes(`element:${e.id}`))!;
+  const loose = full.elements.find((e) => !plain.includes(`element:${e.id}`))!;
   const withRole = { ...rolesIn, roles: [{ id: "tester", name: "Tester", kind: "agent" as const, pcf: [{ id: loose.id, raci: "responsible" as const }], reads: ["competitor"], artifacts: [{ record_type: "opportunity" }] }] };
   const evidence = await runPromise(evidenceOf(dir, at(6)));
   const ids = (rs: ElementReport[]) => JSON.stringify(rs.map((r) => [r.element.id, r.effective]));

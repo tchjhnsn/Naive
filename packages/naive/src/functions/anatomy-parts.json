@@ -1,7 +1,7 @@
 {
-  "version": "0.1.0",
+  "version": "0.1.1",
   "decision": "EE-302",
-  "note": "The 24 parts every APQC element has (EE-302). Each part is a cell per element on two layers, the framework and one business, read as a query over the element graph along the edges it names. Where a part's source says new, Naive holds it nowhere yet.",
+  "note": "The 24 parts every APQC element has (EE-302). Each part is a cell per element on two layers, the framework and one business, read as a query over the element graph along the edges it names. The graph answers skill, measure, decision-class, tool and, for one business, worker. Practice and control have no source yet. Accountable owner is read along raci, whose edge names the part. Stakeholders are roles along raci. goals-and-requirements still names goal and serves, which the graph does not query. Where a part's source says new, Naive holds it nowhere yet.",
   "groups": [
     {
       "id": "identity",
@@ -115,7 +115,7 @@
         "role"
       ],
       "edges": [
-        "accountable"
+        "raci"
       ]
     },
     {
@@ -152,8 +152,7 @@
       "framework": "RACI consulted and informed links",
       "business": "the same, plus parties named on the element's records",
       "nodes": [
-        "role",
-        "party"
+        "role"
       ],
       "edges": [
         "raci"
