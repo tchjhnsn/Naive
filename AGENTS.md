@@ -534,6 +534,8 @@ A imports only A, B imports A and B, and C and D import any layer.
   The readers, the business layer and `naive anatomy` are not built.
   The element graph holds the skill, measure, decision-class, tool, worker, practice and control nodes those parts name (`packages/naive/src/engine/element-graph.ts`).
   Practice and control have no source yet (not built).
+  The overlap rule (`node packages/naive/src/engine/anatomy/overlap.ts <venture dir> [--propose] [--json]`, EE-302) finds record types that steps attached to more than one element write, keeps the element the data model's function or the source map names, and files every other one as one open decision `overlap-<record type>` through the decision door.
+  A rerun files nothing already filed.
   A worker's element narrows its writes to the routes that element's steps write, inside its role's reach and its record's globs, and activation still does not read the controls cell.
 - `node packages/naive/src/checks/check-naics.ts [--json]` checks the NAICS reference (`packages/naive/src/functions/naics.json`, EE-278): every NAICS 2022 code from two to six digits with its title verbatim from the US Census Bureau and its level, public domain.
   A range Census publishes as one sector (31-33, 44-45, 48-49) is one level 2 code, and a three-digit code whose first two digits it holds (311, 325, 336) has it as its parent; every other code's parent is its code less the last digit.
