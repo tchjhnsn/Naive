@@ -25,6 +25,8 @@ import { assignedSteps, assignmentsFor } from "./assignments.ts";
 import type { Phase, TeamPlanRole } from "./function-spec.ts";
 import { functionAgent, functionIds, naivePath, teamPlanEntry } from "./function-spec.ts";
 import { leadAgent, leadIds, leadTeamPlanEntry } from "./lead-spec.ts";
+import { runSync } from "../../core/effect/run.ts";
+import { elementWork, shippedGraph } from "../element-graph.ts";
 import { WORKERS, functionOfAgent, memoryRoute, readWorker, workerOfAgent, workerReach } from "./reach.ts";
 import { readTeam } from "./teams.ts";
 import { loadRoles } from "../../roles/roles.ts";
@@ -55,8 +57,10 @@ export interface AgentBrief {
   readonly decisions?: BriefJson | null,
   /** lead: the template's SKILL.md. */
   readonly skill?: BriefFile | null,
-  /** worker: the SKILL.md of each skill its deployment named, from its role's function module (EE-235). */
+  /** worker: the SKILL.md of each skill its deployment named, from its role's function module (EE-235). With an element (EE-302), the skills that element's steps name. */
   readonly skills?: readonly BriefFile[],
+  /** worker that names an element (EE-302): the hierarchy id, the skills its steps name and the decision classes they raise, from the element graph. Classes are empty when the steps raise none. */
+  readonly element?: { readonly id: string, readonly skills: readonly string[], readonly classes: readonly string[] } | null,
   /** worker on a team (EE-277): the team it works on, its topology, mission, what it owns, its lead, the seat the worker holds and how it works with other teams. */
   readonly team?: { readonly id: string, readonly name: string, readonly topology: string, readonly mission: string, readonly owns: Record<string, readonly string[] | undefined>, readonly lead: Record<string, string | undefined>, readonly seat: string | null, readonly interactions: readonly { team: string, mode: string }[] } | null,
   /** worker: its own memory (EE-277), operations/workers/<id>/memory.json, with its route; null when it has none yet. Never another worker's. */
@@ -131,7 +135,10 @@ export function agentBrief(role: string, dir: string | null): AgentBrief | Error
     const wfn = functionOfAgent(rec.role) ?? (r?.function && (functionIds() as string[]).includes(r.function) ? r.function : null);
     const p = wfn ? functionAgent(wfn) : null;
     const { writes, gone } = workerReach(rec, dir, nowIso());
-    const named = new Set(rec.skills ?? []);
+    // The element's skills and decision classes are the graph's step facts (EE-302). Skill and decision-class nodes are not built.
+    const facts = rec.element ? elementWork(runSync(shippedGraph()), rec.element) : null;
+    const element = rec.element ? { id: rec.element, skills: facts?.skills ?? [], classes: facts?.classes ?? [] } : null;
+    const named = new Set(element ? element.skills : (rec.skills ?? []));
     const skills = p ? p.skills.filter((s) => named.has(s.name)).map((s) => text(join(p.module, `${s.path.replace("/function/", "")}SKILL.md`))).filter((f): f is BriefFile => !!f) : [];
     const instructions = functionOfAgent(rec.role) && p ? text(p.instructions) : text(r?.skill ? naivePath(r.skill) : null);
     const task = rec.task?.trim();
@@ -144,11 +151,12 @@ export function agentBrief(role: string, dir: string | null): AgentBrief | Error
     const memory = memFile && existsSync(memFile)
       ? { route: memoryRoute(rec.id), path: `${WORKERS}/${rec.id}/memory.json`, entries: (JSON.parse(readFileSync(memFile, "utf8")) as { entries?: { at: string, by: string, text: string, source: string }[] }).entries ?? [] } : null;
     const onTeam = t ? ` You are on the ${t.name} team (${t.id}), a ${t.topology} team: ${/[.!?]$/.test(t.mission) ? t.mission : `${t.mission}.`} Work on what the team owns (${owned.join(", ") || "nothing named yet"}) and hand anything outside it to the team or role that owns it.` : "";
+    const onElement = element ? ` You are element ${element.id}. You raise only the decision classes its steps raise (${element.classes.length ? element.classes.join(", ") : "none"}).${facts ? "" : " The graph has no such element, so it gives you no route."}` : "";
     return {
       kind: "worker", role: rec.id, scope,
       spec: { ...rec, writes, ...(p ? { label: p.label, charter: p.charter, module: rel(p.module) } : {}), ...(gone ? { reach_gone: gone } : {}) },
-      instructions, skills, team, memory, env: { MENTURA_ACTOR_ID: rec.id }, ...staffing(rec.id),
-      how: `Act as ${rec.id}, a digital worker deployed as ${rec.role} by ${rec.deployed_by}, sponsored by ${rec.sponsor}${task ? `, for one task: ${/[.!?]$/.test(task) ? task : `${task}.`} Do that task and nothing else` : ". Do the role's work"}, hand anything beyond it back to ${rec.deployed_by}, and write only the routes in spec.writes and your own memory.${onTeam} Read your memory first (${memoryRoute(rec.id)}${memory ? `, ${memory.entries.length} entr${memory.entries.length === 1 ? "y" : "ies"}` : ", empty so far"}); when you learn something your work will need again, add a dated entry there citing its source. It is yours alone: no other worker reads or writes it. ${gone ? `Your reach is gone because ${gone}, so every write is refused: tell ${rec.deployed_by}.` : rec.expires ? `Your reach ends at ${rec.expires}, after which every write is refused.` : "Your reach lasts until a person suspends or ends you."} It is never wider than ${rec.role}'s reach or ${rec.deployed_by}'s.`,
+      instructions, skills, ...(element ? { element } : {}), team, memory, env: { MENTURA_ACTOR_ID: rec.id }, ...staffing(rec.id),
+      how: `Act as ${rec.id}, a digital worker deployed as ${rec.role} by ${rec.deployed_by}, sponsored by ${rec.sponsor}${task ? `, for one task: ${/[.!?]$/.test(task) ? task : `${task}.`} Do that task and nothing else` : ". Do the role's work"}, hand anything beyond it back to ${rec.deployed_by}, and write only the routes in spec.writes and your own memory.${onElement}${onTeam} Read your memory first (${memoryRoute(rec.id)}${memory ? `, ${memory.entries.length} entr${memory.entries.length === 1 ? "y" : "ies"}` : ", empty so far"}); when you learn something your work will need again, add a dated entry there citing its source. It is yours alone: no other worker reads or writes it. ${gone ? `Your reach is gone because ${gone}, so every write is refused: tell ${rec.deployed_by}.` : rec.expires ? `Your reach ends at ${rec.expires}, after which every write is refused.` : "Your reach lasts until a person suspends or ends you."} It is never wider than ${rec.role}'s reach or ${rec.deployed_by}'s${element ? `, or than the routes element ${element.id}'s steps write` : ""}.`,
     };
   }
   if ((leadIds() as string[]).includes(role)) {

@@ -4,6 +4,8 @@ Up: [src](../README.md)
 
 ## What this is
 
+The rules read over the graph at rest. A checker walks a business's nodes and the edges declared between them, prints what holds and what does not, and writes nothing; the lifecycles themselves are in [`../engine/`](../engine/README.md) and the write-time rules in [`../router/`](../router/README.md).
+
 The checkers and lints of the framework; the checks of the record store's integrity (records, provenance, traces, private fields, source maps, where-used lists, record paths, direct writes, write scope) are in [`../platform/`](../platform/README.md). A checker reads a workspace, a venture or the repository, prints what holds and what does not, and exits 1 on a failure; it never edits a record. Lints answer through routes such as `money/lint` and `people/lint`. A symbolic check reaches the EE-095 term engine, `admit` or a Lean theorem (`packages/naive/src/terms/bypass-guard-test.ts`).
 
 ## Where things are
@@ -61,6 +63,10 @@ The checkers and lints of the framework; the checks of the record store's integr
 | [`check-naics-test.ts`](./check-naics-test.ts) | Breaks each rule of check-naics.ts on a copy in a small EE_ROOT. |
 | [`check-elements.ts`](./check-elements.ts) | Checks each function's document elements, `packages/naive/src/functions/<function>/elements.json` (EE-283): the schema, a function that is its folder and in departments.json with its APQC category, unique ids, a home for each element that is a record type with the fields it names, each a field path (EE-300) read by `schemaHasPath` in [`../core/field-path.ts`](../core/README.md), no field the home of two elements, documents that name only elements and catalog kinds that exist, and every element used by a document. `--json` prints each registry. |
 | [`check-elements-test.ts`](./check-elements-test.ts) | Breaks each rule of check-elements.ts on a copy of the strategy registry. |
+| [`check-anatomy.ts`](./check-anatomy.ts) | Checks the element anatomy (EE-302): the parts at `packages/naive/src/functions/anatomy-parts.json` and the profiles at `packages/naive/src/functions/anatomy-profiles.json` against their schemas and each other. Unique group, part and rule ids, every part in a listed group and every group used, every rule on a part the catalog has and within the profiles' own levels, performers and outcomes, every rule id the one `ruleId` in [`../engine/generators/anatomy-profiles.ts`](../engine/README.md) derives, and every part, level and performer covered by exactly one rule, naming any that no rule or two rules cover. `--complete` grades each element's framework cells with `frameworkCells` in [`../engine/anatomy/framework.ts`](../engine/anatomy/README.md). The members are that element's neighbours on the element graph. It fails on each element whose grade is not complete, naming each cell that is neither verified nor not applicable. A required cell with those neighbours is built, which is the ceiling, because the reader does not treat a test as exercising the cell. Complete still means verified, so `--complete` fails on the shipped PCF. `naive check` runs the check and does not pass `--complete`. The business layer is `naive anatomy count` and `naive anatomy gaps`. A venture directory is ignored. `--json` prints the counts and the findings. |
+| [`check-anatomy-test.ts`](./check-anatomy-test.ts) | Breaks each rule of check-anatomy.ts on a copy of the shipped parts and profiles, has the profiles generator derive every shipped rule id, breaks one cell on a copy so the failure names that cell, and checks that a cell `frameworkCells` grades built or not applicable is not reported absent. |
+| [`check-element-anatomy.ts`](./check-element-anatomy.ts) | Checks each element-anatomy record (EE-302) against its schema and against the PCF, the owning function, the skill files, the practice paths, the O*NET catalog and the control catalog, and fails when one of the seven cells does not read built. A function with no records yet is not a failure. |
+| [`check-element-anatomy-test.ts`](./check-element-anatomy-test.ts) | Strategy's category and process groups read built, and an empty part, a missing skill, practice, link or control, and a wrong element, name, function or provenance each fail on a copy. |
 | [`check-runs.ts`](./check-runs.ts) | Checks that each workflow's latest finished run proves what it claims (EE-227, [`run-proof.ts`](../engine/run-proof.ts)): every step proven by provenance lines it wrote under its own session, in its window, through the router, with its bytes in the blob store, or considered or reasoned where the step allows it. An older run that does not verify is reported and does not fail. A workflow that runs once per thing is counted per subject (the run line's `for`), so one experiment's verified run never stands for another's. It also fails when the run log's hash chain breaks ([`run-chain.ts`](../platform/run-chain.ts)). `naive check` runs it. Tested by `node packages/naive/src/engine/phase-proof-test.ts` and `node packages/naive/src/engine/run-chain-test.ts`. |
 | [`check-pcf-coverage.ts`](./check-pcf-coverage.ts) | Reports which APQC elements the 13 function modules cover (EE-226): a category by a module with an agent and a workflow, a process group by a skill whose frontmatter names it as `process_group`, a process by a workflow whose `process` names it, an activity by a step whose `activity` names it; a task is counted under a covered activity and never as covered itself. It fails on structure (a `process` or `process_group` outside the function's category or at the wrong level, two workflows of a module on one process, a step whose activity is under another process than its workflow's), and with `--complete` on every gap. `--gaps` lists the uncovered elements, `--json` prints counts per level and category, `--function` narrows the report. Like check-pcf.ts it compares ids with pcf.json directly, the debt EE-199 records. |
 | [`check-pcf-coverage-test.ts`](./check-pcf-coverage-test.ts) | Tests the coverage rules on a small PCF and the CLI on copies of the function modules. |
@@ -151,8 +157,23 @@ The checkers and lints of the framework; the checks of the record store's integr
 
 ## How it connects
 
-- Called by: `test.ts`, the router's check actions and CI.
+- Called by: `test.ts`, the router's check actions, `naive check` and CI.
 - Calls: [`engine`](../engine/README.md), [`records`](../records/README.md), [`terms`](../terms/README.md), [`core`](../core/README.md).
+
+`check-anatomy.ts --complete` (EE-302) grades the framework cells with `frameworkCells`. The structure check runs either way. Built is the ceiling and complete means verified, so the shipped PCF fails `--complete`. `--complete` grades the framework layer. The business layer is `naive anatomy count` and `naive anatomy gaps`. `naive check` does not pass `--complete`.
+
+```mermaid
+flowchart TD
+  parts["anatomy-parts.json"] --> structure["anatomyErrors"]
+  profiles["anatomy-profiles.json"] --> structure
+  structure --> findings["findings"]
+  graph["element graph"] --> cells["frameworkCells"]
+  parts --> cells
+  profiles --> cells
+  pcf["pcf.json elements"] --> cells
+  cells --> graded["grade and complete"]
+  graded -->|"--complete"| findings
+```
 
 The derivation check (EE-264) reads one venture against the table in [`check-derivation.ts`](./check-derivation.ts), the chain each spec-level record traces up. A solid arrow is a link this check holds; a dashed arrow is one another checker holds, written down in the same table:
 

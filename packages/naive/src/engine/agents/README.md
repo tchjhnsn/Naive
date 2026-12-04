@@ -4,6 +4,8 @@ Up: [engine](../README.md)
 
 ## What this is
 
+The agents that act in the box: one function agent per function and one lead agent per portfolio, with the brief each is given. They are derived from Naive's own data; the node in a business is the worker record a deployment writes.
+
 The function agents and lead agents, derived from Naive's own data (EE-124; they moved here from everything-ecosystem `platform/agents/`). There is no list of agents: every function in [`departments.json`](../../functions/departments.json) is a function agent, and every role in the role library ([`../../roles/`](../../roles/)) with a portfolio is a lead. The library's loader, [`roles.ts`](../../roles/roles.ts), sits with the library in layer B, and the agents here read it. The specs import no agent framework, so any harness can read them; Mentura builds its deepagents from them, and any MCP client reads them through Naive's MCP server (`mentura_agent_brief`, `mentura_route_task`), so no harness plugin is needed to staff an agent.
 
 ## Where things are
@@ -49,6 +51,29 @@ flowchart LR
   lead["a lead"] -->|naive workers role| trole["temporary venture role"]
   trole -->|deployed promote_after times| decision["promote-role-id, an open decision"]
   decision -->|a person accepts: naive workers promote| durable["durable role"]
+```
+
+A worker may name one APQC element (EE-302). The element is fixed once the worker is proposed. Its writes are the routes that element's steps write, from `elementWork` in [`../element-graph.ts`](../element-graph.ts), intersected with its role's reach and the globs on its record. The narrower set holds. A worker with no element keeps the reach it had. Its brief loads that element's skills and the decision classes its steps raise, from the same graph facts. Its own memory stays writable. `naive workers activate` reads the controls cell from `frameworkCells` in [`../anatomy/framework.ts`](../anatomy/framework.ts). An agent-performed element is activated when that cell is built or verified, and refused otherwise, and the refusal names the cell. A worker with no element, and an element a person performs, are activated as before. Practice and control still have no source. The shipped graph has no control node, so an agent-performed element stays refused until one exists.
+
+```mermaid
+flowchart LR
+  activate["naive workers activate"] --> named{"the worker names an element"}
+  named -->|no| allow["allow"]
+  named -->|yes| who{"who performs the element"}
+  who -->|a person| allow
+  who -->|an agent| cell["frameworkCells, the cell whose part is controls"]
+  graph["element graph"] --> cell
+  cell -->|built or verified| allow
+  cell -->|any other state| refuse["refuse, naming the controls cell"]
+```
+
+```mermaid
+flowchart LR
+  role["role reach"] --> cut["intersectWrites"]
+  globs["record globs"] --> cut
+  routes["element routes: the graph's step writes"] --> cut
+  cut --> held["the narrower set, what the worker may write"]
+  none["no element"] --> today["today's reach: record globs inside the role and the deployer"]
 ```
 
 The function and lead specs, `brief.ts` and `reach.ts` read the team plan's roles and route globs from the record store's [`access.ts`](../../platform/access.ts).

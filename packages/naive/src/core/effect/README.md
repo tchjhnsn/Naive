@@ -4,6 +4,8 @@ Up: [core](../README.md)
 
 ## What this is
 
+How code that touches the store is written, so that every lifecycle and every write path fails the same way and reaches files through one service.
+
 Naive's base for code written with [Effect](https://effect.website) (EE-125). It holds the tagged errors every Effect in Naive fails with, the file system, naive.config.json, where Naive runs and its judge as services, the venture runtime that builds a venture's services once (EE-161), and the runners that let code that is not Effect yet call code that is. Effect is pinned to one exact version in the root `package.json`. The files are strict TypeScript; the package ships them compiled to `.mjs` (EE-159, EE-160), so an app that imports the old `.mjs` names keeps working.
 
 ```mermaid
