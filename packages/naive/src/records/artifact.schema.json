@@ -45,8 +45,21 @@
       "description": "The action that built it, as in the choosing-artifacts map"
     },
     "audience": {
-      "type": "string",
-      "description": "Who it is for: the founder, the team, investors, the public"
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Who it is written for, as ids from the one audience vocabulary (EE-303, audience.schema.json). When document_kind is set, these ids are a subset of that kind's audience.",
+      "items": { "$ref": "audience.schema.json" }
+    },
+    "readers": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "The parties this copy is written for, each a path parties/<id>.json. The kind's audience names the roles. readers names the parties.",
+      "items": {
+        "type": "string",
+        "pattern": "^parties/[a-z0-9][a-z0-9-]*\\.json$"
+      }
     },
     "document_kind": {
       "type": "string",

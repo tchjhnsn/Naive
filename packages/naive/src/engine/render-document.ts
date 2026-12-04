@@ -145,7 +145,7 @@ export const render = (venture: string, kindId: string, want: string, { now = no
       id: `${k.id}-${r.id}`,
       kind: k.artifact_kind,
       title: k.title,
-      audience: k.audience.join(", "),
+      audience: k.audience,
       document_kind: k.id,
       format: "md",
       built_at: now,

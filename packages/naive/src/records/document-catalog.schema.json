@@ -99,7 +99,9 @@
           "audience": {
             "type": "array",
             "minItems": 1,
-            "items": { "enum": ["founder", "team", "board", "investor", "customer", "partner", "counsel", "public"] }
+            "uniqueItems": true,
+            "description": "Who it is written for, as ids from the one audience vocabulary (EE-303, audience.schema.json).",
+            "items": { "$ref": "audience.schema.json" }
           },
           "artifact_kind": {
             "enum": ["document", "deck", "dashboard", "design", "page", "file", "site"],

@@ -409,8 +409,10 @@ export type Artifact = {
   function?: string;
   /** The action that built it, as in the choosing-artifacts map */
   action?: string;
-  /** Who it is for: the founder, the team, investors, the public */
-  audience?: string;
+  /** Who it is written for, as ids from the one audience vocabulary (EE-303, audience.schema.json). When document_kind is set, these ids are a subset of that kind's audience. */
+  audience?: Audience[];
+  /** The parties this copy is written for, each a path parties/<id>.json. The kind's audience names the roles. readers names the parties. */
+  readers?: string[];
   /** The document kind in packages/naive/src/functions/documents.json this was rendered as (EE-218). It ties the artifact to its catalog entry, so packages/naive/src/checks/check-documents.ts can tell which rung of the ladder it sits on. */
   document_kind?: string;
   /** The format it was rendered in (EE-218). The catalog gives each format a rung, and the ladder is fail closed: a rung is built only once the rung below it is a live artifact a person approved. */
@@ -1971,7 +1973,8 @@ export type DocumentCatalog = {
     function: string;
     /** What the reader can do once they have read it. */
     purpose: string;
-    audience: ("founder" | "team" | "board" | "investor" | "customer" | "partner" | "counsel" | "public")[];
+    /** Who it is written for, as ids from the one audience vocabulary (EE-303, audience.schema.json). */
+    audience: Audience[];
     /** The artifact kind the rendered document is, as artifact.schema.json names it. */
     artifact_kind: "document" | "deck" | "dashboard" | "design" | "page" | "file" | "site";
     /** The top rung this kind climbs to. Most kinds stop at the reading copy. */
@@ -8028,7 +8031,8 @@ export type StakeholderUpdate = {
   id: string;
   /** The month (2027-03) or quarter (2027-Q1) it covers */
   period: string;
-  audience: "investors" | "board" | "advisors" | "investors-and-board";
+  /** Who this update is written for, as ids from the one audience vocabulary (EE-303, audience.schema.json). */
+  audience: Audience[];
   /** draft: written by the agent. approved: a person approved it. sent: a person sent it */
   status: "draft" | "approved" | "sent";
   /** The most important change since the last update, in one sentence */

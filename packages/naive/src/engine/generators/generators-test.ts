@@ -55,6 +55,7 @@ import * as ventureAnatomy from "./venture-anatomy.ts";
 import * as risk from "./risk.ts";
 import * as marketingMessage from "./marketing-message.ts";
 import * as problemPriority from "./problem-priority.ts";
+import * as stakeholderUpdate from "./stakeholder-update.ts";
 import { readFileSync } from "node:fs";
 
 let fails = 0;
@@ -78,6 +79,10 @@ t("bug: id is unique among the venture's bugs", b.draft?.id === "save-loses-draf
 t("bug: opens with no fix", b.draft?.status === "open" && b.draft?.fixed_in === null);
 t("bug: a bad severity fails the schema", !bug.draft(invalid({ title: "x", severity: "P9", found_in: "1" })).ok);
 t("bug: no title is refused before the schema", !bug.draft({ severity: "P1" }).ok);
+
+const update = stakeholderUpdate.draft({ period: "2027-03", audience: ["investor", "board"], headline: "We shipped the first paid plan.", metrics: [{ name: "Revenue", value: 0, source: "purpose/money/summary" }] });
+t("stakeholder-update: the draft audience is the array of ids", update.ok && update.draft?.audience.join() === "investor,board");
+t("stakeholder-update: a string audience is refused", !stakeholderUpdate.draft(invalid({ period: "2027-03", audience: "investors", headline: "x", metrics: [{ name: "Revenue", value: 0, source: "s" }] })).ok);
 
 mkdirSync(join(v, "glossary"), { recursive: true });
 writeFileSync(join(v, "glossary/brand.json"), JSON.stringify({ package: "brand", terms: [{ term: "kettle", meaning: "the product" }] }));

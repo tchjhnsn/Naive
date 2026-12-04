@@ -4,7 +4,7 @@
   "title": "Steadfast Coaching one-pager",
   "function": "strategy",
   "action": "render",
-  "audience": "partners, such as gym owners who might refer clients",
+  "audience": ["partner"],
   "document_kind": "one-pager",
   "format": "md",
   "role": "strategy-agent",
