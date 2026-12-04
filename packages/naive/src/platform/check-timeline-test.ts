@@ -5,8 +5,10 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
+import { blobFile } from "../core/blobs.ts";
 import { chainLine } from "./run-chain.ts";
 import { checkTree, reportText } from "./check-timeline.ts";
 
@@ -31,7 +33,7 @@ test("every example venture's old logs decode to the records as they stand", () 
     ventures += report.ventures;
   }
   assert.ok(lines > 0 && explained > 0, "the examples have provenance the log explains");
-  console.log(`  ${reportText({ errors: [], ventures, lines, explained, baseline })}`);
+  console.log(`  ${reportText({ errors: [], warnings: [], ventures, lines, explained, baseline })}`);
 });
 
 test("a hand-edited judge line fails the chain, and a line from before the chain does not", () => {
@@ -47,6 +49,30 @@ test("a hand-edited judge line fails the chain, and a line from before the chain
   writeFileSync(file, `${JSON.stringify({ at: "2020-01-01T00:00:00.000Z", site: "old", questions: [], cached: [], asked: [] })}\n${JSON.stringify(edited)}\n${JSON.stringify(second)}\n`);
   const broken = checkTree(dir);
   assert.ok(broken.errors.some((e) => e.includes("judge")), broken.errors.join("\n"));
+});
+
+test("older versions of a record are not errors, and a hand edit after the last line is a warning", () => {
+  const dir = mkdtempSync(join(tmpdir(), "timeline-edit-"));
+  writeFileSync(join(dir, "venture.json"), `${JSON.stringify({ id: "t", name: "T" })}\n`);
+  const store = (text: string): string => {
+    const sha = createHash("sha256").update(text).digest("hex");
+    const file = blobFile(dir, sha);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, text);
+    return sha;
+  };
+  const v1 = `${JSON.stringify({ n: 1 })}\n`, v2 = `${JSON.stringify({ n: 2 })}\n`;
+  const a = chainLine("genesis", { at: "2026-01-01T00:00:00.000Z", entity: "a.json", activity: "write", sha256: store(v1), seq: 1, timeline_key: "p1" });
+  const b = chainLine(String(a.hash), { at: "2026-01-01T00:00:01.000Z", entity: "a.json", activity: "write", sha256: store(v2), seq: 2, timeline_key: "p2" });
+  writeFileSync(join(dir, "provenance.jsonl"), `${JSON.stringify(a)}\n${JSON.stringify(b)}\n`);
+  writeFileSync(join(dir, "a.json"), v2);
+  const held = checkTree(dir);
+  assert.deepEqual(held.errors, [], held.errors.join("\n"));
+  assert.equal(held.explained, 1);
+  writeFileSync(join(dir, "a.json"), `${JSON.stringify({ n: 3 })}\n`);
+  const edited = checkTree(dir);
+  assert.deepEqual(edited.errors, [], edited.errors.join("\n"));
+  assert.ok(edited.warnings.some((w) => w.includes("a.json") && w.includes("outside the router")), edited.warnings.join("\n"));
 });
 
 test("a sequence number two journals share fails, and two different numbers do not", () => {

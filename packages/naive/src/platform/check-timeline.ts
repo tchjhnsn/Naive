@@ -1,8 +1,9 @@
 // Checks a venture's timeline (EE-300, row 6). Every provenance line decodes to events, a line with no `events`
 // through the blob it names or, when that blob was never stored, through the record as it stands. The record's
 // bytes are the state it claims. A last line whose hash is the file's is explained by the log. A last line whose
-// blob is gone is a baseline of the record as it stands. A broken chain, a line that does not decode, or a blob
-// that disagrees with the record is an error. The judge log and the run log are checked as chains: a line
+// blob is gone is a baseline of the record as it stands. A record whose bytes changed after its last line was
+// written outside the router, which is a warning as check-provenance's is, because git holds that history.
+// A broken chain or a line that does not decode is an error. The judge log and the run log are checked as chains: a line
 // written before the chain is left as it is, and a line rewritten after the chain began fails.
 // A sequence number is one place on the timeline, so the same number in two journals is an error.
 //
@@ -22,6 +23,7 @@ import type { Sha } from "./graph/machine.ts";
 
 export interface TimelineReport {
   readonly errors: readonly string[];
+  readonly warnings: readonly string[];
   readonly ventures: number;
   readonly lines: number;
   readonly explained: number;
@@ -60,6 +62,7 @@ const chainErrors = (id: string, journal: JournalId, path: string): string[] => 
 /** One venture. `explained` lines hash to the record. `baseline` lines name bytes the store does not hold, so the record as it stands is the observation. */
 export function checkVenture(dir: string): Omit<TimelineReport, "ventures"> {
   const errors: string[] = [];
+  const warnings: string[] = [];
   const id = (() => { try { return (JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")) as { id?: string }).id ?? dir; } catch { return dir; } })();
   const log = ventureFile(dir, "provenance.jsonl");
   let lines = 0, explained = 0, baseline = 0;
@@ -90,10 +93,6 @@ export function checkVenture(dir: string): Omit<TimelineReport, "ventures"> {
       if (decoded.ok === false) { errors.push(`${where}: ${decoded.why}`); return; }
       const payload = decoded.value[0]?.payload;
       if (entity) last.set(entity, { payload, fromLog: fileHash !== null && fileHash === logged });
-      if (live !== undefined && logged && fileHash !== logged) {
-        const blob = blobs(logged as Sha);
-        if (blob !== null && !same(blob, live)) errors.push(`${where}: the blob and ${entity} disagree`);
-      }
     });
     for (const [entity, held] of last) {
       const file = ventureFile(dir, entity);
@@ -101,7 +100,7 @@ export function checkVenture(dir: string): Omit<TimelineReport, "ventures"> {
       const live = parseLive(readFileSync(file));
       if (held.fromLog) explained++;
       else if (same(held.payload, live)) baseline++;
-      else errors.push(`${id}: ${entity} decoded to something other than the record`);
+      else warnings.push(`${id}: ${entity} changed outside the router since its last line; git holds that history`);
     }
     errors.push(...chainErrors(id, "provenance", log));
   }
@@ -125,7 +124,7 @@ export function checkVenture(dir: string): Omit<TimelineReport, "ventures"> {
       else seen.set(line.seq, where);
     }
   }
-  return { errors, lines, explained, baseline };
+  return { errors, warnings, lines, explained, baseline };
 }
 
 /** Every venture under `dir`, including `dir` itself when it is one. */
@@ -134,6 +133,7 @@ export function checkTree(dir: string): TimelineReport {
   const all = roots.map(checkVenture);
   return {
     errors: all.flatMap((r) => r.errors),
+    warnings: all.flatMap((r) => r.warnings),
     ventures: roots.length,
     lines: all.reduce((n, r) => n + r.lines, 0),
     explained: all.reduce((n, r) => n + r.explained, 0),
@@ -150,6 +150,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dir = process.argv[2];
   if (!dir) { console.error("usage: node packages/naive/src/platform/check-timeline.ts <workspace or venture dir>"); process.exit(2); }
   const report = checkTree(dir);
+  for (const w of report.warnings) console.warn(`warning: ${w}`);
   for (const e of report.errors) console.error(e);
   console.log(`${report.errors.length ? "FAIL" : "pass"}  ${reportText(report)}`);
   process.exit(report.errors.length ? 1 : 0);
