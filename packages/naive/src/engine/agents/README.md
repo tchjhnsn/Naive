@@ -23,7 +23,7 @@ The function agents and lead agents, derived from Naive's own data (EE-124; they
 
 ## Digital workers
 
-A digital worker (EE-235) is one role deployed as a running agent. Its states, events and rows are the worker kind, [`../kinds/worker.ts`](../kinds/README.md), on the venture graph's one machine (EE-300). Its record at `operations/workers/<id>.json` is its reach, and the router reads it fresh on every write. Only a person activates a worker, which is the hook the staffing gate uses (EE-236, [`../staffing.ts`](../staffing.ts)): `naive staffing apply --by <person>` activates the workers of the candidate a person chose.
+A digital worker (EE-235) is one role deployed as a running agent. Its states, events and rows are the worker kind, [`../kinds/worker.ts`](../kinds/README.md), on the venture graph's one machine (EE-300). Its record at `operations/workers/<id>.json` is its reach, and the router reads it fresh on every write. Only a person activates a worker, which is the hook the staffing gate uses (EE-236, [`../staffing.ts`](../staffing.ts)): `naive staffing apply --by <person>` activates the workers of the candidate a person chose. The record may name an `element`, an APQC hierarchy id (EE-302). `naive workers activate` then refuses the worker while an agent performs that element and the controls cell is not built, and the refusal names the cell `<id>#controls` ([`../anatomy/controls-gate.ts`](../anatomy/README.md)).
 
 ```mermaid
 stateDiagram-v2
@@ -41,7 +41,9 @@ stateDiagram-v2
 flowchart LR
   deployer["deployer: a person, a lead, or a function agent for itself"] --> plan["deployPlan: person role refused, sponsor a person, writes within role and deployer"]
   plan --> rec["operations/workers/id.json, proposed"]
-  person["a person"] -->|naive workers activate| rec
+  person["a person"] -->|naive workers activate| controls{"controls cell of an agent-performed element"}
+  controls -->|built, or no element, or a person performs it| rec
+  controls -->|not built| held["refused, the cell named"]
   rec --> router["router write by the worker"]
   router --> reach{"workerReach: active, unexpired, globs inside the role's reach and the deployer's"}
   reach -->|inside| gate["gate, schema, provenance"]

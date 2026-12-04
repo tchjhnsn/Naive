@@ -25,6 +25,7 @@
     },
     "task": { "type": "string", "minLength": 1, "description": "The one task a temporary worker was deployed for, in its deployer's words" },
     "team": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "The team it works on (EE-277), an id in operations/teams/, on which it holds a seat of its role. Its brief carries the team's mission and what the team owns, so it works on the team's work and hands the rest on. Fixed once it is proposed" },
+    "element": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)*$", "description": "The APQC hierarchy id this worker is deployed for (EE-302), a hierarchy id in packages/naive/src/functions/pcf.json. Optional. When it is set, naive workers activate refuses the worker while an agent performs that element and the framework controls cell is not built, and the refusal names the cell" },
     "skills": {
       "type": "array",
       "uniqueItems": true,

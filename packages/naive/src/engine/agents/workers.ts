@@ -9,7 +9,9 @@
 //                        [--ttl "4 hours"] [--task "<text>"] [--skills a,b] [--team <id>] [--by <who>]
 //                                                   write a proposed worker; a person's deployment is activated at once;
 //                                                   with --team it takes a vacant seat of its role on that team (EE-277)
-//   naive workers activate <id> --by <person> [--decision <id>]   only a person activates
+//   naive workers activate <id> --by <person> [--decision <id>]   only a person activates. A worker whose
+//                                                   element an agent performs is refused while that element's
+//                                                   controls cell is not built, and the refusal names the cell (EE-302)
 //   naive workers suspend|resume|end <id> --by <who>              resume is a person's; suspend and end are open
 //   naive workers expire                            end every worker whose expiry has passed
 //   naive workers role <id> (--function <fn> | --merge <a,b>) --by <lead or person> [--name <text>] [--description <text>]
@@ -57,6 +59,8 @@ import { VENTURE_ROLES, isPersonRole, loadRoles } from "../../roles/roles.ts";
 import { TEAMS, readTeam, vacantSeat } from "./teams.ts";
 import { eventBetween, fieldRules, transition } from "../kinds/worker.ts";
 import type { Actor, Phase, WorkerEvent } from "../kinds/worker.ts";
+import { activationRefusal, readActivationFacts, readProfiles } from "../anatomy/controls-gate.ts";
+import type { ActivationFacts } from "../anatomy/controls-gate.ts";
 import type { Role, Team, Worker } from "../../records/types/records.d.ts";
 
 export { WORKERS, readWorker, workerOfAgent, workerReach } from "./reach.ts";
@@ -366,8 +370,8 @@ const takeSeat = (dir: string, rec: Worker, by: string, person: boolean): Effect
     agent: agentFromEnv(person ? "person" : "agent", "cli", { id: by }), note: `seated ${rec.id} as ${rec.role} on ${team.id}` });
 });
 
-/** Moves a worker along the statechart: activate, suspend, resume, end or expire. */
-export const move = (dir: string, id: string, input: MoveInput): Effect.Effect<Worker, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+/** Moves a worker along the statechart: activate, suspend, resume, end or expire. `facts` replaces the graph read, for a test that builds the controls cell. */
+export const move = (dir: string, id: string, input: MoveInput, opts?: { readonly facts?: ActivationFacts }): Effect.Effect<Worker, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
   const rec = readWorker(dir, id);
   if (!rec) return yield* new NotFound({ what: `worker ${id}`, path: `${WORKERS}/${id}.json` });
   const by = input.by?.trim() ?? "";
@@ -382,6 +386,13 @@ export const move = (dir: string, id: string, input: MoveInput): Effect.Effect<W
   }
   const plan = movePlan(rec, input, { person: by !== "" && isPerson(dir, by), decisionRefused });
   if (!plan.ok) return yield* new Refused({ rule: plan.rule, message: plan.error, ...(plan.hint ? { hint: plan.hint } : {}) });
+  const element = rec.element?.trim() ?? "";
+  if (input.event === "activate" && element) {
+    const profiles = yield* readProfiles();
+    const facts = opts?.facts?.element === element ? opts.facts : yield* readActivationFacts(element);
+    const refusal = activationRefusal(facts, profiles);
+    if (refusal) return yield* new Refused({ rule: refusal.rule, message: `${id} is not activated: ${refusal.message}`, hint: `The controls cell ${refusal.cell} has to be built before a worker for an element an agent performs is activated.` });
+  }
   const stored = yield* store(dir, plan.record, by, by !== "" && isPerson(dir, by), `${id}: ${rec.status} to ${plan.record.status} (${input.event} by ${by})`);
   // An ended worker's tokens are revoked as it ends, so none outlives it even if its record is later rewritten.
   if (stored.status === "ended") yield* Effect.sync(() => revokeTokens(dir, { worker: id }, by || "naive-workers", input.at ? stamp(input.at) : undefined));

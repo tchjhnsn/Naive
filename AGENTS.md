@@ -430,7 +430,9 @@ A imports only A, B imports A and B, and C and D import any layer.
   It `measures` with the measures in the function's `function.json` and in its workflows, and `raises` the classes in the function's `decisions.json` and the classes its steps raise.
   Practice (`follows`) and control (`governed-by`) are declared and have no source yet (not built).
   Worker nodes come only from a business: `--venture` reads `operations/workers/*.json`, and an active worker whose `element` names an element has a `deployed-for` edge.
-  The worker schema has no `element` field yet (not built).
+  The worker schema's optional `element` is the hierarchy id a worker is deployed for.
+  `naive workers activate` refuses a worker whose element an agent performs while the controls cell is not built, naming the cell `<id>#controls` (`packages/naive/src/engine/anatomy/controls-gate.ts`).
+  Reach narrowed to the element's routes, the brief loading the element's skills, and freezing `element` once the worker is proposed are not built.
   `--element --json` adds `neighbours` for those seven kinds.
   The neighbours of 3.5.1.6 are committed at `packages/naive/src/engine/fixtures/graph-3.5.1.6-neighbours.json`.
   Reading a business's own workflows is not built (`node packages/naive/src/engine/element-graph-test.ts`).
@@ -449,6 +451,8 @@ A imports only A, B imports A and B, and C and D import any layer.
 - Digital workers (EE-235, `docs/design/ROLES_AS_AGENTS_2026-11-28.md` step 7, `packages/naive/src/engine/agents/workers.ts`): a digital worker is one role deployed as a running agent, recorded at `operations/workers/<id>.json` (record type `worker`, route `operations/workers/[id]`, `packages/naive/src/records/worker.schema.json`) with its role, mode (temporary or durable), level, sponsor (a person of the venture), `writes`, `started_at`, `expires`, status (proposed, active, suspended or ended), `deployed_by`, who activated and ended it, and its run and session.
   A person role is never deployed, and a function agent deploys only itself, a lead or a person any agent role, a worker none.
   Its status follows the node kind in `packages/naive/src/engine/kinds/worker.ts` (EE-300), one table of rows on the venture graph's one machine, total over propose, activate, suspend, resume, end and expire: only a person activates or resumes one, which is the hook the staffing gate (EE-236, below) uses, and because activating grants the worker reach an agent's attempt is refused rather than held.
+  A worker may name an `element`, a hierarchy id.
+  `naive workers activate` then refuses it when an agent performs that element and the controls cell is not built, naming the cell (EE-302).
   Ended is absorbing, an expiry is the clock's timer, and the fields a worker keeps, the ones that never widen and the one only a person moves are the kind's own `fields`, which `workerWriteRefusal` reads, so they are named once.
   `packages/naive/lean/Naive/Workers.lean` proves ended absorbing, only a person activating, and that writes never widen under any run of events, each a corollary of `Naive/Graph/Machine.lean` over the table `node scripts/graph-lean.ts` generates, and that generator writes every state, event and actor of the worker table as a case `lake build` checks (`node packages/naive/src/engine/kinds/worker-test.ts`).
   Not restated in Lean: the trace-level `active_needs_person`, which needs a generic lemma over `replay` that `Graph/Machine.lean` does not have.
@@ -521,7 +525,7 @@ A imports only A, B imports A and B, and C and D import any layer.
   It fails on a schema error (which holds every node kind and edge to kebab case), a group, part or rule id listed twice, a part whose group is not listed, a group no part uses, a rule naming a part the catalog lacks or a level, performer or outcome outside the profiles' own lists, a rule id that is not the derived one, and a part, level and performer that no rule covers or that two rules cover, naming each (`node packages/naive/src/checks/check-anatomy-test.ts`).
   The element graph holds the skill, measure, decision-class, tool, worker, practice and control nodes those parts name (`packages/naive/src/engine/element-graph.ts`).
   Practice and control have no source yet (not built).
-  `cellOf` in `packages/naive/src/engine/anatomy/cells.ts` is pure and has no reader.
+  `cellOf` in `packages/naive/src/engine/anatomy/cells.ts` is pure.
   It takes the members a reader will return later, and the one profile rule.
   A rule whose outcome is not required makes the cell not applicable and cites that rule.
   A business that switched a required part off, by leaving the function out of venture.json departments or by a decision, makes the cell not applicable too.
@@ -533,7 +537,8 @@ A imports only A, B imports A and B, and C and D import any layer.
   `rollUp` makes a parent complete only when it and every child are, and its grade is the lowest of its own and its children's (`node packages/naive/src/engine/anatomy/cells-test.ts`).
   `enumerate` in `packages/naive/src/engine/anatomy/count.ts` lists the members of the cells a selector names, by element, category (the level 1 hierarchy id, matched on the element id's first number), level, part, layer and state, and `count` is the length of that list.
   A state of not applicable counts the cells and returns one entry per cell with no member (`node packages/naive/src/engine/anatomy/count-test.ts`).
-  The readers, the business layer and `naive anatomy` are not built.
+  `activationRefusal` in `packages/naive/src/engine/anatomy/controls-gate.ts` is the one caller: `naive workers activate` passes the element's control neighbours and refuses while that cell is absent or declared for an element an agent performs (`node packages/naive/src/engine/anatomy/controls-gate-test.ts`).
+  The readers for the other parts, the business layer and `naive anatomy` are not built.
 - `node packages/naive/src/checks/check-naics.ts [--json]` checks the NAICS reference (`packages/naive/src/functions/naics.json`, EE-278): every NAICS 2022 code from two to six digits with its title verbatim from the US Census Bureau and its level, public domain.
   A range Census publishes as one sector (31-33, 44-45, 48-49) is one level 2 code, and a three-digit code whose first two digits it holds (311, 325, 336) has it as its parent; every other code's parent is its code less the last digit.
   It fails on a schema error, a source that is not a reference id, a repeated code, a level that disagrees with the code and a missing parent; `--json` prints counts per level and per sector (`node packages/naive/src/checks/check-naics-test.ts`).

@@ -9750,6 +9750,8 @@ export type Worker = {
   task?: string;
   /** The team it works on (EE-277), an id in operations/teams/, on which it holds a seat of its role. Its brief carries the team's mission and what the team owns, so it works on the team's work and hands the rest on. Fixed once it is proposed */
   team?: string;
+  /** The APQC hierarchy id this worker is deployed for (EE-302), a hierarchy id in packages/naive/src/functions/pcf.json. Optional. When it is set, naive workers activate refuses the worker while an agent performs that element and the framework controls cell is not built, and the refusal names the cell */
+  element?: string;
   /** Skills from its role's function module to load, by name */
   skills?: string[];
   /**
