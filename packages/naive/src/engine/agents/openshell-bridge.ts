@@ -25,7 +25,7 @@
 // so writes never change. A sandbox whose OpenShell approves rules by itself is not started.
 // The prover's verdict is the decision's evidence, or "not checked" when openshell-prover is not installed.
 //
-// Not built: MCP rules (step 5), connection providers (step 6), a workspace sandbox, the mcp network rule.
+// Not built: MCP rules, connection providers in the policy, a workspace sandbox, the mcp network rule.
 
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";

@@ -13,8 +13,7 @@
 // post or publish, and legal-or-terms for a signature or a terms acceptance. Anything else is
 // security-loosening, the class governance/decision-rights.json uses for widening permissions.
 // Where a connection's endpoints name the host, the class is that connection's action instead.
-// endpoints are step 6 and are not on the connection schema yet. This function reads them when a
-// caller has them.
+// The connection record stores endpoints (EE-304). This function reads them.
 //
 // An approved rule widens network reach only. Nothing here changes worker.writes.
 
@@ -36,7 +35,7 @@ export type ConnectionAction = {
   readonly approval?: string | null;
 };
 
-/** What step 6 will store. endpoints are absent until then. */
+/** A connection as this function reads it. endpoints come from the connection record. */
 export type ConnectionForClass = {
   readonly endpoints?: readonly { readonly host: string }[];
   readonly actions: readonly ConnectionAction[];

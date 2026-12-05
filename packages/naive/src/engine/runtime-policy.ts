@@ -18,8 +18,8 @@
 // providers name the Naive API credential and, when the input names one, the model
 // endpoint. Names and hosts only. A secret value is never here.
 //
-// The bridge that creates a sandbox is agents/openshell-bridge.ts. Proposals as decisions,
-// MCP rules and connection providers are not built.
+// The bridge that creates a sandbox is agents/openshell-bridge.ts. Proposals are decisions
+// there. MCP rules and connection providers in the policy are not built.
 
 import { routeGlob } from "../platform/access.ts";
 

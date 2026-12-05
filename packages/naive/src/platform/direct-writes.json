@@ -113,6 +113,10 @@
       "writes": 1,
       "why": "Cannot move yet: copies a function's research program template into a venture once; the program is a record only a person writes, so the copy needs an author and a line of its own first"
     },
+    "packages/naive/src/engine/retrieval-export.ts": {
+      "writes": 1,
+      "why": "With naive export retrieval, a derived export under --out, outside any venture, no record"
+    },
     "packages/naive/src/engine/stale.ts": {
       "writes": 2,
       "why": "The stale marks under .naive/"

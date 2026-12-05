@@ -59,6 +59,7 @@
     "packages/naive/src/engine/agents/openshell-proposals.ts": "B",
     "packages/naive/src/engine/kinds": "B",
     "packages/naive/src/engine/agents/teams.ts": "B",
+    "packages/naive/src/engine/retrieval-export.ts": "B",
     "packages/naive/src/engine/caching.ts": "A",
     "packages/naive/src/engine/freshness.ts": "A",
     "packages/naive/src/engine/gate-drafts.ts": "A",
@@ -79,6 +80,7 @@
     "packages/naive/src/engine/adapters.ts": "C",
     "packages/naive/src/engine/harness-sandbox.ts": "C",
     "packages/naive/src/engine/runtime-policy.ts": "B",
+    "packages/naive/src/engine/runtime-providers.ts": "B",
 
     "packages/naive/src/router": "B",
     "packages/naive/src/router/acting.ts": "A",
@@ -105,6 +107,7 @@
 
     "packages/naive/src/interfaces": "C",
     "packages/naive/src/interfaces/api": "A",
+    "packages/naive/src/interfaces/mcp/http.ts": "C",
 
     "packages/naive/src/functions": "B",
     "packages/naive/src/phases": "B",

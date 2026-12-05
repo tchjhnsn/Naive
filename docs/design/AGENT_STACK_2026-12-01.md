@@ -146,7 +146,7 @@ One pure function, `policyFor(worker, role, connections, workspace)`, returns th
 | The worker's role and sponsor | The boundary policy, the most any worker of that role may have in this business |
 | `worker.id` | A Naive API token held as a provider credential, injected only on requests to Naive's API |
 
-Connections record scopes but not hosts. The mapping needs each connection's API host, so a connection would add `endpoints` (host, port, protocol). That is a schema change and its own decision.
+A connection may name `endpoints` (host, port, protocol), decided in EE-304. `providerProfiles` in `packages/naive/src/engine/runtime-providers.ts` turns the connections a function owns into provider profiles. Wiring those profiles into `policyFor` is not built.
 
 ### 6.5 The two statecharts
 
@@ -213,7 +213,7 @@ The trace relay lands in Naive's own traces (`naive trace append`), which alread
 1. Hosted mode has no hook that runs an agent. `NAIVE_AGENT_CMD` is ignored when hosted, and the `sandbox` hook only runs bash done-criteria.
 2. The API trusts the `x-mentura-actor` header. It needs worker tokens and a token-to-worker lookup.
 3. The MCP server speaks stdio only. Run inside a sandbox, it would read the business folder directly and skip the point of the sandbox. It needs Streamable HTTP, served outside the sandbox.
-4. Connection records name scopes but no hosts.
+4. Connection records name scopes and, since EE-304, optional endpoints. `providerProfiles` turns those into provider profiles. Wiring them into `policyFor` is not built.
 5. Roles do not yet list the routes they read in a form a policy can use.
 
 ## 8. Build plan, when Torian says go
@@ -226,7 +226,7 @@ Each step is one pull request, in this order. Apart from step 0, none starts bef
 3. The `agent` host hook and the OpenShell bridge for create, stop and delete, driven by the worker statechart.
 4. Proposals as decisions (section 6.5).
 5. Streamable HTTP for the MCP server, and `mcp` rules in the policy.
-6. `endpoints` on connections and provider profiles from them (its own decision).
+6. `endpoints` on connections and provider profiles from them (EE-304). Wiring the profiles into `policyFor` is not built.
 7. Stack-layer tags in `scripts/layers.json` and the check that keeps implementation out of the model, harness and runtime layers (P2).
 8. The retrieval export: records as cited documents for any index (P4).
 
@@ -351,7 +351,7 @@ Every pushback raised in the thread, with what solves it and where the solution 
 | P9 | A laptop sleeps, so unattended workers there are unreliable | Locally a worker runs and exits; workflow runs are durable (`durable.engine`), so a run cut off resumes without repeating finished steps. Always-on work runs on a host: Mentura, or a small server with OpenShell | Section 12 |
 | P10 | The MCP server speaks stdio, so it runs inside the agent's process with the folder's permissions | Add a Streamable HTTP transport served by `naive api` outside the sandbox; keep stdio for the interactive laptop tier | Build step 5 |
 | P11 | The API trusts an actor header the agent sets | Worker tokens, issued by Naive, held by the runtime's credential store, read by the API | Build step 1 |
-| P12 | Connection records name scopes but no hosts, so no network rule can be generated | Add `endpoints` (host, port, protocol) to connections, by its own decision | Build step 6 |
+| P12 | Connection records name scopes but no hosts, so no network rule can be generated | Add `endpoints` (host, port, protocol) to connections, by its own decision. Built as EE-304. The join into `policyFor` is not built | Build step 6 |
 
 ## 12. The local file system and its sandbox tiers
 
