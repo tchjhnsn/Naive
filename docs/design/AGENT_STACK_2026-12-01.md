@@ -391,8 +391,50 @@ The tier is chosen per worker by how unattended it is, never by the business's s
 3. Should step 0 (the folder watcher and generated harness configuration) go ahead now for the first outside businesses?
 4. Is Mentura, as the hosted stack, where OpenShell runs first, or should a founder be able to run their own workers under OpenShell on a laptop?
 
+## 14. Ports and adapters (decided 2026-12-05)
+
+Torian, 2026-12-05, asked whether the other layers should be defined as plugins and whether all of them are reached through the API, the CLI or MCP. The answer he accepted: define each layer Naive does not own as a port, and each product that fills it as an adapter, the terms of hexagonal architecture (Cockburn, "Hexagonal Architecture", 2005). A plugin runs inside the host. Here the other layer is someone else's product, and Naive only declares what it needs from it.
+
+The rule has two directions.
+
+- **In: one router.** Every other layer reaches the business layer and the knowledge layer through the CLI, the MCP server or the HTTP API, and all three run over `packages/naive/src/router/router.ts`, so every write meets the gate, reach and provenance. This holds today.
+- **Out: one port per layer.** Naive reaches each other layer through a port with a written contract. The adapter speaks whatever that product already speaks, so no layer learns Naive to work with it.
+
+```mermaid
+flowchart LR
+  subgraph IN[Inbound: CLI, MCP, HTTP API]
+    H1[Harnesses] --> R
+    W1[Workers and people] --> R
+  end
+  R[Router: gate, reach, provenance] --> B[Business layer and knowledge layer]
+  B --> PM[Model port]
+  B --> PH[Harness port]
+  B --> PR[Runtime port]
+  B --> PT[Tools port]
+  PM --> AM[Adapter: judge or agent command]
+  PH --> AH[Adapter: Claude Code, Codex files]
+  PR --> AR[Adapter: OpenShell CLI]
+  PT --> AT[Adapter: tool HTTP or MCP endpoint]
+```
+
+What each port is today, and what it lacks:
+
+| Layer | Port today | Adapter today | Not built |
+|---|---|---|---|
+| Model | the `judge` host hook and `NAIVE_AGENT_CMD` | a command on the laptop, a host function when hosted | one written contract for both; the model cascade stays frozen (section 5) |
+| Harness | the adapter files in `packages/naive/src/interfaces/adapters/` | Claude Code and Codex: skills, hooks, MCP settings | installing the settings (`naive sandbox` only prints them) |
+| Runtime | the `agent` host hook in `packages/naive/src/core/runtime.ts` | OpenShell through its CLI (`packages/naive/src/engine/agents/openshell-bridge.ts`) | none required: a sandbox is optional per worker |
+| Tools | connection records with endpoints, and `registerConnector` in `packages/naive/src/store/connectors/index.ts` | each tool's own HTTP or MCP endpoint | provider profiles joined into `policyFor` |
+
+The direction this sets for later work:
+
+1. Every port is registered one way, with `registerHook` in `packages/naive/src/core/runtime.ts`. An environment command such as `NAIVE_JUDGE_CMD` becomes the laptop default for that hook rather than a second mechanism. Not built.
+2. Each port gets a contract in its README: what Naive sends, what it expects back, and how it fails closed when no adapter is registered. Not built.
+3. A new piece of work in another layer is an adapter behind an existing port, or a new port with a contract, and it still passes the three tests of section 4.
+
 ## Sources
 
+- Alistair Cockburn, "Hexagonal Architecture" (2005): https://alistair.cockburn.us/hexagonal-architecture/
 - Claude Code sandboxing: https://code.claude.com/docs/en/sandboxing
 - Codex sandboxing: https://developers.openai.com/codex/concepts/sandboxing
 
