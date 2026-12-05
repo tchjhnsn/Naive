@@ -218,6 +218,8 @@ export const steps: Step[] = [
   ["dependency rules break on copies that violate them", "node", ["scripts/dependency-rules-test.ts"]],
   ["layer rules (every source file has a layer in scripts/layers.json, and no import goes the wrong way between layers beyond the list in scripts/layer-rules.json, which may only shrink)", "node", ["scripts/layer-rules.ts"]],
   ["layer rules break on copies that violate them", "node", ["scripts/layer-rules-test.ts"]],
+  ["stack rules (every source file has a stack layer in scripts/stack-layers.json, and no file tagged model, harness or runtime sits outside packages/naive/src/interfaces/ beyond the list in scripts/stack-rules.json, which may only shrink)", "node", ["scripts/stack-rules.ts"]],
+  ["stack rules break on copies that violate them", "node", ["scripts/stack-rules-test.ts"]],
   ["vendored repositories match their pins (repos/effect is the installed effect version)", "node", ["scripts/vendored.ts"]],
   ["vendored check breaks on copies", "node", ["scripts/vendored-test.ts"]],
   ["md-reflow: one sentence per line over bullets, tables, headings and code, the guarded splits left alone, joining the lines back gives the input bytes, and --check and --same refuse what they should", "node", ["scripts/md-reflow-test.ts"]],

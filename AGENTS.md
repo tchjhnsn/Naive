@@ -144,6 +144,14 @@ A imports only A, B imports A and B, and C and D import any layer.
   The list held 112 when the check began, and it may only shrink.
   `--report` prints the wrong-way imports by layer pair.
   `node scripts/layer-rules-test.ts` breaks each rule on a copy.
+- `node scripts/stack-rules.ts` fails when a file tagged `model`, `harness` or `runtime` sits outside `packages/naive/src/interfaces/` and is not listed with a reason in `scripts/stack-rules.json`, when a source file has no stack layer in `scripts/stack-layers.json`, and when a path in either file is no tracked file or folder.
+  The longest matching path wins, as it does for the A to D layers.
+  The six layers are `business`, `model`, `harness`, `runtime`, `knowledge` and `tools` (docs/design/AGENT_STACK_2026-12-01.md, section 10).
+  A path in `scripts/layers.json` is copied with A as `knowledge` and B, C and D as `business`, and a longer path overrides it for the files section 5 names: skill suggestion and the model cascade (`harness` and `model`, frozen), the recipe sandbox (`runtime`), and the harness adapters, the MCP server, the skills and the citation hook (`harness`, under `interfaces/`).
+  Nothing is tagged `tools`.
+  The allowlist holds those three files outside `interfaces/` and may only shrink.
+  `node scripts/stack-rules-test.ts` breaks each rule on a copy.
+  Moving the frozen files under `interfaces/` is not built, and confining `tools` the same way is not built.
 - To fix a wrong-way import, move the code to the layer it belongs in, or turn the call around: the lower layer offers a hook or a port and the higher layer registers with it.
   Never add an import to `scripts/layer-rules.json`.
   When a change removes a listed import, it removes the line in the same pull request.
