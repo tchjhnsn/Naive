@@ -18,6 +18,8 @@
 //     knowledge/sources.json does not list, or claims a record or field that the source map does not give to that
 //     source: the rule resolve.ts picks for it must exist, must not tie, and must name the connection's source as its
 //     system of record. A connection points at the source map; it never overrides it.
+//   - an endpoint's host is not a hostname, the same host, port and protocol is listed twice, or protocol http
+//     names anything but localhost (EE-304). A scheme or a path fails the schema before these rules run.
 // It does not connect to anything: the app's connectors act, and a connector being present is not permission to act.
 //
 // It reads files through VentureFs (EE-125). Findings exit 1; a folder that does not exist, or a departments.json that
@@ -100,6 +102,34 @@ const classesOf = (v: string) => Effect.gen(function* () {
   return new Set(ids(yield* readJson(f), "classes"));
 });
 
+const HOST_NAME = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*$/i;
+const IPV4 = /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
+
+/** A hostname, an IPv4 address, or ::1. A scheme, a path, or a label that starts or ends with a hyphen is not one. */
+const isHostname = (host: string): boolean => host.length <= 253 && (HOST_NAME.test(host) || IPV4.test(host) || host === "::1");
+
+/** Cleartext http is only for the local machine: localhost, a name under .localhost, 127.0.0.1, or ::1. */
+const isLocalHost = (host: string): boolean => {
+  const name = host.toLowerCase();
+  return name === "localhost" || name.endsWith(".localhost") || name === "127.0.0.1" || name === "::1";
+};
+
+/** Problems with a connection's endpoints (EE-304). Absent or empty is fine. */
+export function endpointErrors(endpoints: Connection["endpoints"] | undefined): string[] {
+  if (!endpoints?.length) return [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const e of endpoints) {
+    const where = `${e.protocol} ${e.host}:${e.port}`;
+    if (!isHostname(e.host)) out.push(`endpoint ${where}: host is not a hostname; give a hostname with no scheme and no path`);
+    const key = `${e.protocol}|${e.host.toLowerCase()}|${e.port}`;
+    if (seen.has(key)) out.push(`endpoint ${where} is listed twice`);
+    seen.add(key);
+    if (e.protocol === "http" && isHostname(e.host) && !isLocalHost(e.host)) out.push(`endpoint ${where}: http is only for localhost`);
+  }
+  return out;
+}
+
 /** The problems with one connection, read against its venture's source map and decision classes. */
 export function connectionErrors(c: Connection, map: unknown, classes: Set<string>, known: Known = knownFacts()): string[] {
   const { clusters, integrations } = known;
@@ -124,6 +154,7 @@ export function connectionErrors(c: Connection, map: unknown, classes: Set<strin
       if (c.source && hit.rule.system_of_record !== c.source) out.push(`claims ${at}, which ${MAP} gives to ${hit.rule.system_of_record}, not ${c.source}`);
     }
   }
+  for (const e of endpointErrors(c.endpoints)) out.push(e);
   return out;
 }
 
