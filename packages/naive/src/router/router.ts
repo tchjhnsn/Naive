@@ -49,7 +49,7 @@ import type { VentureServices } from "../core/effect/runtime.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { actingAgent, agentFromEnv, entries as provEntries } from "../core/provenance.ts";
-import { schemaFailureEffect, writeItem } from "./write-effects.ts";
+import { readItem, schemaFailureEffect, writeItem } from "./write-effects.ts";
 import type { Entry } from "../core/provenance.ts";
 import { address } from "../store/connectors/contract.ts";
 import { decisionFile, holding, locked, undecidedFor } from "../engine/decisions.ts";
@@ -57,7 +57,10 @@ import { decisionFile, holding, locked, undecidedFor } from "../engine/decisions
 import { goalSettles, goalWriteRefusal } from "../engine/goals.ts";
 // Version scope hook (EE-264): only a person commits what a version ships (packages/naive/src/engine/version-scopes.ts).
 import { versionScopeCommits } from "../engine/version-scopes.ts";
-import { workerWriteRefusal } from "../engine/agents/workers.ts";
+// Loading the workers module registers the worker and the target part with the door (EE-300). The
+// router already imported it, so the kinds load with no new edge from this file into the kinds.
+import "../engine/agents/workers.ts";
+import { admitWrite } from "../platform/graph/admit.ts";
 import { timeBoxSpan } from "../engine/time-box-span.ts";
 import { configOf, hold } from "../engine/gate.ts";
 // Freshness (Revalidating, V-1 to V-8): stale flags on reads, and the freshness and revalidate commands.
@@ -69,12 +72,12 @@ import { asOfStore, cutFor, inEval, observedBy, refusal as asOfRefusal } from ".
 import { writeCheckEffect } from "./write-check.ts";
 import { checkPlan, gateWriteEffect, heldDraft, ledgerHook, ownerOfWrite, prerequisiteOfWrite, reachOfWrite } from "./gate-hooks.ts";
 // Appends (packages/naive/src/router/appends.ts): one hash-chained line added to a log route, such as the detection ledger.
+import "../platform/graph/timeline.ts";
 import { appendLine } from "./appends.ts";
 import { commitRawSource } from "./raw-source.ts";
 import { claimHandoff, handoffWriteRuleEffect } from "./handoff-claim.ts";
 import { preRegistrationWriteRuleEffect } from "./pre-registration.ts";
 import { betWriteRuleEffect } from "./bets.ts";
-import { targetWriteRuleEffect } from "./target.ts";
 import { briefPath, splitBrief } from "./handoff-brief.ts";
 import { LOCAL, attributeSources, connect, sourceFor } from "../store/connectors/index.ts";
 // Caching (packages/naive/src/engine/caching.ts): per-action memo, the record-level cache for command routes, and system/cache, system/judge, system/answer.
@@ -599,13 +602,14 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
     const why = goalWriteRefusal({ stored: storedGoal, input: inp as Goal, person: actor === "person" && !actingAgent(provenance.agent?.id) });
     if (why) return { ok: false, error: why, ...deprecated };
   }
-  // Worker hook (workerWriteRefusal in packages/naive/src/engine/agents/workers.ts, EE-235): a worker's status moves
-  // only along its statechart, so an agent never activates or resumes one, proposes one only in its own name, and
-  // nobody widens a worker's writes or rewrites what it was deployed as. Refused before the schema.
+  // Authority (admitWrite in packages/naive/src/platform/graph/admit.ts, EE-300): a worker's write is admitted
+  // before the schema. The kind refuses an ended worker, a widened reach, a rewritten deployment and an agent
+  // that activates, resumes or moves the expiry, with the sentences the record already returned.
   if (r.record === "worker" && inp && !remote) {
     const storedWorker = (yield* fs.exists(ventureFile(dir, file))) ? (yield* readJson(ventureFile(dir, file))) as Worker : null;
-    const why = workerWriteRefusal({ stored: storedWorker, input: inp as Worker, person: actor === "person" && !actingAgent(provenance.agent?.id), by: actor_id ?? provenance.agent?.id ?? null });
-    if (why) return { ok: false, error: why, gate_rule: "worker-lifecycle", refused_by: "digital worker", ...deprecated };
+    const admission = admitWrite("worker", storedWorker, inp, { actor, acting: !!actingAgent(provenance.agent?.id), id: actor_id ?? provenance.agent?.id ?? null });
+    if (!admission) return { ok: false, error: "the worker kind is not loaded, so a worker write is refused", gate_rule: "worker-lifecycle", refused_by: "digital worker", ...deprecated };
+    if (admission.then !== "pass") return { ok: false, error: admission.why, gate_rule: "worker-lifecycle", refused_by: "digital worker", ...deprecated };
   }
   // Workspace rules hook (looseningRefusal in packages/naive/src/engine/workspace-rules.ts, EE-264): a venture's config may
   // tighten a rule its workspace set in a decided decision, never loosen it, for a person as for an agent. Refused before the schema.
@@ -668,13 +672,20 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
     if (!frozen.ok) return { ...frozen, ...deprecated };
     claimBase = frozen.base;
   }
-  // Target acceptance hook (packages/naive/src/router/target.ts, EE-266): only a person accepts a part of the target, so
-  // an agent's write that sets or changes a part's accepted_by or accepted_at, or changes a part a person accepted, is
-  // refused here, before the gate, naming naive target propose and naive target accept.
+  // Target acceptance, the same door (EE-266, EE-300): only a person accepts a part. Refused here, after the schema
+  // and before the gate, naming naive target propose and naive target accept. The version read is the write's base.
   if (r.record === "target-architecture") {
-    const ruled = yield* targetWriteRuleEffect({ store, file, input: rec as Partial<TargetArchitecture>, person: actor === "person" && !actingAgent(provenance.agent?.id) });
-    if (!ruled.ok) return { ...ruled, ...deprecated };
-    claimBase = ruled.base;
+    const read = yield* Effect.result(readItem(store, file));
+    if (read._tag === "Failure") return { ok: false, error: read.failure.message, gate_rule: "target-acceptance", ...deprecated };
+    let stored: Partial<TargetArchitecture> | null = null;
+    if (read.success) {
+      try { stored = JSON.parse(read.success.content) as Partial<TargetArchitecture>; }
+      catch { return { ok: false, error: `${file} does not parse, so the accepted parts cannot be read: fix the file before writing it`, gate_rule: "target-acceptance", ...deprecated }; }
+    }
+    const admission = admitWrite("target-architecture", stored, rec, { actor, acting: !!actingAgent(provenance.agent?.id), id: actor_id ?? provenance.agent?.id ?? null });
+    if (!admission) return { ok: false, error: "the target part kind is not loaded, so a target write is refused", gate_rule: "target-acceptance", ...deprecated };
+    if (admission.then !== "pass") return { ok: false, error: admission.why, gate_rule: "target-acceptance", ...deprecated };
+    claimBase = read.success?.version ?? null;
   }
   const base = r.view_of ? yield* fs.readText(ventureFile(dir, file)) : null;
   const whole = base && JSON.stringify(withCore(JSON.parse(base), rec), null, 2) + "\n";

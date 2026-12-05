@@ -139,6 +139,8 @@ try {
     && /keeps the role/.test(workerWriteRefusal({ stored: rec, input: { ...rec, role: "finance-agent" }, person: true }) ?? ""));
   expect("an ended worker record is not rewritten", /stays as it ended/.test(workerWriteRefusal({ stored: { ...rec, status: "ended" }, input: rec, person: true }) ?? ""));
   expect("a person's move along the statechart passes", workerWriteRefusal({ stored: rec, input: active, person: true }) === null);
+  expect("an agent who changes when a worker expires is refused before a status the table has no row for",
+    workerWriteRefusal({ stored: active, input: { ...active, status: "proposed", expires: "2026-07-01T00:00:00.000Z" }, person: false, by: "strategy-agent" }) === `only a person changes when ${active.id} expires`);
 
   const at = (now: string, over: Partial<Worker> = {}) => workerReach({ ...active, ...over }, null, now);
   expect("an active, unexpired worker keeps the globs its role and deployer cover", at("2026-06-15T01:00:00.000Z").gone === null && at("2026-06-15T01:00:00.000Z").writes.join() === "purpose/competitor/*");

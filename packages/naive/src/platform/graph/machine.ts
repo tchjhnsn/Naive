@@ -15,10 +15,10 @@
 // an event one node's logged line implies for another, fired during replay and never logged either.
 //
 // What this file is not. It holds no node's own kind: those are layer B, one file per kind under
-// packages/naive/src/engine/kinds/, and nothing here imports them. It reads and writes nothing: the timeline that
-// orders events, the door that admits them, propagation over edges and the checkpoint cache are the files beside
-// this one, and none of them is built yet. So `register` and `kinds()` have no caller today; `describe` is the pure
-// half every test and generator uses.
+// packages/naive/src/engine/kinds/, and nothing here imports them. It reads and writes nothing. The door that
+// admits a write is packages/naive/src/platform/graph/admit.ts. The timeline, propagation over edges and the
+// checkpoint cache are the files beside this one, and none of them is built yet. `describe` is the pure half every
+// test and generator uses. `register` and `kinds()` hold the kinds the door reads.
 //
 // Correspondence with the Lean model, which the generated cases check: `Table` is `MachineTable`, `Act` is the part
 // of an actor authority reads (its principal, the system it is, whether it is the party a field names and whether it
@@ -315,6 +315,13 @@ export function mayFire(by: Authority, ctx: Pick<StepCtx, "actor" | "party">): b
 export function step<S extends string, D, M extends Record<string, unknown>>(
   kind: NodeKind<S, D, M>, state: NodeState<S, D>, event: EventOf<M>, ctx: StepCtx,
 ): Outcome<S, D> {
+  // Every kind takes baseline, the observation for a record written before its events were logged. It is not a row
+  // of the table: the record's own bytes are the state, and a kind that defines its own baseline event uses that row.
+  if (event.kind === "baseline" && kind.stored && kind.events[event.kind as keyof M & string] === undefined) {
+    const read = kind.stored.read(event.payload);
+    if (!read) return stay(state, { rule: "no-event", why: `${kind.id} cannot read what the record claims`, refuse_rule: null });
+    return { to: { s: read.s, data: read.data, causes: [] }, moved: true, held: false, refused: null };
+  }
   const spec: EventSpec<unknown> | undefined = kind.events[event.kind];
   if (!spec) return stay(state, { rule: "no-event", why: `${kind.id} has no event ${event.kind}`, refuse_rule: null });
   const rows = kind.moves.filter((m) => froms(m).includes(state.s) && m.on === event.kind);
@@ -345,7 +352,7 @@ export function step<S extends string, D, M extends Record<string, unknown>>(
   return { to: { s: to, data, causes }, moved: true, held: false, refused: null };
 }
 
-/** One logged event of one node, as the machine needs it. The timeline's stamp is not built. */
+/** One logged event of one node, as the machine needs it. The timeline's stamp is timeline.ts; occurrenceOf adapts one. */
 export interface Occurrence {
   readonly node: NodeId;
   readonly kind: string;
@@ -407,6 +414,8 @@ export interface MachineTable {
   readonly events: readonly {
     readonly kind: string; readonly class: EventClass; readonly by: Authority;
     readonly agent: "hold" | "refuse"; readonly refuse_rule: RefuseRule | null; readonly overridable: boolean;
+    /** The rule in one sentence. The door fills `{name}` from the event's payload when it refuses. */
+    readonly why: string;
   }[];
   readonly moves: readonly { readonly from: string; readonly on: string; readonly to: string; readonly when: readonly string[] }[];
   /** The guards the kind defines, sorted. A row naming one it does not define is a `kindProblems` sentence. */
@@ -447,7 +456,7 @@ export function describe<S extends string, D, M extends Record<string, unknown>>
   const events = kind.source === "events"
     ? (Object.keys(kind.events) as (keyof M & string)[]).map((k) => {
       const spec = kind.events[k];
-      return { kind: k as string, class: spec.class, by: spec.by, agent: spec.agent, refuse_rule: spec.refuse_rule, overridable: spec.overridable === true };
+      return { kind: k as string, class: spec.class, by: spec.by, agent: spec.agent, refuse_rule: spec.refuse_rule, overridable: spec.overridable === true, why: spec.why };
     })
     : [];
   const moves = kind.source === "events"

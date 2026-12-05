@@ -45,7 +45,7 @@ import { type CommandResult, envCommand, hostHook, isHosted } from "../core/runt
 import { askJudge, commandArgv } from "../core/effect/host.ts";
 import { inputTokens, type JudgeAnswer, type JudgeRequest as ProtocolRequest, type JudgeResponse, readAnswer, requestErrors } from "../core/judge-protocol.ts";
 import type { JudgeAnswer as JudgeAnswerLine } from "../records/types/records.d.ts";
-import { appendAnswer, LOG as ANSWER_LOG } from "./judge-answers.ts";
+import { appendAnswer } from "./judge-answers.ts";
 import { namedPerson, rawConfig } from "./naive-config.ts";
 import { runPromise } from "../core/effect/run.ts";
 
@@ -425,8 +425,8 @@ export async function judge(dir: string | null, request: JudgeInput, { cmd, life
   if (isVenture(dir)) {
     const line: JudgeAnswerLine = { at: new Date(now).toISOString(), site, model, questions: Object.keys(questions), cached: reused, asked,
       ...(tokens !== null ? { input_tokens: tokens } : {}), ...(unanswered.length ? { unanswered } : {}), ...(by ? { by } : {}), ...(priv ? { private: true } : { answers }) };
-    await runPromise(appendAnswer(ventureFile(dir, ANSWER_LOG), line));
-    logged = answerLineHash(JSON.stringify(line));
+    const text = await runPromise(appendAnswer(dir, line));
+    logged = answerLineHash(text);
   }
   return { line: logged, model, input_tokens: tokens, answers, cache: { status: cfg.enabled ? (ask.length ? (reused.length ? "partial" : "miss") : "hit") : "off", reused, asked, unanswered, ...(priv ? { private: true } : {}) } };
 }

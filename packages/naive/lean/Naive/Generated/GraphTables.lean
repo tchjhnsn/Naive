@@ -68,6 +68,28 @@ def gap : Table := {
     { src := "open", event := "change-the-target", to := some "target_changed", guards := ["has-reason"] }
   ]
 }
+/-- The target-part kind's table, as describe in machine.ts gives it. -/
+def target_part : Table := {
+  states := [
+    { name := "absent", stage := .absent, absorbing := false },
+    { name := "proposed", stage := .proposed, absorbing := false },
+    { name := "accepted", stage := .done, absorbing := false }
+  ],
+  events := [
+    { kind := "add", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "accept", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "amend", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "remove", cls := .act, fire := .person, agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "absent", event := "add", to := some "proposed", guards := [] },
+    { src := "absent", event := "accept", to := some "accepted", guards := [] },
+    { src := "proposed", event := "accept", to := some "accepted", guards := [] },
+    { src := "accepted", event := "accept", to := some "accepted", guards := [] },
+    { src := "accepted", event := "amend", to := none, guards := [] },
+    { src := "accepted", event := "remove", to := some "absent", guards := [] }
+  ]
+}
 /-- The worker kind's table, as describe in machine.ts gives it. -/
 def worker : Table := {
   states := [
