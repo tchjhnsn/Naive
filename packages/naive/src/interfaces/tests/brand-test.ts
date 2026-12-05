@@ -204,7 +204,7 @@ const brand = {
 }
 // Y-3 voice: the global stylesheet for words.
 {
-  put("marketing/content/home/hero.mdx", Buffer.from("---\nrecord: venture\naudience: customers\n---\nWe help clinics work together.\n\n```text\nleverage is fine in code\n```\n"));
+  put("marketing/content/home/hero.mdx", Buffer.from("---\nrecord: venture\naudience: customer\n---\nWe help clinics work together.\n\n```text\nleverage is fine in code\n```\n"));
   put("marketing/content/press/release.mdx", Buffer.from("---\nrecord: venture\n---\nA cheap way to book.\n"));
   expect("Y-3: content that keeps to the voice passes; frontmatter and code are skipped", !(await R("marketing/voice", "run")).result.violations.some((x: Violation) => x.file.includes("hero")));
   expect("Y-3: a scope's voice rule applies under its prefix only", (await R("marketing/voice", "run")).result.violations.some((x: Violation) => x.rule === "press-terms" && x.file.endsWith("press/release.mdx")));

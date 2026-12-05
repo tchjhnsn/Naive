@@ -44,12 +44,12 @@ try {
   }
   expect("a canary in an internal field reaches no channel's output", !all().includes(CANARY), all().match(new RegExp(`${CANARY}[^"<]*`))?.[0]);
 
-  w("operations/marketing/content/problem.mdx", "---\nvariant_of: foundation/problem.json#statement\naudience: founders\npublish: false\n---\nPicking the decision that matters is the hard part now.\n");
+  w("operations/marketing/content/problem.mdx", "---\nvariant_of: foundation/problem.json#statement\naudience: founder\npublish: false\n---\nPicking the decision that matters is the hard part now.\n");
   let r = build("artifact", v, { out });
   expect("an unapproved draft is listed as pending and not published", r.ok && r.pending.length === 1 && r.sources.length === 0 && !all().includes("Picking the decision"), r);
 
   w("foundation/problem.visibility.json", { fields: { statement: { visibility: "variant" } } });
-  w("operations/marketing/content/problem.mdx", "---\nvariant_of: foundation/problem.json#statement\naudience: founders\npublish: true\napproved_by: Founder\n---\nPicking the decision that matters is the hard part now.\n");
+  w("operations/marketing/content/problem.mdx", "---\nvariant_of: foundation/problem.json#statement\naudience: founder\npublish: true\napproved_by: Founder\n---\nPicking the decision that matters is the hard part now.\n");
   r = build("artifact", v, { out });
   const page = readFileSync(join(out, "artifact/index.html"), "utf8");
   expect("an approved variant (variant_of record#field) passes the gate and reaches the artifact", r.ok && page.includes("Picking the decision that matters") && r.sources[0]?.approved_by === "Founder", r);
@@ -58,13 +58,13 @@ try {
   const rec = JSON.parse(readFileSync(join(out, "generated/publish-build.artifact.json"), "utf8")) as BuildRecord;
   expect("the build record names each output's sha256 and the variants it drew on", rec.outputs.every((o) => /^[0-9a-f]{64}$/.test(o.sha256)) && rec.sources.length === 1, rec);
 
-  w("operations/marketing/content/problem.mdx", "---\nvariant_of: foundation/problem.json#statement\naudience: founders\npublish: true\napproved_by: Founder\n---\nproblem: founders cannot tell which decision matters most this week.\n");
+  w("operations/marketing/content/problem.mdx", "---\nvariant_of: foundation/problem.json#statement\naudience: founder\npublish: true\napproved_by: Founder\n---\nproblem: founders cannot tell which decision matters most this week.\n");
   r = build("site", v, { out });
   expect("a variant that copies ten words of its source field is refused at the gate", !r.ok && r.stage === "gate", r);
-  w("operations/marketing/content/problem.mdx", "---\nvariant_of: foundation/problem.json#statement\naudience: founders\npublish: true\n---\nPicking the decision that matters is the hard part now.\n");
+  w("operations/marketing/content/problem.mdx", "---\nvariant_of: foundation/problem.json#statement\naudience: founder\npublish: true\n---\nPicking the decision that matters is the hard part now.\n");
   r = build("site", v, { out });
   expect("a published variant with no approver is refused at the gate", !r.ok && r.stage === "gate", r);
-  w("operations/marketing/content/problem.mdx", "---\nvariant_of: foundation/problem.json#statement\naudience: founders\npublish: true\napproved_by: Founder\n---\nPicking the decision that matters is the hard part now.\n");
+  w("operations/marketing/content/problem.mdx", "---\nvariant_of: foundation/problem.json#statement\naudience: founder\npublish: true\napproved_by: Founder\n---\nPicking the decision that matters is the hard part now.\n");
 
   // A builder that reads a record directly, as a marketing site's one-pager once did before this gate.
   const bad = join(tmp, "bad-builder.mjs");

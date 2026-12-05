@@ -25,7 +25,7 @@ expect("a named file beats the folder pattern around it", recordTypeAt("operatio
 expect("a path no record type claims has none", recordTypeAt("notes/anything.txt") === null);
 
 // A record that matches its schema.
-const artifact = { id: "pitch-reading-copy", kind: "document", title: "Pitch", audience: "investors", format: "md", built_at: "2026-11-27T00:00:00Z", built_from: [{ record: "venture.json" }], output: { path: "artifacts/out/pitch.md", sha256: "a".repeat(64) } };
+const artifact = { id: "pitch-reading-copy", kind: "document", title: "Pitch", audience: ["investor"], format: "md", built_at: "2026-11-27T00:00:00Z", built_from: [{ record: "venture.json" }], output: { path: "artifacts/out/pitch.md", sha256: "a".repeat(64) } };
 const FILE = "artifacts/pitch-reading-copy.json";
 let first: ReturnType<typeof writeRecord> | null = null;
 try { first = writeRecord(dir, FILE, artifact, { agent: person, activity: "create", note: "first" }); } catch (e) { expect("a valid record is written", false, String(e)); }

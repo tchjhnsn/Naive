@@ -197,7 +197,7 @@ t("once a person approved it, the html rung hands the work to the harness and re
 t("the harness is told which brand fields style the kind, by the records that hold them (EE-230)",
   /using only these fields: marketing\/brand\.json \(name, voice, fonts, typefaces, colors, marks, scopes\); marketing\/design-system\.json \(ethos, choices, components\)/.test(afterApproval.out), afterApproval);
 // The live rung: its records, the rung below approved, and a decided public-commitment decision naming this document.
-const approve = (id: string) => { const f = join(copy, `artifacts/${id}.json`); writeFileSync(f, JSON.stringify({ id, kind: "site", title: "Site copy", audience: "customers", document_kind: "site-copy", format: "html", built_at: "2026-11-01T00:00:00Z", built_from: [{ record: "venture.json" }], ...(existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {}), approved_by: "Torian" }, null, 2) + "\n"); };
+const approve = (id: string) => { const f = join(copy, `artifacts/${id}.json`); writeFileSync(f, JSON.stringify({ id, kind: "site", title: "Site copy", audience: ["customer"], document_kind: "site-copy", format: "html", built_at: "2026-11-01T00:00:00Z", built_from: [{ record: "venture.json" }], ...(existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {}), approved_by: "Torian" }, null, 2) + "\n"); };
 approve("site-copy-interactive");
 mkdirSync(join(copy, "governance"), { recursive: true });
 if (!existsSync(join(copy, "governance/publication-policy.json"))) writeFileSync(join(copy, "governance/publication-policy.json"), "{}\n");

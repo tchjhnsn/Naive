@@ -409,8 +409,10 @@ export type Artifact = {
   function?: string;
   /** The action that built it, as in the choosing-artifacts map */
   action?: string;
-  /** Who it is for: the founder, the team, investors, the public */
-  audience?: string;
+  /** Who it is written for, as ids from the one audience vocabulary (EE-303, audience.schema.json). When document_kind is set, these ids are a subset of that kind's audience. */
+  audience?: Audience[];
+  /** The parties this copy is written for, each a path parties/<id>.json. The kind's audience names the roles. readers names the parties. */
+  readers?: string[];
   /** The document kind in packages/naive/src/functions/documents.json this was rendered as (EE-218). It ties the artifact to its catalog entry, so packages/naive/src/checks/check-documents.ts can tell which rung of the ladder it sits on. */
   document_kind?: string;
   /** The format it was rendered in (EE-218). The catalog gives each format a rung, and the ladder is fail closed: a rung is built only once the rung below it is a live artifact a person approved. */
@@ -444,6 +446,28 @@ export type Artifact = {
     channel?: string;
   };
 };
+
+/** Who a document is written for (EE-303). One entry per audience id in audience.schema.json, each saying what that reader needs from a document, how far its words may travel, and which function answers for that reader when one does. The catalog sits at packages/naive/src/functions/audiences.json. packages/naive/src/checks/check-audience.ts holds it to the enum, to departments.json and to the reference ids. A route that serves it is not built. */
+export type AudienceCatalog = {
+  note?: string;
+  /** The audiences, in the order the catalog lists them. The check compares this set with audience.schema.json and ignores the order. */
+  audiences: {
+    id: Audience;
+    /** The name a reading copy uses for this audience. */
+    title: string;
+    /** What this reader needs from a document, in one sentence. */
+    needs: string;
+    /** How far words written for this audience may travel. public may be published. confidential stays with that reader. team stays inside the business. */
+    max_visibility: "public" | "confidential" | "team";
+    /** The function in packages/naive/src/functions/departments.json that answers for this reader, or null when no one function does. */
+    function: string | null;
+    /** Reference ids for why this audience is one the vocabulary names. */
+    sources: string[];
+  }[];
+};
+
+/** The one audience vocabulary (EE-303). A document, an artifact and a stakeholder update name who they are written for with these ids and no others. The catalog at packages/naive/src/functions/audiences.json and this enum must agree both ways: every catalog id is one of these values, and every value here is a catalog id. packages/naive/src/checks/check-audience.ts holds them to each other. */
+export type Audience = "founder" | "team" | "employee" | "board" | "investor" | "lender" | "advisor" | "counsel" | "customer" | "partner" | "supplier" | "regulator" | "public";
 
 /** One strategic claim the venture is betting on, at <venture>/foundation/bets/<id>.json (route foundation/bets/[id], EE-221). A bet is to strategy what a requirement is to a product: one claim, singular and unambiguous, with the observation that would show it wrong and the method that would check it (ISO/IEC/IEEE 29148:2018 characteristics; EARS, Mavin et al. 2009, for a fixed sentence form per kind). Its kind says what sort of claim it is, and what can be done with it: an empirical claim, a forecast, a causal claim, a premise another bet rests on, or a selection rule, which is a value and is never reported as supported by evidence. The claim's parts (population, measure, comparator, threshold, resolves_by) are fields, not prose, so a machine can check that the bet is verifiable without reading the sentence; packages/naive/src/engine/bets.ts statementForm renders the fixed form from them. Naive ships no threshold and no probability: a threshold is the venture's own, and only a person sets a probability or resolves a bet (Tetlock and Gardner 2015 for the probability and the score, Brier 1950 for the score itself). Once a person registers the bet, or a pre-registration that tests it is registered, the claim never changes: a real change is a new bet that supersedes it with a reason, so the old claim and its outcome stay readable (Nosek et al., The preregistration revolution, PNAS 2018). packages/naive/src/engine/bets.ts holds the freeze and the lifecycle, the router applies it to every write, packages/naive/src/checks/check-bets.ts checks the set at rest and naive lint premises attacks each bet's premises. */
 export type Bet = {
@@ -1949,7 +1973,8 @@ export type DocumentCatalog = {
     function: string;
     /** What the reader can do once they have read it. */
     purpose: string;
-    audience: ("founder" | "team" | "board" | "investor" | "customer" | "partner" | "counsel" | "public")[];
+    /** Who it is written for, as ids from the one audience vocabulary (EE-303, audience.schema.json). */
+    audience: Audience[];
     /** The artifact kind the rendered document is, as artifact.schema.json names it. */
     artifact_kind: "document" | "deck" | "dashboard" | "design" | "page" | "file" | "site";
     /** The top rung this kind climbs to. Most kinds stop at the reading copy. */
@@ -8030,7 +8055,8 @@ export type StakeholderUpdate = {
   id: string;
   /** The month (2027-03) or quarter (2027-Q1) it covers */
   period: string;
-  audience: "investors" | "board" | "advisors" | "investors-and-board";
+  /** Who this update is written for, as ids from the one audience vocabulary (EE-303, audience.schema.json). */
+  audience: Audience[];
   /** draft: written by the agent. approved: a person approved it. sent: a person sent it */
   status: "draft" | "approved" | "sent";
   /** The most important change since the last update, in one sentence */

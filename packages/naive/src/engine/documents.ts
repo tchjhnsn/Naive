@@ -9,7 +9,8 @@
 //   renderSections(c, kind, read)   each section as structured parts: its kind, how it shows, its sources, its Markdown
 //   renderMarkdown(c, kind, read)   the reading copy, with every section citing the record it came from
 //
-// Everything here but catalog() is pure: it takes the catalog and, for the render, a function that reads a record.
+// Everything here but catalog() and audienceTitles() is pure: it takes the catalog and, for the render, a function
+// that reads a record. renderMarkdown reads audience titles through audienceTitles(). Readers are names already resolved.
 // The I/O is packages/naive/src/engine/render-document.ts, the naive render command. Which records a section reads is
 // packages/naive/src/engine/document-sources.ts, the one resolver every caller asks (`sourceOf`).
 
@@ -21,6 +22,7 @@ import type { DocumentCatalog } from "../records/types/records.d.ts";
 
 const root = new URL("../../../..", import.meta.url).pathname;
 export const CATALOG = "packages/naive/src/functions/documents.json";
+export const AUDIENCES = "packages/naive/src/functions/audiences.json";
 
 export type Kind = DocumentCatalog["kinds"][number];
 export type Rung = DocumentCatalog["ladder"]["rungs"][number];
@@ -31,6 +33,19 @@ export type Requires = { records: string[]; meetings: string[]; decisions: strin
 
 /** The catalog Naive ships. */
 export const catalog = (at: string = root): DocumentCatalog => JSON.parse(readFileSync(join(at, CATALOG), "utf8"));
+
+/** The audience catalog's titles, by id. An id it does not name is shown as the id. */
+export function audienceTitles(at: string = root): Map<string, string> {
+  const cat = JSON.parse(readFileSync(join(at, AUDIENCES), "utf8")) as { audiences?: { id?: unknown; title?: unknown }[] };
+  return new Map((cat.audiences ?? []).flatMap((a) => (typeof a.id === "string" && typeof a.title === "string" ? [[a.id, a.title] as const] : [])));
+}
+
+/** "A and B", or "A, B and C". One name is itself. */
+export function joinNames(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? "";
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
 
 export const kind = (c: DocumentCatalog, id: string): Kind | null => c.kinds.find((k) => k.id === id) ?? null;
 export const rung = (c: DocumentCatalog, id: string): Rung | null => c.ladder.rungs.find((r) => r.id === id) ?? null;
@@ -364,8 +379,8 @@ export function unfootnoted(text: string): string {
   return out.join("\n");
 }
 
-/** Who a document is for and where it stands, for its title block. */
-export type TitleBlock = { business?: string; status?: "draft" | "ready" | "approved"; approved_by?: string };
+/** Who a document is for and where it stands, for its title block. `readers` are party names, already resolved. */
+export type TitleBlock = { business?: string; status?: "draft" | "ready" | "approved"; approved_by?: string; readers?: readonly string[] };
 
 const longDate = (iso: string): string => {
   const d = new Date(iso);
@@ -374,19 +389,21 @@ const longDate = (iso: string): string => {
 
 /**
  * The reading copy of one document kind, as Markdown, laid out for a reader (EE-282): a title block with the business,
- * the date and the status, then the sections with plain headings, each claim marked with a footnote that cites the
+ * the date, the status and a Written for line, then the sections with plain headings, each claim marked with a footnote that cites the
  * record and field it came from, and one "Still to prepare" list at the end naming every section that still waits on a
  * record or on the person's words. A fact no record holds is shown as missing and never filled in. `read` returns
  * every record matching a section's `from` (one for a plain path, any number for a path with *) and the document's
  * own passages at passagePath(kind). With `markers`, each section is wrapped in `<!-- naive:section <id> -->` and
  * `<!-- naive:end -->`, which a reader never sees, and a table carries its rows' record paths before it.
  */
-export function renderMarkdown(c: DocumentCatalog, kindId: string, read: Read, { at, business, status = "draft", approved_by, ...opts }: { at: string } & TitleBlock & RenderOptions): string {
+export function renderMarkdown(c: DocumentCatalog, kindId: string, read: Read, { at, business, status = "draft", approved_by, readers, ...opts }: { at: string } & TitleBlock & RenderOptions): string {
   const k = kind(c, kindId);
   if (!k) throw new Error(`no document kind ${kindId} in ${CATALOG}: ${c.kinds.map((x) => x.id).join(", ")}`);
   const made = sectionsOf(c, k.id, read, opts);
   const state = status === "approved" ? `Approved${approved_by ? ` by ${approved_by}` : ""}` : status === "ready" ? "Ready for review" : "Draft";
-  const lines = [`# ${k.title}`, "", [business ? `**${business}**` : null, longDate(at), state].filter(Boolean).join(" · "), ""];
+  const who = joinNames(k.audience.map((id) => audienceTitles().get(id) ?? id));
+  const named = readers?.length ? `: ${joinNames(readers)}` : "";
+  const lines = [`# ${k.title}`, "", [business ? `**${business}**` : null, longDate(at), state].filter(Boolean).join(" · "), "", `Written for ${who}${named}.`, ""];
   const { body, notes } = footnoted(made.flatMap((m) => m.lines));
   lines.push(...body);
   const waiting = made.filter((m) => m.missing);

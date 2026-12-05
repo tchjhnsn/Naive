@@ -11,7 +11,18 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { ventureFile } from "../core/venture-paths.ts";
+import { readSchema } from "../records/index.ts";
 import type { Product, Venture } from "../records/types/records.d.ts";
+
+const AUDIENCES = new Set(((readSchema("audience") as { enum?: unknown[] }).enum ?? []).filter((id): id is string => typeof id === "string"));
+
+/** Frontmatter audience tokens that are not catalog ids. An empty value is the existing "names no audience" error. */
+export function audienceErrors(value: string | undefined): string[] {
+  if (value === undefined || !value.trim()) return ["names no audience"];
+  const tokens = value.split(",").map((s) => s.trim()).filter(Boolean);
+  if (!tokens.length) return ["names no audience"];
+  return tokens.filter((token) => !AUDIENCES.has(token)).map((token) => `audience ${token} is not an audience id`);
+}
 
 export const CONTENT = "operations/marketing/content";
 /** Where marketing content sits: the data model's marketing/content, then the older operations/marketing/content. */
@@ -50,7 +61,7 @@ export function check(dir: string) {
     const [srcRel, field] = String(meta.variant_of ?? "").split("#");
     if (!meta.variant_of) errors.push("names no internal record (variant_of): marketing content is a variant of an internal record");
     else if (!existsSync(ventureFile(dir, srcRel))) errors.push(`variant_of ${meta.variant_of} does not exist`);
-    if (!meta.audience) errors.push("names no audience");
+    errors.push(...audienceErrors(typeof meta.audience === "string" ? meta.audience : undefined));
     if (meta.publish === undefined) errors.push("does not say whether it is published (publish: true or false)");
     if (meta.publish === true && !meta.approved_by) errors.push("is published without a person's approval (approved_by, EE-025)");
     if (meta.variant_of && existsSync(ventureFile(dir, srcRel))) {

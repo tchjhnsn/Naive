@@ -12,11 +12,11 @@ export const describe = () => ({ record, ask: questions(schemaOf(record)).filter
   derived: { id: "from the period unless given", status: "always draft: a person approves and sends it" } });
 
 export function draft(a: Partial<StakeholderUpdate>) {
-  if (!a.period || !a.audience || !a.headline || !a.metrics) {
+  if (!a.period || !Array.isArray(a.audience) || !a.audience.length || !a.headline || !a.metrics) {
     return { ok: false, record, errors: ["an update needs a period, an audience, a headline and its metrics"] };
   }
   const id = slug(a.id ?? a.period);
-  const rec = drop({ id, period: a.period, audience: a.audience, status: "draft", headline: a.headline, metrics: a.metrics,
+  const rec = drop({ id, period: a.period, audience: [...a.audience], status: "draft", headline: a.headline, metrics: a.metrics,
     highlights: a.highlights ?? [], lowlights: a.lowlights ?? [], asks: a.asks ?? [], runway_months: a.runway_months, note: a.note }) as StakeholderUpdate;
   const v = validate(record, rec);
   return { ok: v.ok, record, route: `investor-relations/updates/${id}`, draft: rec, errors: v.errors };

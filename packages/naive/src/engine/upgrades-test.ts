@@ -15,6 +15,7 @@ import { CODE_OVER_DOCS } from "../core/code-over-docs.ts";
 import { cmp, registry, snapshot, updateFramework } from "./upgrades.ts";
 import type { upgrade } from "./upgrades.ts";
 import { rewriteRoute } from "./migrations/kit-to-package.ts";
+import { mapAudience } from "./migrations/stakeholder-audiences.ts";
 import { documentGaps } from "./adapters.ts";
 import type { Adapter } from "../records/types/records.d.ts";
 
@@ -60,7 +61,7 @@ expect("kit-to-package rewrites team-plan access to package routes", plan2.roles
 expect("a route glob that spans several packages is escalated, not rewritten", plan2.roles[0].routes.read[0] === "purpose/**" && /purpose\/\*\* spans routes/.test(up.stdout));
 expect("kit-to-package rewrites the where-used parent route", json(join(a, "knowledge/where-used.json")).facts[0].parent.route === "product/alpha-app");
 const rel: Awaited<ReturnType<typeof upgrade>>["release"] = json(join(a, `.release/upgrade-${reg.framework}.json`));
-expect("the release record lists each migration, the packages pinned and the guides", rel.from === "0.1.0" && rel.migrations.map((m) => m.id).join() === "package-layout,kit-to-package,effect-pin,icp-profiles,telos-to-goals" && rel.guides.length === 3 && rel.packages.length > 5);
+expect("the release record lists each migration, the packages pinned and the guides", rel.from === "0.1.0" && rel.migrations.map((m) => m.id).join() === "package-layout,kit-to-package,effect-pin,icp-profiles,telos-to-goals,stakeholder-audiences" && rel.guides.length === 3 && rel.packages.length > 5, rel.migrations.map((m) => m.id).join());
 const log = entries(a);
 expect("each move, rewrite and pin is a provenance line, and the chain holds", log.some((e) => e.activity === "move" && e.entity === "people/team-plan.json") && log.some((e) => e.activity === "write" && e.entity === "people/team-plan.json" && e.agent?.id === "naive-upgrade") && log.some((e) => e.entity === "naive.config.json") && run("packages/naive/src/platform/check-provenance.ts", [a]).status === 0);
 const read = mentura(["purpose/validation/problem", "read", "--venture", "alpha"]);
@@ -69,6 +70,11 @@ const again = naive(["upgrade", a]);
 expect("a second upgrade has nothing to do", again.status === 0 && /nothing to upgrade/.test(again.stdout) && entries(a).length === log.length, again.stdout);
 expect("rewriteRoute leaves routes no alias covers alone", rewriteRoute("governance/founder-agreement") === null && rewriteRoute("**") === null && rewriteRoute("purpose/icp")?.to === "foundation/icp");
 expect("versions compare numerically", cmp("0.10.0", "0.9.1") > 0 && cmp("0.3.0", "0.3.0") === 0);
+const mapped = ["investors", "board", "advisors", "investors-and-board"].map((v) => mapAudience(v));
+expect("stakeholder audiences: the four old values become catalog ids", mapped.map((m) => ("audience" in m ? m.audience.join() : "")).join(";") === "investor;board;advisor;investor,board");
+const kept = mapAudience(["investor", "board"]);
+expect("stakeholder audiences: an array of catalog ids is left as it is", "audience" in kept && kept.audience.join() === "investor,board");
+expect("stakeholder audiences: an unknown value is escalated", "escalate" in mapAudience("shareholders") && "escalate" in mapAudience(["investors"]));
 
 // U-1 in git: files move with git mv, so history follows them.
 const g = make("gamma");

@@ -25,7 +25,7 @@ It holds 86 of the 128 record types a business can keep (`level: venture` in `..
 | `ventures/steadfast/people/`, `governance/` | The people, founder profile and team plan; ownership, decision rights, delegation, publication policy, internal terms and exit |
 | `ventures/steadfast/legal/`, `supply-chain/`, `assets/`, `it/` | Risks and obligations, suppliers and a purchase order, two fixed assets, and three connections |
 | `ventures/steadfast/operations/` | Activity assignments, element owners, lead plans, the Fall Reset campaign time box, three meetings, four digital workers, the coaching team and two handoffs |
-| `ventures/steadfast/capabilities/`, `evidence/`, `knowledge/`, `artifacts/` | Two processes, a postmortem, four evidence results, a judgment and an approved one-pager with its reading copy |
+| `ventures/steadfast/capabilities/`, `evidence/`, `knowledge/`, `artifacts/` | Two processes, a postmortem, four evidence results, a judgment and an approved one-pager written for a partner, with its reading copy |
 | `ventures/steadfast/views/` | Five saved views: the sales pipeline and the capabilities as boards, Maya's open decisions as a table, the goals as cards and the meetings by day. `naive obsidian` turns them into Bases views |
 | `ventures/steadfast/decisions/` | Four decided decisions and one still open with two candidates (in-person workshops) |
 | `ventures/steadfast/provenance.jsonl` | One baseline line per record, so each record's bytes can be proven against the log |

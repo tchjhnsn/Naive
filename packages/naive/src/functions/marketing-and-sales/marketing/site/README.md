@@ -72,7 +72,7 @@ The result is drawn as the site's sitemap. The home page sits on top, with the p
   - the public variant a marketing agent writes, at `marketing/content/<page>/<item>.mdx`, through the route `marketing/content/<page>/<item>` with the whole text as `{ "text": "..." }`;
   - `draft_copy`, the copy itself while it is still a record (EE-214): its `text`, a `status` of draft, ready or published, the records it draws on, who wrote it and when. A section takes no other field, so a word written into an invented field such as `site_text` is refused by name instead of shipping unlinted. `packages/naive/src/engine/publish-lint.ts` lints each section's drafted copy, so copy held in the record meets the same gates as the MDX variant.
 - **The public gate.** `packages/naive/src/engine/check-public.ts` checks every content file before it can be published:
-  - it names the internal record it is a variant of, its audience, and whether it is published;
+  - it names the internal record it is a variant of, its audience (an id from the audience catalog, EE-303), and whether it is published;
   - a published file names the person who approved it;
   - it copies no run of ten words from its internal record, apart from public fields.
 

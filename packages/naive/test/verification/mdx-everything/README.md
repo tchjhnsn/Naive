@@ -5,7 +5,7 @@ public variant, and what a build puts in the output. `CODE = "branch"` (`PublicW
 `CODE = "main"` (`PublicWords-main.cfg`) is origin/main at 566bb99. `replay.mjs` replays each rule against
 the real code, on a fixture venture and on Naive's example software venture (`packages/naive/src/records/examples/software/ventures/relay`), with the stand-in channel builders in `packages/naive/src/functions/marketing-and-sales/marketing/fixtures/`.
 
-When this branch was verified, the replay also ran main's site one-pager and the repository's own venture. Naive now has its own repository (EE-118), and that site code and venture stay in everything-ecosystem, so the replay here builds the stand-in channels instead. The table below is the record of that verification as run then.
+The fixture content names the catalog id `founder` (EE-303). When this branch was verified, the replay also ran main's site one-pager and the repository's own venture. Naive now has its own repository (EE-118), and that site code and venture stay in everything-ecosystem, so the replay here builds the stand-in channels instead. The table below is the record of that verification as run then.
 
 ## Regenerate
 

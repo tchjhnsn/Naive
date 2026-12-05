@@ -24,6 +24,15 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Handoff, PublicationPolicy, Venture } from "../records/types/records.d.ts";
 
+/** What an artifact written for the public still lacks: the publication policy, and a person's approval. */
+export function publicArtifactGaps(dir: string, approvedBy: string | undefined): string[] {
+  const gaps: string[] = [];
+  if (!existsSync(ventureFile(dir, "governance/publication-policy.json"))) gaps.push("governance/publication-policy.json is missing");
+  if (approvedBy === undefined || approvedBy === "") gaps.push("approved_by is missing");
+  return gaps;
+}
+
+function main() {
 const dir = process.argv[2];
 if (!dir) { console.error("usage: node packages/naive/src/checks/check-publication.ts <workspace or venture dir>"); process.exit(2); }
 const load = <T>(p: string | URL): T => JSON.parse(readFileSync(p, "utf8")) as T;
@@ -102,3 +111,6 @@ for (const root of walk(dir)) {
 for (const w of warnings) console.warn(`warning: ${w}`);
 if (errors.length) { console.error(errors.join("\n")); process.exit(1); }
 console.log(`${checked} ventures with a publication policy: every publication passes the gate.`);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) main();
