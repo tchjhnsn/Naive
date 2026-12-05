@@ -702,7 +702,18 @@ The agents acting in the graph, the teams they sit on and the work they hand eac
   `naive sandbox openshell --worker <id> --api <host:port> [--boundary] [--json]` prints that policy as YAML, or the boundary with `--boundary`, and writes nothing.
   The filesystem is read-only system paths and one scratch folder, and it gets no business folder.
   GET covers the business, because roles do not list read routes yet, and PUT only the routes `worker.writes` names.
-  The bridge that creates the sandbox, proposals as decisions, MCP rules and connection providers are not built (`node packages/naive/src/engine/runtime-policy-test.ts`).
+  `sandboxActions` in `packages/naive/src/engine/agents/openshell-bridge.ts` reads the worker kind's table: a move into active creates a sandbox, active to suspended stops it, suspended to active creates the next generation, and a move into ended deletes it when one exists.
+  `naive workers sandbox <id> [--json]` shows that sandbox and its generation from `.naive/sandboxes.jsonl`, which is the only place they are stored.
+  `naive workers sandbox sync --api <host:port> [--model <host:port>] [--dry-run] [--json]` applies each pending action once.
+  On create it runs `policyFor` and, when `openshell-prover` is on PATH, `openshell-prover check --boundary` before anything is created.
+  A policy wider than the boundary, including a worker wider than its role, is refused and nothing is created.
+  The bridge drives the `agent` host hook (`registerHook("agent", { create, stop, delete })` in `packages/naive/src/core/runtime.ts`, no environment variable).
+  OpenShell is one implementation of that hook and calls the `openshell` CLI.
+  A laptop with no hook keeps `NAIVE_AGENT_CMD`.
+  Hosted, with no `agent` hook registered, sync refuses with `missingHook`.
+  The `naive-api` provider's credential is the worker token a person issues.
+  The bridge never issues one, and suspend and end already revoke tokens.
+  Proposals as decisions (step 4), MCP rules (step 5) and connection providers (step 6) are not built (`node packages/naive/src/engine/agents/openshell-bridge-test.ts`).
   `naive agent spawn` deploys a temporary worker: a person's spawn is active and runs through `NAIVE_AGENT_CMD`, ending as finished when the run returns, and an agent's spawn stays proposed until a person runs `naive workers activate`, which replaces EE-213's rule that a spawn needs no person.
   Temporary specialists (EE-213) are temporary workers now: their ids keep working, and `naive upgrade` moves `operations/specialists/*.json` to `operations/workers/` and `specialists.default_ttl` to `workers.default_ttl` (migration `specialists-to-workers`, operations 0.4.0).
   A lead writes a temporary venture role (`naive workers role <id> --function <fn>`, status temporary, `proposed_by`, `created_at`) and deploys workers as it; a lead or a person merges two or more (`--merge a,b`, the union of their pcf and artifacts, a reach never wider than the lead's portfolio).
@@ -995,8 +1006,8 @@ Every surface is a view of the one graph, served by the router.
   `node packages/naive/src/interfaces/test.ts` tests them.
 - Agents reach records as files through `packages/naive/src/router/agent-files.ts` (EE-122): `ls`, `read`, `write`, `edit`, `glob` and `grep` over the router, so every write meets the gate and provenance (`node packages/naive/src/interfaces/tests/agent-files-test.ts`).
 - Hosted mode: with `NAIVE_RUNTIME=hosted`, Naive reaches nothing outside the tenant.
-  `packages/naive/src/core/runtime.ts` is the one place that reads it ([runtime.ts](packages/naive/src/core/runtime.ts#L23-L24)).
-  Environment commands (`NAIVE_AGENT_CMD`, `NAIVE_JUDGE_CMD`, `NAIVE_SITE_CMD`, `NAIVE_TRACE_CMD`, `NAIVE_SYNC_*`) are ignored, the host registers `judge`, `site`, `trace`, `sandbox`, `git` and `sql` hooks with `registerHook`, and each feature that needs a missing one (bash done-criteria, transcripts outside the venture, git, the discovery harness, durable work on Postgres) refuses with a message naming it and why (`node packages/naive/src/interfaces/tests/hosted-runtime-test.ts`).
+  `packages/naive/src/core/runtime.ts` is the one place that reads it ([runtime.ts](packages/naive/src/core/runtime.ts#L27-L28)).
+  Environment commands (`NAIVE_AGENT_CMD`, `NAIVE_JUDGE_CMD`, `NAIVE_SITE_CMD`, `NAIVE_TRACE_CMD`, `NAIVE_SYNC_*`) are ignored, the host registers `judge`, `site`, `trace`, `sandbox`, `git`, `sql` and `agent` hooks with `registerHook`, and each feature that needs a missing one (bash done-criteria, transcripts outside the venture, git, the discovery harness, durable work on Postgres) refuses with a message naming it and why (`node packages/naive/src/interfaces/tests/hosted-runtime-test.ts`).
 - `naive obsidian [<venture dir>] --out <folder in a vault> [--json]` (`packages/naive/src/interfaces/harness/obsidian.ts`) writes a business as Obsidian notes: one note per record, filed under a folder per function and per record type and named by the record's name, with wikilinks to the records it names and no JSON in its body, a Bases table per record type, an index note per function and a Bases file per saved view, so a person sees the records as tables and cards the way a Notion database shows rows.
   It is derived, a rerun replaces only a folder it wrote, and the words a person edits in a document note are read back with `naive obsidian [<venture dir>] --read --from <mirror> [--dry-run] [--json]` (`packages/naive/src/interfaces/harness/obsidian-read.ts`): each section the reading copy wraps in its markers is compared with what the records render now, and one that differs becomes a write through the router as the person, via obsidian, one per record.
   A bound sentence goes to its field, a table cell to its record's field, read against the value it replaces so a number stays a number, and a written section or a filled hole to the document's passages (`documents/<kind>.md`).
