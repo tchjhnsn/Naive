@@ -111,10 +111,10 @@ for (const [folder, scripts] of dataChecks) {
 // The docs claims check, when a Markdown file changed.
 if (changed.some((f) => /\.mdx?$/.test(f))) add(["docs claim only what is built (check-docs-claims.ts)", "node", ["packages/naive/src/checks/check-docs-claims.ts"]]);
 
-// The docs site: its own npm project. These are the site job's tests in .github/workflows/test.yml.
+// The site: its own npm project. These are the site job's tests in .github/workflows/test.yml.
 const siteTests = [
-  "scripts/docs-commands-test.mjs", "scripts/venture-facts-test.mjs", "scripts/canaries-test.mjs", "scripts/publish-build-test.mjs",
-  "verification/site-templates/replay.mjs", "lib/waitlist-store-test.ts", "lib/stages-test.ts", "scripts/gate-pages-test.ts", "pr-review/pr-review-test.mjs",
+  "scripts/venture-facts-test.mjs", "scripts/canaries-test.mjs", "scripts/publish-build-test.mjs",
+  "verification/site-templates/replay.mjs", "lib/waitlist-store-test.ts", "scripts/gate-pages-test.ts", "pr-review/pr-review-test.mjs",
 ];
 const siteChanged = changed.filter((f) => under(f, "site"));
 const site = join(root, "site");

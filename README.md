@@ -238,7 +238,7 @@ Mentura lives in its own repository and depends on Naive by version (EE-118). Na
 | `scripts/` | The build, the layer and dependency rules, the importers for APQC, O\*NET and SciNet, and the TypeScript converter |
 | `schema/` | `venture-paths.mjs`, a re-export kept for one release for an installed create-venture that imports it by path |
 | `repos/` | Vendored source of the libraries Naive depends on, read-only reference, not shipped |
-| `site/` | Naive's docs and marketing site, a Nextra app on Next.js, its own npm project |
+| `site/` | Naive's marketing site, a Nextra app on Next.js, its own npm project. It has no docs pages for now: the documentation is the README.md beside each piece of code and [`AGENTS.md`](./AGENTS.md), read on GitHub |
 
 A layer in the older sense (purpose, knowledge, operations, evidence, governance, interface) organizes record types in the data model, and each layer's manifest is at `packages/naive/src/records/layers/<layer>/layer.json`. Knowledge is the memory layer where every record is stored, and the other layers define what they write there (EE-036). The skills, templates and frameworks Naive ships sit by function, not by layer (EE-118 step 7).
 

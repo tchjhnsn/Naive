@@ -103,7 +103,7 @@ Some folders hold files of more than one layer, and `scripts/layers.json` is the
 | Path | Holds |
 |---|---|
 | `packages/naive/src/interfaces/` | The CLI, MCP server and HTTP API over the router, the harness adapters and the route tests (`tests/`) |
-| `site/` | Naive's docs and marketing site, a Nextra app on Next.js (moved from Mentura's repository on 2026-11-23). Its own npm project, linked to this checkout as `naive-framework` (`file:..`), not a workspace, so installing Naive never installs Next.js. See `site/AGENTS.md` |
+| `site/` | Naive's marketing site, a Nextra app on Next.js (moved from Mentura's repository on 2026-11-23). It has no docs pages: they were removed on 2026-12-04, and the documentation is the READMEs on GitHub (see Docs, below). Its own npm project, linked to this checkout as `naive-framework` (`file:..`), not a workspace, so installing Naive never installs Next.js. See `site/AGENTS.md` |
 | `beta/` | `capabilities.json`, the plugin beta's capability order that `packages/naive/src/interfaces/beta-gate.ts` unlocks in turn |
 | `docs/reference/` | Generated reference: `ROUTES.md`, every route a venture has |
 
@@ -168,7 +168,7 @@ How the repository is built, checked and shipped.
   A string literal that names a compiled `.ts` file by its path from the file or the package root becomes `.mjs`, and so does a whole JSON string that names one from the package root (a connector's or a migration's `module`), a relative import that names no file in `dist/` fails the build, and a build whose inputs match `dist/.build-stamp` does nothing.
   `dist/` is gitignored, and the repository's own tests and CLIs run the source.
   `node scripts/build-test.ts` tests the build; the packed-install tests in `packages/naive/src/engine/workspace-init-test.ts` and `packages/create-venture/test.ts` install the packed package and run it with type stripping off.
-- The docs site: `npm ci` at the root, then `npm ci`, `npm run check:content` and `npm run build` in `site/`; CI's `site` job also runs the site's own tests (`site/AGENTS.md`).
+- The site: `npm ci` at the root, then `npm ci`, `npm run check:content` and `npm run build` in `site/`; CI's `site` job also runs the site's own tests (`site/AGENTS.md`).
   The type gate and lint leave `site/` to its own Next.js build.
 - `node packages/naive/src/checks/check-types.ts` (`npm run typecheck`) type-checks the code with `tsc` and `tsconfig.json` (`allowJs`, `checkJs`).
   Every file must be free of errors.
@@ -1023,6 +1023,8 @@ How a business folder begins, moves to a newer Naive and takes in what was made 
 
 ## Docs
 
+- Naive's documentation is the README.md beside each piece of code and this AGENTS.md, read on GitHub.
+  The site has no docs pages for now: they were removed on 2026-12-04.
 - The docs (docs/, every README.md and every SKILL.md) state only what is decided and built.
   Something not built says "not built" in that sentence.
 - Ideas go through `naive capture`, not into the docs.
@@ -1080,7 +1082,7 @@ Until the renaming is done:
   Agents open draft PRs and do not merge.
 - Doc claims are pinned to the lines that back them: a relative link whose anchor names lines, with their hash in `doc-claims.lock.json` (`packages/naive/src/checks/doc-pins.ts`).
   When a change touches pinned lines, `node packages/naive/src/checks/check-docs-claims.ts` fails until each stale claim is read and confirmed (`--confirm <doc>:<line> --by <you>`), revised or retracted; `--fix-pins --by <you>` records new pins and repins moved ones.
-- Keep CI runs and the history small: run `node scripts/quick-check.ts` locally and push once it passes, not after every commit, and do not run the whole `node test.ts` for a small change; open the pull request as a draft and mark it ready once, which starts the one CI run of the suite (a draft runs nothing, and a push after ready does not run it again); the PR review agent (`pr-review.yml`) runs only by hand, and `docs-required.yml` does not run again on an edit of the body; put the docs a change owes (READMEs, AGENTS.md, the site changelog) in the same pull request, not a docs pull request after it; bring main in by rebasing before the first push rather than by merge commits after it; a pull request lands as one squash commit titled `type(scope): subject`.
+- Keep CI runs and the history small: run `node scripts/quick-check.ts` locally and push once it passes, not after every commit, and do not run the whole `node test.ts` for a small change; open the pull request as a draft and mark it ready once, which starts the one CI run of the suite (a draft runs nothing, and a push after ready does not run it again); the PR review agent (`pr-review.yml`) runs only by hand, and `docs-required.yml` does not run again on an edit of the body; put the docs a change owes (READMEs and AGENTS.md) in the same pull request, not a docs pull request after it; bring main in by rebasing before the first push rather than by merge commits after it; a pull request lands as one squash commit titled `type(scope): subject`.
 
 ## Tooling
 

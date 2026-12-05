@@ -1,4 +1,5 @@
-// Public gate for docs and templates (R-45). The pages stay in the repo.
+// Public gate for the templates (R-45). The pages stay in the repo. The docs pages it also gated were
+// removed on 2026-12-04, with their Markdown and llms exports and their Open Graph images.
 // A request for one of them redirects to /waitlist. That page records an email
 // as interest. It does not create an account.
 //
@@ -7,25 +8,11 @@
 
 export const WAITLIST_PATH = "/waitlist";
 
-const PREFIXES = ["/docs", "/templates", "/md/docs", "/og/docs"] as const;
+const PREFIXES = ["/templates"] as const;
 
-const EXACT = new Set(["/llms.txt", "/llms-full.txt", "/docs.md"]);
+export const gatedMatchers = ["/templates", "/templates/:path*"] as const;
 
-export const gatedMatchers = [
-  "/docs",
-  "/docs.md",
-  "/docs/:path*",
-  "/templates",
-  "/templates/:path*",
-  "/llms.txt",
-  "/llms-full.txt",
-  "/md/docs",
-  "/md/docs/:path*",
-  "/og/docs",
-  "/og/docs/:path*",
-] as const;
-
-// Vercel previews skip the gate, so a person reviewing a branch can read its docs (Torian chose this
+// Vercel previews skip the gate, so a person reviewing a branch can read its pages (Torian chose this
 // on 2026-11-29, knowing a preview URL opens without a sign-in). Production and every other
 // environment keep it.
 export function gateOpenFor(env: { VERCEL_ENV?: string }): boolean {
@@ -36,7 +23,6 @@ export function isGatedPath(pathname: string): boolean {
   const cut = pathname.split(/[?#]/)[0] ?? pathname;
   const path = cut.length > 1 && cut.endsWith("/") ? cut.slice(0, -1) : cut;
   if (path === WAITLIST_PATH) return false;
-  if (EXACT.has(path)) return true;
   return PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }
 
@@ -57,7 +43,7 @@ export function normalizeForScan(text: string): string {
     .replace(/&#47;/g, "/");
 }
 
-const CANDIDATE = /(?:^|[^A-Za-z0-9_])(\/(?:docs\.md|llms-full\.txt|llms\.txt|md\/docs|og\/docs|docs|templates)(?:\/[A-Za-z0-9._~%-]+)*)/g;
+const CANDIDATE = /(?:^|[^A-Za-z0-9_])(\/templates(?:\/[A-Za-z0-9._~%-]+)*)/g;
 
 // Paths in rendered markup that would send a reader to a gated route.
 export function gatedMentions(text: string): string[] {

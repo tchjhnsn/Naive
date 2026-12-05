@@ -47,7 +47,7 @@ jobs:
     steps:
       - run: test "${{ needs.shard.result }}" = success
 
-  # The docs site (site/): its own npm project, linked to Naive from this checkout (file:..).
+  # The site (site/): its own npm project, linked to Naive from this checkout (file:..).
   site:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
@@ -79,13 +79,11 @@ jobs:
       - run: npm ci
         working-directory: .
       - run: npm ci
-      - run: node scripts/docs-commands-test.mjs
       - run: node scripts/venture-facts-test.mjs
       - run: node scripts/canaries-test.mjs
       - run: node scripts/publish-build-test.mjs
       - run: node verification/site-templates/replay.mjs
       - run: node lib/waitlist-store-test.ts
-      - run: node lib/stages-test.ts
       - run: node scripts/gate-pages-test.ts
       - run: node pr-review/pr-review-test.mjs
       - run: npm run check:content

@@ -17,7 +17,6 @@ export default function TemplatesPage() {
     commands: item.commands,
     prompts: item.prompts,
     badges: item.badges,
-    docs: item.docs,
     diagram: item.diagram,
   }));
 

@@ -1,16 +1,14 @@
 // Build-time catalog for /templates. Every card is read from a file: Naive's own files (packages, frames,
-// playbooks, skills, frameworks) from the installed naive-framework package, and the site's pages and
-// Mentura's kits from this repository. Nothing here is a hand-written template list.
+// playbooks, skills, frameworks) from the installed naive-framework package, and Mentura's kits from this
+// repository. Nothing here is a hand-written template list.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { docsLinks } from "../../content/templates/docs-links.mjs";
 import { commandRunnable } from "./commands.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "../../..");
-const siteContent = join(repo, "site/content");
 // The installed Naive package: the workspace hoists it to the root node_modules, or the site has its own.
 // A plain path, not import.meta.resolve, because Next bundles this file.
 const naive = [join(repo, "node_modules/naive-framework"), join(repo, "site/node_modules/naive-framework")].find((d) => existsSync(join(d, "package.json")));
@@ -196,31 +194,6 @@ function walk(dir, predicate, acc = []) {
   return acc;
 }
 
-function docsFile(href) {
-  const rest = href.replace(/^\/docs\/?/, "");
-  return join(siteContent, rest ? `docs/${rest}.mdx` : "docs/index.mdx");
-}
-
-function loadDocsMap() {
-  const map = docsLinks;
-  const keep = (links) => (links ?? []).filter((link) => existsSync(docsFile(link.href)));
-  return {
-    byCategory: Object.fromEntries(Object.entries(map.byCategory ?? {}).map(([key, links]) => [key, keep(links)])),
-    bySlug: Object.fromEntries(Object.entries(map.bySlug ?? {}).map(([key, links]) => [key, keep(links)])),
-  };
-}
-
-function docsFor(docsMap, item) {
-  const seen = new Set();
-  const links = [];
-  for (const link of [...(docsMap.bySlug[item.slug] ?? []), ...(docsMap.byCategory[item.category] ?? [])]) {
-    if (seen.has(link.href)) continue;
-    seen.add(link.href);
-    links.push(link);
-  }
-  return links;
-}
-
 function itemBase(partial) {
   return {
     kinds: partial.kinds ?? [partial.kind],
@@ -310,13 +283,8 @@ function build() {
   const registry = readJson("packages/naive/src/engine/upgrades.json");
   const catalogMeta = readJson("packages/naive/library/packages/catalog.json");
   const order = [...(catalogMeta.order?.core ?? []), ...(catalogMeta.order?.handoff ?? [])];
-  const docsMap = loadDocsMap();
   const initSource = read("packages/naive/src/engine/init-venture.ts");
   const sets = decisionSets(initSource);
-  const installPage = exists("site/content/docs/get-started/install.mdx") ? read("site/content/docs/get-started/install.mdx") : "";
-  const setupPage = exists("site/content/docs/get-started/setup.mdx") ? read("site/content/docs/get-started/setup.mdx") : "";
-  const quickPrompt = "Create a new Naive venture named my-venture with create-venture and the recommended defaults, start it with npm run dev, and tell me the board's address.";
-  const setupPrompt = "Set up my venture acme with Naive.";
   const items = [];
 
   const deptCase = (id) => ({ id: `dept:${id}`, label: deptLabel.get(id) ?? id, group: "Department" });
@@ -337,27 +305,16 @@ function build() {
       sources: [
         { path: "packages/naive/src/engine/venture-types.json", note: `types[id=${type.id}]` },
         { path: CREATE_SOURCE, note: "create-venture --type" },
-        { path: "site/content/docs/get-started/install.mdx", note: "npx create-venture@latest" },
       ],
       commands: [
         {
           label: "Create this venture type",
           text: createCommand(type.id),
-          source: `${CREATE_SOURCE}; site/content/docs/get-started/install.mdx`,
+          source: CREATE_SOURCE,
           note: CREATE_NOTE,
         },
-        ...(type.id === "software-startup" && installPage.includes("npx create-venture@latest my-venture --yes")
-          ? [{
-            label: "Recommended defaults",
-            text: "npx create-venture@latest my-venture --yes",
-            source: "site/content/docs/get-started/install.mdx",
-            note: "The installation page. With no --type, --yes selects software-startup.",
-          }]
-          : []),
       ],
-      prompts: type.id === "software-startup" && installPage.includes(quickPrompt)
-        ? [{ label: "Prompt from the installation page", text: quickPrompt, source: "site/content/docs/get-started/install.mdx" }]
-        : [],
+      prompts: [],
       badges: [],
       facts: [
         { label: "id", value: type.id },
@@ -506,8 +463,6 @@ function build() {
     const rel = relOf(path);
     const frame = readJson(rel);
     const quote = frame.triggers?.[0];
-    const docsCommand = 'npx naive frame "I need investors to scale, but I don\'t want to give up control"';
-    const decisionPage = exists("site/content/docs/get-started/decision-library.mdx") ? read("site/content/docs/get-started/decision-library.mdx") : "";
     items.push(itemBase({
       slug: `frame-${frame.id}`,
       kind: "template",
@@ -521,15 +476,8 @@ function build() {
       sources: [
         { path: rel, note: "frame" },
         { path: "packages/naive/src/interfaces/cli/naive.ts", note: "naive frame" },
-        { path: "site/content/docs/get-started/decision-library.mdx", note: "documented command" },
       ],
       commands: [
-        ...(decisionPage.includes(docsCommand) ? [{
-          label: "Run the frame on a venture",
-          text: publishNaive(docsCommand),
-          source: "site/content/docs/get-started/decision-library.mdx; interface/cli/naive.mjs",
-          note: "The docs print npx naive. The package that provides the naive command is naive-framework. Run it inside a venture.",
-        }] : []),
         {
           label: "Run it by id",
           text: `npx -p naive-framework naive frame --frame ${frame.id}`,
@@ -579,14 +527,6 @@ function build() {
           source: "packages/naive/src/interfaces/cli/naive.ts",
           note: "With no subcommand, naive setup runs packages/naive/src/router/orchestration/setup.ts with state. Run it inside a venture, or pass --venture.",
         });
-        if (setupPage.includes("npx naive setup confirm")) {
-          commands.push({
-            label: "Confirm the answers",
-            text: "npx -p naive-framework naive setup confirm",
-            source: "site/content/docs/get-started/setup.mdx; packages/naive/src/interfaces/cli/naive.ts",
-            note: "The setup page prints npx naive setup confirm. The package that provides the naive command is naive-framework.",
-          });
-        }
       }
       for (const fence of fences) {
         commands.push({ label: "Command recorded in the skill", text: publishNaive(fence), source: rel });
@@ -605,9 +545,6 @@ function build() {
         source: rel,
         commands,
         prompts: [
-          ...(name === "naive-setup" && setupPage.includes(setupPrompt)
-            ? [{ label: "Prompt from the setup page", text: setupPrompt, source: "site/content/docs/get-started/setup.mdx" }]
-            : []),
           ...(triggers ? [{ label: "Triggers recorded on the skill", text: triggers, source: rel }] : []),
         ],
         facts: [
@@ -654,36 +591,6 @@ function build() {
       body,
       diagram: ["check-ready", "run-handoff"],
     }));
-  }
-
-  const guideDir = join(siteContent, "docs/guides");
-  if (existsSync(guideDir)) {
-    for (const name of readdirSync(guideDir).filter((file) => file.endsWith(".mdx") && file !== "index.mdx").sort()) {
-      const rel = `site/content/docs/guides/${name}`;
-      const { data, body } = parseFrontmatter(read(rel));
-      const id = name.replace(/\.mdx$/, "");
-      const fences = shellFences(body, 2);
-      const ask = (body.match(/Ask the agent to call[^\n.]+/) || [])[0];
-      items.push(itemBase({
-        slug: `guide-${id}`,
-        kind: "playbook",
-        category: "Guide",
-        title: data.title,
-        description: data.description,
-        framework: "Naive",
-        useCases: [{ id: "layer:docs", label: "docs", group: "Layer" }],
-        source: rel,
-        commands: fences.map((text) => ({ label: "Command from the guide", text: publishNaive(text), source: rel })),
-        prompts: ask ? [{ label: "Prompt from the guide", text: plain(ask), source: rel }] : [],
-        badges: data.status ? [data.status] : [],
-        facts: [
-          ...(data.type ? [{ label: "type", value: data.type }] : []),
-          ...(data.status ? [{ label: "status", value: data.status }] : []),
-        ],
-        body,
-        diagram: headings(body).slice(0, 4).map((heading) => clip(heading, 40)),
-      }));
-    }
   }
 
   // Playbooks other branches add at library/packages/<function>/playbooks/. None are on this
@@ -787,7 +694,6 @@ for (const path of readdirSync(join(naive, "packages/naive/src/functions")).flat
       throw new Error(`catalog: template ${entry.slug} has no command and no prompt`);
     }
     if (!exists(entry.source)) throw new Error(`catalog: ${entry.slug} names a missing file ${entry.source}`);
-    entry.docs = docsFor(docsMap, entry);
     entry.diagram = (entry.diagram.length ? entry.diagram : [entry.category]).map((line) => clip(line, 42));
   }
 
@@ -831,7 +737,7 @@ for (const path of readdirSync(join(naive, "packages/naive/src/functions")).flat
     }
   }
 
-  const categoryOrder = ["Venture type", "Package", "Decision docket", "Frame", "Kit", "Skill", "Handoff", "Guide", "Playbook"];
+  const categoryOrder = ["Venture type", "Package", "Decision docket", "Frame", "Kit", "Skill", "Handoff", "Playbook"];
   items.sort((a, b) => {
     const ai = categoryOrder.indexOf(a.category);
     const bi = categoryOrder.indexOf(b.category);
@@ -851,7 +757,6 @@ for (const path of readdirSync(join(naive, "packages/naive/src/functions")).flat
       "packages/naive/library/packages/*/playbooks/*",
       "**/SKILL.md",
       "packages/naive/src/functions/capabilities/handoff-v2.md",
-      "site/content/docs/guides/*.mdx",
       "packages/naive/src/functions/*/frameworks/*.md",
     ],
   };
@@ -867,5 +772,5 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
   const { items } = loadCatalog();
   const counts = {};
   for (const entry of items) counts[entry.category] = (counts[entry.category] ?? 0) + 1;
-  console.log(JSON.stringify({ total: items.length, counts, missingDocs: items.filter((entry) => !entry.docs.length).map((entry) => entry.slug) }, null, 2));
+  console.log(JSON.stringify({ total: items.length, counts }, null, 2));
 }

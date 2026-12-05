@@ -3,7 +3,7 @@
 // build adapter writes them under .next/server/route-cache, so a Pagefind scan of
 // only `.next/server/app` indexes nothing. This reads both. The page path is the
 // text after the route-cache `$/` separator. Keeping the slash that follows `$`
-// would turn `/docs` into `//docs`, and the gated-page skip would miss it.
+// would turn `/templates` into `//templates`, and the gated-page skip would miss it.
 //
 //   node scripts/search-index.mjs
 

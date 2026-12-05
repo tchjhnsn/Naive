@@ -50,9 +50,9 @@ try {
   page("templates/x.html", `<p>${secret}</p>`);
   expect("internal wording fails on any page", scan(root, venture).failures.length > 0);
   rmSync(join(root, "templates"), { recursive: true });
-  page("docs/x.html", "<p>see EE-001</p>");
-  const docs = scan(root, venture);
-  expect("an internal term in docs is counted, not failed", docs.failures.length === 0 && docs.counted === 1);
+  page("templates/x.html", "<p>see EE-001</p>");
+  const templates = scan(root, venture);
+  expect("an internal term in the templates is counted, not failed", templates.failures.length === 0 && templates.counted === 1);
 } finally {
   rmSync(root, { recursive: true, force: true });
 }
@@ -60,36 +60,36 @@ try {
 const linkRoot = mkdtempSync(join(tmpdir(), "gate-links-"));
 try {
   const write = (rel: string, text: string) => { const f = join(linkRoot, rel); mkdirSync(join(f, ".."), { recursive: true }); writeFileSync(f, text); };
-  write("index.html", '<a href="/docs/get-started/install">Install</a>');
+  write("index.html", '<a href="/templates/a-kit">A kit</a>');
   const bad = marketingGate(linkRoot);
   for (const finding of bad.failures) console.log(`FAIL  ${finding.page}: ${finding.what}`);
-  expect("a marketing page that links to a gated route fails", bad.failures.some((f) => f.what === 'gated route "/docs/get-started/install"'));
+  expect("a marketing page that links to a gated route fails", bad.failures.some((f) => f.what === 'gated route "/templates/a-kit"'));
   write("index.html", '<a href="/waitlist">Waitlist</a>');
-  write("why.html", "<p>A public page with no docs link.</p>");
-  write("docs/x.html", '<a href="/docs">Docs</a>');
+  write("why.html", "<p>A public page with no templates link.</p>");
+  write("templates/x.html", '<a href="/templates">Templates</a>');
   const clean = marketingGate(linkRoot);
   expect("a waitlist link on a marketing page passes", clean.failures.length === 0);
-  expect("a docs page is not scanned as marketing", !clean.seen.has("/docs/x"));
+  expect("a template page is not scanned as marketing", !clean.seen.has("/templates/x"));
 } finally {
   rmSync(linkRoot, { recursive: true, force: true });
 }
 
 expect("the home file maps to /", urlFromBuiltPage("index.html") === "/");
 expect("a route group maps to the public URL", urlFromBuiltPage("(site)/why.html") === "/why");
-expect("a docs file keeps its URL", urlFromBuiltPage("docs/get-started.html") === "/docs/get-started");
+expect("a template file keeps its URL", urlFromBuiltPage("templates/a-kit.html") === "/templates/a-kit");
 expect("the not-found file is not the home page", urlFromBuiltPage("_not-found.html") === null);
 
 const hash = "a".repeat(64);
 const cacheHome = `APP_PAGE/${hash}/$/index.html`;
-const cacheDocs = `APP_PAGE/${hash}/$/docs/get-started.html`;
+const cacheTemplate = `APP_PAGE/${hash}/$/templates/a-kit.html`;
 const cacheSegment = `APP_PAGE/${hash}/$/templates/kit.segments/templates/$d$slug/__PAGE__.segment.rsc`;
 expect("a route-cache home file maps to /", urlFromBuiltPage(cacheHome) === "/");
-expect("a route-cache docs file keeps its URL", urlFromBuiltPage(cacheDocs) === "/docs/get-started");
+expect("a route-cache template file keeps its URL", urlFromBuiltPage(cacheTemplate) === "/templates/a-kit");
 expect("a route-cache segment is not a page", urlFromBuiltPage(cacheSegment) === null);
-expect("pagePath keeps the path after the route-cache separator", pagePath(cacheDocs) === "docs/get-started.html");
+expect("pagePath keeps the path after the route-cache separator", pagePath(cacheTemplate) === "templates/a-kit.html");
 expect("pagePath keeps a later dollar in a segment", pagePath(cacheSegment) === "templates/kit.segments/templates/$d$slug/__PAGE__.segment.rsc");
-const indexedDocs = prerenderUrl(cacheDocs);
-expect("the search index keeps a route-cache docs URL gated", indexedDocs === "/docs/get-started" && isGatedPath(indexedDocs));
+const indexedTemplate = prerenderUrl(cacheTemplate);
+expect("the search index keeps a route-cache template URL gated", indexedTemplate === "/templates/a-kit" && isGatedPath(indexedTemplate));
 expect("the search index maps a route-cache home file to /", prerenderUrl(`APP_PAGE/${hash}/$/index.html`) === "/");
 expect("the search index does not turn the not-found file into the home page", prerenderUrl(`APP_PAGE/${hash}/$/_not-found.html`) === null);
 
@@ -99,11 +99,11 @@ try {
   const write = (rel: string, text: string) => { const f = join(cacheRoot, rel); mkdirSync(join(f, ".."), { recursive: true }); writeFileSync(f, text); };
   for (const url of marketingUrls()) {
     const name = url === "/" ? "index.html" : `${url.slice(1)}.html`;
-    const text = url === "/" ? '<a href="/docs/get-started/install">Install</a>' : "<p>A public page.</p>";
+    const text = url === "/" ? '<a href="/templates/a-kit">A kit</a>' : "<p>A public page.</p>";
     write(`APP_PAGE/${hash}/$/${name}`, text);
   }
   const linked = gateRoots([emptyApp, cacheRoot], { expectAll: true });
-  expect("a route-cache marketing page that links to a gated route fails", linked.failures.some((f) => f.what === 'gated route "/docs/get-started/install"'));
+  expect("a route-cache marketing page that links to a gated route fails", linked.failures.some((f) => f.what === 'gated route "/templates/a-kit"'));
   expect("route-cache pages are not reported missing", !linked.failures.some((f) => f.what === "marketing page was not in the build"));
   write(`APP_PAGE/${hash}/$/index.html`, "<p>A public page.</p>");
   const held = gateRoots([emptyApp, cacheRoot], { expectAll: true });
@@ -112,50 +112,33 @@ try {
   const strict = scan(cacheRoot, venture);
   expect("an internal term on a route-cache marketing page fails", strict.failures.some((f) => f.what.includes("EE-001")));
   write(`APP_PAGE/${hash}/$/about.html`, "<p>A public page.</p>");
-  write(`APP_PAGE/${hash}/$/docs/x.html`, "<p>see EE-001</p>");
-  const docsCache = scan(cacheRoot, venture);
-  expect("an internal term in route-cache docs is counted, not failed", docsCache.failures.length === 0 && docsCache.counted === 1);
+  write(`APP_PAGE/${hash}/$/templates/x.html`, "<p>see EE-001</p>");
+  const templatesCache = scan(cacheRoot, venture);
+  expect("an internal term in route-cache templates is counted, not failed", templatesCache.failures.length === 0 && templatesCache.counted === 1);
 } finally {
   rmSync(cacheRoot, { recursive: true, force: true });
   rmSync(emptyApp, { recursive: true, force: true });
 }
 
-expect("/docs is gated", isGatedPath("/docs"));
+expect("/templates is gated", isGatedPath("/templates"));
 expect("a Vercel preview skips the gate", gateOpenFor({ VERCEL_ENV: "preview" }));
 expect("production keeps the gate", !gateOpenFor({ VERCEL_ENV: "production" }));
 expect("an unset environment keeps the gate", !gateOpenFor({}));
-expect("/docs.md is gated", isGatedPath("/docs.md"));
-expect("/docs/get-started/install.md is gated", isGatedPath("/docs/get-started/install.md"));
 expect("/templates/a-kit is gated", isGatedPath("/templates/a-kit"));
-expect("/llms.txt is gated", isGatedPath("/llms.txt"));
-expect("/llms-full.txt is gated", isGatedPath("/llms-full.txt"));
-expect("/md/docs is gated", isGatedPath("/md/docs"));
-expect("/og/docs/concepts/provenance is gated", isGatedPath("/og/docs/concepts/provenance"));
+expect("/docs, whose pages were removed, is not gated", !isGatedPath("/docs") && !isGatedPath("/docs/get-started"));
+expect("/llms.txt, which was removed, is not gated", !isGatedPath("/llms.txt"));
 expect("the waitlist is not gated", !isGatedPath(WAITLIST_PATH));
 expect("the home page is not gated", !isGatedPath("/"));
 expect("/og/home is not gated", !isGatedPath("/og/home"));
-expect("/documentary is not a docs route", !isGatedPath("/documentary"));
-expect("a docs href is a gated mention", gatedMentions('<a href="/docs">Docs</a>').join(",") === "/docs");
+expect("/templatesque is not a templates route", !isGatedPath("/templatesque"));
+expect("a templates href is a gated mention", gatedMentions('<a href="/templates">Templates</a>').join(",") === "/templates");
 expect("a waitlist href is not a gated mention", gatedMentions('<a href="/waitlist">Waitlist</a>').length === 0);
-expect("the word documentary is not a gated mention", gatedMentions("see /documentary today").length === 0);
-expect("an escaped docs path is a gated mention", gatedMentions(String.raw`\u002Fdocs\u002Fget-started`).join(",") === "/docs/get-started");
+expect("the word templatesque is not a gated mention", gatedMentions("see /templatesque today").length === 0);
+expect("an escaped templates path is a gated mention", gatedMentions(String.raw`\u002Ftemplates\u002Fa-kit`).join(",") === "/templates/a-kit");
 
 const proxySource = readFileSync(new URL("../proxy.ts", import.meta.url), "utf8");
 expect("proxy.ts lists every gated matcher", gatedMatchers.every((matcher) => proxySource.includes(`"${matcher}"`)));
-const samples = [
-  "/docs",
-  "/docs.md",
-  "/docs/get-started/install",
-  "/docs/get-started/install.md",
-  "/templates",
-  "/templates/a-kit",
-  "/llms.txt",
-  "/llms-full.txt",
-  "/md/docs",
-  "/md/docs/concepts/provenance",
-  "/og/docs",
-  "/og/docs/get-started",
-];
+const samples = ["/templates", "/templates/a-kit"];
 expect(
   "every sample gated path is covered by a matcher",
   samples.every((sample) => isGatedPath(sample) && gatedMatchers.some((matcher) => matcherCovers(matcher, sample))),

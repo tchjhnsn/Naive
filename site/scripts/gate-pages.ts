@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Postbuild gate: the prerendered site is scanned the way publish-build.mjs scans a channel's output.
 // No page may carry a record's internal wording or a draft marker, and the marketing pages
-// also fail on any internal term. Docs and Templates describe Naive's own file layout, so their
+// also fail on any internal term. The templates describe Naive's own file layout, so their
 // record paths and decision ids are counted, not failed, until Torian sets a policy for them.
 // A rendered marketing page also fails when it links to or names a route that proxy.ts sends to /waitlist.
 // A plain build writes prerendered files under .next/server/app. A build adapter, which is what
@@ -28,7 +28,7 @@ const walk = (p: string): string[] => statSync(p).isDirectory() ? readdirSync(p)
 const visible = (s: string) => s.replace(/<[^>]+>/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/\s+/g, " ");
 
 // The page path inside a prerendered file. Route-cache keys look like
-// APP_PAGE/<hash>$/docs/get-started.html. A later `$` inside a segment
+// APP_PAGE/<hash>$/templates/a-kit.html. A later `$` inside a segment
 // (`$d$slug`) is part of the page path, so the separator is the first `$/`.
 export function pagePath(rel: string): string {
   const normalized = rel.split(/[/\\]/).join("/");
@@ -147,6 +147,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!present.length) { console.error(`no built site at ${roots.join(" or ")}`); process.exit(2); }
   const { failures, counted } = gateRoots(present, { expectAll: true });
   for (const f of failures) console.error(`FAIL  ${f.page}: ${f.what}`);
-  console.log(`${failures.length} gate failure(s); ${counted} internal term(s) in Docs and Templates await a policy`);
+  console.log(`${failures.length} gate failure(s); ${counted} internal term(s) in the templates await a policy`);
   process.exit(failures.length ? 1 : 0);
 }

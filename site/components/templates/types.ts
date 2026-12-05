@@ -17,11 +17,6 @@ export type CatalogUseCase = {
   group: string;
 };
 
-export type CatalogLink = {
-  href: string;
-  title: string;
-};
-
 export type CardItem = {
   slug: string;
   kind: string;
@@ -35,7 +30,6 @@ export type CardItem = {
   commands: CatalogCommand[];
   prompts: CatalogPrompt[];
   badges: string[];
-  docs: CatalogLink[];
   diagram: string[];
 };
 

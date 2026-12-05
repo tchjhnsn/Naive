@@ -1,7 +1,6 @@
 "use client";
 
 import { Search } from "nextra/components";
-import { setMenu, useMenu } from "nextra-theme-docs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -11,8 +10,6 @@ import { ThemeControl } from "@/components/shell/theme-control";
 
 export function SiteHeader() {
   const pathname = usePathname() ?? "/";
-  const docs = pathname === "/docs" || pathname.startsWith("/docs/");
-  const menuOpen = useMenu();
   const [open, setOpen] = useState(false);
 
   return (
@@ -50,18 +47,6 @@ export function SiteHeader() {
               {item.label}
             </Link>
           ))}
-          {docs ? (
-            <button
-              type="button"
-              aria-expanded={menuOpen}
-              onClick={() => {
-                setOpen(false);
-                setMenu(true);
-              }}
-            >
-              Docs sections
-            </button>
-          ) : null}
         </nav>
       ) : null}
     </header>

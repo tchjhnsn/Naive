@@ -75,7 +75,7 @@ export function checkMarkdown(text, patterns) {
   return findings;
 }
 
-// site/content/docs/a/index.mdx -> /docs/a ; site/content/(collection)/x.mdx -> /x. Only content pages have markdown.
+// site/content/(collection)/a/index.mdx -> /a ; site/content/(collection)/x.mdx -> /x. The site has no docs pages since 2026-12-04.
 export function pagesFromFiles(files) {
   const urls = new Set();
   for (const f of files) {
@@ -83,7 +83,7 @@ export function pagesFromFiles(files) {
     if (!m) continue;
     const parts = m[2].split("/");
     if (parts.at(-1) === "index") parts.pop();
-    urls.add(m[1] === "docs" ? "/" + ["docs", ...parts].join("/") : "/" + parts.join("/"));
+    urls.add("/" + parts.join("/"));
   }
   return [...urls].sort();
 }

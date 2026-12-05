@@ -72,16 +72,6 @@ function PanelBody({ item, copied, onCopy }: { item: CardItem; copied: string; o
         </div>
       ))}
       {hasAction ? null : <p className="tpl-note">This file records no command and no agent prompt.</p>}
-      <h3>Docs</h3>
-      {item.docs.length ? (
-        <ul className="tpl-docs">
-          {item.docs.map((link) => (
-            <li key={link.href}><a href={link.href}>{link.title}</a></li>
-          ))}
-        </ul>
-      ) : (
-        <p className="tpl-note">No page under site/content/docs is mapped to this record.</p>
-      )}
     </>
   );
 }

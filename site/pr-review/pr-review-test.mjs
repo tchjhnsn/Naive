@@ -48,8 +48,8 @@ check("fallback patterns compile", FALLBACK_PATTERNS.every((p) => new RegExp(p.p
 check("a literal term becomes a whole-word pattern", checkMarkdown("Project Falcon ships", [{ id: "t", severity: "error", pattern: "\\bfalcon\\b", flags: "i", reason: "x" }]).length === 1);
 
 // Changed files to page paths.
-const paths = pagesFromFiles(["site/content/docs/index.mdx", "site/content/docs/guides/cli.mdx", "site/content/(home)/pricing.mdx", "schema/x.mjs"]);
-check("changed files map to page paths", JSON.stringify(paths) === JSON.stringify(["/docs", "/docs/guides/cli", "/pricing"]));
+const paths = pagesFromFiles(["site/content/marketing/index.mdx", "site/content/marketing/how.mdx", "site/content/(home)/pricing.mdx", "schema/x.mjs"]);
+check("changed files map to page paths", JSON.stringify(paths) === JSON.stringify(["/", "/how", "/pricing"]));
 
 // Markdown fetch: Accept header first, then the .md route (stub fetch, no network).
 const calls = [];
