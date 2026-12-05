@@ -713,7 +713,19 @@ The agents acting in the graph, the teams they sit on and the work they hand eac
   Hosted, with no `agent` hook registered, sync refuses with `missingHook`.
   The `naive-api` provider's credential is the worker token a person issues.
   The bridge never issues one, and suspend and end already revoke tokens.
-  Proposals as decisions (step 4), MCP rules (step 5) and connection providers (step 6) are not built (`node packages/naive/src/engine/agents/openshell-bridge-test.ts`).
+  `naive workers sandbox proposals [--api <host:port>] [--json]` reads each running sandbox's pending rules and files one open decision per rule, `sandbox-<worker>-<hash>`, drafted by the framework, with options allow and deny.
+  A rerun files nothing already filed, in any status.
+  The class comes from the target: a payment host or payment action is `spend-money`, a send, post or publish is `public-commitment`, a signature or terms acceptance is `legal-or-terms`, and anything else is `security-loosening`, the class decision rights use for widening permissions.
+  Where a connection's endpoints name the host, the class is that connection's action.
+  `endpoints` on the connection schema are step 6 and are not built.
+  Only a person decides.
+  Allow runs `openshell rule approve` and records the rule for that worker in `.naive/sandbox-rules.jsonl`.
+  Deny runs `openshell rule reject --reason` with the person's reason.
+  The worker record is not written, so an approved rule never changes `worker.writes`, and `policyFor` still refuses a worker wider than its role.
+  Automatic approval stays off: a sandbox configured for it is not started.
+  Before filing, `openshell-prover check` runs against the worker's boundary when it is installed, and its verdict is the decision's evidence.
+  Without the prover the evidence says not checked.
+  MCP rules (step 5), connection providers (step 6), a workspace sandbox and the `mcp` network rule are not built (`node packages/naive/src/engine/agents/openshell-proposals-test.ts`).
   `naive agent spawn` deploys a temporary worker: a person's spawn is active and runs through `NAIVE_AGENT_CMD`, ending as finished when the run returns, and an agent's spawn stays proposed until a person runs `naive workers activate`, which replaces EE-213's rule that a spawn needs no person.
   Temporary specialists (EE-213) are temporary workers now: their ids keep working, and `naive upgrade` moves `operations/specialists/*.json` to `operations/workers/` and `specialists.default_ttl` to `workers.default_ttl` (migration `specialists-to-workers`, operations 0.4.0).
   A lead writes a temporary venture role (`naive workers role <id> --function <fn>`, status temporary, `proposed_by`, `created_at`) and deploys workers as it; a lead or a person merges two or more (`--merge a,b`, the union of their pcf and artifacts, a reach never wider than the lead's portfolio).
