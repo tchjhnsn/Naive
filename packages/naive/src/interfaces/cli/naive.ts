@@ -23,6 +23,8 @@
 //   naive frame "<the founder's words>"             match the words to a frame in the decision library, judge its
 //                                                   premises against the venture and propose its decisions, open
 //   naive roadmap [list | install <id>]             a decision roadmap: propose each step's frame decisions, open, in order
+//   naive library import <dir>... --to <dir> | index | companies | search "<words>" | room <id> | doc <id> <doc> | people
+//                                                   the reference library: observed companies from public filings, one queryable index
 //   naive typegen                                   write .naive/types/ from the route table and the MCP tools
 //   naive upgrade [<venture dir>] [--framework]     move a venture onto the next Naive layout; --framework first
 //   naive upgrade --layout src [--check]          move a venture onto the src layout: src/<function>/<package>/ (EE-118 step 8)
@@ -571,6 +573,9 @@ else if (cmd === "build" || cmd === "start") {
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   const [sub = "list", ...more] = args;
   process.exit(run("packages/naive/src/engine/user-frameworks.ts", [sub, ...more, from]));
+} else if (cmd === "library") {
+  // The reference library (packages/naive/src/engine/library/): observed companies from public filings, imported and queried.
+  process.exit(run("packages/naive/src/engine/library/cli.ts", rest));
 } else if (cmd === "diagnose") {
   process.exit(run("scripts/diagnose-transcripts.ts", rest));
 } else if (cmd === "activity") {

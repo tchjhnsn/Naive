@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "data-room-catalog.schema.json",
+  "title": "Data room catalog",
+  "description": "The reference library's data room (EE-285): the five kinds of document, the 13 functions and each document with its function, kind, the builder that fills it from the index and the gap it shows when the filings hold nothing for it.",
+  "type": "object",
+  "required": [
+    "kinds",
+    "functions",
+    "documents"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
+    "kinds": {
+      "type": "object",
+      "description": "What each kind of document is",
+      "required": [
+        "register",
+        "ledger",
+        "guide",
+        "assessment",
+        "source"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "register": {
+          "type": "string"
+        },
+        "ledger": {
+          "type": "string"
+        },
+        "guide": {
+          "type": "string"
+        },
+        "assessment": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      }
+    },
+    "functions": {
+      "type": "array",
+      "description": "The 13 functions in rail order, ids from departments.json",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "description"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "function",
+          "kind",
+          "title",
+          "lede",
+          "build"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "function": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "register",
+              "ledger",
+              "guide",
+              "assessment",
+              "source"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "lede": {
+            "type": "string"
+          },
+          "build": {
+            "enum": [
+              "profile",
+              "statements",
+              "annual",
+              "series",
+              "measures",
+              "people",
+              "files",
+              "filings"
+            ],
+            "description": "The builder in data-room.ts that fills the document"
+          },
+          "gap": {
+            "type": "string",
+            "description": "What the document says when the filings hold nothing for it; a document that always has content, such as the company profile, leaves it out"
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Codebook element ids whose facts fill it"
+          },
+          "owner": {
+            "type": "string",
+            "description": "The owning function whose facts fill it"
+          },
+          "rest": {
+            "type": "boolean",
+            "description": "Only the owner's facts no other document claims"
+          },
+          "withListing": {
+            "type": "boolean"
+          },
+          "organizations": {
+            "type": "boolean",
+            "description": "Also list the firms the filings name in a role (auditor, underwriters)"
+          },
+          "period": {
+            "enum": [
+              "duration",
+              "instant"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "label",
+                "concepts"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "concepts": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "total": {
+                  "type": "boolean"
+                },
+                "unit": {
+                  "type": "string",
+                  "description": "The unit when it is not the table's, such as USD per share"
+                }
+              }
+            }
+          },
+          "concepts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "forms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

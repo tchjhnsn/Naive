@@ -6069,6 +6069,24 @@
       ]
     },
     {
+      "id": "EE-285",
+      "date": "2026-12-03",
+      "decision": "Naive keeps a reference library: observed companies built from public filings are imported into one library folder and one SQLite index (library.sqlite, node:sqlite with FTS5) and queried there, never generated as a data room folder per company. The organization and each person in a public role are party records written through writeRecord; filings, XBRL measures, coded facts and roles are rows of the index. The data room is a view over the index organized by Naive's 13 functions, each document labelled Register, Ledger, Guide, Assessment or Source, every value citing its filing and every missing document shown as a gap. The library is served read-only by `naive library`, the /library endpoints of the local API (from NAIVE_LIBRARY_DIR) and three MCP tools. The screens are built in Mentura over those endpoints. The library folder is never committed to this repository.",
+      "why": "Torian on 2026-12-03: \"i dont want to have to generate a new data room each time. we need to develop an actual app that these plug directly into. we will put each company and key person into an index. the data will need to be queryable.\" He approved building it inside Naive with SQLite now and named SpaceX, NVIDIA and Anthropic as the first companies, and later moved the screens to Mentura.",
+      "status": "in-force",
+      "related": [
+        "EE-193"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/library/README.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
       "id": "EE-286",
       "date": "2026-12-02",
       "decision": "Naive will have three capabilities first proven on the real-ventures dataset: a forecast record type owned by finance (forecast, projection or budget per the AICPA guide) whose statechart (draft, issued, monitoring, at risk, superseded, resolved, reviewed) watches its assumptions, records outcomes and scores past forecasts against actuals written later; an events table, one record per real-world event dated when it happened, with materiality decided by code and restatements pointing to their event; and machine verification of extracted facts and labels (machine-verified, machine-adjudicated, proposed; person-verified reserved) with no person in the loop. All three are proposed and not built in Naive.",

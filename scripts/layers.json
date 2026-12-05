@@ -62,6 +62,7 @@
     "packages/naive/src/engine/gate-drafts.ts": "A",
     "packages/naive/src/engine/gate-service.ts": "A",
     "packages/naive/src/engine/gate.ts": "A",
+    "packages/naive/src/engine/library": "A",
     "packages/naive/src/engine/naive-config.ts": "A",
     "packages/naive/src/engine/screen.ts": "A",
     "packages/naive/src/engine/stale.ts": "A",

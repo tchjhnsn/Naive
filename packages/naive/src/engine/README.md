@@ -23,6 +23,7 @@ What a venture's records mean and do: the lifecycle, need-now, decisions, freshn
 | [`anatomy/`](./anatomy/README.md) | The overlap rule (EE-302): one accountable element per record type, and one open decision for each overlap the data model and the source map do not settle. |
 | [`element-anatomy.ts`](./element-anatomy.ts) | The seven cells of an element-anatomy record (EE-302): purpose, outcome, practices, service offered, external links, skills and controls, each built or absent. Pure `cellsOf`. The route is `system/element-anatomy`. Strategy's category and process groups read built. The other functions are not built. |
 | `features/` | Feature flags for work behind a switch. |
+| [`library/`](./library/README.md) | The reference library: observed companies from public filings, imported into one queryable SQLite index and shown as data rooms by the 13 functions (EE-285). |
 | `generators/` | One generator per framework file, each writing the file this repository commits. |
 | [`kinds/`](./kinds/README.md) | The node kinds of the venture graph, one file per kind, each a table the one machine interprets (EE-300). |
 | `migrations/` | One module per migration `naive upgrade` runs, named in `upgrades.json`. |

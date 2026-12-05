@@ -1244,6 +1244,57 @@ export type DataModelSettles = {
 /** What a host does with the file when it commits a venture's working copy. record (the default): written whole through the store. log: append-only, so a commit may only add lines at the end. derived: a cache Naive rebuilds, which a host may keep or drop */
 export type DataModelKind = "record" | "log" | "derived";
 
+/** The reference library's data room (EE-285): the five kinds of document, the 13 functions and each document with its function, kind, the builder that fills it from the index and the gap it shows when the filings hold nothing for it. */
+export type DataRoomCatalog = {
+  $schema?: string;
+  version?: string;
+  note?: string;
+  /** What each kind of document is */
+  kinds: {
+    register: string;
+    ledger: string;
+    guide: string;
+    assessment: string;
+    source: string;
+  };
+  /** The 13 functions in rail order, ids from departments.json */
+  functions: {
+    id: string;
+    label: string;
+    description: string;
+  }[];
+  documents: {
+    id: string;
+    function: string;
+    kind: "register" | "ledger" | "guide" | "assessment" | "source";
+    title: string;
+    lede: string;
+    /** The builder in data-room.ts that fills the document */
+    build: "profile" | "statements" | "annual" | "series" | "measures" | "people" | "files" | "filings";
+    /** What the document says when the filings hold nothing for it; a document that always has content, such as the company profile, leaves it out */
+    gap?: string;
+    /** Codebook element ids whose facts fill it */
+    elements?: string[];
+    /** The owning function whose facts fill it */
+    owner?: string;
+    /** Only the owner's facts no other document claims */
+    rest?: boolean;
+    withListing?: boolean;
+    /** Also list the firms the filings name in a role (auditor, underwriters) */
+    organizations?: boolean;
+    period?: "duration" | "instant";
+    lines?: {
+      label: string;
+      concepts: string[];
+      total?: boolean;
+      /** The unit when it is not the table's, such as USD per share */
+      unit?: string;
+    }[];
+    concepts?: string[];
+    forms?: string[];
+  }[];
+};
+
 /** One company in the fund's pipeline (deals/<id>.json), from sourced to invested or passed. An investment it makes becomes a nested venture under portfolio/. */
 export type Deal = {
   id: string;
