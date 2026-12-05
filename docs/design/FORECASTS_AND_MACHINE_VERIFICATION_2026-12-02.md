@@ -8,12 +8,12 @@ description: >
   Three capabilities for Naive, proven first on the real-ventures dataset: a forecast
   record with a lifecycle that watches its assumptions and records outcomes, with
   scoring of past forecasts; and machine verification of extracted facts and labels
-  with no person in the loop (EE-285).
+  with no person in the loop (EE-286).
 ---
 
 # Forecasts with a lifecycle, events, and machine verification
 
-Date: 2026-12-02. Decision: EE-285. Status: proposed as Naive capabilities. Both are built only in the real-ventures dataset (tchjhnsn/Dogfood, `library/datasets/ventures/`); nothing below is built in Naive.
+Date: 2026-12-02. Decision: EE-286. Status: proposed as Naive capabilities. Both are built only in the real-ventures dataset (tchjhnsn/Dogfood, `library/datasets/ventures/`); nothing below is built in Naive.
 
 ## The ask
 

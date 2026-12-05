@@ -4,6 +4,8 @@ Up: [src](../README.md)
 
 ## What this is
 
+Two node kinds of the graph: the role, which is the catalog entry, and the digital worker, which is one role deployed as a running agent and recorded in the business.
+
 The role library (EE-229): every role Naive knows, agent or person, as one module. A role is a folder holding `role.json`, a record that [`role.schema.json`](../records/role.schema.json) governs, and a short SKILL.md that tells an agent how to act in the role or how to work with the person who holds it. `kind` says who may hold the role: `agent`, `person` or `either`. An agent or either role carries what delegation needs (its function, the decision classes it may be granted, its default tier, its lint suites, its verifier and its skill); a person role carries what governance needs (`person_kind`, `founder`, `owns_when_solo`). A role with a `portfolio` is a lead. The library replaced the role templates under the venture template and the two role registers, which are archived in [`docs/archive/roles-2026-11/`](../../../../docs/archive/roles-2026-11/README.md).
 
 One role deployed as a running agent is a digital worker, recorded in the venture at `operations/workers/<id>.json` and activated only by a person (EE-235). The library is the catalog; a worker is one deployment from it.

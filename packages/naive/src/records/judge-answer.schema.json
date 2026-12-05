@@ -17,6 +17,10 @@
     "unanswered": { "type": "array", "items": { "type": "string" }, "description": "The question ids the judge left out or answered in a shape their question does not allow" },
     "answers": { "type": "object", "description": "Each answer by question id, as the protocol shapes it (packages/naive/src/core/judge-protocol.ts); left out of a private request's line" },
     "by": { "type": "string", "description": "Who answered the questions sent: the host's judge hook, or the judge command's program" },
-    "private": { "type": "boolean", "description": "The request was private to the person acting (C-7), so its answers are not written" }
+    "private": { "type": "boolean", "description": "The request was private to the person acting (C-7), so its answers are not written" },
+    "seq": { "type": "integer", "minimum": 1, "description": "This line's place on the venture's one timeline (EE-300). Absent on a line written before the counter." },
+    "timeline_key": { "type": "string", "minLength": 1, "description": "The idempotency key of the append. A retry with the same key returns this line." },
+    "prev": { "type": "string", "pattern": "^([0-9a-f]{64}|genesis)$", "description": "The previous chained line's hash, or genesis for the first chained line. Absent on a line written before the chain." },
+    "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "sha256 of prev followed by this line without its hash field, as JSON with sorted keys. Absent on a line written before the chain." }
   }
 }

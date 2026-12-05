@@ -4,6 +4,8 @@ Up: [router](../README.md)
 
 ## What this is
 
+The compositions over that path: a module here runs several nodes through the router's `call` in one action, so it sits above both the engine and the router.
+
 The modules that compose routes. Each one runs records through the router's `call`, so it sits above the engine and the router. They moved here from the old `schema/` folder in step 3 of the router inversion in the monorepo rebuild. Leaving them there kept an import from the engine up to `packages/naive/src/router/router.ts`, and that import was part of the cycle. The design is [`docs/design/MONOREPO_ROUTER_INVERSION_2026-11-05.md`](../../../../../docs/design/MONOREPO_ROUTER_INVERSION_2026-11-05.md). No shim stays at the old paths, because a shim would import the interface from `schema/` again.
 
 ## Where things are

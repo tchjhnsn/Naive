@@ -4,6 +4,8 @@ Up: [repository](../README.md)
 
 ## What this is
 
+A framework for thinking adds no node kind to the venture graph and no record type. It is a way of reading nodes a business already has: each one maps its own vocabulary onto the canonical goal, requirement, exit criterion and constraint records through an adapter.
+
 Frameworks for thinking.
 
 Naive's schema is opinionated and stable. A framework for thinking (the telos, ambition tiers, later OKRs, Lean Canvas, Jobs to Be Done, org-chart models) is a swappable package of questions, vocabulary, a template and an adapter that reads and writes the canonical records. It never changes the schema (Torian, 2026-10-30).

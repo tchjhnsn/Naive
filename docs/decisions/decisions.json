@@ -6069,7 +6069,7 @@
       ]
     },
     {
-      "id": "EE-285",
+      "id": "EE-286",
       "date": "2026-12-02",
       "decision": "Naive will have three capabilities first proven on the real-ventures dataset: a forecast record type owned by finance (forecast, projection or budget per the AICPA guide) whose statechart (draft, issued, monitoring, at risk, superseded, resolved, reviewed) watches its assumptions, records outcomes and scores past forecasts against actuals written later; an events table, one record per real-world event dated when it happened, with materiality decided by code and restatements pointing to their event; and machine verification of extracted facts and labels (machine-verified, machine-adjudicated, proposed; person-verified reserved) with no person in the loop. All three are proposed and not built in Naive.",
       "why": "Torian on 2026-12-02 asked whether a forecast could be put on a state machine that monitors its conditions, records outcomes and reviews past forecasts, then asked to note it as a feature or capability of Naive. The same night he said human-in-the-loop review is not a high-yielding use of his time. The design is docs/design/FORECASTS_AND_MACHINE_VERIFICATION_2026-12-02.md.",
@@ -6086,6 +6086,99 @@
         {
           "kind": "path",
           "target": "docs/design/FORECASTS_AND_MACHINE_VERIFICATION_2026-12-02.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-300",
+      "date": "2026-12-03",
+      "decision": "Naive is one graph of stateful nodes driven by one event stream, and every lifecycle runs on one interface. A node kind declares its states (each mapped to one of five stages: absent, proposed, open, done, gone), its events in four classes (act, observation, timer, reaction), its moves as rows with named pure guards, its field rules, and optionally how it shows in a record; one total `step` interprets every kind and one `replay` folds a node's own events in timeline order, so no status is ever the source of truth and a stored status is a projection the router writes after an admitted event. A node's second axis is its standing (sound, note, impaired, down) carried by named causes, which comes only from its edges, so the docket's eight labels, its firmness and check-derivation's SPEC_TYPES all become views over stage and standing. Nodes are identified as `<kind>/<key>`, with `#<part>` for a node inside a record, never by path and never by content hash, and one field path grammar (`a.b`, `a[].b`, `a[key].b`) replaces the two in use. The venture has one timeline: every journal (provenance, workspace, runs, judge answers, detector trials, experiment logs and the generated definitions ledger) takes its sequence number from one counter under one lock, so `(seq, index)` is a total order and a journal's chain hash is an exact cache key; judge answers get a hash chain and `knowledge/freshness.jsonl` is deleted. Reads are bitemporal as `{ known, on }`: replay is always in transaction order, and application time lives in event data, in an edge's validity interval, in a fact's period and in timers. Thirteen edge kinds (contains, instance-of, feeds, requires, derives, cites, binds, decides, follows, supersedes, accountable, on, relates) each carry propagation rules of one monotone `Raise` shape, read in three strata (own states by replay, then derived kinds in `after` order as a DAG, then causes and levels to a least fixpoint), so propagation terminates on cycles and has one order-free answer by construction. Authority is data on each event (`by`, `agent`, `refuse_rule`) read at one router point, `admit` inside `admitWrite`, which replaces the seven refusal functions and the inline decision rule, with four named reasons a refusal is a refusal rather than a held draft (door-elsewhere, person-originates, grants-reach, wrong-party) and `check-authority.ts` failing on any other code that reads the actor's kind. Every definition (record type, document kind, section, document element, APQC element, workflow, role, function, node kind, edge rule, dimension, concept, experiment) is a node of one definition machine whose `active` has no move to `retired`, replayed for what Naive ships from a generated, chained `packages/naive/definitions.jsonl`. An admitted event marked `relate` starts one relate loop on the durable trigger queue: code shortlists, one judge site settles, and the edge's `link` column says declared-only, auto or person. Lean gets one generic model (Machine, Causes, Propagate, Cache) with one generated table and one generated cases file per kind, and Elements.lean, Workers.lean and Gaps.lean keep their shipped theorem names as corollaries. Nothing of this is built: the design is docs/design/VENTURE_GRAPH_2026-12-03.md, whose section 13 is the 20 pull requests that build it and whose section 12 lists the 12 behaviour changes a founder would see, each awaiting Torian's decision and none taken by the migration.",
+      "why": "Torian on 2026-12-03, about the stateful graph: \"it IS WHAT NAIVE IS. It is the whole product.\" He asked for every function, APQC element, workflow, record type and record, document kind and document, section, document element, dimension and member, fact, decision, role and worker, and every definition, to be a stateful object whose state is derived by replay from the event streams Naive already keeps, with edges that carry propagation rules, and said to build it with full rigour. The code at main fe3c97ec has 21 lifecycles in four machine shapes with no shared interpreter, 55 of 199 schemas carrying a status with no machine at all, \"only a person may\" written seven times, two status vocabularies, retired meaning three things, decision history kept twice, the phase logged twice, staleness computed three ways, four unchained side logs, two document-to-record resolutions, two field path grammars, transaction time only outside Venture Anatomy cells, and one propagating graph that sees elements alone. Two full design candidates were written against that ground truth and compared on seven criteria; the chosen design is the stronger one with five grafts from the other, and it repairs two faults the comparison found: injectivity of a machine's table restricted to the acts a record write can carry, because an unrestricted rule is broken by the worker's own table, and `merge` kept as an act rather than a sixth decision status, because 62 comparisons with \"decided\" in 29 non-test files under packages/naive/src would otherwise stop reading a merged decision as decided.",
+      "status": "in-force",
+      "related": [
+        "EE-301",
+        "EE-190",
+        "EE-235",
+        "EE-269",
+        "EE-210",
+        "EE-211",
+        "EE-058",
+        "EE-217",
+        "EE-218",
+        "EE-220",
+        "EE-221",
+        "EE-031",
+        "EE-125",
+        "EE-161",
+        "EE-264",
+        "EE-284"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "docs/design/VENTURE_GRAPH_2026-12-03.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-301",
+      "date": "2026-12-03",
+      "decision": "Naive's descriptor is \"a venture in a box\": one live model of a business, in which everything the business is and does is a stateful object in one graph. The docs describe that graph first and the build order never. Every description opens with the seven points: the business is the root object and its position is computed from what is inside it; inside it the 13 functions broken into APQC elements, whose definitions are the PCF encoded in code and whose state and capability level are per business; around the elements the objects that each have a statechart, workflows, records, documents with their sections and elements, decisions, goals, bets, gaps, workers and teams; one event stream of every write, run, decision and the clock, from which state is replayed; edges that carry state, so a record written moves its element toward operating and a failing upstream degrades what it feeds; authority as part of the model, with some transitions only a person makes; and every surface a view of the one graph over the version-controlled record store. \"Composable ERP built on a version-controlled record store, with digital workers\" and the four layers (A record store platform, B framework, C harnesses, D agents) stay true as how the box is built, and Naive is still a venture development framework (EE-024): the descriptor leads and the genus follows. The description is docs/design/VENTURE_IN_A_BOX_2026-12-03.md, which is the top-level frame above docs/design/ARCHITECTURE_2026-11-28.md. Rewriting the root README, every README under packages/, agents/, frameworks/ and scripts/, and AGENTS.md in that order follows in its own pull requests.",
+      "why": "Torian on 2026-12-03: \"all of our documentation needs to be updated for Naive. 'A Venture in a Box' is a near perfect descriptor.\" Earlier the same day, about the stateful graph: \"it IS WHAT NAIVE IS. It is the whole product.\" The READMEs and AGENTS.md listed what had been built, in build order, and never said what the system is, so a reader met 21 lifecycles and no model. The unification of those lifecycles is EE-300, in design and not built; this decision is about what the docs say, and it describes only what exists.",
+      "status": "in-force",
+      "related": [
+        "EE-024",
+        "EE-118",
+        "EE-126",
+        "EE-188",
+        "EE-190"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "docs/design/VENTURE_IN_A_BOX_2026-12-03.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
+      "id": "EE-302",
+      "date": "2026-12-04",
+      "decision": "Every APQC element Naive carries has all 24 parts of its anatomy, in eight groups (identity, why, people, agents, work, information, reach, relations), listed as data in packages/naive/src/functions/anatomy-parts.json. Each part of each element is a cell on two layers, the framework and one business, in one of five states: absent, declared, built, verified, or not applicable. A not-applicable cell cites a reason from a closed list: inherited from the parent, a person performs it, not used at this level, or switched off by the business. The first three are rules in packages/naive/src/functions/anatomy-profiles.json, exactly one per part, level and performer, and the fourth is venture.json departments or a person's decision. An element is complete on a layer when every cell is verified or not applicable for an allowed reason, its grade is the lowest state among its applicable cells, and one function enumerates and counts the members of any part. Cells are queries over the element graph, which gains the node kinds it lacks, and are never stored. One accountable element and one writer hold each record type, and an overlap no rule settles is an open decision. A worker deployed for an element takes on its identity, and its controls are code enforced by the router, the harness and an operating system sandbox. The design and the build plan are docs/design/ELEMENT_ANATOMY_2026-12-04.md.",
+      "why": "Torian on 2026-12-04 called what a complete element is \"pivotal to the entire functionality of our system\", chose option A (\"all 24 are accounted for, but some of them will be null on certain elements, and we can know why it is null\"), and asked that controls be written in code and enforceable through sandboxing, that the digital worker take on the identity of the element, and that code do most of the work.",
+      "status": "in-force",
+      "related": [
+        "EE-042",
+        "EE-179",
+        "EE-187",
+        "EE-188",
+        "EE-190",
+        "EE-226",
+        "EE-235",
+        "EE-254",
+        "EE-300"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "docs/design/ELEMENT_ANATOMY_2026-12-04.md",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/functions/anatomy-parts.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/functions/anatomy-profiles.json",
           "root": "repo",
           "expect": "exists"
         }

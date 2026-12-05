@@ -10,10 +10,13 @@
 //   renderMarkdown(c, kind, read)   the reading copy, with every section citing the record it came from
 //
 // Everything here but catalog() is pure: it takes the catalog and, for the render, a function that reads a record.
-// The I/O is packages/naive/src/engine/render-document.ts, the naive render command.
+// The I/O is packages/naive/src/engine/render-document.ts, the naive render command. Which records a section reads is
+// packages/naive/src/engine/document-sources.ts, the one resolver every caller asks (`sourceOf`).
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { parseFieldPath, valueAt } from "../core/field-path.ts";
+import { passagePath, sourceOf } from "./document-sources.ts";
 import type { DocumentCatalog } from "../records/types/records.d.ts";
 
 const root = new URL("../../../..", import.meta.url).pathname;
@@ -81,13 +84,6 @@ export const artifactPath = (kindId: string, rungId: string): string => `artifac
 /** Where the reading copy itself lives, beside its artifact record. */
 export const outputPath = (kindId: string, rungId: string, ext: string): string => `artifacts/${kindId}-${rungId}.${ext}`;
 
-/**
- * Where a document's own passages live (EE-282): its written sections and the holes a person filled, as a logical path.
- * It is Markdown that reads as the document's prose: a title, then each written section under its heading, in catalog
- * order, with the section id in an HTML comment a reader never sees (passagesMarkdown).
- */
-export const passagePath = (kindId: string): string => `documents/${kindId}.md`;
-
 const SECTION = /<!-- naive:section ([a-z0-9-]+) -->\n([\s\S]*?)<!-- naive:end -->/g;
 /** A line a render writes that is not the person's words: a placeholder for what is missing, or a citation. */
 const MACHINE = /^(_(Not recorded|To write|Still to prepare|Not written yet|To be written from)[^_]*_|Source: .*|\[\^\d+\]: .*)$/;
@@ -148,20 +144,18 @@ export type RenderedSection = {
   value: string | string[] | Cell[][] | null;
 };
 /**
- * Whether a record a section's `from` gathers with * is one of the records and not a summary beside them: a * never
- * matches a file whose name starts with _ (money/_summary.json sits beside the accounts and is not one). Pure.
- */
-export const gathered = (path: string): boolean => !/(^|\/)_[^/]*$/.test(path);
-
-/**
  * How a render is laid out: markers wrap each section for read-back, and link gives a table row's first cell as a link
  * to its record, from the record's path and the cell's text (a Markdown link, or a wikilink in Obsidian), or null.
  */
 export type RenderOptions = { markers?: boolean; link?: (_path: string, _text: string) => string | null };
 
 const isObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
-const field = (body: unknown, path: string): unknown =>
-  path.split(".").reduce<unknown>((at, key) => (isObject(at) ? at[key] : undefined), body);
+/** The last field a path names, for the phrase a missing section shows ("the problem's statement"). */
+const leafName = (path: string): string => {
+  const steps = parseFieldPath(path) ?? [];
+  for (let i = steps.length - 1; i >= 0; i--) { const s = steps[i]; if (s && s.k === "field") return s.name; }
+  return path;
+};
 const strings = (v: unknown): string[] | null =>
   typeof v === "string" ? [v] : Array.isArray(v) && v.every((x) => typeof x === "string") ? v as string[] : null;
 const cell = (v: unknown): Cell =>
@@ -178,7 +172,7 @@ export const humanize = (key: string): string => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 /** A column's field read from a row: a leading ^ reads the record a row from items sits in. */
-const columnValue = (f: string, r: { row: unknown; record: unknown }): unknown => (f.startsWith("^") ? field(r.record, f.slice(1)) : field(r.row, f));
+const columnValue = (f: string, r: { row: unknown; record: unknown }): unknown => (f.startsWith("^") ? valueAt(r.record, f.slice(1)) : valueAt(r.row, f));
 const columnCite = (s: Section, f: string): string => (f.startsWith("^") ? f.slice(1) : s.items ? `${s.items}.${f}` : f);
 const cite = (paths: string[], fields: string[]) =>
   `Source: ${[...new Set(paths)].map((p) => `\`${p}\``).join(", ")}${fields.length ? ` (${fields.map((f) => `\`${f}\``).join(", ")})` : ""}`;
@@ -187,7 +181,7 @@ const cite = (paths: string[], fields: string[]) =>
 const rowsOf = (s: Section, found: Found[]): { path: string; item?: number; row: unknown; record: unknown }[] =>
   found.flatMap(({ path, body }) => {
     if (!s.items) return [{ path, row: body, record: body }];
-    const list = field(body, s.items);
+    const list = valueAt(body, s.items);
     return Array.isArray(list) ? list.map((row, item) => ({ path, item, row, record: body })) : [];
   });
 
@@ -222,18 +216,19 @@ const missingLine = (s: Section): string => (s.hole !== undefined ? `_Still to p
 function section(s: Section, kindId: string, read: Read, opts: RenderOptions): Made {
   const as = s.as ?? "text";
   const head = [`## ${s.title}`, ""];
-  if (s.hole !== undefined || s.write !== undefined) {
+  const src = sourceOf(s, kindId);
+  if (src !== null && src.passage) {
     const kind = s.hole !== undefined ? "hole" as const : "written" as const;
-    const at = { path: passagePath(kindId), field: s.id };
+    const at = { path: src.from, field: s.id };
     const text = passageOf(read, kindId, s.id);
     // A fact the catalog knows no record type holds yet is shown as a hole (EE-230) until a passage fills it.
     const lines = text !== null ? [...head, text, "", cite([at.path], [at.field]), ""] : [...head, missingLine(s), ""];
     return { id: s.id, title: s.title, kind, as, sources: [at], value: text, lines, ...(text === null ? { missing: s.hole !== undefined ? firstSentence(s.hole) : "not written yet" } : {}) };
   }
-  const found = s.from === undefined ? [] : read(s.from);
+  const found = src === null ? [] : read(src.from);
   const made = (lines: string[], sources: SectionSource[], value: RenderedSection["value"], missing?: string): Made =>
     ({ id: s.id, title: s.title, kind: "bound", as, sources, value, lines: lines.length ? [...head, ...lines] : [], ...(missing && lines.length ? { missing } : {}) });
-  const what = s.from === undefined ? "its record" : `the ${noun(s.from)}${s.field && as !== "table" ? `${noun(s.from).endsWith("s") ? "'" : "'s"} ${humanize(s.field.split(".").at(-1) ?? s.field).toLowerCase()}` : ""}`;
+  const what = s.from === undefined ? "its record" : `the ${noun(s.from)}${s.field && as !== "table" ? `${noun(s.from).endsWith("s") ? "'" : "'s"} ${humanize(leafName(s.field)).toLowerCase()}` : ""}`;
   const gap = (): [string[], SectionSource[], null, string] => [s.optional ? [] : [`_Still to prepare: ${what}._`, ""], [], null, what];
   if (!found.length) return made(...gap());
 
@@ -261,7 +256,7 @@ function section(s: Section, kindId: string, read: Read, opts: RenderOptions): M
   if (as === "entries" && s.field) {
     const name = s.field;
     const rows = found.flatMap(({ path, body }) => {
-      const map = field(body, name);
+      const map = valueAt(body, name);
       return isObject(map) ? Object.entries(map).map(([key, v]) => ({ path, key, v: cell(v) })) : [];
     });
     if (!rows.length) return made(...gap());
@@ -279,7 +274,7 @@ function section(s: Section, kindId: string, read: Read, opts: RenderOptions): M
 
   if (as === "list" && s.field) {
     const name = s.field;
-    const rows = rowsOf(s, found).flatMap((r) => (strings(field(r.row, name)) ?? []).map((v) => ({ ...r, v: v.trim() }))).filter((r) => r.v);
+    const rows = rowsOf(s, found).flatMap((r) => (strings(valueAt(r.row, name)) ?? []).map((v) => ({ ...r, v: v.trim() }))).filter((r) => r.v);
     if (!rows.length) return made(...gap());
     const sources = rows.map((r) => ({ path: r.path, field: name, ...(r.item === undefined ? {} : { item: r.item }) }));
     return made([...rows.map((r) => `- ${r.v}`), "", cite(rows.map((r) => r.path), [s.items ? `${s.items}.${name}` : name]), ""], sources, rows.map((r) => r.v));
@@ -295,7 +290,7 @@ function section(s: Section, kindId: string, read: Read, opts: RenderOptions): M
       sources.push({ path });
       continue;
     }
-    const v = field(record, s.field);
+    const v = valueAt(record, s.field);
     if (typeof v === "string" && v.trim()) { body.push(v.trim(), ""); value = found.length === 1 ? v.trim() : null; }
     else if (Array.isArray(v) && v.every((x) => typeof x === "string") && v.length) { body.push(...v.map((x) => `- ${x}`), ""); value = found.length === 1 ? v as string[] : null; }
     else { if (!s.optional) { body.push(`_Still to prepare: ${what}._`, ""); missing = what; } continue; }

@@ -4,6 +4,8 @@ Up: [naive](../README.md)
 
 ## What this is
 
+Blank forms a founder fills in. A template is not a node: what the founder writes becomes one when it goes through the router.
+
 Public founder templates (EE-198). A template holds placeholders, ranges and labelled examples. It never holds a real company's values. The venture scaffold stays in [`template/`](../template/README.md).
 
 ## Where things are

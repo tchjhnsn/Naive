@@ -13,10 +13,6 @@
       "writes": 1,
       "why": "A generated docs page in this repository"
     },
-    "packages/naive/src/engine/agents/worker-cases.ts": {
-      "writes": 1,
-      "why": "A generated Lean file in this repository, like element-cases.ts"
-    },
     "packages/naive/src/engine/adapters.ts": {
       "writes": 2,
       "why": "A harness adapter's entry files and skill copies in the harness folder, and the adapter state under .naive/"
@@ -49,10 +45,6 @@
       "writes": 1,
       "why": "Copies the venture into a temporary folder to rank a what-if, and writes nothing in the venture"
     },
-    "packages/naive/src/engine/due.ts": {
-      "writes": 1,
-      "why": "An append to the workflow runs log under .naive/"
-    },
     "packages/naive/src/engine/element-cases.ts": {
       "writes": 1,
       "why": "A generated Lean file in this repository"
@@ -64,10 +56,6 @@
     "packages/naive/src/engine/freshness.ts": {
       "writes": 5,
       "why": "Two scratch files in the OS temp folder, an append to the freshness log, and the frozen copy written to an output folder outside the venture"
-    },
-    "packages/naive/src/engine/gap-cases.ts": {
-      "writes": 1,
-      "why": "A generated Lean file in this repository, like element-cases.ts"
     },
     "packages/naive/src/engine/subphase-cases.ts": {
       "writes": 1,
@@ -84,10 +72,6 @@
     "packages/naive/src/engine/init-venture.ts": {
       "writes": 7,
       "why": "Template folders, folder READMEs, .gitkeep files and the root AGENTS.md, which are no records; and cannot move yet: the first venture.json of a structured or src venture, which its schema refuses (owners are null until a person names them, and a src venture has no layers at that point)"
-    },
-    "packages/naive/src/engine/judge-answers.ts": {
-      "writes": 1,
-      "why": "An append to the judge answer log under .naive/, whose one writer is the judgment cache, the one judge seam (EE-252), as lint-findings.ts is for the lint findings log"
     },
     "packages/naive/src/engine/lifecycle.ts": {
       "writes": 1,

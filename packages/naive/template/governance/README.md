@@ -4,6 +4,8 @@ Up: [template](../README.md)
 
 ## What this is
 
+The authority half of the empty box: who may decide what, and which moves are a person's, as the defaults a business starts from and may tighten.
+
 The governance half of the venture template: the defaults a venture starts from and may tighten in its own `governance/` folder. The folder moved here from `governance/venture-template/` in EE-118 step 8, and `templatePath` in [`packages/naive/src/core/venture-paths.ts`](../../src/core/venture-paths.ts) still rewrites the old path, so a venture whose delegation extends the old one keeps working.
 
 Three of its files are read as data by Naive's own code. Two are vault-era documents about what a company is, kept here because nothing else has replaced them.

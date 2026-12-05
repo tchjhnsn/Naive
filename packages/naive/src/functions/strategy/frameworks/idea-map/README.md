@@ -9,6 +9,8 @@ description: "From an idea dump to next steps: how Naive parses the dump (Jev), 
 
 # From an idea dump to next steps
 
+In the box the idea map sits before the graph: it structures a founder's dump into an idea graph and routes each idea to the destination in the framework it belongs to.
+
 Version 0.1.0, ours and unevaluated (EE-059, EE-060, EE-061). Each step has its own payoff for the founder, so each is worth doing before the next exists.
 
 | Step | File | What the founder gets | Command |

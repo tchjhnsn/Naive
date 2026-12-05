@@ -4,6 +4,8 @@ Up: [engine](../README.md)
 
 ## What this is
 
+How a projected record node is made: one pure recipe per route pattern, run in a sandbox, with the eval set and the scoring that judge a change to it.
+
 The recipe sandbox, where a venture's recipes run, the eval sets and scoring that judge them, the starter recipe, and how the signal pull renders through recipes. A recipe is one pure TypeScript module per projected route pattern that makes the record at that pattern from the signals it hears and the facts it names, as of a time. It exports `hears` (the signal type ranges and named fact references it reads), `knobs` (a JSON object of numbers and short lists) and one synchronous default function `(input, knobs) => { record, receptions }`, with exactly one reception per heard signal. This folder is build plan item 4 of the autoresearch design (AUTORESEARCH_RECORDS_2026-11-06 in the design folder of the everything-ecosystem repository, "The recipe" and "The sandbox (Naive)"), an extension of the signal library design (SIGNAL_LIBRARY_2026-11-06 there). The nouns are proposed, not admitted.
 
 Node's docs say `vm` is not a security boundary. This sandbox is layered defence, and no one layer is meant to hold alone:

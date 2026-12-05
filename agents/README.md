@@ -4,6 +4,8 @@ Up: [repository](../README.md)
 
 ## What this is
 
+In the venture graph a role is a node and a digital worker is one role deployed as a running agent. The roles here are the ones that act on this repository rather than on a business; the roles a business sees are in the [role library](../packages/naive/src/roles/README.md).
+
 The agents that work on Naive itself, in this repository (EE-238), and the chief of staff agent that ships open source with it. A folder here is one of two things:
 
 - **One of Naive's own roles**: a `role.json` that [`role.schema.json`](../packages/naive/src/records/role.schema.json) governs and a SKILL.md that says how an agent acts in the role, the same shape as a role module in the [role library](../packages/naive/src/roles/README.md). These roles are Naive's, never a venture's: a venture sees only the library and its own `governance/roles/`.

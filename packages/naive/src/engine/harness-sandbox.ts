@@ -4,8 +4,8 @@
 // the harness itself refuses those writes and the agent reaches records only through Naive's MCP server, where the gate,
 // reach and provenance hold. Naive ships an interface to the harness's own sandbox and never a sandbox of its own.
 //
-//   naive sandbox <claude-code|codex> [--worker <id>] [--json]
-//   node packages/naive/src/engine/harness-sandbox.ts <venture dir> <claude-code|codex> [--worker <id>] [--json]
+//   naive sandbox <claude-code|codex> [--worker <id>] [--element <id>] [--json]
+//   node packages/naive/src/engine/harness-sandbox.ts <venture dir> <claude-code|codex> [--worker <id>] [--element <id>] [--json]
 //
 // The protected places are the business folder's top-level folders and files that hold a record or a log the data
 // model names (two levels down under src/ and k-base/, whose first level holds functions), with code folders (repo/,
@@ -18,13 +18,24 @@
 //     writable workspace, approval on request, and [mcp_servers.naive].
 // With --worker the MCP server runs as that digital worker (MENTURA_ACTOR_ID, EE-235), so the router narrows each write
 // to the worker's record; a worker that is not active is refused. Without it the server runs as whoever starts it.
-// Installing the files, OpenShell (tier 2) and a harness other than these two are not built.
+// With --element (EE-302) every record place stays denied, as for the whole business, because an element's agent
+// writes records only through the MCP server too; denying fewer places would let it write the others directly.
+// The element's routes, and the places they cover, are printed beside the settings as the places its writes reach,
+// and a place no existing folder covers yet is denied too, so the element's own routes are denied before they exist.
+// Those routes come from the element graph (elementWork), and each route's files come from the route table, so this
+// does not read the workflows again. The printed settings are a plain function of those places. A missing element is an error that names the id.
+// --element and --worker together is refused: the worker path sets the actor and still protects every record place,
+// so it does not compose with a route limit. Installing the files, OpenShell (tier 2) and a harness other than these
+// two are not built.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { runSync } from "../core/effect/run.ts";
 import { logicalFiles, physical, ventureFile } from "../core/venture-paths.ts";
 import { pathKind } from "../records/index.ts";
+import { routes } from "../records/routes/routes.ts";
 import { WORKERS } from "./agents/reach.ts";
+import { elementWork, shippedGraph } from "./element-graph.ts";
 
 export const HARNESSES = ["claude-code", "codex"] as const;
 export type Harness = (typeof HARNESSES)[number];
@@ -41,6 +52,40 @@ export function protectedPlaces(paths: readonly string[]): string[] {
     out.add(parts.length > depth ? `${parts.slice(0, depth).join("/")}/` : p);
   }
   return [...out].sort();
+}
+
+/** The folder or file one route pattern protects when the route table has no files for it. A wildcard or `[id]`
+ *  denies the folder that holds it. A concrete route denies that path with `.json`, the extension a record file
+ *  carries and the route leaves off. Pure. */
+export function placeOfRoute(route: string): string {
+  const mark = route.search(/\[|\*/);
+  if (mark < 0) return route.endsWith(".json") || route.endsWith(".md") ? route : `${route}.json`;
+  const slash = route.lastIndexOf("/", mark);
+  return slash < 0 ? route.slice(0, mark) : route.slice(0, slash + 1);
+}
+
+/** The folder or file one route-table file pattern covers. A wildcard denies its folder. Pure. */
+export function placeOfPattern(pattern: string): string {
+  const star = pattern.indexOf("*");
+  if (star < 0) return pattern;
+  const slash = pattern.lastIndexOf("/", star);
+  return slash < 0 ? pattern : pattern.slice(0, slash + 1);
+}
+
+/**
+ * The places to deny for the routes an element's steps write (EE-302). The routes come from the element graph.
+ * `filesOf` is the route table's files for one route, not a second reading of the workflows. A route the table
+ * does not name falls back to the route itself. The places stay on the route: they are not folded up to the
+ * top-level folder the way a whole business is, because that would protect every other record in the folder. Pure.
+ */
+export function placesOfRoutes(routeList: readonly string[], filesOf: (_route: string) => readonly string[]): string[] {
+  const out = new Set<string>();
+  for (const route of routeList) {
+    const files = filesOf(route);
+    if (files.length) for (const f of files) out.add(placeOfPattern(f));
+    else out.add(placeOfRoute(route));
+  }
+  return [...out].filter((p) => !CODE.has(p.split("/")[0] ?? "")).sort();
 }
 
 const kindOf = (f: string): string | null => { try { return pathKind(f); } catch { return null; } };
@@ -72,11 +117,20 @@ export function claudeCode(abs: string, places: readonly string[], actor: string
 
 const toml = (s: string): string => JSON.stringify(s);
 
-/** Codex's config.toml for a business folder. Pure. */
-export function codex(actor: string | null): { "config.toml": string } {
+/** Codex's config.toml for a business folder. Pure over the actor, and over `places` when an element named them:
+ *  null keeps the whole-business file, and a list names the places that element's writes reach. Codex still cannot
+ *  deny one folder, so the business folder stays read-only either way. */
+export function codex(actor: string | null, places: readonly string[] | null = null): { "config.toml": string } {
   const s = mcpServer(actor);
+  const limited = places === null ? [] : [
+    "# The places below are the routes one element writes through the naive MCP server (EE-302).",
+    "# Codex documents no rule that denies one folder inside a writable workspace, so the business folder stays read-only.",
+    ...places.map((p) => `# place ${p}`),
+    "",
+  ];
   return {
     "config.toml": [
+      ...limited,
       "# The business folder is read-only to the agent: Codex documents no rule that denies one folder inside a",
       "# writable workspace, so records are written only through the naive MCP server. Work on code in its own checkout.",
       `sandbox_mode = "read-only"`,
@@ -91,10 +145,12 @@ export function codex(actor: string | null): { "config.toml": string } {
   };
 }
 
-/** The settings for one harness over a business folder, as files by name. */
-export function sandboxFor(dir: string, harness: string, { worker }: { worker?: string } = {}): { ok: true; error?: undefined; harness: Harness; actor: string | null; places: string[]; files: Record<string, unknown> } | { ok: false; error: string } {
+/** The settings for one harness over a business folder, as files by name. With `element`, the places are that
+ *  element's routes (EE-302) and the graph is read through VentureFs. */
+export function sandboxFor(dir: string, harness: string, { worker, element }: { worker?: string; element?: string } = {}): { ok: true; error?: undefined; harness: Harness; actor: string | null; element: string | null; routes: string[] | null; element_places: string[] | null; places: string[]; files: Record<string, unknown> } | { ok: false; error: string } {
   if (!(HARNESSES as readonly string[]).includes(harness)) return { ok: false, error: `no harness ${harness}: ${HARNESSES.join(", ")}` };
   if (!existsSync(ventureFile(dir, "venture.json"))) return { ok: false, error: `${dir} has no venture.json` };
+  if (worker && element) return { ok: false, error: "--element and --worker together is refused: the worker path sets the actor and still protects every record place, so it does not compose with --element" };
   let actor: string | null = null;
   if (worker) {
     const file = ventureFile(dir, `${WORKERS}/${worker}.json`);
@@ -103,19 +159,40 @@ export function sandboxFor(dir: string, harness: string, { worker }: { worker?: 
     if (w.status !== "active") return { ok: false, error: `worker ${worker} is ${w.status ?? "without a status"}, and only an active worker writes: a person activates it with naive workers activate ${worker}` };
     actor = worker;
   }
-  const places = placesOf(dir);
-  const files = harness === "codex" ? codex(actor) : claudeCode(resolve(dir), places, actor);
-  return { ok: true, harness: harness as Harness, actor, places, files };
+  let places = placesOf(dir);
+  let routesOut: string[] | null = null;
+  let elementPlaces: string[] | null = null;
+  if (element) {
+    const work = elementWork(runSync(shippedGraph()), element);
+    if (!work) return { ok: false, error: `no element ${element}` };
+    const table = routes();
+    const filesOf = (route: string): readonly string[] => {
+      for (const r of table) if (r.kind === "record" && r.route === route) return r.files;
+      return [];
+    };
+    elementPlaces = placesOfRoutes(work.routes, filesOf).map((p) => physical(dir, p)).sort();
+    // A route the business has not written yet has no folder, so the whole-business places miss it: add it.
+    const owned = elementPlaces.filter((p) => !places.some((q) => p === q || (q.endsWith("/") && p.startsWith(q))));
+    places = [...places, ...owned].sort();
+    routesOut = [...work.routes];
+  }
+  const abs = resolve(dir);
+  const files = harness === "codex" ? codex(actor, elementPlaces) : claudeCode(abs, places, actor);
+  return { ok: true, harness: harness as Harness, actor, element: element ?? null, routes: routesOut, element_places: elementPlaces, places, files };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const argv = process.argv.slice(2);
   const flag = (n: string): string | undefined => { const i = argv.indexOf(n); return i < 0 ? undefined : argv[i + 1]; };
-  const [dir, harness] = argv.filter((a, i) => !a.startsWith("--") && argv[i - 1] !== "--worker");
-  if (!dir || !harness) { console.error("usage: node packages/naive/src/engine/harness-sandbox.ts <venture dir> <claude-code|codex> [--worker <id>] [--json]"); process.exit(2); }
-  const r = sandboxFor(dir, harness, { worker: flag("--worker") });
+  const valued = new Set(["--worker", "--element"]);
+  const [dir, harness] = argv.filter((a, i) => !a.startsWith("--") && !valued.has(argv[i - 1] ?? ""));
+  if (!dir || !harness) { console.error("usage: node packages/naive/src/engine/harness-sandbox.ts <venture dir> <claude-code|codex> [--worker <id>] [--element <id>] [--json]"); process.exit(2); }
+  const element = flag("--element");
+  if (argv.includes("--element") && (!element || element.startsWith("--"))) { console.error("usage: node packages/naive/src/engine/harness-sandbox.ts <venture dir> <claude-code|codex> [--worker <id>] [--element <id>] [--json]"); process.exit(2); }
+  const r = sandboxFor(dir, harness, { worker: flag("--worker"), element });
   if (!r.ok) { console.error(r.error); process.exit(1); }
   if (argv.includes("--json")) { console.log(JSON.stringify(r, null, 2)); process.exit(0); }
+  if (r.element) console.log(`# element ${r.element}\n# routes it writes through the naive MCP server: ${r.routes?.join(", ") || "(none)"}\n# places those routes cover: ${r.element_places?.join(", ") || "(none)"}`);
   for (const [name, body] of Object.entries(r.files)) console.log(`# ${name}\n${typeof body === "string" ? body : `${JSON.stringify(body, null, 2)}\n`}`);
-  console.log(`# ${r.places.length} places protected${r.actor ? `, the MCP server acting as ${r.actor}` : ""}. Nothing was written: install these files in ${dir} yourself.`);
+  console.log(`# ${r.places.length} places protected${r.element ? `, element ${r.element} writing ${r.element_places?.length ?? 0} of them through the MCP server` : ""}${r.actor ? `, the MCP server acting as ${r.actor}` : ""}. Nothing was written: install these files in ${dir} yourself.`);
 }
