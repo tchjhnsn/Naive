@@ -4552,6 +4552,14 @@
       "reason": "The wrong-way imports between layers that the layer check accepts, a list that may only shrink, read by scripts/layer-rules.ts; repository tooling, not a record"
     },
     {
+      "path": "scripts/stack-layers.json",
+      "reason": "The stack layer of every source file (business, model, harness, runtime, knowledge, tools), read by scripts/stack-rules.ts; repository tooling, not a record"
+    },
+    {
+      "path": "scripts/stack-rules.json",
+      "reason": "The files tagged model, harness or runtime that sit outside packages/naive/src/interfaces/, each with its reason, a list that may only shrink, read by scripts/stack-rules.ts; repository tooling, not a record"
+    },
+    {
       "path": "site/package.json",
       "reason": "The site's npm manifest (EE-034); not a record"
     },

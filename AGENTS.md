@@ -144,6 +144,14 @@ A imports only A, B imports A and B, and C and D import any layer.
   The list held 112 when the check began, and it may only shrink.
   `--report` prints the wrong-way imports by layer pair.
   `node scripts/layer-rules-test.ts` breaks each rule on a copy.
+- `node scripts/stack-rules.ts` fails when a file tagged `model`, `harness` or `runtime` sits outside `packages/naive/src/interfaces/` and is not listed with a reason in `scripts/stack-rules.json`, when a source file has no stack layer in `scripts/stack-layers.json`, and when a path in either file is no tracked file or folder.
+  The longest matching path wins, as it does for the A to D layers.
+  The six layers are `business`, `model`, `harness`, `runtime`, `knowledge` and `tools` (docs/design/AGENT_STACK_2026-12-01.md, section 10).
+  A path in `scripts/layers.json` is copied with A as `knowledge` and B, C and D as `business`, and a longer path overrides it for the files section 5 names: skill suggestion and the model cascade (`harness` and `model`, frozen), the recipe sandbox (`runtime`), and the harness adapters, the MCP server, the skills and the citation hook (`harness`, under `interfaces/`).
+  Nothing is tagged `tools`.
+  The allowlist holds those three files outside `interfaces/` and may only shrink.
+  `node scripts/stack-rules-test.ts` breaks each rule on a copy.
+  Moving the frozen files under `interfaces/` is not built, and confining `tools` the same way is not built.
 - To fix a wrong-way import, move the code to the layer it belongs in, or turn the call around: the lower layer offers a hook or a port and the higher layer registers with it.
   Never add an import to `scripts/layer-rules.json`.
   When a change removes a listed import, it removes the line in the same pull request.
@@ -368,6 +376,15 @@ Inside the business are the 13 functions, each broken into APQC elements, each e
   A task is never a step of its own and is counted under a covered activity.
   It fails on structure (a process or process group outside its function's category, two workflows of one module on one process, a step whose activity sits under another process than its workflow's) and, with `--complete`, on every gap; `--gaps` lists each uncovered element by id and APQC name (`node packages/naive/src/checks/check-pcf-coverage-test.ts`).
 - `node packages/naive/src/checks/check-connections.ts [<workspace or venture dir>]` checks the capability cluster catalog (`packages/naive/src/functions/it/capability-clusters.json`, the thesis's six clusters with the functions and gap kinds behind each, no vendor) and each venture's connections (`it/connections/<id>.json`, route `it/connections/[id]`, owned by the it package, lead agents build plan item 7): a send, payment or signature action must name public-commitment, spend-money or legal-or-terms, every approval class must be in decision rights, and a connection may claim authority only over a record field that the source map (`packages/naive/src/store/connectors/resolve.ts`) gives to its own source (`node packages/naive/src/checks/check-connections-test.ts`).
+- A connection may name `endpoints` (EE-304), each a host, a port and a protocol of `https`, `http` or `mcp`.
+  The host is a hostname with no scheme and no path.
+  `check-connections.ts` fails a host that is not a hostname, a duplicate endpoint, and `http` to anything but localhost (`localhost`, a name under `.localhost`, `127.0.0.1` or `::1`).
+  `providerProfiles` in `packages/naive/src/engine/runtime-providers.ts` is pure and returns one provider profile per connection a function owns that has endpoints.
+  The function owns a connection when that connection's capability cluster names the function.
+  The profile carries the name and the hosts, a GET rule when `access` has no writes and a read-write REST rule otherwise, and no rule for an action that names an approval class, because that action happens only through a Naive decision.
+  Names and hosts only, never a secret.
+  It is not wired into `policyFor`.
+  That join is not built (`node packages/naive/src/engine/runtime-providers-test.ts`).
 
 ## Records and the store
 
@@ -983,6 +1000,9 @@ Every surface is a view of the one graph, served by the router.
   `mentura typegen` is the same command.
 - `naive new [dir]` starts a venture (create-venture), and `naive` runs every `mentura` command it does not have itself, so one CLI covers a venture (`node packages/naive/src/interfaces/tests/naive-cli-test.ts`).
 - `node packages/naive/src/interfaces/cli/mentura.ts <route> <action> --venture <id>` reads, writes, checks or runs one route; `node packages/naive/src/interfaces/mcp/server.ts` is the MCP server and `node packages/naive/src/interfaces/api/server.ts` the local API (`naive api [--port]`, `packages/naive/src/interfaces/cli/api.ts`, starts it as a harness with the beta gate's route lock registered, because the API is part of the record store and registers no lock itself; `node packages/naive/src/interfaces/tests/naive-api-test.ts`), all over `packages/naive/src/router/router.ts` (EE-030).
+- `naive api` serves the MCP server at `POST /mcp` as MCP Streamable HTTP (spec revision 2025-06-18).
+  A worker token is checked through `acting()`, and stdio is unchanged.
+  A GET SSE stream, sessions, resumability, the 2024-11-05 HTTP+SSE transport, and the `mcp` rule in `policyFor` are not built (`packages/naive/src/interfaces/mcp/http.ts`, `node packages/naive/src/interfaces/tests/mcp-http-test.ts`).
 - `naive openapi` (`packages/naive/src/interfaces/api/openapi.ts`) prints the local API's contract as OpenAPI 3.1, generated from the route table and the record schemas, and the API serves the same document at `GET /openapi.json`: every record schema is a component with its references rewritten to point inside the document (OpenAPI 3.1 uses JSON Schema 2020-12, the record schemas' dialect), and every route has the verbs its actions allow, read GET, write PUT with the record's schema as its body, view and layout GET, check and run POST (`docs/design/WORKSPACE_KNOWLEDGE_REPOSITORIES_2026-11-30.md`, step 1; `node packages/naive/src/interfaces/tests/openapi-test.ts`).
   The API also serves records as tables (step 2, `packages/naive/src/records/tables.ts`, pure, in the records unit so a checker can read a schema's columns without importing the interfaces): `GET /types/<record type>/schema` gives the record type's schema and the table columns it implies (id first, then the schema's order; text, number, boolean, date, datetime, select from an enum, tags from an array of strings, list, object), and `GET /ventures/<venture>/<collection>/rows` gives a list collection as one page of rows, each with its id, from `filter=field:op:value` (repeatable; eq, ne, contains, in, gt, gte, lt, lte, empty, present), `sort=a,-b` (empty values last), `q`, `page` and `per_page` (at most 500), refusing an item route with 405 and a query it cannot read with 422 (`node packages/naive/src/interfaces/tests/tables-test.ts`).
   `GET /ventures/<venture>/views/<id>/rows` gives a saved view's rows: the server reads the view, checks it against `saved-view.schema.json` and then `viewProblems` against its record type's columns, refusing it with 422 and `problems` (each `{ at, field, message }`, or the schema's lines) when it does not fit, finds its record type's list collection in the route table (`listRouteOf`), and answers with that collection's rows through `queryRows`: the view's filters and any `filter` the query adds, the view's sort unless the query gives `sort`, and the query's `q`, `page` and `per_page`, each row keeping its id, the view's fields and the field its layout reads (`rowFields`).
@@ -1003,6 +1023,12 @@ Every surface is a view of the one graph, served by the router.
   Every note is compared with the records as they stood before any write, so an untouched note never writes old words back, and two notes that set one field differently are both refused.
   A row added or removed, a list gathered from several records, and a sentence read from several records are refused with what to do instead.
   Reading back an edit to a record note is not built (`node packages/naive/src/interfaces/harness/obsidian-test.ts`, `node packages/naive/src/interfaces/harness/obsidian-read-test.ts`).
+- `naive export retrieval [<venture dir>] --out <folder> [--format jsonl|md] [--json]` (`packages/naive/src/engine/retrieval-export.ts`) writes each syncable record as one cited document any index can read.
+  The text is plain prose, with a Source line for each field a dotted path of object keys reaches, and the citation is the last provenance line for that file that has a sha256.
+  It writes under `--out`, outside the venture, and a rerun replaces only the paths its marker lists.
+  Naive builds no index, no retrieval service and no vector search.
+  A record with no provenance line is left out.
+  Freshness on the document is not built (`node packages/naive/src/engine/retrieval-export-test.ts`).
 
 ## Starting, upgrading and moving a business
 

@@ -38,7 +38,7 @@ export function draft(a: Answers) {
     authoritative_for: a.authoritative_for ?? [], sync: { direction: "tool-to-repo", references_only: true, ...a.sync },
     access: a.access, events: a.events ?? [], external_id: { field: a.external_id.field, provenance: true, last_synced: a.external_id.last_synced ?? null },
     actions, idempotency: { key: a.idempotency.key, retries: a.idempotency.retries,
-      reconciliation: { cadence: a.idempotency.reconciliation.cadence ?? "daily", compares: a.idempotency.reconciliation.compares } }, exit: a.exit, failure: a.failure, note: a.note }) as Connection;
+      reconciliation: { cadence: a.idempotency.reconciliation.cadence ?? "daily", compares: a.idempotency.reconciliation.compares } }, exit: a.exit, failure: a.failure, endpoints: a.endpoints, note: a.note }) as Connection;
   const v = validate(record, rec);
   return { ok: v.ok, record, route: `it/connections/${id}`, draft: rec, errors: v.errors };
 }

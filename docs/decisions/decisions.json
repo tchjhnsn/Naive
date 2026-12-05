@@ -6251,6 +6251,39 @@
           "expect": "exists"
         }
       ]
+    },
+    {
+      "id": "EE-304",
+      "date": "2026-12-05",
+      "decision": "A connection may name endpoints. Each endpoint is a host, a port and a protocol of https, http or mcp. The host is a hostname with no scheme and no path. http is only for localhost, a name under .localhost, 127.0.0.1 or ::1. check-connections refuses a host that is not a hostname, a duplicate endpoint, and http to anything else. providerProfiles returns one provider profile per connection a function owns that has endpoints. The function owns a connection when the connection's capability cluster names that function. A profile carries the connection's name and its hosts. Access with no writes is a GET rule. Any write grant is a read-write REST rule. An action that names an approval class adds no rule, because that action happens only through a Naive decision. The profile never carries a secret. It is not wired into policyFor. That join is not built.",
+      "why": "Torian approved agent stack build step 6 on 2026-12-05. Connection records named scopes and no hosts, so no network rule could name where a worker may connect (docs/design/AGENT_STACK_2026-12-01.md section 6.4, gap 4, and pushback P12).",
+      "status": "in-force",
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/connection.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/checks/check-connections.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/runtime-providers.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/runtime-providers-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
     }
   ]
 }

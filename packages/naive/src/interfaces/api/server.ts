@@ -34,6 +34,7 @@
 //        score computed before the write from x-mentura-confidence
 //   POST /ventures/<venture>/<route>/check          run its checks
 //   POST /ventures/<venture>/<route>/run            run a command route (optional JSON body {value})
+//   POST /mcp, GET /mcp                             MCP Streamable HTTP (2025-06-18), when a harness registered a handler
 //
 // <venture> is an id or, for a nested venture, its folder path (studio/print).
 
@@ -121,6 +122,22 @@ function draftView(venture: string, body: unknown, actor: string | undefined): [
 export type ApiOptions = { requireToken?: boolean };
 type Acting = { ok: true; actor?: string; token?: string } | { ok: false; error: string };
 
+/** The MCP handler a harness registers. This file does not import the MCP server, so the type is structural. */
+export type McpHttpHandler = (_input: {
+  method: string | undefined;
+  url: string | undefined;
+  raw: string;
+  headers: IncomingHttpHeaders;
+  opts: ApiOptions;
+}) => Promise<{ status: number; headers: Record<string, string>; body?: string }>;
+
+let mcpHandler: McpHttpHandler | undefined;
+
+/** Registers who answers `/mcp`. The CLI does this before `listen`. A process that never registers has no `/mcp`. */
+export function registerMcp(handler: McpHttpHandler): void {
+  mcpHandler = handler;
+}
+
 /**
  * Who a request to a venture acts as. A bearer token names its worker, and the token's worker wins over any header;
  * a header that names someone else is refused rather than ignored, so a caller learns its claim was wrong. With no
@@ -195,6 +212,14 @@ export function listen(port = 4330, opts: ApiOptions = {}) {
     let raw = "";
     req.on("data", (c: Buffer) => { raw += c; if (raw.length > 1e6) req.destroy(); });
     req.on("end", async () => {
+      const path = decodeURIComponent(new URL(req.url ?? "", "http://x").pathname).replace(/\/+$/, "");
+      // Before JSON.parse, so a bad MCP body is the handler's 400 and not the REST answer "body is not JSON".
+      if (mcpHandler && path === "/mcp") {
+        const out = await mcpHandler({ method: req.method, url: req.url, raw, headers: req.headers, opts });
+        res.writeHead(out.status, out.headers);
+        res.end(out.body ?? "");
+        return;
+      }
       let body: unknown;
       try { body = raw ? JSON.parse(raw) : undefined; } catch { res.writeHead(400, { "content-type": "application/json" }); res.end(JSON.stringify({ ok: false, error: "body is not JSON" })); return; }
       const [code, out] = await route(req.method, req.url, body, req.headers, opts);

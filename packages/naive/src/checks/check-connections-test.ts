@@ -97,6 +97,20 @@ try {
   fails("a connection with no exit plan fails the schema", venture((c) => { delete (c as Partial<Connection>).exit; }), /mailer\.json/);
   fails("a connection whose id is not its file name is refused", venture(() => {}, sourceMap(), "other.json"), /id mailer is not its file name/);
 
+  // Endpoints (EE-304): a hostname with no scheme or path, no duplicate, and http only for localhost.
+  const host = (name: string, port = 443, protocol: "https" | "http" | "mcp" = "https") => ({ host: name, port, protocol });
+  t("a connection with no endpoints still passes", run([venture()]).status === 0);
+  t("https, mcp, and http to localhost pass", run([venture((c) => {
+    c.endpoints = [host("api.example.com"), host("localhost", 80, "http"), host("app.localhost", 8080, "http"), host("127.0.0.1", 80, "http"), host("::1", 80, "http"), host("mcp.example.com", 443, "mcp")];
+  })]).status === 0);
+  fails("a host with a scheme fails the schema", venture((c) => { c.endpoints = [{ host: "https://api.example.com", port: 443, protocol: "https" }]; }), /does not match/);
+  fails("a host with a path fails the schema", venture((c) => { c.endpoints = [{ host: "api.example.com/v1", port: 443, protocol: "https" }]; }), /does not match/);
+  fails("a host that is not a hostname is refused", venture((c) => { c.endpoints = [host("a-.bad")]; }), /a-\.bad:443: host is not a hostname/);
+  fails("the same endpoint listed twice is refused", venture((c) => { c.endpoints = [host("api.example.com"), host("API.example.com")]; }), /API\.example\.com:443 is listed twice/);
+  fails("http to anything but localhost is refused", venture((c) => { c.endpoints = [host("api.example.com", 80, "http")]; }), /http api\.example\.com:80: http is only for localhost/);
+  fails("a port of 0 fails the schema", venture((c) => { c.endpoints = [host("api.example.com", 0)]; }), /minimum/);
+  fails("an unknown protocol fails the schema", venture((c) => { c.endpoints = [{ host: "api.example.com", port: 443, protocol: "tcp" as "https" }]; }), /is not one of/);
+
   // The catalog, broken in a small EE_ROOT copy.
   const catalogCopy = (change: (_c: CapabilityCluster & Record<string, unknown>) => void) => {
     const r = join(tmp, `root-${++n}`);
