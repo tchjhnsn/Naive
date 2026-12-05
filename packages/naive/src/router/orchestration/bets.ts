@@ -154,6 +154,18 @@ function print(what: string, a: BetAnswer): void {
     for (const bet of list) {
       console.log(`${bet.id}  ${statusOf(bet)}  [${bet.kind}]${bet.owner ? ` owner ${bet.owner}` : ""}`);
       console.log(`  says       ${bet.statement}`);
+      // The claim's parts, one per line, so a person reads what the bet is about, what is counted, against
+      // what and by when before the rendered sentence. Every bet is shown this way.
+      const c = bet.claim;
+      if (c?.population) console.log(`  population ${c.population}`);
+      if (c?.measure) console.log(`  measure    ${c.measure}${c.source ? `, read from ${c.source}` : ""}`);
+      if (c?.compared_with) console.log(`  baseline   ${c.compared_with}`);
+      if (c?.denominator) console.log(`  out of     ${c.denominator}`);
+      if (c) console.log(`  line       ${c.comparator && c.threshold ? `${c.comparator} ${String(c.threshold.value)}${c.threshold.unit ? ` ${c.threshold.unit}` : ""}${c.threshold.set_by ? `, set by ${c.threshold.set_by}` : ""}` : "not set: the founder sets it"}`);
+      if (c) console.log(`  by         ${c.resolves_by ?? "not set: the founder sets it"}`);
+      if (bet.rule?.back) console.log(`  backs      ${bet.rule.back}`);
+      if (bet.rule?.do_not_back) console.log(`  not        ${bet.rule.do_not_back}`);
+      if (bet.rule?.observable_test) console.log(`  test       ${bet.rule.observable_test}`);
       const form = statementForm(bet);
       console.log(`  form       ${form ?? `not in the fixed form yet: ${registrationGaps(bet).join("; ")}`}`);
       if (bet.falsified_by) console.log(`  wrong if   ${bet.falsified_by}`);

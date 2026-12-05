@@ -1,0 +1,22 @@
+{
+  "id": "no-sdk-needed",
+  "venture": "naive",
+  "kind": "forecast",
+  "status": "proposed",
+  "owner": "Torian Johnson",
+  "statement": "No design partner will need an SDK or self-hosting to use Naive, because the agents come built and the orchestrators build new ones a person approves.",
+  "claim": {
+    "population": "Naive's design partners in Discovery and Validation",
+    "measure": "the number who make an SDK or self-hosting a condition of using Naive",
+    "comparator": "==",
+    "threshold": {
+      "value": 0,
+      "unit": "design partners"
+    },
+    "source": "each design partner's stated conditions, recorded in their interview"
+  },
+  "falsified_by": "A design partner makes an SDK or self-hosting a condition of using Naive before the date the founder sets.",
+  "used_by": [
+    "foundation/bets/hosted-only-early"
+  ]
+}

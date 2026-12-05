@@ -1,0 +1,26 @@
+{
+  "id": "three-outside-founders-weekly",
+  "venture": "naive",
+  "kind": "premise",
+  "status": "proposed",
+  "owner": "Torian Johnson",
+  "statement": "At least three people outside the company run a real business on Naive every week by 2027-01-31.",
+  "claim": {
+    "population": "people outside the company who run a business that has customers or is interviewing them",
+    "measure": "the number of them who used Naive to run that business in each of the last four weeks",
+    "comparator": ">=",
+    "threshold": {
+      "value": 3,
+      "unit": "founders",
+      "set_by": "Torian Johnson"
+    },
+    "resolves_by": "2027-01-31",
+    "source": "the hosted service's own record of each business's weekly writes"
+  },
+  "falsified_by": "Fewer than three outside founders used Naive in each of the four weeks before 2027-01-31.",
+  "used_by": [
+    "foundation/bets/one-model-less-upkeep"
+  ],
+  "intends_to_cause": true,
+  "note": "The goal Torian set on 2026-11-27, written as a bet. The measure of weekly use is drafted by an agent and is his to confirm."
+}

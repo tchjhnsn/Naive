@@ -1,0 +1,15 @@
+{
+  "id": "naive",
+  "name": "Naive",
+  "parent": null,
+  "phase": "discovery",
+  "owner": "self",
+  "status": "active",
+  "layers": {
+    "purpose": false,
+    "knowledge": false,
+    "operations": false,
+    "evidence": false,
+    "governance": false
+  }
+}

@@ -50,6 +50,22 @@ Nothing in this skill supplies a number. The line, the date and the odds are the
 10. **Register it.** `naive bets register <id> --by <person>`. Read back what is being fixed, in one short list, and say plainly that the claim cannot be edited afterwards.
 11. **Then pre-register the test.** Use the `pre-registration` skill, and list the bet in the plan's `tests`. Registering the plan fixes every claim it names, so the claim cannot be widened after the search starts.
 
+## How every bet is shown
+
+Every bet is put in front of the founder in one layout, so any two bets read the same way and a missing part shows as a gap rather than hiding in prose. `naive bets show` prints it; when you write a bet in a message or a document, use the same order:
+
+- **Kind**, and whether the venture is working to make it true (`intends_to_cause`).
+- **Statement**: one sentence in the founder's words.
+- **Population**: who or what it is about, with what is left in and out.
+- **Measure**: the one quantity observed, with the **source** it is read from and, for a causal bet, the **baseline** it is compared with. A count names what it is out of.
+- **Line**: the comparator and the threshold, and who set it. "Not set" until the founder sets it.
+- **Resolves by**: the date. "Not set" until the founder sets it.
+- **Shown wrong by**: the observation and the date.
+- **Premises**: the bets it rests on, each its own bet.
+- **Rival**: the competing claim, and the observation that tells the two apart.
+
+A selection rule shows what it **backs**, what it does **not** back and its **observable test** in place of the population, measure and line. Never fill a line, a date or odds in to complete the layout: the gap is the point.
+
 ## After it is registered
 
 - **Nothing in the claim is edited.** Not by you, not by the founder. A narrowed or corrected claim is a new bet whose `supersedes` names the old one and whose `supersede_reason` says why; a person then supersedes the old one. The old claim and its outcome stay readable, which is the point.

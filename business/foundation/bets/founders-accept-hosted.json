@@ -1,0 +1,18 @@
+{
+  "id": "founders-accept-hosted",
+  "venture": "naive",
+  "kind": "premise",
+  "status": "proposed",
+  "owner": "Torian Johnson",
+  "statement": "Founders in our customer profiles will start on a hosted service rather than ask to run Naive themselves.",
+  "claim": {
+    "population": "prospects in our customer profiles who are offered Naive in Discovery and Validation",
+    "measure": "the share who decline because the service is hosted or because of who holds their data",
+    "source": "the reason each prospect gives, recorded in their interview",
+    "denominator": "every prospect offered the hosted service"
+  },
+  "falsified_by": "The share who decline for those reasons passes the line the founder sets, by the date the founder sets.",
+  "used_by": [
+    "foundation/bets/hosted-only-early"
+  ]
+}

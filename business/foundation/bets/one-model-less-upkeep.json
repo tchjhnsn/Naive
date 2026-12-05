@@ -1,0 +1,26 @@
+{
+  "id": "one-model-less-upkeep",
+  "venture": "naive",
+  "kind": "causal",
+  "status": "proposed",
+  "owner": "Torian Johnson",
+  "statement": "Founders who run their business in Naive keep it current with less upkeep than they did across separate tools.",
+  "claim": {
+    "population": "solo founders and teams of up to five, in Discovery or Validation, who have used Naive for at least four weeks",
+    "measure": "hours per week spent on upkeep: updating records, working out where the business stands, preparing reports",
+    "compared_with": "the same founder's last four weeks before Naive, across the tools they used then",
+    "source": "each founder's own weekly log of upkeep hours, kept from four weeks before Naive"
+  },
+  "falsified_by": "Upkeep hours do not fall against the founder's own baseline by the date the founder sets, or the founder goes back to their old tools within eight weeks.",
+  "premises": [
+    "three-outside-founders-weekly"
+  ],
+  "rivals": [
+    {
+      "statement": "Founders do better because agents do the work, not because of the one model, so any agent with access to their current tools would do as well.",
+      "separates": "a comparison group of founders who get an agent connected to their existing tools instead of Naive"
+    }
+  ],
+  "intends_to_cause": true,
+  "note": "Drafted by an agent from the thesis discussion of 2026-12-05. The line, the date and the odds are the founder's to set."
+}
