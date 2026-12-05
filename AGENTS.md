@@ -376,6 +376,15 @@ Inside the business are the 13 functions, each broken into APQC elements, each e
   A task is never a step of its own and is counted under a covered activity.
   It fails on structure (a process or process group outside its function's category, two workflows of one module on one process, a step whose activity sits under another process than its workflow's) and, with `--complete`, on every gap; `--gaps` lists each uncovered element by id and APQC name (`node packages/naive/src/checks/check-pcf-coverage-test.ts`).
 - `node packages/naive/src/checks/check-connections.ts [<workspace or venture dir>]` checks the capability cluster catalog (`packages/naive/src/functions/it/capability-clusters.json`, the thesis's six clusters with the functions and gap kinds behind each, no vendor) and each venture's connections (`it/connections/<id>.json`, route `it/connections/[id]`, owned by the it package, lead agents build plan item 7): a send, payment or signature action must name public-commitment, spend-money or legal-or-terms, every approval class must be in decision rights, and a connection may claim authority only over a record field that the source map (`packages/naive/src/store/connectors/resolve.ts`) gives to its own source (`node packages/naive/src/checks/check-connections-test.ts`).
+- A connection may name `endpoints` (EE-304), each a host, a port and a protocol of `https`, `http` or `mcp`.
+  The host is a hostname with no scheme and no path.
+  `check-connections.ts` fails a host that is not a hostname, a duplicate endpoint, and `http` to anything but localhost (`localhost`, a name under `.localhost`, `127.0.0.1` or `::1`).
+  `providerProfiles` in `packages/naive/src/engine/runtime-providers.ts` is pure and returns one provider profile per connection a function owns that has endpoints.
+  The function owns a connection when that connection's capability cluster names the function.
+  The profile carries the name and the hosts, a GET rule when `access` has no writes and a read-write REST rule otherwise, and no rule for an action that names an approval class, because that action happens only through a Naive decision.
+  Names and hosts only, never a secret.
+  It is not wired into `policyFor`.
+  That join is not built (`node packages/naive/src/engine/runtime-providers-test.ts`).
 
 ## Records and the store
 
