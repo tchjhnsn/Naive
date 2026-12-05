@@ -40,10 +40,11 @@
 import { Effect } from "effect";
 import { join } from "node:path";
 import { VentureFs, readJson } from "../core/effect/fs.ts";
-import { CannotRun, Refused } from "../core/effect/errors.ts";
+import { CannotRun, IoError, Refused } from "../core/effect/errors.ts";
 import type { NaiveError } from "../core/effect/errors.ts";
 import { runMain } from "../core/effect/run.ts";
-import { entriesEffect, withLockFileEffect } from "../core/provenance.ts";
+import { entriesEffect } from "../core/provenance.ts";
+import { freshKey } from "../core/timeline-port.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { loadPhase } from "../phases/phases.ts";
 import { functionAgent } from "./agents/function-spec.ts";
@@ -54,7 +55,7 @@ import { boxState, readTimeBoxes } from "./time-box-exit.ts";
 import type { TimeBoxExit } from "./time-box-exit.ts";
 import type { FunctionWorkflow, TimeBox } from "../records/types/records.d.ts";
 import type { StepResult } from "./run-proof.ts";
-import { chainLine, chainTip } from "../platform/run-chain.ts";
+import { appendLine } from "../platform/graph/timeline.ts";
 
 export const RUNS = ".naive/workflow-runs.jsonl";
 /** The provenance activities that put a record's content live. A draft is not one: it waits for a person. */
@@ -221,18 +222,18 @@ export const readRuns = (dir: string): Effect.Effect<WorkflowRun[], NaiveError, 
 
 /**
  * Record that a workflow ran. Refused for a workflow the venture's functions do not have. The line is chained to the
- * one before it under the log's lock, so two runs recorded at once never take the same `prev`.
+ * one before it under the one timeline lock, and it takes the next `seq` from the same counter as provenance.
  */
 export const recordRun = (dir: string, run: WorkflowRun): Effect.Effect<WorkflowRun, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
   const known = (yield* workflowsOf(dir)).map((w) => `${w.function}/${w.id}`);
   if (!known.includes(run.workflow)) return yield* new Refused({ rule: "known-workflow", message: `${run.workflow} is not a workflow of a function this venture lists`, hint: `one of: ${known.join(", ") || "none"}` });
-  const file = ventureFile(dir, RUNS);
-  return yield* withLockFileEffect(`${file}.lock`, Effect.gen(function* () {
-    const fs = yield* VentureFs;
-    const chained = chainLine(chainTip(yield* readRuns(dir)), run);
-    yield* fs.append(file, `${JSON.stringify(chained)}\n`);
-    return chained;
-  }));
+  const body: Record<string, unknown> = { ...run };
+  delete body.prev;
+  delete body.hash;
+  const key = freshKey(JSON.stringify(body));
+  const written = yield* appendLine(dir, "runs", body, [], key).pipe(Effect.mapError((e): NaiveError =>
+    e._tag === "Refused" || e._tag === "IoError" || e._tag === "ParseError" ? e : new IoError({ path: ventureFile(dir, RUNS), op: "append", cause: e })));
+  return written.line as WorkflowRun;
 });
 
 /**

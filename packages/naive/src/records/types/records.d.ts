@@ -3927,6 +3927,14 @@ export type JudgeAnswer = {
   by?: string;
   /** The request was private to the person acting (C-7), so its answers are not written */
   private?: boolean;
+  /** This line's place on the venture's one timeline (EE-300). Absent on a line written before the counter. */
+  seq?: number;
+  /** The idempotency key of the append. A retry with the same key returns this line. */
+  timeline_key?: string;
+  /** The previous chained line's hash, or genesis for the first chained line. Absent on a line written before the chain. */
+  prev?: string;
+  /** sha256 of prev followed by this line without its hash field, as JSON with sorted keys. Absent on a line written before the chain. */
+  hash?: string;
 };
 
 /** One question a System 1 judge answers about a state, in the judge protocol (EE-252, packages/naive/src/core/judge-protocol.ts, which takes its question types from this schema so there is one definition). Four types: a noul is one yes or no condition, a choice picks one of 1 to 255 named options, a score places the state on 2 to 10 described levels, lowest first and zero-based, and a box finds a region of an image the state names. A question file holds these (question-file.schema.json, EE-253). */
@@ -6782,6 +6790,12 @@ export type ProvenanceEntry = {
   prev: string;
   /** sha256 of prev followed by this line without its hash field, as JSON with sorted keys */
   hash: string;
+  /** This line's place on the venture's one timeline (EE-300). Absent on a line written before the counter. */
+  seq?: number;
+  /** The idempotency key of the append that wrote this line. A retry with the same key returns this line. */
+  timeline_key?: string;
+  /** The node events this line is. Absent on a line written before events existed; that line is decoded from the blob it names. */
+  events?: ProvenanceEntryEvent[];
   /** A line a working copy wrote offline and a push wrote again on top of the store's chain (EE-177, docs/design/OFFLINE_SYNC_2026-11-25.md). The line keeps its own time, entity, activity and agent, so the push does not claim the write; prev and hash are the store chain's. This block names where the line came from, as a rebase keeps the original commit, and makes the original hash checkable: it is the hash of this line with prev set to rechained_from.prev and this block left out. */
   rechained_from?: {
     /** The line's hash in the working copy's own log, before it was written again */
@@ -6828,6 +6842,16 @@ export type ProvenanceEntry = {
       escalate_to: string;
     };
   };
+};
+
+/** One node event on a provenance line: the node, the event kind and its payload. */
+export type ProvenanceEntryEvent = {
+  /** The node id, kind/key or kind/key#part. */
+  node: string;
+  /** The event kind. baseline is the observation for a record the log could not explain. */
+  kind: string;
+  /** The event's payload. A baseline payload is the record the line names, when its bytes can be read. */
+  payload?: unknown;
 };
 
 /** The register of what the venture ships as it is, at public/assets.json (I-23, J-2, J-3, J-4): each file in public/ with its source, license and credit, facts read by code from its bytes, and alt text with who wrote it; remote images as links with a note in raw/sources/<id>/; and remote_hosts, the hosts an agent may fetch from. Checked by packages/naive/src/checks/check-assets.ts. Version 0.x, unevaluated. */

@@ -384,7 +384,7 @@ async function dev(dir: string): Promise<void> {
 // are honoured, by the checker's path in Naive (packages/naive/src/checks/check-telos.ts), as the router's check action honours them.
 const CHECKS = ["check-ventures", "check-venture-mode", "check-config", "check-people", "check-owners", "check-departments", "check-team", "check-roles", "check-delegation", "check-governance",
   "check-provenance", "check-traces", "check-sources", "check-records", "check-data-packages", "check-where-used", "check-private", "check-connections", "check-signals",
-  "check-telos", "check-goals", "check-derivation", "check-runs", "check-problems", "check-validation", "check-pre-registration", "check-execution", "check-detectors", "check-documents", "check-audience",
+  "check-telos", "check-goals", "check-derivation", "check-runs", "check-timeline", "check-problems", "check-validation", "check-pre-registration", "check-execution", "check-detectors", "check-documents", "check-audience",
   "check-bets", "check-target", "check-reasons", "check-validation-study", "check-recipes", "check-assets", "check-brand", "check-publication", "check-citations", "check-anatomy", "check-authorship", "check-observed",
   "lint-investors", "lint-product", "lint-money", "lint-customers", "lint-validation", "lint-finance", "lint-legal", "lint-people", "lint-foundation"];
 function check(dir: string): number {
@@ -649,6 +649,10 @@ else if (cmd === "build" || cmd === "start") {
   // needs ranked above the phase priors (P8 of the subphases build plan). --json passes through. It reads only.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   process.exit(run("packages/naive/src/engine/need-now.ts", [here(), ...args]));
+} else if (cmd === "authority") {
+  // Who may fire each event of the shipped kinds (packages/naive/src/engine/authority.ts, EE-300). --json prints
+  // the rows. --check fails when docs/reference/AUTHORITY.md is stale. It reads no venture.
+  process.exit(run("packages/naive/src/engine/authority.ts", rest));
 } else if (cmd === "capabilities") {
   // What the business may do (packages/naive/src/engine/capabilities.ts, P6 of the subphases build plan): each
   // capability a subphase's exit unlocks, open or locked, with what a locked one still needs. --json passes
