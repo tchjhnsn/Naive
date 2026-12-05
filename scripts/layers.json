@@ -102,6 +102,7 @@
 
     "packages/naive/src/interfaces": "C",
     "packages/naive/src/interfaces/api": "A",
+    "packages/naive/src/interfaces/mcp/http.ts": "C",
 
     "packages/naive/src/functions": "B",
     "packages/naive/src/phases": "B",
