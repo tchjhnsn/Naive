@@ -108,13 +108,11 @@ const IPV4 = /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1
 /** A hostname, an IPv4 address, or ::1. A scheme, a path, or a label that starts or ends with a hyphen is not one. */
 const isHostname = (host: string): boolean => host.length <= 253 && (HOST_NAME.test(host) || IPV4.test(host) || host === "::1");
 
-/** Cleartext http is only for the local machine: localhost, a name under .localhost, 127.0.0.1, or ::1. */
 const isLocalHost = (host: string): boolean => {
   const name = host.toLowerCase();
   return name === "localhost" || name.endsWith(".localhost") || name === "127.0.0.1" || name === "::1";
 };
 
-/** Problems with a connection's endpoints (EE-304). Absent or empty is fine. */
 export function endpointErrors(endpoints: Connection["endpoints"] | undefined): string[] {
   if (!endpoints?.length) return [];
   const out: string[] = [];
