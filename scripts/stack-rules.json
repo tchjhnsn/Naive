@@ -1,0 +1,8 @@
+{
+  "says": "Files tagged model, harness or runtime that sit outside packages/naive/src/interfaces/. Each path is one file, with the reason it stays. The list may only shrink. Seeded from docs/design/AGENT_STACK_2026-12-01.md section 5: the two frozen files, and the recipe sandbox, which is kept and narrowed.",
+  "files": {
+    "packages/naive/src/engine/agents/skill-suggest.ts": "Frozen (AGENT_STACK section 5). Skill suggestion duplicates a harness picking skills from their descriptions. Kept only for a harness that loads every skill at once.",
+    "packages/naive/src/engine/cascade.ts": "Frozen (AGENT_STACK section 5). Choosing a cheap or a strong model per call is model routing, which a harness or a model gateway already does.",
+    "packages/naive/src/engine/recipes/sandbox.ts": "Kept narrow (AGENT_STACK section 5). It runs pure recipe code with no I/O. It is not a runtime for agents and must not become one."
+  }
+}

@@ -142,6 +142,20 @@
         "degrades": { "type": "array", "items": { "type": "string" }, "description": "Work that goes on in a lesser way." }
       }
     },
+    "endpoints": {
+      "type": "array",
+      "description": "The hosts this connection reaches (EE-304). Each is a hostname with no scheme and no path, a port, and a protocol of https, http or mcp. http is only for localhost. A credential never sits here. check-connections.ts refuses a host that is not a hostname, a duplicate endpoint, and http to anything but localhost.",
+      "items": {
+        "type": "object",
+        "required": ["host", "port", "protocol"],
+        "additionalProperties": false,
+        "properties": {
+          "host": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9:._-]{1,253}$", "description": "A hostname, or a numeric address, with no scheme and no path. At most 253 characters." },
+          "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+          "protocol": { "enum": ["https", "http", "mcp"], "description": "https or http for REST, or mcp for Streamable HTTP." }
+        }
+      }
+    },
     "note": { "type": "string" }
   },
   "$defs": {

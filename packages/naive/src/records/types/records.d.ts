@@ -1036,6 +1036,14 @@ export type Connection = {
     /** Work that goes on in a lesser way. */
     degrades: string[];
   };
+  /** The hosts this connection reaches (EE-304). Each is a hostname with no scheme and no path, a port, and a protocol of https, http or mcp. http is only for localhost. A credential never sits here. check-connections.ts refuses a host that is not a hostname, a duplicate endpoint, and http to anything but localhost. */
+  endpoints?: {
+    /** A hostname, or a numeric address, with no scheme and no path. At most 253 characters. */
+    host: string;
+    port: number;
+    /** https or http for REST, or mcp for Streamable HTTP. */
+    protocol: "https" | "http" | "mcp";
+  }[];
   note?: string;
 };
 

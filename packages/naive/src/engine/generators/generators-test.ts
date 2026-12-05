@@ -155,6 +155,8 @@ t("connection: draft passes the schema with the thesis's defaults", conn.ok && c
 t("connection: a send and a payment with no approval get public-commitment and spend-money", conn.ok && conn.draft?.actions[0].approval === "public-commitment" && conn.draft?.actions[1].approval === "spend-money");
 t("connection: an approval a person gave is never changed, and other actions get none", conn.ok && conn.draft?.actions[2].approval === "spend-money" && conn.draft !== undefined && !("approval" in conn.draft.actions[3]));
 t("connection: no exit plan is refused before the schema", !connection.draft({ ...conn.draft, exit: undefined }).ok);
+const hosted = connection.draft({ ...conn.draft, id: "product-email", endpoints: [{ host: "api.example.com", port: 443, protocol: "https" }] });
+t("connection: a draft keeps the endpoints it was given", hosted.ok && hosted.draft?.endpoints?.[0]?.host === "api.example.com" && hosted.draft.endpoints[0].port === 443 && hosted.draft.endpoints[0].protocol === "https");
 const tb = timeBox.draft({ kind: "sprint", title: "Launch week", goal: "Ship the beta", starts: "2026-06-01T00:00:00.000Z", ends: "2026-06-08T00:00:00.000Z", functions: ["products"] });
 t("time-box: draft takes its id from the title, starts active and goes to operations/time-box/<id>", tb.ok && tb.route === "operations/time-box/launch-week" && tb.draft?.status === "active");
 t("time-box: one that ends before it starts, or covers nothing, is refused", !timeBox.draft({ kind: "sprint", title: "x", goal: "y", starts: "2026-06-08T00:00:00.000Z", ends: "2026-06-01T00:00:00.000Z", functions: ["products"] }).ok && !timeBox.draft({ kind: "campaign", title: "x", goal: "y", starts: "2026-06-01T00:00:00.000Z", ends: "2026-06-08T00:00:00.000Z" }).ok);
