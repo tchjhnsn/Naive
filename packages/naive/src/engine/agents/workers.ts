@@ -23,6 +23,9 @@
 //   naive workers token <id> --by <person>          issue a worker token for the HTTP API to an active worker, shown once
 //   naive workers tokens [<id>]                     every token issued, without its hash, with whether it was revoked
 //   naive workers revoke (<token id> | --worker <id>) --by <who>   revoke one token, or every token of a worker
+//   naive workers sandbox <id> [--json]            the worker's sandbox id and generation, from .naive/sandboxes.jsonl
+//   naive workers sandbox sync --api <host:port> [--model <host:port>] [--dry-run] [--json]
+//                                                   apply each pending sandbox action once. Hosted, with no agent hook, this refuses.
 //
 // A worker token (packages/naive/src/platform/worker-tokens.ts) lets whatever runs a worker prove to the API which
 // worker it is. Only a person issues one, only to an active worker, and it expires with the worker; ending a worker,
@@ -50,7 +53,7 @@ import { fileURLToPath } from "node:url";
 import { NotFound, Refused, SchemaInvalid } from "../../core/effect/errors.ts";
 import type { NaiveError } from "../../core/effect/errors.ts";
 import { VentureFs, readJson } from "../../core/effect/fs.ts";
-import { runSync } from "../../core/effect/run.ts";
+import { runPromise, runSync } from "../../core/effect/run.ts";
 import { actingAgent, agentFromEnv, entriesEffect } from "../../core/provenance.ts";
 import { ventureFile } from "../../core/venture-paths.ts";
 import { validateValue } from "../../records/validate.ts";
@@ -59,6 +62,7 @@ import { catalog } from "../departments.ts";
 import { approve, decisionFile, founderName, merge, notVenturePerson, propose, refusedPerson } from "../decisions.ts";
 import { functionAgent, naivePath } from "./function-spec.ts";
 import { WORKERS, deployerReach, functionOfAgent, narrowWrites, portfolioOf, readWorker, roleReach, workerOfAgent, workerReach } from "./reach.ts";
+import { parseEndpoint, sandboxOf, syncSandboxes } from "./openshell-bridge.ts";
 import { VENTURE_ROLES, isPersonRole, loadRoles } from "../../roles/roles.ts";
 import { TEAMS, readTeam, vacantSeat } from "./teams.ts";
 import { eventBetween, fieldRules, transition, worker, REGISTERED as WORKER_KIND } from "../kinds/worker.ts";
@@ -679,9 +683,9 @@ export const promote = (dir: string, role: string, by: string): Effect.Effect<Ro
 
 // The command line.
 
-const VALUED = ["--venture", "--sponsor", "--mode", "--level", "--writes", "--ttl", "--task", "--skills", "--by", "--decision", "--function", "--merge", "--name", "--description", "--at", "--team", "--element", "--worker"];
+const VALUED = ["--venture", "--sponsor", "--mode", "--level", "--writes", "--ttl", "--task", "--skills", "--by", "--decision", "--function", "--merge", "--name", "--description", "--at", "--team", "--element", "--worker", "--api", "--model"];
 
-export function main(argv: string[]): number {
+export function main(argv: string[]): number | Promise<number> {
   const [dir, cmd = "list", ...rest] = argv;
   const flag = (n: string): string | undefined => { const i = rest.indexOf(n); return i >= 0 ? rest[i + 1] : undefined; };
   const list = (n: string): string[] | undefined => flag(n)?.split(",").map((s) => s.trim()).filter(Boolean);
@@ -749,6 +753,33 @@ export function main(argv: string[]): number {
     out(ts, ts.length ? ts.map((t) => `${t.id}  ${t.worker.padEnd(40)} issued ${t.issued_at} by ${t.issued_by}${t.revoked_at ? `, revoked ${t.revoked_at} by ${t.revoked_by}` : t.expires ? `, until ${t.expires}` : ""}`).join("\n") : "no worker tokens");
     return 0;
   }
+  if (cmd === "sandbox") {
+    const sub = positional[0] ?? "";
+    if (sub === "sync") {
+      const apiRaw = flag("--api");
+      if (!apiRaw) { console.error("usage: naive workers sandbox sync --api <host:port> [--model <host:port>] [--dry-run] [--json]"); return 2; }
+      const api = parseEndpoint(apiRaw);
+      const modelRaw = flag("--model");
+      const model = modelRaw ? parseEndpoint(modelRaw) : null;
+      if (!api || (modelRaw && !model)) { console.error("--api and --model take host:port, such as api.naive.test:443"); return 2; }
+      return runPromise(syncSandboxes(dir, { api, ...(model ? { model } : {}), dryRun: rest.includes("--dry-run") })).then((report) => {
+        const rows = [
+          ...report.pending.map((row) => `${row.worker}  ${row.action}  generation ${row.generation}  dry run`),
+          ...report.applied.map((row) => `${row.worker}  ${row.action}  ${row.sandbox_id ?? "no sandbox"}  generation ${row.generation}`),
+          ...report.errors.map((row) => `${row.worker}  ${row.error}`),
+        ];
+        out(report, rows.length ? rows.join("\n") : "nothing to do");
+        return report.ok ? 0 : 1;
+      });
+    }
+    if (!sub) { console.error("usage: naive workers sandbox <id> [--json] | sync --api <host:port> [--model <host:port>] [--dry-run] [--json]"); return 2; }
+    const view = runSync(sandboxOf(dir, sub));
+    const text = view.state === "none" || !view.sandbox_id
+      ? `${view.worker}  no sandbox${view.generation ? `, generation ${view.generation}, ${view.state}` : ""}`
+      : `${view.worker}  ${view.sandbox_id}  generation ${view.generation}  ${view.state}`;
+    out(view, text);
+    return 0;
+  }
   if (cmd === "revoke") {
     const worker = flag("--worker");
     if (!worker && !positional[0]) { console.error("usage: naive workers revoke (<token id> | --worker <id>) --by <who>"); return 2; }
@@ -756,17 +787,19 @@ export function main(argv: string[]): number {
     out(revoked.map(({ hash: _hash, ...t }) => t), revoked.length ? revoked.map((t) => `revoked ${t.id} for ${t.worker}`).join("\n") : "no live token matched");
     return revoked.length ? 0 : 1;
   }
-  console.error("usage: naive workers [list [--all]] | count | history [<id>] | deploy <role> --sponsor <person> [...] | activate|suspend|resume|end <id> --by <who> | expire | role <id> (--function <fn> | --merge a,b) --by <who> | promotions [--propose] | promote <role> --by <person> | token <id> --by <person> | tokens [<id>] | revoke (<token id> | --worker <id>) --by <who>   [--json]");
+  console.error("usage: naive workers [list [--all]] | count | history [<id>] | deploy <role> --sponsor <person> [...] | activate|suspend|resume|end <id> --by <who> | expire | role <id> (--function <fn> | --merge a,b) --by <who> | promotions [--propose] | promote <role> --by <person> | token <id> --by <person> | tokens [<id>] | revoke (<token id> | --worker <id>) --by <who> | sandbox <id> | sandbox sync --api <host:port> [--dry-run]   [--json]");
   return 2;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  try { process.exitCode = main(process.argv.slice(2)); }
-  catch (e) {
+  const fail = (e: unknown): void => {
     const hint = isObject(e) && typeof e.hint === "string" ? `\n${e.hint}` : "";
     console.error(`${e instanceof Error ? e.message : String(e)}${hint}`);
     process.exitCode = 1;
-  }
+  };
+  try {
+    Promise.resolve(main(process.argv.slice(2))).then((code) => { process.exitCode = code; }).catch(fail);
+  } catch (e) { fail(e); }
 }
 
 /** The default sponsor of a worker an agent spawns: the venture's founder. */

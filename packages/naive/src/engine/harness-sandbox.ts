@@ -28,8 +28,8 @@
 // does not read the workflows again. The printed settings are a plain function of those places. A missing element is an error that names the id.
 // --element and --worker together is refused: the worker path sets the actor and still protects every record place,
 // so it does not compose with a route limit. openshell is the tier 2 policy (runtime-policy.ts): it prints the
-// OpenShell sandbox policy for an active worker and writes nothing. Installing the files, the bridge that creates
-// a sandbox, proposals, MCP rules and connection providers are not built.
+// OpenShell sandbox policy for an active worker and writes nothing. Installing the harness files is not built.
+// The bridge that creates a sandbox is agents/openshell-bridge.ts. Proposals, MCP rules and connection providers are not built.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
