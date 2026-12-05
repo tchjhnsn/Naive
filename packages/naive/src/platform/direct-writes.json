@@ -216,6 +216,10 @@
     "packages/naive/src/platform/worker-tokens.ts": {
       "writes": 1,
       "why": "The hashes of the venture's worker tokens under .naive/, mode 0600; never a token and no record"
+    },
+    "packages/naive/src/engine/agents/openshell-bridge.ts": {
+      "writes": 2,
+      "why": "Temp policy files for the prover and the openshell CLI, and one append to .naive/sandboxes.jsonl. The sandbox id is not a record"
     }
   }
 }

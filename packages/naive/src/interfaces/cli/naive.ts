@@ -171,6 +171,9 @@
 //                                                   deploy a role as a worker, proposed until a person activates it;
 //                                                   suspend, resume, end and expire move it on; role and promotions
 //                                                   write a lead's temporary roles and propose them as durable
+//   naive workers sandbox <id> [--json] | sandbox sync --api <host:port> [--model <host:port>] [--dry-run] [--json]
+//                                                   the worker's sandbox and generation, and one pass over the
+//                                                   pending create, stop and delete actions
 //   naive tools recommend [--goal <id>] [--activity <id>] [--function <id>] [--json] [--propose]
 //                                                   which activities a goal needs to be visible, the tool kinds that
 //                                                   cover each, how they score on visibility and ownership, and the

@@ -55,6 +55,7 @@
     "packages/naive/src/engine": "B",
     "packages/naive/src/engine/anatomy": "B",
     "packages/naive/src/engine/agents": "D",
+    "packages/naive/src/engine/agents/openshell-bridge.ts": "D",
     "packages/naive/src/engine/kinds": "B",
     "packages/naive/src/engine/agents/teams.ts": "B",
     "packages/naive/src/engine/caching.ts": "A",
