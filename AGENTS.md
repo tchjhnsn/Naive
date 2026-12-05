@@ -1017,6 +1017,12 @@ Every surface is a view of the one graph, served by the router.
   Every note is compared with the records as they stood before any write, so an untouched note never writes old words back, and two notes that set one field differently are both refused.
   A row added or removed, a list gathered from several records, and a sentence read from several records are refused with what to do instead.
   Reading back an edit to a record note is not built (`node packages/naive/src/interfaces/harness/obsidian-test.ts`, `node packages/naive/src/interfaces/harness/obsidian-read-test.ts`).
+- `naive export retrieval [<venture dir>] --out <folder> [--format jsonl|md] [--json]` (`packages/naive/src/engine/retrieval-export.ts`) writes each syncable record as one cited document any index can read.
+  The text is plain prose, with a Source line for each field a dotted path of object keys reaches, and the citation is the last provenance line for that file that has a sha256.
+  It writes under `--out`, outside the venture, and a rerun replaces only the paths its marker lists.
+  Naive builds no index, no retrieval service and no vector search.
+  A record with no provenance line is left out.
+  Freshness on the document is not built (`node packages/naive/src/engine/retrieval-export-test.ts`).
 
 ## Starting, upgrading and moving a business
 

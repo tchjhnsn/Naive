@@ -180,6 +180,9 @@
 //   naive obsidian [<venture dir>] --read --from <the mirror's folder> [--dry-run] [--json]
 //                                                   the business as Obsidian notes, one per record, with a Bases
 //                                                   table per record type and per saved view; derived, read-only
+//   naive export retrieval [<venture dir>] --out <folder> [--format jsonl|md] [--json]
+//                                                   each syncable record as one cited document under --out, outside
+//                                                   the venture; a rerun writes the same bytes
 //   naive languages [criteria | score <file.json>] [--json]
 //   naive openapi
 //                                                   the language rubric's criteria, or a ranking of a system's
@@ -870,6 +873,10 @@ else if (cmd === "build" || cmd === "start") {
 } else if (cmd === "new") {
   // A new venture: create-venture's questions and scaffold, so the whole lifecycle starts from this one command.
   process.exit(run("packages/create-venture/index.mjs", rest));
+} else if (cmd === "export") {
+  if (rest[0] !== "retrieval") { console.error("usage: naive export retrieval [<venture dir>] --out <folder> [--format jsonl|md] [--json]"); process.exit(2); }
+  const args = rest.slice(1);
+  process.exit(run("packages/naive/src/engine/retrieval-export.ts", args.length && !args[0].startsWith("--") ? args : [here(), ...args]));
 } else if (cmd && cmd !== "help" && cmd !== "--help" && !rest.includes("--help")) {
   // Every other command is a record command: the routes, drafts, decisions and freshness over the router (EE-030).
   // They live in mentura.ts, and naive runs them, so one CLI covers the whole venture; mentura stays as an alias.

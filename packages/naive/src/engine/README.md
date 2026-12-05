@@ -189,6 +189,25 @@ Hosted mode (`NAIVE_RUNTIME=hosted`, [`packages/naive/src/core/runtime.ts`](../c
 | Interface | The element anatomy (EE-302) | `packages/naive/src/records/anatomy-parts.schema.json` at `packages/naive/src/functions/anatomy-parts.json`, the parts every APQC element has, and `packages/naive/src/records/anatomy-profiles.schema.json` at `packages/naive/src/functions/anatomy-profiles.json`, one rule per part, level and performer; generators `packages/naive/src/engine/generators/anatomy-parts.ts` and `packages/naive/src/engine/generators/anatomy-profiles.ts`, whose `ruleId` derives a rule's id, checked by `packages/naive/src/checks/check-anatomy.ts`. The element graph holds the skill, measure, decision-class, tool, worker, practice and control nodes the parts name (see [Anatomy nodes in the element graph](#anatomy-nodes-in-the-element-graph-ee-302)). Cells, grade and count are pure in `packages/naive/src/engine/anatomy/cells.ts` and `packages/naive/src/engine/anatomy/count.ts`. `frameworkCells` in `packages/naive/src/engine/anatomy/framework.ts` reads each element's framework cells from the graph, and `packages/naive/src/engine/anatomy/function-cells.ts` rolls those cells from the task up to the category with `rollUp`. `naive anatomy show <element> [--json]` prints one element. `check-anatomy.ts --complete` grades each element's framework cells with `frameworkCells`, so a required cell keeps the neighbours the graph holds. Built is the ceiling and complete means verified, so `--complete` fails on the shipped PCF. `naive check` runs the check and does not pass `--complete`. The graph reads no practice or control yet, though the `element-anatomy` record holds them (not built). The business layer is `naive anatomy count` and `naive anatomy gaps`. A command that prints one function's roll-up is not built | defined |
 | Every layer | Tool integrations | `packages/naive/src/records/integration.schema.json`, `<layer>/tooling/integrations.json`, `check-integrations.ts` (interfaces reach at least four layers) | defined |
 
+## Retrieval export
+
+`naive export retrieval [<venture dir>] --out <folder> [--format jsonl|md] [--json]` writes each syncable record as one cited document (`packages/naive/src/engine/retrieval-export.ts`). A path from `syncablePaths` stays only when `recordFiles` names it too. The citation is the last provenance line for that file with a sha256. The text is plain prose. A string, number or boolean reached by object keys is followed by a Source line. `--out` is a folder outside the venture. A second run writes the same bytes. The test is `packages/naive/src/engine/retrieval-export-test.ts`.
+
+```mermaid
+flowchart LR
+  records[Venture records]
+  filter[syncable]
+  cite[Provenance line]
+  doc[Cited document]
+  out[Folder outside the venture]
+  index[Any index]
+  records --> filter --> doc
+  cite --> doc
+  doc --> out --> index
+```
+
+Naive builds no index, no retrieval service and no vector search. A record with no provenance line is left out. Freshness on the document is not built.
+
 ## Docs next to the code
 
 Every README in this repo, this one included, and every playbook under `packages/naive/library/packages/*/playbooks/` is checked by `packages/naive/src/checks/check-docs-claims.ts`: the paths, commands and routes it names must exist and its relative Markdown links, inline or reference-style, must resolve (HTML `href` and `src` are not checked). A pull request that changes code here, meaning any file that is not `.md` or `.mdx` and not under a `playbooks/` folder, owes this README an update, or a line in its body that starts with `No docs change: ` and gives a real reason (`.github/workflows/docs-required.yml`). New READMEs follow `docs/readme-template.md`.
