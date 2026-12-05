@@ -77,6 +77,7 @@
     "packages/naive/src/engine/workspace.ts": "A",
     "packages/naive/src/engine/adapters.ts": "C",
     "packages/naive/src/engine/harness-sandbox.ts": "C",
+    "packages/naive/src/engine/runtime-policy.ts": "B",
     "packages/naive/src/engine/runtime-providers.ts": "B",
 
     "packages/naive/src/router": "B",

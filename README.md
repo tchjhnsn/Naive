@@ -159,6 +159,7 @@ A role is a catalog entry; a digital worker is one role deployed as a running ag
 | `naive staffing` | The specification gates asked of the records, then the staffing plan a person decides |
 | `naive role check <role>` | Run a role's program: the checks derived from its `role.json` and the library's own |
 | `naive sandbox <claude-code\|codex>` | The harness settings that deny direct writes to records and allow the MCP server |
+| `naive sandbox openshell --worker <id> --api <host:port>` | The OpenShell policy for an active worker. It writes nothing. The bridge that creates a sandbox is not built |
 
 [`roles/`](./packages/naive/src/roles/README.md) is the role library, and [`agents/`](./agents/README.md) holds the roles that work on Naive itself (EE-238).
 

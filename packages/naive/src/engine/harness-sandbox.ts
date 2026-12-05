@@ -5,7 +5,9 @@
 // reach and provenance hold. Naive ships an interface to the harness's own sandbox and never a sandbox of its own.
 //
 //   naive sandbox <claude-code|codex> [--worker <id>] [--element <id>] [--json]
+//   naive sandbox openshell --worker <id> --api <host:port> [--boundary] [--json]
 //   node packages/naive/src/engine/harness-sandbox.ts <venture dir> <claude-code|codex> [--worker <id>] [--element <id>] [--json]
+//   node packages/naive/src/engine/harness-sandbox.ts <venture dir> openshell --worker <id> --api <host:port> [--boundary] [--json]
 //
 // The protected places are the business folder's top-level folders and files that hold a record or a log the data
 // model names (two levels down under src/ and k-base/, whose first level holds functions), with code folders (repo/,
@@ -25,8 +27,9 @@
 // Those routes come from the element graph (elementWork), and each route's files come from the route table, so this
 // does not read the workflows again. The printed settings are a plain function of those places. A missing element is an error that names the id.
 // --element and --worker together is refused: the worker path sets the actor and still protects every record place,
-// so it does not compose with a route limit. Installing the files, OpenShell (tier 2) and a harness other than these
-// two are not built.
+// so it does not compose with a route limit. openshell is the tier 2 policy (runtime-policy.ts): it prints the
+// OpenShell sandbox policy for an active worker and writes nothing. Installing the files, the bridge that creates
+// a sandbox, proposals, MCP rules and connection providers are not built.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -34,7 +37,9 @@ import { runSync } from "../core/effect/run.ts";
 import { logicalFiles, physical, ventureFile } from "../core/venture-paths.ts";
 import { pathKind } from "../records/index.ts";
 import { routes } from "../records/routes/routes.ts";
-import { WORKERS } from "./agents/reach.ts";
+import { roleReach, WORKERS } from "./agents/reach.ts";
+import { policyFor, policyYaml } from "./runtime-policy.ts";
+import type { Policy, Provider } from "./runtime-policy.ts";
 import { elementWork, shippedGraph } from "./element-graph.ts";
 
 export const HARNESSES = ["claude-code", "codex"] as const;
@@ -181,14 +186,58 @@ export function sandboxFor(dir: string, harness: string, { worker, element }: { 
   return { ok: true, harness: harness as Harness, actor, element: element ?? null, routes: routesOut, element_places: elementPlaces, places, files };
 }
 
+const USAGE = [
+  "usage: node packages/naive/src/engine/harness-sandbox.ts <venture dir> <claude-code|codex> [--worker <id>] [--element <id>] [--json]",
+  "       node packages/naive/src/engine/harness-sandbox.ts <venture dir> openshell --worker <id> --api <host:port> [--boundary] [--json]",
+].join("\n");
+
+/** host:port as the API flag gives it. The host is not checked here; policyFor refuses one that is not a hostname. */
+function parseApi(raw: string): { ok: true; error?: undefined; usage?: undefined; api: { host: string; port: number } } | { ok: false; error: string; usage: true } {
+  const colon = raw.lastIndexOf(":");
+  const host = colon < 0 ? "" : raw.slice(0, colon);
+  const port = Number(colon < 0 ? "" : raw.slice(colon + 1));
+  if (!host || host.startsWith("-") || !Number.isInteger(port)) return { ok: false, usage: true, error: "--api takes host:port, such as api.naive.test:443" };
+  return { ok: true, api: { host, port } };
+}
+
+/** The OpenShell policy for one worker of this business. Reads the worker and its role's write reach, then
+ *  policyFor. Prints nothing. */
+export function openshellFor(dir: string, { worker, api, element }: { worker?: string; api?: string; element?: string }): { ok: true; error?: undefined; usage?: undefined; policy: Policy; boundary: Policy; providers: Provider[]; policyYaml: string; boundaryYaml: string } | { ok: false; error: string; usage?: boolean } {
+  if (element) return { ok: false, error: "--element and openshell do not compose: the policy is the worker's writes, and --element limits harness places" };
+  if (!worker || !api) return { ok: false, usage: true, error: USAGE };
+  if (!existsSync(ventureFile(dir, "venture.json"))) return { ok: false, error: `${dir} has no venture.json` };
+  const venture = JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")) as { id?: unknown };
+  if (typeof venture.id !== "string") return { ok: false, error: `${dir} venture.json has no id` };
+  const file = ventureFile(dir, `${WORKERS}/${worker}.json`);
+  if (!existsSync(file)) return { ok: false, error: `no worker ${worker} (${WORKERS}/${worker}.json)` };
+  const w = JSON.parse(readFileSync(file, "utf8")) as { id?: string; status?: string; role?: string; writes?: unknown };
+  const writes = w.writes;
+  if (w.id && w.id !== worker) return { ok: false, error: `worker file ${worker} names id ${w.id}` };
+  if (typeof w.role !== "string" || !Array.isArray(writes) || writes.some((g) => typeof g !== "string")) return { ok: false, error: `worker ${worker} needs a role and write globs` };
+  const roleWrites = roleReach(w.role, dir);
+  if (roleWrites === null) return { ok: false, error: `worker ${worker}'s role ${w.role} is not one an agent is deployed as` };
+  const parsed = parseApi(api);
+  if (!parsed.ok) return { ok: false, error: parsed.error, usage: true };
+  const mapped = policyFor({ worker: { id: worker, status: w.status ?? "", role: w.role, writes: writes as string[] }, roleWrites, venture: venture.id, api: parsed.api });
+  if (!mapped.ok) return { ok: false, error: mapped.error };
+  return { ok: true, policy: mapped.policy, boundary: mapped.boundary, providers: mapped.providers, policyYaml: policyYaml(mapped.policy), boundaryYaml: policyYaml(mapped.boundary) };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const argv = process.argv.slice(2);
   const flag = (n: string): string | undefined => { const i = argv.indexOf(n); return i < 0 ? undefined : argv[i + 1]; };
-  const valued = new Set(["--worker", "--element"]);
+  const valued = new Set(["--worker", "--element", "--api"]);
   const [dir, harness] = argv.filter((a, i) => !a.startsWith("--") && !valued.has(argv[i - 1] ?? ""));
-  if (!dir || !harness) { console.error("usage: node packages/naive/src/engine/harness-sandbox.ts <venture dir> <claude-code|codex> [--worker <id>] [--element <id>] [--json]"); process.exit(2); }
+  if (!dir || !harness) { console.error(USAGE); process.exit(2); }
   const element = flag("--element");
-  if (argv.includes("--element") && (!element || element.startsWith("--"))) { console.error("usage: node packages/naive/src/engine/harness-sandbox.ts <venture dir> <claude-code|codex> [--worker <id>] [--element <id>] [--json]"); process.exit(2); }
+  if (argv.includes("--element") && (!element || element.startsWith("--"))) { console.error(USAGE); process.exit(2); }
+  if (harness === "openshell") {
+    const out = openshellFor(dir, { worker: flag("--worker"), api: flag("--api"), element });
+    if (!out.ok) { console.error(out.error); process.exit(out.usage ? 2 : 1); }
+    if (argv.includes("--json")) { console.log(JSON.stringify({ policy: out.policy, boundary: out.boundary, providers: out.providers }, null, 2)); process.exit(0); }
+    console.log(argv.includes("--boundary") ? out.boundaryYaml : out.policyYaml);
+    process.exit(0);
+  }
   const r = sandboxFor(dir, harness, { worker: flag("--worker"), element });
   if (!r.ok) { console.error(r.error); process.exit(1); }
   if (argv.includes("--json")) { console.log(JSON.stringify(r, null, 2)); process.exit(0); }

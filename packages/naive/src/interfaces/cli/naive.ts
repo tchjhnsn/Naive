@@ -213,6 +213,9 @@
 //                                                   print the harness settings that deny direct writes to records and
 //                                                   allow the naive MCP server; --element limits the places to that
 //                                                   element's routes (EE-302); writes nothing
+//   naive sandbox openshell --worker <id> --api <host:port> [--boundary] [--json]
+//                                                   print the OpenShell sandbox policy for an active worker, or the
+//                                                   role's boundary with --boundary; writes nothing
 //   naive watch [--once] [--list] [--every <duration>] [--json]
 //                                                   find records changed outside the router and file a decision for
 //                                                   each: adopt the change or restore the last recorded version
