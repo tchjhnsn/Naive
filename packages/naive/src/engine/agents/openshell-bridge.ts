@@ -18,7 +18,14 @@
 // Hosted, with no agent hook registered, sync refuses with missingHook. A laptop uses openShellAgent,
 // and NAIVE_AGENT_CMD is left as it is.
 //
-// Not built: proposals as decisions (step 4), MCP rules (step 5), connection providers (step 6).
+// Proposals are decisions (step 4). syncProposals reads `openshell rule get <sandbox> --status pending`
+// and files one open decision per rule through propose, drafted by the framework. A person decides.
+// Allow runs `openshell rule approve` and appends the rule to .naive/sandbox-rules.jsonl for that worker.
+// Deny runs `openshell rule reject --reason` with the person's reason. The worker record is not written,
+// so writes never change. A sandbox whose OpenShell approves rules by itself is not started.
+// The prover's verdict is the decision's evidence, or "not checked" when openshell-prover is not installed.
+//
+// Not built: MCP rules, connection providers in the policy, a workspace sandbox, the mcp network rule.
 
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -34,14 +41,20 @@ import type { Entry } from "../../core/provenance.ts";
 import { type AgentHook, type CommandResult, HostedRefusal, hostHook, isHosted, missingHook } from "../../core/runtime.ts";
 import { ventureFile } from "../../core/venture-paths.ts";
 import { nowIso } from "../../platform/clock.ts";
+import { decisionFile, propose } from "../decisions.ts";
 import { policyFor, policyYaml } from "../runtime-policy.ts";
 import type { Provider } from "../runtime-policy.ts";
 import { WORKERS, roleReach } from "./reach.ts";
 import { STATUSES, eventBetween, worker } from "../kinds/worker.ts";
 import type { Phase, WorkerStatus } from "../kinds/worker.ts";
+import { applyChoice, automaticApprovalOn, candidateYaml, connectionFrom, decisionIdFor, parsePending, proposalClass, proposalNote, proverEvidence, ruleFromNote } from "./openshell-proposals.ts";
+import type { ConnectionForClass, PendingRule } from "./openshell-proposals.ts";
 
 /** Where a venture records sandbox ids. Not a record, and not a field of the worker. */
 export const SANDBOX_LOG = ".naive/sandboxes.jsonl";
+
+/** Where a venture records an approved or denied network rule, by worker. Not a field of the worker. */
+export const RULES_LOG = ".naive/sandbox-rules.jsonl";
 
 export type SandboxAction = "create" | "stop" | "delete";
 export type SandboxState = "none" | "running" | "stopped" | "deleted";
@@ -285,6 +298,44 @@ async function prove(policy: string, boundary: string, injected: CommandRunner |
   }
 }
 
+/** True only when the CLI says this OpenShell approves rules with no person. A missing CLI is off. */
+async function approvalIsAutomatic(run: CommandRunner): Promise<boolean> {
+  try {
+    const result = await run(["config", "get", "automatic-approval"]);
+    if (enoent(result.error) || result.status !== 0) return false;
+    return automaticApprovalOn(result.stdout);
+  } catch {
+    return false;
+  }
+}
+
+/** The prover's words, or "not checked" when it is not installed or there is no boundary. */
+async function verdictFor(rule: PendingRule, boundary: string | null, injected: CommandRunner | undefined): Promise<string> {
+  if (!boundary) return proverEvidence(null);
+  const dir = mkdtempSync(join(tmpdir(), "naive-sandbox-proposal-"));
+  const policyPath = join(dir, "candidate.yaml");
+  const boundaryPath = join(dir, "boundary.yaml");
+  try {
+    writeTemp(policyPath, candidateYaml(rule));
+    writeTemp(boundaryPath, boundary);
+    let result: CommandResult | "skip";
+    if (injected) result = await injected(["check", policyPath, "--boundary", boundaryPath]);
+    else {
+      const probe = spawnSync("openshell-prover", ["check", "--help"], { encoding: "utf8" });
+      if (enoent(probe.error)) result = "skip";
+      else {
+        const ran = spawnSync("openshell-prover", ["check", policyPath, "--boundary", boundaryPath], { encoding: "utf8" });
+        result = { status: ran.status, stdout: ran.stdout ?? "", stderr: ran.stderr ?? "", ...(ran.error ? { error: ran.error } : {}) };
+      }
+    }
+    if (result === "skip" || enoent(result.error)) return proverEvidence(null);
+    const text = result.status === 0 ? (result.stdout || "within the boundary") : (result.stderr || result.stdout || "refused");
+    return proverEvidence(text);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 /**
  * The OpenShell implementation of the agent hook. `run` is the openshell CLI.
  * create writes the policy, then `sandbox create`, `policy apply` and `provider attach`.
@@ -351,8 +402,22 @@ async function callHook(hook: AgentHook, action: SandboxAction, spec: Parameters
   }
 }
 
-/** The one append to the sandbox log. */
-const appendLog = (path: string, line: SandboxLogLine) => Effect.gen(function* () {
+export type RuleLogLine = {
+  readonly at: string;
+  readonly worker: string;
+  readonly sandbox_id: string | null;
+  readonly decision: string;
+  readonly hash: string;
+  readonly host: string;
+  readonly action: string;
+  readonly rule: string;
+  readonly answer: "allow" | "deny";
+  readonly by: string;
+  readonly reason: string;
+};
+
+/** The one append. Sandbox lines and rule lines share it, so the direct-write count stays one append. */
+const appendLog = (path: string, line: SandboxLogLine | RuleLogLine) => Effect.gen(function* () {
   const fs = yield* VentureFs;
   yield* fs.append(path, JSON.stringify(line) + "\n");
 });
@@ -466,6 +531,14 @@ export const syncSandboxes = (dir: string, opts: SyncOptions): Effect.Effect<Syn
         errors.push({ worker: transition.worker, error: refused });
         continue;
       }
+      if (opts.run || !isHosted()) {
+        const automatic = yield* Effect.promise(() => approvalIsAutomatic(opts.run ?? spawnOpenShell));
+        if (automatic) {
+          blocked.add(transition.worker);
+          errors.push({ worker: transition.worker, error: `automatic approval is on, so ${transition.worker} is not started: a person decides every network rule` });
+          continue;
+        }
+      }
       spec = {
         worker: record.id,
         generation,
@@ -523,4 +596,262 @@ export const sandboxOf = (dir: string, id: string): Effect.Effect<SandboxView, N
     if (line.worker === id) view = fold(view, line);
   }
   return view;
+});
+
+export type ProposalSyncOptions = {
+  /** The API host the worker's boundary policy is built for. Without it the prover is not asked. */
+  readonly api?: { readonly host: string; readonly port: number };
+  /** The openshell CLI. Tests pass a stand-in. The laptop default spawns `openshell`. */
+  readonly run?: CommandRunner;
+  /** The prover. Tests pass a stand-in. The default runs openshell-prover when it is on PATH. */
+  readonly prover?: CommandRunner;
+  /** Connections whose endpoints name a host. Omitted, the venture's it/connections are read. */
+  readonly connections?: readonly ConnectionForClass[];
+};
+
+export type FiledProposal = {
+  readonly worker: string;
+  readonly decision: string;
+  readonly class: string;
+  readonly evidence: string;
+};
+
+export type AppliedProposal = {
+  readonly worker: string;
+  readonly decision: string;
+  readonly answer: "allow" | "deny";
+};
+
+export type ProposalReport = {
+  readonly ok: boolean;
+  readonly filed: readonly FiledProposal[];
+  readonly skipped: readonly string[];
+  readonly applied: readonly AppliedProposal[];
+  readonly errors: readonly { readonly worker: string; readonly error: string }[];
+};
+
+type OpenDecision = {
+  readonly id: string;
+  readonly status: string;
+  readonly answer: string | null;
+  readonly approvedBy: string | null;
+  readonly note: string;
+  readonly worker: string;
+  readonly reasons: readonly { readonly claim: string; readonly kind: string }[];
+};
+
+function readSandboxLines(text: string): SandboxLogLine[] | string {
+  const lines: SandboxLogLine[] = [];
+  for (const row of text.split("\n")) {
+    if (!row.trim()) continue;
+    let parsed: unknown;
+    try { parsed = JSON.parse(row); } catch { return `${SANDBOX_LOG} has a line that is not JSON`; }
+    const line = parseLine(parsed);
+    if (!line) return `${SANDBOX_LOG} has a line this bridge cannot read`;
+    lines.push(line);
+  }
+  return lines;
+}
+
+function reasonRows(value: unknown): { claim: string; kind: string }[] {
+  if (!Array.isArray(value)) return [];
+  const out: { claim: string; kind: string }[] = [];
+  for (const row of value) {
+    if (!isRecord(row) || typeof row.claim !== "string" || typeof row.kind !== "string") continue;
+    out.push({ claim: row.claim, kind: row.kind });
+  }
+  return out;
+}
+
+function decisionOf(value: unknown): OpenDecision | null {
+  if (!isRecord(value) || typeof value.id !== "string" || typeof value.status !== "string") return null;
+  const decides = isRecord(value.decides) && typeof value.decides.path === "string" ? value.decides.path : "";
+  const prefix = `${WORKERS}/`;
+  const worker = decides.startsWith(prefix) && decides.endsWith(".json") ? decides.slice(prefix.length, -".json".length) : "";
+  const provenance = isRecord(value.provenance) ? value.provenance : {};
+  const approvedBy = typeof provenance.approved_by === "string" ? provenance.approved_by : null;
+  return {
+    id: value.id,
+    status: value.status,
+    answer: typeof value.answer === "string" ? value.answer : null,
+    approvedBy,
+    note: typeof value.note === "string" ? value.note : "",
+    worker,
+    reasons: [...reasonRows(value.reasons), ...reasonRows(provenance.reasons)],
+  };
+}
+
+function parseRuleLine(value: unknown): RuleLogLine | null {
+  if (!isRecord(value)) return null;
+  const worker = value.worker;
+  const decision = value.decision;
+  const hash = value.hash;
+  const answer = value.answer;
+  const sandbox = value.sandbox_id;
+  if (typeof worker !== "string" || typeof decision !== "string" || typeof hash !== "string") return null;
+  if (answer !== "allow" && answer !== "deny") return null;
+  if (sandbox !== null && typeof sandbox !== "string") return null;
+  const sandboxId: string | null = typeof sandbox === "string" ? sandbox : null;
+  return {
+    at: typeof value.at === "string" ? value.at : "",
+    worker,
+    sandbox_id: sandboxId,
+    decision,
+    hash,
+    host: typeof value.host === "string" ? value.host : "",
+    action: typeof value.action === "string" ? value.action : "",
+    rule: typeof value.rule === "string" ? value.rule : "",
+    answer,
+    by: typeof value.by === "string" ? value.by : "",
+    reason: typeof value.reason === "string" ? value.reason : "",
+  };
+}
+
+/** The sandboxes that are running now, one per worker. */
+export const runningSandboxes = (dir: string): Effect.Effect<{ worker: string; sandbox_id: string }[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+  const fs = yield* VentureFs;
+  const logPath = ventureFile(dir, SANDBOX_LOG);
+  if (!(yield* fs.exists(logPath))) return [];
+  const lines = readSandboxLines(yield* fs.readText(logPath));
+  if (typeof lines === "string") return yield* new Refused({ rule: "sandbox", message: lines });
+  const out: { worker: string; sandbox_id: string }[] = [];
+  for (const [workerId, view] of viewsOf(lines)) {
+    if (view.state === "running" && view.sandbox_id) out.push({ worker: workerId, sandbox_id: view.sandbox_id });
+  }
+  return out;
+});
+
+/** The rules recorded for one worker. Allow and deny are both kept, so a rerun does not ask again. */
+export const rulesFor = (dir: string, worker: string): Effect.Effect<RuleLogLine[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+  const fs = yield* VentureFs;
+  const logPath = ventureFile(dir, RULES_LOG);
+  if (!(yield* fs.exists(logPath))) return [];
+  const out: RuleLogLine[] = [];
+  for (const row of (yield* fs.readText(logPath)).split("\n")) {
+    if (!row.trim()) continue;
+    let parsed: unknown;
+    try { parsed = JSON.parse(row); } catch { return yield* new Refused({ rule: "sandbox", message: `${RULES_LOG} has a line that is not JSON` }); }
+    const line = parseRuleLine(parsed);
+    if (!line) return yield* new Refused({ rule: "sandbox", message: `${RULES_LOG} has a line this bridge cannot read` });
+    if (line.worker === worker) out.push(line);
+  }
+  return out;
+});
+
+async function runRule(run: CommandRunner, args: readonly string[]): Promise<{ error: string | null; stdout: string }> {
+  try {
+    const result = await run(args);
+    return { error: commandError(result, `openshell ${args.slice(0, 2).join(" ")} failed`), stdout: result.stdout };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error), stdout: "" };
+  }
+}
+
+/**
+ * Files one open decision per pending network rule, and applies the ones a person has decided.
+ * A rerun files nothing already filed, in any status, and runs approve or reject only once.
+ * The worker record is not written.
+ */
+export const syncProposals = (dir: string, opts: ProposalSyncOptions = {}): Effect.Effect<ProposalReport, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+  const fs = yield* VentureFs;
+  const venturePath = ventureFile(dir, "venture.json");
+  if (!(yield* fs.exists(venturePath))) return yield* new NotFound({ what: "venture.json", path: "venture.json" });
+  const venture = yield* readJson(venturePath);
+  if (!isRecord(venture) || typeof venture.id !== "string") return yield* new Refused({ rule: "sandbox", message: "venture.json has no id" });
+  const run = opts.run ?? spawnOpenShell;
+  const sandboxes = yield* runningSandboxes(dir);
+  let connections: readonly ConnectionForClass[];
+  if (opts.connections) connections = opts.connections;
+  else {
+    const found: ConnectionForClass[] = [];
+    for (const name of yield* fs.list(ventureFile(dir, "it/connections"))) {
+      if (!name.endsWith(".json")) continue;
+      let parsed: unknown;
+      try { parsed = JSON.parse(yield* fs.readText(ventureFile(dir, `it/connections/${name}`))); } catch { continue; }
+      const connection = connectionFrom(parsed);
+      if (connection) found.push(connection);
+    }
+    connections = found;
+  }
+  const filed: FiledProposal[] = [];
+  const skipped: string[] = [];
+  const applied: AppliedProposal[] = [];
+  const errors: { worker: string; error: string }[] = [];
+  const sandboxOfWorker = new Map(sandboxes.map((row) => [row.worker, row.sandbox_id]));
+  for (const sandbox of sandboxes) {
+    const listed = yield* Effect.promise(() => runRule(run, ["rule", "get", sandbox.sandbox_id, "--status", "pending"]));
+    if (listed.error) { errors.push({ worker: sandbox.worker, error: listed.error }); continue; }
+    const pending = parsePending(listed.stdout);
+    if (pending.ok === false) { errors.push({ worker: sandbox.worker, error: pending.error }); continue; }
+    let boundary: string | null = null;
+    if (opts.api) {
+      const file = ventureFile(dir, `${WORKERS}/${sandbox.worker}.json`);
+      if (yield* fs.exists(file)) {
+        const record = parseWorker(yield* readJson(file));
+        const roleWrites = record ? roleReach(record.role, dir) : null;
+        if (record && roleWrites) {
+          const mapped = policyFor({
+            worker: { id: record.id, status: "active", role: record.role, writes: record.writes },
+            roleWrites, venture: venture.id, api: opts.api,
+          });
+          if (mapped.ok) boundary = policyYaml(mapped.boundary);
+        }
+      }
+    }
+    for (const rule of pending.rules) {
+      const id = decisionIdFor(sandbox.worker, rule.hash);
+      if (decisionFile(dir, id)) { skipped.push(id); continue; }
+      const evidence = yield* Effect.promise(() => verdictFor(rule, boundary, opts.prover));
+      const decisionClass = proposalClass({ host: rule.host, action: rule.action, path: rule.path }, connections);
+      const where = rule.path ? `${rule.action} ${rule.path}` : rule.action;
+      const result = yield* Effect.sync(() => propose(dir, {
+        id,
+        question: `Allow ${sandbox.worker} to reach ${rule.host} (${where})?`,
+        class: decisionClass,
+        options: ["allow", "deny"],
+        decides: { record: "worker", path: `${WORKERS}/${sandbox.worker}.json` },
+        layer: "operations",
+        note: proposalNote(evidence, rule),
+        reasons: [{ claim: evidence, kind: "context" }],
+      }, { framework: true, agentId: "openshell-bridge", via: "cli" }));
+      if (!result.ok) { errors.push({ worker: sandbox.worker, error: result.error }); continue; }
+      filed.push({ worker: sandbox.worker, decision: id, class: decisionClass, evidence });
+    }
+  }
+  const recorded = new Set<string>();
+  const rulesPath = ventureFile(dir, RULES_LOG);
+  if (yield* fs.exists(rulesPath)) {
+    for (const row of (yield* fs.readText(rulesPath)).split("\n")) {
+      if (!row.trim()) continue;
+      let parsed: unknown;
+      try { parsed = JSON.parse(row); } catch { return yield* new Refused({ rule: "sandbox", message: `${RULES_LOG} has a line that is not JSON` }); }
+      const line = parseRuleLine(parsed);
+      if (!line) return yield* new Refused({ rule: "sandbox", message: `${RULES_LOG} has a line this bridge cannot read` });
+      recorded.add(line.decision);
+    }
+  }
+  for (const name of yield* fs.list(ventureFile(dir, "decisions"))) {
+    if (!name.startsWith("sandbox-") || !name.endsWith(".decision.json")) continue;
+    const decision = decisionOf(yield* readJson(ventureFile(dir, `decisions/${name}`)));
+    if (!decision || !decision.worker) continue;
+    const choice = applyChoice({ status: decision.status, answer: decision.answer, approvedBy: decision.approvedBy, recorded: recorded.has(decision.id), reasons: decision.reasons });
+    if (choice.act === "wait" || choice.act === "skip") continue;
+    const rule = ruleFromNote(decision.note);
+    if (!rule) { errors.push({ worker: decision.worker, error: `${decision.id} has no rule to apply` }); continue; }
+    const sandboxId = sandboxOfWorker.get(decision.worker) ?? "";
+    const args = choice.act === "approve"
+      ? ["rule", "approve", rule.hash, "--sandbox", sandboxId]
+      : ["rule", "reject", rule.hash, "--sandbox", sandboxId, "--reason", choice.reason];
+    const ran = yield* Effect.promise(() => runRule(run, args));
+    if (ran.error) { errors.push({ worker: decision.worker, error: ran.error }); continue; }
+    const line: RuleLogLine = {
+      at: nowIso(), worker: decision.worker, sandbox_id: sandboxId || null, decision: decision.id, hash: rule.hash,
+      host: rule.host, action: rule.action, rule: rule.rule, answer: choice.act === "approve" ? "allow" : "deny",
+      by: decision.approvedBy ?? "", reason: choice.act === "reject" ? choice.reason : "",
+    };
+    yield* appendLog(rulesPath, line);
+    recorded.add(decision.id);
+    applied.push({ worker: decision.worker, decision: decision.id, answer: line.answer });
+  }
+  return { ok: errors.length === 0, filed, skipped, applied, errors };
 });

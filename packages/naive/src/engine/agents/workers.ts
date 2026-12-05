@@ -26,6 +26,8 @@
 //   naive workers sandbox <id> [--json]            the worker's sandbox id and generation, from .naive/sandboxes.jsonl
 //   naive workers sandbox sync --api <host:port> [--model <host:port>] [--dry-run] [--json]
 //                                                   apply each pending sandbox action once. Hosted, with no agent hook, this refuses.
+//   naive workers sandbox proposals [--api <host:port>] [--json]
+//                                                   file one decision per pending network rule, and apply the ones a person decided
 //
 // A worker token (packages/naive/src/platform/worker-tokens.ts) lets whatever runs a worker prove to the API which
 // worker it is. Only a person issues one, only to an active worker, and it expires with the worker; ending a worker,
@@ -62,7 +64,7 @@ import { catalog } from "../departments.ts";
 import { approve, decisionFile, founderName, merge, notVenturePerson, propose, refusedPerson } from "../decisions.ts";
 import { functionAgent, naivePath } from "./function-spec.ts";
 import { WORKERS, deployerReach, functionOfAgent, narrowWrites, portfolioOf, readWorker, roleReach, workerOfAgent, workerReach } from "./reach.ts";
-import { parseEndpoint, sandboxOf, syncSandboxes } from "./openshell-bridge.ts";
+import { parseEndpoint, sandboxOf, syncProposals, syncSandboxes } from "./openshell-bridge.ts";
 import { VENTURE_ROLES, isPersonRole, loadRoles } from "../../roles/roles.ts";
 import { TEAMS, readTeam, vacantSeat } from "./teams.ts";
 import { eventBetween, fieldRules, transition, worker, REGISTERED as WORKER_KIND } from "../kinds/worker.ts";
@@ -772,7 +774,22 @@ export function main(argv: string[]): number | Promise<number> {
         return report.ok ? 0 : 1;
       });
     }
-    if (!sub) { console.error("usage: naive workers sandbox <id> [--json] | sync --api <host:port> [--model <host:port>] [--dry-run] [--json]"); return 2; }
+    if (sub === "proposals") {
+      const apiRaw = flag("--api");
+      const api = apiRaw ? parseEndpoint(apiRaw) : null;
+      if (apiRaw && !api) { console.error("--api takes host:port, such as api.naive.test:443"); return 2; }
+      return runPromise(syncProposals(dir, { ...(api ? { api } : {}) })).then((report) => {
+        const rows = [
+          ...report.filed.map((row) => `filed ${row.decision}  ${row.class}  ${row.evidence}`),
+          ...report.skipped.map((id) => `left ${id}`),
+          ...report.applied.map((row) => `${row.answer} ${row.decision}`),
+          ...report.errors.map((row) => `${row.worker}  ${row.error}`),
+        ];
+        out(report, rows.length ? rows.join("\n") : "nothing to do");
+        return report.ok ? 0 : 1;
+      });
+    }
+    if (!sub) { console.error("usage: naive workers sandbox <id> [--json] | sync --api <host:port> [--model <host:port>] [--dry-run] [--json] | proposals [--api <host:port>] [--json]"); return 2; }
     const view = runSync(sandboxOf(dir, sub));
     const text = view.state === "none" || !view.sandbox_id
       ? `${view.worker}  no sandbox${view.generation ? `, generation ${view.generation}, ${view.state}` : ""}`
@@ -787,7 +804,7 @@ export function main(argv: string[]): number | Promise<number> {
     out(revoked.map(({ hash: _hash, ...t }) => t), revoked.length ? revoked.map((t) => `revoked ${t.id} for ${t.worker}`).join("\n") : "no live token matched");
     return revoked.length ? 0 : 1;
   }
-  console.error("usage: naive workers [list [--all]] | count | history [<id>] | deploy <role> --sponsor <person> [...] | activate|suspend|resume|end <id> --by <who> | expire | role <id> (--function <fn> | --merge a,b) --by <who> | promotions [--propose] | promote <role> --by <person> | token <id> --by <person> | tokens [<id>] | revoke (<token id> | --worker <id>) --by <who> | sandbox <id> | sandbox sync --api <host:port> [--dry-run]   [--json]");
+  console.error("usage: naive workers [list [--all]] | count | history [<id>] | deploy <role> --sponsor <person> [...] | activate|suspend|resume|end <id> --by <who> | expire | role <id> (--function <fn> | --merge a,b) --by <who> | promotions [--propose] | promote <role> --by <person> | token <id> --by <person> | tokens [<id>] | revoke (<token id> | --worker <id>) --by <who> | sandbox <id> | sandbox sync --api <host:port> [--dry-run] | sandbox proposals [--api <host:port>]   [--json]");
   return 2;
 }
 

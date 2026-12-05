@@ -174,6 +174,8 @@
 //   naive workers sandbox <id> [--json] | sandbox sync --api <host:port> [--model <host:port>] [--dry-run] [--json]
 //                                                   the worker's sandbox and generation, and one pass over the
 //                                                   pending create, stop and delete actions
+//   naive workers sandbox proposals [--api <host:port>] [--json]
+//                                                   one decision per pending network rule, then the ones a person decided
 //   naive tools recommend [--goal <id>] [--activity <id>] [--function <id>] [--json] [--propose]
 //                                                   which activities a goal needs to be visible, the tool kinds that
 //                                                   cover each, how they score on visibility and ownership, and the
