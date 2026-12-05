@@ -11,11 +11,12 @@
 //
 // Not wired into policyFor. That join is not built.
 
-import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 import type { Connection } from "../records/types/records.d.ts";
 
-const require = createRequire(import.meta.url);
-const catalog = require("../functions/it/capability-clusters.json") as {
+// Read by path, as anatomy/business.ts reads it, so engine takes no import edge to functions (which imports engine).
+const CLUSTERS = new URL("../functions/it/capability-clusters.json", import.meta.url);
+const catalog = JSON.parse(readFileSync(CLUSTERS, "utf8")) as {
   clusters: { id: string; functions: string[] }[];
 };
 
