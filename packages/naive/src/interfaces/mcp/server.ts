@@ -129,6 +129,8 @@ export async function handle(msg: Message, notify: (m: unknown) => void = () => 
   const fail = (code: number, message: string | undefined): Answer => ({ jsonrpc: "2.0", id, error: { code, message } });
   // The worker a bearer token names is the actor. With no token, the tool's agent_id stands, as on stdio.
   const actorOf = (fallback: string | undefined): string | undefined => ctx?.actor ? ctx.actor.id : fallback;
+  // Spread only when HTTP named a worker, so a stdio call keeps using the environment's actor.
+  const asWorker = ctx?.actor ? { actor_id: ctx.actor.id } : {};
   // Provenance names the stdio harness only. HTTP passes ctx so one request cannot change, or borrow, that name.
   const harness = ctx === undefined ? client : undefined;
   switch (method) {
@@ -148,8 +150,8 @@ export async function handle(msg: Message, notify: (m: unknown) => void = () => 
       switch (params.name) {
         case "mentura_routes": r = { ok: true, result: a.group ? routes().filter((x: { groups: string[] }) => x.groups.includes(`(${a.group})`)) : routes() }; break;
         case "mentura_ventures": r = { ok: true, result: ventures().map(({ id, name, phase, path }) => ({ id, name, phase, path })) }; break;
-        case "mentura_layout": r = await ask({ venture: a.venture, route: a.route, action: "layout" }); break;
-        case "mentura_view": r = await ask({ venture: a.venture, route: a.route, action: "view" }); break;
+        case "mentura_layout": r = await ask({ venture: a.venture, route: a.route, action: "layout", ...asWorker }); break;
+        case "mentura_view": r = await ask({ venture: a.venture, route: a.route, action: "view", ...asWorker }); break;
         // Context hook (packages/naive/src/router/context.ts): a read is a navigation, header first, its parts streamed as progress.
         // A filtered list (where) is a plain read (packages/naive/src/router/writes.ts); anything else is a navigation.
         case "mentura_read": r = a.where ? await ask({ venture: a.venture, route: a.route, action: "read", actor_id: actorOf(a.agent_id), via: "mcp", input: { where: a.where } }) : await ask({ venture: a.venture, route: a.route, action: "navigate", actor_id: actorOf(a.agent_id), via: "mcp",
@@ -171,8 +173,8 @@ export async function handle(msg: Message, notify: (m: unknown) => void = () => 
           r = dir ? propose(dir, a.decision as ProposeInput, { agentId: actorOf(a.agent_id), via: "mcp", harness: harness ?? undefined, model: a.model }) : { ok: false, error: `no venture ${a.venture}` };
           break;
         }
-        case "mentura_check": r = await ask({ venture: a.venture, route: a.route, action: "check" }); break;
-        case "mentura_template": r = await ask({ route: a.route, action: "template" }); break;
+        case "mentura_check": r = await ask({ venture: a.venture, route: a.route, action: "check", ...asWorker }); break;
+        case "mentura_template": r = await ask({ route: a.route, action: "template", ...asWorker }); break;
         case "mentura_run": r = progress && a.route !== "system/overview" && a.route !== "system/robots"
           ? await runStreaming({ venture: a.venture, route: a.route, input: { value: a.value, as_is: a.as_is }, actor_id: actorOf(a.agent_id) } as Parameters<typeof runStreaming>[0], progress)
           : await ask({ venture: a.venture, route: a.route, action: "run", actor_id: actorOf(a.agent_id), input: a.value !== undefined || a.as_is ? { ...(a.value !== undefined ? { value: a.value } : {}), ...(a.as_is ? { as_is: true } : {}) } : undefined }); break;
@@ -231,10 +233,10 @@ export async function handle(msg: Message, notify: (m: unknown) => void = () => 
       const uri = params.uri ?? "";
       if (uri === "mentura://routes") return reply({ contents: [{ uri, mimeType: "text/markdown", text: routesMd() }] });
       const o = uri.match(/^mentura:\/\/([^/]+)$/);
-      if (o) { const r = await call({ venture: o[1], route: "system/overview", action: "view" }); return r.ok ? reply({ contents: [{ uri, mimeType: "text/markdown", text: r.result }] }) : fail(-32602, r.error); }
+      if (o) { const r = await call({ venture: o[1], route: "system/overview", action: "view", ...asWorker }); return r.ok ? reply({ contents: [{ uri, mimeType: "text/markdown", text: r.result }] }) : fail(-32602, r.error); }
       const m = uri.match(/^mentura:\/\/([^/]+)\/(.+)$/);
       if (!m) return fail(-32602, `unknown resource ${uri}`);
-      const r = await call({ venture: m[1], route: m[2], action: "read" });
+      const r = await call({ venture: m[1], route: m[2], action: "read", ...asWorker });
       if (!r.ok) return fail(-32602, r.error);
       return reply({ contents: [{ uri, mimeType: "application/json", text: JSON.stringify(r.result, null, 2) }] });
     }
