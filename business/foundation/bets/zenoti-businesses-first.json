@@ -1,0 +1,24 @@
+{
+  "id": "zenoti-businesses-first",
+  "venture": "naive",
+  "kind": "selection-rule",
+  "status": "proposed",
+  "owner": "Torian Johnson",
+  "statement": "We test Naive first against Zenoti and the businesses it serves: which of the jobs Zenoti does for them Naive also does, and how Naive integrates with Zenoti.",
+  "rule": {
+    "back": "salons, spas, medical spas and fitness businesses that run on Zenoti",
+    "do_not_back": "other businesses, until this first test is read",
+    "observable_test": "whether the business runs its bookings or point of sale on Zenoti"
+  },
+  "premises": [
+    "orients-into-any-business",
+    "tools-underused-before-replaced"
+  ],
+  "rivals": [
+    {
+      "statement": "A narrower vertical tool is a better first test, because Zenoti's customers are larger, multi-location businesses that already have staff for what Naive does.",
+      "separates": "the size and staffing of the Zenoti businesses that agree to take part"
+    }
+  ],
+  "note": "Torian, 2026-12-06 00:18Z. Whether Zenoti publishes an API Naive can connect to is still to be checked against Zenoti's own documentation."
+}

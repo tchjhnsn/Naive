@@ -1,0 +1,18 @@
+{
+  "id": "naive-knows-own-capabilities",
+  "venture": "naive",
+  "kind": "premise",
+  "status": "proposed",
+  "owner": "Torian Johnson",
+  "statement": "Naive can say, for each tool a business uses, which of that tool's functions Naive already performs, so a redundant tool or tier is named with evidence.",
+  "claim": {
+    "population": "the functions of the tools found in businesses on the hosted service, starting with QuickBooks",
+    "measure": "the share of Naive's redundancy claims a person confirms when checking them against the tool's own documentation",
+    "source": "a person's check of each claim against the tool's documentation",
+    "denominator": "every redundancy claim Naive makes"
+  },
+  "falsified_by": "Fewer of Naive's redundancy claims hold than the line the founder sets.",
+  "used_by": [
+    "foundation/bets/tools-underused-before-replaced"
+  ]
+}

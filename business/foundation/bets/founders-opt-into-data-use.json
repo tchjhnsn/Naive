@@ -1,0 +1,25 @@
+{
+  "id": "founders-opt-into-data-use",
+  "venture": "naive",
+  "kind": "premise",
+  "status": "proposed",
+  "owner": "Torian Johnson",
+  "statement": "Early Discovery users opt in to letting us use their business's data, in return for near-free agent use in a business that largely runs itself.",
+  "claim": {
+    "population": "founders offered the hosted service in Discovery with the data-use opt-in and the near-free agent use it pays for",
+    "measure": "the share who opt in",
+    "source": "each business's recorded consent",
+    "denominator": "every founder offered the opt-in"
+  },
+  "falsified_by": "The share who opt in stays below the line the founder sets by the date the founder sets.",
+  "rivals": [
+    {
+      "statement": "Founders value control of their data above cheap agent use, so few opt in and the reference classes do not grow.",
+      "separates": "the opt-in share when the offer is made"
+    }
+  ],
+  "used_by": [
+    "foundation/bets/hosted-only-early"
+  ],
+  "intends_to_cause": true
+}

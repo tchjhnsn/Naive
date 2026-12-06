@@ -1,0 +1,25 @@
+{
+  "id": "tools-underused-before-replaced",
+  "venture": "naive",
+  "kind": "empirical",
+  "status": "proposed",
+  "owner": "Torian Johnson",
+  "statement": "Many of the pain points a business expresses are already claimed to be solved by a tool it pays for, or by a higher tier of one, so Naive helps more by walking the business through its tools before replacing any.",
+  "claim": {
+    "population": "the pain points expressed by businesses on the hosted service",
+    "measure": "the share that a tool the business already uses claims to solve, at its current tier or a higher one",
+    "source": "each pain point matched against the tool's own documentation and pricing",
+    "denominator": "every pain point the business expressed"
+  },
+  "falsified_by": "The share matched to a tool the business already has stays below the line the founder sets.",
+  "premises": [
+    "naive-knows-own-capabilities"
+  ],
+  "rivals": [
+    {
+      "statement": "Businesses' pain points are mostly ones their tools do not solve, so walking them through their tools helps little and replacement is where the value is.",
+      "separates": "the share of pain points matched to an existing tool's feature"
+    }
+  ],
+  "note": "Where the solving feature sits in a tier the business finds too costly, that is a candidate for Naive to replace. Replacement is judged tool by tool, after this."
+}

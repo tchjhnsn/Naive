@@ -1,0 +1,22 @@
+{
+  "id": "orients-into-any-business",
+  "venture": "naive",
+  "kind": "empirical",
+  "status": "proposed",
+  "owner": "Torian Johnson",
+  "statement": "Deployed into any business, Naive's orientation finds what the business does and every tool it uses, in each function, and whether each tool has an integration Naive can connect to directly.",
+  "claim": {
+    "population": "businesses of any industry newly deployed on the hosted service",
+    "measure": "the share of the tools the founder confirms they use that orientation found and classified correctly by function and integration",
+    "source": "the founder's own confirmed list of tools, compared with the connections orientation records",
+    "denominator": "every tool on the founder's confirmed list"
+  },
+  "falsified_by": "Orientation finds and classifies a smaller share than the line the founder sets, in businesses outside the industries Naive was tested on.",
+  "rivals": [
+    {
+      "statement": "Orienting into a business needs a person who asks and watches, as a consultant does, because founders cannot list their own tools and the tools do not say what they do.",
+      "separates": "how many tools orientation misses that a person interviewing the founder finds"
+    }
+  ],
+  "intends_to_cause": true
+}

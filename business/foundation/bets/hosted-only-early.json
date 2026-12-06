@@ -4,16 +4,17 @@
   "kind": "selection-rule",
   "status": "proposed",
   "owner": "Torian Johnson",
-  "statement": "In our early phases we work only with founders who use the hosted service, because the agents come built, the orchestrators build new agents a person approves, and the judge does much of the routine work on our key, so nobody needs an SDK. Naive stays headless: the hosted service is where it runs, not a screen it ships.",
+  "statement": "We start with only the hosted service and roll out local use later, because the agents come built, the orchestrators build new agents a person approves, the judge does much of the routine work on our key, and businesses that opt in give us the data to build reference classes for niche markets that have none. Naive stays headless: the hosted service is where it runs, not a screen it ships.",
   "rule": {
     "back": "founders who run their business on the hosted service, with export and connectors to Google Workspace and Microsoft 365 so their files are never trapped",
-    "do_not_back": "founders who need to self-host Naive or build on it through an SDK",
+    "do_not_back": "founders who need to run Naive on their own machines or build on it through an SDK, until local use is rolled out",
     "observable_test": "whether the founder's business runs on the hosted service"
   },
   "premises": [
     "founders-accept-hosted",
     "no-sdk-needed",
-    "judge-covers-routine-work"
+    "judge-covers-routine-work",
+    "founders-opt-into-data-use"
   ],
   "rivals": [
     {
@@ -22,5 +23,5 @@
     }
   ],
   "falsified_by": "A premise under it is refuted.",
-  "note": "Torian's choice, 2026-12-05 23:40Z, which he asked to evaluate; 2026-12-06 00:05Z he added that much of the work can be done by the judge (Jev), more so as reference classes of comparable companies grow. Drafted by an agent from his words."
+  "note": "Torian's choice, 2026-12-05 23:40Z, which he asked to evaluate; 2026-12-06 00:05Z he added that much of the work can be done by the judge (Jev), more so as reference classes of comparable companies grow. Drafted by an agent from his words. 2026-12-06 00:18Z Torian chose this strategy: hosted first, local later."
 }
