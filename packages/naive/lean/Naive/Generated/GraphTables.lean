@@ -68,6 +68,33 @@ def gap : Table := {
     { src := "open", event := "change-the-target", to := some "target_changed", guards := ["has-reason"] }
   ]
 }
+/-- The role kind's table, as describe in machine.ts gives it. -/
+def role : Table := {
+  states := [
+    { name := "absent", stage := .absent, absorbing := false },
+    { name := "proposed", stage := .proposed, absorbing := false },
+    { name := "temporary", stage := .«open», absorbing := false },
+    { name := "durable", stage := .«open», absorbing := false },
+    { name := "retired", stage := .gone, absorbing := true }
+  ],
+  events := [
+    { kind := "propose", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "adopt", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "promote", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "retire", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "drop", cls := .act, fire := .person, agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "absent", event := "propose", to := some "proposed", guards := [] },
+    { src := "absent", event := "adopt", to := some "temporary", guards := [] },
+    { src := "proposed", event := "adopt", to := some "temporary", guards := [] },
+    { src := "absent", event := "promote", to := some "durable", guards := [] },
+    { src := "temporary", event := "promote", to := some "durable", guards := [] },
+    { src := "temporary", event := "retire", to := some "retired", guards := [] },
+    { src := "durable", event := "retire", to := some "retired", guards := [] },
+    { src := "proposed", event := "drop", to := some "retired", guards := [] }
+  ]
+}
 /-- The target-part kind's table, as describe in machine.ts gives it. -/
 def target_part : Table := {
   states := [
