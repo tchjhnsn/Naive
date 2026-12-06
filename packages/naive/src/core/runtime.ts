@@ -19,6 +19,8 @@
 //             each a result or a promise of one. No environment variable. A laptop with no hook keeps NAIVE_AGENT_CMD.
 //             OpenShell is one implementation of this hook, registered by a host or used by the bridge on a laptop.
 //             spec carries the worker id, the policy and boundary, and provider names, and never a secret value.
+//             A create that fails after its sandbox exists deletes that sandbox before it throws, because the bridge
+//             logs only a create that returned, and the next sync creates again.
 // Imports nothing in the repository.
 
 import { spawnSync, type SpawnSyncOptions } from "node:child_process";
