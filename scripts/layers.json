@@ -15,6 +15,7 @@
   "tests": "-test\\.(mjs|cjs|js|ts|tsx)$|/tests/|(^|/)test\\.ts$",
   "excluded": {
     "repos": "vendored source, read-only reference that no code imports",
+    "docs/design/statecharts": "design models read by the pstack statechart tool, not code Naive runs or ships",
     "scripts": "repository tooling, run on this repository only",
     "packages/naive/test": "replayable verification fixtures",
     "eslint.config.mjs": "repository tooling",
