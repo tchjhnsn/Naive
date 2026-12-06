@@ -1,0 +1,17 @@
+---
+title: "Function workflow (for example the weekly product review)"
+---
+stateDiagram-v2
+  s0: Idle
+  s1: Blocked on prerequisites
+  s2: Due
+  s3: Running
+  s4: Failed
+  [*] --> s0
+  s0 --> s1: its schedule, event or request fires
+  s0 --> s2: its schedule, event or request fires
+  s1 --> s2: the records it needs go live
+  s2 --> s3: an active worker starts it
+  s3 --> s4: the run fails
+  s3 --> s0: the run's proof verifies
+  s4 --> s2: a person says start again
