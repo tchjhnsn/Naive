@@ -1,0 +1,20 @@
+// The one list of the venture graph's node kinds (EE-300, EE-305). The door's registry (`kinds()`), the Lean
+// generator (scripts/graph-lean.ts) and the coverage check (checks/check-graph-coverage.ts) read this list, so a
+// kind is added in one place and none of the three can miss it.
+
+import type { RegisteredKind } from "../../platform/graph/machine.ts";
+import { kinds, register } from "../../platform/graph/machine.ts";
+import { gap } from "./gap.ts";
+import { route } from "./route.ts";
+import { targetPart } from "./target-part.ts";
+import { worker } from "./worker.ts";
+
+/** Every kind layer B defines, in id order. */
+export const KINDS = [gap, route, targetPart, worker] as const;
+
+/** Puts every kind in the one registry. Safe to call more than once. */
+export function registerKinds(): readonly RegisteredKind[] {
+  const have = kinds();
+  for (const k of KINDS) if (!have.has(k.id)) register(k as Parameters<typeof register>[0]);
+  return [...kinds().values()];
+}
