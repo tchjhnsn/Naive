@@ -1,0 +1,24 @@
+{
+  "id": "judge-covers-routine-work",
+  "venture": "naive",
+  "kind": "premise",
+  "status": "proposed",
+  "owner": "Torian Johnson",
+  "statement": "Much of the routine work in a business on Naive can be settled by the judge (Jev) rather than by a generating agent, and more of it as our reference classes of comparable companies grow.",
+  "claim": {
+    "population": "judge steps run by workflows in businesses on the hosted service during Discovery and Validation",
+    "measure": "the share answered at or past the detector's line, with no agent or person called in",
+    "source": "each business's judge answer log (.naive/judge-answers.jsonl) and run log",
+    "denominator": "every judge step those workflows reached"
+  },
+  "falsified_by": "The share settled by the judge stays below the line the founder sets by the date the founder sets.",
+  "rivals": [
+    {
+      "statement": "Most routine work needs a generating agent, so the judge saves little and hosting buys no cost advantage over a founder's own harness.",
+      "separates": "the share of judge steps settled at the line against the share handed to an agent"
+    }
+  ],
+  "used_by": [
+    "foundation/bets/hosted-only-early"
+  ]
+}

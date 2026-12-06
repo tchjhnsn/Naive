@@ -4,7 +4,7 @@
   "kind": "selection-rule",
   "status": "proposed",
   "owner": "Torian Johnson",
-  "statement": "In our early phases we work only with founders who use the hosted service, because the agents come built and the orchestrators build new agents a person approves, so nobody needs an SDK.",
+  "statement": "In our early phases we work only with founders who use the hosted service, because the agents come built, the orchestrators build new agents a person approves, and the judge does much of the routine work on our key, so nobody needs an SDK. Naive stays headless: the hosted service is where it runs, not a screen it ships.",
   "rule": {
     "back": "founders who run their business on the hosted service, with export and connectors to Google Workspace and Microsoft 365 so their files are never trapped",
     "do_not_back": "founders who need to self-host Naive or build on it through an SDK",
@@ -12,7 +12,8 @@
   },
   "premises": [
     "founders-accept-hosted",
-    "no-sdk-needed"
+    "no-sdk-needed",
+    "judge-covers-routine-work"
   ],
   "rivals": [
     {
@@ -21,5 +22,5 @@
     }
   ],
   "falsified_by": "A premise under it is refuted.",
-  "note": "Torian's choice, 2026-12-05 23:40Z, which he asked to evaluate. Drafted by an agent from his words."
+  "note": "Torian's choice, 2026-12-05 23:40Z, which he asked to evaluate; 2026-12-06 00:05Z he added that much of the work can be done by the judge (Jev), more so as reference classes of comparable companies grow. Drafted by an agent from his words."
 }
