@@ -12,9 +12,7 @@
     "source": "each founder's own weekly log of upkeep hours, kept from four weeks before Naive"
   },
   "falsified_by": "Upkeep hours do not fall against the founder's own baseline by the date the founder sets, or the founder goes back to their old tools within eight weeks.",
-  "premises": [
-    "three-outside-founders-weekly"
-  ],
+  "premises": [],
   "rivals": [
     {
       "statement": "Founders do better because agents do the work, not because of the one model, so any agent with access to their current tools would do as well.",
