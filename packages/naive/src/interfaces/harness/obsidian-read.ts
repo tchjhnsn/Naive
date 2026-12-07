@@ -15,13 +15,22 @@
 //
 //   naive obsidian <venture dir> --read --from <the mirror's folder> [--dry-run] [--json]
 //
-// The pure half (sectionsOfNote, documentEdits) reads and writes nothing; readBack reads the vault and writes through
-// the router.
+// `readNotesBack` is the read-back itself, over any set of rendered documents: this module's notes, and the pages of
+// the business folder (packages/naive/src/interfaces/folders-read.ts, which reuses the matching here rather than
+// writing a second one). `readerFor` and `located` read a business on any layout, the hidden one included.
+//
+// The pure half (sectionsOfNote, documentEdits) reads and writes nothing; readBack and readNotesBack are Effect
+// programs that read the vault and write through the router, run at the edge that asked for them (the `naive
+// obsidian --read` command, and `naive render folders --read`).
 
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { Effect } from "effect";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
+import { IoError, Refused } from "../../core/effect/errors.ts";
+import { VentureFs } from "../../core/effect/fs.ts";
 import { catalog as documentCatalog, cellText, kind as kindOf, passagesFrom, passagesMarkdown, renderMarkdown, renderSections, type Read, type RenderedSection, type Section } from "../../engine/documents.ts";
 import { passagePath, readsOf } from "../../engine/document-sources.ts";
+import { logicalFiles, ventureFile } from "../../core/venture-paths.ts";
 import { globRegExp } from "../../records/index.ts";
 import { routes } from "../../records/routes/routes.ts";
 import { call } from "../../router/router.ts";
@@ -47,6 +56,8 @@ export function sectionsOfNote(text: string): Map<string, string> {
 
 const unmark = (s: string): string => s.replace(/ ?\[\^\d+\]/g, "");
 const unlink = (s: string): string => s.replace(/\[\[[^\]|\\]*(?:\\?\|([^\]]*))?\]\]/g, (_m, text?: string) => text ?? _m.slice(2, -2)).replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+/** A marker line is Naive's own, not the person's words, so it counts in no comparison and in no page shape. */
+const unmarked = (s: string): string => s.replace(/^[ \t]*<!-- naive:[^>]*-->[ \t]*$\n?/gm, "");
 const same = (a: string, b: string): boolean => a.replace(/\s+/g, " ").trim() === b.replace(/\s+/g, " ").trim();
 
 /** The bullets of a section as the person left them. */
@@ -87,7 +98,9 @@ export function documentEdits(c: DocumentCatalog, kindId: string, note: string, 
   // The sections as the records render them now. A section whose text matches, links and footnote marks aside, was
   // not edited, so nothing in it is read back, however its records are gathered.
   const now = sectionsOfNote(renderMarkdown(c, kindId, read, { at: new Date(0).toISOString(), markers: true, link: (_path, text) => text }));
-  const plain = (s: string): string => unlink(unmark(s)).replace(/\\\|/g, "|").replace(/\s+/g, " ").trim();
+  // A marker is dropped before the comparison, so a page rendered with section markers alone
+  // (markers: "sections", the business folder's pages) reads back the same as an Obsidian note.
+  const plain = (s: string): string => unlink(unmark(unmarked(s))).replace(/\\\|/g, "|").replace(/\s+/g, " ").trim();
   const writes: FieldWrite[] = [];
   const refused: DocumentEdits["refused"] = [];
   const stored = read(passagePath(kindId))[0]?.body;
@@ -202,30 +215,31 @@ export function routeForFile(path: string): string | null {
   return null;
 }
 
-/** Every file of a business folder the render may read, by its path: JSON records and the document passages. */
-function readerFor(dir: string): Read {
-  const files: string[] = [];
-  const walk = (sub: string): void => {
-    for (const name of readdirSync(join(dir, sub)).sort()) {
-      const rel = sub ? `${sub}/${name}` : name;
-      if (statSync(join(dir, rel)).isDirectory()) { if (!name.startsWith(".") && !name.startsWith("_")) walk(rel); continue; }
-      if (name.endsWith(".json") || (sub === "documents" && name.endsWith(".md"))) files.push(rel);
-    }
-  };
-  walk("");
-  const body = (f: string): unknown => { const t = readFileSync(join(dir, f), "utf8"); if (f.endsWith(".md")) return t; try { return JSON.parse(t); } catch { return null; } };
+/**
+ * Every record a render may read, by its logical path: the JSON records and the document passages. The paths come
+ * from `logicalFiles`, so one reader serves every layout, the hidden one (where the records sit under `.naive/`) and
+ * `src` (where a record's place on disk is not its logical path) included. A private or draft folder is left out, as
+ * is an internal of the store, which no section reads; a record whose own name starts with `_`, such as a summary,
+ * is read, because a section names it.
+ */
+export function readerFor(dir: string): Read {
+  const files = logicalFiles(dir).filter((f) => (f.endsWith(".json") || (f.startsWith("documents/") && f.endsWith(".md")))
+    && !f.split("/").slice(0, -1).some((folder) => folder.startsWith(".") || folder.startsWith("_")));
+  const body = (f: string): unknown => { const t = readFileSync(ventureFile(dir, f), "utf8"); if (f.endsWith(".md")) return t; try { return JSON.parse(t); } catch { return null; } };
   return (from) => readsOf(from, files).map((f) => ({ path: f, body: body(f) }));
 }
 
-/** The workspace and id the router finds a business folder by. */
-function located(dir: string): { workspace: string; venture: string } {
-  const v = JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")) as { id?: string };
+/** The workspace and id the router finds a business folder by, on any layout. */
+export function located(dir: string): { workspace: string; venture: string } {
+  const v = JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")) as { id?: string };
   const parent = dirname(dir);
   const workspace = basename(parent) === "ventures" ? dirname(parent) : parent;
   return { workspace, venture: typeof v.id === "string" ? v.id : basename(dir) };
 }
 
 export type ReadBack = { document: string; kind: string; written: { route: string; fields: string[]; draft: boolean }[]; refused: { section: string; why: string }[]; failed: { route: string; error: string }[] };
+/** One rendered document as the person left it: where it is, which kind it renders, and its words. */
+export type Note = { document: string; kind: string; text: string };
 
 /** Every document note under a mirror folder, by its path there. */
 function documentNotes(mirror: string): { path: string; text: string }[] {
@@ -243,22 +257,33 @@ function documentNotes(mirror: string): { path: string; text: string }[] {
   return out;
 }
 
+/** Reads every document note in the mirror back into the business, through `readNotesBack` below. */
+export const readBack = Effect.fnUntraced(function* (dir: string, mirror: string, { dryRun = false, catalog = documentCatalog() }: { dryRun?: boolean; catalog?: DocumentCatalog } = {}): Effect.fn.Return<ReadBack[], IoError | Refused, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const where = (yield* fs.exists(join(mirror, "Home.md"))) ? mirror : join(mirror, located(dir).venture);
+  if (!(yield* fs.exists(join(where, "Home.md")))) return yield* new Refused({
+    rule: "no-mirror",
+    message: `${mirror} holds no mirror of this business`,
+    hint: "Give the folder naive obsidian wrote.",
+  });
+  const notes = documentNotes(where).map((note) => ({ document: relative(where, join(where, note.path)), kind: kindOfNote(note.text) as string, text: note.text }));
+  return yield* readNotesBack(dir, notes, { dryRun, catalog, via: "obsidian" });
+});
+
 /**
- * Reads every document note in the mirror back into the business: the differences become writes through the router as
- * the person, one per record. Every note is compared with the records as they stood before any write, so a note
- * nobody edited never writes its old words back over another note's edit, and two notes that set one field to
- * different words are both refused. With `dryRun`, nothing is written and the writes are listed.
+ * The read-back itself, over any set of rendered documents: the Obsidian mirror's notes, and the pages of the
+ * business folder (packages/naive/src/interfaces/folders-read.ts). Each document's sections are matched against what
+ * the records render now by `documentEdits`, and the differences become writes through the router as the person, one
+ * per record. Every document is compared with the records as they stood before any write, so a document nobody
+ * edited never writes its old words back over another's edit, and two documents that set one field to different
+ * words are both refused. With `dryRun`, nothing is written and the writes are listed.
  */
-export async function readBack(dir: string, mirror: string, { dryRun = false, catalog = documentCatalog() }: { dryRun?: boolean; catalog?: DocumentCatalog } = {}): Promise<ReadBack[]> {
-  const where = existsSync(join(mirror, "Home.md")) ? mirror : join(mirror, located(dir).venture);
-  if (!existsSync(join(where, "Home.md"))) throw new Error(`${mirror} holds no mirror of this business; give the folder naive obsidian wrote`);
+export const readNotesBack = Effect.fnUntraced(function* (dir: string, given: readonly Note[], { dryRun = false, catalog = documentCatalog(), via = "obsidian", read = readerFor(dir) }: { dryRun?: boolean; catalog?: DocumentCatalog; via?: string; read?: Read } = {}): Effect.fn.Return<ReadBack[], IoError> {
   const { workspace, venture } = located(dir);
-  const read = readerFor(dir);
-  const notes = documentNotes(where).map((note) => {
-    const kind = kindOfNote(note.text) as string;
-    const edits = documentEdits(catalog, kind, note.text, read);
-    const result: ReadBack = { document: relative(where, join(where, note.path)), kind, written: [], refused: [...edits.refused], failed: [] };
-    return { kind, edits, result };
+  const notes = given.map((note) => {
+    const edits = documentEdits(catalog, note.kind, note.text, read);
+    const result: ReadBack = { document: note.document, kind: note.kind, written: [], refused: [...edits.refused], failed: [] };
+    return { kind: note.kind, edits, result };
   });
 
   // One value per field across every note; a field two notes set differently goes nowhere.
@@ -276,21 +301,27 @@ export async function readBack(dir: string, mirror: string, { dryRun = false, ca
     }
   }
 
-  const send = async (route: string, input: unknown, fields: string[], results: Iterable<ReadBack>) => {
+  // The router's own front door is a promise, so the write is the one place this program leaves Effect, and a
+  // rejection there is an IoError on the route rather than an untagged throw out of a shared read-back.
+  const send = Effect.fnUntraced(function* (route: string, input: unknown, fields: string[], results: Iterable<ReadBack>): Effect.fn.Return<void, IoError> {
     const to = [...results];
     if (dryRun) { for (const r of to) r.written.push({ route, fields, draft: false }); return; }
-    const a = await call({ venture, workspace, route, action: "write", input, actor: "person", via: "obsidian" }) as { ok: boolean; error?: string; result?: { draft?: boolean } };
+    const answer = yield* Effect.tryPromise({
+      try: (): Promise<unknown> => call({ venture, workspace, route, action: "write", input, actor: "person", via }),
+      catch: (cause) => new IoError({ path: route, op: "write", cause }),
+    });
+    const a = answer as { ok: boolean; error?: string; result?: { draft?: boolean } };
     for (const r of to) {
       if (a.ok) r.written.push({ route, fields, draft: !!a.result?.draft });
       else r.failed.push({ route, error: a.error ?? "not written" });
     }
-  };
+  });
   for (const [path, { writes, results }] of byPath) {
     const route = routeForFile(path);
     const body = read(path)[0]?.body;
     if (!route || !isObj(body)) { for (const r of results) r.failed.push({ route: path, error: `${path} has no route that takes a write` }); continue; }
-    await send(route, writes.reduce((b, w) => setAt(b, w.field, w.value), body), writes.map((w) => w.field), results);
+    yield* send(route, writes.reduce((b, w) => setAt(b, w.field, w.value), body), writes.map((w) => w.field), results);
   }
-  for (const n of notes) if (n.edits.passages) await send(`documents/${n.kind}`, { text: passagesMarkdown(catalog, n.kind, n.edits.passages) }, [...n.edits.passages.keys()], [n.result]);
+  for (const n of notes) if (n.edits.passages) yield* send(`documents/${n.kind}`, { text: passagesMarkdown(catalog, n.kind, n.edits.passages) }, [...n.edits.passages.keys()], [n.result]);
   return notes.map((n) => n.result).filter((r) => r.written.length || r.refused.length || r.failed.length);
-}
+});
