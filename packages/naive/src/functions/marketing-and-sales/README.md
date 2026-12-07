@@ -20,7 +20,7 @@ The marketing and sales function (APQC 3.0, Market and Sell Products and Service
 | [workflows/weekly-pipeline-review.json](./workflows/weekly-pipeline-review.json) | Workflow: review the sales pipeline each week. It waits on a live ICP (EE-217). Its stage check names APQC activity 3.5.1.6 Manage opportunity pipeline (EE-168). Its `competitive-pricing` step is one to consider (EE-181): compare the price with each competitor's published price, APQC activity 3.3.3.11 Conduct competitive pricing review, when the venture has a price and a competitor publishes one |
 | [workflows/site-copy.json](./workflows/site-copy.json) | Workflow: write a page's words as records and have the founder approve them before anything is designed (EE-216). On request: the gap report, the two paths, one open decision per element with two or three options, the founder's choice, the handoff to the builder, then the publish check |
 | [marketing/copy.ts](./marketing/copy.ts) | A page's words as records (EE-216): the element catalogue from the sitemap and the matrix, each element's state and the state of every record it cites, `naive copy gaps`, `check`, `draft --propose` and `one-shot`, and the copy gate the publish build runs first. The element id rule it re-exports as `elementId` lives in `packages/naive/src/core/message-element.ts`, so the layout role reads the same ids. Before a decision is filed, `draft` checks each candidate's cites (EE-260, `packages/naive/src/engine/citations.ts`) and writes what it found into the candidate's why; the person still chooses |
-| [marketing/copy-test.ts](./marketing/copy-test.ts) | Its test: the gap report, the gate refusing a build, drafting through a stand-in harness, a person deciding and merging each element, and the one-shot path |
+| [marketing/copy-test.ts](./marketing/copy-test.ts) | Its test: the gap report, the gate refusing a build, drafting through a stand-in harness, a person deciding and merging each element, and the one-shot path. Section 6 replays the failure paths of `docs/design/models/copy/Copy.tla`: a section planned or the one-shot choice taken back while a build runs refuses that build before its record, a decided element not yet merged is named with `mentura merge`, and a withdrawn element is asked again under `copy-<element>-2` only when `--element` names it |
 | [workflows/site-documents.json](./workflows/site-documents.json) | Workflow: read the settled site copy as one document before anyone builds a page (EE-218). Triggered by a request, and it runs after `site-copy`, whose copy records are what it reads. Its steps are the document ladder in order: render the `site-copy` document kind, the catalog's name for the site's words as one reading copy (`naive render site-copy`), fill every hole it shows by writing the record rather than the sentence, and hand the printed copy to a person. Building the interactive page and publishing the site are steps to consider, each held until a person approved the rung below, and publishing raises `public-commitment`, a one-way door the founder approves. Its done criteria run `node packages/naive/src/checks/check-documents.ts` over the venture A hole names a record outside this function's reach, so filling it is a handoff to the function that owns it or a decision. |
 | [marketing/canaries-test.ts](./marketing/canaries-test.ts) | Its test |
 | [marketing/fixtures](./marketing/fixtures) | A folder |
@@ -87,3 +87,99 @@ Since EE-263 `weekly-pipeline-review` checks each opportunity's stage criteria w
 ## Time
 
 Code here reads business time from the one clock, `packages/naive/src/platform/clock.ts` (`now`, `nowMs`, `nowIso`), so `NAIVE_NOW` pins it for a simulation or a test, and reads `wallClock()` only for elapsed time, timeouts, lock staleness and unique names (EE-281). `node packages/naive/src/checks/check-clock.ts` fails on a direct read of the system clock.
+
+## Runtime view: copy to publish
+
+How a public page's words go from nothing to a built page: `naive copy gaps`, `naive copy draft --propose`, a person's decision and merge, the copy gate (`naive copy check`), and the publish build, `node packages/naive/src/functions/marketing-and-sales/marketing/publish-build.ts <channel> <venture dir>`, whose stage 0 is that gate.
+Everything here runs on the laptop, in the person's own process, against the business folder. Nothing holds a lock across the steps, so a person, an agent or the site planner may write while a build runs.
+
+### State model checked first
+
+`docs/design/models/copy/Copy.tla` models two elements, the sitemap that plans the first and may plan the second, each element's decision (none, open, decided, merged, withdrawn) and record (none or live), the one-shot decision `site-copy-one-shot` (none, decided, reopened), and one build that runs the copy gate at stage 0 and writes its record at stage 5. TLC checked two rules the code states:
+
+- `RecordTrue`: the build record tells the truth when it is written. Its mode is the mode then in force, a record that says approved has no unapproved element, and a per-element record has every planned element live.
+- `AdviceWorks`: for a planned element with no record, the step the gate names can be taken.
+
+On the code as it was, TLC broke both (`Copy.cfg`; `CopyRecord.cfg` checks `RecordTrue` alone). The shortest path for `AdviceWorks` (3 states):
+
+1. `naive copy draft --propose` files `copy-<element>`, open, with options.
+2. A person decides it (`mentura decide`) and has not run `mentura merge` yet. The element has no record, so the gate called it missing and named `naive copy draft --element <element> --propose`, and draft refused with "reopen it first", a step that throws the person's choice away.
+
+A longer path breaks the same rule: a person withdraws `copy-<element>`, and because a withdrawn decision is absorbing and draft used one fixed id, no draft could ever ask about that element again.
+
+The shortest path for `RecordTrue` (6 states):
+
+1. `naive copy draft --propose` files `copy-<element>`, so an element is unapproved.
+2. A person chooses the one-shot path (`naive copy one-shot --by <person>`) while that element is unapproved.
+3. A build starts. Stage 0 passes in one-shot mode.
+4. While the builders run, the person takes it back (`mentura reopen site-copy-one-shot --by <person>`).
+5. Stage 5 writes a record that says one-shot, built from words no one approved, after the person said no. A longer path does the same with the site planner adding a section during a per-element build, which left a record saying approved while a planned element had no record.
+
+The fix, in two places. `publish-build.ts` runs the copy gate again before it writes the record and refuses at the copy stage when the gate fails or names a different mode or a different set of unapproved elements. `copy.ts` reads an element's latest decision (`lastDecision`): a decided decision not yet merged is named with `mentura merge <decision>` by the gate and by draft, and a withdrawn one is asked again under `copy-<element>-2` (and on) only when a person names the element with `--element`, so a draft over every element leaves the person's withdrawal alone. With that, TLC finds no broken rule (`CopyFixed.cfg`, 4,004 distinct states). `marketing/copy-test.ts` replays the four paths in its section 6, each failing on the code before the fix: `node packages/naive/src/functions/marketing-and-sales/marketing/copy-test.ts`.
+
+### 1. Draft, choose, merge
+
+- Trigger: a person or the `site-copy` workflow runs `naive copy draft --propose`.
+- Steps: the gap report reads the sitemap (`operations/marketing/sitemap.json`) and the matrix's chrome; each element missing or undecided gets one decision at `marketing/message/decisions/<element>.decision.json`, open, class `public-commitment`, with the harness's options added as candidates (each checked against `marketing-message.schema.json` and its cites checked first). A person runs `mentura decide copy-<element> --by <person> --answer <option>`, then `mentura merge copy-<element> --by <person>`, which writes `marketing/message/<element>.json` live.
+- Authority: the agent drafts options, never decides; only a person decides and merges.
+- Failure path: no harness files the decision with no options and prints the prompt; a candidate that fails the schema is not filed; a decided, unmerged decision is named with `mentura merge`.
+- Ends when every planned element's record is live.
+
+### 2. The copy gate and the build
+
+- Trigger: `naive copy check`, or the publish build for a channel.
+- Steps: stage 0 runs the gate (`gate` in `marketing/copy.ts`); stages 1 to 4 run the public check, the channel's builders and the verify step; the gate runs again; stage 5 writes `generated/publish-build.<channel>.json` under the output folder with `copy.mode`, `copy.approved` and `copy.unapproved`.
+- Authority: no actor passes the gate; only the records and a person's one-shot decision do.
+- Failure path: a planned element with no live record refuses at stage 0 and names each element and its next step; a change while the builders ran refuses before the record with "the text changed while the pages were built".
+- Ends with a build record, or a refusal naming its stage.
+
+### 3. One-shot, and taking it back
+
+- Trigger: a person runs `naive copy one-shot --by <person> [--why <text>]`.
+- Steps: `decisions/site-copy-one-shot.decision.json` is filed if missing and decided with answer `one-shot`, the person's name, time and reason; every build after it passes stage 0 and, while any element is unapproved, records `copy.approved: false` naming those elements. `mentura reopen site-copy-one-shot --by <person>` sets it open again, and the gate asks for the text. Past Validation the reopen needs `--override` and `--why`.
+- Authority: only a person; an agent or a name that is no person of the venture is refused before anything is written.
+- Failure path: a reopen during a build refuses that build before its record.
+- Ends when the person reopens it or every element is live.
+
+### 4. A withdrawn element, asked again
+
+- Trigger: a person runs `mentura withdraw copy-<element> --by <person>` to decline every option.
+- Steps: the element reads missing; `naive copy draft --propose` over every element reports it and files nothing; `naive copy draft --element <element> --propose` files `copy-<element>-2`, open, beside the withdrawn one, which stays as it was.
+- Authority: the person withdraws and the person decides; the agent only drafts.
+- Ends when a later decision is merged, or the sitemap drops the section.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor P as Person
+  participant C as naive copy (copy.ts)
+  participant H as NAIVE_AGENT_CMD
+  participant D as marketing/message/decisions
+  participant M as marketing/message
+  participant B as publish-build.ts
+  C->>H: prompt for each missing or undecided element
+  H-->>C: two or three candidates each
+  C->>D: copy-<element>, open, with candidates (copy-<element>-2 after a withdrawal, named only)
+  P->>D: mentura decide, then mentura merge
+  D->>M: <element>.json live
+  B->>C: stage 0: gate
+  alt an element not live and not one-shot
+    C-->>B: refused, each element named with its next step
+  else passes
+    B->>B: public check, builders, verify
+    B->>C: gate again
+    alt changed while the builders ran
+      C-->>B: refused at the copy stage
+    else unchanged
+      B->>B: generated/publish-build.<channel>.json with copy.mode and copy.approved
+    end
+  end
+```
+
+What the model does not cover, and what is not built:
+
+- A decision reopened over an element whose record is live leaves the element live, so the gate still passes on the earlier words; the code says so on purpose (`stateOf`), and the model checks no rule against it.
+- A change after the second gate run and before the record is written is not caught; the window is the time it takes to write one file.
+- The builders read the business while it may change, and the second gate run checks only the copy, not the facts a builder read (not built).
+- A one-shot build where every element is live records `copy.approved: true`, because the record says whether the words were approved, not which path was chosen; `copy.mode` still says one-shot.
+- Held drafts (an agent's write the gate held), the document ladder of `naive render`, and publishing itself are outside the model. Publishing reads the build record and needs the publication policy and a person's `public-commitment` approval.

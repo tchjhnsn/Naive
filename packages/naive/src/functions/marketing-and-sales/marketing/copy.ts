@@ -98,6 +98,22 @@ export const elementFile = (id: string): string => `${MESSAGES}/${id}.json`;
 /** The decision that settles one element's words. */
 export const elementDecision = (id: string): string => `copy-${id}`;
 
+/**
+ * The element's latest decision: copy-<element>, then copy-<element>-2 and on, each filed only once the one
+ * before it was withdrawn, because a withdrawn decision is absorbing and its id cannot ask again. unmerged is a
+ * decision a person decided whose answer mentura merge has not written yet.
+ */
+export function lastDecision(dir: string, element: string): { id: string; n: number; status: string; unmerged: boolean } | null {
+  let found: { id: string; n: number; status: string; unmerged: boolean } | null = null;
+  for (let n = 1; ; n++) {
+    const id = n === 1 ? elementDecision(element) : `${elementDecision(element)}-${n}`;
+    const f = decisionFile(dir, id);
+    if (!f) return found;
+    const d = load<{ status?: string; version?: number; merged?: { version?: number } }>(ventureFile(dir, f));
+    found = { id, n, status: d?.status ?? "open", unmerged: d?.status === "decided" && d.merged?.version !== (d.version ?? 1) };
+  }
+}
+
 /** The value at a dotted field of a record, or undefined. */
 function fieldAt(record: unknown, field: string): unknown {
   let at: unknown = record;
@@ -212,11 +228,15 @@ export function gate(dir: string): GateResult {
   if (a.mode === "one-shot") return { ok: true, mode: a.mode, unapproved: r.unapproved, errors: [], approval: a };
   // No sitemap is no site: the gate holds the elements a page shows, and nothing here plans a page yet.
   if (!r.sitemap) return { ok: true, mode: a.mode, unapproved: r.unapproved, errors: [], approval: a };
+  const unmergedOf = (element: string): string | null => {
+    const last = lastDecision(dir, element);
+    return last?.unmerged ? `decision ${last.id} is decided and not merged (mentura merge ${last.id} --by <your name>)` : null;
+  };
   const errors = r.elements.filter((e) => e.state !== "live").map((e) => {
     const where = e.chrome ? "the site's chrome" : `${e.page} ${e.item}`;
     const waiting = e.state === "held" ? `an agent's draft waits for a person (mentura accept ${MESSAGES}/${e.element})`
       : e.state === "undecided" ? `decision ${e.decision} is open with ${e.candidates ?? 0} option(s) (mentura decide ${e.decision} --by <your name> --answer <option>)`
-      : `no record (naive copy draft --element ${e.element} --propose)`;
+      : unmergedOf(e.element) ?? `no record (naive copy draft --element ${e.element} --propose)`;
     return `${e.file} (${where}): ${waiting}`;
   });
   return { ok: errors.length === 0, mode: a.mode, unapproved: r.unapproved,
@@ -347,16 +367,24 @@ export async function draft(dir: string, opts: { element?: string; propose?: boo
   const notAsked = checked && !checked.support.asked ? ` Only the code check ran: ${(checked.support.why ?? "").split(":")[0]}.` : "";
   const proposed: Proposed[] = [];
   for (const e of elements) {
-    const id = elementDecision(e.element);
     const drafts = draftsOf(e.element).map((c) => {
       const f = findings(e.element, c.id);
       const said = (c.body.cites ?? []).length ? `Citation check: ${f.length ? f.join("; ") : notAsked ? "every cited record and field exists" : "every cite supports these words"}.${notAsked}` : "";
       return said ? { ...c, why: [c.why, said].filter(Boolean).join(" "), cites: f } : { ...c, cites: f };
     });
-    const already = decisionFile(dir, id);
+    // A person's choice not yet merged is the merge's to write, and a reopen would throw it away. A decision a
+    // person withdrew asks again, under a fresh id, only when the element is named.
+    const last = lastDecision(dir, e.element);
+    if (last?.unmerged) { proposed.push({ element: e.element, decision: last.id, ok: false, error: `${last.id} is decided and not merged: mentura merge ${last.id} --by <your name> writes the record` }); continue; }
+    if (last?.status === "withdrawn" && opts.element !== e.element) {
+      proposed.push({ element: e.element, decision: last.id, ok: false, error: `${last.id} was withdrawn by a person: naive copy draft --element ${e.element} --propose asks again under a new decision` });
+      continue;
+    }
+    const id = !last ? elementDecision(e.element) : last.status === "withdrawn" ? `${elementDecision(e.element)}-${last.n + 1}` : last.id;
+    const already = last !== null && last.status !== "withdrawn";
     if (!already) {
       const filed = propose(dir, { id, question: question(e), note: note(e), class: "public-commitment",
-        decides: { record: "marketing-message", path: e.file }, at: MESSAGES, name: e.element }, { agentId: DRAFTER, via: "cli" });
+        decides: { record: "marketing-message", path: e.file }, at: MESSAGES, name: id.slice("copy-".length) }, { agentId: DRAFTER, via: "cli" });
       if (!filed.ok) { proposed.push({ element: e.element, decision: id, ok: false, error: filed.error }); continue; }
     }
     const added: string[] = [];
