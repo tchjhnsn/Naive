@@ -4,12 +4,15 @@
 //   - runIn is for a Promise pipeline an Effect started: it runs that pipeline's Effects in the caller's own
 //     services, span and interruption, so nothing in the middle becomes a second entry point;
 //   - exitCode maps a failure to Naive's CLI convention: 2 when a check cannot run, else 1;
-//   - runMain runs a CLI's Effect, prints a failure in one line and sets process.exitCode.
-// All three run through one venture runtime for the process (EE-161), with the default layer (NodeFs). Older
+//   - runMain runs a CLI's Effect, prints a failure in one line and sets process.exitCode;
+//   - runVenture runs one command's Effect on a runtime built for the business it names, and disposes it after, so
+//     the command's spans go to that business's trace files (EE-121) and a host's services can reach it. A command
+//     that knows which business it is working in uses this one.
+// The first three run through one venture runtime for the process (EE-161), with the default layer (NodeFs). Older
 // callers pass absolute paths, so it serves the working directory (".") and is never disposed.
 import { Cause, type Context, Effect, Exit, Tracer } from "effect";
 import type { NaiveError } from "./errors.ts";
-import { ventureRuntime, type VentureRuntime, type VentureServices } from "./runtime.ts";
+import { ventureRuntime, type VentureOverrides, type VentureRuntime, type VentureServices } from "./runtime.ts";
 
 // Effect's own in-memory tracer: these callers pass absolute paths, so "." is no venture to write spans to.
 // Built on first run, not at import: modules the venture layer imports (core/provenance.ts) import this one, so
@@ -53,11 +56,21 @@ export const describe = (error: NaiveError): string => {
   }
 };
 
-export const runMain = async <A>(effect: Effect.Effect<A, NaiveError, VentureServices>): Promise<A | undefined> => {
-  const exit = await runtime().runPromiseExit(effect);
+export const runMain = async <A>(effect: Effect.Effect<A, NaiveError, VentureServices>, on?: VentureRuntime): Promise<A | undefined> => {
+  const exit = await (on ?? runtime()).runPromiseExit(effect);
   if (Exit.isSuccess(exit)) return exit.value;
   const failure = Cause.findErrorOption(exit.cause);
   if (failure._tag === "Some") { console.error(describe(failure.value)); process.exitCode = exitCode(failure.value); }
   else { console.error(Cause.pretty(exit.cause)); process.exitCode = 2; }
   return undefined;
+};
+
+/**
+ * Runs one command's Effect on a runtime built for the business at `dir`, and disposes it when the command is done.
+ * It is `runMain` on that business's own services, so its Effect spans go to its trace files (EE-121) instead of the
+ * process runtime's native tracer, and a host's layers reach it through `overrides`.
+ */
+export const runVenture = <A>(dir: string, effect: Effect.Effect<A, NaiveError, VentureServices>, overrides?: VentureOverrides): Promise<A | undefined> => {
+  const rt = ventureRuntime(dir, overrides);
+  return runMain(effect, rt).finally(() => rt.dispose());
 };

@@ -577,16 +577,22 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes("--
     process.exit(2);
   }
   const { readBack } = await import("./obsidian-read.ts");
-  const results = await readBack(resolve(dir), resolve(args[from + 1]), { dryRun: args.includes("--dry-run") });
-  if (args.includes("--json")) console.log(JSON.stringify(results, null, 2));
-  else if (!results.length) console.log("naive obsidian --read: no document was edited.");
-  else for (const r of results) {
-    console.log(`${r.document}:`);
-    for (const w of r.written) console.log(`  ${args.includes("--dry-run") ? "would write" : w.draft ? "held as a draft" : "wrote"} ${w.route} (${w.fields.join(", ")})`);
-    for (const x of r.refused) console.log(`  not read back, ${x.section}: ${x.why}`);
-    for (const f of r.failed) console.log(`  refused, ${f.route}: ${f.error}`);
+  const { runVenture } = await import("../../core/effect/run.ts");
+  // The read-back is an Effect, so the command is where it runs, on the runtime of the business it names. A refusal,
+  // a mirror that is no mirror of this business included, prints as one line there and sets the exit code, and
+  // nothing below reads it as no edit.
+  const results = await runVenture(resolve(dir), readBack(resolve(dir), resolve(args[from + 1]), { dryRun: args.includes("--dry-run") }));
+  if (results !== undefined) {
+    if (args.includes("--json")) console.log(JSON.stringify(results, null, 2));
+    else if (!results.length) console.log("naive obsidian --read: no document was edited.");
+    else for (const r of results) {
+      console.log(`${r.document}:`);
+      for (const w of r.written) console.log(`  ${args.includes("--dry-run") ? "would write" : w.draft ? "held as a draft" : "wrote"} ${w.route} (${w.fields.join(", ")})`);
+      for (const x of r.refused) console.log(`  not read back, ${x.section}: ${x.why}`);
+      for (const f of r.failed) console.log(`  refused, ${f.route}: ${f.error}`);
+    }
+    process.exitCode = results.some((r) => r.failed.length) ? 1 : 0;
   }
-  process.exitCode = results.some((r) => r.failed.length) ? 1 : 0;
 } else if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const at = args.indexOf("--out");
