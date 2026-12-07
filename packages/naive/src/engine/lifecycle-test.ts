@@ -7,6 +7,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { advance, lifecycle, meet, recycle } from "./lifecycle.ts";
+import { phase as changePhase } from "./freshness.ts";
 import type { DecisionRecord } from "../records/types/records.d.ts";
 
 const repo = new URL("../../../..", import.meta.url).pathname;
@@ -78,6 +79,16 @@ writeFileSync(join(dir, "decisions/forged.decision.json"), JSON.stringify({ id: 
   provenance: { drafted_by: { kind: "person", id: "maya" }, approved_by: "maya", approved_at: "2026-11-29T00:00:00Z", phase: "platform" } }));
 const forged = spawnSync("node", [join(repo, "packages/naive/src/engine/decisions.ts"), dir], { encoding: "utf8" });
 expect("a decision approved in a phase the venture was never in still fails", forged.status === 1 && /approved in platform, a phase the venture has not reached/.test(forged.stdout + forged.stderr), forged.stderr + forged.stdout);
+// The phase model's bug (docs/design/models/phase/Phase.tla): a change decided while the business stood in one phase
+// lands after another change has moved it. Here the business stands in beachhead, and an advance read back in
+// discovery (so to validation) arrives late. Before the fix it moved the business back to validation, logged as an
+// advance, with no recycle decision. changePhase now takes the phase its caller read and refuses when it moved.
+const vPath = join(dir, "venture.json");
+const vBefore = readFileSync(vPath, "utf8");
+writeFileSync(vPath, JSON.stringify({ ...JSON.parse(vBefore), phase: "beachhead" }, null, 2) + "\n");
+const stale = changePhase(dir, "validation", { from: "discovery", by: person });
+expect("a phase change read in a phase the business has since left is refused, so it cannot move the business back", !stale.ok && /moved/.test(String(stale.error)) && phaseOf() === "beachhead", JSON.stringify(stale));
+writeFileSync(vPath, vBefore);
 rmSync(tmp, { recursive: true, force: true });
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

@@ -431,12 +431,16 @@ export function verify(dir: string, target: string, { reason, by, now }: { reaso
 }
 
 /**
- * Moves the venture to another phase and records when, so per-phase records go stale (V-2).
+ * Moves the venture to another phase and records when, so per-phase records go stale (V-2). `from` is the phase
+ * the caller read; a business that has moved since is refused, so a decision made on a stale read never lands.
  */
-export function phase(dir: string, to: string, { reason, by, now }: { reason?: string; by?: Agent; now?: string | number } = {}) {
+export function phase(dir: string, to: string, { reason, by, now, from: read }: { reason?: string; by?: Agent; now?: string | number; from?: string } = {}) {
   if (!PHASES.includes(to)) return { ok: false, error: `${to} is not a phase (${PHASES.join(", ")})` };
   const file = join(dir, "venture.json");
   const v = load(file);
+  // The caller decided from the phase it read. If the business moved since, that decision no longer holds:
+  // a second person's advance read two phases back would otherwise move the business back with no recycle.
+  if (read !== undefined && v.phase !== read) return { ok: false, error: `${v.id} moved from ${read} to ${v.phase} after this change was decided; run it again from ${v.phase}` };
   if (v.phase === to) return { ok: false, error: `${v.id} is already in ${to}` };
   const from = v.phase;
   // Leaving Discovery needs the core product, as packages/naive/src/engine/init-venture.ts scaffolds it for a later phase.
