@@ -161,8 +161,13 @@ export type RenderedSection = {
 /**
  * How a render is laid out: markers wrap each section for read-back, and link gives a table row's first cell as a link
  * to its record, from the record's path and the cell's text (a Markdown link, or a wikilink in Obsidian), or null.
+ *
+ * `markers: true` wraps each section and puts a table's record paths before it. `markers: "sections"` writes the two
+ * section markers alone, which is all a read-back needs: it works out each row's record from the records themselves
+ * (`renderSections(...).sources`), so nothing reads the rows marker, and on a page a person reads every day that
+ * marker is one line of up to forty-six paths. The business folder's pages ask for `"sections"`.
  */
-export type RenderOptions = { markers?: boolean; link?: (_path: string, _text: string) => string | null };
+export type RenderOptions = { markers?: boolean | "sections"; link?: (_path: string, _text: string) => string | null };
 
 const isObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
 /** The last field a path names, for the phrase a missing section shows ("the problem's statement"). */
@@ -257,7 +262,7 @@ function section(s: Section, kindId: string, read: Read, opts: RenderOptions): M
       return (j === 0 && opts.link ? opts.link(r.path, text || r.path) : null) ?? text;
     }));
     const lines = [
-      ...(opts.markers ? [`<!-- naive:rows ${rows.map((r) => (r.item === undefined ? r.path : `${r.path}#items/${r.item}`)).join(",")} -->`] : []),
+      ...(opts.markers === true ? [`<!-- naive:rows ${rows.map((r) => (r.item === undefined ? r.path : `${r.path}#items/${r.item}`)).join(",")} -->`] : []),
       `| ${columns.map((c) => cellText(c.title)).join(" | ")} |`,
       `| ${columns.map(() => "---").join(" | ")} |`,
       ...body.map((cells) => `| ${cells.join(" | ")} |`),
@@ -276,7 +281,7 @@ function section(s: Section, kindId: string, read: Read, opts: RenderOptions): M
     });
     if (!rows.length) return made(...gap());
     const lines = [
-      ...(opts.markers ? [`<!-- naive:rows ${rows.map((r) => `${r.path}#entries/${r.key}`).join(",")} -->`] : []),
+      ...(opts.markers === true ? [`<!-- naive:rows ${rows.map((r) => `${r.path}#entries/${r.key}`).join(",")} -->`] : []),
       "| Key | Value |",
       "| --- | --- |",
       ...rows.map((r) => `| ${cellText(humanize(r.key))} | ${cellText(r.v)} |`),
@@ -394,7 +399,8 @@ const longDate = (iso: string): string => {
  * record or on the person's words. A fact no record holds is shown as missing and never filled in. `read` returns
  * every record matching a section's `from` (one for a plain path, any number for a path with *) and the document's
  * own passages at passagePath(kind). With `markers`, each section is wrapped in `<!-- naive:section <id> -->` and
- * `<!-- naive:end -->`, which a reader never sees, and a table carries its rows' record paths before it.
+ * `<!-- naive:end -->`, which a reader never sees, and a table carries its rows' record paths before it;
+ * with `markers: "sections"` the section markers are written and the rows marker is left out.
  */
 export function renderMarkdown(c: DocumentCatalog, kindId: string, read: Read, { at, business, status = "draft", approved_by, readers, ...opts }: { at: string } & TitleBlock & RenderOptions): string {
   const k = kind(c, kindId);
