@@ -178,7 +178,7 @@ After 1B is reached, the staffing gate follows.
 - Once 1B is reached, the lead whose portfolio holds human capital (the strategy lead today) files one open decision, `staffing-plan`. It asks "Would you like to begin deploying agents?".
 - Its EE-211 candidates are the distinct sets of proposed workers for the functions the specs name. Those are the functions a requirement constrains and the functions of the record types that answer 1B, kept to the venture's departments. `function-agents` proposes each function's own agent. `library-roles` proposes the library's agent roles that serve each function, never a lead or a person, and the function's agent where none does.
 - Every deployment is checked with `deployPlan` before anything is written. Each worker is then written proposed and durable, with `plan` naming the decision and the candidate. It is proposed in the name of the lead whose portfolio holds its function, so its writes are never wider than that lead's portfolio or its role.
-- A person decides with `naive decide staffing-plan --by <person> --answer <candidate>`. `naive staffing apply --by <person>` then activates the chosen candidate's workers through the worker activate path, with the decision, and ends the other candidates' proposed workers. Apply refuses an acting agent, an undecided plan, and specs that no longer reach 1B.
+- A person decides with `naive decide staffing-plan --by <person> --answer <candidate>`. `naive staffing apply --by <person>` then activates the chosen candidate's workers through the worker activate path, with the decision, and ends the other candidates' workers that have not ended. When every chosen worker has ended, for example after the plan is decided again, it deploys that candidate afresh (see the Runtime view below). Apply refuses an acting agent, an undecided plan, and specs that no longer reach 1B.
 - The plan's state is derived from the gates, the decision and its workers, so there is no new statechart and no Lean model. The worker statechart of step 7 is still the one that decides who activates.
 
 ```mermaid
@@ -193,8 +193,99 @@ flowchart TD
   C2 --> P
   P --> A["naive staffing apply --by person"]
   A -- "chosen candidate" --> W["workers activated<br/>with the decision"]
-  A -- "other candidates" --> N["proposed workers ended"]
+  A -- "other candidates" --> N["workers not yet ended are ended"]
 ```
+
+## Runtime view
+
+How staffing runs, from the specs reaching 1B to active digital workers, and how a worker an agent spawns waits for a person.
+Everything here runs on the laptop, one CLI process per command, over the venture folder. Each command writes records through `writeRecordEffect` with a provenance line. No command takes a lock on a worker or team record.
+
+### State model checked first
+
+`docs/design/models/staffing/Staffing.tla` models the staffing plan with two candidates, A and B, each proposing one worker, and a third worker S spawned outside the plan. A person decides the plan, decides it again with another answer (a new version, as `approve` in `packages/naive/src/engine/decisions.ts` allows), or reopens it. The specs drop below 1B and come back. A person runs apply. Around it each worker is activated, suspended, resumed, ended or expired along the worker kind's table (`packages/naive/src/engine/kinds/worker.ts`), and a person issues a worker token. TLC checked five rules:
+
+- `AppliedMatchesChoice`: right after apply, a worker of the chosen candidate is live (active or suspended) and no other candidate's worker is.
+- `DeployedIsTrue`: when `naive staffing status` says `deployed`, the same holds.
+- `EndedStaysEnded`: a worker that ended stays ended.
+- `OnlyAPersonActivates`: only a person moves a worker into active, by activate, resume, a person's spawn or apply.
+- `TokenOnlyWhileLive`: an unrevoked token belongs to a live worker, because ending and expiring revoke it.
+
+On the code as it was, TLC broke two of them. `AppliedMatchesChoice` breaks in 4 states (`Apply.cfg`). TLC prints one 4-state path (decide A, end A's worker, apply); this one, of the same length, shows the cause more plainly:
+
+1. The lead has filed the plan, so A's worker and B's worker are both proposed.
+2. A person decides the plan as B.
+3. A person activates A's worker by hand with `naive workers activate`.
+4. A person runs `naive staffing apply`. It activates B's worker and leaves A's active, because apply ended only the other candidates' proposed workers.
+
+The same rule breaks on the longer path the code is more likely to meet: the plan is decided as A and applied (A active, B ended), then a person decides it again as B and applies. B's workers were ended by the first apply and ended is absorbing, so nothing is activated, and A's workers stay active against the decision. With `Staffing.cfg`, TLC breaks `DeployedIsTrue` in 3 states: decide A, end A's worker by hand, and `staffingState` reports `deployed` with no worker active, because it counted any status but proposed, ended included.
+
+The fix, in `apply` and `staffingState` in `packages/naive/src/engine/staffing.ts`: apply ends every other candidate's worker that has not ended, live ones too; when every worker of the chosen candidate has ended, it deploys one new worker per role that candidate held, proposed in the name of the same lead, and the person activates it with the decision. `staffingState` reads `deployed` only while a chosen worker is live, none waits proposed, and no other candidate's worker is live; otherwise `ready-to-apply`. With `Fixed.cfg` (`Fix = TRUE`, at most two fresh deployments per candidate) TLC finds no broken rule (6,640 distinct states). `node packages/naive/src/engine/staffing-test.ts` replays the longer path: on the old code the plan decided again read `deployed` and apply changed nothing; now it reads `ready-to-apply`, and apply ends the old choice and activates the new one.
+
+To run it, run TLC from `docs/design/models/staffing/` on `Staffing.tla` with `Fixed.cfg`, or with `Staffing.cfg` or `Apply.cfg` for the code as it was.
+
+### 1. Draft at 1B
+
+- Trigger: `naive staffing draft`, by the lead whose portfolio holds human capital, or a person running it in that lead's name.
+- Steps: `specGatesEffect` reads the records each gate question names. While 1B is not reached the command is refused with rule `staffing-gate`, naming each missing question, and writes nothing. Once it is reached, every deployment is checked with `deployPlan` first; then `propose` writes the open decision `operations/decisions/staffing-plan.decision.json` with one candidate per distinct set of workers, and `deploy` writes each worker at `operations/workers/<id>.json` with status `proposed` and `plan` naming the decision and candidate.
+- Authority: only a lead drafts; another agent acting in the lead's name is refused (rule `drafter`). The sponsor must be a person of the venture.
+- Failure path: a deployment `deployPlan` refuses stops the draft before anything is written.
+- Ends: with the plan filed. A rerun files nothing.
+
+### 2. A person decides and applies
+
+- Trigger: `naive decide staffing-plan --by <person> --answer <candidate>`, then `naive staffing apply --by <person>`.
+- Steps: apply reads the gates, the decision and the plan's workers. It ends each other candidate's worker that has not ended (status `ended`, `ended_how` revoked, its tokens revoked in `.naive/worker-tokens.json`), activates each proposed worker of the chosen candidate with `decision: staffing-plan`, and deploys the chosen candidate afresh when all its workers have ended.
+- Authority: only a person applies. An acting agent is refused (rule `person-only`), even when it names a person. A worker moves into active only through the worker kind's `activate` row, which refuses an agent.
+- Failure path: refused, with nothing written, while the specs no longer reach 1B, while no decision exists, and while the decision is open, withdrawn or decided as no candidate. A move that fails partway leaves the workers already moved as they are. A rerun finishes ending and activating them, but if it stopped while deploying fresh workers for a chosen candidate whose workers had all ended, the roles not yet deployed stay undeployed, because the candidate no longer reads as all ended (not handled). Two `naive staffing apply` processes at once can each deploy (no lock, not built).
+- Ends: with the chosen workers active and `naive staffing status` reading `deployed`. A second apply changes nothing.
+
+### 3. The plan decided again
+
+- Trigger: a person decides `staffing-plan` again with another candidate, which writes version 2 of the decision, or reopens it with `mentura reopen staffing-plan --by <person>` and decides it later.
+- Steps: the status reads `ready-to-apply` (or `awaiting-decision` while reopened). Nothing moves until a person applies; then scenario 2 runs against the new answer.
+- Authority: as in scenario 2. Reopening past Validation needs the person's override and reason.
+- Failure path: while the plan is reopened, the workers of the earlier choice stay active; apply is refused until a person decides again.
+- Ends: with the new choice active and the old choice ended.
+
+### 4. An agent's spawn waits for a person
+
+- Trigger: `naive agent spawn <function>-agent --task "<text>"`.
+- Steps: `deploy` writes the worker proposed, with its expiry. When a person runs the spawn, `deploy` activates it at once in the person's name; when the agent runs it, it stays proposed, has no reach, and the router refuses its writes (rule `worker-reach`).
+- Authority: only a person runs `naive workers activate <id> --by <person>`; an agent's activate or resume is refused, not held (`grants-reach`). A function agent spawns only itself.
+- Failure path: a spawn wider than the agent's reach is refused (rule `never-wider`).
+- Ends: active until it finishes, a person or its deployer ends it, or `naive workers expire` ends it past its expiry. Ending revokes its tokens.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant L as human-capital lead
+  participant S as naive staffing (staffing.ts)
+  participant D as operations/decisions/staffing-plan
+  participant W as operations/workers/id.json
+  participant T as .naive/worker-tokens.json
+  actor P as Person
+  L->>S: draft
+  S->>S: spec gates 0A to 1B, refused while one is missing
+  S->>D: open decision, candidates function-agents and library-roles
+  S->>W: each worker proposed, plan names its candidate
+  P->>D: naive decide staffing-plan --answer candidate
+  P->>S: apply --by person
+  S->>S: refused if an agent acts, specs below 1B or no candidate decided
+  S->>W: other candidates' workers ended, live ones too
+  S->>T: their tokens revoked
+  S->>W: chosen proposed workers active, with the decision
+  opt every chosen worker has ended
+    S->>W: one fresh worker per role, proposed by the lead, then active
+  end
+  Note over P,W: an agent's spawn stays proposed until P runs naive workers activate
+```
+
+### What the model does not cover
+
+- Two processes deploying onto the same team seat at once. `deployPlan` checks the seat is vacant, and `takeSeat` in `packages/naive/src/engine/agents/workers.ts` reads the team again and writes it, but with no lock between the read and the write two processes can each take the seat and the later write wins, leaving one worker naming a team that does not seat it. `node packages/naive/src/checks/check-team.ts` reports that afterwards. A lock on the team record is not built.
+- A worker past its expiry that no one has swept still holds its team seat until `naive workers expire` ends it. It has no reach and its tokens do not answer in that time, so the seat is held but idle.
+- Temporary workers in a staffing plan (not built), timers that fire an expiry on their own (not built), and the sandbox each worker runs in, which `docs/design/models/hosted-worker/` models.
 
 ## Step 9: role programs (EE-237, built)
 

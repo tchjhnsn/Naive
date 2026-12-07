@@ -133,6 +133,24 @@ expect("only a founder reopens a one-way door", !notFounder.ok && /only a founde
 const founder = reopen(v, "north-star", { by: "Torian", override: true, why: "We never shipped it" });
 expect("a founder with the override reopens a one-way door", founder.ok && json(D).status === "open", founder);
 
+// --- 5b. Rollback after a reopen: the failure paths TLC found (docs/design/models/decision/Decision.tla) ---
+
+// WithdrawnAbsorbing: decide, reopen, withdraw, then roll back to the decided version. A withdrawn question stays withdrawn.
+const PR = "foundation/goals/decisions/pricing.decision.json";
+expect("a pricing decision is proposed", propose(v, { at: "foundation/goals", name: "pricing", id: "pricing", question: "What do we charge?" }, { agentId: "strategy-agent" }).ok);
+expect("a person decides it, reopens it and withdraws it", approve(v, "pricing", { by: "Torian", answer: "Monthly" }).ok && reopen(v, "pricing", { by: "Torian" }).ok && withdraw(v, "pricing", { by: "Torian" }).ok && json(PR).status === "withdrawn");
+const rbGone = rollback(v, "pricing", 1, { by: "Torian" });
+expect("a rollback never brings a withdrawn decision back", !rbGone.ok && json(PR).status === "withdrawn" && /withdrawn/.test(rbGone.error ?? ""), rbGone);
+
+// AnswerLive: decide x, revise to y, withdraw x, then roll back to version 1. The answer would name an idea a person took off the table.
+const TR = "foundation/goals/decisions/tier.decision.json";
+expect("a tier decision with two ideas is proposed", propose(v, { at: "foundation/goals", name: "tier", id: "tier", question: "Which tier first?" }, { agentId: "strategy-agent" }).ok
+  && addCandidate(v, "tier", { id: "solo", label: "Solo founders" }, { agentId: "strategy-agent" }).ok && addCandidate(v, "tier", { id: "teams", label: "Small teams" }, { agentId: "strategy-agent" }).ok);
+expect("a person decides solo, revises to teams, and withdraws solo", approve(v, "tier", { by: "Torian", answer: "solo" }).ok && approve(v, "tier", { by: "Torian", answer: "teams" }).ok
+  && withdraw(v, "tier", { by: "Torian", option: "solo" }).ok && json(TR).version === 2);
+const rbIdea = rollback(v, "tier", 1, { by: "Torian" });
+expect("a rollback never restores an answer that names a withdrawn idea, and says how to put it back", !rbIdea.ok && json(TR).answer === "teams" && json(TR).version === 2 && /mentura option add/.test(rbIdea.error ?? ""), rbIdea);
+
 // --- 6. The pure rules ---
 
 const bare = { id: "plain", label: "Just the words", proposed_by: { kind: "person" as const, id: "Torian" } };

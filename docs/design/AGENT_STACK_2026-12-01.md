@@ -71,17 +71,19 @@ flowchart TB
 
 ## 4. The rule
 
-**For every layer Naive does not own, Naive ships an interface or a plug-in, never a replacement.** A new piece of work in another layer passes three tests before it is built:
+This section was rewritten on 2026-12-07 (EE-307). The rule it replaced said Naive ships an interface to every layer it does not own and never builds a harness that competes with the labs' own.
+
+**Naive owns a harness for business workflows; the labs' harnesses plug in for open-ended work.** Naive's harness is the workflow runner, agent sessions and a reasoning loop, built on Effect and the venture graph's machine, acting under the gate. Claude Code, Codex and the other harnesses stay first-class adapters through MCP and plugins, for open-ended work and for people at their own desk. Naive does not race the labs on general coding or browsing, and never builds a frontier model. The design is `HEADLESS_HARNESS_2026-12-07.md` in the project's design folder; none of the harness is built beyond the runner.
+
+Why the earlier rule fell: its order rested on a discovery goal that was withdrawn on 2026-12-06; the labs sell harness SDKs so that others build harnesses on their models, so a harness complements them where a model would compete; and business-critical runs that depend on an outside harness run prompts and behaviour Naive cannot see, pin, test or model-check.
+
+**Models.** A model is reached through the model port by one of three adapters: a person's or business's own API key, held by a gateway and never written into records; a lab's partner sign-in where one exists (Sign in with ChatGPT, since 2026-09-29); or Naive's own keys, only where Naive chooses to carry the cost. This replaces the 2026-11-06 rule that users run agents only on their own subscriptions. Anthropic does not allow Pro or Max sign-ins in third-party tools, and no lab's API key comes with a subscription. Whether early phases run hosted or local is settled by the cheaper-verified-outcomes bet (cost per verified outcome against a general harness on the same workflow), not assumed.
+
+The three tests below still apply to work in a layer Naive does not own other than the harness:
 
 1. It works with Claude Code, Codex and Grok unchanged, and with any model they run.
 2. It is optional: a business that ignores it loses nothing it had.
 3. It makes the anchor more useful: it brings work, records or people to the record store and the business layer.
-
-A piece that fails the first test replaces a lab's product and is not built. Two things are never built: a frontier model and a harness that competes with the labs' own.
-
-The ambition to build across the whole stack stands. The rule only fixes the shape: NVIDIA's shape, open pieces that plug into other people's stacks around one anchor. Mentura is then the assembled, hosted stack, the way NVIDIA ships reference architectures beside its parts.
-
-**Order.** NVIDIA builds out the other layers because its anchor has already won. Naive's anchor has not yet: the goal is three outside people running a real business on Naive weekly by 2027-01-31. Work in another layer is built only when a business on Naive needs it, and the OpenShell integration below waits until a worker runs unattended for someone other than Torian.
 
 ## 5. What Naive already builds outside the anchor
 
@@ -90,7 +92,7 @@ An audit of the pieces that sit in another layer, with what to do with each.
 | Piece | Layer | Keep, freeze or move |
 |---|---|---|
 | Harness adapters, skills, the citation Stop hook, the MCP server | Harness, tools | Keep. This is the plug-in shape the rule asks for |
-| `naive agent run`, `naive workflow run`, `naive loop` | Harness | Keep as orchestration of business work: which workflow is due, which role runs it, what proves it ran. Each step is handed to the harness through `NAIVE_AGENT_CMD`; how the agent works through the step stays the harness's job. Never grow an agent loop of our own here |
+| `naive agent run`, `naive workflow run`, `naive loop` | Harness | Keep as orchestration of business work: which workflow is due, which role runs it, what proves it ran. Each step is handed to the harness through `NAIVE_AGENT_CMD` today; since EE-307 Naive's own reasoning loop may run a step, as one adapter of the agent port (not built) |
 | Worker memory (`operations/workers/<id>/memory.json`) | Harness | Keep only for what the business should remember about the worker's work. The agent's working memory and context compaction belong to the harness |
 | Skill suggestion (`packages/naive/src/engine/agents/skill-suggest.ts`) | Harness | Freeze. Harnesses already pick skills from their descriptions; ours duplicates it. Keep it only for harnesses that load every skill at once, and revisit once the adapters say which those are |
 | Model cascade (`packages/naive/src/engine/cascade.ts`) | Model routing | Freeze. Choosing a cheap or strong model per call is routing, which harnesses and model gateways (and OpenShell's inference routing) already do. Its per-field check is a judge site and may stay |
@@ -291,7 +293,7 @@ flowchart TB
 
 **Who is here.** Agent CLIs and IDEs (Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot CLI, OpenCode, OpenClaw); desktop and chat apps (Claude, ChatGPT, Grok); agent SDKs (Claude Agent SDK, OpenAI Agents SDK, NVIDIA's Agent Toolkit libraries, LangGraph).
 
-**How Naive complements.** Naive is a plug-in to every harness, never a harness: a plugin, skills, hooks, AGENTS.md and the MCP server, with one adapter per harness in `packages/naive/src/interfaces/adapters/` (Claude Code, Codex and Cursor today). A worker's brief is what the harness is told; the harness does the work. Naive's own loop (`naive loop`, `naive workflow run`) chooses which workflow is due and which role runs it, then hands each step to the harness.
+**How Naive complements.** Naive is a plug-in to every harness: a plugin, skills, hooks, AGENTS.md and the MCP server, with one adapter per harness in `packages/naive/src/interfaces/adapters/` (Claude Code, Codex and Cursor today). Since EE-307 Naive also owns a harness for business workflows (section 4): the runner chooses which workflow is due and which role runs it, and a step goes either to an outside harness or to Naive's own reasoning loop, which is not built.
 
 ### 10.4 Secure runtime
 
