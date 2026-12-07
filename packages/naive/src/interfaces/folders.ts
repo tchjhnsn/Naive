@@ -21,12 +21,15 @@
 // out from the records on every run. A rerun rewrites only the files its own marker names, leaves a page whose words
 // have not changed as it is, and refuses to touch a file a person put there.
 //
-// Not built: reading a person's edit to a page back into the records (L4 of the build plan). The pages carry no
-// section markers, so they read as plain documents; the read-back in packages/naive/src/interfaces/harness/
-// obsidian-read.ts matches each edit to its field by those markers, so L4 turns them on here (`markers: true` on the
-// renderMarkdown call) and the next render writes them. Also not built: the rules and harness settings a person's
-// agents read (L3: AGENTS.md, .claude/ and .cursor/rules/, which naive new will write), and the sandbox settings
-// that deny a direct edit to the store.
+// A person may edit a page, and `naive render folders --read` turns each edit into a write through the router in
+// their name (packages/naive/src/interfaces/folders-read.ts, L4). That is why every page ends with one marker line
+// naming what it renders, and why a document page wraps each section in `<!-- naive:section <id> -->` and
+// `<!-- naive:end -->`: the read-back matches an edit to its field by those markers. It asks for
+// `markers: "sections"`, so the rows marker, one line of up to forty-six record paths that nothing reads, stays off
+// the page a person opens every day.
+//
+// Not built: the rules and harness settings a person's agents read (L3: AGENTS.md, .claude/ and .cursor/rules/,
+// which naive new will write), and the sandbox settings that deny a direct edit to the store.
 //
 // The pure half (functionFolder, documentPage, decisionFunction, decisionName, decisionPage, recordPage,
 // planFolders) reads nothing and writes nothing; readFolders reads the business and renderFolders writes the folder.
@@ -56,6 +59,15 @@ export const MARKER = `${HIDDEN}/folders.json`;
 export const MARKER_SAYS = "The files naive render folders wrote. It rewrites only these, and removes one it no longer renders.";
 
 const SHORT: Readonly<Record<string, string>> = { it: "IT" };
+
+/**
+ * The line that says what a page renders, so the read-back knows which document kind or which question it is
+ * reading. It goes last, after the words, so a person opening the file still reads its title first, and a Markdown
+ * reader never shows it. `kindOfNote` in the Obsidian read-back reads the document line wherever it sits.
+ */
+export const pageMarker = (what: "document" | "decision", id: string): string => `<!-- naive:${what} ${id} -->`;
+/** The question a page renders, or null for a page that renders none. */
+export const decisionOfPage = (text: string): string | null => /<!-- naive:decision ([^\s>]+) -->/.exec(text)?.[1] ?? null;
 
 /** A function's folder, in plain words: strategy is "Strategy", marketing-and-sales is "Marketing and sales". */
 export const functionFolder = (fn: string): string => SHORT[fn] ?? humanize(fn);
@@ -107,6 +119,8 @@ export type PageOptions = {
   fields?: readonly string[];
   /** What a person does next, one line each, under the rule. */
   how?: readonly string[];
+  /** The line saying what the page renders, last of all, for the read-back. */
+  marker?: string;
 };
 
 /**
@@ -131,6 +145,7 @@ export function recordPage(body: Obj, opts: PageOptions): string {
   lines.push("---", "");
   for (const line of opts.how ?? []) lines.push(line, "");
   lines.push(`_Rendered from \`${opts.source}\` by \`naive render folders\`. Change the record, not this page._`, "");
+  if (opts.marker) lines.push(opts.marker, "");
   return lines.join("\n");
 }
 
@@ -148,7 +163,9 @@ export function decisionPage(d: DecisionRecord, opts: { source: string; at: stri
     how: [
       `Answer it with \`naive decide ${d.id} --by <your name> --answer <${options.length ? options.join(" | ") : "your answer"}>\`.`,
       "Only a person decides. Nothing here is settled until you do, and what you answer is written through the router in your name.",
+      "Editing this page does not answer it: the read-back refuses an edited question and says to run that command, because an answer names who gave it and a page edit names nobody.",
     ],
+    marker: pageMarker("decision", d.id),
   });
 }
 
@@ -194,8 +211,8 @@ export function planFolders(input: PlanInput): { pages: Page[]; waiting: Waiting
       continue;
     }
     const cited = [...new Set([...k.sections.flatMap((s) => (s.from === undefined ? [] : read(s.from).map((r) => r.path))), passagePath(k.id)])];
-    const text = renderMarkdown(c, k.id, read, { at: asOf(cited), ...(business ? { business } : {}) });
-    pages.push({ path: documentPage(k), kind: "document", function: k.function, title: k.title, text });
+    const copy = renderMarkdown(c, k.id, read, { at: asOf(cited), ...(business ? { business } : {}), markers: "sections" });
+    pages.push({ path: documentPage(k), kind: "document", function: k.function, title: k.title, text: `${copy}${pageMarker("document", k.id)}\n` });
   }
   const names = new Map<string, number>();
   for (const { file, body } of input.decisions) {

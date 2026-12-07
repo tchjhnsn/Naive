@@ -125,7 +125,12 @@ expect("a page is the document renderer's reading copy: its title block, its sec
   plan.startsWith("# Budget\n") && plan.includes("**Steadfast Coaching**") && plan.includes("Written for ")
   && /\[\^1\]: Source: `finance\/budget\//.test(plan), plan.split("\n").slice(0, 5).join(" / "));
 expect("a fact no record holds yet is a hole on the page, never filled in", plan.includes("**Still to prepare**"));
-expect("a page carries no section marker, because the read-back that reads them is not built", !plan.includes("<!-- naive:"));
+expect("each section is wrapped in the markers the read-back matches an edit by, and the page says which kind it renders",
+  plan.includes("<!-- naive:section lines -->") && plan.includes("<!-- naive:end -->")
+  && plan.trimEnd().endsWith("<!-- naive:document budget -->"), plan.split("\n").filter((l) => l.startsWith("<!-- ")).join(" / "));
+expect("no marker names a record path, so no line of the page runs to the width of the records it reads",
+  !plan.includes("<!-- naive:rows") && plan.split("\n").filter((l) => l.startsWith("<!-- ")).every((l) => l.length < 60),
+  plan.split("\n").filter((l) => l.startsWith("<!-- ")).map((l) => l.length).join(", "));
 
 const questions = first.pages.filter((p) => p.kind === "decision");
 expect("each open question appears once, and only the open ones", questions.length === 5, questions.map((q) => q.path).join(", "));
