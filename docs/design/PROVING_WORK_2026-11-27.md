@@ -65,6 +65,105 @@ flowchart TD
 - **What reads it.** The skipped ledger leaves every step a run's proof does not accept on the ledger, so a claimed step that is not borne out is still owed. `check-runs.ts` fails when a workflow's latest run does not verify, and `naive check` runs it. The function agent's prompt and the lead skill say to check another agent's package with `naive runs verify`, never its say-so.
 - **Phase exit.** `phase-proof.ts` is added to the lifecycle gate's blocking list, always. A venture leaves a phase only when each record type the phase's gate names, and its exit criteria, has a file whose bytes match its last recorded write (proven, or adopted by a person's baseline); when the latest finished run of each workflow the phase lists verifies; and when each intake the phase lists has a verified run or a meeting closed with its goal reached. A person may still pass `--override` with a reason, which the phase change keeps.
 
+## Runtime view
+
+How one run goes, from `naive workflow run <function>/<workflow>` to the run log and `naive runs verify <run>`.
+Everything here runs on the laptop: the runner is one Node process, each step it hands an agent is one child process of the harness in `NAIVE_AGENT_CMD`, and every write goes through the router into the venture's `provenance.jsonl` and `.naive/blobs/`. The run log is `.naive/workflow-runs.jsonl`, written by `recordRun` in `packages/naive/src/engine/due.ts` under the one timeline lock. No host runs workflows yet (not built).
+
+### State model checked first
+
+`docs/design/models/workflow-run/WorkflowRun.tla` models the runner and the verifier for one workflow and one subject. A process opens the run (`openRun` in `packages/naive/src/core/effect/durable.ts` keeps the run id in `.naive/durable-runs/` until the run is recorded). For each step it notes the step's start, starts an honest agent that writes one provenance line under the step's session `run:<run>/<step>`, notes the end, gathers every line under that session as the step's evidence (`evidenceFor`) and judges it by `verifyStep`'s window rule: proven when there is evidence and every line sits inside the step's start and end. The result is then stored as a durable activity, so a resumed run answers it from storage. A process may die after its agent started and before the step's result is stored, which is where `crashSeam` kills it in the tests. TLC checked two rules: an honest agent that wrote every step's record under its session gets a run that verifies (`HonestRunVerifies`), and a stored step never runs again (`NoRerunOfStored`).
+
+On the code as it was (`WorkflowRun.cfg`, one process, a durable engine, one crash) TLC broke `HonestRunVerifies`. Its shortest path (13 states):
+
+1. The process opens run 1 and begins step 1 at time 1.
+2. The agent writes the step's record at time 2, under the session `run:1/1`.
+3. The process dies before the step's result is stored.
+4. It is started again. `openRun` returns run 1, so the step runs again under the same session, and it begins at time 3, because the start was read from the clock inside the step's activity, which runs again.
+5. The agent writes the record again at time 4. The runner gathers both lines, since both are under the session.
+6. The line from time 2 is before the step's new start, so the step is unproven, and the run is recorded unverified though the agent did every step.
+
+`packages/naive/src/engine/run-proof-test.ts` replays it on the real runner with a sqlite engine and a stand-in harness: killed with `NAIVE_DURABLE_KILL=step/read-what-exists:<marker>`, the resumed run wrote two drafts and reported `read-what-exists` unproven, "written ... before the step started".
+
+The fix: the runner stores each step's start as an activity of its own, `began/<step>`, before the step's activity (`runWorkflow` in `packages/naive/src/engine/workflow-run.ts`), and `runStep` uses that start. A step run again after a crash keeps its first start, so the first attempt's line is inside its window and both attempts' lines count. With it TLC finds no broken rule (`WorkflowRunFixed.cfg`, 41 distinct states), and the test passes. A step whose result was stored is answered from storage and never runs again in either config.
+
+`Concurrent.cfg` checks two processes that start the same workflow and subject at once, as a person's `naive workflow run` and a `naive loop tick` can, on the memory engine. TLC breaks `HonestRunVerifies` in 9 states: the first process opens run 1 and its agent writes at time 2; the second process starts, `openRun` reads the same file and returns run 1, and its step begins at time 3; it gathers the first process's line, which is before its own start, so its step is unproven and it records run 1 unverified. Both processes record a line for run 1, so two processes share one run. This is not fixed here: a lock that keeps two runs of one workflow and subject apart is not built, and neither is a lock between the loop and a run started by hand.
+
+### 1. A run with a judge step and a generate step
+
+Trigger: a person or the loop runs `naive workflow run <function>/<workflow>` for a workflow whose steps include a judge step (for example `feed-decisions`) and the step after it named `<id>-write`.
+
+Steps:
+
+1. The runner checks the workflow exists, the subject if the workflow takes one, and the prerequisites (`prerequisitesOf`); a blocked workflow or no `NAIVE_AGENT_CMD` is refused and exits 3.
+2. It opens the run, stores the run's start, and for each step stores `began/<step>` and then runs `step/<step>`.
+3. The judge step goes through the judge seam (`judgeStep` in `packages/naive/src/engine/step-judge.ts`). Its answer line goes into `.naive/judge-answers.jsonl`, and the step's result is `nothing-to-record` with `judged` naming that line. The call is handed to `<id>-write`.
+4. The generate step `<id>-write` is handed to the agent with the judge's call in its task. The agent writes through the router under `run:<run>/<id>-write`; each write is a provenance line, or a held draft when the gate holds it. The agent writes only its status to `NAIVE_STEP_RESULT`, and the runner gathers the lines itself.
+5. The runner records the run with one result per step through `recordRun`, and checks it with `verifyRunById`.
+
+Records: provenance lines with their blobs, the judge answer line, the run line. Authority: the agent writes as the function agent, inside its reach and under the gate; only the runner names evidence; only a person accepts a held draft. Failure path: with no judge, no consent or a failed judge, the judge step goes to the agent and its result says why. Ends: the run line is written and the open run is closed.
+
+### 2. A step left unproven
+
+Trigger: a step's agent says done but wrote nothing under its session, wrote under another session, or wrote to a route the step may not write.
+
+Steps: the runner gathers no line (or only lines that fail a check) for the step; `verifyStep` gives it unproven with each problem; the run is recorded `done` but verifies as unverified; `naive runs verify <run>` exits 1 and names the step; the skipped ledger keeps the step as owed; `check-runs.ts` fails while this is the workflow's latest finished run.
+
+Authority: the agent cannot make a step proven by its word. A person's step (engine person) is never handed to an agent: it is skipped for a person and stays on the ledger. Ends: a later run of the workflow whose steps are proven, or a person doing the step.
+
+### 3. A run killed and resumed
+
+Trigger: the runner's process dies mid-run with `durable.engine` sqlite or postgres in `naive.config.json`.
+
+Steps:
+
+1. Steps whose results were stored before the crash are answered from storage on the next start and are not run again.
+2. The step that was running has its start already stored as `began/<step>`, so it runs again with that start and under the same session.
+3. If its agent wrote before the crash, those lines are gathered with the second attempt's lines and both count as evidence. The record may be written twice (in the test, two drafts); the router keeps both lines.
+4. The run is recorded once and the open run in `.naive/durable-runs/` is closed.
+
+Failure path: with the memory engine (the default) no step result survives the process, but `openRun` still returns the same run id, because the run is closed only when it succeeds. The next start reruns every step under the same `run:<run>/<step>` sessions with new starts, so the lines the first attempt wrote fall before the new windows and those steps are unproven. TLC shows it on `WorkflowRunFixed.cfg` with `Durable` set to false (13 states). This is not fixed here. Ends: the run line is written.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant R as naive workflow run (workflow-run.ts)
+  participant D as durable store (.naive/durable-workflows.sqlite)
+  participant A as agent harness (NAIVE_AGENT_CMD)
+  participant G as router and gate
+  participant P as provenance.jsonl and .naive/blobs
+  participant L as .naive/workflow-runs.jsonl
+  R->>D: openRun, started
+  loop each step
+    R->>D: began/step (answered from storage on resume)
+    alt stored step/step
+      D-->>R: the stored result, the step is not run
+    else judge step
+      R->>R: judge seam, answer line, hand the call on
+    else person step
+      R-->>R: skipped for a person
+    else generate or code step
+      R->>A: one step, session run:R/step
+      A->>G: writes as the function agent
+      G->>P: provenance line and bytes, or a held draft
+      A-->>R: status in NAIVE_STEP_RESULT
+      R->>P: gather lines under the session
+      R->>D: step/step result
+    end
+  end
+  R->>L: recordRun under the timeline lock
+  R->>R: verifyRunById
+```
+
+### What the model does not cover
+
+- The `began/<step>` fix helps only the durable engines (sqlite, postgres). On the memory engine a crashed run is reopened under the same id with every step rerun, and its earlier lines leave those steps unproven (flow 3 above, not fixed).
+- Two runs of one workflow and subject at once share a run id and its sessions (`Concurrent.cfg` above). A lock that keeps them apart is not built.
+- A judge step killed after its answer line was logged and before its result was stored asks the judge again; the model has no judge step.
+- A crash inside the agent's own writes, between the record and its provenance line, is the router's concern and is not modelled here.
+- The model has one honest agent per step and one crash. An agent that writes outside its session, a broken provenance chain and the review flags of `naive runs verify` are covered by `run-proof-test.ts`, not by the model.
+- Duplicate writes on a resumed step are kept, not merged: no step is idempotent by design (not built).
+
 ## What this does not prove
 
 - **That the work is good.** Proof of execution is not proof of quality. A proven step wrote the right kind of record at the right time; whether the record is right is the review criterion each workflow carries for its lead, and the evidence grade for validation records.

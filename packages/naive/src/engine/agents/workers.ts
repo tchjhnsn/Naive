@@ -73,6 +73,7 @@ import { targetAdmission } from "../kinds/target-part.ts";
 import { roleAdmission } from "../kinds/role.ts";
 import { permissionAdmission } from "../kinds/permission.ts";
 import { reachCheck } from "../permissions.ts";
+import { connectionAdmission } from "../kinds/connection.ts";
 import { admit, actorOf, registerDecoder } from "../../platform/graph/admit.ts";
 import type { Actor as GraphActor, Admission } from "../../platform/graph/admit.ts";
 import { nodeId } from "../../platform/graph/machine.ts";
@@ -834,7 +835,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 export const defaultSponsor = (dir: string): string => founderName(dir);
 
 /**
- * Loads every node kind into the door's registry (engine/kinds/index.ts) and the worker's, the target part's, the role's and the permission configuration's decoders. The router already imports this module, so a
+ * Loads every node kind into the door's registry (engine/kinds/index.ts) and the worker's, the target part's, the
+ * role's, the permission configuration's and the connection's decoders. The router already imports this module, so a
  * write finds the decoders without a new import from the router into the kinds. Called once.
  *
  * The permission decoder measures the ceiling against the business the write lands in, which the door hands it as
@@ -848,5 +850,6 @@ export function loadAuthority(): void {
   // The agents know what a role derives, so the derivation is handed to the framework's measurement here (EE-308).
   registerDecoder("permission", (before, after, actor, where) =>
     permissionAdmission(before, after, actor, reachCheck(where.dir, before, after, (role) => derivedReach(role, where.dir))));
+  registerDecoder("connection", (before, after, actor) => connectionAdmission(before, after, actor));
 }
 loadAuthority();

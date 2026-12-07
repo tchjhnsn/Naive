@@ -99,10 +99,15 @@ export function modeFor(cfg: LoopConfig | undefined, workflow: string, box: Cove
   return { mode: "manual", from: "default" };
 }
 
-/** The decision id that asks about one occurrence of a due workflow. A new run, finished or failed, makes a new occurrence. */
+/**
+ * The decision id that asks about one occurrence of a due workflow. A new run, finished or failed, makes a new
+ * occurrence, so the id keeps the run's whole time, to the millisecond: an id cut to the minute named a run that
+ * failed again within the minute after a person answered start by the same id, and the loop started it again on
+ * that old answer (the TLA+ model in docs/design/models/loop/).
+ */
 export function askId(e: Pick<DueEntry, "workflow" | "last_done" | "last_failed">): string {
   const at = e.last_failed ?? e.last_done;
-  return `run-${e.workflow.replace("/", "-")}-${at ? at.slice(0, 16).replace(/[^0-9t]/gi, "").toLowerCase() : "first"}`;
+  return `run-${e.workflow.replace("/", "-")}-${at ? new Date(at).toISOString().replace(/[^0-9t]/gi, "").toLowerCase() : "first"}`;
 }
 
 /** What a tick would do with each due workflow, in the order given. `canStart` is whether a harness is named to start an agent with. */

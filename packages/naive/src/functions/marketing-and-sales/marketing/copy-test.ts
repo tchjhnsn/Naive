@@ -10,11 +10,11 @@
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { approve, merge, reopen } from "../../../engine/decisions.ts";
+import { approve, merge, reopen, withdraw } from "../../../engine/decisions.ts";
 import { draft, elementId, filesOfRef, gate, oneShot, parseAnswer, report, schemaError } from "./copy.ts";
 import type { Answer } from "./copy.ts";
 import { build } from "./publish-build.ts";
-import type { MarketingMessage } from "../../../records/types/records.d.ts";
+import type { MarketingMessage, MarketingSitemap } from "../../../records/types/records.d.ts";
 
 const repo = new URL("../../../../../../", import.meta.url).pathname;
 let failed = 0;
@@ -162,6 +162,68 @@ expect("the build now runs, and marks what it built unapproved, naming the eleme
 expect("the one-shot choice is in the build record a publish reads", JSON.parse(readFileSync(join(out, "generated/publish-build.site.json"), "utf8")).copy.approved === false);
 const back = reopen(v, "site-copy-one-shot", { by: "Torian", why: "We have time after all" });
 expect("a person takes the choice back, and the gate asks for the text again", back.ok && !gate(v).ok && gate(v).mode === "per-element", back);
+
+// --- 6. The failure paths TLC found in docs/design/models/copy/Copy.tla, replayed ---
+
+// A person writes the element back, so every element is live again and the gate passes per element.
+w("marketing/message/home-next-step.json", { version: "0.1.0", id: "home-next-step", kind: "cta-primary", text: "Write to us.", destination: { kind: "none" },
+  cites: [{ record: "foundation/problem", why: "the problem it names" }] });
+expect("with every element written back the gate passes per element", gate(v).ok && gate(v).mode === "per-element", gate(v));
+/** A builder that, while the pages are built, runs one change a person or the site planner makes at the same time. */
+const racing = (name: string, change: string): Record<string, { outputs: string[]; builders: string[] }> => {
+  const f = join(v, `${name}.ts`);
+  writeFileSync(f, `import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { reopen } from ${JSON.stringify(join(repo, "packages/naive/src/engine/decisions.ts"))};
+const dir = process.env.NAIVE_VENTURE as string, out = process.env.NAIVE_PUBLISH_OUT as string;
+const sitemap = join(dir, "operations/marketing/sitemap.json");
+void readFileSync; void reopen; void sitemap;
+${change}
+mkdirSync(join(out, "generated"), { recursive: true });
+writeFileSync(join(out, "generated/page.html"), "<p>page</p>");
+`);
+  return { site: { outputs: ["generated/page.html"], builders: [f] } };
+};
+// Bug path 1 (RecordTrue): the site planner plans a new section while the pages are built. Stage 0 saw every
+// element live, so the record said approved per element though a planned element had no record at all.
+const addSection = racing("add-section", `const m = JSON.parse(readFileSync(sitemap, "utf8"));
+m.pages[0].sections.push({ ...m.pages[0].sections[0], item: "proof", label: "Proof it works", component: "Body" });
+writeFileSync(sitemap, JSON.stringify(m, null, 2));`);
+const stale = build("site", v, { out, channels: addSection });
+expect("a section planned while the pages are built refuses the build at the copy stage, not a record that says approved",
+  !stale.ok && stale.stage === "copy" && stale.errors.some((e) => e.includes("home-proof")), stale.ok ? stale.copy : stale);
+// Bug path 2 (RecordTrue, TLC's shortest): a person takes the one-shot choice back while a one-shot build runs.
+const again1 = oneShot(v, { by: "Torian", why: "Up today after all" });
+const reopenMid = racing("reopen-one-shot", `const r = reopen(dir, "site-copy-one-shot", { by: "Torian", why: "Not today" }); if (!r.ok) throw new Error(r.error);`);
+const midway = build("site", v, { out, channels: reopenMid });
+expect("a one-shot choice taken back while the pages are built refuses the build: the person's word holds when the record is written",
+  again1.ok && !midway.ok && midway.stage === "copy" && gate(v).mode === "per-element", midway.ok ? midway.copy : midway);
+// Bug path 3 (AdviceWorks): a person chooses an element's words and has not merged them. The gate named naive
+// copy draft, and draft said to reopen the decision, which throws the person's choice away.
+const drafted = await draft(v, { element: "home-proof", propose: true, ask: harness });
+const chosen = approve(v, "copy-home-proof", { by: "Torian", answer: "a" });
+const waiting = gate(v).errors.find((e) => e.includes("home-proof.json")) ?? "";
+expect("an element whose words a person chose and did not merge is named with mentura merge, the step that writes it",
+  drafted.proposed[0]?.ok && chosen.ok && waiting.includes("mentura merge copy-home-proof"), waiting);
+const redraft = await draft(v, { element: "home-proof", propose: true, ask: harness });
+expect("drafting it again changes nothing and points at the merge, never at reopening the person's choice",
+  !redraft.proposed[0]?.ok && /mentura merge copy-home-proof/.test(redraft.proposed[0]?.error ?? "") && !/reopen/.test(redraft.proposed[0]?.error ?? ""), redraft.proposed);
+expect("the merge then writes the record", merge(v, "copy-home-proof", { by: "Torian" }).ok && report(v).elements.find((e) => e.element === "home-proof")?.state === "live");
+// Bug path 4 (AdviceWorks): a person withdraws an element's decision. Its id was fixed, so naive copy draft
+// --element, the step the gate names, could never file a question for that element again.
+const m = json<MarketingSitemap>("operations/marketing/sitemap.json");
+m.pages[0].sections.push({ ...m.pages[0].sections[0], item: "faq", label: "Questions" });
+w("operations/marketing/sitemap.json", m);
+await draft(v, { element: "home-faq", propose: true, ask: harness });
+const gone = withdraw(v, "copy-home-faq", { by: "Torian", why: "None of these" });
+const bulk = await draft(v, { propose: true, ask: harness });
+expect("a draft over every element leaves a withdrawn decision alone and says how to ask again",
+  gone.ok && !bulk.proposed.find((p) => p.element === "home-faq")?.ok && /--element home-faq/.test(bulk.proposed.find((p) => p.element === "home-faq")?.error ?? ""), bulk.proposed);
+const asked = await draft(v, { element: "home-faq", propose: true, ask: harness });
+const faq = report(v).elements.find((e) => e.element === "home-faq");
+expect("naming the element asks again under a fresh decision, and the withdrawn one stays as it was",
+  asked.proposed[0]?.ok && asked.proposed[0]?.decision === "copy-home-faq-2" && faq?.state === "undecided" && faq?.decision === "copy-home-faq-2"
+  && json<{ status: string }>("marketing/message/decisions/home-faq.decision.json").status === "withdrawn", { asked: asked.proposed, faq });
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

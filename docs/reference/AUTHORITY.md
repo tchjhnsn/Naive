@@ -6,6 +6,11 @@ One row is one event of one kind. `by` is who may fire it. `agent` is what an ac
 
 | Kind | Event | By | Agent | Refuse rule | Why |
 |---|---|---|---|---|---|
+| connection | declare | anyone | hold |  | anyone may declare a connection a capability cluster needs; connecting it is a person's act |
+| connection | connect | person | refuse | grants-reach | only a person connects a tool for connection {id}: a person connects it by writing the connection with status connected (mentura it/connections/{id} write --as person), and the credential stays in the host's secret store |
+| connection | fail | system evidence | refuse | wrong-party | a connection is failing once calls to it fail, which whatever called it reports |
+| connection | recover | system evidence | refuse | wrong-party | a failing connection is connected again once calls to it succeed, which whatever called it reports |
+| connection | revoke | person | refuse | grants-reach | only a person revokes connection {id}, and a revoked connection stays revoked: declare a new one |
 | decision | propose | anyone | hold |  | anyone proposes a decision; an agent's wording waits for a person to approve it |
 | decision | amend | anyone | hold |  | anyone rewords an open decision or adds an idea to it |
 | decision | defer | anyone | hold |  | anyone sets an open decision aside |

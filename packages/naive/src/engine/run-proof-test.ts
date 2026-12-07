@@ -149,6 +149,19 @@ try {
   expect("a run killed after a step resumes and finishes, recording every result once",
     killed.status !== 0 && existsSync(marker) && resumed.status === 0 && JSON.parse(resumed.stdout.trim().split("\n").at(-1) ?? "{}").results === INTAKE_STEPS, { killed: killed.stderr.slice(-300), resumed: resumed.stdout + resumed.stderr });
   expect("steps finished before the crash ran once; the interrupted step ran again", seen["read-what-exists"] === 1 && seen["summarize"] === 2 && seen["summarize-check-citations"] === 1, seen);
+  // The TLC path of docs/design/models/workflow-run/WorkflowRun.tla: the agent writes the step's record, the process
+  // dies before the step's result is stored, and the resumed run runs the step again under the same session. The
+  // step keeps the start it had before the crash, so the first attempt's line is inside its window and it is proven.
+  rmSync(count, { force: true });
+  const marker2 = join(ws, "killed-after-write");
+  const killed2 = spawnSync(process.execPath, [script], { encoding: "utf8", env: { ...process.env, NAIVE_DURABLE_KILL: `step/read-what-exists:${marker2}` } });
+  const resumed2 = spawnSync(process.execPath, [script], { encoding: "utf8" });
+  const seen2 = existsSync(count) ? JSON.parse(readFileSync(count, "utf8")) as Record<string, number> : {};
+  const rerun = JSON.parse(resumed2.stdout.trim().split("\n").at(-1) ?? "{}") as { run?: string };
+  const rerunCheck = rerun.run ? runSync(verifyRuns(dir)).filter((x) => x.run === rerun.run).at(-1) : undefined;
+  const rwe = rerunCheck?.steps.find((s) => s.step === "read-what-exists");
+  expect("a step killed after its agent wrote, before its result was stored, runs again and is proven from both attempts' lines",
+    killed2.status !== 0 && existsSync(marker2) && resumed2.status === 0 && seen2["read-what-exists"] === 2 && rwe?.verdict === "proven", { killed: killed2.stderr.slice(-300), seen2, rwe });
   const evidenceLines = runSync(entriesEffect(dir)).filter((l) => l.agent?.session === sessionOf("x", "y"));
   expect("no line names a session the runner did not set", evidenceLines.length === 0);
 } finally {
