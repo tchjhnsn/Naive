@@ -91,7 +91,7 @@ export function ventureHealth(dir: string): Health | null {
     else if (typeof v.layers !== "object" || v.layers === null) problem = "has layers that are not an object";
   }
   if (!problem) return null;
-  const tracked = runGit("restoring the venture record from git", ["-C", dir, "ls-files", "--error-unmatch", at], { encoding: "utf8" });
+  const tracked = runGit(`restoring ${at} from git`, ["-C", dir, "ls-files", "--error-unmatch", at], { encoding: "utf8" });
   const git = tracked.status === 0, refused = refusedBy(tracked);
   return {
     scope: "venture", file, problem: `${at} ${problem}`,
