@@ -340,6 +340,96 @@ flowchart LR
 
 [`gate-calibration.ts`](./gate-calibration.ts) calibrates the phase gate to the venture (EE-157): thresholds follow from its market and industry, never a fixed number. The rules are data in [`../phases/gate-calibration.json`](../phases/gate-calibration.json), each with an id, the cells it reads, a plain reason and the mark that its numbers are unvalidated priors. It reads the venture's primary market (`markets/<id>.json`, the one marked `primary`, else the first) and the industry that market names (`industries/<id>.json`), and adjusts the preset that `phase_gates.preset` names (standard by default): interview counts per level (moderate is 5% of reachable buyers, at least 3 and at most 10, and high twice that; consumer markets and unknown reach keep 5 and 10), problem and solution-fit one level higher and fail-closed for a harmful or safety-critical product or a licensed or heavily regulated industry, economic-signal fail-closed at moderate for a deal over 25000 US dollars or a sales cycle over 90 days, channel fail-closed with direct network effects, a note that interviews must span the roles when 3 or more must agree (counting by role is not built), evidence older than 9 months instead of 18 dropping a level in a fast industry or an emerging market, what an override needs (a reason, and a second named person when a wrong product harms its user) and how the problem is confirmed (business buyers in their own words with a quantified cost, consumers through an observed workaround). A cell counts only while it is valid (`valid_to` absent or not past, `valid_from` not in the future; `--valid-at` picks the date); an unknown, missing or lapsed cell adjusts nothing and becomes an assumption for the validation plan ("know the market's <cell>"), and lowers the confidence (known cells count 1, estimated 0.5, unknown 0). `calibrate` is pure and trusts its inputs: `calibrationEffect` reads the venture over `VentureFs` and parses every file at the boundary against its schema (the rules file through `parseRules`, which also refuses a rule that reads a cell no anatomy schema defines; the market and industry records; the base preset through `parsePreset`), failing with `SchemaInvalid` or `NotFound`; `calibration` runs it with `runSync`, and the CLI runs through `runMain` (exit 1 for a file that does not match its schema or a decision that cannot be filed, 2 for a bad call). The types come from the generated `packages/naive/src/records/types/records.d.ts`. `anatomyGlobs` is the one place the market and industry paths are found: the data model first, by schema file, else `markets/*.json` and `industries/*.json`. `node packages/naive/src/engine/gate-calibration.ts <venture dir> [--json] [--propose] [--valid-at <date>]` prints each adjustment with its reason and each unknown cell (route `system/phase-gate/calibrate`); `--propose` files one open decision, `gate-calibration-<phase>`, drafted by the agent `gate-calibration`, asking whether to adopt the calibrated gate, with the proposed `phase_gates` in its note, and a rerun leaves an open or decided one alone. The phase gate honors the result once a person copies it into `naive.config.json`: `phase_gates.count_levels` replaces the interview counts and `phase_gates.staleness_months` is passed to `gradeItem` (default 18). `node packages/naive/src/engine/gate-calibration-test.ts` tests it. Not built: applying an accepted decision to `naive.config.json` (a decision merge writes a string answer, and `phase_gates` is an object), enforcing the second person on a lifecycle override, and calibrating phases after discovery, which have no gate items.
 
+## Runtime view: a decision
+
+How one decision runs from proposal to merge. Everything runs on the laptop, one process per command, through `packages/naive/src/engine/decisions.ts`: `propose`, `addCandidate`, `approve`, `withdraw`, `reopen`, `rollback` and `merge`. The CLI doors are `mentura decide` (approve, and with `--rollback` rollback), `mentura option add`, `mentura withdraw`, `mentura reopen` and `mentura merge`. A write of a decision record through the router meets `decisionAdmission` in `packages/naive/src/engine/kinds/decision.ts`; the engine's doors write with `writeRecord` and ask the same table with `transition`. Every write appends a provenance line under route `governance/decisions`.
+
+### State model checked first
+
+`docs/design/models/decision/Decision.tla` models one decision with two candidates: decide, revise, defer, resume, withdraw, withdraw one option, put an option back, reopen, rollback, merge, and an agent's attempt to settle, which is held. Versions are bounded at 4. TLC checked six rules, each one the code promises: only a person settles (`OnlyPersonSettles`), withdrawn is absorbing (`WithdrawnAbsorbing`), a decided answer never names a withdrawn candidate (`AnswerLive`), a merged version wrote the chosen candidate and not its id as a label (`MergeWritesChosen`), every earlier version is kept (`VersionsKept`), and the types.
+
+On the code as it was, TLC broke two rules, both in `rollback`, which restored a version without asking the table.
+
+`Absorbing.cfg`, `WithdrawnAbsorbing`, shortest path (5 states):
+
+1. A person decides the decision (version 1, decided).
+2. A person reopens it (version 2, open; version 1 kept).
+3. A person withdraws it (withdrawn).
+4. A person runs `mentura decide <id> --rollback 1`, and the decision is decided again as version 3. A withdrawn question came back.
+
+`Decision.cfg`, `AnswerLive`, shortest path (5 states):
+
+1. A person decides with candidate `a` (version 1).
+2. A person revises the answer to `b` (version 2).
+3. A person withdraws option `a`, which `withdraw --option` allows because `a` is no longer the answer.
+4. A person rolls back to version 1, and the answer is `a` again, an idea a person took off the table. `merge` then finds no live candidate `a`, so it writes the id `a` as a label at `applies_to`, or refuses for want of `applies_to`, instead of the candidate's body.
+
+The fix: `rollback` asks `transition` for the move it makes (revise from decided, decide from open or deferred), so a withdrawn decision refuses, and it refuses an answer that names a withdrawn candidate, saying to put it back with `mentura option add` first. `Fixed.cfg` models exactly those two guards, and TLC finds no broken rule (1,816 distinct states). `packages/naive/src/interfaces/tests/decision-candidates-test.ts` replays both paths in section 5b; both failed before the fix.
+
+Clean in the model: merge twice (the second refuses on `merged.version`), merge after a reopen (refused until decided again, and the reopened version drops `merged`, so the next decided version merges once), and an agent's settle (held, the status unchanged).
+
+### 1. Propose, add ideas, decide, merge
+
+- Trigger: an agent or a person proposes a question (`propose`), then adds candidates (`mentura option add`).
+- Steps: the decision record is written open, each candidate appended with `proposed_by`. A person runs `mentura decide <id> --by <name> --answer <candidate>`: the record becomes decided with `provenance.approved_by`. A person (or a role under a delegation grant naming `may_merge`) runs `mentura merge <id>`: the chosen candidate's body is written whole, or each patch field set, or its label written at `applies_to`, each target checked against its record type's schema before any is written; the decision gets `merged` with the version.
+- Authority: anyone proposes and adds ideas; only a person decides; a one-way door is merged only by a founder.
+- Failure path: a body that breaks its schema refuses the merge and writes nothing. An agent's write that decides is held as a draft.
+- Ends: the decided version is merged. A second merge of the same version is refused.
+
+### 2. Reopen and decide again
+
+- Trigger: `mentura reopen <id> --by <name> [--why <text>] [--override]`.
+- Steps: the decided version moves into `versions` and onto `reopened`; the record becomes open at the next version with no answer and every candidate still on it. A person decides again, and merges that version.
+- Authority: only a person reopens. Past Validation, or for a one-way door in any phase, only with `--override` and a reason; a one-way door only by a founder.
+- Failure path: a late reopen without the override or the reason is refused and nothing is written.
+- Ends: decided again, or withdrawn.
+
+### 3. Roll back
+
+- Trigger: `mentura decide <id> --by <name> --rollback <version>`.
+- Steps: an earlier decided version becomes current as a new version, decided, with its answer and reasons. Merge it to apply it.
+- Authority: only a person.
+- Failure path: refused on a withdrawn decision, for a version never decided, and for an answer that names a withdrawn candidate (put it back with `mentura option add`, reopening first if the decision is decided).
+- Ends: the restored version is decided and waits for its merge.
+
+### 4. Withdraw a question or an idea
+
+- Trigger: `mentura withdraw <id> --by <name> [--option <candidate>] [--duplicate-of <decision>]`.
+- Steps: without `--option` the record becomes withdrawn with `withdrawn_by`; with it, one candidate gains `withdrawn_by` and `withdrawn_at` and the decision keeps its status.
+- Authority: only a person. Only a person puts a withdrawn candidate back.
+- Failure path: a decided decision is not withdrawn (reopen it first), and the current answer cannot be withdrawn as an option.
+- Ends: withdrawn is absorbing; a new question is a new decision.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor A as Agent
+  actor P as Person
+  participant E as decisions.ts
+  participant T as kinds/decision.ts
+  participant D as decision record
+  participant R as decided record
+  A->>E: propose, option add
+  E->>D: open, candidates
+  A->>E: a write that decides
+  E-->>A: held as a draft
+  P->>E: mentura decide --answer c
+  E->>T: transition(open, decide, person)
+  E->>D: decided, version n
+  P->>E: mentura merge
+  E->>R: body, patch or label, after the schema check
+  E->>D: merged = n
+  P->>E: mentura reopen
+  E->>D: open, version n+1, version n kept
+  P->>E: mentura decide --rollback n
+  E->>T: transition(open, decide, person), candidate c still live?
+  E->>D: decided, version n+2, answer c
+  P->>E: mentura merge
+  E->>R: c again
+```
+
+What the model does not cover, and what is not built. Two people deciding at once: each door loads the record and writes it with no lock or compare-and-swap, so the later write wins and the earlier one is only in provenance (not built). The merge's own steps are not atomic: a crash after the targets are written and before `merged` is set leaves the version unmerged, and a rerun writes the same values again. The router's sync conflicts, target-architecture parts and impact maps are outside the model. Replay of a decision from the timeline is not built.
+
 ## Going back a phase: the gate's recycle outcome (EE-264)
 
 Cooper's Stage-Gate ends each stage with one of four outcomes: go, kill, hold or recycle. Naive's lifecycle ([`lifecycle.ts`](./lifecycle.ts)) built go as `advance`. `recycle` is the move back: the work an earlier phase proves did not hold, so the venture returns to that phase and does it again.
