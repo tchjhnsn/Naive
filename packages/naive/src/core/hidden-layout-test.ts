@@ -4,7 +4,8 @@
 // Pure: `hiddenPath` and `hiddenLogical` take a path and nothing else, so no venture is made here. The end-to-end
 // test, with a venture on disk, is packages/naive/src/engine/hidden-layout-test.ts.
 
-import { BUSINESS, HIDDEN, HIDDEN_CONFIG, HISTORY, RECORDS, RESERVED, RULES, VISIBLE, hiddenLogical, hiddenPath } from "./venture-paths.ts";
+import type { Layout } from "./venture-paths.ts";
+import { BUSINESS, HIDDEN, HIDDEN_CONFIG, HISTORY, RECORDS, RESERVED, RULES, VISIBLE, hiddenLogical, hiddenPath, storeIgnore } from "./venture-paths.ts";
 
 let failed = 0;
 const expect = (name: string, ok: unknown, detail = "") => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok || !detail ? "" : `\n      ${detail}`}`); if (!ok) failed++; };
@@ -62,6 +63,16 @@ expect("each internal stays where it is, under .naive/",
 expect("a folder the layout does not leave visible moves into the hidden store",
   ["foundation", "evidence", "raw", "ideas", "products"].every((f) => hiddenPath(`${f}/x.json`).startsWith(`${RECORDS}/`)));
 expect("the rules a harness reads are the visible ones", VISIBLE.has("AGENTS.md") && VISIBLE.has(".claude") && VISIBLE.has(".cursor") && !VISIBLE.has("foundation"));
+
+// C-17: the store's internals are ignored by git on every layout, and the records in it are not, on this one.
+const ignore = storeIgnore("hidden");
+expect("every other layout keeps the ignore file it always had",
+  ["flat", "structured", "src"].every((l) => storeIgnore(l as Layout) === "# Generated locally by Naive; never released or committed (C-17).\n*\n"));
+expect("the hidden layout leaves every place a record moves to in git",
+  RESERVED.every((n) => ignore.split("\n").includes(n.endsWith(".json") ? `!/${n}` : `!/${n}/`)), ignore);
+expect("the hidden layout still ignores the cache, the blobs and the rest of the internals",
+  ignore.split("\n").includes("/*") && INTERNALS.filter((n) => n !== ".gitignore").every((n) => !ignore.includes(`!/${n}`)));
+expect("the ignore file itself travels with the business, so a clone ignores the same internals", ignore.includes("!/.gitignore"));
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);

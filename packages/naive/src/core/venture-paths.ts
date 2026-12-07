@@ -200,6 +200,16 @@ export function hiddenLogical(r: string): string {
   return r;
 }
 
+/** What `.naive/.gitignore` holds for a layout (C-17). Every layout keeps the cache, the blob store and the rest of
+ *  the store's internals out of git. On the hidden layout the records are in there too, so the body names the places
+ *  `hiddenPath` moves a record to and leaves them in git; on every other layout the body is `*`, as it always was. */
+export function storeIgnore(layout: Layout): string {
+  const head = "# Generated locally by Naive; never released or committed (C-17).\n";
+  if (layout !== "hidden") return head + "*\n";
+  return head + "# The hidden layout keeps the business itself in here, so only the internals are ignored.\n/*\n" +
+    ["/.gitignore", ...RESERVED.map((n) => (n.endsWith(".json") ? `/${n}` : `/${n}/`))].map((p) => `!${p}\n`).join("");
+}
+
 /** The venture-relative physical path of a logical path. */
 export function physical(dir: string, rel: string): string {
   const r = String(rel).split(sep).join("/").replace(/^\.\//, "");
