@@ -18,7 +18,7 @@
 // providers name the Naive API credential and, when the input names one, the model
 // endpoint. Names and hosts only. A secret value is never here.
 //
-// The tools are the venture's connections (EE-307, build plan item K7): with `connections`
+// The tools are the venture's connections (EE-310, build plan item K7): with `connections`
 // and a `functionId`, providerProfiles in runtime-providers.ts gives the profiles of the
 // connections that function owns and that are in state connected, and each one becomes one
 // named network rule beside naive-api. Nothing else reaches the policy: a declared, failing

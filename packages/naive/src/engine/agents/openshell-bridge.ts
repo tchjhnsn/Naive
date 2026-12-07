@@ -26,7 +26,7 @@
 // so writes never change. A sandbox whose OpenShell approves rules by itself is not started.
 // The prover's verdict is the decision's evidence, or "not checked" when openshell-prover is not installed.
 //
-// A created sandbox's policy names the connected connections the worker's function owns as its tools (EE-307).
+// A created sandbox's policy names the connected connections the worker's function owns as its tools (EE-310).
 // The boundary the proposals path builds for the prover names no tool, because a rule is pending only for a host
 // the policy does not already allow.
 //
@@ -439,7 +439,7 @@ function item(transition: Transition, action: SandboxAction, sandboxId: string |
   return { worker: transition.worker, action, sandbox_id: sandboxId, generation, from: transition.before, to: transition.after };
 }
 
-/** The business's connections as providerProfiles reads them (EE-307). A file that does not parse is left out,
+/** The business's connections as providerProfiles reads them (EE-310). A file that does not parse is left out,
  *  the way the proposals path leaves one out: check-connections.ts is where a broken connection is reported. */
 const profileConnections = (dir: string): Effect.Effect<ProfileConnection[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
   const fs = yield* VentureFs;

@@ -9,7 +9,7 @@
 // An action that names an approval class adds no rule, because that action happens only through a Naive decision.
 // An action with no approval class is named as its own rule.
 //
-// The state is the connection kind's (EE-307, kinds/connection.ts): only connected is used, as the checked model's
+// The state is the connection kind's (EE-310, kinds/connection.ts): only connected is used, as the checked model's
 // UsedOnlyWhenConnected says, so a declared, failing or revoked connection is left out, and so is a record with no
 // status, which reads as declared. The filter is here rather than in each caller, so no caller can forget it.
 // policyFor in runtime-policy.ts names these profiles in a worker's sandbox policy.

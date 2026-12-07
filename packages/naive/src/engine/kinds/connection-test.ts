@@ -1,4 +1,4 @@
-// Tests the connection kind (EE-307, EE-300, connection.ts) over every state, event and actor: the rules of
+// Tests the connection kind (EE-310, EE-300, connection.ts) over every state, event and actor: the rules of
 // docs/design/models/plugin-setup/connection/Connection.tla, that revoked is absorbing, that only a person connects
 // or revokes one, and that the door decodes one write into the one event between the two statuses.
 //

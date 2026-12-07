@@ -688,7 +688,7 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
     if (admission.then !== "pass") return { ok: false, error: admission.why, gate_rule: "target-acceptance", ...deprecated };
     claimBase = read.success?.version ?? null;
   }
-  // A connection's lifecycle, the same door (EE-307, EE-300): a connection is declared, connected, failing or
+  // A connection's lifecycle, the same door (EE-310, EE-300): a connection is declared, connected, failing or
   // revoked, only a person connects or revokes one, and revoked is absorbing. Refused here, after the schema so the
   // status is one of the four words, and before the gate, naming the write a person makes.
   if (r.record === "connection") {

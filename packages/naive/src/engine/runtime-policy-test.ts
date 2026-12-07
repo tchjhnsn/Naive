@@ -2,7 +2,7 @@
 // 0.1.11 sandbox policy, a PUT outside its writes is absent, every allow in the policy is an allow
 // in the role boundary, a worker that is not active or that writes outside its role is refused,
 // and two runs print the same bytes. When openshell-prover is on PATH it checks the pair.
-// The policy's tools are the connections the worker's function owns and that are connected (EE-307):
+// The policy's tools are the connections the worker's function owns and that are connected (EE-310):
 // a declared, failing or revoked connection, and one another function owns, is named nowhere.
 //
 //   node packages/naive/src/engine/runtime-policy-test.ts

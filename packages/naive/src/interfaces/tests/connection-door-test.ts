@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// A connection's lifecycle through the router (EE-307, EE-300) on a venture made with init-venture: the it function's
+// A connection's lifecycle through the router (EE-310, EE-300) on a venture made with init-venture: the it function's
 // agent declares a connection, cannot connect it, and a person does; calls failing are the system's, so neither
 // writes `failing` by hand; a revoked connection stays revoked for a person too; and check-connections passes on
 // what the door wrote.

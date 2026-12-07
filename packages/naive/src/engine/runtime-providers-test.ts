@@ -1,6 +1,6 @@
 // Tests providerProfiles (EE-304) on small connections. The expected rules are the ones the design names:
 // GET when access has no writes, read-write methods otherwise, and no rule for an action that names an approval class.
-// Only a connection in state connected is profiled (EE-307), which is the checked model's UsedOnlyWhenConnected.
+// Only a connection in state connected is profiled (EE-310), which is the checked model's UsedOnlyWhenConnected.
 //
 //   node packages/naive/src/engine/runtime-providers-test.ts
 

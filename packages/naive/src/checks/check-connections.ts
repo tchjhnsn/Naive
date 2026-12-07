@@ -21,7 +21,7 @@
 //   - an endpoint's host is not a hostname, the same host, port and protocol is listed twice, or protocol http
 //     names anything but localhost (EE-304). A scheme or a path fails the schema before these rules run.
 //   - its status is not one of the states of the connection kind (packages/naive/src/engine/kinds/connection.ts,
-//     EE-307): declared, connected, failing or revoked. The states live there, so this check holds no word list of
+//     EE-310): declared, connected, failing or revoked. The states live there, so this check holds no word list of
 //     its own, and the summary counts the connected ones, the only ones a worker's sandbox policy may name.
 // It does not connect to anything: the app's connectors act, and a connector being present is not permission to act.
 //
@@ -136,7 +136,7 @@ export function endpointErrors(endpoints: Connection["endpoints"] | undefined): 
 export function connectionErrors(c: Connection, map: unknown, classes: Set<string>, known: Known = knownFacts()): string[] {
   const { clusters, integrations } = known;
   const out: string[] = [];
-  // The states are the connection kind's (EE-307), so this check holds no word list of its own. The schema refuses
+  // The states are the connection kind's (EE-310), so this check holds no word list of its own. The schema refuses
   // any other word first; a caller that passes a record the schema has not seen hears it here.
   if (c.status !== undefined && statusOf(c.status) === null) out.push(`status ${JSON.stringify(c.status)} is not one of ${STATUSES.join(", ")}, the states of the connection kind: run naive upgrade`);
   if (clusters.size && !clusters.has(c.cluster)) out.push(`cluster ${c.cluster} is not in ${CATALOG}`);

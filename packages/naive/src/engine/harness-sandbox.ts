@@ -29,7 +29,7 @@
 // --element and --worker together is refused: the worker path sets the actor and still protects every record place,
 // so it does not compose with a route limit. openshell is the tier 2 policy (runtime-policy.ts): it prints the
 // OpenShell sandbox policy for an active worker and writes nothing. Installing the harness files is not built.
-// The policy names the business's connected connections this worker's function owns as its tools (EE-307).
+// The policy names the business's connected connections this worker's function owns as its tools (EE-310).
 // The bridge that creates a sandbox is agents/openshell-bridge.ts. Proposals and MCP rules are not built.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
