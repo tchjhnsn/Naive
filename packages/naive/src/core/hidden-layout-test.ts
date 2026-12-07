@@ -32,6 +32,11 @@ const PLACES: [string, string][] = [
   [".cursor/rules/naive.mdc", ".cursor/rules/naive.mdc"],
   [".mcp.json", ".mcp.json"],
   ["repo/site/package.json", "repo/site/package.json"],
+  // The npm manifest, its lockfile and the editor folder stay at the top: npm and npx read a project's manifest
+  // only there, and none of the three is a record.
+  ["package.json", "package.json"],
+  ["package-lock.json", "package-lock.json"],
+  [".vscode/settings.json", ".vscode/settings.json"],
   // An AGENTS.md at any depth stays in the folder it governs, because that is where the harness reads it.
   ["Strategy/AGENTS.md", "Strategy/AGENTS.md"],
   ["foundation/AGENTS.md", "foundation/AGENTS.md"],
@@ -67,6 +72,8 @@ expect("each internal stays where it is, under .naive/",
 expect("a folder the layout does not leave visible moves into the hidden store",
   ["foundation", "evidence", "raw", "ideas", "products"].every((f) => hiddenPath(`${f}/x.json`).startsWith(`${RECORDS}/`)));
 expect("the rules a harness reads are the visible ones", VISIBLE.has("AGENTS.md") && VISIBLE.has(".claude") && VISIBLE.has(".cursor") && !VISIBLE.has("foundation"));
+expect("the npm manifest and every lockfile stay where npm and npx read them, so the store never holds one",
+  ["package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb"].every((f) => hiddenPath(f) === f && hiddenLogical(f) === f));
 expect("an AGENTS.md is the rules of its folder wherever it sits, and no other file of that folder is",
   isAgentRules("AGENTS.md") && isAgentRules("Marketing and sales/AGENTS.md") && !isAgentRules("Strategy/Business plan.md") && !isAgentRules("agents.md"));
 expect("the one AGENTS.md the store keeps is governance's, which is the rules folder a route reads and no harness does",

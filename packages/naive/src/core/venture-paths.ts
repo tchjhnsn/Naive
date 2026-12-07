@@ -22,6 +22,8 @@
 //     AGENTS.md and the harness rule folders (.claude/, .cursor/)   at the top, where every harness looks (VISIBLE)
 //     an AGENTS.md in any folder (Strategy/AGENTS.md)                where it is, because a harness reads the rules
 //                                                                   of the folder it works in (isAgentRules)
+//     package.json, the lockfiles and node_modules/                 at the top, the one place npm and npx read a
+//                                                                   project's manifest and its installed bins
 //     venture.json                                                 .naive/business.json
 //     naive.config.json                                            .naive/config.json
 //     provenance.jsonl                                             .naive/history/provenance.jsonl
@@ -131,9 +133,13 @@ export const RULES = `${HIDDEN}/rules`;
 export const HISTORY = `${HIDDEN}/history`;
 /** The names the hidden layout reserves inside .naive/, so no internal of the store can collide with a record's place. */
 export const RESERVED = ["business.json", "config.json", "records", "rules", "history", "releases"] as const;
-/** What stays visible at the top of a venture on the hidden layout: the rules any harness reads (section 5.1) and
- *  the folders that hold no record. Everything else moves into the hidden store. */
-export const VISIBLE = new Set(["AGENTS.md", "README.md", ".gitignore", ".claude", ".cursor", ".mcp.json", ".git", "node_modules", "repo", CODEBASE]);
+/** What stays visible at the top of a venture on the hidden layout: the rules any harness reads (section 5.1), the
+ *  folders that hold no record, and the npm manifest with its lockfiles. The manifest stays because npm and npx read
+ *  a project's manifest only at its root: `.mcp.json` runs the store's one door as `npx naive mcp` with the business
+ *  folder as its working directory, and npx finds the `naive` bin in `./node_modules/.bin` and its ancestors, never
+ *  in a folder below. Everything else moves into the hidden store. */
+export const VISIBLE = new Set(["AGENTS.md", "README.md", ".gitignore", ".claude", ".cursor", ".mcp.json", ".git", ".vscode",
+  "package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb", "node_modules", "repo", CODEBASE]);
 
 /** The rules for agents, which every harness reads at the top of the folder it works in (the business folder,
  *  section 5.1). The hidden layout leaves an AGENTS.md where it is at any depth instead of filing it in the store,
