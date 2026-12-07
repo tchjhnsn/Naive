@@ -1,0 +1,67 @@
+// Tests the hidden layout's path mapping (docs/design/PLUGIN_SETUP_AND_BUSINESS_FOLDER_2026-12-06.md section 4,
+// shape B): where each logical path sits under .naive/, that every mapping reads back as the path it came from,
+// that the names the layout reserves inside .naive/ are free, and that an internal of the store stays where it is.
+// Pure: `hiddenPath` and `hiddenLogical` take a path and nothing else, so no venture is made here. The end-to-end
+// test, with a venture on disk, is packages/naive/src/engine/hidden-layout-test.ts.
+
+import { BUSINESS, HIDDEN, HIDDEN_CONFIG, HISTORY, RECORDS, RESERVED, RULES, VISIBLE, hiddenLogical, hiddenPath } from "./venture-paths.ts";
+
+let failed = 0;
+const expect = (name: string, ok: unknown, detail = "") => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok || !detail ? "" : `\n      ${detail}`}`); if (!ok) failed++; };
+
+// The places the design names, one row each.
+const PLACES: [string, string][] = [
+  ["venture.json", BUSINESS],
+  ["naive.config.json", HIDDEN_CONFIG],
+  ["provenance.jsonl", `${HISTORY}/provenance.jsonl`],
+  ["operating-rules.json", `${RULES}/operating-rules.json`],
+  ["knowledge/sources.json", `${RULES}/sources.json`],
+  ["governance/delegation.json", `${RULES}/delegation.json`],
+  ["governance/roles/strategy-agent/role.json", `${RULES}/roles/strategy-agent/role.json`],
+  [".release/v1", `${HIDDEN}/releases/v1`],
+  ["foundation/problem.json", `${RECORDS}/foundation/problem.json`],
+  ["decisions/statement-problem.decision.json", `${RECORDS}/decisions/statement-problem.decision.json`],
+  ["people/people.json", `${RECORDS}/people/people.json`],
+  ["public/index.html", `${RECORDS}/public/index.html`],
+  ["_drafts/foundation/problem.json", `${RECORDS}/_drafts/foundation/problem.json`],
+  ["profile.md", `${RECORDS}/profile.md`],
+  // The rules any harness reads stay visible, and so do the folders that hold no record.
+  ["AGENTS.md", "AGENTS.md"],
+  [".claude/settings.json", ".claude/settings.json"],
+  [".cursor/rules/naive.mdc", ".cursor/rules/naive.mdc"],
+  ["repo/site/package.json", "repo/site/package.json"],
+  // An internal of the store is already where every layout keeps it.
+  [".naive/blobs/ab/abc", ".naive/blobs/ab/abc"],
+  [".naive/sync.json", ".naive/sync.json"],
+  [".naive/workflow-runs.jsonl", ".naive/workflow-runs.jsonl"],
+];
+
+for (const [logical, physical] of PLACES) {
+  expect(`${logical} sits at ${physical}`, hiddenPath(logical) === physical, `got ${hiddenPath(logical)}`);
+}
+
+// Every mapping reads back. `sources.json` is the one logical path with two spellings, as it is in the structured
+// layout: both sit at one file, which reads back as the name the data model gives it.
+const roundTrip = PLACES.filter(([l]) => l !== "sources.json");
+expect("every physical path reads back as the logical path it came from",
+  roundTrip.every(([l, p]) => hiddenLogical(p) === l), roundTrip.filter(([l, p]) => hiddenLogical(p) !== l).map(([l, p]) => `${l} -> ${p} -> ${hiddenLogical(p)}`).join("; "));
+expect("the second spelling of the sources of truth sits at the same file and reads back as the data model's name",
+  hiddenPath("sources.json") === `${RULES}/sources.json` && hiddenLogical(`${RULES}/sources.json`) === "knowledge/sources.json");
+
+// The reserved names are what makes the mapping invertible: no internal of the store may be called one of them.
+const INTERNALS = [".gitignore", "adapters.json", "beta.json", "blobs", "cache", "decision-index.json", "decision-index-history.jsonl",
+  "durable-runs", "events.jsonl", "judge-answers.jsonl", "lint-findings.jsonl", "loop.lock", "publish", "sandbox-rules.jsonl",
+  "sandboxes.jsonl", "signals.json", "stale.json", "sync.json", "telemetry.jsonl", "telemetry-salt", "telemetry-sent.json",
+  "timeline.json", "timeline.lock", "trigger-errors.jsonl", "triggers.json", "types", "upgrade", "worker-tokens.json", "workflow-runs.jsonl"];
+expect("no internal of the store is called by a name the layout reserves",
+  INTERNALS.every((n) => !(RESERVED as readonly string[]).includes(n)), INTERNALS.filter((n) => (RESERVED as readonly string[]).includes(n)).join(", "));
+expect("each internal stays where it is, under .naive/",
+  INTERNALS.every((n) => hiddenPath(`${HIDDEN}/${n}`) === `${HIDDEN}/${n}` && hiddenLogical(`${HIDDEN}/${n}`) === `${HIDDEN}/${n}`));
+
+// Nothing a person sees is a record's place, and nothing else is left at the top.
+expect("a folder the layout does not leave visible moves into the hidden store",
+  ["foundation", "evidence", "raw", "ideas", "products"].every((f) => hiddenPath(`${f}/x.json`).startsWith(`${RECORDS}/`)));
+expect("the rules a harness reads are the visible ones", VISIBLE.has("AGENTS.md") && VISIBLE.has(".claude") && VISIBLE.has(".cursor") && !VISIBLE.has("foundation"));
+
+console.log(failed ? `\n${failed} failing` : "\nall passing");
+process.exit(failed ? 1 : 0);

@@ -16,6 +16,19 @@
 //     public/                                                                       the static files the venture hands out
 //     a package folder a function owns (foundation/, product/, marketing/ ...)     in src/<function>/<package>/ (PACKAGE_FUNCTION)
 //     every other folder (decisions/, evidence/, raw/, governance/ ...)             at the top, beside src/
+//   hidden (venture.json layout: "hidden", docs/design/PLUGIN_SETUP_AND_BUSINESS_FOLDER_2026-12-06.md
+//           section 4, shape B): the whole store moves under .naive/, so the folder a person opens holds
+//           no machinery:
+//     AGENTS.md and the harness rule folders (.claude/, .cursor/)   at the top, where every harness looks (VISIBLE)
+//     venture.json                                                 .naive/business.json
+//     naive.config.json                                            .naive/config.json
+//     provenance.jsonl                                             .naive/history/provenance.jsonl
+//     governance/, knowledge/sources.json, operating-rules.json     .naive/rules/
+//     .release/                                                    .naive/releases/
+//     every other record (foundation/, people/, decisions/ ...)     .naive/records/<logical path>
+//     .naive/blobs/, .naive/sync.json and the rest of .naive/       where they are: every layout keeps .naive/ at the top
+//   The function folders a person reads (Strategy/, Finance/) are rendered from these records and are
+//   not a place a record sits: that renderer is not built (section 9 row 2).
 //
 // `logical` goes the other way, for code that walks the disk and matches files against the data model.
 
@@ -28,7 +41,7 @@ export type Grant = Delegation["grants"][number];
 /** Whether a grant is backed to the root, and why not. */
 export type Backing = { ok: true; why?: undefined } | { ok: false; why: string };
 /** A venture's layout on disk. */
-export type Layout = "flat" | "structured" | "src";
+export type Layout = "flat" | "structured" | "src" | "hidden";
 
 /** A delegation record as it binds: when it extends a template, the template's never_redelegated and
  *  one_way_doors are unioned in, so a venture can only add to them. Grants are never inherited.
@@ -74,7 +87,7 @@ export function readDelegation(file: string): Delegation {
 /** What stays at the top of a structured venture: its own files and what tools keep there. The migration moves everything else. */
 export const TOP = new Set(["venture.json", "AGENTS.md", "README.md", "package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb", ".gitignore", ".vscode"]);
 const META: Readonly<Record<string, string>> = { "provenance.jsonl": "meta/provenance.jsonl", "knowledge/sources.json": "meta/sources.json", "sources.json": "meta/sources.json", "naive.config.json": "meta/naive.config.json", "operating-rules.json": "meta/operating-rules.json" };
-const cache = new Map<string, { m: number; layout: Layout }>();
+const cache = new Map<string, { m: number; layout: Layout; file: string }>();
 export const KBASE = "k-base";
 export const SRC = "src";
 /** The 13 functions (packages/naive/src/functions/departments.json), one src/<function>/ folder each in the src layout. */
@@ -101,23 +114,49 @@ export const PACKAGE_FUNCTION: Readonly<Record<string, FunctionId>> = Object.fre
 });
 export const CODEBASE = "codebase";
 
+/** The hidden store: the folder every record of a venture on the hidden layout sits under. */
+export const HIDDEN = ".naive";
+/** The venture record in the hidden layout: who the business is, its phase and its settings. */
+export const BUSINESS = `${HIDDEN}/business.json`;
+/** The venture's naive.config.json in the hidden layout, beside the business record. */
+export const HIDDEN_CONFIG = `${HIDDEN}/config.json`;
+/** The records folder in the hidden layout: the facts behind every page. */
+export const RECORDS = `${HIDDEN}/records`;
+/** The rules folder in the hidden layout: roles, decision rights, delegation, detectors and the sources of truth. */
+export const RULES = `${HIDDEN}/rules`;
+/** The history folder in the hidden layout: the provenance log. The blob store stays at .naive/blobs/. */
+export const HISTORY = `${HIDDEN}/history`;
+/** The names the hidden layout reserves inside .naive/, so no internal of the store can collide with a record's place. */
+export const RESERVED = ["business.json", "config.json", "records", "rules", "history", "releases"] as const;
+/** What stays visible at the top of a venture on the hidden layout: the rules any harness reads (section 5.1) and
+ *  the folders that hold no record. Everything else moves into the hidden store. */
+export const VISIBLE = new Set(["AGENTS.md", "README.md", ".gitignore", ".claude", ".cursor", ".git", "node_modules", "repo", CODEBASE]);
+
 /** The venture's knowledge-base folder: k-base/, or knowledge/ in a structured venture made before it was renamed. */
 export function kbaseOf(dir: string): string {
   return !existsSync(join(dir, KBASE)) && existsSync(join(dir, "knowledge", "foundation")) ? "knowledge" : KBASE;
 }
 
-/** The venture's layout: "src" (EE-118 step 8), "structured" (EE-086) or "flat". Read once per venture.json change. */
+/** The venture's layout: "hidden" (the business folder), "src" (EE-118 step 8), "structured" (EE-086) or "flat".
+ *  Read once per change of the venture record, which a hidden venture keeps at .naive/business.json, so the file
+ *  that names the layout is looked for there when the top of the folder holds no venture.json. */
 export function layoutOf(dir: string): Layout {
-  const f = join(dir, "venture.json");
-  let m = 0;
-  try { m = statSync(f).mtimeMs; } catch { return "flat"; }
+  let f = join(dir, "venture.json"), m = 0;
+  try { m = statSync(f).mtimeMs; } catch {
+    f = join(dir, BUSINESS);
+    try { m = statSync(f).mtimeMs; } catch { return "flat"; }
+  }
   const hit = cache.get(dir);
-  if (hit && hit.m === m) return hit.layout;
+  if (hit && hit.m === m && hit.file === f) return hit.layout;
   let layout: Layout = "flat";
-  try { const l = JSON.parse(readFileSync(f, "utf8")).layout; layout = l === "structured" || l === "src" ? l : "flat"; } catch {}
-  cache.set(dir, { m, layout });
+  try { const l = JSON.parse(readFileSync(f, "utf8")).layout; layout = l === "structured" || l === "src" || l === "hidden" ? l : "flat"; } catch {}
+  cache.set(dir, { m, layout, file: f });
   return layout;
 }
+
+/** Is this folder a venture? Its venture record is venture.json at the top, or .naive/business.json in the
+ *  hidden layout. Code that finds a venture, or skips a nested one, asks this instead of looking for the file. */
+export const isVentureDir = (dir: string): boolean => existsSync(join(dir, "venture.json")) || existsSync(join(dir, BUSINESS));
 
 // The (group)/ folder a package sits in, when the founder mirrors functions on disk.
 function groupOf(dir: string, pkg: string): string | null {
@@ -133,11 +172,40 @@ export function srcPath(r: string): string {
   return f ? `${SRC}/${f}/${r}` : r;
 }
 
+/** Where a logical path sits in the hidden layout. Pure, and the inverse of `hiddenLogical`. */
+export function hiddenPath(r: string): string {
+  if (r === "venture.json") return BUSINESS;
+  if (r === "naive.config.json") return HIDDEN_CONFIG;
+  if (r === "provenance.jsonl") return `${HISTORY}/provenance.jsonl`;
+  if (r === "operating-rules.json") return `${RULES}/operating-rules.json`;
+  if (r === "knowledge/sources.json" || r === "sources.json") return `${RULES}/sources.json`;
+  if (r === "governance" || r.startsWith("governance/")) return RULES + r.slice("governance".length);
+  if (r === ".release" || r.startsWith(".release/")) return `${HIDDEN}/releases` + r.slice(".release".length);
+  // An internal of the store (.naive/blobs/, .naive/sync.json) is already where every layout keeps it.
+  if (r === HIDDEN || r.startsWith(`${HIDDEN}/`)) return r;
+  return VISIBLE.has(r.split("/")[0]) ? r : `${RECORDS}/${r}`;
+}
+
+/** The logical path of a physical path in the hidden layout: the inverse of `hiddenPath`. One physical file has one
+ *  logical path, so `sources.json` reads back as `knowledge/sources.json`, the name the data model gives it. */
+export function hiddenLogical(r: string): string {
+  if (r === BUSINESS) return "venture.json";
+  if (r === HIDDEN_CONFIG) return "naive.config.json";
+  if (r === `${HISTORY}/provenance.jsonl`) return "provenance.jsonl";
+  if (r === `${RULES}/operating-rules.json`) return "operating-rules.json";
+  if (r === `${RULES}/sources.json`) return "knowledge/sources.json";
+  if (r === RULES || r.startsWith(`${RULES}/`)) return "governance" + r.slice(RULES.length);
+  if (r === `${HIDDEN}/releases` || r.startsWith(`${HIDDEN}/releases/`)) return ".release" + r.slice(`${HIDDEN}/releases`.length);
+  if (r.startsWith(`${RECORDS}/`)) return r.slice(RECORDS.length + 1);
+  return r;
+}
+
 /** The venture-relative physical path of a logical path. */
 export function physical(dir: string, rel: string): string {
   const r = String(rel).split(sep).join("/").replace(/^\.\//, "");
   const layout = layoutOf(dir);
   if (layout === "src") return srcPath(r);
+  if (layout === "hidden") return hiddenPath(r);
   if (layout !== "structured") return r;
   if (TOP.has(r.split("/")[0])) return r;
   if (r === "profile.md") return "README.md";
@@ -167,6 +235,7 @@ export function logical(dir: string, rel: string): string {
     const m = r.match(/^src\/([^/]+)\/(([^/]+)(\/.*)?)$/);
     return m && PACKAGE_FUNCTION[m[3]] === m[1] ? m[2] : r;
   }
+  if (layout === "hidden") return hiddenLogical(r);
   if (layout !== "structured") return r;
   if (r === "README.md") return "profile.md";
   for (const [l, p] of Object.entries(META)) if (r === p) return l === "sources.json" ? "knowledge/sources.json" : l;
@@ -184,7 +253,7 @@ export function logicalFiles(dir: string): string[] {
     for (const e of readdirSync(d, { withFileTypes: true })) {
       if (e.name === "node_modules" || e.name === ".git") continue;
       const p = join(d, e.name);
-      if (e.isDirectory()) { if (!existsSync(join(p, "venture.json"))) walk(p); }
+      if (e.isDirectory()) { if (!isVentureDir(p)) walk(p); }
       else out.push(logical(dir, relative(dir, p)));
     }
   };
