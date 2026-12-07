@@ -62,6 +62,8 @@ import { functionOfAgent, functionWrites, within, workerOfAgent } from "./agents
 import { readRuns, routeMatches, workflowsOf, type DueWorkflow, type WorkflowRun } from "./due.ts";
 import { chainText, checkRunChain } from "../platform/run-chain.ts";
 import type { FunctionWorkflow } from "../records/types/records.d.ts";
+import type { Instant } from "../platform/graph/machine.ts";
+import { runStateOf, type RunState } from "./kinds/workflow-run.ts";
 
 export type Step = FunctionWorkflow["steps"][number];
 export type StepStatus = "done" | "not-needed" | "nothing-to-record" | "skipped";
@@ -103,6 +105,11 @@ export type RunCheck = {
   counts: Record<StepVerdict, number>;
   /** Steps the judge's review doubts (EE-261), beside the verdict, which they never change. Present once reviewed. */
   flags?: string[];
+  /**
+   * The run's own state on the graph machine (EE-300, engine/kinds/workflow-run.ts): the events the run line and these
+   * verdicts imply, admitted one by one. finished is the same claim as verified with nothing waiting on a person.
+   */
+  state: { s: RunState; waiting: readonly string[]; failed: string | null };
 };
 /** What verification reads of the venture, gathered once. */
 export type ProofFacts = {
@@ -183,6 +190,14 @@ export function verifyStep(step: Step, result: StepResult | undefined, run: { ru
 
 /** The verdict on one run against its workflow. Pure. */
 export function verifyRun(run: WorkflowRun, workflow: DueWorkflow | undefined, facts: ProofFacts): RunCheck {
+  const check = verifyRunChecks(run, workflow, facts);
+  const person = new Set((run.results ?? []).filter((r) => r.engine?.by === "person").map((r) => r.step));
+  const outcome = run.outcome === "done" && (!workflow || !run.results) ? "failed" : run.outcome;
+  const st = runStateOf({ outcome, steps: check.steps.map((s) => ({ step: s.step, verdict: s.verdict, person: s.verdict === "skipped" && person.has(s.step) })), at: run.at as Instant });
+  return { ...check, state: { s: st.s, waiting: st.data.waiting, failed: st.data.failed } };
+}
+
+function verifyRunChecks(run: WorkflowRun, workflow: DueWorkflow | undefined, facts: ProofFacts): Omit<RunCheck, "state"> {
   const id = run.run ?? `${run.workflow}${run.for ? `#${run.for}` : ""}@${run.at}`;
   const base = { run: id, workflow: run.workflow, ...(run.for ? { for: run.for } : {}), at: run.at, by: run.by, observed: run.observed === true };
   if (run.outcome !== "done") return { ...base, verdict: "not-finished", steps: [], problems: [`the run ${run.outcome === "failed" ? "failed" : "was skipped by a person"}, so it claims no step`], counts: zero() };
@@ -311,7 +326,7 @@ const reviewText = (r: Review | undefined): string => !r ? "" : r.answer === "no
 
 const mark = (v: StepVerdict) => (OK.has(v) ? "✓" : v === "skipped" || v === "missing" ? "○" : "✗");
 export const runText = (r: RunCheck): string => [
-  `${r.verdict === "verified" ? "verified" : r.verdict === "not-finished" ? "not finished" : "NOT VERIFIED"}  ${r.workflow}${r.for ? ` for ${r.for}` : ""}  run ${r.run}  ${r.at.slice(0, 16)}  by ${r.by}${r.observed ? " (observed)" : " (reported)"}`,
+  `${r.verdict === "verified" ? "verified" : r.verdict === "not-finished" ? "not finished" : "NOT VERIFIED"}  ${r.workflow}${r.for ? ` for ${r.for}` : ""}  run ${r.run}  ${r.at.slice(0, 16)}  by ${r.by}${r.observed ? " (observed)" : " (reported)"}  state ${r.state.s}${r.state.waiting.length ? ` on ${r.state.waiting.join(", ")}` : ""}${r.state.failed ? ` at ${r.state.failed}` : ""}`,
   ...r.steps.map((s) => `  ${mark(s.verdict)} ${s.step}: ${s.verdict}${s.evidence.length ? `, ${s.evidence.length} line${s.evidence.length === 1 ? "" : "s"}${s.evidence.some((e) => e.held) ? " (held for a person)" : ""}` : ""}${s.problems.length ? `\n      ${s.problems.join("\n      ")}` : s.why && s.verdict !== "proven" ? `\n      ${s.why}` : ""}${reviewText(s.review)}`),
   ...(r.steps.length ? [] : r.problems.map((p) => `  ${p}`)),
   ...(r.flags?.length ? ["  flags from the judge's review (the verdict above stands):", ...r.flags.map((f) => `    ${f}`)] : []),

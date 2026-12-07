@@ -31,10 +31,12 @@
 // (a blocked workflow, no harness, an error before the run was recorded), which the loop records as a failed start.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { Effect } from "effect";
+import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { activityStep, closeRun, engineLayer, openRun, runDurable, type DurableEngine } from "../core/effect/durable.ts";
 import { runSync } from "../core/effect/run.ts";
+import { VentureFs } from "../core/effect/fs.ts";
 import { entriesEffect } from "../core/provenance.ts";
 import { envCommand } from "../core/runtime.ts";
 import { agentBrief } from "./agents/brief.ts";
@@ -73,12 +75,9 @@ export function runStep(dir: string, flow: DueWorkflow, step: Step, run: string,
   // Evidence first on resume (docs/design/models/workflow-run/WorkflowRun.tla): a run id is new for every run, so a
   // result file already under this run is from this step's attempt before a crash. The agent finished and wrote
   // it, so the step is settled from that file and the log, and the agent is not started again.
-  const before = readResult(file);
-  if (before) {
-    const ended = statSync(file).mtime.toISOString();
-    return settle(dir, step.id, session, before, began ?? ended, ended);
-  }
-  rmSync(file, { force: true });
+  const before = runSync(readResult(file));
+  if (before.said && before.at) return runSync(settle(dir, step.id, session, before.said, began ?? before.at, before.at));
+  runSync(Effect.gen(function* () { yield* (yield* VentureFs).remove(file); }));
   const b = agentBrief(role, dir);
   if (b instanceof Error) return { step: step.id, status: "skipped", why: `no brief for ${role}: ${b.message}`, session, failed: b.message };
   // An attempt that died midway left lines under this session and no result: the agent is told what it already
@@ -93,27 +92,36 @@ export function runStep(dir: string, flow: DueWorkflow, step: Step, run: string,
   const p = spawnSync(bin, args, { input: prompt, stdio: ["pipe", "inherit", "inherit"], cwd: dir, env: { ...process.env, MENTURA_ACTOR_ID: role, MENTURA_SESSION: session, NAIVE_RUN: run, NAIVE_STEP: step.id, NAIVE_STEP_RESULT: file, ...(subject ? { NAIVE_SUBJECT: subject } : {}) } });
   const ended = now().toISOString();
   if (p.error) return { step: step.id, status: "skipped", why: `the harness did not start: ${p.error.message}`, session, started, ended, failed: p.error.message };
-  let said: Said | null = null;
-  if (existsSync(file)) said = readResult(file) ?? { status: "skipped", why: "the step's result file is not JSON" };
+  const after = runSync(readResult(file));
+  const said: Said | null = after.at ? after.said ?? { status: "skipped", why: "the step's result file is not JSON" } : null;
   if (!said && p.status !== 0) return { step: step.id, status: "skipped", why: `the harness exited with ${p.status} and reported no result`, session, started, ended, failed: `exit ${p.status}` };
-  return settle(dir, step.id, session, said, started, ended);
+  return runSync(settle(dir, step.id, session, said, started, ended));
 }
 
 type Said = { status?: unknown; why?: unknown };
 
-/** The step's result file as the agent wrote it, or null when there is none or it is not a JSON object. */
-function readResult(file: string): Said | null {
-  if (!existsSync(file)) return null;
-  try { const v: unknown = JSON.parse(readFileSync(file, "utf8")); return v && typeof v === "object" ? v as Said : null; } catch { return null; }
-}
+/**
+ * The step's result file as the agent wrote it, with when it was last written: `said` null when there is no file,
+ * `parsed` false when there is one that is not a JSON object.
+ */
+export const readResult = Effect.fn("readResult")(function* (file: string) {
+  const fs = yield* VentureFs;
+  const stat = yield* fs.stat(file);
+  if (!stat) return { said: null, parsed: false, at: null };
+  const text = yield* fs.readText(file).pipe(Effect.orElseSucceed(() => ""));
+  const said = yield* Effect.try({ try: (): unknown => JSON.parse(text), catch: () => null }).pipe(Effect.orElseSucceed((): unknown => null));
+  const ok = said !== null && typeof said === "object";
+  return { said: ok ? said as Said : null, parsed: ok, at: new Date(stat.mtimeMs).toISOString() };
+});
 
 /** A step's result from what the agent said, with its evidence gathered from the log under its session. */
-function settle(dir: string, id: string, session: string, said: Said | null, started: string, ended: string): StepResult {
+export const settle = Effect.fn("settle")(function* (dir: string, id: string, session: string, said: Said | null, started: string, ended: string) {
   const status = (said && STATUSES.has(String(said.status)) ? said.status : said ? "skipped" : "done") as StepResult["status"];
   const why = typeof said?.why === "string" ? said.why : said && !STATUSES.has(String(said.status)) ? `the result named no known status (${String(said.status)})` : undefined;
-  const evidence = status === "done" ? evidenceFor(runSync(entriesEffect(dir)), session) : [];
-  return { step: id, status, ...(why ? { why } : {}), session, started, ended, ...(status === "done" ? { evidence } : {}) };
-}
+  const evidence = status === "done" ? evidenceFor(yield* entriesEffect(dir), session) : [];
+  const result: StepResult = { step: id, status, ...(why ? { why } : {}), session, started, ended, ...(status === "done" ? { evidence } : {}) };
+  return result;
+});
 
 /**
  * The sentence every step of this run carries, naming what the run is about (workflow-subject.ts), or null for a
@@ -166,7 +174,7 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
   if (!prereq.met) throw new Error(`${key} is blocked, so it was not run: ${prereq.missing.map((m) => m.why).join("; ")}. Run naive blocked to see what unblocks it first.`);
   if (!harness) throw new Error("no NAIVE_AGENT_CMD is set, so no agent can run the steps: set it (for example \"claude -p\"), or pass --print to see each step's prompt");
   const actor = role ?? `${flow.function}-agent`;
-  const { Effect, Layer, Schema } = await import("effect");
+  const { Layer, Schema } = await import("effect");
   const Workflow = await import("effect/workflow/Workflow");
   const toStep = await activityStep();
   // The run is keyed by the subject too, so two subjects of one workflow are two runs and never share one.

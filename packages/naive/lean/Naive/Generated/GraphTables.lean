@@ -205,5 +205,39 @@ def worker : Table := {
     { src := "suspended", event := "expire", to := some "ended", guards := [] }
   ]
 }
+/-- The workflow-run kind's table, as describe in machine.ts gives it. -/
+def workflow_run : Table := {
+  states := [
+    { name := "absent", stage := .absent, absorbing := false },
+    { name := "running", stage := .«open», absorbing := false },
+    { name := "waiting", stage := .«open», absorbing := false },
+    { name := "finished", stage := .done, absorbing := true },
+    { name := "failed", stage := .gone, absorbing := true },
+    { name := "abandoned", stage := .gone, absorbing := true }
+  ],
+  events := [
+    { kind := "start", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "step-done", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
+    { kind := "await-person", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
+    { kind := "step-fail", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
+    { kind := "answer", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "finish", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
+    { kind := "abandon", cls := .act, fire := .person, agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "absent", event := "start", to := some "running", guards := ["prerequisites-met"] },
+    { src := "running", event := "step-done", to := none, guards := [] },
+    { src := "waiting", event := "step-done", to := none, guards := [] },
+    { src := "running", event := "await-person", to := some "waiting", guards := [] },
+    { src := "waiting", event := "await-person", to := some "waiting", guards := [] },
+    { src := "running", event := "step-fail", to := some "failed", guards := [] },
+    { src := "waiting", event := "step-fail", to := some "failed", guards := [] },
+    { src := "waiting", event := "answer", to := some "running", guards := ["answers-the-last"] },
+    { src := "waiting", event := "answer", to := none, guards := ["answers-one-waiting"] },
+    { src := "running", event := "finish", to := some "finished", guards := ["every-step-settled"] },
+    { src := "running", event := "abandon", to := some "abandoned", guards := ["has-reason"] },
+    { src := "waiting", event := "abandon", to := some "abandoned", guards := ["has-reason"] }
+  ]
+}
 
 end Graph.Generated

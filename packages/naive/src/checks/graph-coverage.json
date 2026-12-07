@@ -18,7 +18,7 @@
     "graph:record": "not-built: live and held live in the gate (engine/gate.ts); a record with no status of its own needs the generic record kind (audit rank 11)",
     "graph:skill": "not-built: a definition Naive ships; the definition kind and its ledger are not built (audit rank 12)",
     "graph:tool": "not-built: a definition Naive ships; the definition kind and its ledger are not built (audit rank 12)",
-    "graph:workflow": "not-built: due and blocked are worked out per call in engine/due.ts and engine/prerequisites.ts, and runs are log lines (audit rank 8)",
+    "graph:workflow": "not-built: due and blocked are worked out per call in engine/due.ts and engine/prerequisites.ts; a run of a workflow is the workflow-run kind (engine/kinds/workflow-run.ts), but the workflow itself has no state of its own on the machine yet (audit rank 8)",
     "schema:account.schema.json#status": "not-built: a record status any write may set to any value; it needs a transitions block and a generated kind (audit rank 11)",
     "schema:agent-capability.schema.json#capabilities[].status": "classification: a label on a role or a fact, with no life of its own",
     "schema:bet.schema.json#resolution.outcome": "payload: what a person's act on another node carries, not a state of its own",

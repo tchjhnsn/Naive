@@ -11,9 +11,10 @@ import { role } from "./role.ts";
 import { route } from "./route.ts";
 import { targetPart } from "./target-part.ts";
 import { worker } from "./worker.ts";
+import { workflowRun } from "./workflow-run.ts";
 
 /** Every kind layer B defines, in id order. */
-export const KINDS = [decision, document, gap, role, route, targetPart, worker] as const;
+export const KINDS = [decision, document, gap, role, route, targetPart, worker, workflowRun] as const;
 
 /** Puts every kind in the one registry. Safe to call more than once. */
 export function registerKinds(): readonly RegisteredKind[] {

@@ -1,0 +1,184 @@
+// The workflow run as a node kind (EE-227, EE-300): the lifecycle of one run of one function workflow, on the one
+// machine every node kind runs (packages/naive/src/platform/graph/machine.ts). This file is the table and the fold
+// that admits a run's events; the runner is packages/naive/src/engine/workflow-run.ts and the verdict on each step is
+// packages/naive/src/engine/run-proof.ts, which reads a run's state from here.
+//
+//   runStateOf({ outcome: "done", steps: [{ step: "a", verdict: "proven", person: false }], at })
+//     // { s: "finished", data: { settled: ["a"], waiting: [], failed: null, reason: null } }
+//   runStateOf({ outcome: "done", steps: [{ step: "ask", verdict: "skipped", person: true }], at })
+//     // { s: "waiting", data: { waiting: ["ask"], ... } }
+//
+// Six states. A run is `absent` until it starts, `running` while its steps settle, `waiting` while a person's step it
+// reached has no answer, `finished` when every step settled, `failed` when a step that is not a person's did not
+// settle, and `abandoned` when a person gave it up with a reason. The three end states are absorbing: a new attempt is
+// a new run, never a reopened one.
+//
+// A step settles when run-proof gives it proven, considered or reasoned. A person's step the runner reached is
+// skipped for a person, which moves the run to waiting; the later steps go on while it waits, because nothing in them
+// depends on the answer until a person gives it, so `step-done` keeps a waiting run waiting. `finish` holds only from
+// running, so a run with a person's step unanswered never finishes. That makes finished the same claim as a verified
+// run with nothing waiting, which `naive runs verify` checks after the fact.
+//
+// Who fires what. The runner's events (start's admission aside) are reactions the runner fires and nobody may refuse:
+// a step's verdict already happened. `start` is anyone's, under the guard that the workflow's prerequisites are met
+// (EE-217). `answer` and `abandon` are a person's, and an agent is refused rather than held: a held answer would leave
+// the run waiting anyway, and the answer itself is given on the step's decision record (`person-originates`).
+//
+// How a run becomes events. Nothing stores a run's state: the run line in .naive/workflow-runs.jsonl and run-proof's
+// verdict on each step are read on every call, and `runEvents` turns them into the events they imply, in step order,
+// which `runStateOf` admits one by one through `step`. The events are admitted and not replayed, because they are
+// not on the timeline yet (EE-300, the timeline unit).
+//
+// Not built: the runner pausing at a person's step and the answer path (`naive runs answer`, Effect's DurableDeferred,
+// docs/design/WORKFLOWS_AS_EFFECT_PROGRAMS), so no logged run fires `answer` yet; and the run's events on the timeline.
+
+import type {
+  Actor, EventOf, EventSpec, Instant, KindId, NodeKind, NodeState, Parsed, StepCtx,
+} from "../../platform/graph/machine.ts";
+import { describe, step } from "../../platform/graph/machine.ts";
+
+/** The six states of a run. */
+export type RunState = "absent" | "running" | "waiting" | "finished" | "failed" | "abandoned";
+export const RUN_STATES: readonly RunState[] = ["absent", "running", "waiting", "finished", "failed", "abandoned"];
+/** What a run's own events leave behind: the steps settled, the person's steps waiting, the step it failed on and why it was abandoned. */
+export interface RunData {
+  readonly settled: readonly string[];
+  readonly waiting: readonly string[];
+  readonly failed: string | null;
+  readonly reason: string | null;
+}
+export type RunEvents = {
+  start: { readonly prerequisites: boolean };
+  "step-done": { readonly step: string };
+  "await-person": { readonly step: string };
+  "step-fail": { readonly step: string; readonly why: string };
+  answer: { readonly step: string };
+  finish: { readonly steps: readonly string[] };
+  abandon: { readonly reason: string };
+};
+export type RunEvent = keyof RunEvents;
+
+/** The payload a caller hands in is taken as it stands: these events are built here, never read from a file. */
+const asIs = <P,>(): ((raw: unknown) => Parsed<P>) => (raw: unknown): Parsed<P> => ({ ok: true, value: raw as P });
+/** A verdict the runner reports. It already happened, so nobody may refuse it. */
+const react = <P,>(why: string): EventSpec<P> =>
+  ({ class: "reaction", by: { who: "system", id: "runner" }, agent: "refuse", refuse_rule: "wrong-party", why, parse: asIs<P>() });
+/** An act only a person makes. */
+const persons = <P,>(why: string): EventSpec<P> =>
+  ({ class: "act", by: { who: "person" }, agent: "refuse", refuse_rule: "person-originates", why, parse: asIs<P>() });
+
+const payloadOf = (raw: unknown): Record<string, unknown> => (raw !== null && typeof raw === "object" ? raw as Record<string, unknown> : {});
+
+export const workflowRun: NodeKind<RunState, RunData, RunEvents> = {
+  id: "workflow-run" as KindId,
+  source: "events",
+  states: {
+    absent: { stage: "absent" },
+    running: { stage: "open" },
+    waiting: { stage: "open" },
+    finished: { stage: "done", absorbing: true },
+    failed: { stage: "gone", absorbing: true },
+    abandoned: { stage: "gone", absorbing: true },
+  },
+  initial: { s: "absent", data: { settled: [], waiting: [], failed: null, reason: null } },
+  events: {
+    start: { class: "act", by: { who: "anyone" }, agent: "hold", refuse_rule: null, why: "a person or the function's agent starts a run once its prerequisites are met", parse: asIs() },
+    "step-done": react("the step's verdict is proven, considered or reasoned"),
+    "await-person": react("the runner reached a person's step, which no agent runs"),
+    "step-fail": react("a step that is not a person's did not settle"),
+    answer: persons("only a person answers a person's step, on its decision record"),
+    finish: react("every step of the workflow settled"),
+    abandon: persons("only a person abandons a run, with a reason"),
+  },
+  moves: [
+    { from: "absent", on: "start", to: "running", when: ["prerequisites-met"] },
+    { from: ["running", "waiting"], on: "step-done", to: "same" },
+    { from: ["running", "waiting"], on: "await-person", to: "waiting" },
+    { from: ["running", "waiting"], on: "step-fail", to: "failed" },
+    { from: "waiting", on: "answer", to: "running", when: ["answers-the-last"] },
+    { from: "waiting", on: "answer", to: "same", when: ["answers-one-waiting"] },
+    { from: "running", on: "finish", to: "finished", when: ["every-step-settled"] },
+    { from: ["running", "waiting"], on: "abandon", to: "abandoned", when: ["has-reason"] },
+  ],
+  guards: {
+    "prerequisites-met": (ctx) => (payloadOf(ctx.payload)["prerequisites"] === true ? null : "the workflow's prerequisites are not met (naive blocked)"),
+    "answers-one-waiting": (ctx) => (ctx.state.data.waiting.includes(String(payloadOf(ctx.payload)["step"])) ? null : "the answer names no step the run waits on"),
+    "answers-the-last": (ctx) => {
+      const named = String(payloadOf(ctx.payload)["step"]);
+      return ctx.state.data.waiting.length === 1 && ctx.state.data.waiting[0] === named ? null : "the run still waits on another person's step";
+    },
+    "every-step-settled": (ctx) => {
+      const steps = payloadOf(ctx.payload)["steps"];
+      const left = (Array.isArray(steps) ? steps.map(String) : []).filter((s) => !ctx.state.data.settled.includes(s));
+      return left.length ? `not settled: ${left.join(", ")}` : null;
+    },
+    "has-reason": (ctx) => {
+      const reason = payloadOf(ctx.payload)["reason"];
+      return typeof reason === "string" && reason.trim().length > 0 ? null : "abandoning a run needs a reason";
+    },
+  },
+  reduce: (data, event): RunData => {
+    switch (event.kind) {
+      case "step-done": return { ...data, settled: [...data.settled, event.payload.step] };
+      case "await-person": return { ...data, waiting: [...data.waiting, event.payload.step] };
+      case "answer": return { ...data, waiting: data.waiting.filter((s) => s !== event.payload.step), settled: [...data.settled, event.payload.step] };
+      case "step-fail": return { ...data, failed: event.payload.step };
+      case "abandon": return { ...data, reason: event.payload.reason };
+      default: return data;
+    }
+  },
+};
+
+/** The workflow-run kind as the Lean generator and `kindProblems` read it. */
+export const WORKFLOW_RUN = describe(workflowRun);
+/** The kinds this module offers the Lean generator, described. */
+export const REGISTERED = [WORKFLOW_RUN] as const;
+
+/** One step as the fold reads it: its verdict from run-proof, and whether it is a person's step the runner skipped for a person. */
+export interface StepSeen {
+  readonly step: string;
+  readonly verdict: string;
+  readonly person: boolean;
+}
+/** The verdicts that settle a step (OK in run-proof.ts). */
+const SETTLES = new Set(["proven", "considered", "reasoned"]);
+
+const RUNNER: Actor = { kind: "system", id: "runner" };
+const STARTER: Actor = { kind: "agent", id: "the runner's role", session: null };
+const PERSON: Actor = { kind: "person", id: "a person", verified: true };
+type Fired = { readonly event: EventOf<RunEvents>; readonly actor: Actor };
+
+/**
+ * What a run line and run-proof's verdict on its steps say happened, in step order. Pure. A run line is written only
+ * once its prerequisites were met, so its start is admitted with them met. A run whose outcome is failed stopped at
+ * its last result; one a person skipped (`naive due record --outcome skipped`) is abandoned with that as the reason.
+ */
+export function runEvents(opts: { readonly outcome: "done" | "failed" | "skipped"; readonly steps: readonly StepSeen[]; readonly why?: string | null }): readonly Fired[] {
+  const out: Fired[] = [{ event: { kind: "start", payload: { prerequisites: true } }, actor: STARTER }];
+  if (opts.outcome === "skipped") {
+    out.push({ event: { kind: "abandon", payload: { reason: opts.why?.trim() || "a person skipped this occurrence" } }, actor: PERSON });
+    return out;
+  }
+  for (const s of opts.steps) {
+    if (SETTLES.has(s.verdict)) out.push({ event: { kind: "step-done", payload: { step: s.step } }, actor: RUNNER });
+    else if (s.person) out.push({ event: { kind: "await-person", payload: { step: s.step } }, actor: RUNNER });
+    else { out.push({ event: { kind: "step-fail", payload: { step: s.step, why: s.verdict } }, actor: RUNNER }); return out; }
+  }
+  if (opts.outcome === "failed") {
+    const last = opts.steps.at(-1)?.step ?? "the first step";
+    out.push({ event: { kind: "step-fail", payload: { step: last, why: "the runner stopped the run" } }, actor: RUNNER });
+    return out;
+  }
+  out.push({ event: { kind: "finish", payload: { steps: opts.steps.map((s) => s.step) } }, actor: RUNNER });
+  return out;
+}
+
+/** A run's own state now: the events its line and verdicts imply, admitted one by one through the machine. Pure. */
+export function runStateOf(opts: { readonly outcome: "done" | "failed" | "skipped"; readonly steps: readonly StepSeen[]; readonly why?: string | null; readonly at: Instant }): NodeState<RunState, RunData> {
+  let state: NodeState<RunState, RunData> = { s: workflowRun.initial.s, data: workflowRun.initial.data, causes: [] };
+  for (const { event, actor } of runEvents(opts)) {
+    const ctx: StepCtx = { actor, at: opts.at, depends: () => [], override: null, party: () => false, admitted: false };
+    state = step(workflowRun, state, event, ctx).to;
+  }
+  return state;
+}

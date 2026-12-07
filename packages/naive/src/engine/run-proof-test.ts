@@ -71,6 +71,12 @@ const one = verifyRun({ ...base, results: [done(["h1"])] }, flow, facts([line({}
 expect("a run missing one step's result does not verify, and names it", one.verdict === "unverified" && one.problems.some((p) => /^t: missing/.test(p)), one);
 const older = verifyRun({ workflow: "strategy/w", at: run.at, outcome: "done", by: "strategy-agent", steps: ["s", "t"] }, flow, facts([]));
 expect("a run that only names the steps it finished proves nothing", older.verdict === "unverified" && /gives no result or evidence/.test(older.problems[0]), older);
+expect("a verified run is finished on the graph machine, and a run missing a step fails at it",
+  verifyRun({ ...base, results: [done(["h1"]), { step: "t", status: "nothing-to-record", why: "nothing was left to decide" }] }, flow, facts([line({})])).state.s === "finished"
+  && one.state.s === "failed" && one.state.failed === "t", one.state);
+const asked = verifyRun({ ...base, results: [done(["h1"]), { step: "t", status: "skipped", why: "waits for a person", engine: { declared: "person", by: "person" } }] }, flow, facts([line({})]));
+expect("a person's step skipped for a person leaves the run waiting on it, not finished", asked.verdict === "unverified" && asked.state.s === "waiting" && asked.state.waiting.join() === "t", asked.state);
+expect("a skipped occurrence is abandoned", verifyRun({ ...base, outcome: "skipped" }, flow, facts([])).state.s === "abandoned");
 expect("a failed run claims no step", verifyRun({ ...base, outcome: "failed" }, flow, facts([])).verdict === "not-finished");
 expect("an intact chain has no break, and an edited line breaks it", chainBreak([]) === null && chainBreak([line({ prev: "x" })]) !== null);
 
