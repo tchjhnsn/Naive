@@ -2,7 +2,7 @@
 // shape B): where each logical path sits under .naive/, that every mapping reads back as the path it came from,
 // that the names the layout reserves inside .naive/ are free, and that an internal of the store stays where it is.
 // Pure: `hiddenPath` and `hiddenLogical` take a path and nothing else, so no venture is made here. The end-to-end
-// test, with a venture on disk, is packages/naive/src/engine/hidden-layout-test.ts.
+// test, with a venture on disk, is packages/naive/src/interfaces/tests/hidden-layout-test.ts.
 
 import type { Layout } from "./venture-paths.ts";
 import { BUSINESS, HIDDEN, HIDDEN_CONFIG, HISTORY, RECORDS, RESERVED, RULES, VISIBLE, hiddenLogical, hiddenPath, storeIgnore } from "./venture-paths.ts";

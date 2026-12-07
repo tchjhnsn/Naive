@@ -10,15 +10,15 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { entries } from "../core/provenance.ts";
-import { readBlob } from "../core/blobs.ts";
-import { scopeOf } from "../core/scope.ts";
-import { BUSINESS, HIDDEN_CONFIG, HISTORY, RECORDS, RULES, layoutOf, logical, logicalFiles, physical, ventureFile } from "../core/venture-paths.ts";
-import { syncable, syncablePaths } from "./sync.ts";
-import { call } from "../router/router.ts";
-import { routes } from "../records/routes/routes.ts";
+import { entries } from "../../core/provenance.ts";
+import { readBlob } from "../../core/blobs.ts";
+import { scopeOf } from "../../core/scope.ts";
+import { BUSINESS, HIDDEN_CONFIG, HISTORY, RECORDS, RULES, layoutOf, logical, logicalFiles, physical, ventureFile } from "../../core/venture-paths.ts";
+import { syncable, syncablePaths } from "../../engine/sync.ts";
+import { call } from "../../router/router.ts";
+import { routes } from "../../records/routes/routes.ts";
 
-const repo = new URL("../../../..", import.meta.url).pathname;
+const repo = new URL("../../../../..", import.meta.url).pathname;
 let failed = 0;
 const expect = (name: string, ok: unknown, detail = "") => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok || !detail ? "" : `\n      ${detail}`}`); if (!ok) failed++; };
 
