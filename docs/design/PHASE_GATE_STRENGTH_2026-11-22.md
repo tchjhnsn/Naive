@@ -115,16 +115,19 @@ Everything here runs on the laptop, or on the host inside one hosted working cop
 Each command reads the business, which is `lifecycle()`: the gate, the proof and the gaps. Then it writes, which is `changePhase`: the event line, then `venture.json`.
 TLC checked two rules: every move is one phase forward or one phase back, and every move back has a recycle decision for exactly that move.
 
-On the code as it was, TLC broke both in 4 steps:
+On the code as it was, TLC broke both. Its shortest path (8 states) is an advance racing a recycle:
 
-1. Person a and person b each read the business in discovery with the gate passed.
-2. Person a advances it to validation.
-3. Person a reads it again and advances it to beachhead.
-4. Person b's advance, decided from discovery, now lands. `freshness.phase()` saw only that the business was not already in validation, so it moved the business back from beachhead to validation, logged it as an advance, and filed no recycle decision.
+1. Person a advances the business from discovery to validation.
+2. Person b reads it in validation and decides to recycle it to discovery; the recycle decision is recorded for validation to discovery.
+3. Before b's move lands, person a reads it in validation and advances it to beachhead.
+4. Person b's move now lands. `freshness.phase()` checked only that the business was not already in discovery, so it jumped from beachhead back to discovery, two phases at once, and the recycle decision on record names a different move.
 
-The fix: `changePhase` takes the phase its caller read (`from`), and refuses when `venture.json` has moved since. `advance` and `recycle` pass it. With that rule TLC finds no broken rule (`PhaseLock.cfg`, 896 distinct states).
-`packages/naive/src/engine/lifecycle-test.ts` replays the stale write. It fails on the old code and passes on the new.
-A hosted run was already safe, because the working copy commits `venture.json` with its base version and reruns on a conflict.
+The same gap breaks the second rule alone with two advances: an advance read in discovery lands while the business stands in beachhead and moves it back to validation, logged as an advance, with no recycle decision.
+
+The fix: `changePhase` takes the phase its caller read (`from`), and refuses when `venture.json` has moved since. `advance` and `recycle` pass it, and they are its only callers. With that rule TLC finds no broken rule (`PhaseLock.cfg`, 896 distinct states).
+`packages/naive/src/engine/lifecycle-test.ts` replays the two-advance case: on the old code it moves the business from beachhead back to validation, and on the new it is refused.
+
+What the model does not cover. In the model the check and the write are one step. In the code `phase()` reads `venture.json`, checks it and then writes it, with no lock, so two changes that both pass the check within those few milliseconds can still both land. A lock around that read and write is not built. The model also lets a recycle go back only one phase and has no `--override`, which the code allows. A hosted run takes the same path: the hosted working copy is designed and not built, and sync keeps `venture.json` out entirely.
 
 ### 1. Advance, refused, then passed
 
