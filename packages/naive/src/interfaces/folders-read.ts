@@ -39,13 +39,15 @@
 // and the industry has none at all. Also not built: keeping a person's attempted answer to a question anywhere but
 // their editor and git, since the next render over a record that changed writes the question back over the page.
 //
-// The reading half (planPageEdits) is an Effect over VentureFs and writes nothing; readPagesBack writes the records
-// through the router.
+// The reading half (planPageEdits) is an Effect over VentureFs and writes nothing; readPagesBack is one Effect too,
+// which writes the records through the router. Both run only where a command begins: this module's own command line
+// and `naive render folders --read`, on a runtime built for the business they name (`runVenture`), so their spans
+// belong to that business and are disposed with it.
 
 import { Effect } from "effect";
 import { join } from "node:path";
 import { VentureFs } from "../core/effect/fs.ts";
-import { runMain, runPromise } from "../core/effect/run.ts";
+import { runVenture } from "../core/effect/run.ts";
 import { Refused } from "../core/effect/errors.ts";
 import { layoutOf } from "../core/venture-paths.ts";
 import { catalog as documentCatalog } from "../engine/documents.ts";
@@ -72,7 +74,7 @@ export type PagesRead = Plan & { read: ReadBack[]; rendered: string[] };
  * The sha says which. Without it a stale page would be read as an edit, and its old words written back over the
  * record that moved.
  */
-export const planPageEdits = (dir: string) => Effect.gen(function* () {
+export const planPageEdits = Effect.fn("planPageEdits")(function* (dir: string) {
   const fs = yield* VentureFs;
   const layout = layoutOf(dir);
   if (layout !== "hidden") return yield* Effect.fail(new Refused({
@@ -117,13 +119,13 @@ export const planPageEdits = (dir: string) => Effect.gen(function* () {
  * the person's edit. A run that wrote nothing, or whose every write the gate held as a draft, changed no record and
  * renders nothing, so a refused edit stays on the page until a record it reads changes.
  */
-export async function readPagesBack(dir: string, { dryRun = false, catalog = documentCatalog(), plan }: { dryRun?: boolean; catalog?: DocumentCatalog; plan?: Plan } = {}): Promise<PagesRead> {
-  const found = plan ?? await runPromise(planPageEdits(dir));
-  const read = found.notes.length ? await readNotesBack(dir, found.notes, { dryRun, catalog, via: VIA }) : [];
+export const readPagesBack = Effect.fnUntraced(function* (dir: string, { dryRun = false, catalog = documentCatalog(), plan }: { dryRun?: boolean; catalog?: DocumentCatalog; plan?: Plan } = {}) {
+  const found = plan ?? (yield* planPageEdits(dir));
+  const read = found.notes.length ? yield* readNotesBack(dir, found.notes, { dryRun, catalog, via: VIA }) : [];
   const landed = read.some((x) => x.written.some((w) => !w.draft));
-  const rendered = dryRun || !landed ? [] : (await runPromise(renderFolders(dir))).wrote;
-  return { ...found, read, rendered };
-}
+  const rendered = dryRun || !landed ? [] : (yield* renderFolders(dir)).wrote;
+  return { ...found, read, rendered } satisfies PagesRead;
+});
 
 /** What one read did, as a person reads it: what was written, what was refused, and what to do about it. */
 export function report(r: PagesRead, { dryRun = false }: { dryRun?: boolean } = {}): string[] {
@@ -147,10 +149,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(2);
   }
   const dryRun = args.includes("--dry-run");
-  // The reading is the Effect, so a refusal prints as one; the writes are the router's own promise.
-  const plan = await runMain(planPageEdits(dir));
-  if (plan) {
-    const r = await readPagesBack(dir, { dryRun, plan });
+  // The command is where the read-back runs, on a runtime built for this business, so its spans go to this
+  // business's trace files and are disposed with it; a refusal prints there as one line.
+  const r = await runVenture(dir, readPagesBack(dir, { dryRun }));
+  if (r) {
     // The pages themselves are on disk, so --json names each one it read and leaves its words out.
     if (args.includes("--json")) console.log(JSON.stringify({ ...r, notes: r.notes.map((n) => ({ page: n.document, kind: n.kind })) }, null, 2));
     else for (const line of report(r, { dryRun })) console.log(line);

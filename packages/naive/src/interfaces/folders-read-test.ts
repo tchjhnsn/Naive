@@ -44,7 +44,7 @@ try {
   expect("the folder is rendered", first.pages.length > 40, `${first.pages.length} pages`);
 
   expect("an untouched folder reads back nothing",
-    (await readPagesBack(dir, { dryRun: true })).read.length === 0);
+    (await runPromise(readPagesBack(dir, { dryRun: true }))).read.length === 0);
 
   // A person edits one page: a bound sentence, one cell of a table, and a section that is theirs to write.
   const page = join(dir, "Strategy/Business plan.md");
@@ -57,7 +57,7 @@ try {
     edited !== was && edited.includes("We ask for nothing yet.") && edited.includes("After the kids I stopped training,") && edited.includes("life. | 199 |"));
   writeFileSync(page, edited);
 
-  const dry = await readPagesBack(dir, { dryRun: true });
+  const dry = await runPromise(readPagesBack(dir, { dryRun: true }));
   const planned = dry.read.find((r) => r.kind === "business-plan");
   expect("only the edited page reads back, and only its own edits",
     dry.read.length === 1 && !!planned && planned.refused.length === 0 && planned.document === "Strategy/Business plan.md",
@@ -70,7 +70,7 @@ try {
     ]), (planned?.written ?? []).map((w) => `${w.route} (${w.fields.join(",")})`).join(" / "));
   expect("a dry run writes no record and renders no page", record("service-delivery/offers/monthly-coaching.json").price === 189 && dry.rendered.length === 0);
 
-  const real = await readPagesBack(dir);
+  const real = await runPromise(readPagesBack(dir));
   const done = real.read.find((r) => r.kind === "business-plan");
   expect("a real run writes each record once, live, and nothing fails",
     !!done && done.written.length === 3 && done.written.every((w) => !w.draft) && done.failed.length === 0,
@@ -91,7 +91,7 @@ try {
     real.rendered.join(", "));
   expect("the price sheet shows the person's price now", readFileSync(join(dir, "Marketing and sales/Price sheet.md"), "utf8").includes("| 199 |"));
   expect("a second read writes nothing, so no page writes its old words back over the edit",
-    (await readPagesBack(dir, { dryRun: true })).read.length === 0);
+    (await runPromise(readPagesBack(dir, { dryRun: true }))).read.length === 0);
 
   // A record written outside the folder leaves every page that reads it behind. Such a page and the records
   // disagree exactly as an edited page does, and reading it back would write its old words over the newer record,
@@ -101,7 +101,7 @@ try {
   expect("the record is written through the router, and the pages are not rendered again",
     wrote.ok && record("service-delivery/offers/monthly-coaching.json").price === 209
     && readFileSync(join(dir, "Marketing and sales/Price sheet.md"), "utf8").includes("| 199 |"), wrote.error ?? "");
-  const stale = await readPagesBack(dir, { dryRun: true });
+  const stale = await runPromise(readPagesBack(dir, { dryRun: true }));
   expect("a page nobody edited is not read back, so its old words never go back over the newer record",
     stale.read.length === 0 && stale.questions.length === 0, JSON.stringify(stale.read.map((r) => r.document)));
   await runPromise(renderFolders(dir));
@@ -114,23 +114,23 @@ try {
     `${marked.wrote.length} pages, ${Object.keys(marked.pages).length} recorded`);
   writeFileSync(join(dir, MARKER), `${JSON.stringify({ ...marked, pages: {} }, null, 2)}\n`);
   writeFileSync(page, readFileSync(page, "utf8").replace("After the kids I stopped training,", "Since the kids I have not trained,"));
-  const unrecorded = await readPagesBack(dir, { dryRun: true });
+  const unrecorded = await runPromise(readPagesBack(dir, { dryRun: true }));
   expect("with no recorded version nothing is read back, and the report says to render the folder first",
     !unrecorded.read.length && unrecorded.unrecorded.length === marked.wrote.length
     && report(unrecorded, { dryRun: true }).some((l) => /no recorded version/.test(l) && /naive render folders/.test(l)),
     report(unrecorded, { dryRun: true }).join(" / "));
   writeFileSync(join(dir, MARKER), `${JSON.stringify(marked, null, 2)}\n`);
-  expect("with the marker back, the edit is the person's again", (await readPagesBack(dir, { dryRun: true })).read.length === 1);
+  expect("with the marker back, the edit is the person's again", (await runPromise(readPagesBack(dir, { dryRun: true }))).read.length === 1);
   writeFileSync(page, readFileSync(page, "utf8").replace("Since the kids I have not trained,", "After the kids I stopped training,"));
 
   // An edit the read-back cannot place: a row is a record, so adding one on the page has no record to go to.
   writeFileSync(page, readFileSync(page, "utf8").replace(/\n(\| Twelve-Week Reset \|[^\n]*\|)\n/, "\n$1\n| Extra | A new offer | 10 | USD | one-time | offered |\n"));
-  const added = await readPagesBack(dir, { dryRun: true });
+  const added = await runPromise(readPagesBack(dir, { dryRun: true }));
   expect("a row added to a table is refused with what to do instead, and nothing of that page is written",
     added.read.length === 1 && added.read[0].written.length === 0 && added.read[0].refused.some((x) => /row was added or removed/.test(x.why)),
     JSON.stringify(added.read.map((r) => r.refused)));
   writeFileSync(page, readFileSync(page, "utf8").replace("| Extra | A new offer | 10 | USD | one-time | offered |\n", ""));
-  expect("the page is back as it was, so nothing is left to read", (await readPagesBack(dir, { dryRun: true })).read.length === 0);
+  expect("the page is back as it was, so nothing is left to read", (await runPromise(readPagesBack(dir, { dryRun: true }))).read.length === 0);
 
   // A question: a person answers one with naive decide, and editing its page answers nothing.
   const questions = readdirSync(join(dir, "Strategy/Decisions")).sort();
@@ -138,7 +138,7 @@ try {
   const ask = join(dir, "Strategy/Decisions", questions[0]);
   const before = readFileSync(ask, "utf8");
   writeFileSync(ask, before.replace("## Options", "## Options\n\nI pick the first one.\n"));
-  const answered = await readPagesBack(dir);
+  const answered = await runPromise(readPagesBack(dir));
   expect("an edited question is left as it was, with the command that answers it",
     answered.questions.length === 1 && /only a person decides/.test(answered.questions[0].why)
     && /^naive decide \S+ --by <your name>/.test(answered.questions[0].hint) && !answered.read.length,
@@ -151,7 +151,7 @@ try {
   // confirm, and industry has none at all).
   writeFileSync(ask, before);
   writeFileSync(page, readFileSync(page, "utf8").replace("Sports and Recreation Instruction", "Strength coaching for parents"));
-  const venture = await readPagesBack(dir, { dryRun: true });
+  const venture = await runPromise(readPagesBack(dir, { dryRun: true }));
   expect("an edit to a section bound to the venture record is reported as not written, and says why",
     venture.read.length === 1 && venture.read[0].failed.some((f) => f.route === "venture.json" && /no route that takes a write/.test(f.error)),
     JSON.stringify(venture.read.map((r) => r.failed)));
