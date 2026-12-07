@@ -26,7 +26,7 @@ import { routes, glob, type RecordRoute } from "../records/routes/routes.ts";
 import { CONFIG, pins, readConfig, writeConfig } from "./naive-config.ts";
 import { packages as packageFit } from "./packages.ts";
 import { seedPrograms } from "./research-programs.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { logicalFiles, ventureFile } from "../core/venture-paths.ts";
 import { git as runGit, isHosted, refusedBy } from "../core/runtime.ts";
 import { schemaNameOf } from "../records/index.ts";
 import { validateFile } from "../records/validate.ts";
@@ -154,6 +154,12 @@ export function context(dir: string, { dry, git, cfg, at, onConfig }: { dry: boo
     write(rel: string, text: string, { activity = "write", note, derived_from, log = true }: { activity?: string, note?: string, derived_from?: string[], log?: boolean } = {}) {
       if (!dry) { mkdirSync(dirname(ventureFile(dir, rel)), { recursive: true }); writeFileSync(ventureFile(dir, rel), text); }
       writes.push({ path: rel, activity, note, derived_from, log });
+    },
+    /** The JSON records directly in one logical folder, sorted by name, each parsed or with why it does not parse.
+     *  A migration reads through here, as it writes through write(), so the migration itself holds no file I/O. */
+    records(folder: string): { path: string, value?: unknown, error?: string }[] {
+      return logicalFiles(dir).filter((f) => f.startsWith(`${folder}/`) && !f.slice(folder.length + 1).includes("/") && f.endsWith(".json")).sort()
+        .map((path) => { try { return { path, value: load(ventureFile(dir, path)) as unknown }; } catch (e) { return { path, error: (e as Error).message }; } });
     },
     escalate: (msg: string) => escalated.push(msg),
     note: (msg: string) => notes.push(msg),
