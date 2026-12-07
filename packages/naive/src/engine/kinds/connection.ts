@@ -39,7 +39,7 @@ export type ConnectionStatus = typeof STATUSES[number];
 /** A state of the machine: a status, or absent before the connection is declared. */
 export type ConnectionState = "absent" | ConnectionStatus;
 export const STATES: readonly ConnectionState[] = ["absent", ...STATUSES];
-/** The four events. */
+/** The five events. */
 export const EVENTS = ["declare", "connect", "fail", "recover", "revoke"] as const;
 export type ConnectionEvent = typeof EVENTS[number];
 
