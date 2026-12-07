@@ -166,7 +166,7 @@
           "clause": "6.4.1",
           "function": "products",
           "mad_module": null,
-          "owner_role": "product-design-lead",
+          "owner_role": "products-agent",
           "note": "Whether and why to build: the product function's question, answered in Naive's purpose and product records. MAD never routes it.",
           "activities": [
             {
@@ -222,7 +222,7 @@
           "clause": "6.4.2",
           "function": "products",
           "mad_module": "requirements",
-          "owner_role": "product-design-lead",
+          "owner_role": "products-agent",
           "note": "What to build: who the stakeholders are and what they need. Naive's product function owns the business side; the requirements module routes how needs are written down.",
           "activities": [
             {
@@ -236,7 +236,7 @@
                     "experience-design"
                   ],
                   "needed_from": "discovery",
-                  "owner_role": "product-design-lead"
+                  "owner_role": "products-agent"
                 }
               ]
             },
@@ -251,7 +251,7 @@
                     "experience-design"
                   ],
                   "needed_from": "discovery",
-                  "owner_role": "product-design-lead"
+                  "owner_role": "products-agent"
                 }
               ]
             },
@@ -266,7 +266,7 @@
                     "implementation-detail"
                   ],
                   "needed_from": "validation",
-                  "owner_role": "product-design-lead"
+                  "owner_role": "products-agent"
                 }
               ]
             }

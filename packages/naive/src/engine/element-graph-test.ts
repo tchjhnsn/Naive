@@ -85,6 +85,12 @@ expect("a role's pcf links are raci edges naming the part; an element only a rol
   && has("element:1.0", "element:1.1", "contains") && rhas("element:1.1.1", "element:1.1.1.2", "contains") && !rj.nodes.some((n) => n.id === "9.9"));
 expect("a role produces its record types and document kinds, reads its record types, and a document kind reads its sources",
   rhas("role:seller", "record:deal", "produces") && rhas("role:planner", "document:plan-memo", "produces") && rhas("role:planner", "record:deal", "reads") && rhas("document:pitch", "record:note", "reads") && rhas("document:pitch", "record:goal", "reads"));
+expect("a document kind binds every record type it reads, which is what the document rung's staleness follows (EE-312)",
+  rhas("document:pitch", "record:note", "binds") && rhas("document:pitch", "record:goal", "binds") && rhas("document:plan-memo", "record:deal", "binds")
+  && rj.edges.filter((e) => e.kind === "binds").length === rj.edges.filter((e) => e.kind === "reads" && e.from.startsWith("document:")).length,
+  rj.edges.filter((e) => e.kind === "binds"));
+expect("a role's reads and its document's sources are read by kind, so the binds beside them changes neither",
+  JSON.stringify(roleView(rg, "planner")!.artifacts) === JSON.stringify([{ kind: "record", id: "goal" }, { kind: "document", id: "plan-memo", records: ["deal"] }]) && roleView(rg, "planner")!.reads.join() === "deal");
 const depends = (a: string) => roleView(rg, a)!.depends_on.map((n) => `${n.role.id}:${n.evidence.map((d) => `${d.record}${d.document ? `@${d.document}` : ""}`).join("+")}`).join(" ");
 expect("A depends on B when A reads a record type B produces, or produces a document rendered from one, naming the evidence", depends("planner") === "seller:deal+deal@plan-memo" && depends("seller") === "planner:goal" && depends("founder") === "writer:note", [depends("planner"), depends("seller"), depends("founder")]);
 expect("a role reading what it produces itself is no dependency, through a document it produces either", depends("writer") === "planner:goal@pitch" && !rj.edges.some((e) => e.kind === "depends-on" && e.from === e.to), depends("writer"));
@@ -118,6 +124,13 @@ expect("venture.json is read by every intake and written by no workflow", unfed(
 const library = [...loadRoles().keys()].sort();
 expect("every role in the library is a role node of the shipped graph", toJson(shipped).nodes.filter((n) => n.kind === "role").map((n) => n.id).join() === library.join() && library.length > 0);
 expect("the four leads are accountable for their portfolio categories in the shipped graph", roleView(shipped, "product-lead")!.elements.accountable.some((e) => e.function === "products") && roleView(shipped, "strategy-lead")!.elements.accountable.some((e) => e.function === "strategy"));
+// Every function of the 13 has its agent as a library role (EE-123, EE-229), and that role runs its workflows.
+const functionAgents = (toJson(shipped).nodes.filter((n) => n.kind === "role" && /-agent$/.test(n.id)) as { id: string }[]).map((n) => n.id);
+expect("every function of the 13 has its agent as a role node", input.functions.every((f) => functionAgents.includes(`${f.id}-agent`)), functionAgents);
+const productsRuns = roleView(shipped, "products-agent")!.runs;
+expect("a function agent runs exactly its function's workflows, and no other role runs one",
+  productsRuns.map((w) => w.id).join() === input.workflows.filter((w) => w.function === "products").map((w) => `products/${w.id}`).sort().join()
+  && productsRuns.every((w) => w.function === "products") && roleView(shipped, "product-lead")!.runs.length === 0, productsRuns.map((w) => w.id));
 expect("every document kind maps to the record types its sections read", input.documents?.["adr"]?.join() === "decision-record" && input.documents?.["one-pager"]?.includes("validation-problem") === true, input.documents);
 
 // The command.
@@ -132,6 +145,10 @@ const roleOut = naive("--role", "product-lead", "--json");
 const rv = roleOut.status === 0 ? JSON.parse(roleOut.stdout) : null;
 expect("naive graph --role --json gives the role, its dependencies both ways, its elements, artifacts and the library's cycles", rv?.role?.id === "product-lead" && Array.isArray(rv.depends_on) && Array.isArray(rv.depended_on_by) && rv.elements.accountable.length === 4 && Array.isArray(rv.artifacts) && Array.isArray(rv.cycles), roleOut.stderr);
 expect("naive graph --role prints the role and --mermaid its depends-on graph", /^product-lead \(agent\) Product lead/.test(naive("--role", "product-lead").stdout) && naive("--role", "product-lead", "--mermaid").stdout.startsWith("flowchart LR"));
+const agentOut = naive("--role", "products-agent");
+expect("naive graph --role products-agent prints the workflows it runs, its records and its document kinds",
+  /^products-agent \(agent\) Products and services agent/.test(agentOut.stdout) && /\n {2}products\/weekly-product-review {2}Review discovery/.test(agentOut.stdout)
+  && /\n {2}record type product-capability/.test(agentOut.stdout) && /\nReads \(1\): goal/.test(agentOut.stdout), agentOut.stdout.slice(0, 600));
 expect("an unknown role, a role with no id, or a role with a function cannot run", naive("--role", "nope").status === 2 && naive("--role").status === 2 && naive("--role", "builder", "--function", "it").status === 2);
 
 

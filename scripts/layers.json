@@ -22,6 +22,7 @@
     "packages/naive/src/checks/check-boundary.ts": "repository tooling",
     "packages/naive/src/checks/check-canary.ts": "repository tooling",
     "packages/naive/src/checks/check-docs-claims.ts": "repository tooling",
+    "packages/naive/src/checks/check-effect-foundation.ts": "repository tooling, run on this repository's own source tree",
     "packages/naive/src/checks/check-evals.ts": "repository tooling",
     "packages/naive/src/checks/check-nextjs-status.ts": "repository tooling",
     "packages/naive/src/checks/check-types.ts": "repository tooling"

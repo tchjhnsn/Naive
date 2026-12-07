@@ -32,6 +32,11 @@ expect("the earlier workspace.json counts when it says it is ours", scopeOf(fold
 expect("another tool's workspace.json does not", scopeOf(folder("nx", { "workspace.json": { version: 2, projects: {} } })) === "local");
 expect("a folder holding a venture.json is project", scopeOf(folder("venture", { "venture.json": venture })) === "project");
 expect("a venture at the root of its workspace is global, the wider level", scopeOf(folder("both", { [WORKSPACE_FILE]: workspace, "venture.json": venture })) === "global");
+// A venture on the hidden layout keeps its record in the hidden store, so the folder a person opens holds no venture.json.
+const hidden = folder("hidden", {});
+mkdirSync(join(hidden, ".naive"), { recursive: true });
+writeFileSync(join(hidden, ".naive/business.json"), JSON.stringify({ ...venture, layout: "hidden" }, null, 2) + "\n");
+expect("a venture on the hidden layout is project, from .naive/business.json", scopeOf(hidden) === "project");
 expect("a folder declaring neither is local", scopeOf(folder("plain", {})) === "local");
 expect("a folder that is not there is local", scopeOf(join(tmp, "missing")) === "local");
 const broken = folder("broken", {});

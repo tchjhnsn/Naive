@@ -7,8 +7,10 @@
 //                      their own that overlays the library for Naive and is never a venture's (naiveRoles)
 //   extends            a role in either overlay may name a library role in extends and leave out what it inherits:
 //                      every field but aliases, which stay with the library role (extendRole)
-//   the function agents <function>-agent and <function>-researcher, derived from the 13 functions in
-//                      packages/naive/src/functions/departments.json; they are in no file, so knownRoles() adds them
+//   the researchers    <function>-researcher, derived from the 13 functions in
+//                      packages/naive/src/functions/departments.json; they are in no file, so knownRoles() adds them.
+//                      Each function's agent, <function>-agent, is a library role of its own (EE-123, EE-229), so it
+//                      needs no such addition
 //
 // It reads, and writes nothing. A person named by name is not a role: Naive keeps no register of people by name.
 
@@ -82,13 +84,11 @@ export function naiveRoles(root: string = REPO): Map<string, Role> {
 /** Whether a person holds the role: only a person role, never an agent or either role. */
 export const isPersonRole = (r: Role | undefined): boolean => r?.kind === "person";
 
-/** Every role id a venture may name: the library's and the venture's roles, and the function agents and researchers. */
+/** Every role id a venture may name: the library's and the venture's roles, the function agents among them, and the researchers, which are in no file. */
 export function knownRoles(dir?: string): Set<string> {
   const catalog = JSON.parse(readFileSync(join(REPO, FUNCTIONS), "utf8")) as DepartmentCatalog;
-  const functions = catalog.departments.map((d) => d.id);
   return new Set([
     ...loadRoles(dir).keys(),
-    ...functions.map((f) => `${f}-agent`),
-    ...functions.map((f) => `${f}-researcher`),
+    ...catalog.departments.map((d) => `${d.id}-researcher`),
   ]);
 }
