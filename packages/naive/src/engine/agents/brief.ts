@@ -29,7 +29,7 @@ import { runSync } from "../../core/effect/run.ts";
 import { elementWork, shippedGraph } from "../element-graph.ts";
 import { WORKERS, functionOfAgent, memoryRoute, readWorker, workerOfAgent, workerReach } from "./reach.ts";
 import { rightsOf, toolingOf, type Rights } from "../permissions.ts";
-import { clusterOf, kindOf, readConnections, toolFills, toolsOf, type Need, type ToolsSource } from "../role-tools.ts";
+import { readConnections, toolFills, toolGaps, toolReach, toolsOf, type Need, type ToolsSource } from "../role-tools.ts";
 import { readTeam } from "./teams.ts";
 import { loadRoles } from "../../roles/roles.ts";
 import { nowIso } from "../../platform/clock.ts";
@@ -138,35 +138,19 @@ export function briefScope(dir: string | null): BriefScope {
  * are the business's, and `configured` is its permission record's list, so an entry's `usable` is what the role may
  * actually reach: the connected connections of that cluster the record admits, or every connected one where the
  * business has configured nothing. A tool kind names no connection, so it is never answered: it says what sort of
- * tool the role wants. The gaps are the required entries nothing usable answers, which is what
- * check-connections.ts reports for every role of a business at once; with no business folder there are no
- * connections to read, so there are no gaps either, and `business` says which case it is.
+ * tool the role wants. `toolReach` and `toolGaps` beside them are the rules, so the brief and
+ * check-connections.ts say the same thing about the same facts; with no business folder there are no connections
+ * to read, so there are no gaps either, and `business` says which case it is.
  */
 export function briefTools(role: string, dir: string | null): BriefTools {
   const declared = toolsOf(role, dir);
   const configured = toolingOf(dir, role).connections;
-  const admits = configured === null ? null : new Set(configured);
-  const entries: BriefTool[] = toolFills(declared, readConnections(dir)).map((f) => {
-    const usable = admits ? f.connected.filter((id) => admits.has(id)) : f.connected;
-    return {
-      need: f.need,
-      cluster: clusterOf(f.entry),
-      tool_kind: kindOf(f.entry),
-      why: f.entry.why ?? null,
-      connections: f.connections,
-      connected: f.connected,
-      usable,
-      filled: usable.length > 0,
-    };
-  });
-  const gaps = (dir ? entries.filter((e) => e.need === "required" && !e.filled) : []).map((e) => {
-    const what = e.cluster ? `capability cluster ${e.cluster}` : `tool kind ${e.tool_kind}`;
-    if (e.tool_kind) return `${role} requires ${what}, which no connection answers: a connection names a cluster, so this one says what sort of tool it wants`;
-    if (!e.connections.length) return `${role} requires ${what}, and this business has no connection of it`;
-    if (!e.connected.length) return `${role} requires ${what}, and its connection${e.connections.length === 1 ? "" : "s"} ${e.connections.join(", ")} ${e.connections.length === 1 ? "is" : "are"} not connected: a person connects one`;
-    return `${role} requires ${what}, and its connected connection${e.connected.length === 1 ? "" : "s"} ${e.connected.join(", ")} ${e.connected.length === 1 ? "is" : "are"} not in its permission record's tooling`;
-  });
-  return { source: declared.source, from: declared.from, entries, gaps, configured, business: !!dir };
+  const reach = toolReach(toolFills(declared, readConnections(dir)), configured);
+  const entries: BriefTool[] = reach.map((e) => ({
+    need: e.need, cluster: e.cluster, tool_kind: e.tool_kind, why: e.entry.why ?? null,
+    connections: e.connections, connected: e.connected, usable: e.usable, filled: e.filled,
+  }));
+  return { source: declared.source, from: declared.from, entries, gaps: dir ? toolGaps(role, reach) : [], configured, business: !!dir };
 }
 
 /**

@@ -4,6 +4,8 @@
 //   toolsOf("marketing-and-sales-agent")   // { source, from, required, preferred }: the ceiling
 //   toolCeiling(tools)                     // the cluster ids the declaration names, required and preferred alike
 //   toolFills(tools, connections)          // one entry at a time: which connections fill it, and whether any is connected
+//   toolReach(fills, configured)           // the same entries narrowed to what the role's permission record admits
+//   toolGaps(role, reach)                  // one sentence per required tool nothing the role may reach answers
 //   capErrors(role, asks, tools, conns)    // the sentences a permission record's tooling is wrong about
 //   readConnections(dir)                   // { id, cluster, status } per it/connections/<id>.json
 //
@@ -218,6 +220,58 @@ export function toolFills(tools: RoleTools, connections: readonly ConnectionFact
 
 /** The required entries no connected connection fills, which is the gap a business is told about. */
 export const unfilled = (fills: readonly ToolFill[]): ToolFill[] => fills.filter((f) => f.need === "required" && !f.filled);
+
+/** One declared entry against what the role may actually reach: its fill, narrowed by its permission record. */
+export interface ToolReach {
+  readonly need: Need;
+  readonly entry: RoleTool;
+  /** The cluster the entry names, or null for a tool kind, which no connection answers. */
+  readonly cluster: string | null;
+  /** The tool kind the entry names, or null for a cluster. */
+  readonly tool_kind: string | null;
+  /** The connections of that cluster the business has, in id order, whatever their state. */
+  readonly connections: readonly string[];
+  /** The ones a person has connected (EE-310). */
+  readonly connected: readonly string[];
+  /** The connected ones the role's permission record admits, which are the only ones it may reach. */
+  readonly usable: readonly string[];
+  /** Whether a connection the role may reach answers it. */
+  readonly filled: boolean;
+}
+
+/**
+ * The entries narrowed by the role's configuration (EE-311): `configured` is its active permission record's
+ * `tooling.connections`, so an entry's `usable` is the connected connections of its cluster that the record
+ * admits. Null is not an empty list: a business that configures nothing leaves every connected connection
+ * reachable, while an empty list is a role configured to reach no tool. Pure.
+ */
+export function toolReach(fills: readonly ToolFill[], configured: readonly string[] | null | undefined): ToolReach[] {
+  const admits = configured === null || configured === undefined ? null : new Set(configured);
+  return fills.map((f) => {
+    const usable = admits ? f.connected.filter((id) => admits.has(id)) : f.connected;
+    return {
+      need: f.need, entry: f.entry, cluster: f.cluster, tool_kind: kindOf(f.entry),
+      connections: f.connections, connected: f.connected, usable, filled: usable.length > 0,
+    };
+  });
+}
+
+/**
+ * One sentence per required tool nothing the role may reach answers, saying which case it is: the business has no
+ * connection of that cluster, the ones it has are not connected, or the connected ones are not in the role's
+ * permission record. A tool kind is answered by no connection, because a connection names a cluster, so its
+ * sentence says it names what sort of tool the role wants. The brief carries these and check-connections.ts
+ * reports them for every role of a business at once, so the sentence is written once. Pure.
+ */
+export function toolGaps(role: string, reach: readonly ToolReach[]): string[] {
+  return reach.filter((e) => e.need === "required" && !e.filled).map((e) => {
+    const what = e.cluster ? `capability cluster ${e.cluster}` : `tool kind ${e.tool_kind}`;
+    if (!e.cluster) return `${role} requires ${what}, which no connection answers: a connection names a cluster, so this one says what sort of tool it wants`;
+    if (!e.connections.length) return `${role} requires ${what}, and this business has no connection of it`;
+    if (!e.connected.length) return `${role} requires ${what}, and its connection${e.connections.length === 1 ? "" : "s"} ${e.connections.join(", ")} ${e.connections.length === 1 ? "is" : "are"} not connected: a person connects one`;
+    return `${role} requires ${what}, and its connected connection${e.connected.length === 1 ? "" : "s"} ${e.connected.join(", ")} ${e.connected.length === 1 ? "is" : "are"} not in its permission record's tooling`;
+  });
+}
 
 /**
  * The sentences a permission record's `tooling.connections` is wrong about: a connection the business does not have,
