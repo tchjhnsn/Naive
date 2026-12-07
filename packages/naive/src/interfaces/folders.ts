@@ -216,7 +216,7 @@ export function planFolders(input: PlanInput): { pages: Page[]; waiting: Waiting
 const marker = (dir: string) => join(dir, MARKER);
 
 /** What the last run wrote, from the marker, or nothing when there is none. */
-export const lastRun = (dir: string) => Effect.gen(function* () {
+export const lastRun = Effect.fn("lastRun")(function* (dir: string) {
   const fs = yield* VentureFs;
   if (!(yield* fs.exists(marker(dir)))) return [] as string[];
   const body = yield* Effect.orElseSucceed(readJson(marker(dir)), () => null);
@@ -225,7 +225,7 @@ export const lastRun = (dir: string) => Effect.gen(function* () {
 });
 
 /** Reads the business and works out every page of its folder. */
-export const readFolders = (dir: string, { at = nowIso() }: { at?: string } = {}) => Effect.gen(function* () {
+export const readFolders = Effect.fn("readFolders")(function* (dir: string, { at = nowIso() }: { at?: string } = {}) {
   const fs = yield* VentureFs;
   const file = ventureFile(dir, "venture.json");
   if (!(yield* fs.exists(file))) return yield* Effect.fail(new Refused({ rule: "no-venture", message: `${dir} is no business folder: it holds no venture record`, hint: "Start one with naive new, or pass the folder of a business." }));
@@ -261,7 +261,7 @@ export const readFolders = (dir: string, { at = nowIso() }: { at?: string } = {}
 });
 
 /** Every record one section's `from` reads: one for a plain path, every name the folder holds for a path with *. */
-const readSection = (dir: string, from: string) => Effect.gen(function* () {
+const readSection = Effect.fnUntraced(function* (dir: string, from: string) {
   const fs = yield* VentureFs;
   if (!from.includes("*")) {
     const file = ventureFile(dir, from);
@@ -280,7 +280,7 @@ const readSection = (dir: string, from: string) => Effect.gen(function* () {
   return out;
 });
 
-const writeMarker = (dir: string, wrote: readonly string[], at: string) => Effect.gen(function* () {
+const writeMarker = Effect.fnUntraced(function* (dir: string, wrote: readonly string[], at: string) {
   const fs = yield* VentureFs;
   yield* fs.writeText(marker(dir), `${JSON.stringify({ says: MARKER_SAYS, at, wrote: [...wrote].sort() }, null, 2)}\n`);
 });
@@ -291,7 +291,7 @@ const writeMarker = (dir: string, wrote: readonly string[], at: string) => Effec
  * a person's own file holds. Refused on any layout but hidden, because on the others a record folder and a function
  * folder can be the same folder on a file system that ignores case.
  */
-export const renderFolders = (dir: string, { at = nowIso() }: { at?: string } = {}) => Effect.gen(function* () {
+export const renderFolders = Effect.fn("renderFolders")(function* (dir: string, { at = nowIso() }: { at?: string } = {}) {
   const fs = yield* VentureFs;
   const layout = layoutOf(dir);
   if (layout !== "hidden") return yield* Effect.fail(new Refused({
