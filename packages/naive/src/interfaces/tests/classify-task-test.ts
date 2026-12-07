@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // Tests task routing rule 1 on the judge (packages/naive/src/engine/classify-task.ts, EE-257) with a stand-in judge:
-// the labels are read at the question file's line, a lone uncertain function widens to its lead, a possible one-way
-// door always goes to a person, the task's words are redacted before they are sent, and with no judge or no consent
-// nothing is labelled and the caller names the functions, as before. Through mentura_route_task and naive agent route.
-// Nothing is written into the repository.
+// the three questions of the file become the site's decisions, the labels are read at the question file's line, a lone
+// uncertain function widens to its lead, a possible one-way door always goes to a person, the task's words are redacted
+// before they are sent, and with no judge or no consent nothing is labelled and the caller names the functions, as
+// before. Through mentura_route_task and naive agent route. Nothing is written into the repository.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { classifyRequest, LINE, readClassification, routeClassified, routeText } from "../../engine/classify-task.ts";
+import { classifyDecisions, LINE, readClassification, routeClassified, routeText, taskState } from "../../engine/classify-task.ts";
+import { questionOf } from "../../core/judge-decision.ts";
 import { routeContext } from "../../engine/agents/lead-spec.ts";
 import { JudgeWithheld } from "../../engine/caching.ts";
 import type { JudgeAnswer } from "../../core/judge-protocol.ts";
@@ -41,14 +42,16 @@ const asked = (): string[] => existsSync(seen) ? readFileSync(seen, "utf8").trim
 process.env.NAIVE_JUDGE_CMD = `node ${judgeScript}`;
 consent(true);
 
-// The request: a Choice over the 13 functions and none, a Choice over the delegation's classes and none, one Noul.
+// The decisions: a Choice over the 13 functions and none, a Choice over the delegation's classes and none, one Noul.
 const ctx = routeContext(dir);
-const req = classifyRequest("pay the invoice with key sk-ant-abcdefghijklmnopqrstuv", ctx);
-const fnOptions = Object.keys((req.questions.function as { criteria: Record<string, unknown> }).criteria);
-const classOptions = Object.keys((req.questions.class as { criteria: Record<string, unknown> }).criteria);
-expect("the function Choice offers the 13 functions and none", fnOptions.length === 14 && fnOptions.includes("finance") && fnOptions.includes("none"), fnOptions);
-expect("the class Choice offers every delegation class, the one-way doors and never-redelegated classes included, and none", ["legal-or-terms", "spend-money", "defer-or-route", "none"].every((c) => classOptions.includes(c)), classOptions);
-expect("the task's words are redacted before they are sent", !JSON.stringify(req).includes("sk-ant-abcdefghijklmnopqrstuv"));
+const decisions = classifyDecisions(ctx).decisions;
+const fnOptions = Object.keys(decisions.function.criteria);
+const classOptions = Object.keys(decisions.class.criteria);
+expect("the function question is a classify decision over the 13 functions and none", decisions.function._tag === "Classify" && fnOptions.length === 14 && fnOptions.includes("finance") && fnOptions.includes("none"), fnOptions);
+expect("the class question is a classify decision over every delegation class, the one-way doors and never-redelegated classes included, and none", decisions.class._tag === "Classify" && ["legal-or-terms", "spend-money", "defer-or-route", "none"].every((c) => classOptions.includes(c)), classOptions);
+expect("the one-way-door question is a probability decision", decisions["one-way-door"]._tag === "Probability", decisions["one-way-door"]);
+expect("each decision is the question the judge is sent", questionOf(decisions.function).type === "choice" && questionOf(decisions["one-way-door"]).type === "noul");
+expect("the task's words are redacted before they are sent", !JSON.stringify(taskState("pay the invoice with key sk-ant-abcdefghijklmnopqrstuv")).includes("sk-ant-abcdefghijklmnopqrstuv"));
 
 // Reading answers is code, at the line.
 const read = (a: Record<string, unknown>) => readClassification(a as Record<string, JudgeAnswer>);
