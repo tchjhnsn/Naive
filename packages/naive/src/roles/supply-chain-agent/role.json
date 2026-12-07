@@ -1,0 +1,18 @@
+{
+  "id": "supply-chain-agent",
+  "name": "Supply chain agent",
+  "kind": "agent",
+  "function": "supply-chain",
+  "description": "The supply-chain function's agent (EE-123): it runs that function's workflows and writes only the routes the function owns. The function's purpose: For a venture that makes, buys or ships physical goods, know who supplies it, what each order commits and what each unit really costs to land.",
+  "grantable_classes": [],
+  "default_tier": "workhorse",
+  "lint_suites": [],
+  "verified_by": "product-lead",
+  "skill": "packages/naive/src/functions/supply-chain/agent.md",
+  "pcf": [
+    {
+      "id": "4.0",
+      "raci": "responsible"
+    }
+  ]
+}

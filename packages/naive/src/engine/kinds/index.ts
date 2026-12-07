@@ -7,12 +7,13 @@ import { kinds, register } from "../../platform/graph/machine.ts";
 import { connection } from "./connection.ts";
 import { decision } from "./decision.ts";
 import { gap } from "./gap.ts";
+import { role } from "./role.ts";
 import { route } from "./route.ts";
 import { targetPart } from "./target-part.ts";
 import { worker } from "./worker.ts";
 
 /** Every kind layer B defines, in id order. */
-export const KINDS = [connection, decision, gap, route, targetPart, worker] as const;
+export const KINDS = [connection, decision, gap, role, route, targetPart, worker] as const;
 
 /** Puts every kind in the one registry. Safe to call more than once. */
 export function registerKinds(): readonly RegisteredKind[] {

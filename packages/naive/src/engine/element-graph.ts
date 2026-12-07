@@ -22,6 +22,7 @@
 // (packages/naive/src/roles/<id>/role.json). A role is a node, and so is each document kind a role produces:
 //
 //   raci        role -> element         a role's pcf links, naming the RACI part; the element and its ancestors join
+//   runs        role -> workflow        the `<function>-agent` role that naive due names as the workflow's runner
 //   produces    role -> record type     a record_type artifact
 //   produces    role -> document kind   a document_kind artifact (packages/naive/src/functions/documents.json)
 //   reads       role -> record type     a role's reads
@@ -172,7 +173,7 @@ export type GraphEdge =
   | { readonly kind: "raci", readonly raci: Raci }
   | { readonly kind: "produces" }
   | { readonly kind: "depends-on", readonly evidence: readonly Dependency[] }
-  | { readonly kind: "uses" | "measures" | "raises" | "follows" | "governed-by" | "deployed-for" };
+  | { readonly kind: "uses" | "measures" | "raises" | "follows" | "governed-by" | "deployed-for" | "runs" };
 /**
  * What an element's steps do, from the same attachment the feeds use (EE-302): the routes they write, the skills they
  * name and the decision classes they raise.
@@ -360,6 +361,9 @@ export function buildGraph(input: GraphInput): ElementGraph {
       for (const x of mine.documents) edge(ri, at("document", x), { kind: "produces" });
       for (const x of [...new Set(r.reads)].sort(byString)) edge(ri, at("record", x), { kind: "reads" });
     }
+    // A function agent runs its function's workflows: the role naive due names as each one's runner (engine/due.ts).
+    const byId = new Set(roles.map((r) => r.id));
+    for (const w of workflows) if (byId.has(`${w.function}-agent`)) edge(at("role", `${w.function}-agent`), at("workflow", `${w.function}/${w.id}`), { kind: "runs" });
     for (const d of dependsOn) edge(at("role", d.from), at("role", d.to), { kind: "depends-on", evidence: d.evidence });
     const on = (rows: readonly GraphLink[], kind: GraphNode["kind"], edgeKind: "uses" | "measures" | "raises" | "follows" | "governed-by") => {
       for (const row of rows) for (const id of [...row.elements].sort(byElement)) if (used.has(id)) edge(at("element", id), at(kind, row.id), { kind: edgeKind });
@@ -518,11 +522,13 @@ export function roleOf(g: ElementGraph, id: string): RoleNode | undefined {
 
 /** A role it depends on, or that depends on it, with the evidence. */
 export interface RoleNeighbour { readonly role: RoleNode, readonly evidence: readonly Dependency[] }
-/** One role in the graph: what it depends on, what depends on it, its elements by RACI part and its artifacts. */
+/** One role in the graph: what it depends on, what depends on it, the workflows it runs, its elements by RACI part and its artifacts. */
 export interface RoleView {
   readonly role: RoleNode,
   readonly depends_on: readonly RoleNeighbour[],
   readonly depended_on_by: readonly RoleNeighbour[],
+  /** The workflows it runs, `<function>/<workflow>`, in order. Empty for every role but a function agent. */
+  readonly runs: readonly WorkflowNode[],
   readonly elements: Readonly<Record<Raci, readonly ElementNode[]>>,
   readonly artifacts: readonly ({ readonly kind: "record", readonly id: string } | { readonly kind: "document", readonly id: string, readonly records: readonly string[] })[],
   readonly reads: readonly string[],
@@ -544,6 +550,7 @@ export function roleView(g: ElementGraph, id: string): RoleView | undefined {
     role,
     depends_on: near(out, "target"),
     depended_on_by: near(Graph.incomingEdges(g.graph, i).map((x) => edgeAt(g, x)), "source"),
+    runs: out.filter((x) => x.data.kind === "runs").map((x) => nodeAt(g, x.target) as WorkflowNode).sort((a, b) => byString(a.id, b.id)),
     elements,
     artifacts: out.filter((x) => x.data.kind === "produces").map((x) => {
       const n = nodeAt(g, x.target);
@@ -795,6 +802,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         console.log(`\n${title} (${list.length}):`);
         for (const n of list) console.log(`  ${n.role.id}  ${n.evidence.map(because).join(", ")}`);
       }
+      console.log(`\nRuns (${v.runs.length}):`);
+      for (const w of v.runs) console.log(`  ${w.id}  ${w.title}`);
       console.log("\nElements:");
       for (const [raci, list] of Object.entries(v.elements)) if (list.length) console.log(`  ${raci}: ${list.map(label).join("; ")}`);
       console.log(`\nArtifacts (${v.artifacts.length}):`);
