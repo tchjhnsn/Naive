@@ -683,6 +683,81 @@ example : step role "absent" "no-such-event" { principal := .agent, system := ""
 example : step role "absent" "no-such-event" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
 example : step role "absent" "no-such-event" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
 
+/-! ## start: 72 cases over 5 states and 3 events -/
+
+example : step start "unclaimed" "claim" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "unclaimed", verdict := .refused .guard } := by decide
+example : step start "unclaimed" "claim" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "unclaimed", verdict := .refused .guard } := by decide
+example : step start "unclaimed" "claim" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "unclaimed", verdict := .refused .guard } := by decide
+example : step start "unclaimed" "claim" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "unclaimed", verdict := .refused .guard } := by decide
+example : step start "unclaimed" "claim" { principal := .person, system := "", party := false, overriding := false } (fun n => (["empty"] : List String).contains n) = { to := "writing", verdict := .moved } := by decide
+example : step start "unclaimed" "claim" { principal := .agent, system := "", party := false, overriding := false } (fun n => (["empty"] : List String).contains n) = { to := "writing", verdict := .moved } := by decide
+example : step start "unclaimed" "claim" { principal := .agent, system := "", party := true, overriding := false } (fun n => (["empty"] : List String).contains n) = { to := "writing", verdict := .moved } := by decide
+example : step start "unclaimed" "claim" { principal := .system, system := "clock", party := false, overriding := false } (fun n => (["empty"] : List String).contains n) = { to := "writing", verdict := .moved } := by decide
+example : step start "unclaimed" "finish" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "unclaimed", verdict := .refused .noRow } := by decide
+example : step start "unclaimed" "finish" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "unclaimed", verdict := .refused .noRow } := by decide
+example : step start "unclaimed" "finish" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "unclaimed", verdict := .refused .noRow } := by decide
+example : step start "unclaimed" "finish" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "unclaimed", verdict := .refused .noRow } := by decide
+example : step start "unclaimed" "fail" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "unclaimed", verdict := .refused .noRow } := by decide
+example : step start "unclaimed" "fail" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "unclaimed", verdict := .refused .noRow } := by decide
+example : step start "unclaimed" "fail" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "unclaimed", verdict := .refused .noRow } := by decide
+example : step start "unclaimed" "fail" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "unclaimed", verdict := .refused .noRow } := by decide
+example : step start "writing" "claim" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "writing", verdict := .refused .noRow } := by decide
+example : step start "writing" "claim" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "writing", verdict := .refused .noRow } := by decide
+example : step start "writing" "claim" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "writing", verdict := .refused .noRow } := by decide
+example : step start "writing" "claim" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "writing", verdict := .refused .noRow } := by decide
+example : step start "writing" "finish" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "writing", verdict := .refused .authority } := by decide
+example : step start "writing" "finish" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "writing", verdict := .refused .authority } := by decide
+example : step start "writing" "finish" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "done", verdict := .moved } := by decide
+example : step start "writing" "finish" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "writing", verdict := .refused .authority } := by decide
+example : step start "writing" "fail" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "writing", verdict := .refused .authority } := by decide
+example : step start "writing" "fail" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "writing", verdict := .refused .authority } := by decide
+example : step start "writing" "fail" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "undone", verdict := .moved } := by decide
+example : step start "writing" "fail" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "writing", verdict := .refused .authority } := by decide
+example : step start "done" "claim" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "done", verdict := .refused .noRow } := by decide
+example : step start "done" "claim" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "done", verdict := .refused .noRow } := by decide
+example : step start "done" "claim" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "done", verdict := .refused .noRow } := by decide
+example : step start "done" "claim" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "done", verdict := .refused .noRow } := by decide
+example : step start "done" "finish" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "done", verdict := .refused .noRow } := by decide
+example : step start "done" "finish" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "done", verdict := .refused .noRow } := by decide
+example : step start "done" "finish" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "done", verdict := .refused .noRow } := by decide
+example : step start "done" "finish" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "done", verdict := .refused .noRow } := by decide
+example : step start "done" "fail" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "done", verdict := .refused .noRow } := by decide
+example : step start "done" "fail" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "done", verdict := .refused .noRow } := by decide
+example : step start "done" "fail" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "done", verdict := .refused .noRow } := by decide
+example : step start "done" "fail" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "done", verdict := .refused .noRow } := by decide
+example : step start "undone" "claim" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "undone", verdict := .refused .guard } := by decide
+example : step start "undone" "claim" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "undone", verdict := .refused .guard } := by decide
+example : step start "undone" "claim" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "undone", verdict := .refused .guard } := by decide
+example : step start "undone" "claim" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "undone", verdict := .refused .guard } := by decide
+example : step start "undone" "claim" { principal := .person, system := "", party := false, overriding := false } (fun n => (["empty"] : List String).contains n) = { to := "writing", verdict := .moved } := by decide
+example : step start "undone" "claim" { principal := .agent, system := "", party := false, overriding := false } (fun n => (["empty"] : List String).contains n) = { to := "writing", verdict := .moved } := by decide
+example : step start "undone" "claim" { principal := .agent, system := "", party := true, overriding := false } (fun n => (["empty"] : List String).contains n) = { to := "writing", verdict := .moved } := by decide
+example : step start "undone" "claim" { principal := .system, system := "clock", party := false, overriding := false } (fun n => (["empty"] : List String).contains n) = { to := "writing", verdict := .moved } := by decide
+example : step start "undone" "finish" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "undone", verdict := .refused .noRow } := by decide
+example : step start "undone" "finish" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "undone", verdict := .refused .noRow } := by decide
+example : step start "undone" "finish" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "undone", verdict := .refused .noRow } := by decide
+example : step start "undone" "finish" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "undone", verdict := .refused .noRow } := by decide
+example : step start "undone" "fail" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "undone", verdict := .refused .noRow } := by decide
+example : step start "undone" "fail" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "undone", verdict := .refused .noRow } := by decide
+example : step start "undone" "fail" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "undone", verdict := .refused .noRow } := by decide
+example : step start "undone" "fail" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "undone", verdict := .refused .noRow } := by decide
+example : step start "filled" "claim" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "filled", verdict := .refused .noRow } := by decide
+example : step start "filled" "claim" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "filled", verdict := .refused .noRow } := by decide
+example : step start "filled" "claim" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "filled", verdict := .refused .noRow } := by decide
+example : step start "filled" "claim" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "filled", verdict := .refused .noRow } := by decide
+example : step start "filled" "finish" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "filled", verdict := .refused .noRow } := by decide
+example : step start "filled" "finish" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "filled", verdict := .refused .noRow } := by decide
+example : step start "filled" "finish" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "filled", verdict := .refused .noRow } := by decide
+example : step start "filled" "finish" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "filled", verdict := .refused .noRow } := by decide
+example : step start "filled" "fail" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "filled", verdict := .refused .noRow } := by decide
+example : step start "filled" "fail" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "filled", verdict := .refused .noRow } := by decide
+example : step start "filled" "fail" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "filled", verdict := .refused .noRow } := by decide
+example : step start "filled" "fail" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "filled", verdict := .refused .noRow } := by decide
+example : step start "unclaimed" "no-such-event" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "unclaimed", verdict := .refused .noEvent } := by decide
+example : step start "unclaimed" "no-such-event" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "unclaimed", verdict := .refused .noEvent } := by decide
+example : step start "unclaimed" "no-such-event" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "unclaimed", verdict := .refused .noEvent } := by decide
+example : step start "unclaimed" "no-such-event" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "unclaimed", verdict := .refused .noEvent } := by decide
+
 /-! ## target-part: 52 cases over 3 states and 4 events -/
 
 example : step target_part "absent" "add" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "proposed", verdict := .moved } := by decide

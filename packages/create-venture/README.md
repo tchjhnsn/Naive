@@ -45,21 +45,25 @@ On the code as it was, TLC broke two of them. `Start.cfg` breaks `NoHalfBusiness
 
 `StartRace.cfg` breaks `OneRunPerFolder` in 5 states: two runs both find the folder absent, both pass the check, and both write into it.
 
-The fix, in `init-venture.ts` and `packages/naive/src/engine/start-claim.ts`. A run that finds `.naive-init.lock` is refused before the empty check. After the check, `claimFolder` makes `.naive-init.lock` as a folder inside the business folder with `mkdir`, not recursive, which only one process can do and which writes no bytes; a run that loses is refused with "another run is starting a business there". The check and the claim are two steps, so another run can finish a business and drop its lock between them. The claim therefore reads the folder again once it holds the lock, and refuses a folder that holds anything but the lock ("filled while this run was starting"), removing only its own lock. With that re-check, no run ever writes into a business another run is writing or has finished. After the claim, any exit with a nonzero code (`process.exit` or a thrown error) runs `undo`, which removes what this run made: the business folder when this run created it, else every entry in the folder, which held only the lock at the claim; then each parent folder this run created, with a non-recursive `rmdir` that leaves a parent holding anything, so a file a person or another run put beside the folder survives. Only the claim's owner registers that cleanup, so a refused run removes nothing. A finished run removes the lock.
+The fix, in `init-venture.ts` and `packages/naive/src/engine/start-claim.ts`. A run that finds `.naive-init.lock` is refused before the empty check. After the check, `claimFolder` makes `.naive-init.lock` inside the business folder as an empty file with `createExclusive`, which only one process can do and which writes no bytes (a lock left as a folder by an older run counts too); a run that loses is refused with "another run is starting a business there". The check and the claim are two steps, so another run can finish a business and drop its lock between them. The claim therefore reads the folder again once it holds the lock, and refuses a folder that holds anything but the lock ("filled while this run was starting"), removing only its own lock. With that re-check, no run ever writes into a business another run is writing or has finished. After the claim, any exit with a nonzero code (`process.exit` or a thrown error) runs `undo`, which removes what this run made: the business folder when this run created it, else every entry in the folder, which held only the lock at the claim; then each parent folder this run created, with `removeEmptyDir`, which leaves a parent holding anything, so a file a person or another run put beside the folder survives. Only the claim's owner registers that cleanup, so a refused run removes nothing. A finished run removes the lock.
 
 The first fix took the lock without the re-check, and removed the first folder it created recursively, which could be a parent. `StartClaimOnly.cfg` (Fix TRUE, Recheck FALSE) splits check and claim as the code does, and TLC breaks `OnlyOneWriterEver` in 8 states: two runs pass the check, run a claims, writes and finishes and drops its lock, then run b claims and writes into a's finished business. `StartFixed.cfg` (Fix TRUE, Recheck TRUE) passes, 53 distinct states. The model does not cover parent folders; a test does.
 
 `packages/naive/src/engine/default-start-test.ts` replays the paths: a failed run leaves no folder and the rerun succeeds, a failed run in an empty folder leaves it empty, a held lock refuses a second run, which writes nothing, a claim taken after the folder filled is refused and leaves it as it was, and a file put in a parent folder a failed run created survives while the run's own folder is removed.
 
-`index.mjs` adds the same cleanup for its own steps: once `init-venture.ts` has finished, a failure before the install (for example a directory passed as `--dump`, which exists and then fails to copy) removes the business folder when it was missing before the run, or empties it when it was empty, and then removes each parent folder that was missing before the run only while it is empty. `packages/create-venture/test.ts` replays the failure.
+`index.mjs` holds the same claim through its own steps: it runs `init-venture.ts --hold`, which leaves the lock in place when it finishes, so one claim spans the whole run. A failure before the install (for example a directory passed as `--dump`, which exists and then fails to copy) runs the same `undo`, which removes the business folder when it was missing before the run, or empties it when it was empty, and then each parent folder that was missing before the run only while it is empty. Before the install it runs `release`, which drops the lock. With a framework older than the start kind it passes no `--hold`, so init releases the claim itself, and a failure in `index.mjs` removes nothing. `packages/create-venture/test.ts` replays the failure.
+
+### The start on the venture graph
+
+The start's state is the node kind `start` on the venture graph's one machine (`packages/naive/src/engine/kinds/start.ts`, tested by `packages/naive/src/engine/kinds/start-test.ts`), one node per business folder: unclaimed, writing, done, undone and filled, with done and filled absorbing. Its events are `claim`, which anyone's run fires and whose guard `empty` is the re-check, and `finish` and `fail`, which only the run holding the claim fires, so a refused run removes nothing. `start-claim.ts` asks the kind's `transition` before each move and does the file work through `VentureFs` as Effects, which `init-venture.ts` and `index.mjs` run with `runSync`. The start has no record, because the folder is still being made: its state is observed from the folder, where the lock is writing, any other entry is filled and nothing is unclaimed.
 
 ### 1. A new business, end to end
 
 Trigger: a person runs `naive new kettle`.
 
-1. `index.mjs` refuses a folder that exists and is not empty, reads the workspace above it if there is one, and asks or defaults the type, role, team, phase and layout.
-2. It runs `init-venture.ts`, which claims the folder with `.naive-init.lock` and reads it again, writes the folders, the pillars, `profile.md`, `venture.json`, `AGENTS.md`, the founding decisions, `markets/primary.json` and `industries/primary.json`, each record with a provenance line, runs `add-department.ts` for each department in the flat and src layouts, and removes the lock.
-3. `index.mjs` names the owners in `venture.json`, writes `people/` and decides the `founding-team` decision as the founder's answer when the process is a person, then writes `package.json`, `.gitignore`, the example programs and `.vscode/settings.json`.
+1. `index.mjs` reads the folder's start state and refuses one that is filled or claimed, reads the workspace above it if there is one, and asks or defaults the type, role, team, phase and layout.
+2. It runs `init-venture.ts --hold`, which claims the folder with `.naive-init.lock` and reads it again, writes the folders, the pillars, `profile.md`, `venture.json`, `AGENTS.md`, the founding decisions, `markets/primary.json` and `industries/primary.json`, each record with a provenance line, and runs `add-department.ts` for each department in the flat and src layouts. It leaves the lock for `index.mjs`, and removes it itself when run without `--hold`.
+3. `index.mjs` names the owners in `venture.json`, writes `people/` and decides the `founding-team` decision as the founder's answer when the process is a person, then writes `package.json`, `.gitignore`, the example programs and `.vscode/settings.json`, and removes the lock (the start's `finish`).
 4. It installs the framework with the package manager, starts git with a first commit unless the folder is inside a git repository, and adds the venture to `naive-workspace.json`, making the parent folder a workspace when there is none.
 
 Authority: the person who runs it is the founder unless `--observed`. Only a person process approves `founding-team`. Ends: the success message with the commands to run next.
@@ -87,18 +91,19 @@ sequenceDiagram
   P->>C: naive new kettle
   C->>F: absent or empty, else refuse
   C->>I: run the scaffold
-  I->>F: mkdir .naive-init.lock, or refuse (another run)
+  I->>F: create .naive-init.lock, or refuse (another run)
   I->>F: read the folder again, or drop the lock and refuse (filled)
   alt a write fails
     I->>F: remove what this run made
     I-->>C: exit 1
     C-->>P: the error, no folder left
   else all written
-    I->>F: records with provenance, then remove the lock
+    I->>F: records with provenance, the lock kept (--hold)
     C->>F: owners, people, package.json, programs
     alt a step before the install fails
-      C->>F: remove what this run made
+      C->>F: remove what this run made, then the lock
     else
+      C->>F: remove the lock (finish)
       C->>F: install (a failure keeps the folder)
       C->>F: git init and a first commit
       C->>W: add the venture to naive-workspace.json
@@ -107,4 +112,4 @@ sequenceDiagram
   end
 ```
 
-What the model does not cover, and not built: a run killed by a signal (Ctrl-C, `SIGKILL`) runs no exit handler, so it leaves a partial folder and, from `init-venture.ts`, a `.naive-init.lock` that refuses every later run until a person removes it; a stale lock is not detected (not built). create-venture's own empty check is not claimed: two create-venture runs both pass it, and the one whose `init-venture.ts` is refused stops there. The model treats a cleaned folder as absent, while a folder that was empty before is left empty. The model has no parent folders, and a file a person writes inside the business folder itself during a failed run is removed with the run's own. Steps after the install (git, the workspace, the preferences file) are not rolled back.
+What the model does not cover, and not built: a run killed by a signal (Ctrl-C, `SIGKILL`) runs no exit handler, so it leaves a partial folder and, from `init-venture.ts`, a `.naive-init.lock` that refuses every later run until a person removes it, from `init-venture.ts` or from `index.mjs` while it holds the claim; a stale lock is not detected (not built). create-venture's own check reads the start kind's state (`observe`) but takes no claim: two create-venture runs both pass it, and the one whose `init-venture.ts` is refused stops there. The model treats a cleaned folder as absent, while a folder that was empty before is left empty. The model has no parent folders, and a file a person writes inside the business folder itself during a failed run is removed with the run's own. Steps after the install (git, the workspace, the preferences file) are not rolled back.
