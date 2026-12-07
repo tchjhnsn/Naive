@@ -2,12 +2,9 @@
 // (records/record-validator.ts), asks the gate through Gate (engine/gate-service.ts, from gate-hooks.ts), logs through
 // Provenance (core/effect/provenance.ts) and reaches a source through its connector with readItem and writeItem, so a
 // host or a test that provides another service changes what every router write does. router.ts runs its write path
-// as one Effect built from these; schemaFailure and logWrite keep the plain shapes for callers that are not Effect yet.
+// as one Effect built from these, and every caller in the router yields them, so none of them runs a runtime of its own.
 import { Effect, Predicate } from "effect";
-import { recordProvenance } from "../core/effect/provenance.ts";
-import { runSync } from "../core/effect/run.ts";
 import { type NaiveError, VersionConflict } from "../core/effect/errors.ts";
-import type { Entry, RecordInput } from "../core/provenance.ts";
 import { RecordValidator } from "../records/record-validator.ts";
 import { asNaive } from "../store/connectors/index.ts";
 import type { Item, ReadStore, Store } from "./router.ts";
@@ -24,10 +21,6 @@ export const schemaFailureEffect = Effect.fnUntraced(function* (schema: string, 
     Effect.catchTag("CannotRun", (e) => Effect.succeed(e.message)),
   );
 });
-export const schemaFailure = (schema: string, value: unknown): string | null => runSync(schemaFailureEffect(schema, value));
-
-/** Logs one write through the Provenance service of the process's runtime. */
-export const logWrite = (dir: string, input: RecordInput): Entry => runSync(recordProvenance(dir, input));
 
 /**
  * A connector's failure as a Naive error: a tagged error as it is (the contract's VersionConflict), any other value
