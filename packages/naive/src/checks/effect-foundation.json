@@ -245,7 +245,7 @@
     "packages/naive/src/engine/view-draft.ts": { "spawn-sync": 1 },
     "packages/naive/src/engine/visibility.ts": { "fs-sync": 11 },
     "packages/naive/src/engine/weekly-judges.ts": { "fs-sync": 9, "run-effect": 2 },
-    "packages/naive/src/engine/workflow-run.ts": { "fs-sync": 5, "throw-error": 5, "run-effect": 6, "async-fn": 7, "spawn-sync": 1 },
+    "packages/naive/src/engine/workflow-run.ts": { "fs-sync": 5, "throw-error": 5, "run-effect": 6, "async-fn": 6, "spawn-sync": 1 },
     "packages/naive/src/engine/workspace-init.ts": { "fs-sync": 4, "async-fn": 1, "spawn-sync": 2, "console": 5 },
     "packages/naive/src/engine/workspace-rules.ts": { "fs-sync": 3 },
     "packages/naive/src/engine/workspace.ts": { "fs-sync": 36, "throw-error": 7 },

@@ -23,7 +23,7 @@ import { readCatalog, experimentById, planFrom } from "../../engine/experiments.
 import { phaseProofSync } from "../../engine/phase-proof.ts";
 import { verifyRuns, type RunCheck, type StepCheck } from "../../engine/run-proof.ts";
 import { readRuns } from "../../engine/due.ts";
-import { runWorkflow } from "../../engine/workflow-run.ts";
+import { finished, runWorkflow } from "../../engine/workflow-run.ts";
 import { listProblem, subjectItems, subjectKey, subjectLine, subjectRefusal, type Subject } from "../../engine/workflow-subject.ts";
 import { register, result } from "../../router/orchestration/pre-registration.ts";
 import { call } from "../../router/router.ts";
@@ -172,7 +172,7 @@ else if (step === "run-the-method") {
 
   const options = { harness: `${process.execPath} ${harness}`, log: () => {} };
   // Pass one: the agent drafts the plan from the catalog and stops at what only the founder can do.
-  const first = await runWorkflow(dir, "strategy/run-experiment", { ...options, for: EXPERIMENT });
+  const first = finished(await runWorkflow(dir, "strategy/run-experiment", { ...options, for: EXPERIMENT }));
   const byStep = (r: RunCheck): Map<string, StepCheck> => new Map(r.steps.map((s): [string, StepCheck] => [s.step, s]));
   const one = byStep(first.check);
   expect("the run is recorded about the experiment it was run for, with one result per step",
@@ -203,7 +203,7 @@ else if (step === "run-the-method") {
   expect("the founder registers the plan, which fixes it", registered.ok && plan().status === "registered" && plan().registered_by === "Ada", registered);
 
   // Pass two: with the plan registered, the method runs, the records are written and each measure is recorded.
-  const second = await runWorkflow(dir, "strategy/run-experiment", { ...options, for: EXPERIMENT });
+  const second = finished(await runWorkflow(dir, "strategy/run-experiment", { ...options, for: EXPERIMENT }));
   const two = byStep(second.check);
   expect("the second run is about the same experiment and runs the method",
     second.run.for === EXPERIMENT && two.get("run-the-method")?.verdict !== "skipped", { for: second.run.for, method: two.get("run-the-method")?.verdict });
@@ -229,7 +229,7 @@ else if (step === "run-the-method") {
     && (JSON.parse(readFileSync(join(dir, `decisions/${PLAN}-verdict.decision.json`), "utf8")) as { class?: string; status?: string }).class === "continue-or-stop", decided);
 
   // Several experiments at once: another experiment's run is its own, and each subject's latest run stands alone.
-  const other = await runWorkflow(dir, "strategy/run-experiment", { ...options, for: "search-trend-analysis" });
+  const other = finished(await runWorkflow(dir, "strategy/run-experiment", { ...options, for: "search-trend-analysis" }));
   const otherPlan = join(dir, "foundation/pre-registration/plan-search-trend-analysis.json");
   expect("a second experiment runs beside the first, with its own run and its own plan from its own template",
     other.run.for === "search-trend-analysis" && runSync(readRuns(dir)).filter((r) => r.workflow === "strategy/run-experiment").length === 3
