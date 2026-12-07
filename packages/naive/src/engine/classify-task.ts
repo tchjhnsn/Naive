@@ -19,18 +19,19 @@
 //   - a lone function below the yes line is uncertain, so the route widens to the lead whose portfolio holds it;
 //   - a one-way door above the no line, or one the judge left unanswered, always goes to a person (rule 2).
 //
-// The task's words are redacted (platform/redact.ts) before they are sent. With no judge or no consent, classifyTask
-// throws JudgeWithheld and the caller keeps today's behaviour: the functions are given by whoever asks, and it says so.
-// An Effect caller reads the same refusal out of the decision's AiError with withheldOf.
+// The task's words are redacted (platform/redact.ts) before they are sent. With no judge or no consent, routeTextEffect
+// fails with JudgeWithheld and the caller keeps today's behaviour: the functions are given by whoever asks, and it says
+// so. This module runs nothing: routeTextEffect carries Naive's judge under it and the edge that asked runs it, which
+// is the MCP server or `naive agent route` (packages/naive/src/engine/agents/run.ts).
 //
 //   naive agent route "<task>" [--venture <dir>] [--functions a,b] [--measure <id>] [--send] [--json]
 
-import { Effect, Schema } from "effect";
+import { Effect, Result, Schema } from "effect";
 import { type AiError, Decision, DecisionModel } from "effect/ai";
-import { runPromise } from "../core/effect/run.ts";
-import { classifyOf, judgeAnswersOf, probabilityOf } from "../core/judge-decision.ts";
+import { classifyOf, judgeAnswersOf, NotADecision, probabilityOf } from "../core/judge-decision.ts";
 import { question, questionsBeside } from "../core/judge-questions.ts";
 import type { ChoiceAnswer, JudgeAnswer } from "../core/judge-protocol.ts";
+import type { JudgeWithheld } from "./caching.ts";
 import { withheldOf, withJudge } from "./judge-model.ts";
 import { redact } from "../platform/redact.ts";
 import { departments } from "./agents/function-spec.ts";
@@ -73,16 +74,17 @@ export const TaskState = Schema.Struct({ task: Schema.Struct({ text: Schema.Stri
 /** The state for one task's words, redacted before anything leaves the machine. Pure. */
 export const taskState = (text: string): typeof TaskState.Type => ({ task: { text: redact(text) } });
 
-/** What the judge is asked about one task: the file's three questions as decisions over the task's state. Pure. */
+/**
+ * What the judge is asked about one task: the file's three questions as decisions over the task's state. Pure, and a
+ * Result, because a question the mapping cannot carry is a refusal and not a throw (core/judge-decision.ts).
+ */
 export function classifyDecisions(ctx: Context) {
   const o = optionsOf(ctx);
-  return Decision.make({
-    input: TaskState,
-    decisions: {
-      function: classifyOf(question(QUESTIONS, "function", { functions: o.functions })),
-      class: classifyOf(question(QUESTIONS, "class", { classes: o.classes })),
-      "one-way-door": probabilityOf(question(QUESTIONS, "one-way-door")),
-    },
+  return Result.gen(function* () {
+    const fn = yield* classifyOf(question(QUESTIONS, "function", { functions: o.functions }));
+    const cls = yield* classifyOf(question(QUESTIONS, "class", { classes: o.classes }));
+    const door = yield* probabilityOf(question(QUESTIONS, "one-way-door"));
+    return Decision.make({ input: TaskState, decisions: { function: fn, class: cls, "one-way-door": door } });
   });
 }
 
@@ -110,22 +112,20 @@ export function readClassification(answers: Record<string, JudgeAnswer>, { measu
 
 /**
  * Labels one task with whichever DecisionModel is provided. decideSettled, so a question the judge did not answer
- * leaves the others read, which is what sends an unanswered one-way door to a person. Fails with the model's AiError;
- * withheldOf says when Naive asked no judge at all.
+ * leaves the others read, which is what sends an unanswered one-way door to a person. Fails with the model's AiError,
+ * out of which withheldOf reads whether Naive asked no judge at all, or with a NotADecision when a question of the file
+ * is one no decision kind can carry.
  */
 export const classifyText = Effect.fn("classifyText")(
-  function* (text: string, ctx: Context, measure: string | null = null): Effect.fn.Return<Classified, AiError.AiError, DecisionModel.DecisionModel> {
-    const definition = classifyDecisions(ctx);
+  function* (text: string, ctx: Context, measure: string | null = null): Effect.fn.Return<Classified, AiError.AiError | NotADecision, DecisionModel.DecisionModel> {
+    const definition = yield* Effect.fromResult(classifyDecisions(ctx));
     const { modelId, outcomes } = yield* DecisionModel.decideSettled(definition, { input: taskState(text) });
     return readClassification(judgeAnswersOf(definition.decisions, outcomes), { measure, model: modelId ?? null });
   },
 );
 
-/** Asks the judge to label a task. Throws JudgeWithheld with no judge or no consent, so the caller keeps its rule. */
-export async function classifyTask(dir: string | null, text: string, { measure = null, send, cmd }: { measure?: string | null; send?: boolean; cmd?: string | string[] } = {}): Promise<Classified> {
-  const call = { dir, site: SITE, ...(send !== undefined ? { send } : undefined), ...(cmd ? { cmd } : undefined) };
-  return runPromise(withJudge(call)(classifyText(text, routeContext(dir), measure).pipe(Effect.catch((e) => Effect.fail(withheldOf(e) ?? e)))));
-}
+/** How a caller asks: the venture, and the consent and harness options the judge seam takes. */
+export type AskOptions = { measure?: string | null; send?: boolean; cmd?: string | string[] };
 
 /** A routed task with how it was labelled. */
 export type RoutedText = RouteAnswer & { classified: Classified; widened?: boolean };
@@ -148,7 +148,15 @@ export function routeClassified(c: Classified, dir: string | null): RoutedText {
   return { ...answerFor(routeTask(c.task, ctx), dir), classified: c };
 }
 
-/** Labels a task in plain words with the judge, then routes it. Throws JudgeWithheld with no judge or no consent. */
-export async function routeText(text: string, dir: string | null, o: { measure?: string | null; send?: boolean; cmd?: string | string[] } = {}): Promise<RoutedText> {
-  return routeClassified(await classifyTask(dir, text, o), dir);
-}
+/**
+ * Labels a task in plain words with Naive's judge, then routes it by code: the site's whole program, with the judge
+ * under it, so the edge that asked only runs it. It fails with JudgeWithheld when no judge answers or nobody consented,
+ * so the caller keeps its offline rule, and with the model's AiError or a NotADecision otherwise.
+ */
+export const routeTextEffect = (text: string, dir: string | null, o: AskOptions = {}): Effect.Effect<RoutedText, JudgeWithheld | AiError.AiError | NotADecision> =>
+  withJudge({ dir, site: SITE, ...(o.send !== undefined ? { send: o.send } : undefined), ...(o.cmd ? { cmd: o.cmd } : undefined) })(
+    classifyText(text, routeContext(dir), o.measure ?? null).pipe(
+      Effect.map((c) => routeClassified(c, dir)),
+      Effect.catch((e) => Effect.fail(e instanceof NotADecision ? e : withheldOf(e) ?? e)),
+    ),
+  );

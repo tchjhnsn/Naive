@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Effect, Layer, Result, Schema } from "effect";
 import { type AiError, Decision, DecisionModel } from "effect/ai";
-import { classifyOf, decisionErrors, decisionOf, judgeAnswerOf, judgeAnswersOf, levelLabel, locateOf, probabilityOf, providerAnswerOf, questionOf, rateOf } from "../core/judge-decision.ts";
+import { classifyOf, decisionErrors, decisionOf, judgeAnswerOf, judgeAnswersOf, levelLabel, locateOf, type NotADecision, probabilityOf, providerAnswerOf, questionOf, rateOf } from "../core/judge-decision.ts";
 import type { JudgeQuestion } from "../core/judge-protocol.ts";
 import { runPromise } from "../core/effect/run.ts";
 import { JudgeWithheld } from "./caching.ts";
@@ -23,7 +23,10 @@ import { LOG } from "./judge-answers.ts";
 
 let failed = 0;
 const expect = (name: string, ok: unknown, detail: unknown = ""): void => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${JSON.stringify(detail).slice(0, 600)}`}`); if (!ok) failed++; };
-const threw = (f: () => unknown): string | null => { try { f(); return null; } catch (e) { return e instanceof Error ? e.message : String(e); } };
+/** The decision a question maps to, for a question this test knows maps; a refusal here is the test itself failing. */
+const must = <A>(r: Result.Result<A, NotADecision>): A => { if (Result.isFailure(r)) throw new Error(r.failure.message); return r.success; };
+/** Why the mapping refused a question, or null when it did not. The refusal is a value, so nothing is caught. */
+const refused = (r: Result.Result<unknown, NotADecision>): string => (Result.isFailure(r) ? r.failure.message : "");
 
 // 1. A question of each of the four types as its decision, and back as the question the judge is sent.
 
@@ -32,58 +35,60 @@ const choice: JudgeQuestion = { type: "choice", instructions: "Which team", crit
 const score: JudgeQuestion = { type: "score", instructions: "How severe", criteria: ["cosmetic", { what: "a workaround exists" }, "blocking"] };
 const box: JudgeQuestion = { type: "box", instructions: "the coffee mug" };
 
-expect("a noul is a probability decision that keeps both outcomes", probabilityOf(noul)._tag === "Probability" && probabilityOf(noul).criteria?.true === "it needs doing now", probabilityOf(noul));
-expect("a choice is a classification decision over its options", classifyOf(choice)._tag === "Classify" && Object.keys(classifyOf(choice).criteria).join() === "billing,technical");
-expect("a score is a rating decision whose levels are labelled by index, lowest first", rateOf(score).criteria.map((l) => l.label).join() === "0,1,2" && rateOf(score).criteria[2].description === "blocking", rateOf(score).criteria);
-expect("a score level described by an object keeps the object", JSON.stringify(rateOf(score).criteria[1].description) === JSON.stringify({ what: "a workaround exists" }));
-expect("a box is a locate decision over the image field it is given", locateOf(box, "photo")._tag === "Locate" && locateOf(box, "photo").image === "photo");
-expect("decisionOf dispatches on the question's type", decisionOf(noul)._tag === "Probability" && decisionOf(choice)._tag === "Classify" && decisionOf(score)._tag === "Rate" && decisionOf(box, "photo")._tag === "Locate");
+expect("a noul is a probability decision that keeps both outcomes", must(probabilityOf(noul))._tag === "Probability" && must(probabilityOf(noul)).criteria?.true === "it needs doing now", must(probabilityOf(noul)));
+expect("a choice is a classification decision over its options", must(classifyOf(choice))._tag === "Classify" && Object.keys(must(classifyOf(choice)).criteria).join() === "billing,technical");
+expect("a score is a rating decision whose levels are labelled by index, lowest first", must(rateOf(score)).criteria.map((l) => l.label).join() === "0,1,2" && must(rateOf(score)).criteria[2].description === "blocking", must(rateOf(score)).criteria);
+expect("a score level described by an object keeps the object", JSON.stringify(must(rateOf(score)).criteria[1].description) === JSON.stringify({ what: "a workaround exists" }));
+expect("a box is a locate decision over the image field it is given", must(locateOf(box, "photo"))._tag === "Locate" && must(locateOf(box, "photo")).image === "photo");
+expect("decisionOf dispatches on the question's type", must(decisionOf(noul))._tag === "Probability" && must(decisionOf(choice))._tag === "Classify" && must(decisionOf(score))._tag === "Rate" && must(decisionOf(box, "photo"))._tag === "Locate");
 
-expect("a probability decision is the noul the judge is sent", JSON.stringify(questionOf(probabilityOf(noul))) === JSON.stringify(noul), questionOf(probabilityOf(noul)));
-expect("a classification is the choice the judge is sent", JSON.stringify(questionOf(classifyOf(choice))) === JSON.stringify(choice), questionOf(classifyOf(choice)));
-expect("a rating is the score the judge is sent, its levels as descriptions", JSON.stringify(questionOf(rateOf(score))) === JSON.stringify(score), questionOf(rateOf(score)));
-expect("a locate decision is a box question whose words name the image field", questionOf(locateOf(box, "photo")).instructions === "the coffee mug in `photo`");
+expect("a probability decision is the noul the judge is sent", JSON.stringify(questionOf(must(probabilityOf(noul)))) === JSON.stringify(noul), questionOf(must(probabilityOf(noul))));
+expect("a classification is the choice the judge is sent", JSON.stringify(questionOf(must(classifyOf(choice)))) === JSON.stringify(choice), questionOf(must(classifyOf(choice))));
+expect("a rating is the score the judge is sent, its levels as descriptions", JSON.stringify(questionOf(must(rateOf(score)))) === JSON.stringify(score), questionOf(must(rateOf(score))));
+expect("a locate decision is a box question whose words name the image field", questionOf(must(locateOf(box, "photo"))).instructions === "the coffee mug in `photo`");
 
 // 2. What Naive's protocol allows and a decision does not is refused, not invented.
 
-expect("a choice over one option is refused, naming why", /classifies between two or more/.test(threw(() => classifyOf({ type: "choice", instructions: "which", criteria: { only: "the one" } })) ?? ""), threw(() => classifyOf({ type: "choice", instructions: "which", criteria: { only: "the one" } })));
-expect("null instructions are refused", /null instructions/.test(threw(() => probabilityOf({ type: "noul", instructions: null })) ?? ""));
-expect("a score level with no description is refused", /describes every level/.test(threw(() => rateOf({ type: "score", instructions: "how", criteria: ["low", null] })) ?? ""));
-expect("a noul that describes one outcome only is refused", /both true and false, or neither/.test(threw(() => probabilityOf({ type: "noul", instructions: "is it", criteria: { true: "yes", false: null } })) ?? ""));
-expect("a box with no image field named is refused", /no field was named/.test(threw(() => decisionOf(box)) ?? ""));
-expect("a question of the wrong type is refused", /is no choice/.test(threw(() => classifyOf(noul)) ?? ""));
+const oneOption = classifyOf({ type: "choice", instructions: "which", criteria: { only: "the one" } });
+expect("a choice over one option is refused, naming why", /classifies between two or more/.test(refused(oneOption)), refused(oneOption));
+expect("a refusal is a value, and the refused decision is a failed Result", Result.isFailure(oneOption) && oneOption.failure._tag === "NotADecision" && oneOption.failure.type === "choice", oneOption);
+expect("null instructions are refused", /null instructions/.test(refused(probabilityOf({ type: "noul", instructions: null }))));
+expect("a score level with no description is refused", /describes every level/.test(refused(rateOf({ type: "score", instructions: "how", criteria: ["low", null] }))));
+expect("a noul that describes one outcome only is refused", /both true and false, or neither/.test(refused(probabilityOf({ type: "noul", instructions: "is it", criteria: { true: "yes", false: null } }))));
+expect("a box with no image field named is refused", /no field was named/.test(refused(decisionOf(box))));
+expect("a question of the wrong type is refused", /is no choice/.test(refused(classifyOf(noul))));
 expect("decisionErrors names the question and why, and is empty for one that maps", decisionErrors("area", { type: "choice", instructions: "which", criteria: { only: "one" } })[0]?.startsWith("question area:") && decisionErrors("team", choice).length === 0, decisionErrors("area", { type: "choice", instructions: "which", criteria: { only: "one" } }));
 
 // 3. A validated decision answer in Naive's answer shape, so a site's readers do not change.
 
-const classified = judgeAnswerOf(classifyOf(choice), { label: "billing", probabilities: { billing: 0.8, technical: 0.2 }, confidence: 0.75 });
+const classified = judgeAnswerOf(must(classifyOf(choice)), { label: "billing", probabilities: { billing: 0.8, technical: 0.2 }, confidence: 0.75 });
 expect("a classify answer is a choice answer", classified?.type === "choice" && classified.choice === "billing" && classified.confidence === 0.75, classified);
-const noConfidence = judgeAnswerOf(classifyOf(choice), { label: "billing", probabilities: { billing: 0.8, technical: 0.2 } });
+const noConfidence = judgeAnswerOf(must(classifyOf(choice)), { label: "billing", probabilities: { billing: 0.8, technical: 0.2 } });
 expect("a classify answer with no confidence takes the answered option's own probability", noConfidence?.type === "choice" && noConfidence.confidence === 0.8, noConfidence);
-const rated = judgeAnswerOf(rateOf(score), { rating: 1.4, label: "1", probabilities: { "0": 0.1, "1": 0.5, "2": 0.4 }, confidence: 0.5 });
+const rated = judgeAnswerOf(must(rateOf(score)), { rating: 1.4, label: "1", probabilities: { "0": 0.1, "1": 0.5, "2": 0.4 }, confidence: 0.5 });
 expect("a rate answer is a score answer keyed by index with a legend", rated?.type === "score" && rated.score === 1.4 && rated.probabilities?.[levelLabel(1)] === 0.5 && rated.legend?.[levelLabel(2)] === "blocking", rated);
-expect("a probability answer is a noul answer", JSON.stringify(judgeAnswerOf(probabilityOf(noul), { probability: 0.9 })) === JSON.stringify({ type: "noul", noul: 0.9 }));
+expect("a probability answer is a noul answer", JSON.stringify(judgeAnswerOf(must(probabilityOf(noul)), { probability: 0.9 })) === JSON.stringify({ type: "noul", noul: 0.9 }));
 const bounds = { left: 0.1, top: 0.2, right: 0.3, bottom: 0.4 };
-expect("a locate answer with a confidence is a box answer", judgeAnswerOf(locateOf(box, "photo"), { box: bounds, confidence: 0.6 })?.type === "box");
-expect("a locate answer with no confidence is no Naive box answer, which asks for one", judgeAnswerOf(locateOf(box, "photo"), { box: bounds }) === null);
+expect("a locate answer with a confidence is a box answer", judgeAnswerOf(must(locateOf(box, "photo")), { box: bounds, confidence: 0.6 })?.type === "box");
+expect("a locate answer with no confidence is no Naive box answer, which asks for one", judgeAnswerOf(must(locateOf(box, "photo")), { box: bounds }) === null);
 
 const outcomes = { team: Result.succeed({ label: "billing", probabilities: { billing: 1, technical: 0 } }), urgent: Result.fail({ _tag: "Unanswered" as const, reason: "Missing" as const, description: "none given" }) };
-const read = judgeAnswersOf({ team: classifyOf(choice), urgent: probabilityOf(noul) }, outcomes);
+const read = judgeAnswersOf({ team: must(classifyOf(choice)), urgent: must(probabilityOf(noul)) }, outcomes);
 expect("judgeAnswersOf keeps what was answered and leaves out what was not", Object.keys(read).join() === "team" && read.team.type === "choice", read);
 
 // 4. Naive's answers as the provider answers a DecisionModel validates, with Naive's sparse distributions spread.
 
-const sparse = providerAnswerOf(classifyOf(choice), { type: "choice", choice: "billing", probabilities: { billing: 1 }, confidence: 1 });
+const sparse = providerAnswerOf(must(classifyOf(choice)), { type: "choice", choice: "billing", probabilities: { billing: 1 }, confidence: 1 });
 expect("an option the judge did not score is read as one it gave no weight", sparse?._tag === "Classify" && sparse.probabilities?.technical === 0, sparse);
-const silent = providerAnswerOf(classifyOf(choice), { type: "choice", choice: "billing", confidence: 0.9 });
+const silent = providerAnswerOf(must(classifyOf(choice)), { type: "choice", choice: "billing", confidence: 0.9 });
 expect("a judge that scored nothing is left with no distribution, not an impossible one", silent?._tag === "Classify" && silent.probabilities === undefined, silent);
-const scored = providerAnswerOf(rateOf(score), { type: "score", score: 1, probabilities: { "0": 0.2, "1": 0.8 }, confidence: 0.8 });
+const scored = providerAnswerOf(must(rateOf(score)), { type: "score", score: 1, probabilities: { "0": 0.2, "1": 0.8 }, confidence: 0.8 });
 expect("a score answer's index keys become the rating's level labels, the rest at no weight", scored?._tag === "Rate" && scored.probabilities?.["1"] === 0.8 && scored.probabilities?.["2"] === 0, scored);
-expect("no answer at all is no provider answer", providerAnswerOf(probabilityOf(noul), undefined) === undefined);
+expect("no answer at all is no provider answer", providerAnswerOf(must(probabilityOf(noul)), undefined) === undefined);
 
 // 5. The pilot site's Effect against a stand-in DecisionModel layer: nothing of Naive's transport is needed.
 
-const standIn = (decide: (o: DecisionModel.ProviderOptions) => Effect.Effect<DecisionModel.ProviderResponse, AiError.AiError>) =>
+const standIn = (decide: (_asked: DecisionModel.ProviderOptions) => Effect.Effect<DecisionModel.ProviderResponse, AiError.AiError>) =>
   Layer.effect(DecisionModel.DecisionModel, DecisionModel.make({ decide, supportsImages: true, supportsLocate: true }));
 const ctx = { leads: [{ id: "finance-lead", portfolio: ["finance"] }], functions: ["finance", "strategy"], classes: ["spend-money"], one_way_doors: ["legal-or-terms"] };
 const flat = (labels: string[], top: string): Record<string, number> => Object.fromEntries(labels.map((l) => [l, l === top ? 1 : 0]));
@@ -124,10 +129,10 @@ const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwA
 const Everything = Decision.make({
   input: Pixel,
   decisions: {
-    urgent: probabilityOf(noul),
-    team: classifyOf(choice),
-    severity: rateOf(score),
-    mug: locateOf(box, "photo"),
+    urgent: must(probabilityOf(noul)),
+    team: must(classifyOf(choice)),
+    severity: must(rateOf(score)),
+    mug: must(locateOf(box, "photo")),
   },
 });
 const ask = (o: { send?: boolean; cmd?: string | string[]; dir?: string | null; note?: string }) =>
@@ -162,7 +167,7 @@ expect("with no judge the decision fails, and withheldOf says no-judge with Naiv
 const broken = mkdtempSync(join(tmpdir(), "judge-model-broken-"));
 writeFileSync(join(broken, "judge.ts"), "process.exit(1);\n");
 const stopped = await runPromise(withJudge({ dir: null, site: "judge-model-test", send: true, cmd: `node ${join(broken, "judge.ts")}` })(
-  DecisionModel.decide(Decision.make({ input: Schema.String, decisions: { urgent: probabilityOf(noul) } }), { input: "anything" })).pipe(Effect.result));
+  DecisionModel.decide(Decision.make({ input: Schema.String, decisions: { urgent: must(probabilityOf(noul)) } }), { input: "anything" })).pipe(Effect.result));
 expect("a judge that stopped is a failure of the model, and no refusal of Naive's", Result.isFailure(stopped) && withheldOf(stopped.failure) === null && /stopped with status 1/.test(stopped.failure.message), String(stopped));
 
 expect("the call's venture and site default to none and system/judge", JSON.stringify(await runPromise(Effect.gen(function* () { return yield* JudgeCall; }))) === JSON.stringify({ dir: null, site: "system/judge" }));

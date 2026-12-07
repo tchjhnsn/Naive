@@ -81,7 +81,7 @@ Two details follow from the shapes rather than from choice:
 
 ## 4. What does not map
 
-Nothing below is invented around. The mapping refuses what it cannot carry and says why, which `decisionErrors` reports and the constructors throw, as `question()` already throws for a missing fill.
+Nothing below is invented around. The mapping refuses what it cannot carry and says why: every constructor returns a `Result`, so a refusal is a `NotADecision` value and never a throw, as `cellOf` returns a `RuleDefect` ([packages/naive/src/engine/anatomy/cells.ts](../../packages/naive/src/engine/anatomy/cells.ts)). `decisionErrors` prints each one for a check, and an Effect caller fails on one with `Effect.fromResult`.
 
 | What | Why | Where it stands |
 |---|---|---|

@@ -25,13 +25,25 @@
 // (repos/effect/packages/ai/typesafe/src/TypeSafeDecisionModel.ts).
 //
 // What Naive's schema allows and a Decision does not is refused rather than invented: a choice with one option (a
-// Decision classifies between two or more), and instructions or a described level that is null. decisionErrors names
-// each, and the constructors throw, as question() does for a missing fill, because a question file is framework data a
-// check has already read (packages/naive/src/checks/check-judges.ts).
+// Decision classifies between two or more), and instructions or a described level that is null. Every constructor
+// returns a Result, so a refusal is a value and not a throw, as cellOf returns a RuleDefect
+// (packages/naive/src/engine/anatomy/cells.ts): the refusal is a NotADecision, the module already reads a
+// Decision.Outcome as the Result it is, and an Effect caller fails on one with Effect.fromResult. decisionErrors names
+// each refusal for a check, because a question file is framework data a check has already read
+// (packages/naive/src/checks/check-judges.ts).
 
-import { Result } from "effect";
+import { Data, Result } from "effect";
 import { Decision, type DecisionModel } from "effect/ai";
 import { CHOICE_OPTIONS, type BoxQuestion, type ChoiceQuestion, type Entry, type JudgeAnswer, type JudgeQuestion, type NoulQuestion, type ScoreQuestion } from "./judge-protocol.ts";
+
+/**
+ * A question Naive's protocol allows that no decision kind can carry. `type` is the question's own type and `message`
+ * says which rule it breaks, so a check prints it and an Effect caller catches it by tag.
+ */
+export class NotADecision extends Data.TaggedError("NotADecision")<{ type: string; message: string }> {}
+
+/** One refusal as the failed Result every constructor returns. */
+const no = (type: string, message: string): Result.Result<never, NotADecision> => Result.fail(new NotADecision({ type, message }));
 
 /** The label a score level carries in a decision: its index, lowest first, because a Naive score is zero-based. */
 export const levelLabel = (index: number): string => String(index);
@@ -45,69 +57,80 @@ const described = (e: Entry): Decision.Description | null => e as Decision.Descr
 /** A decision's description as a question entry. */
 const entry = (d: Decision.Description | null | undefined): Entry => (d === undefined ? null : (d as Entry));
 
-/** Instructions a decision needs, which are never null. Throws when a question leaves them out. */
-function instructionsOf(q: JudgeQuestion): Decision.Description {
-  const i = described(q.instructions);
-  if (i === null) throw new Error(`a ${q.type} question with null instructions is no decision: a decision's instructions are words, a JSON object or a JSON array`);
-  return i;
-}
+/** The instructions a question carries, or null when it leaves them out, which no decision kind allows. */
+const instructionsOf = (q: JudgeQuestion): Decision.Description | null => described(q.instructions);
 
-/** A noul as a probability decision: the probability that its one condition holds. Throws when it does not map. */
-export function probabilityOf(q: JudgeQuestion): Decision.Probability {
-  if (q.type !== "noul") throw new Error(`question of type ${q.type} is no noul`);
+/** The refusal for a question of the wrong type, so each constructor words it once. */
+const wrongType = (q: JudgeQuestion, wanted: string): Result.Result<never, NotADecision> =>
+  no(q.type, `question of type ${q.type} is no ${wanted}`);
+
+/** The refusal for instructions a question leaves out. */
+const noInstructions = (q: JudgeQuestion): Result.Result<never, NotADecision> =>
+  no(q.type, `a ${q.type} question with null instructions is no decision: a decision's instructions are words, a JSON object or a JSON array`);
+
+/** A noul as a probability decision: the probability that its one condition holds. */
+export function probabilityOf(q: JudgeQuestion): Result.Result<Decision.Probability, NotADecision> {
+  if (q.type !== "noul") return wrongType(q, "noul");
+  const instructions = instructionsOf(q);
+  if (instructions === null) return noInstructions(q);
   const c = q.criteria;
-  if (!c) return Decision.probability({ instructions: instructionsOf(q) });
+  if (!c) return Result.succeed(Decision.probability({ instructions }));
   const t = described(c.true), f = described(c.false);
-  if (t === null || f === null) throw new Error("a noul whose criteria describe only one outcome is no probability decision: a decision describes both true and false, or neither");
-  return Decision.probability({ instructions: instructionsOf(q), criteria: { true: t, false: f } });
+  if (t === null || f === null) return no(q.type, "a noul whose criteria describe only one outcome is no probability decision: a decision describes both true and false, or neither");
+  return Result.succeed(Decision.probability({ instructions, criteria: { true: t, false: f } }));
 }
 
-/** A choice as a classification decision: one label of two or more. Throws when it does not map. */
-export function classifyOf(q: JudgeQuestion): Decision.Classify<string> {
-  if (q.type !== "choice") throw new Error(`question of type ${q.type} is no choice`);
+/** A choice as a classification decision: one label of two or more. */
+export function classifyOf(q: JudgeQuestion): Result.Result<Decision.Classify<string>, NotADecision> {
+  if (q.type !== "choice") return wrongType(q, "choice");
+  const instructions = instructionsOf(q);
+  if (instructions === null) return noInstructions(q);
   const labels = Object.keys(q.criteria);
-  if (labels.length < 2) throw new Error(`a choice over ${labels.length} option(s) is no classification decision: a decision classifies between two or more (Naive's protocol allows ${CHOICE_OPTIONS.min})`);
+  if (labels.length < 2) return no(q.type, `a choice over ${labels.length} option(s) is no classification decision: a decision classifies between two or more (Naive's protocol allows ${CHOICE_OPTIONS.min})`);
   const criteria: Record<string, Decision.Description | null> = {};
   for (const l of labels) criteria[l] = described(q.criteria[l]);
-  return Decision.classify({ instructions: instructionsOf(q), criteria });
+  return Result.succeed(Decision.classify({ instructions, criteria }));
 }
 
-/** A score as a rating decision: a position on its levels, each labelled by its index. Throws when it does not map. */
-export function rateOf(q: JudgeQuestion): Decision.Rate<string> {
-  if (q.type !== "score") throw new Error(`question of type ${q.type} is no score`);
-  const criteria = q.criteria.map((level, i) => {
+/** A score as a rating decision: a position on its levels, each labelled by its index. */
+export function rateOf(q: JudgeQuestion): Result.Result<Decision.Rate<string>, NotADecision> {
+  if (q.type !== "score") return wrongType(q, "score");
+  const instructions = instructionsOf(q);
+  if (instructions === null) return noInstructions(q);
+  const criteria: { label: string; description: Decision.Description }[] = [];
+  for (const [i, level] of q.criteria.entries()) {
     const d = described(level);
-    if (d === null) throw new Error(`score level ${i} has no description, and a rating decision describes every level`);
-    return { label: levelLabel(i), description: d };
-  });
-  return Decision.rate({ instructions: instructionsOf(q), criteria });
+    if (d === null) return no(q.type, `score level ${i} has no description, and a rating decision describes every level`);
+    criteria.push({ label: levelLabel(i), description: d });
+  }
+  return Result.succeed(Decision.rate({ instructions, criteria }));
 }
 
 /**
  * A box as a locate decision over one image field of the decision's input, named by its path in the encoded input
  * ("photo", "frames[2].frame"). The field is kept in the type, so Decision.make still holds it to a real image field
- * of the input schema. Throws when the question does not map.
+ * of the input schema.
  */
-export function locateOf<const Field extends string>(q: JudgeQuestion, image: Field): Decision.Locate<Field> {
-  if (q.type !== "box") throw new Error(`question of type ${q.type} is no box`);
-  const i = instructionsOf(q);
-  if (typeof i !== "string") throw new Error("a box question whose instructions are not words is no locate decision: a decision locates by a sentence");
-  return Decision.locate({ image, instructions: i });
+export function locateOf<const Field extends string>(q: JudgeQuestion, image: Field): Result.Result<Decision.Locate<Field>, NotADecision> {
+  if (q.type !== "box") return wrongType(q, "box");
+  const instructions = instructionsOf(q);
+  if (instructions === null) return noInstructions(q);
+  if (typeof instructions !== "string") return no(q.type, "a box question whose instructions are not words is no locate decision: a decision locates by a sentence");
+  return Result.succeed(Decision.locate({ image, instructions }));
 }
 
 /**
  * One question as the decision it is. A box names the image field of the input it looks in, which a Naive question does
- * not carry, so a caller that maps one gives the path. Throws when the question does not map; decisionErrors says why.
+ * not carry, so a caller that maps one gives the path. The failure says why; decisionErrors prints it.
  */
-export function decisionOf(q: JudgeQuestion, image?: string): Decision.Any {
+export function decisionOf(q: JudgeQuestion, image?: string): Result.Result<Decision.Any, NotADecision> {
   switch (q.type) {
     case "noul": return probabilityOf(q);
     case "choice": return classifyOf(q);
     case "score": return rateOf(q);
-    case "box": {
-      if (!image) throw new Error("a box question is a locate decision over an image field of the input, and no field was named");
-      return locateOf(q, image);
-    }
+    case "box": return image === undefined || image === ""
+      ? no(q.type, "a box question is a locate decision over an image field of the input, and no field was named")
+      : locateOf(q, image);
   }
 }
 
@@ -116,7 +139,8 @@ export function decisionOf(q: JudgeQuestion, image?: string): Decision.Any {
  * runs decisionOf itself, so what a check reports and what a site is refused can never disagree.
  */
 export function decisionErrors(key: string, q: JudgeQuestion, image = "image"): string[] {
-  try { decisionOf(q, image); return []; } catch (e) { return [`question ${key}: ${e instanceof Error ? e.message : String(e)}`]; }
+  const d = decisionOf(q, image);
+  return Result.isFailure(d) ? [`question ${key}: ${d.failure.message}`] : [];
 }
 
 /** A decision as the question Naive's judge answers. Total: every decision kind is one of the four questions. */

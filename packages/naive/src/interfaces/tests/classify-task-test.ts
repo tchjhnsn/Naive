@@ -9,8 +9,10 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { classifyDecisions, LINE, readClassification, routeClassified, routeText, taskState } from "../../engine/classify-task.ts";
+import { Result } from "effect";
+import { classifyDecisions, LINE, readClassification, routeClassified, routeTextEffect, taskState } from "../../engine/classify-task.ts";
 import { questionOf } from "../../core/judge-decision.ts";
+import { runPromise } from "../../core/effect/run.ts";
 import { routeContext } from "../../engine/agents/lead-spec.ts";
 import { JudgeWithheld } from "../../engine/caching.ts";
 import type { JudgeAnswer } from "../../core/judge-protocol.ts";
@@ -44,7 +46,10 @@ consent(true);
 
 // The decisions: a Choice over the 13 functions and none, a Choice over the delegation's classes and none, one Noul.
 const ctx = routeContext(dir);
-const decisions = classifyDecisions(ctx).decisions;
+// The mapping is a Result, so a question no decision can carry is a value and not a throw (EE-252).
+const definition = classifyDecisions(ctx);
+if (Result.isFailure(definition)) { console.log(`FAIL  the file's questions map to decisions  ${definition.failure.message}`); process.exit(1); }
+const decisions = definition.success.decisions;
 const fnOptions = Object.keys(decisions.function.criteria);
 const classOptions = Object.keys(decisions.class.criteria);
 expect("the function question is a classify decision over the 13 functions and none", decisions.function._tag === "Classify" && fnOptions.length === 14 && fnOptions.includes("finance") && fnOptions.includes("none"), fnOptions);
@@ -74,16 +79,16 @@ expect("a one-way door question left unanswered goes to a person", routeClassifi
 
 // Through the seam.
 judgeAs({ finance: 0.92, none: 0.08 }, { none: 0.9, "spend-money": 0.1 }, 0.04);
-const r1 = await routeText("reconcile last month's card spend", dir);
-expect("routeText asks the judge and routes by code", r1.role === "finance-agent" && r1.classified.model === "jev-test" && asked().length === 1, r1);
+const r1 = await runPromise(routeTextEffect("reconcile last month's card spend", dir));
+expect("routeTextEffect asks the judge and routes by code", r1.role === "finance-agent" && r1.classified.model === "jev-test" && asked().length === 1, r1);
 
 // No consent and no judge: nothing is labelled, and the caller names the functions.
 consent(false);
-const nc = await routeText("reconcile something new", dir).then(() => null, (e) => e);
+const nc = await runPromise(routeTextEffect("reconcile something new", dir)).then(() => null, (e: unknown) => e);
 expect("with no consent nothing is sent and JudgeWithheld says so", nc instanceof JudgeWithheld && nc.reason === "not-consented" && asked().length === 1, String(nc));
 consent(true);
 delete process.env.NAIVE_JUDGE_CMD;
-const nj = await routeText("reconcile something else", dir).then(() => null, (e) => e);
+const nj = await runPromise(routeTextEffect("reconcile something else", dir)).then(() => null, (e: unknown) => e);
 expect("with no judge JudgeWithheld says so", nj instanceof JudgeWithheld && nj.reason === "no-judge", String(nj));
 
 // mentura_route_task and naive agent route.
