@@ -44,7 +44,7 @@ t("regenerating writes the link on the element side", wrote.status === 0 && file
 t("--check passes once regenerated", gen(root, "--check").status === 0);
 t("elements are in hierarchy order, 2.1 before 2.2 and 9.0 before 10.0", (() => { const ids = file.elements.map((e) => e.id); return ids.indexOf("2.1") < ids.indexOf("2.2") && ids.indexOf("9.0") < ids.indexOf("10.0") && ids.indexOf("8.0") < ids.indexOf("8.5"); })(), file.elements.map((e) => e.id));
 const two = file.elements.find((e) => e.id === "2.0")?.roles.map((r) => `${r.raci}:${r.role}`).join(" ");
-t("roles are ordered accountable, responsible, consulted, informed, then by id", two === "accountable:product-lead responsible:architect responsible:builder responsible:product-design-lead", two);
+t("roles are ordered accountable, responsible, consulted, informed, then by id", two === "accountable:product-lead responsible:architect responsible:builder responsible:products-agent", two);
 t("the file carries APQC's attribution and the PCF version", file.attribution.includes("APQC") && file.pcf_version === "8.0");
 
 const unknown = copy();

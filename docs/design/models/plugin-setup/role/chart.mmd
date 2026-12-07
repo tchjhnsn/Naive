@@ -1,0 +1,15 @@
+---
+title: "Role (products-agent and every other role)"
+---
+stateDiagram-v2
+  s0: Durable
+  s1: Proposed
+  s2: Retired
+  s3: Temporary, one business
+  [*] --> s0
+  [*] --> s1
+  s0 --> s2: a person retires it
+  s1 --> s2: a person drops the proposal
+  s1 --> s3: a lead or person adopts it for this business
+  s3 --> s2: a person retires it
+  s3 --> s0: a person accepts the promote decision

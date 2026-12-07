@@ -28,6 +28,7 @@ import { CODE_OVER_DOCS } from "../core/code-over-docs.ts";
 import { BUSINESS, HIDDEN, KBASE, ventureFile } from "../core/venture-paths.ts";
 import { primaryAnatomy } from "./generators/anatomy-cells.ts";
 import { writeRecord, programWriter } from "../store/record-write.ts";
+import { LOCK, claimFolder, release, undo } from "./start-claim.ts";
 import type { Venture, VentureLayer, VentureTypes } from "../records/types/records.d.ts";
 
 // scaffold/defaults.json has no schema (record type scaffold): its shape is the one this script reads.
@@ -65,13 +66,24 @@ if (typeId && !vtype) { console.error(`unknown venture type ${typeId}: see node 
 const [dir, id] = args;
 if (!dir || !id) { console.error("usage: node packages/naive/src/engine/init-venture.ts <dir> <id> [--phase discovery] [--parent <id>] [--legal-form llc] [--layout flat|structured|src|hidden] [--mode observed|run] [--observed]"); process.exit(2); }
 if (!layers[phase]) { console.error(`unknown phase ${phase}: one of ${Object.keys(layers).join(", ")}`); process.exit(2); }
+// The claim (docs/design/models/start/Start.tla, start-claim.ts): another run's lock is refused before the empty check,
+// and the claim below reads the folder again once it holds the lock.
+const claimedBy = (): never => { console.error(`${dir} is claimed by ${LOCK}: another run is starting a business there. Wait for it, or remove ${LOCK} if no run is.`); process.exit(1); };
+if (existsSync(join(dir, LOCK))) claimedBy();
 if (existsSync(dir) && readdirSync(dir).length) { console.error(`${dir} already exists and is not empty: init creates new ventures only, and never writes into an existing project`); process.exit(1); }
 
 const ALL = ["purpose", "knowledge", "operations", "evidence", "governance", "interface"];
 const on = only !== null ? only.split(",").filter(Boolean) : [...new Set([...(layers[phase] ?? []), ...(vtype?.layers ?? []), ...(legalForm && legalForm !== "none" ? formalized : [])])];
 const unknown = on.filter((l) => !ALL.includes(l));
 if (unknown.length) { console.error(`unknown layers: ${unknown.join(", ")}; one of ${ALL.join(", ")}`); process.exit(2); }
-mkdirSync(dir, { recursive: true });
+const claimed = claimFolder(dir);
+if (claimed.refused === "claimed") claimedBy();
+if (claimed.refused) { console.error(`${dir} filled while this run was starting: another run made a business there first. init never writes into an existing project`); process.exit(1); }
+const claim = claimed.claim;
+// Any exit before the run finishes (process.exit with a nonzero code, or a thrown error) removes what this run made
+// (undo in start-claim.ts). Only the claim's owner registers it, so a refused run removes nothing.
+let holding = true;
+process.on("exit", (code) => { if (holding && code !== 0 && claim) undo(claim); });
 // Whoever runs init: the acting agent when the environment names one, else a person. Every record it creates is logged.
 // init copies templates: its lines are a program's, so no stub reads as a record a person confirmed.
 const agent = programWriter("naive-init");
@@ -226,4 +238,6 @@ if (!structured) for (const d of vtype ? vtype.departments : departments) {
   const r = spawnSync("node", [join(here, "add-department.ts"), dir, d], { encoding: "utf8" });
   if (r.status !== 0) { console.error((r.stderr || r.stdout).trim()); process.exit(1); }
 }
+if (claim) release(claim);
+holding = false;
 console.log(`created ${vtype ? `${vtype.label.toLowerCase()} ` : ""}venture ${id} (${phase}) in ${dir} with ${on.join(", ") || "no layers"}, products/, accounts/ and the three pillars.${venture.core ? " Fill in the core product before ranking products." : ""}`);

@@ -1,0 +1,18 @@
+{
+  "id": "risk-and-compliance-agent",
+  "name": "Legal, risk and compliance agent",
+  "kind": "agent",
+  "function": "risk-and-compliance",
+  "description": "The risk-and-compliance function's agent (EE-123): it runs that function's workflows and writes only the routes the function owns. The function's purpose: Know every legal deadline the venture must meet and the few risks that could hurt it most, and bring each to the founder before it is too late to act.",
+  "grantable_classes": [],
+  "default_tier": "workhorse",
+  "lint_suites": [],
+  "verified_by": "finance-lead",
+  "skill": "packages/naive/src/functions/risk-and-compliance/agent.md",
+  "pcf": [
+    {
+      "id": "11.0",
+      "raci": "responsible"
+    }
+  ]
+}
