@@ -75,6 +75,31 @@ def decision : Table := {
     { src := "decided", event := "reopen", to := some "open", guards := ["fluid"] }
   ]
 }
+/-- The document kind's table, as describe in machine.ts gives it. -/
+def document : Table := {
+  states := [
+    { name := "missing", stage := .absent, absorbing := false },
+    { name := "drafted", stage := .proposed, absorbing := false },
+    { name := "approved", stage := .done, absorbing := false },
+    { name := "stale", stage := .«open», absorbing := false },
+    { name := "published", stage := .done, absorbing := false }
+  ],
+  events := [
+    { kind := "draft", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "approve", cls := .act, fire := .person, agent := .hold, overridable := false },
+    { kind := "publish", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "bound-record-changed", cls := .reaction, fire := .system "projector", agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "missing", event := "draft", to := some "drafted", guards := ["below-approved"] },
+    { src := "stale", event := "draft", to := some "drafted", guards := ["below-approved"] },
+    { src := "drafted", event := "approve", to := some "approved", guards := [] },
+    { src := "approved", event := "publish", to := some "published", guards := ["publicly-committed"] },
+    { src := "drafted", event := "bound-record-changed", to := some "stale", guards := [] },
+    { src := "approved", event := "bound-record-changed", to := some "stale", guards := [] },
+    { src := "published", event := "bound-record-changed", to := some "stale", guards := [] }
+  ]
+}
 /-- The gap kind's table, as describe in machine.ts gives it. -/
 def gap : Table := {
   states := [
