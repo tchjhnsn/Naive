@@ -5,20 +5,46 @@
 // A venture with no brand record passes.
 //
 //   node packages/naive/src/checks/check-brand.ts <workspace or venture dir>
+//
+// It finds the ventures through VentureFs (EE-125), in name order, and the CLI runs that one Effect at the edge.
+// The brand record itself is still read by packages/naive/src/engine/brand.ts.
 
-import { existsSync, readdirSync } from "node:fs";
+import { Effect } from "effect";
 import { join } from "node:path";
+import { CannotRun } from "../core/effect/errors.ts";
+import { VentureFs } from "../core/effect/fs.ts";
+import { runMain } from "../core/effect/run.ts";
 import { checkBrand } from "../engine/brand.ts";
 
+/** Every venture at or under d, the nearest one in each branch, skipping dot folders and node_modules. */
+const venturesUnder = (d: string): Effect.Effect<string[], never, "naive/VentureFs"> => Effect.gen(function* () {
+  const fs = yield* VentureFs;
+  if (yield* fs.exists(join(d, "venture.json"))) return [d];
+  const out: string[] = [];
+  for (const name of yield* fs.list(d).pipe(Effect.orElseSucceed((): string[] => []))) {
+    if (name.startsWith(".") || name === "node_modules" || !(yield* fs.isDirectory(join(d, name)))) continue;
+    out.push(...(yield* venturesUnder(join(d, name))));
+  }
+  return out;
+});
+
+/** The brand record of every venture under dir, with how many fail. */
+export const checkBrandUnder = Effect.fn("checkBrandUnder")(function* (dir: string): Effect.fn.Return<number, CannotRun, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  if (!(yield* fs.exists(dir))) return yield* new CannotRun({ message: "usage: node packages/naive/src/checks/check-brand.ts <workspace or venture dir>" });
+  let failed = 0;
+  for (const v of yield* venturesUnder(dir)) {
+    const r = checkBrand(v);
+    for (const e of r.errors) console.log(`error  ${v}: ${e}`);
+    for (const w of r.warnings) console.log(`warn   ${v}: ${w}`);
+    if (!r.ok) failed++;
+  }
+  return failed;
+});
+
 const dir = process.argv[2];
-if (!dir || !existsSync(dir)) { console.error("usage: node packages/naive/src/checks/check-brand.ts <workspace or venture dir>"); process.exit(2); }
-const walk = (d: string): string[] => existsSync(join(d, "venture.json")) ? [d] : readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() && !e.name.startsWith(".") && e.name !== "node_modules" ? walk(join(d, e.name)) : []);
-let failed = 0;
-for (const v of walk(dir)) {
-  const r = checkBrand(v);
-  for (const e of r.errors) console.log(`error  ${v}: ${e}`);
-  for (const w of r.warnings) console.log(`warn   ${v}: ${w}`);
-  if (!r.ok) failed++;
-}
-console.log(failed ? `brand: ${failed} ventures fail` : "brand: ok");
-process.exit(failed ? 1 : 0);
+if (!dir) { console.error("usage: node packages/naive/src/checks/check-brand.ts <workspace or venture dir>"); process.exit(2); }
+await runMain(Effect.map(checkBrandUnder(dir), (failed) => {
+  console.log(failed ? `brand: ${failed} ventures fail` : "brand: ok");
+  if (failed) process.exitCode = 1;
+}).pipe(Effect.catchTag("CannotRun", (e) => Effect.sync(() => { console.error(e.message); process.exitCode = 2; }))));
