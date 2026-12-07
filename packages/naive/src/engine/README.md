@@ -484,7 +484,7 @@ Who the lock holds:
 
 - `naive due` gives a blocked workflow the status `blocked` with its missing list, and `naive loop plan` and `tick` report the action `blocked` and start nothing, whatever the mode.
 - `naive agent run --workflow <function>/<workflow>` refuses a blocked workflow and names what is missing.
-- The router refuses a write to a route that only blocked workflows write, for an agent and for a person alike (`prerequisiteOfWrite` in [`../router/gate-hooks.ts`](../router/gate-hooks.ts)), naming the workflows, each missing entry and what unblocks it first. The rule is scoped to the functions the venture lists in `venture.json`, and `decisions/*` and `operations/handoff` are never locked, so the answer to a lock is always reachable. The signal projector is exempt.
+- The router refuses a write to a route that only blocked workflows write, for an agent and for a person alike (`prerequisiteOfWriteEffect` in [`../router/gate-hooks.ts`](../router/gate-hooks.ts)), naming the workflows, each missing entry and what unblocks it first. The rule is scoped to the functions the venture lists in `venture.json`, and `decisions/*` and `operations/handoff` are never locked, so the answer to a lock is always reachable. The signal projector is exempt.
 - A person may pass `mentura <route> write --override --by <person> --why <text>`, and the provenance line keeps the rule, the person, the reason and the missing list. An agent never may, and a person with no name or no reason is refused.
 
 `naive blocked [--json]` lists the venture's workflows in hierarchical order, phase then function then workflow, with met or missing and what unblocks it first.
