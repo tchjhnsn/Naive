@@ -138,6 +138,13 @@ t("a legal form venture.json does not accept is refused before anything is writt
   ok(r.status === 1 && /unknown legal form corporation/.test(r.stderr) && !existsSync(join(base, "badform")), r.stderr);
 });
 
+t("a failure after the venture is written and before the install removes the folder, so a rerun succeeds", () => {
+  // A directory passed as the idea dump exists, so it passes the check, and copying it throws once init-venture has run.
+  const r = create(["halfway", "--yes", "--dump", home, "--skip-install", "--no-git"]);
+  ok(r.status !== 0 && !existsSync(join(base, "halfway")), r.stderr);
+  ok(create(["halfway", "--yes", "--skip-install", "--no-git"]).status === 0 && existsSync(join(base, "halfway/venture.json")));
+});
+
 t("a directory that is not empty is refused", () => {
   const r = create(["kettle", "--yes"]);
   ok(r.status === 1 && /not empty/.test(r.stderr));

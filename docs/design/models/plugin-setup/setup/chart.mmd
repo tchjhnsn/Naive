@@ -1,0 +1,18 @@
+---
+title: "Plugin setup, from install to hosted work"
+---
+stateDiagram-v2
+  s0: Plugin not installed
+  s1: Installed
+  s2: Existing project read, migrate decisions open
+  s3: Business folder ready
+  s4: Linked to the host
+  s5: Hosted worker running
+  [*] --> s0
+  s0 --> s1: a person installs the plugin
+  s1 --> s3: naive new scaffolds the folder [new project]
+  s1 --> s2: agents read the project into records [existing project]
+  s2 --> s3: a person decides the migrate decisions
+  s3 --> s4: a person links to the host
+  s4 --> s5: a hosted worker runs a workflow
+  s5 --> s4: the package syncs back

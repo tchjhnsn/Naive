@@ -956,7 +956,8 @@ export type Connection = {
   integration?: string;
   /** The source id in the venture's knowledge/sources.json that this connection feeds. Needed when authoritative_for names anything: the source map, not the connection, says which source masters a field. */
   source?: string;
-  status?: "planned" | "connected" | "disconnected";
+  /** Where the connection stands, the states of its node kind (packages/naive/src/engine/kinds/connection.ts, EE-310): declared once it is written for a cluster and nothing fills it, connected once a person connected a tool for it, failing while calls to it fail, and revoked once a person revoked it, which is absorbing. Only a person connects or revokes one. Before EE-310 the words were planned and disconnected; naive upgrade renames them (migration connection-states, it 0.2.0). */
+  status?: "declared" | "connected" | "failing" | "revoked";
   /** Contract 1: the records and fields the outside system is authoritative for, each a source map rule named by its record type and attribute (rules carry no id of their own). Each must resolve (packages/naive/src/store/connectors/resolve.ts) to a rule whose system of record is this connection's source; everything else stays owned by the repository. */
   authoritative_for: {
     /** A venture record type id. */
@@ -2056,7 +2057,7 @@ export type DocumentCatalog = {
       /** A field path (EE-300) to a field that record type's schema defines: a.b, a[].b for every item of a list, a[key].b for one, such as voice.rules or components. */
       field: string;
     }[];
-    /** The reading copy's sections, in order (EE-282). Each is bound, written or a hole. A bound section names the records it reads (from, field), so every claim in the rendered document cites a record. A written section (write) is prose a person writes that no other record type holds, kept in the document's own record, document-passages at documents/<kind>.md. A hole names a fact no record type holds yet, and a passage in documents/<kind>.md fills it until one does. A bound section shows its records as text, a list or a table. */
+    /** The reading copy's sections, in order (EE-282). Each is bound, written or a hole. A bound section names the records it reads (from, field), so every claim in the rendered document cites a record. A written section (write) is prose a person writes that no other record type holds, kept in the document's own record, document-passages at documents/<kind>.md. A hole names a fact no record type holds yet, and a passage in documents/<kind>.md fills it until one does. A bound section shows its records as text, a list or a table, and may carry a requires saying what must hold before anyone drafts it (EE-312). */
     sections: ({
       id: string;
       title: string;
@@ -2080,6 +2081,17 @@ export type DocumentCatalog = {
       }[];
       /** A field path (EE-300) naming an array inside each record whose items become the rows of a table or the bullets of a list, such as lines in a budget. Without it each record is one row. */
       items?: string;
+      /** What must hold before anyone drafts this section (EE-312). records, meetings and decisions are the EE-217 shape that packages/naive/src/engine/prerequisites.ts reads. status is the one thing that shape cannot say: the EE-217 records key says a record is live, not which state it is in, and a version scope an agent proposed is live from the moment it is written. Only a bound section carries a requires. The document kind (packages/naive/src/engine/kinds/document.ts) reads it: a rung is not drafted while a section of it still waits. */
+      requires?: {
+        /** Logical record paths or route patterns that must be live, each one the section binds. */
+        records?: string[];
+        /** Function workflows, <function>/<workflow>, a meeting must have walked and closed with its goal reached. */
+        meetings?: string[];
+        /** Decision classes that must be decided by a person. */
+        decisions?: string[];
+        /** The statuses the records this section binds must hold, one of which is enough. Each is a value of the status field of a record type the section reads, which packages/naive/src/checks/check-documents.ts holds it to. */
+        status?: string[];
+      };
     } & ({
       /** The logical path of the record it reads, such as foundation/problem.json. A path with * reads every record it matches, one block each. */
       from: string;
@@ -7523,13 +7535,13 @@ export type Role = {
   extends?: string;
   /** Who holds the role: a person, an agent or either. A person role is never deployed as an agent, and its default_tier, when it has one, is person */
   kind: "person" | "agent" | "either";
-  /** Optional: durable for a library role (the default); temporary for a role a lead wrote for one venture, which only a person makes durable by accepting the promote-role-<id> decision (naive workers promote, EE-235) */
-  status?: "durable" | "temporary";
+  /** Optional: durable for a library role (the default); proposed for a role a lead or a person proposed for one venture and nobody has adopted; temporary for a role a lead wrote for one venture, which only a person makes durable by accepting the promote-role-<id> decision (naive workers promote, EE-235); retired for a role a person retired or a proposal a person dropped, which stays retired. The role kind (packages/naive/src/engine/kinds/role.ts, EE-300) is the one table of these moves */
+  status?: "proposed" | "temporary" | "durable" | "retired";
   /** Optional: the roles this one merges, by id; its pcf and artifacts are the union of theirs and its reach the union of their reaches, never wider than the lead that writes it (naive workers role --merge, EE-235) */
   merged_from?: string[];
-  /** Optional: who wrote a temporary role (naive workers role, EE-235): a lead, or a person */
+  /** Optional: who wrote a proposed or temporary role (naive workers role, EE-235): a lead, or a person */
   proposed_by?: string;
-  /** Optional: when a temporary role was written, an ISO date-time (naive workers role, EE-235) */
+  /** Optional: when a proposed or temporary role was written, an ISO date-time (naive workers role, EE-235) */
   created_at?: string;
   /** True for the founder only: the root of every delegation chain */
   chief_delegator?: boolean;

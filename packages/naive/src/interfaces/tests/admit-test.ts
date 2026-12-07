@@ -28,6 +28,7 @@ expect("a person activating a worker is admitted", workerWriteRefusal({ stored: 
 
 const table = authorityTable(new Map(KINDS.map((k) => [k.id, k])));
 expect("the table carries the worker's grants-reach and the target part's door-elsewhere", table.some((r) => r.kind === "worker" && r.event === "activate" && r.refuse_rule === "grants-reach") && table.some((r) => r.kind === "target-part" && r.event === "accept" && r.refuse_rule === "door-elsewhere"));
+expect("the table carries the role's door-elsewhere promote and its person-originates retire", table.some((r) => r.kind === "role" && r.event === "promote" && r.refuse_rule === "door-elsewhere") && table.some((r) => r.kind === "role" && r.event === "retire" && r.refuse_rule === "person-originates"));
 expect("the page is that table", render().includes("| worker | activate |") && render().includes("| target-part | accept |") && render().includes("admitWrite"));
 
 console.log(failed ? `\n${failed} failing` : "\nadmit: all passing");

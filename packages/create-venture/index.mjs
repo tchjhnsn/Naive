@@ -37,7 +37,7 @@
 // ~/.config/naive/create-venture.json, so the next venture can reuse them.
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { createInterface } from "node:readline/promises";
@@ -145,6 +145,9 @@ ventureName ??= basename(dir);
 const id = slug(basename(dir));
 if (!id) fail(`${basename(dir)} has no letters or digits to make a venture id from`);
 if (existsSync(dir) && readdirSync(dir).length) fail(`${dir} already exists and is not empty. create-venture only creates new ventures; to bring an existing project in, create one here and run naive port or naive migrate.`);
+// The folders missing on the way to dir before this run, the deepest first: dir itself when it is missing, then its parents.
+const missing = [];
+for (let p = dir; !existsSync(p) && dirname(p) !== p; p = dirname(p)) missing.push(p);
 // A workspace file that does not parse stops here, before the venture folder is made.
 const { ensureWorkspace, addVenture, findWorkspace, loadWorkspace } = await import(fwModule("packages/naive/src/engine/workspace.ts"));
 let ownWorkspace = null;
@@ -293,6 +296,16 @@ const initScript = fwModule("packages/naive/src/engine/init-venture.ts");
 const init = spawnSync("node", [initScript, dir, id, "--phase", answers.phase, "--type", vtype.id, "--layout", layout, "--mode", ventureMode,
   ...(answers.layers ? ["--layers", answers.layers] : []), ...(answers.legalForm ? ["--legal-form", answers.legalForm] : [])], { encoding: "utf8" });
 if (init.status !== 0) fail((init.stderr || init.stdout).trim());
+// init-venture finished, so this run holds the folder (docs/design/models/start/Start.tla). Until the install starts, a
+// failure removes what this run made: dir when it was missing, else every entry in dir, which was empty, and then each
+// parent that was missing only while it is empty, so nothing a person or another run put beside dir is removed.
+// An install failure keeps the folder on purpose: the message tells the person to run the install there.
+let building = true;
+process.on("exit", (code) => {
+  if (!building || code === 0) return;
+  for (const f of readdirSync(dir)) rmSync(join(dir, f), { recursive: true, force: true });
+  for (const p of missing) try { rmdirSync(p); } catch { /* not empty, or gone: another run may hold it now */ }
+});
 // Where each logical file sits in this venture's layout (packages/naive/src/core/venture-paths.ts). It is read
 // before the venture record, because the hidden layout keeps that record at .naive/business.json.
 const { ventureFile: vf, physical } = await import(fwModule("packages/naive/src/core/venture-paths.ts"));
@@ -432,6 +445,7 @@ writeFileSync(join(dir, ".vscode/settings.json"), JSON.stringify({
 }, null, 2) + "\n");
 
 // 5. Install, then git, as create-next-app does.
+building = false;
 if (!flag("skip-install")) {
   console.log(`Installing the framework with ${manager}:\n- ${fw.name}\n`);
   // A git pin from a clone installs from the clone itself, so no network or repository access is needed here; the pin

@@ -66,17 +66,17 @@ try {
   expect("tools against spend is the one built seam, and the others are listed as not built with the record they miss",
     SEAMS.map((s) => s.detector).join() === DETECTOR && NOT_BUILT.length === 5 && NOT_BUILT.every((n) => n.missing.length > 0) && NOT_BUILT.some((n) => /runway/i.test(n.seam)));
 
-  const clean = toolsAgainstSpend([{ id: "figma", status: "connected" }, { id: "draft-tool", status: "planned" }], [line("figma"), line("old", { status: "cancelled", connection: "gone", approval: undefined })]);
+  const clean = toolsAgainstSpend([{ id: "figma", status: "connected" }, { id: "draft-tool", status: "declared" }], [line("figma"), line("old", { status: "cancelled", connection: "gone", approval: undefined })]);
   expect("the sensor scores a paid, approved, connected tool and a cancelled line zero", clean.every((s) => s.score === 0), JSON.stringify(clean));
   const drift = toolsAgainstSpend(
-    [{ id: "slack", status: "connected" }, { id: "zoom", status: "disconnected" }],
+    [{ id: "slack", status: "connected" }, { id: "zoom", status: "revoked" }],
     [line("notion", { approval: undefined }), line("zoom"), line("rent", { connection: undefined, approval: "lease" })]);
   const codes = (id: string) => drift.find((s) => s.id === id)?.findings.map((f) => f.code).join(",");
   expect("a connected connection that no active line pays for scores one (unpaid-connection)", codes("slack") === "unpaid-connection", JSON.stringify(drift));
   expect("a line citing a connection that does not exist and no approval scores two", codes("notion") === "missing-connection,unapproved-spend" && drift.find((s) => s.id === "notion")?.score === 2);
-  expect("a line citing a disconnected connection scores one (disconnected-connection)", drift.find((s) => s.kind === "spend" && s.id === "zoom")?.findings.map((f) => f.code).join() === "disconnected-connection");
+  expect("a line citing a revoked connection scores one (revoked-connection)", drift.find((s) => s.kind === "spend" && s.id === "zoom")?.findings.map((f) => f.code).join() === "revoked-connection");
   expect("a line whose approval names no connection record scores one (unapproved-spend)", codes("rent") === "unapproved-spend");
-  expect("a disconnected connection is not called unpaid", drift.find((s) => s.kind === "connection" && s.id === "zoom")?.score === 0);
+  expect("a revoked connection is not called unpaid", drift.find((s) => s.kind === "connection" && s.id === "zoom")?.score === 0);
   expect("the decision id is stable for the same findings and changes with them",
     decisionId(DETECTOR, drift[0]) === decisionId(DETECTOR, { ...drift[0] }) && decisionId(DETECTOR, drift[0]) !== decisionId(DETECTOR, { ...drift[0], findings: [] }));
   expect("acted on is a hit; withdrawn or answered Dismiss is a false alarm; open or deferred is unsettled",
@@ -92,7 +92,7 @@ try {
   expect("check-seams on a clean venture reports 0 disagree and exits 0", cliClean.status === 0 && /seam-tools-spend \(it and finance\): 0 disagree, 2 clean/.test(cliClean.stdout), cliClean.stdout + cliClean.stderr);
 
   // A drifted copy fires.
-  const dir = venture("drift", [connection("figma", "connected"), connection("slack", "connected"), connection("zoom", "disconnected")],
+  const dir = venture("drift", [connection("figma", "connected"), connection("slack", "connected"), connection("zoom", "revoked")],
     [line("figma"), line("notion", { approval: undefined }), line("zoom")]);
   const cliDrift = node("packages/naive/src/checks/check-seams.ts", dir, "--json");
   const report = JSON.parse(cliDrift.stdout || "{}");

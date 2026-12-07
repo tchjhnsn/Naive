@@ -1,0 +1,18 @@
+{
+  "id": "service-delivery-agent",
+  "name": "Service delivery agent",
+  "kind": "agent",
+  "function": "service-delivery",
+  "description": "The service-delivery function's agent (EE-123): it runs that function's workflows and writes only the routes the function owns. The function's purpose: Say which services the venture sells and deliver each client engagement on time, inside its scope and with the client's written acceptance.",
+  "grantable_classes": [],
+  "default_tier": "workhorse",
+  "lint_suites": [],
+  "verified_by": "product-lead",
+  "skill": "packages/naive/src/functions/service-delivery/agent.md",
+  "pcf": [
+    {
+      "id": "5.0",
+      "raci": "responsible"
+    }
+  ]
+}
