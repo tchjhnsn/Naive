@@ -9,8 +9,8 @@
 //                      every field but aliases, which stay with the library role (extendRole)
 //   the researchers    <function>-researcher, derived from the 13 functions in
 //                      packages/naive/src/functions/departments.json; they are in no file, so knownRoles() adds them.
-//                      Each function's agent, <function>-agent, is a library role of its own (K2 of the plugin setup
-//                      build plan), so it needs no such addition
+//                      Each function's agent, <function>-agent, is a library role of its own (EE-123, EE-229), so it
+//                      needs no such addition
 //
 // It reads, and writes nothing. A person named by name is not a role: Naive keeps no register of people by name.
 

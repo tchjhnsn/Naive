@@ -118,7 +118,7 @@ expect("venture.json is read by every intake and written by no workflow", unfed(
 const library = [...loadRoles().keys()].sort();
 expect("every role in the library is a role node of the shipped graph", toJson(shipped).nodes.filter((n) => n.kind === "role").map((n) => n.id).join() === library.join() && library.length > 0);
 expect("the four leads are accountable for their portfolio categories in the shipped graph", roleView(shipped, "product-lead")!.elements.accountable.some((e) => e.function === "products") && roleView(shipped, "strategy-lead")!.elements.accountable.some((e) => e.function === "strategy"));
-// Every function of the 13 has its agent as a library role (K2), and that role runs its function's workflows.
+// Every function of the 13 has its agent as a library role (EE-123, EE-229), and that role runs its workflows.
 const functionAgents = (toJson(shipped).nodes.filter((n) => n.kind === "role" && /-agent$/.test(n.id)) as { id: string }[]).map((n) => n.id);
 expect("every function of the 13 has its agent as a role node", input.functions.every((f) => functionAgents.includes(`${f.id}-agent`)), functionAgents);
 const productsRuns = roleView(shipped, "products-agent")!.runs;

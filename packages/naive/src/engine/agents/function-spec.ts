@@ -10,7 +10,7 @@
 //   PLANS (engine/access)                  the team-plan files, so no derived reach ever includes the team plan
 //   functions/<fn>/                        the function's module: agent.md (its instructions), function.json (purpose and
 //                                          intake), workflows/*.json, decisions.json, and every skills/ folder under it
-//   roles/<fn>-agent/role.json             the role itself (EE-229, K2 of the plugin setup build plan): a function agent
+//   roles/<fn>-agent/role.json             the role itself (EE-229): a function agent
 //                                          is a role of the library, so the element graph's role node covers it. The
 //                                          spec takes the role's id from it and nothing else, so the brief is the same
 //                                          as it was before the role records existed; the role's verifier, tier,
