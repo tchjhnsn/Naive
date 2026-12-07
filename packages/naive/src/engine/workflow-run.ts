@@ -3,7 +3,8 @@
 // workflow is one activity of an Effect workflow (effect/workflow), keyed by the venture, the workflow and the run, and
 // goes to its engine (EE-254, EE-256): a judge step through the judge seam (packages/naive/src/engine/step-judge.ts),
 // which hands its call to the step named <id>-write; a person's step to no agent, skipped for a person so it stays on
-// the skipped ledger; a code step to the agent, because a code step's runner is not built; and a generate step, or a
+// the skipped ledger, or, with --wait, waited for (packages/naive/src/engine/workflow-wait.ts); a code step to the
+// agent, because a code step's runner is not built; and a generate step, or a
 // judge step the judge cannot answer (no judge, no consent, a site the runner builds no state for), to the agent,
 // each result saying what ran it and why. For a step the agent runs, the runner starts the agent harness
 // (NAIVE_AGENT_CMD) on that one step under the session `run:<run>/<step>`,
@@ -14,11 +15,23 @@
 // activity, and the run is checked (packages/naive/src/engine/run-proof.ts).
 //
 // With durable.engine sqlite or postgres in naive.config.json, a run that dies resumes: a finished step is not run
-// again, and the open run stays in .naive/durable-runs/ until the run is recorded. With memory, the default, nothing
-// survives the process.
+// again, and the open run stays in .naive/durable-runs/ until the run is recorded. With memory, the default, no step
+// result outlives the process, so a run picked up again walks every step; the evidence-first rule below and the start
+// each step keeps (stepBegan) are what stop that from running finished work again or losing its evidence.
 //
-//   node packages/naive/src/engine/workflow-run.ts <venture dir> <function>/<workflow> [--for <subject>] [--as <role>] [--print] [--json]
-//   naive workflow run <function>/<workflow> [--for <subject>]
+//   node packages/naive/src/engine/workflow-run.ts <venture dir> <function>/<workflow> [--wait] [--for <subject>] [--as <role>] [--print] [--json]
+//   node packages/naive/src/engine/workflow-run.ts <venture dir> resume [<run>] [--by <person>] [--json]
+//   naive workflow run <function>/<workflow> [--wait] [--for <subject>]
+//   naive workflow resume [<run>] [--by <person>]
+//
+// A person's step waits with --wait (packages/naive/src/engine/workflow-wait.ts): the runner files one decision for
+// the step, keyed by the run and the step, and suspends the run on a DurableDeferred of the same key, so nothing
+// after that step runs until a person has answered. `naive workflow resume` completes the wait point from their
+// answer and carries the run on from that step, running no finished step again. Without --wait a person's step is
+// skipped for a person, as it was, because the shipped workflows are written to be run again once the person has
+// acted, and because a waiting run records no run line, so the workflow is still due and `naive loop` would start it
+// again. Waiting by default waits on the workflow-run node kind, which is what would let `naive due` and `naive loop`
+// tell a waiting run from one that never ran (docs/design, workflows as Effect programs, PR 2; not built).
 //
 // A workflow that runs once per thing (`subject` in its definition, packages/naive/src/engine/workflow-subject.ts)
 // is run about one of them: --for names it by id, every step's task names it, the run is keyed by it, so several
@@ -28,14 +41,15 @@
 // A blocked workflow is refused (EE-217), and so is a run with no NAIVE_AGENT_CMD, which prints each step's prompt
 // with --print instead. A harness that exits non-zero without writing a result fails the run, which keeps the steps
 // before it. Exit 0 when the run verifies, 1 when it does not or failed, 2 on a bad call, 3 when the run did not start
-// (a blocked workflow, no harness, an error before the run was recorded), which the loop records as a failed start.
+// (a blocked workflow, no harness, an error before the run was recorded), which the loop records as a failed start,
+// and 4 when the run waits on a person, which records no run: the run stays open until it is picked up again.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { activityStep, closeRun, engineLayer, openRun, runDurable, type DurableEngine } from "../core/effect/durable.ts";
+import { activityStep, closeRun, engineLayer, openRun, openRuns, runDurable, stepBegan, type DurableEngine } from "../core/effect/durable.ts";
 import { runSync } from "../core/effect/run.ts";
-import { entriesEffect } from "../core/provenance.ts";
+import { actingAgent, entriesEffect } from "../core/provenance.ts";
 import { envCommand } from "../core/runtime.ts";
 import { agentBrief } from "./agents/brief.ts";
 import { agentPrompt } from "./agents/run.ts";
@@ -44,10 +58,24 @@ import { prerequisitesOf } from "./prerequisites.ts";
 import { judgeStep, type Handoff } from "./step-judge.ts";
 import { subjectKey, subjectLine, subjectRefusal, subjectsOf } from "./workflow-subject.ts";
 import { evidenceFor, runText, sessionOf, verifyRunById, type RunCheck, type Step, type StepResult } from "./run-proof.ts";
+import { answerFields, answerOf, answerStatus, askedState, askPerson, personSteps, waitDecisionId, waitName, type Answered, type Waiting } from "./workflow-wait.ts";
 import { now } from "../platform/clock.ts";
 
-export type WorkflowRunOptions = { role?: string; harness?: string | null; engine?: DurableEngine; log?: (_line: string) => void; for?: string };
-export type WorkflowRunResult = { run: WorkflowRun; check: RunCheck };
+export type WorkflowRunOptions = {
+  role?: string; harness?: string | null; engine?: DurableEngine; log?: (_line: string) => void; for?: string;
+  /** Wait for a person's step instead of skipping it (--wait). The resume path always waits. */
+  wait?: boolean;
+  /** Called once while the run waits on a person, for a caller that can answer without a new process. */
+  onWait?: (_waiting: Waiting) => Promise<void> | void;
+};
+/** What a run gives back: the recorded run with its verdict, or the person's step it waits on. */
+export type WorkflowRunResult = { run: WorkflowRun; check: RunCheck; waiting?: undefined } | { run?: undefined; check?: undefined; waiting: Waiting };
+
+/** The recorded run, for a caller that expects a finished one: a run waiting on a person is an error to it. */
+export function finished(r: WorkflowRunResult): { run: WorkflowRun; check: RunCheck } {
+  if (r.waiting) throw new Error(`the run waits on ${r.waiting.step}: answer ${r.waiting.decision} and resume it`);
+  return { run: r.run, check: r.check };
+}
 
 const STATUSES = new Set(["done", "not-needed", "nothing-to-record", "skipped"]);
 
@@ -115,6 +143,12 @@ function settle(dir: string, id: string, session: string, said: Said | null, sta
   return { step: id, status, ...(why ? { why } : {}), session, started, ended, ...(status === "done" ? { evidence } : {}) };
 }
 
+/** A person's step settled from their answer on its decision, with whatever they wrote under its session. */
+export function settlePerson(dir: string, step: Step, run: string, w: Waiting, a: Answered, began: string): StepResult {
+  const { status, why } = answerStatus(step, w, a);
+  return { ...settle(dir, step.id, sessionOf(run, step.id), { status, why }, began, now().toISOString()), engine: { declared: "person", by: "person" } };
+}
+
 /**
  * The sentence every step of this run carries, naming what the run is about (workflow-subject.ts), or null for a
  * workflow that runs once for the venture. It throws the refusal when no subject is named for a workflow that takes
@@ -133,6 +167,13 @@ export function subjectAbout(flow: DueWorkflow, key: string, given?: string): st
 /** One step's outcome in a run: its result, why the run must stop, and the call a judge step hands on. */
 export type StepOutcome = StepResult & { failed?: string; handoff?: Handoff };
 
+/** The judge's call this step takes: the handoff still running, or the one made for this step. Pure. */
+export const takenBy = (prior: Handoff | null, id: string): Handoff | null => (prior && (prior.rest || id === prior.to) ? prior : null);
+
+/** Whether this step waits for a person: its engine is person, waiting is on, and no judge's none settled it. */
+export const waitsForPerson = (step: Step, prior: Handoff | null, wait: boolean): boolean =>
+  wait && step.engine === "person" && takenBy(prior, step.id)?.call !== "none";
+
 /**
  * One step by its engine (EE-254, EE-256). judge: through the judge seam (step-judge.ts), else the agent, saying why.
  * person: no agent runs it; it is skipped for a person, so it stays on the skipped ledger. code: the agent, because a
@@ -143,7 +184,7 @@ export type StepOutcome = StepResult & { failed?: string; handoff?: Handoff };
 export async function runEngineStep(dir: string, flow: DueWorkflow, step: Step, run: string, role: string, harness: string, prior: Handoff | null, about?: string | null, subject?: string, began?: string): Promise<StepOutcome> {
   const session = sessionOf(run, step.id);
   const engine = step.engine ?? "generate";
-  const takes = prior && (prior.rest || step.id === prior.to) ? prior : null;
+  const takes = takenBy(prior, step.id);
   const cite = takes?.line ? `, answer line ${takes.line.slice(0, 12)}` : "";
   if (takes?.call === "none") return { step: step.id, status: "nothing-to-record", why: `${takes.why} (judge step ${takes.from}${cite}), so there is nothing to ${takes.rest ? "do" : "attach"} and no agent was started`, session, engine: { declared: engine, by: "rule" }, ...(takes.line ? { judged: { site: takes.site, line: takes.line, call: "none" } } : {}) };
   if (engine === "person") return { step: step.id, status: "skipped", why: `a person's step (engine person): no agent runs it, so it waits for a person on naive skipped${takes ? `. ${takes.task || takes.why} (judge step ${takes.from}${cite})` : ""}`, session, engine: { declared: "person", by: "person" } };
@@ -157,7 +198,7 @@ export async function runEngineStep(dir: string, flow: DueWorkflow, step: Step, 
 }
 
 /** Runs one workflow of the venture step by step through the harness, records the run with its package, and checks it. */
-export async function runWorkflow(dir: string, key: string, { role, harness = envCommand("NAIVE_AGENT_CMD"), engine, log = console.log, for: given }: WorkflowRunOptions = {}): Promise<WorkflowRunResult> {
+export async function runWorkflow(dir: string, key: string, { role, harness = envCommand("NAIVE_AGENT_CMD"), engine, log = console.log, for: given, wait = false, onWait }: WorkflowRunOptions = {}): Promise<WorkflowRunResult> {
   dir = resolve(dir);
   const flow = runSync(workflowsOf(dir)).find((w) => `${w.function}/${w.id}` === key);
   if (!flow) throw new Error(`${key} is not a workflow of a function this venture lists`);
@@ -166,8 +207,9 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
   if (!prereq.met) throw new Error(`${key} is blocked, so it was not run: ${prereq.missing.map((m) => m.why).join("; ")}. Run naive blocked to see what unblocks it first.`);
   if (!harness) throw new Error("no NAIVE_AGENT_CMD is set, so no agent can run the steps: set it (for example \"claude -p\"), or pass --print to see each step's prompt");
   const actor = role ?? `${flow.function}-agent`;
-  const { Effect, Layer, Schema } = await import("effect");
+  const { Effect, Layer, Option, Schema } = await import("effect");
   const Workflow = await import("effect/workflow/Workflow");
+  const DurableDeferred = await import("effect/workflow/DurableDeferred");
   const toStep = await activityStep();
   // The run is keyed by the subject too, so two subjects of one workflow are two runs and never share one.
   const held = subjectKey(key, given);
@@ -177,42 +219,141 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
     success: Schema.String,
     idempotencyKey: (p) => `${p.dir}#${p.workflow}#${p.run}`,
   });
+  const payload = { dir, workflow: held, run };
+  // One wait point per step of this run: the run is the workflow execution, so the pair (run, step) keys it.
+  const point = (id: string) => DurableDeferred.make(waitName(id), { success: Schema.Struct(answerFields) });
+  // The step the run is waiting on, set by the body just before it suspends and read once it has.
+  let waiting: Waiting | null = null;
   const FlowLive = Flow.toLayer(Effect.fn(function* () {
     const context = yield* Effect.context<import("effect/workflow/WorkflowEngine").WorkflowEngine | import("effect/workflow/WorkflowEngine").WorkflowInstance>();
     const step = toStep(context);
-    const recorded = yield* Effect.promise(async () => {
-      const started = await step("started", async () => now().toISOString());
-      const results: StepResult[] = [];
-      let failed: string | null = null;
-      let prior: Handoff | null = null;
-      for (const s of flow.steps ?? []) {
-        // The step's start is an activity of its own, so a step run again after a crash keeps its first start and its
-        // first attempt's writes count as its evidence (docs/design/models/workflow-run/WorkflowRun.tla).
-        const began = await step(`began/${s.id}`, async () => now().toISOString());
-        const r = await step(`step/${s.id}`, async () => runEngineStep(dir, flow, s, run, actor, harness, prior, about, given, began));
-        const { failed: why, handoff, ...result } = r;
-        // A call holds until the step that takes it has run; a screen's none holds to the end of the run.
-        prior = handoff ?? (prior && (prior.rest || prior.to !== s.id) ? prior : null);
-        const by = result.engine && result.engine.by !== "agent" ? ` [${result.engine.by}]` : result.engine?.why ? ` [agent: ${result.engine.why}]` : "";
-        log(`${s.id}: ${result.status}${by}${result.evidence ? `, ${result.evidence.length} line${result.evidence.length === 1 ? "" : "s"} of evidence` : ""}${result.why ? ` (${result.why})` : ""}`);
-        results.push(result);
-        if (why) { failed = why; break; }
+    const started = yield* Effect.promise(() => step("started", async () => now().toISOString()));
+    const results: StepResult[] = [];
+    let failed: string | null = null;
+    let prior: Handoff | null = null;
+    for (const s of flow.steps ?? []) {
+      // The step's start is an activity of its own, and kept beside the open run as well (stepBegan), so a step run
+      // again after a crash, or after the run waited for a person in another process, keeps its first start and its
+      // first attempt's writes count as its evidence (docs/design/models/workflow-run/WorkflowRun.tla).
+      const began = yield* Effect.promise(() => step(`began/${s.id}`, async () => stepBegan(dir, "workflows", held, s.id, now().toISOString())));
+      let r: StepOutcome;
+      if (waitsForPerson(s, prior, wait)) {
+        // A person's step, with waiting on: file the question once, then read the decision record before the wait
+        // and on every replay (answer first), so a person who answered while the process was down is seen even on
+        // the memory engine, where nothing of the wait outlives the process.
+        const asked = yield* Effect.promise(() => step(`person/${s.id}`, async () => askPerson(dir, flow, s, run, actor, given, about)));
+        let answered = runSync(answerOf(dir, asked.decision));
+        if (!answered) {
+          waiting = asked;
+          log(`${s.id}: waiting on a person, who answers ${asked.decision}`);
+          // Suspends the run here. naive workflow resume completes this wait point from their answer.
+          answered = yield* DurableDeferred.await(point(s.id));
+        }
+        waiting = null;
+        const said: Answered = answered;
+        r = yield* Effect.promise(() => step(`step/${s.id}`, async () => settlePerson(dir, s, run, asked, said, began)));
+      } else {
+        r = yield* Effect.promise(() => step(`step/${s.id}`, async () => runEngineStep(dir, flow, s, run, actor, harness, prior, about, given, began)));
       }
-      return step("record", async () => runSync(recordRun(dir, { workflow: key, ...(given ? { for: given } : {}), at: now().toISOString(), outcome: failed ? "failed" : "done", by: actor, run, started, results, observed: true })));
-    });
+      const { failed: why, handoff, ...result } = r;
+      // A call holds until the step that takes it has run; a screen's none holds to the end of the run.
+      prior = handoff ?? (prior && (prior.rest || prior.to !== s.id) ? prior : null);
+      const by = result.engine && result.engine.by !== "agent" ? ` [${result.engine.by}]` : result.engine?.why ? ` [agent: ${result.engine.why}]` : "";
+      log(`${s.id}: ${result.status}${by}${result.evidence ? `, ${result.evidence.length} line${result.evidence.length === 1 ? "" : "s"} of evidence` : ""}${result.why ? ` (${result.why})` : ""}`);
+      results.push(result);
+      if (why) { failed = why; break; }
+    }
+    const recorded = yield* Effect.promise(() => step("record", async () => runSync(recordRun(dir, { workflow: key, ...(given ? { for: given } : {}), at: now().toISOString(), outcome: failed ? "failed" : "done", by: actor, run, started, results, observed: true }))));
     return JSON.stringify(recorded);
   }));
-  const out = await runDurable(FlowLive.pipe(Layer.provideMerge(await engineLayer(dir, "workflows", engine))), Flow.execute({ dir, workflow: held, run }));
+  const layer = FlowLive.pipe(Layer.provideMerge(await engineLayer(dir, "workflows", engine)));
+  // Completing one step's wait point from a person's answer: the token is derived from this run's payload, so it
+  // names this execution's wait point and no other. Completing it again changes nothing, as the engine keeps the
+  // first result (effect/workflow/WorkflowEngine, deferredDone).
+  const complete = Effect.fnUntraced(function* (id: string, a: Answered) {
+    const p = point(id);
+    yield* DurableDeferred.succeed(p, { token: yield* DurableDeferred.tokenFromPayload(p, { workflow: Flow, payload }), value: a });
+  });
+  const out = await runDurable(layer, Effect.gen(function* () {
+    // The resume path: a person's answer completes its step's wait point before the run is picked up again, so a
+    // run suspended in this engine carries on and a replay finds the answer recorded.
+    if (wait) for (const s of personSteps(flow)) {
+      const a = runSync(answerOf(dir, waitDecisionId(flow, s.id, run)));
+      if (a) yield* complete(s.id, a);
+    }
+    const id = yield* Flow.execute(payload, { discard: true });
+    const woken = new Set<string>();
+    while (true) {
+      const polled = yield* Flow.poll(id);
+      if (Option.isNone(polled)) { yield* Effect.sleep(5); continue; }
+      if (polled.value._tag === "Complete") return yield* polled.value.exit;
+      // Suspended: the run waits on a person, or it is being replayed from an answer just given, because the engine
+      // reports the suspension as soon as it interrupts the run to wake it. A step whose decision is answered is no
+      // wait point (answer first), so that reading is the replay, and the run is given the time to finish it.
+      const w = waiting;
+      if (w && runSync(answerOf(dir, w.decision))) { yield* Effect.sleep(5); continue; }
+      // A caller that can answer without a new process is given the chance, once per step, and their answer
+      // completes the wait point, which the engine takes as the signal to carry the run on.
+      if (w && onWait && !woken.has(w.step)) {
+        woken.add(w.step);
+        yield* Effect.promise(async () => { await onWait(w); });
+        const a = runSync(answerOf(dir, w.decision));
+        if (a) { yield* complete(w.step, a); continue; }
+      }
+      return null;
+    }
+  }));
+  if (out === null) {
+    if (!waiting) throw new Error(`run ${run} of ${key} suspended and no step says why: nothing was recorded`);
+    return { waiting };
+  }
   closeRun(dir, "workflows", held);
   const recorded = JSON.parse(out) as WorkflowRun;
   return { run: recorded, check: runSync(verifyRunById(dir, run)) };
 }
 
+/**
+ * Picks up a run that waits on a person: `which` is the run id, or the workflow key with --for. It is a person's
+ * command, so an acting agent is refused, and it refuses a run no step of which waits on an answered decision,
+ * naming the question to answer first. The run then carries on from that step, running no finished step again.
+ */
+export async function resumeWorkflow(dir: string, which?: string, { by, ...opts }: WorkflowRunOptions & { by?: string } = {}): Promise<WorkflowRunResult> {
+  dir = resolve(dir);
+  const acting = actingAgent(by?.trim());
+  if (acting) throw new Error(`only a person's answer moves a waiting run, and ${acting} is acting: a person answers the step's decision (naive decide <id> --answer done --by <person>), and any run after that carries it on`);
+  const open = openRuns(dir, "workflows");
+  let held: string | undefined;
+  if (which?.includes("/")) held = subjectKey(which, opts.for);
+  else if (which) held = open.find((r) => r.id === which)?.name;
+  else if (open.length === 1) held = open[0].name;
+  if (!held) {
+    const names = open.map((r) => `${r.id} (${r.name})`);
+    throw new Error(which ? `no open run ${which} in ${dir}${names.length ? `: the open runs are ${names.join(", ")}` : ", and nothing is open"}`
+      : names.length ? `name the run to pick up: ${names.join(", ")}` : `no run of this venture is open, so there is nothing to pick up`);
+  }
+  const [key, subject] = held.split("#");
+  const flow = runSync(workflowsOf(dir)).find((w) => `${w.function}/${w.id}` === key);
+  if (!flow) throw new Error(`${key} is not a workflow of a function this venture lists`);
+  const run = open.find((r) => r.name === held)?.id;
+  if (!run) throw new Error(`no open run of ${held} in ${dir}: a run is picked up only while it is open`);
+  const asked = personSteps(flow).map((s) => ({ step: s.id, decision: waitDecisionId(flow, s.id, run) }))
+    .map((a) => ({ ...a, status: runSync(askedState(dir, a.decision)) }));
+  const answered = asked.filter((a) => a.status === "decided");
+  if (!answered.length) {
+    const openOnes = asked.filter((a) => a.status !== "none");
+    throw new Error(openOnes.length
+      ? `run ${run} of ${key} waits on ${openOnes.map((a) => `${a.step} (its decision ${a.decision} is ${a.status})`).join(", ")}: a person answers it first with naive decide ${openOnes[0].decision} --answer done --by <person>`
+      : `no step of run ${run} of ${key} waits on a person: nothing has been asked, so there is nothing to answer`);
+  }
+  return runWorkflow(dir, key, { ...opts, ...(subject ? { for: subject } : {}), wait: true });
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const flag = (k: string) => (args.includes(k) ? args[args.indexOf(k) + 1] : undefined);
-  const [dir, key] = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--as" && args[i - 1] !== "--for");
-  if (!dir || !key || !key.includes("/")) { console.error("usage: node packages/naive/src/engine/workflow-run.ts <venture dir> <function>/<workflow> [--for <subject>] [--as <role>] [--print] [--json]"); process.exit(2); }
+  const [dir, key, third] = args.filter((a, i) => !a.startsWith("--") && !["--as", "--for", "--by"].includes(args[i - 1] ?? ""));
+  const usage = "usage: node packages/naive/src/engine/workflow-run.ts <venture dir> (<function>/<workflow> [--wait] | resume [<run>]) [--for <subject>] [--as <role>] [--by <person>] [--print] [--json]";
+  if (!dir || !key || !(key.includes("/") || key === "resume")) { console.error(usage); process.exit(2); }
   try {
     if (args.includes("--print")) {
       const flow = runSync(workflowsOf(resolve(dir))).find((w) => `${w.function}/${w.id}` === key);
@@ -221,7 +362,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       for (const s of flow.steps ?? []) console.log(`--- ${s.id}\n${stepTask(flow, s, sessionOf("<run>", s.id), undefined, about)}\n`);
       process.exit(0);
     }
-    const r = await runWorkflow(dir, key, { role: flag("--as"), for: flag("--for") });
+    const r = key === "resume"
+      ? await resumeWorkflow(dir, third, { role: flag("--as"), for: flag("--for"), by: flag("--by") })
+      : await runWorkflow(dir, key, { role: flag("--as"), for: flag("--for"), wait: args.includes("--wait") });
+    if (r.waiting) {
+      console.log(args.includes("--json") ? JSON.stringify(r.waiting, null, 2)
+        : `Run ${r.waiting.run} of ${r.waiting.workflow} waits on you for ${r.waiting.step}.\n${r.waiting.question}\nAnswer it: naive decide ${r.waiting.decision} --answer ${r.waiting.options[0]} --by <person>\nThen: naive workflow resume ${r.waiting.run}`);
+      process.exit(4);
+    }
     console.log(args.includes("--json") ? JSON.stringify(r.check, null, 2) : runText(r.check));
     process.exit(r.check.verdict === "verified" ? 0 : 1);
   } catch (e) {

@@ -87,7 +87,7 @@ On the code as it was (`WorkflowRun.cfg`, one process, a durable engine, one cra
 
 The fix: the runner stores each step's start as an activity of its own, `began/<step>`, before the step's activity (`runWorkflow` in `packages/naive/src/engine/workflow-run.ts`), and `runStep` uses that start. A step run again after a crash keeps its first start, so the first attempt's line is inside its window and both attempts' lines count. With it TLC finds no broken rule (`WorkflowRunFixed.cfg`, 41 distinct states), and the test passes. A step whose result was stored is answered from storage and never runs again in either config.
 
-`Concurrent.cfg` checks two processes that start the same workflow and subject at once, as a person's `naive workflow run` and a `naive loop tick` can, on the memory engine. TLC breaks `HonestRunVerifies` in 9 states: the first process opens run 1 and its agent writes at time 2; the second process starts, `openRun` reads the same file and returns run 1, and its step begins at time 3; it gathers the first process's line, which is before its own start, so its step is unproven and it records run 1 unverified. Both processes record a line for run 1, so two processes share one run. This is not fixed here: a lock that keeps two runs of one workflow and subject apart is not built, and neither is a lock between the loop and a run started by hand.
+`Concurrent.cfg` checks two processes that start the same workflow and subject at once, as a person's `naive workflow run` and a `naive loop tick` can, on the memory engine. TLC breaks `HonestRunVerifies` in 9 states: the first process opens run 1 and its agent writes at time 2; the second process starts, `openRun` reads the same file and returns run 1, and its step begins at time 3; it gathers the first process's line, which is before its own start, so its step is unproven and it records run 1 unverified. Both processes record a line for run 1, so two processes share one run. This is not fixed here: a lock that keeps two runs of one workflow and subject apart is not built, and neither is a lock between the loop and a run started by hand. The window half of that path no longer holds, because a step's start is kept beside the open run as well (`stepBegan` in `packages/naive/src/core/effect/durable.ts`), so the second process reads the first one's start and the line sits inside the step's window; two processes sharing one run is still not fixed.
 
 ### 1. A run with a judge step and a generate step
 
@@ -110,6 +110,8 @@ Trigger: a step's agent says done but wrote nothing under its session, wrote und
 Steps: the runner gathers no line (or only lines that fail a check) for the step; `verifyStep` gives it unproven with each problem; the run is recorded `done` but verifies as unverified; `naive runs verify <run>` exits 1 and names the step; the skipped ledger keeps the step as owed; `check-runs.ts` fails while this is the workflow's latest finished run.
 
 Authority: the agent cannot make a step proven by its word. A person's step (engine person) is never handed to an agent: it is skipped for a person and stays on the ledger. Ends: a later run of the workflow whose steps are proven, or a person doing the step.
+
+Added since (EE-227, `packages/naive/src/engine/workflow-wait.ts`): `naive workflow run --wait` makes the run wait for the person instead of stepping over them, on one decision and one `DurableDeferred` per run and step, and `naive workflow resume <run>` carries it on from their answer. A person's own provenance line counts as the evidence of their own step (`ownStep` in `run-proof.ts`), so a person who writes their records under the step's session proves it, and a step they answered `done` with nothing written is still unproven and stays on the ledger. Waiting is opt-in, because a waiting run records no run line and the workflow stays due. The states, the two rules and the crash points are modelled in `docs/design/models/workflow-run/WorkflowWait.tla` and set out in `packages/naive/src/engine/README.md`.
 
 ### 3. A run killed and resumed
 
@@ -141,7 +143,7 @@ sequenceDiagram
     else judge step
       R->>R: judge seam, answer line, hand the call on
     else person step
-      R-->>R: skipped for a person
+      R-->>R: skipped for a person, or with --wait the run waits on their decision
     else generate or code step
       R->>A: one step, session run:R/step
       A->>G: writes as the function agent
