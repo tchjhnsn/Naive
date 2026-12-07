@@ -19,6 +19,11 @@
 //     its decision. The delegation is the ceiling, so a record that asks past it is a defect at rest, drafted or
 //     not. Its write globs are measured against the reach the role derives at the router, where the door has that
 //     derivation (reachCheck in ../engine/permissions.ts).
+//   decision rights (EE-309): each right a permission record names is a class this business has, once, and is held
+//     to the rule a function matrix's default rights are held to (rightErrors in ../engine/permissions.ts): a one-
+//     way door or never-redelegated class is always escalate, a recommend-approve right names its approver, and
+//     that approver holds a live grant of the class reaching the root. A role's own level needs no grant of its
+//     own, as a matrix's does not: `grants` is where a record claims a class.
 //
 //   node packages/naive/src/checks/check-delegation.ts [venture dir | delegation.json] [--today YYYY-MM-DD]
 //
@@ -124,7 +129,7 @@ d.grants.forEach((g, i) => {
 // Permission configurations (EE-308): the delegation is the ceiling, so a business's records are held to it here.
 // A record is checked as it stands, drafted ones included: one nobody could activate is a defect, not a draft.
 const permissions = venture ? readPermissions(venture) : [];
-for (const p of permissions) errors.push(...ceilingErrors(venture as string, p));
+for (const p of permissions) errors.push(...ceilingErrors(venture as string, p, { classes }));
 
 const where = file.startsWith(root) ? file.slice(root.length) : file;
 if (errors.length) { console.log(errors.map((e) => `FAIL  ${e}`).join("\n")); console.log(`${where}: ${errors.length} error(s)`); process.exit(1); }
