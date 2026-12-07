@@ -7617,6 +7617,13 @@ export type Role = {
   also_verified_by?: string[];
   /** Path from the repository root to the skill the role's work draws on; the role's own SKILL.md beside role.json says how to act as the role */
   skill?: string;
+  /** The tools the role needs, beside its skill (EE-311). Each entry names a capability cluster (packages/naive/src/functions/it/capability-clusters.json) or a tool kind (packages/naive/src/functions/it/visibility-rubric.json), never a vendor, a host or a secret: a business's own connection record (it/connections/<id>.json) is what fills a cluster. This is the ceiling: a business says which of its connections the role may use in that role's permission record (it/permissions/<role>.json tooling), and no connection outside a cluster named here is allowed. A role that leaves the field out falls back to its function module's clusters for a <function>-agent, and to its portfolio's clusters as preferred for a lead (toolsOf in packages/naive/src/engine/role-tools.ts). Checked by packages/naive/src/checks/check-roles.ts */
+  tools?: {
+    /** The kinds of outside tool the role cannot do its work without */
+    required?: RoleTool[];
+    /** The kinds of outside tool the role works better with */
+    preferred?: RoleTool[];
+  };
   /** A person role only: what kind of part the person plays in the venture (EE-082) */
   person_kind?: "builder" | "investor" | "operator" | "advisor" | "governor";
   /** A person role only: whether the holder is a founder of the venture, with a file in people/founders/ and a place in the founder agreement */
@@ -7658,6 +7665,18 @@ export type Role = {
   };
   /** Optional: the role's default responsibility level on SFIA's scale of 1 to 7 */
   level?: number;
+};
+
+export type RoleTool = {
+  /** A capability cluster id in packages/naive/src/functions/it/capability-clusters.json */
+  cluster: string;
+  /** Optional: why the role needs it, in one sentence */
+  why?: string;
+} | {
+  /** A tool kind id in packages/naive/src/functions/it/visibility-rubric.json. A tool kind names no cluster, so it admits no connection: it says what kind of tool the role wants and is read by the brief alone */
+  tool_kind: string;
+  /** Optional: why the role needs it, in one sentence */
+  why?: string;
 };
 
 /** Renamed routes (EE-032). Routes are an API that agents and scripts depend on, so a renamed record keeps its old route as an alias: the router follows it and answers with a deprecation note. Remove an alias only after the version it was deprecated in has been out for a release. packages/naive/src/interfaces/test.ts checks that every alias points at a route that exists. */
