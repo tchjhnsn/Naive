@@ -70,6 +70,7 @@ import { TEAMS, readTeam, vacantSeat } from "./teams.ts";
 import { eventBetween, fieldRules, transition, worker, REGISTERED as WORKER_KIND } from "../kinds/worker.ts";
 import type { Actor, Phase, WorkerEvent } from "../kinds/worker.ts";
 import { targetAdmission } from "../kinds/target-part.ts";
+import { connectionAdmission } from "../kinds/connection.ts";
 import { admit, actorOf, registerDecoder } from "../../platform/graph/admit.ts";
 import type { Actor as GraphActor, Admission } from "../../platform/graph/admit.ts";
 import { nodeId } from "../../platform/graph/machine.ts";
@@ -824,12 +825,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 export const defaultSponsor = (dir: string): string => founderName(dir);
 
 /**
- * Loads every node kind into the door's registry (engine/kinds/index.ts) and the worker's and the target part's decoders. The router already imports this module, so a
- * write finds the decoders without a new import from the router into the kinds. Called once.
+ * Loads every node kind into the door's registry (engine/kinds/index.ts) and the decoders of the worker, the target
+ * part and the connection. The router already imports this module, so a write finds the decoders without a new
+ * import from the router into the kinds. Called once.
  */
 export function loadAuthority(): void {
   registerKinds();
   registerDecoder("worker", (before, after, actor) => workerAdmission(before as Worker | null, after as Worker, actor));
   registerDecoder("target-architecture", (before, after, actor) => targetAdmission(before, after, actor));
+  registerDecoder("connection", (before, after, actor) => connectionAdmission(before, after, actor));
 }
 loadAuthority();
