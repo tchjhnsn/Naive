@@ -3,7 +3,7 @@
 // (EE-011). Starting layers come from scaffold/defaults.json, by phase (EE-012).
 //
 //   node packages/naive/src/engine/init-venture.ts <dir> <id> [--phase discovery] [--parent <id>] [--legal-form llc] [--layers purpose,governance]
-//                                [--type <venture type>] [--layout flat|structured|src] [--mode observed|run] [--observed]
+//                                [--type <venture type>] [--layout flat|structured|src|hidden] [--mode observed|run] [--observed]
 //
 // --mode (EE-193) writes venture.json mode. observed means an outside-in model of a company. run means a person
 // is running it. --observed is the same as --mode observed. With neither, the field stays absent, and absence is
@@ -25,7 +25,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CODE_OVER_DOCS } from "../core/code-over-docs.ts";
-import { KBASE, ventureFile } from "../core/venture-paths.ts";
+import { BUSINESS, HIDDEN, KBASE, ventureFile } from "../core/venture-paths.ts";
 import { primaryAnatomy } from "./generators/anatomy-cells.ts";
 import { writeRecord, programWriter } from "../store/record-write.ts";
 import type { Venture, VentureLayer, VentureTypes } from "../records/types/records.d.ts";
@@ -52,9 +52,10 @@ const observed = boolFlag("observed") || modeName === "observed";
 const ventureMode: "observed" | "run" | null = observed ? "observed" : modeName === "run" ? "run" : null;
 // --layout structured (EE-086): knowledge/, meta/ and an org chart in venture.json. --layout src (EE-118
 // step 8): the template's src/<function>/ and public/, with each package folder under its function.
-// Without either, the flat layout.
+// --layout hidden (the business folder, docs/design/PLUGIN_SETUP_AND_BUSINESS_FOLDER_2026-12-06.md section 4):
+// the whole store under .naive/, with AGENTS.md the only file a person sees. Without any of them, the flat layout.
 const layout = flag("layout") ?? "flat";
-if (!["flat", "structured", "src"].includes(layout)) { console.error(`unknown layout ${layout}: flat, structured or src`); process.exit(2); }
+if (!["flat", "structured", "src", "hidden"].includes(layout)) { console.error(`unknown layout ${layout}: flat, structured, src or hidden`); process.exit(2); }
 const unknownFlag = args.find((a) => a.startsWith("--"));
 if (unknownFlag) { console.error(`unknown flag ${unknownFlag}`); process.exit(2); }
 const structured = layout === "structured";
@@ -62,7 +63,7 @@ const ventureTypes: VentureTypes = JSON.parse(readFileSync(join(here, "venture-t
 const vtype = typeId ? ventureTypes.types.find((t) => t.id === typeId) : null;
 if (typeId && !vtype) { console.error(`unknown venture type ${typeId}: see node packages/naive/src/engine/venture-type.ts list`); process.exit(2); }
 const [dir, id] = args;
-if (!dir || !id) { console.error("usage: node packages/naive/src/engine/init-venture.ts <dir> <id> [--phase discovery] [--parent <id>] [--legal-form llc] [--layout flat|structured|src] [--mode observed|run] [--observed]"); process.exit(2); }
+if (!dir || !id) { console.error("usage: node packages/naive/src/engine/init-venture.ts <dir> <id> [--phase discovery] [--parent <id>] [--legal-form llc] [--layout flat|structured|src|hidden] [--mode observed|run] [--observed]"); process.exit(2); }
 if (!layers[phase]) { console.error(`unknown phase ${phase}: one of ${Object.keys(layers).join(", ")}`); process.exit(2); }
 if (existsSync(dir) && readdirSync(dir).length) { console.error(`${dir} already exists and is not empty: init creates new ventures only, and never writes into an existing project`); process.exit(1); }
 
@@ -97,6 +98,14 @@ if (structured) {
   // names them, and venture.schema.json refuses a null owner, so the shared writer would refuse this draft.
   writeFileSync(join(dir, "venture.json"), JSON.stringify(venture, null, 2) + "\n");
   for (const sub of [KBASE, "meta"]) mkdirSync(join(dir, sub), { recursive: true });
+}
+if (layout === "hidden") {
+  // The venture record first, where the hidden layout keeps it, so every path below resolves under .naive/.
+  // Written directly, not through writeRecord, for the reason the src layout writes it directly: this draft has no
+  // layers yet, which venture.schema.json refuses. The whole record is written and logged below.
+  venture.layout = "hidden";
+  mkdirSync(join(dir, HIDDEN), { recursive: true });
+  writeFileSync(join(dir, BUSINESS), JSON.stringify(venture, null, 2) + "\n");
 }
 if (layout === "src") {
   // venture.json first, so every package path below resolves into src/<function>/, then the template's

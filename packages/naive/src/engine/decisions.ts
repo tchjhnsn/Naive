@@ -179,7 +179,7 @@ export function decisions(dir: string, now?: number | string | Date): Matrix {
   return now === undefined ? memo("decisions", () => decisionsAt(dir), { dir }) : decisionsAt(dir, Number(now));
 }
 function decisionsAt(dir: string, now = Date.parse(process.env.DECISIONS_NOW ?? "") || nowMs()): Matrix {
-  const venture: Venture = load(join(dir, "venture.json"));
+  const venture: Venture = load(ventureFile(dir, "venture.json"));
   const phase = PHASES.indexOf(venture.phase);
   const productOnly = venture.kind === "product";
   const report: { statements: StatementReport[] }[] = foundation(dir);
