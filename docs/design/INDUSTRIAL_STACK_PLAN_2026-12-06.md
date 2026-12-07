@@ -10,8 +10,8 @@ Naive gains five node kinds with events (`item-revision`, `work-order`, `nonconf
 
 | Id | Change | Branches from | Waits for |
 |---|---|---|---|
-| IS-1 | Design, decision EE-305 replacing the "Not now" line | trunk | none |
-| IS-2 | Three decision classes | trunk | IS-1 |
+| IS-1 | Design, decision EE-313 replacing the "Not now" line | trunk | none |
+| IS-2 | Three decision classes | trunk, after #410 and #416 | IS-1 |
 | IS-3 | Two gap kinds, six clusters | trunk | IS-1 |
 | IS-4 | `item-revision` kind and record | trunk | IS-2 |
 | IS-5 | `qualification` record, `inventory-movement` log, MRP function | trunk | IS-4 |
@@ -59,9 +59,9 @@ Every kind PR also adds its nouns through the EE-095 term engine and regenerates
 ## IS-1. Design and decision
 
 - [ ] Depends on: nothing.
-- [ ] Files: `docs/design/INDUSTRIAL_STACK_2026-12-06.md`, this plan, `docs/decisions/EE-305.json`, `docs/decisions/decisions.json` (generated), `docs/design/BUILD_OR_INTEGRATE_2026-11-30.md` (one row now points to the design).
-- [ ] Change: record the build or integrate rule for industrial layers as EE-305.
-- [ ] Result: the "Inventory, manufacturing, warehousing: Not now" row names EE-305 and the design.
+- [ ] Files: `docs/design/INDUSTRIAL_STACK_2026-12-06.md`, this plan, `docs/decisions/EE-313.json`, `docs/decisions/decisions.json` (generated), `docs/design/BUILD_OR_INTEGRATE_2026-11-30.md` (one row now points to the design).
+- [ ] Change: record the build or integrate rule for industrial layers as EE-313.
+- [ ] Result: the "Inventory, manufacturing, warehousing: Not now" row names EE-313 and the design.
 - [ ] Unit: `node scripts/decisions.ts --check`, `node packages/naive/src/checks/check-docs-claims.ts`.
 - [ ] Live: the arena harness passes on the committed design (105 checks, 0 failures today).
 - [ ] Perf: not on a hot path.
@@ -69,10 +69,11 @@ Every kind PR also adds its nouns through the EE-095 term engine and regenerates
 ## IS-2. Decision classes
 
 - [ ] Depends on: IS-1.
-- [ ] Files: `packages/naive/template/governance/decision-rights.json`, `packages/naive/template/governance/delegation.json`, their README.
-- [ ] Change: add `engineering-change`, `quality-disposition` and `release-work`, each a person's, `quality-disposition` never delegated to an agent.
+- [ ] Depends on also: PR #410 (permission record, EE-308) and PR #416 (decision rights are configuration, EE-309).
+- [ ] Files: `packages/naive/src/functions/products/decisions.json`, `packages/naive/src/functions/supply-chain/decisions.json`, `packages/naive/src/functions/risk-and-compliance/decisions.json`, `packages/naive/template/governance/delegation.json`, their README.
+- [ ] Change: add `engineering-change`, `quality-disposition` and `release-work`, each a person's, `quality-disposition` never delegated to an agent; the default rows sit in the owning functions' matrices, and a business assigns them to another role only through that role's permission record.
 - [ ] Result: `naive` decision tools list the three classes.
-- [ ] Unit: `node packages/naive/src/checks/check-delegation.ts packages/naive/template`.
+- [ ] Unit: `node packages/naive/src/checks/check-delegation.ts packages/naive/template` and the permissions test of #416.
 - [ ] Live: file a decision of each class in a copy of the example venture and try to decide it as an agent; each is refused.
 - [ ] Perf: not on a hot path.
 

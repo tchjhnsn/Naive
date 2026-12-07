@@ -8,7 +8,9 @@ tags: [naive, industrial, erp, venture-graph, node-kinds, ports-and-adapters, EE
 
 # Naive's industrial stack: what Naive builds, what it integrates, and the node kinds between them
 
-Status: proposed, for Torian. Written 2026-12-06. It replaces the row "Inventory, manufacturing, warehousing: Not now" in `docs/design/BUILD_OR_INTEGRATE_2026-11-30.md` section 3. It builds on the one machine in `packages/naive/src/platform/graph/machine.ts`, the shipped gap kind in `packages/naive/src/engine/kinds/gap.ts`, the source map in `packages/naive/src/store/connectors/resolve.ts`, the connection record in `packages/naive/src/records/connection.schema.json` and the ports of `docs/design/AGENT_STACK_2026-12-01.md` section 14. Nothing here is built.
+Status: proposed, for Torian. Written 2026-12-06. It replaces the row "Inventory, manufacturing, warehousing: Not now" in `docs/design/BUILD_OR_INTEGRATE_2026-11-30.md` section 3. It builds on the one machine in `packages/naive/src/platform/graph/machine.ts`, the shipped gap kind in `packages/naive/src/engine/kinds/gap.ts`, the source map in `packages/naive/src/store/connectors/resolve.ts`, the connection record in `packages/naive/src/records/connection.schema.json`, which the connection kind (EE-310, PR #412, open) puts on the machine with the states declared, connected, failing and revoked, the per-role permission record (EE-308, PR #410, open) that now holds decision rights (EE-309, PR #416, open), and the ports of `docs/design/AGENT_STACK_2026-12-01.md` section 14. Nothing here is built.
+
+Revised 2026-12-07 for what landed or opened since: the decision record is EE-313, because EE-305 to EE-312 are taken; a connection is the connection kind, so "connected" below means that kind's state and only a person connects or revokes one; and the new decision classes go into the owning functions' decision matrices, the delegation template and each role's permission record, not into `governance/decision-rights.json`.
 
 ## Synthesis note
 
@@ -782,7 +784,7 @@ export interface Grant {
 	readonly connection: Connection;
 	readonly sources: SourceMap;
 	readonly kinds: ReadonlyMap<KindId, RegisteredKind>;
-	readonly classes: readonly string[]; // the decision classes in governance/decision-rights.json
+	readonly classes: readonly string[]; // the classes in its permission records and function matrices (EE-309)
 	readonly gaps: readonly string[]; // the gap kinds of the manifest's cluster, from capability-clusters.json
 	/** The fields each kind projects, by record type: the keys `stored.write` returns (rule O1). */
 	readonly projected: Readonly<Record<string, readonly string[]>>;
@@ -945,7 +947,9 @@ These are the catalog's reasons a cluster exists, not the gap node kind of secti
 | `freight-and-carriers` | supply-chain | network-or-money-rail | carriers move goods and own tracking |
 | `field-capture` | supply-chain, assets, human-capital | ui-preference, runtime | crews record work on site, offline, on a phone |
 
-### Decision classes, added to the decision rights template
+### Decision classes, added to the function matrices and the permission records
+
+Since EE-309 a decision record keeps only the question and the answer, and who may decide is configuration in the role's permission record at `it/permissions/<role>.json`, read through `rightsOf` in `packages/naive/src/engine/permissions.ts` and held to `rightErrors`. So the default rights of the function agent that raises it live in that function's `decisions.json`, and a business that wants someone else to hold it writes that role's permission record. Widening a record to hold one of these classes is a `security-loosening` decision, which only a person answers.
 
 | id | Description | Owner | Level |
 |---|---|---|---|
@@ -957,7 +961,7 @@ Filing a permit application uses the existing `legal-or-terms`, because the appl
 
 ### What does not change, and how it fits the element anatomy
 
-No new edge kind, cause kind, system id or event class. `machine.ts`, `admit.ts`, `gap.ts`, `Machine.lean`, `Gaps.lean` and `Causes.lean` stay as they are. The new kinds use `projector` for observations, `evidence` for reactions and `clock` for timers, and they reach other nodes over `instance-of`, `requires`, `contains`, `derives` and `decides`, which `EdgeKind` already lists.
+No new edge kind, cause kind, system id or event class. `machine.ts`, `admit.ts`, `gap.ts`, the connection kind, `Machine.lean`, `Gaps.lean` and `Causes.lean` stay as they are. The new kinds use `projector` for observations, `evidence` for reactions and `clock` for timers, and they reach other nodes over `instance-of`, `requires`, `contains`, `derives` and `decides`, which `EdgeKind` already lists.
 
 The kinds fill parts `docs/design/ELEMENT_ANATOMY_2026-12-04.md` already names. `record-types` and `decision-classes` gain the five kinds and the three classes. `controls` gets its first source in code, because every person-only act and every party guard here is a control the authority table prints. `applications-and-tools` reads the connections whose manifests pass `manifestProblems`. APQC 4.1.3, 4.3.1 to 4.3.4 and 2.3 already have workflows and skills, and these kinds give their elements records to write.
 
@@ -1012,8 +1016,8 @@ The two together cover both ends of the thread, a definition released and work d
 Each unit is one pull request whose check proves it before the next starts.
 
 1. This design and a decision record that changes `BUILD_OR_INTEGRATE` section 3. Check: `check-docs-claims.ts`.
-2. The three decision classes in the template. Check: `check-delegation.ts`.
-3. The two gap kinds and six clusters. Check: `check-connections.ts` on one connection of each new cluster.
+2. The three decision classes: the default rows in each owning function's `decisions.json`, and the permission record rules (after #410 and #416 merge). Check: `check-delegation.ts` and `rightErrors`.
+3. The two gap kinds and six clusters. Check: `check-connections.ts` on one connection of each new cluster, and the connection kind's door on each (after #412 merges).
 4. `item-revision`, with its record type and BOM lines. Check: its kind test, `node scripts/graph-lean.ts --check` and `lake build`.
 5. `work-order`, the `qualification` record its crew guard reads, the `inventory-movement` log and MRP as a pure function. Same checks, and MRP's cases.
 6. `nonconformance` and `inspection`, then `permit`. Same checks.
