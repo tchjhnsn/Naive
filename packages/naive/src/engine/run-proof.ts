@@ -10,7 +10,9 @@
 //                      line of this venture's log, written under the step's session by the role that ran the run (or a
 //                      digital worker of its function), inside the step's time window, through the router, to a route the
 //                      step may write (its `writes`, else its function's write reach), with its bytes in the blob
-//                      store. A done step with no evidence, or with one line that fails, is unproven.
+//                      store. A done step with no evidence, or with one line that fails, is unproven. On a step whose
+//                      engine is person a person's own line counts too (ownStep), because that step is theirs to do,
+//                      so a person who writes their records under its session proves it (EE-227).
 //   not-needed         only for a step with `consider` (EE-181): the run judged it not right for this business now,
 //                      and says why. Reported as considered.
 //   nothing-to-record  only for a step whose declared writes are all decisions/*: no decision was needed, and the run
@@ -133,6 +135,8 @@ export function allowedRoutes(step: Step, runner: string): string[] {
   const fn = functionOfAgent(runner) ?? workerOfAgent(runner)?.function ?? null;
   return fn ? functionWrites(fn) : ["decisions/*", "operations/handoff/*"];
 }
+/** Whether this line is the person's own work on their own step: a person's step is nobody's to do but theirs. */
+export const ownStep = (step: Step, line: Entry): boolean => step.engine === "person" && line.agent?.kind === "person";
 const fits = (route: string, patterns: readonly string[]) => patterns.some((p) => routeMatches(p, route) || within(route, p));
 const decisionStep = (s: Step) => !!s.writes?.length && s.writes.every((w) => w === "decisions/*" || w === "decisions");
 
@@ -170,7 +174,7 @@ export function verifyStep(step: Step, result: StepResult | undefined, run: { ru
     const where = `${line.entity} (${h.slice(0, 12)})`;
     if (!WORK.has(line.activity)) problems.push(`${where} is a ${line.activity}, which puts no work down`);
     if (line.agent?.session !== session) problems.push(`${where} was written under session ${line.agent?.session ?? "none"}, not ${session}`);
-    if (!actsFor(run.by, line)) problems.push(`${where} was written by ${line.agent?.id ?? line.agent?.kind ?? "nobody named"}, not ${run.by} or a worker of its function`);
+    if (!actsFor(run.by, line) && !ownStep(step, line)) problems.push(`${where} was written by ${line.agent?.id ?? line.agent?.kind ?? "nobody named"}, not ${run.by}${step.engine === "person" ? ", a person" : ""} or a worker of its function`);
     if (from && Date.parse(line.at) < Date.parse(from)) problems.push(`${where} was written at ${line.at}, before the step started at ${from}`);
     if (to && Date.parse(line.at) > Date.parse(to)) problems.push(`${where} was written at ${line.at}, after the step ended at ${to}`);
     if (!line.route) problems.push(`${where} did not go through the router`);

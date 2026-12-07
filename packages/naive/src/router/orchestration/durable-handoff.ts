@@ -22,7 +22,8 @@ import { ventureFile } from "../../core/venture-paths.ts";
 import { HostedRefusal, hostHook, isHosted, missingHook } from "../../core/runtime.ts";
 import { evidenceOf, isBash, naiveVersion, readHandoff, runCriterion, type CriterionResult } from "../../engine/run-handoff.ts";
 import type { Evidence } from "../../records/types/records.d.ts";
-import { call } from "../router.ts";
+import { callEffect } from "../router.ts";
+import { VentureLayer } from "../../core/effect/runtime.ts";
 import { now as clockNow } from "../../platform/clock.ts";
 
 export { durableEngine, durableFile, type DurableEngine };
@@ -51,10 +52,12 @@ export async function runHandoffDurable(dir: string, id: string, { runner = "loc
     success: Schema.Struct({ evidence: Schema.String, route: Schema.String }),
     idempotencyKey: (p) => `${p.dir}#${p.handoff}#${p.attempt}`,
   });
-  const write = (route: string, input: unknown) => Effect.promise(() => call({
+  // The router as an Effect: the write runs in this activity's own fiber, so it keeps the workflow's services, span
+  // and interruption instead of starting a runtime in the middle of the run.
+  const write = (route: string, input: unknown) => callEffect({
     workspace: dirname(dir), venture: basename(dir), route, action: "write", input, actor, actor_id, via: "durable-handoff",
     provenance: { activity: "durable-handoff", note: `handoff ${id} attempt ${attempt}` },
-  })).pipe(Effect.flatMap((a) => a.ok ? Effect.void : Effect.die(new Error(`${route}: ${a.error ?? "refused"}`))));
+  }).pipe(Effect.orDie, Effect.flatMap((a) => a.ok ? Effect.void : Effect.die(new Error(`${route}: ${a.error ?? "refused"}`))));
 
   const HandoffLive = Handoff.toLayer(Effect.fn(function* () {
     // The time the run started is kept, so a resumed run names the same evidence.
@@ -79,7 +82,7 @@ export async function runHandoffDurable(dir: string, id: string, { runner = "loc
   }));
 
   const EngineLayer = await engineLayer(dir, "handoffs", engine);
-  const out = await runDurable(HandoffLive.pipe(Layer.provideMerge(EngineLayer)), Handoff.execute({ dir, handoff: id, attempt }));
+  const out = await runDurable(HandoffLive.pipe(Layer.provide(VentureLayer(dir)), Layer.provideMerge(EngineLayer)), Handoff.execute({ dir, handoff: id, attempt }));
   const evidence = JSON.parse(out.evidence) as Evidence;
   for (const r of evidence.results) log(`${r.passed ? "pass" : "FAIL"} ${r.criterion}`);
   return { evidence, route: out.route, engine };

@@ -8,7 +8,6 @@
 
 import { Effect } from "effect";
 import { preRegistrationRefusal } from "../engine/pre-registration.ts";
-import { runPromise } from "../core/effect/run.ts";
 import { readItem } from "./write-effects.ts";
 import type { Store } from "./router.ts";
 import type { PreRegistration } from "../records/types/records.d.ts";
@@ -31,4 +30,3 @@ export const preRegistrationWriteRuleEffect = Effect.fnUntraced(function* ({ sto
   const why = preRegistrationRefusal({ stored, input });
   return why ? { ok: false, error: why } : { ok: true, base: cur?.version ?? null };
 });
-export const preRegistrationWriteRule = (args: PreRegistrationWrite): Promise<Ruled> => runPromise(preRegistrationWriteRuleEffect(args));
