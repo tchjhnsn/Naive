@@ -488,6 +488,110 @@ example : step decision "absent" "no-such-event" { principal := .agent, system :
 example : step decision "absent" "no-such-event" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
 example : step decision "absent" "no-such-event" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
 
+/-! ## document: 101 cases over 5 states and 4 events -/
+
+example : step document "missing" "draft" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "missing", verdict := .refused .guard } := by decide
+example : step document "missing" "draft" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "missing", verdict := .refused .guard } := by decide
+example : step document "missing" "draft" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "missing", verdict := .refused .guard } := by decide
+example : step document "missing" "draft" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "missing", verdict := .refused .guard } := by decide
+example : step document "missing" "draft" { principal := .person, system := "", party := false, overriding := false } (fun n => (["below-approved"] : List String).contains n) = { to := "drafted", verdict := .moved } := by decide
+example : step document "missing" "draft" { principal := .agent, system := "", party := false, overriding := false } (fun n => (["below-approved"] : List String).contains n) = { to := "drafted", verdict := .moved } := by decide
+example : step document "missing" "draft" { principal := .agent, system := "", party := true, overriding := false } (fun n => (["below-approved"] : List String).contains n) = { to := "drafted", verdict := .moved } := by decide
+example : step document "missing" "draft" { principal := .system, system := "clock", party := false, overriding := false } (fun n => (["below-approved"] : List String).contains n) = { to := "drafted", verdict := .moved } := by decide
+example : step document "missing" "approve" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "missing", verdict := .refused .noRow } := by decide
+example : step document "missing" "approve" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "missing", verdict := .refused .noRow } := by decide
+example : step document "missing" "approve" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "missing", verdict := .refused .noRow } := by decide
+example : step document "missing" "approve" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "missing", verdict := .refused .noRow } := by decide
+example : step document "missing" "publish" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "missing", verdict := .refused .noRow } := by decide
+example : step document "missing" "publish" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "missing", verdict := .refused .noRow } := by decide
+example : step document "missing" "publish" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "missing", verdict := .refused .noRow } := by decide
+example : step document "missing" "publish" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "missing", verdict := .refused .noRow } := by decide
+example : step document "missing" "bound-record-changed" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "missing", verdict := .refused .noRow } := by decide
+example : step document "missing" "bound-record-changed" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "missing", verdict := .refused .noRow } := by decide
+example : step document "missing" "bound-record-changed" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "missing", verdict := .refused .noRow } := by decide
+example : step document "missing" "bound-record-changed" { principal := .system, system := "projector", party := false, overriding := false } (fun _ => false) = { to := "missing", verdict := .refused .noRow } := by decide
+example : step document "missing" "bound-record-changed" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "missing", verdict := .refused .noRow } := by decide
+example : step document "drafted" "draft" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "drafted", verdict := .refused .noRow } := by decide
+example : step document "drafted" "draft" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "drafted", verdict := .refused .noRow } := by decide
+example : step document "drafted" "draft" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "drafted", verdict := .refused .noRow } := by decide
+example : step document "drafted" "draft" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "drafted", verdict := .refused .noRow } := by decide
+example : step document "drafted" "approve" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "approved", verdict := .moved } := by decide
+example : step document "drafted" "approve" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "drafted", verdict := .held } := by decide
+example : step document "drafted" "approve" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "drafted", verdict := .held } := by decide
+example : step document "drafted" "approve" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "drafted", verdict := .held } := by decide
+example : step document "drafted" "publish" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "drafted", verdict := .refused .noRow } := by decide
+example : step document "drafted" "publish" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "drafted", verdict := .refused .noRow } := by decide
+example : step document "drafted" "publish" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "drafted", verdict := .refused .noRow } := by decide
+example : step document "drafted" "publish" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "drafted", verdict := .refused .noRow } := by decide
+example : step document "drafted" "bound-record-changed" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "drafted", verdict := .refused .authority } := by decide
+example : step document "drafted" "bound-record-changed" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "drafted", verdict := .refused .authority } := by decide
+example : step document "drafted" "bound-record-changed" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "drafted", verdict := .refused .authority } := by decide
+example : step document "drafted" "bound-record-changed" { principal := .system, system := "projector", party := false, overriding := false } (fun _ => false) = { to := "stale", verdict := .moved } := by decide
+example : step document "drafted" "bound-record-changed" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "drafted", verdict := .refused .authority } := by decide
+example : step document "approved" "draft" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "approved", verdict := .refused .noRow } := by decide
+example : step document "approved" "draft" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "approved", verdict := .refused .noRow } := by decide
+example : step document "approved" "draft" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "approved", verdict := .refused .noRow } := by decide
+example : step document "approved" "draft" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "approved", verdict := .refused .noRow } := by decide
+example : step document "approved" "approve" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "approved", verdict := .refused .noRow } := by decide
+example : step document "approved" "approve" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "approved", verdict := .refused .noRow } := by decide
+example : step document "approved" "approve" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "approved", verdict := .refused .noRow } := by decide
+example : step document "approved" "approve" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "approved", verdict := .refused .noRow } := by decide
+example : step document "approved" "publish" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "approved", verdict := .refused .guard } := by decide
+example : step document "approved" "publish" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "approved", verdict := .refused .guard } := by decide
+example : step document "approved" "publish" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "approved", verdict := .refused .guard } := by decide
+example : step document "approved" "publish" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "approved", verdict := .refused .guard } := by decide
+example : step document "approved" "publish" { principal := .person, system := "", party := false, overriding := false } (fun n => (["publicly-committed"] : List String).contains n) = { to := "published", verdict := .moved } := by decide
+example : step document "approved" "publish" { principal := .agent, system := "", party := false, overriding := false } (fun n => (["publicly-committed"] : List String).contains n) = { to := "approved", verdict := .refused .authority } := by decide
+example : step document "approved" "publish" { principal := .agent, system := "", party := true, overriding := false } (fun n => (["publicly-committed"] : List String).contains n) = { to := "approved", verdict := .refused .authority } := by decide
+example : step document "approved" "publish" { principal := .system, system := "clock", party := false, overriding := false } (fun n => (["publicly-committed"] : List String).contains n) = { to := "approved", verdict := .refused .authority } := by decide
+example : step document "approved" "bound-record-changed" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "approved", verdict := .refused .authority } := by decide
+example : step document "approved" "bound-record-changed" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "approved", verdict := .refused .authority } := by decide
+example : step document "approved" "bound-record-changed" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "approved", verdict := .refused .authority } := by decide
+example : step document "approved" "bound-record-changed" { principal := .system, system := "projector", party := false, overriding := false } (fun _ => false) = { to := "stale", verdict := .moved } := by decide
+example : step document "approved" "bound-record-changed" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "approved", verdict := .refused .authority } := by decide
+example : step document "stale" "draft" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "stale", verdict := .refused .guard } := by decide
+example : step document "stale" "draft" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "stale", verdict := .refused .guard } := by decide
+example : step document "stale" "draft" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "stale", verdict := .refused .guard } := by decide
+example : step document "stale" "draft" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "stale", verdict := .refused .guard } := by decide
+example : step document "stale" "draft" { principal := .person, system := "", party := false, overriding := false } (fun n => (["below-approved"] : List String).contains n) = { to := "drafted", verdict := .moved } := by decide
+example : step document "stale" "draft" { principal := .agent, system := "", party := false, overriding := false } (fun n => (["below-approved"] : List String).contains n) = { to := "drafted", verdict := .moved } := by decide
+example : step document "stale" "draft" { principal := .agent, system := "", party := true, overriding := false } (fun n => (["below-approved"] : List String).contains n) = { to := "drafted", verdict := .moved } := by decide
+example : step document "stale" "draft" { principal := .system, system := "clock", party := false, overriding := false } (fun n => (["below-approved"] : List String).contains n) = { to := "drafted", verdict := .moved } := by decide
+example : step document "stale" "approve" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "stale", verdict := .refused .noRow } := by decide
+example : step document "stale" "approve" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "stale", verdict := .refused .noRow } := by decide
+example : step document "stale" "approve" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "stale", verdict := .refused .noRow } := by decide
+example : step document "stale" "approve" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "stale", verdict := .refused .noRow } := by decide
+example : step document "stale" "publish" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "stale", verdict := .refused .noRow } := by decide
+example : step document "stale" "publish" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "stale", verdict := .refused .noRow } := by decide
+example : step document "stale" "publish" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "stale", verdict := .refused .noRow } := by decide
+example : step document "stale" "publish" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "stale", verdict := .refused .noRow } := by decide
+example : step document "stale" "bound-record-changed" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "stale", verdict := .refused .noRow } := by decide
+example : step document "stale" "bound-record-changed" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "stale", verdict := .refused .noRow } := by decide
+example : step document "stale" "bound-record-changed" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "stale", verdict := .refused .noRow } := by decide
+example : step document "stale" "bound-record-changed" { principal := .system, system := "projector", party := false, overriding := false } (fun _ => false) = { to := "stale", verdict := .refused .noRow } := by decide
+example : step document "stale" "bound-record-changed" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "stale", verdict := .refused .noRow } := by decide
+example : step document "published" "draft" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "published", verdict := .refused .noRow } := by decide
+example : step document "published" "draft" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "published", verdict := .refused .noRow } := by decide
+example : step document "published" "draft" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "published", verdict := .refused .noRow } := by decide
+example : step document "published" "draft" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "published", verdict := .refused .noRow } := by decide
+example : step document "published" "approve" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "published", verdict := .refused .noRow } := by decide
+example : step document "published" "approve" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "published", verdict := .refused .noRow } := by decide
+example : step document "published" "approve" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "published", verdict := .refused .noRow } := by decide
+example : step document "published" "approve" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "published", verdict := .refused .noRow } := by decide
+example : step document "published" "publish" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "published", verdict := .refused .noRow } := by decide
+example : step document "published" "publish" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "published", verdict := .refused .noRow } := by decide
+example : step document "published" "publish" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "published", verdict := .refused .noRow } := by decide
+example : step document "published" "publish" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "published", verdict := .refused .noRow } := by decide
+example : step document "published" "bound-record-changed" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "published", verdict := .refused .authority } := by decide
+example : step document "published" "bound-record-changed" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "published", verdict := .refused .authority } := by decide
+example : step document "published" "bound-record-changed" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "published", verdict := .refused .authority } := by decide
+example : step document "published" "bound-record-changed" { principal := .system, system := "projector", party := false, overriding := false } (fun _ => false) = { to := "stale", verdict := .moved } := by decide
+example : step document "published" "bound-record-changed" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "published", verdict := .refused .authority } := by decide
+example : step document "missing" "no-such-event" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "missing", verdict := .refused .noEvent } := by decide
+example : step document "missing" "no-such-event" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "missing", verdict := .refused .noEvent } := by decide
+example : step document "missing" "no-such-event" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "missing", verdict := .refused .noEvent } := by decide
+example : step document "missing" "no-such-event" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "missing", verdict := .refused .noEvent } := by decide
+
 /-! ## gap: 98 cases over 5 states and 4 events -/
 
 example : step gap "unread" "evidence-matches" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "unread", verdict := .refused .authority } := by decide
