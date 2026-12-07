@@ -756,6 +756,9 @@ else if (cmd === "build" || cmd === "start") {
 } else if (cmd === "authority") {
   // Who may fire each event of the shipped kinds (packages/naive/src/engine/authority.ts, EE-300). --json prints
   // the rows. --check fails when docs/reference/AUTHORITY.md is stale. It reads no venture.
+  // --map widens it to every rule Naive states, coloured by how it is checked (packages/naive/src/checks/rule-map.ts):
+  // proved, model-checked, tested, enforced, checked or not on the machine. --check fails when docs/reference/RULE_MAP.md is stale.
+  if (rest.includes("--map")) process.exit(run("packages/naive/src/checks/rule-map.ts", rest.filter((a) => a !== "--map")));
   process.exit(run("packages/naive/src/engine/authority.ts", rest));
 } else if (cmd === "capabilities") {
   // What the business may do (packages/naive/src/engine/capabilities.ts, P6 of the subphases build plan): each

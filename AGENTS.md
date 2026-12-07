@@ -635,6 +635,9 @@ A document is a surface a person reads; its sections are built from records and 
 Who may move what.
 Some transitions only a person makes; agents do the rest under the gate.
 
+- `naive authority --map [--json] [--md] [--check]` (`packages/naive/src/checks/rule-map.ts`) lists every rule Naive states, coloured by how it is checked, into `docs/reference/RULE_MAP.md`: proved (an event's authority, an absorbing state or a never-widening field of a registered kind, all covered by `packages/naive/lean/Naive/Graph/Machine.lean`, and the theorems in `packages/naive/lean/Naive/`), model-checked (an invariant or property a TLA+ model in `docs/design/models/` names in its configs, a model of the code and not the code), tested (a refusal rule or a frozen field a test names), enforced (a refusal rule no test names), checked (a checker with no test) and not on the machine (a `not-built` exception in `packages/naive/src/checks/graph-coverage.json`).
+  A Lean theorem outside the generated cases is linked to the code by name only, and a rule written only in prose is not on the map (not built).
+  `--check` fails when the page is stale.
 - `node packages/naive/src/checks/check-governance.ts <dir>` checks ownership, boards, founder agreements and exits; `node packages/naive/src/engine/payouts.ts <venture dir> [value]` computes who gets what in a sale (EE-022).
 - Permissions are configuration, not decisions (EE-308, `packages/naive/src/engine/permissions.ts`): one permission configuration per role, record type `permission` at `it/permissions/<role>.json` (route `it/permissions/[id]`, function `it`, because APQC 8.0 puts identity and access management under IT), holding that role's write reach, the decision classes it holds, the decisions it may take and the tools it needs.
   A decision record keeps questions and answers and never holds who may decide.
