@@ -211,7 +211,7 @@ Everything here runs on the laptop, one CLI process per command, over the ventur
 - `OnlyAPersonActivates`: only a person moves a worker into active, by activate, resume, a person's spawn or apply.
 - `TokenOnlyWhileLive`: an unrevoked token belongs to a live worker, because ending and expiring revoke it.
 
-On the code as it was, TLC broke two of them. Its shortest path for `AppliedMatchesChoice` (`Apply.cfg`, 4 states):
+On the code as it was, TLC broke two of them. `AppliedMatchesChoice` breaks in 4 states (`Apply.cfg`). TLC prints one 4-state path (decide A, end A's worker, apply); this one, of the same length, shows the cause more plainly:
 
 1. The lead has filed the plan, so A's worker and B's worker are both proposed.
 2. A person decides the plan as B.
@@ -237,7 +237,7 @@ To run it, run TLC from `docs/design/models/staffing/` on `Staffing.tla` with `F
 - Trigger: `naive decide staffing-plan --by <person> --answer <candidate>`, then `naive staffing apply --by <person>`.
 - Steps: apply reads the gates, the decision and the plan's workers. It ends each other candidate's worker that has not ended (status `ended`, `ended_how` revoked, its tokens revoked in `.naive/worker-tokens.json`), activates each proposed worker of the chosen candidate with `decision: staffing-plan`, and deploys the chosen candidate afresh when all its workers have ended.
 - Authority: only a person applies. An acting agent is refused (rule `person-only`), even when it names a person. A worker moves into active only through the worker kind's `activate` row, which refuses an agent.
-- Failure path: refused, with nothing written, while the specs no longer reach 1B, while no decision exists, and while the decision is open, withdrawn or decided as no candidate. A move that fails partway leaves the workers already moved as they are; a rerun continues from there.
+- Failure path: refused, with nothing written, while the specs no longer reach 1B, while no decision exists, and while the decision is open, withdrawn or decided as no candidate. A move that fails partway leaves the workers already moved as they are. A rerun finishes ending and activating them, but if it stopped while deploying fresh workers for a chosen candidate whose workers had all ended, the roles not yet deployed stay undeployed, because the candidate no longer reads as all ended (not handled). Two `naive staffing apply` processes at once can each deploy (no lock, not built).
 - Ends: with the chosen workers active and `naive staffing status` reading `deployed`. A second apply changes nothing.
 
 ### 3. The plan decided again
