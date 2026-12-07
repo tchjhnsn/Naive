@@ -6454,6 +6454,66 @@
           "expect": "exists"
         }
       ]
+    },
+    {
+      "id": "EE-311",
+      "date": "2026-12-07",
+      "decision": "A role declares the tools it needs beside the skills it uses: `tools` in its role.json, `required` and `preferred`, each entry naming a capability cluster from packages/naive/src/functions/it/capability-clusters.json or a tool kind from its visibility rubric, with an optional `why`, and never a vendor, a host or a secret. A role that declares none derives them: a `<function>-agent` takes its function module's `clusters`, a lead takes every cluster its portfolio's functions rely on, all preferred, and any other role takes none. That declaration is a ceiling. A business configures what a role actually reaches in its permission record (it/permissions/<role>.json, EE-308): `tooling.connections`, the ids of the connections (EE-310) the role may use, each filling a cluster the role's own tools name. The field is reach, so it joins the write globs and the decision rights in the permission kind's `never_widens` and one more tool goes through a person as one more glob does; the cap itself is refused in every status and for a person too, because that ceiling is not a business's to loosen. A list narrows, null narrows nothing, and an empty list is a role that reaches no tool. `providerProfiles` and `policyFor` take it as the third filter beside the owning function and the connected state, so a worker's sandbox policy names only connections its role is configured for. Every agent brief carries the tools and what answers them, and check-connections.ts reports, for each role acting in a business, every required tool nothing it may reach answers, as a report and never a failure.",
+      "why": "K7 of the plugin setup build plan (docs/design/PLUGIN_SETUP_BUILD_PLAN_2026-12-06.md) and sections 2.1, 3, 3.3 and 3.4 of its spec: Naive ships agents rather than skills, and what a Claude Code plugin listing calls a connector is this per-agent tooling. Nothing said which tools a role needs, so nothing could tell a business which connections to make, nothing bounded which of them an agent could reach, and a worker's sandbox named every connected connection its function owned. Clusters and tool kinds are used rather than vendors so the declaration stays a kind of tool, which is what the capability cluster catalog is for, and the ceiling-and-configuration shape is the one the write reach and the decision rights already have.",
+      "status": "in-force",
+      "related": [
+        "EE-163",
+        "EE-229",
+        "EE-300",
+        "EE-304",
+        "EE-308",
+        "EE-309",
+        "EE-310"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/role-tools.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/role.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/records/permission.schema.json",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/kinds/permission.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/runtime-providers.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/agents/brief.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/checks/check-connections.ts",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
     }
   ]
 }
