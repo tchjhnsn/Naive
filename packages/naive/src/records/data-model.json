@@ -3917,6 +3917,42 @@
       "note": "One outside system a venture connects, under the thesis's eight-point connection contract: authoritative records and fields as source map rules, sync direction, scoped reads and writes, signed events, the external id with provenance and last-synced time, actions with their approval class, idempotency and reconciliation, and the exit plan, plus what goes stale, blocks or degrades when it fails. Owned by the it function. It says what is allowed and authoritative; the app's connectors act (lead agents design, build plan item 7)"
     },
     {
+      "id": "permission",
+      "layer": "governance",
+      "function": "it",
+      "level": "venture",
+      "data": "master",
+      "schema": "packages/naive/src/records/permission.schema.json",
+      "generator": "packages/naive/src/engine/generators/permission.ts",
+      "paths": [
+        "instance/**/it/permissions/*.json",
+        "packages/naive/src/records/examples/**/it/permissions/*.json"
+      ],
+      "refs": [
+        {
+          "field": "role",
+          "to": "role",
+          "checked_by": "packages/naive/src/checks/check-delegation.ts"
+        },
+        {
+          "field": "grants[].class",
+          "to": "decision-rights",
+          "checked_by": "packages/naive/src/checks/check-delegation.ts"
+        },
+        {
+          "field": "decision_rights[].class",
+          "to": "decision-rights",
+          "checked_by": "packages/naive/src/checks/check-delegation.ts"
+        },
+        {
+          "field": "tooling.required",
+          "to": "capability-cluster",
+          "checked_by": "packages/naive/src/checks/check-delegation.ts"
+        }
+      ],
+      "note": "One role's permission configuration (EE-306): its write reach, the decision classes it holds, what it may decide and the tools it needs, in one record per role. Permissions are configuration, not decisions. Owned by the it function, because APQC 8.0 puts identity and access management under IT. The founder's delegation and the role's own derived reach are the ceiling: packages/naive/src/checks/check-delegation.ts refuses a record that passes either, and the door refuses the write. Tightening is a plain write; widening moves the record to widening with the security-loosening decision it waits on, and only a person's answer puts the wider reach in place. Its status follows the permission kind in packages/naive/src/engine/kinds/permission.ts, and a role with no active record keeps the reach packages/naive/src/engine/agents/reach.ts derives for it. Route it/permissions/[id]"
+    },
+    {
       "id": "glossary",
       "layer": "knowledge",
       "function": null,

@@ -114,6 +114,7 @@
   "records": [
     "decision-rights",
     "role",
+    "permission",
     "pillar",
     "ownership",
     "board",
