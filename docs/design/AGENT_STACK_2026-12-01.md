@@ -156,9 +156,9 @@ A worker's sandbox follows its statechart (`packages/naive/src/engine/agents/wor
 stateDiagram-v2
   [*] --> proposed: deploy
   proposed --> active: a person activates / create sandbox from policyFor, prover checks boundary
-  active --> suspended: suspend / stop sandbox (generation ends, tokens revoked)
-  suspended --> active: a person resumes / new sandbox generation, policy regenerated
-  active --> ended: end or expire / delete sandbox
+  active --> suspended: suspend / stop sandbox (generation ends; tokens stop answering until resume)
+  suspended --> active: a person resumes / delete the stopped sandbox, new generation, policy regenerated
+  active --> ended: end or expire / tokens revoked, delete sandbox
   suspended --> ended: end or expire / delete sandbox
   proposed --> ended: end
   ended --> [*]
@@ -431,6 +431,179 @@ The direction this sets for later work:
 1. Every port is registered one way, with `registerHook` in `packages/naive/src/core/runtime.ts`. An environment command such as `NAIVE_JUDGE_CMD` becomes the laptop default for that hook rather than a second mechanism. Not built.
 2. Each port gets a contract in its README: what Naive sends, what it expects back, and how it fails closed when no adapter is registered. Not built.
 3. A new piece of work in another layer is an adapter behind an existing port, or a new port with a contract, and it still passes the three tests of section 4.
+
+## Runtime view
+
+How a digital worker runs in a sandbox, step by step, and what happens when a step fails.
+Laptop means a builder's machine with OpenShell.
+Hosted means Mentura's servers.
+Each scenario says what is built and what is not.
+
+### State model checked first
+
+The worker's status, its token and its sandbox were modelled in TLA+ before this section was written (`docs/design/models/hosted-worker/Worker.tla`).
+The bridge runs only when someone runs `naive workers sandbox sync`, so the model lets the status move first and the sandbox follow later, one pending action at a time.
+TLC checked four rules: a token stays unrevoked only until the worker ends, every sandbox OpenShell holds is one the bridge logged, at most one sandbox runs, and once the worker has ended and sync has caught up no sandbox is left.
+
+On the code as it was, TLC broke the last three:
+
+1. A create that fails halfway (3 steps): a person activates the worker, and sync runs `openshell sandbox create`, which succeeds, then `openshell policy apply`, which fails. The hook threw, the bridge logged nothing, and the sandbox kept running. The next sync made a second one beside it, and an end later deleted only the second.
+2. Resume (9 steps, `Resume.cfg`): a person activates the worker, suspends it, resumes it and ends it, and sync runs after each. Sync creates generation 1, stops it, creates generation 2 and deletes generation 2. Generation 1 stays stopped at OpenShell for good, because the bridge's view holds only the newest sandbox id.
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> none: deploy, then a person activates
+  none --> running: sync creates generation 1
+  running --> stopped: suspend, sync stops it
+  stopped --> both: resume, sync creates generation 2
+  both --> leftover: end, sync deletes generation 2
+  leftover: generation 1 still stopped (broke the rule)
+```
+
+The fixes: the OpenShell hook deletes the sandbox it made before it reports a failure, and a resume deletes the stopped sandbox it replaces before it creates the next generation, under its own log key, so a create that then fails is still pending on the next sync.
+With both, TLC finds no broken rule (`Fixed.cfg`, which sets `CleanupRule` to `resume`, 295 distinct states; `Worker.cfg` and `Resume.cfg` set it to `current`, the code before the fix).
+The model does not cover a crash between a create that succeeded and the line the bridge then logs, which can still leave a sandbox the bridge does not know about.
+`packages/naive/src/engine/agents/openshell-bridge-test.ts` replays both paths: each fails on the old code and passes on the new.
+
+### 1. Deploy, activate and hand over a token
+
+Trigger: an agent or a person deploys a worker for a task.
+Authority: only a person activates, and only a person issues a token.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor P as Person
+  participant L as Lead or function agent
+  box Laptop or Hosted
+    participant N as naive workers
+    participant R as Router and gate
+    participant B as Bridge (sandbox sync)
+    participant T as Token store (.naive/worker-tokens.json)
+  end
+  box Outside
+    participant O as OpenShell
+  end
+  L->>N: deploy <role> --sponsor <person>
+  N->>R: write operations/workers/<id>.json, status proposed
+  P->>N: activate <id> --by <person>
+  N->>R: status active (an agent's activate is refused)
+  P->>N: token <id> --by <person>
+  N->>T: keep the sha256, print the token once
+  P->>B: sandbox sync --api <host:port>
+  B->>B: policyFor(worker), refused if wider than its role
+  B->>O: openshell-prover check --boundary (when installed)
+  B->>O: sandbox create, policy apply, provider attach worker-token
+  alt a step after create fails
+    B->>O: sandbox delete <id>
+    B-->>P: error, nothing logged, the next sync tries again
+  else all succeed
+    B->>B: append create to .naive/sandboxes.jsonl
+  end
+```
+
+End state: one sandbox running, its policy no wider than the worker's role, and the worker token held by the person who gives it to the sandbox's provider.
+Built: all of it on a laptop.
+Not built: the person handing the token to OpenShell is a manual step, and hosted sync refuses (scenario 5).
+
+### 2. The worker writes, and a write is refused
+
+Trigger: the harness inside the sandbox calls the Naive API.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  box Sandbox
+    participant H as Harness and Naive plugin
+    participant S as OpenShell supervisor
+  end
+  box Laptop or Hosted
+    participant A as Naive API
+    participant R as Router and gate
+    participant V as Provenance
+  end
+  H->>S: PUT /ventures/<v>/<route>
+  S->>S: allowed by the policy? (PUT only on worker.writes)
+  S->>A: same call, Authorization Bearer <token> added
+  A->>A: token not revoked, worker active and unexpired
+  alt token no longer answers
+    A-->>H: 401
+  else route outside the worker's writes
+    A->>R: write
+    R-->>H: refused, rule worker-reach
+  else allowed
+    A->>R: write as the worker
+    R->>R: schema, gate (an agent's write may be held as a draft)
+    R->>V: provenance line with agent.token
+    A-->>H: 200
+  end
+```
+
+Built: tokens, the 401, worker-reach and the provenance line.
+Not built: `naive api --require-token` is off unless passed, so without it the API still takes the `x-mentura-actor` header.
+
+### 3. Suspend and resume
+
+Trigger: the deployer, the worker or a person suspends; only a person resumes.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor P as Person
+  participant N as naive workers
+  participant A as Naive API
+  participant B as Bridge
+  participant O as OpenShell
+  P->>N: suspend <id>
+  Note over A: the token stops answering at once (worker not active)
+  P->>B: sandbox sync
+  B->>O: sandbox stop generation 1
+  P->>N: resume <id> --by <person>
+  Note over A: the same token answers again
+  P->>B: sandbox sync
+  B->>O: sandbox delete generation 1
+  B->>O: sandbox create generation 2, policy regenerated
+```
+
+Suspend does not revoke tokens, so a resumed worker needs no new one.
+Between a status change and the next sync, the sandbox keeps running as it was, though its API calls are refused.
+Built: all of it.
+Not built: sync on every status change.
+
+### 4. End or expire
+
+Trigger: someone ends the worker, or `naive workers expire` finds its expiry passed.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant N as naive workers
+  participant T as Token store
+  participant B as Bridge
+  participant O as OpenShell
+  N->>N: status ended (absorbing)
+  N->>T: revoke every token of the worker
+  B->>O: sandbox delete (at the next sync)
+```
+
+End state: no token answers and, after sync, no sandbox is left.
+A gap the model names: until sync runs, the sandbox can still reach the model endpoint and any host a person approved, though not the Naive API.
+
+### 5. Hosted today
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant M as Mentura host
+  participant B as Bridge
+  M->>B: sandbox sync with NAIVE_RUNTIME=hosted
+  B->>B: hostHook("agent")
+  B-->>M: missingHook refusal, nothing created
+```
+
+Mentura registers only the `judge` hook (`packages/platform/integrations/typesafe-judge.ts` in tchjhnsn/mentura3), so a hosted worker run is refused today.
+Not built: an `agent` hook on Mentura, and the checkout and commit around a hosted sync, which `HOSTED_WORKING_COPY_2026-11-07.md` describes for other commands.
 
 ## Sources
 
