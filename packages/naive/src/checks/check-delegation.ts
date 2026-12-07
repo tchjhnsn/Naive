@@ -13,6 +13,10 @@
 //     an expiry no earlier; a never-redelegated class is passed on by nobody; every chain reaches
 //     the root without a cycle.
 //   extends: the template's never_redelegated and one_way_doors bind too; one it cannot read fails.
+//   permissions (EE-306): each it/permissions/<role>.json a business keeps names the role its file name does, a
+//     status the permission kind knows, write globs inside the reach that role derives, and decision classes
+//     backed by a live grant to it in this delegation; a widening record names its decision. The delegation is the
+//     ceiling, so a record that passes it fails here as well as at the router.
 //
 //   node packages/naive/src/checks/check-delegation.ts [venture dir | delegation.json] [--today YYYY-MM-DD]
 //
@@ -24,6 +28,7 @@ import { grantBacked, liveGrant, readDelegation } from "../core/venture-paths.ts
 import { loadRoles, type Role } from "../roles/roles.ts";
 import { independent } from "./verify.ts";
 import { readSchema } from "../records/index.ts";
+import { ceilingErrors, readPermissions } from "../engine/permissions.ts";
 import type { Delegation, DecisionRights, DepartmentCatalog } from "../records/types/records.d.ts";
 import { now } from "../platform/clock.ts";
 
@@ -114,6 +119,11 @@ d.grants.forEach((g, i) => {
   if (!b.ok) errors.push(`${at}: exceeds its grantor's authority: ${b.why}`);
 });
 
+// Permission configurations (EE-306): the delegation is the ceiling, so a business's records are held to it here.
+// A record is checked as it stands, drafted ones included: one nobody could activate is a defect, not a draft.
+const permissions = venture ? readPermissions(venture) : [];
+for (const p of permissions) errors.push(...ceilingErrors(venture as string, p));
+
 const where = file.startsWith(root) ? file.slice(root.length) : file;
 if (errors.length) { console.log(errors.map((e) => `FAIL  ${e}`).join("\n")); console.log(`${where}: ${errors.length} error(s)`); process.exit(1); }
-console.log(`${where}: ${d.grants.length} grants, ${roles.size} roles: every chain reaches ${d.root}, no role verifies itself${leads.length ? `; ${leads.length} leads cover the ${functions.size} functions once each` : ""}`);
+console.log(`${where}: ${d.grants.length} grants, ${roles.size} roles: every chain reaches ${d.root}, no role verifies itself${leads.length ? `; ${leads.length} leads cover the ${functions.size} functions once each` : ""}${permissions.length ? `; ${permissions.length} permission configurations inside the ceiling` : ""}`);
