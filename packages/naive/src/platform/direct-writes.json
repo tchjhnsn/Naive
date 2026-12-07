@@ -81,6 +81,10 @@
       "writes": 1,
       "why": "An append to the lint findings log under .naive/, the one writer for the publish lint and the artifact lint (EE-231); moved here from publish-lint.ts"
     },
+    "packages/naive/src/engine/migrations/hidden-layout.ts": {
+      "writes": 2,
+      "why": "Cannot move yet: the rename that moves files to the new layout, and the layout field of the venture record, which the upgrade command logs after the migration returns; fold the two when that line moves into the migration"
+    },
     "packages/naive/src/engine/migrations/src-layout.ts": {
       "writes": 2,
       "why": "Cannot move yet: the rename that moves files to the new layout, and the layout field of venture.json, which the upgrade command logs after the migration returns; fold the two when that line moves into the migration"
