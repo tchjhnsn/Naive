@@ -755,6 +755,11 @@ export function rollback(dir: string, id: string, to: string | number, { by, via
   const old = (d.versions ?? []).find((v) => v.version === Number(to));
   if (!old) return { ok: false, error: `${id} has no version ${to}` };
   if (old.status !== "decided") return { ok: false, error: `${id} version ${to} was never decided; only a decided version can be restored` };
+  // A rollback decides again, so it asks the table like approve does: a withdrawn decision stays withdrawn.
+  const moved = transition(d.status, d.status === "decided" ? "revise" : "decide", "person");
+  if (moved.refused) return { ok: false, error: `${id}: ${moved.refused.why}` };
+  // An idea a person took off the table is never the answer (EE-211), restored or not.
+  if (withdrawnCandidate(d, old.answer)) return { ok: false, error: `${id} version ${to} answered ${old.answer}, which was withdrawn: put it back with mentura option add (reopen ${id} first if it is decided), then roll back` };
   const n = nextVersion(d);
   const { signer: _claimed, signer_account: _account, ...restored } = old.provenance ?? {};
   const out = { ...n, status: "decided", answer: old.answer, ...(old.options ? { options: old.options } : {}), rolled_back_from: Number(to), provenance: { ...restored, drafted_by: old.provenance?.drafted_by ?? { kind: "person", id: by }, approved_by: by, approved_at: clockNow().toISOString().replace(/\.\d+Z$/, "Z"), phase: load(join(dir, "venture.json")).phase, wording: "own", via } };

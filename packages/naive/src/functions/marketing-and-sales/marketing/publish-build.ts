@@ -17,7 +17,8 @@
 // In order, and any failure stops the build:
 //   0. copy     ./copy.ts (EE-216): text before design. Every element the sitemap plans has a message record a
 //               person stands behind, or the build is refused and names the elements. A person who chose the
-//               one-shot decision passes, and the build record says the output is unapproved
+//               one-shot decision passes, and the build record says the output is unapproved. The gate runs
+//               again before the record, and a change while the builders ran refuses the build
 //   1. gate     packages/naive/src/engine/check-public.ts (EE-064): every public variant names its source,
 //               audience and approver, and copies no ten-word run of its source
 //   2. compile  each field reaches the output only through packages/naive/src/engine/visibility.ts publicValue: the field
@@ -150,6 +151,12 @@ export function build(channel: string, dir: string, opts: { out?: string, channe
   }
   for (const l of leaks(outputs.map((o) => o.file), { venture: dir })) errors.push(`${relative(out, l.file)} matches ${l.pattern}: "${l.text}"`);
   if (errors.length) return { ok: false, channel, stage: "verify", errors };
+  // The copy gate again (docs/design/models/copy/Copy.tla): a section planned, or the one-shot choice taken
+  // back, while the builders ran would otherwise leave a record that says what stage 0 saw and no longer holds.
+  const after = copyGate(dir);
+  if (!after.ok || after.mode !== copy.mode || after.unapproved.join() !== copy.unapproved.join()) {
+    return { ok: false, channel, stage: "copy", errors: [`the text changed while the pages were built (${copy.mode}, unapproved: ${copy.unapproved.join(", ") || "none"}; now ${after.mode}, unapproved: ${after.unapproved.join(", ") || "none"}): build again`, ...after.errors] };
+  }
   // 5. record
   const all = variants(dir);
   const record: BuildRecord = {

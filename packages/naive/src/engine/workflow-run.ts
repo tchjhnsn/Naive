@@ -66,7 +66,7 @@ export function stepTask(flow: DueWorkflow & { goal?: string }, step: Step, sess
 }
 
 /** One step: the harness run under the step's session, timed by the runner, its evidence read from the log. */
-export function runStep(dir: string, flow: DueWorkflow, step: Step, run: string, role: string, harness: string, judged?: string, about?: string | null, subject?: string): StepResult & { failed?: string } {
+export function runStep(dir: string, flow: DueWorkflow, step: Step, run: string, role: string, harness: string, judged?: string, about?: string | null, subject?: string, began?: string): StepResult & { failed?: string } {
   const session = sessionOf(run, step.id);
   const file = join(dir, ".naive", "runs", run, `${step.id}.json`);
   mkdirSync(join(dir, ".naive", "runs", run), { recursive: true });
@@ -74,7 +74,9 @@ export function runStep(dir: string, flow: DueWorkflow, step: Step, run: string,
   const b = agentBrief(role, dir);
   if (b instanceof Error) return { step: step.id, status: "skipped", why: `no brief for ${role}: ${b.message}`, session, failed: b.message };
   const prompt = agentPrompt({ ...b, workflows: (b.workflows ?? []).filter((w) => w.id === flow.id) }, stepTask(flow, step, session, judged, about), dir);
-  const started = now().toISOString();
+  // A step run again after a crash keeps the start it had (began, stored as its own activity), so the lines its first
+  // attempt wrote under the same session stay inside its window.
+  const started = began ?? now().toISOString();
   const [bin, ...args] = harness.trim().split(/\s+/);
   const p = spawnSync(bin, args, { input: prompt, stdio: ["pipe", "inherit", "inherit"], cwd: dir, env: { ...process.env, MENTURA_ACTOR_ID: role, MENTURA_SESSION: session, NAIVE_RUN: run, NAIVE_STEP: step.id, NAIVE_STEP_RESULT: file, ...(subject ? { NAIVE_SUBJECT: subject } : {}) } });
   const ended = now().toISOString();
@@ -113,7 +115,7 @@ export type StepOutcome = StepResult & { failed?: string; handoff?: Handoff };
  * call of none settles the step that takes it as nothing to record and starts no agent; a screen's none settles every
  * later step (EE-263). `prior` is the latest handoff that may still apply.
  */
-export async function runEngineStep(dir: string, flow: DueWorkflow, step: Step, run: string, role: string, harness: string, prior: Handoff | null, about?: string | null, subject?: string): Promise<StepOutcome> {
+export async function runEngineStep(dir: string, flow: DueWorkflow, step: Step, run: string, role: string, harness: string, prior: Handoff | null, about?: string | null, subject?: string, began?: string): Promise<StepOutcome> {
   const session = sessionOf(run, step.id);
   const engine = step.engine ?? "generate";
   const takes = prior && (prior.rest || step.id === prior.to) ? prior : null;
@@ -123,10 +125,10 @@ export async function runEngineStep(dir: string, flow: DueWorkflow, step: Step, 
   if (engine === "judge") {
     const o = await judgeStep(dir, step, run, session, flow);
     if (o.kind === "judged") return { ...o.result, handoff: o.handoff };
-    return { ...runStep(dir, flow, step, run, role, harness, undefined, about, subject), engine: { declared: "judge", by: "agent", why: `the agent ran this judge step because ${o.why}` } };
+    return { ...runStep(dir, flow, step, run, role, harness, undefined, about, subject, began), engine: { declared: "judge", by: "agent", why: `the agent ran this judge step because ${o.why}` } };
   }
-  if (engine === "code") return { ...runStep(dir, flow, step, run, role, harness, undefined, about, subject), engine: { declared: "code", by: "agent", why: "a code step's runner is not built, so the agent ran it" } };
-  return { ...runStep(dir, flow, step, run, role, harness, takes?.task || undefined, about, subject), engine: { declared: engine, by: "agent" } };
+  if (engine === "code") return { ...runStep(dir, flow, step, run, role, harness, undefined, about, subject, began), engine: { declared: "code", by: "agent", why: "a code step's runner is not built, so the agent ran it" } };
+  return { ...runStep(dir, flow, step, run, role, harness, takes?.task || undefined, about, subject, began), engine: { declared: engine, by: "agent" } };
 }
 
 /** Runs one workflow of the venture step by step through the harness, records the run with its package, and checks it. */
@@ -159,7 +161,10 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
       let failed: string | null = null;
       let prior: Handoff | null = null;
       for (const s of flow.steps ?? []) {
-        const r = await step(`step/${s.id}`, async () => runEngineStep(dir, flow, s, run, actor, harness, prior, about, given));
+        // The step's start is an activity of its own, so a step run again after a crash keeps its first start and its
+        // first attempt's writes count as its evidence (docs/design/models/workflow-run/WorkflowRun.tla).
+        const began = await step(`began/${s.id}`, async () => now().toISOString());
+        const r = await step(`step/${s.id}`, async () => runEngineStep(dir, flow, s, run, actor, harness, prior, about, given, began));
         const { failed: why, handoff, ...result } = r;
         // A call holds until the step that takes it has run; a screen's none holds to the end of the run.
         prior = handoff ?? (prior && (prior.rest || prior.to !== s.id) ? prior : null);
