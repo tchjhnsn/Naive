@@ -9,6 +9,10 @@
       "writes": 2,
       "why": "With --fix-pins or --confirm, this repository's docs (repinned line numbers) and doc-claims.lock.json; no record"
     },
+    "packages/naive/src/checks/check-effect-foundation.ts": {
+      "writes": 1,
+      "why": "With --fix, this repository's effect-foundation.json baseline, lowered to what the code holds; no record"
+    },
     "packages/naive/src/checks/check-nextjs-status.ts": {
       "writes": 1,
       "why": "A generated docs page in this repository"
