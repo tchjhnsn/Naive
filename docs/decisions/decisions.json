@@ -6284,6 +6284,39 @@
           "expect": "exists"
         }
       ]
+    },
+    {
+      "id": "EE-305",
+      "date": "2026-12-06",
+      "decision": "A route is a derived node kind of the venture graph, `route`, with three states: locked, open and held. It has no events. It is locked while something it requires is not done (its capability, or a prerequisite record, meeting or decision), held while it is open and a record it contains is a draft the gate holds for a person, and open otherwise; locked beats held. Every runtime view and workflow view names, at each step, the route the step writes and that route's state. The node kinds are listed once, in engine/kinds/index.ts, which the door's registry, the Lean generator and the coverage check read; the gap kind joins the runtime registry. check-graph-coverage fails when an element graph node kind or a status-like enum field in a record schema is neither covered by a node kind nor listed in checks/graph-coverage.json with a reason of a fixed class (not-built, event, payload, reference, grade, classification). The exceptions only shrink.",
+      "why": "Torian, 2026-12-06: the stateful graph is the product, everything with a state is a node on it, and anything that is not gets audited for why. The audit that day found 3 kinds on the machine, 1 of 79 schema status fields driven by it, and recommended a route not be a node; Torian pointed out that routes appear in runtime and workflow views, and that the capability lock, the prerequisites lock and the gate already give a route a state. He asked that the rule be encoded so the mistake is not repeated.",
+      "status": "in-force",
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/kinds/route.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/kinds/index.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/checks/check-graph-coverage.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/checks/graph-coverage.json",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
     }
   ]
 }

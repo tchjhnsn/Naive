@@ -377,7 +377,7 @@ The hosted store, tenants, the hosted runner, the hosted MCP server and billing 
 
 ## 10. Statecharts, checked with TLC
 
-Every object this spec names is drawn here as a statechart. Each one is a TLA+ model that TLC checked, drawn by pstack's `statechart` tool (pstack 0.15.51, TLA+ tools 1.8.0). The models, their views and the charts are in [statecharts/plugin-setup/](statecharts/plugin-setup/). To redraw one, run `TLA2TOOLS=<tla2tools.jar> <pstack>/skills/statechart/scripts/statechart <Model>.tla --config <Model>.cfg --view view.mjs --out <new folder>` from its folder.
+Every object this spec names is drawn here as a statechart. Each one is a TLA+ model that TLC checked, drawn by pstack's `statechart` tool (pstack 0.15.51, TLA+ tools 1.8.0). The models, their views and the charts are in [models/plugin-setup/](models/plugin-setup/). To redraw one, run `TLA2TOOLS=<tla2tools.jar> <pstack>/skills/statechart/scripts/statechart <Model>.tla --config <Model>.cfg --view view.mjs --out <new folder>` from its folder.
 
 Each chart hides only the steps that leave the state as it is, such as an agent adding a candidate or a worker writing. Every rule listed held, and no state is unreachable or stuck.
 

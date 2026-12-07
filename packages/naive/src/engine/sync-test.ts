@@ -421,6 +421,27 @@ try {
   expect("a sign-in that is never approved ends at the host's expiry and says to run link again",
     /expired before it was approved/.test(expired) && /naive sync link/.test(expired) && polls > 1, { expired, polls });
 
+  // --- a push never moves the point past a write this copy has not pulled ---------------------------------------
+  // The shortest bug path TLC found in the sync model (docs/design/OFFLINE_SYNC_2026-11-25.md, Runtime view,
+  // scenario 4): one copy pushes record x; another copy, which never pulled since, pushes record y. Its push is
+  // accepted, because y's base still matches, and the host answers the head read before the push. If the client
+  // took that as its sync point, its next pull would ask for changes after x's write and never see x.
+  const north = workingCopy("north"), south = workingCopy("south");
+  await link(north, "lumen", { host: origin, log: () => {}, sleep: async () => {} });
+  await link(south, "lumen", { host: origin, log: () => {}, sleep: async () => {} });
+  await pull(north, {});
+  await pull(south, {});
+  write(north, CONSTRAINTS, { ...(read(north, CONSTRAINTS) as { [k: string]: Json }), updated: "2026-12-06" });
+  await push(north, {});
+  const people = "people/people.json";
+  write(south, people, { ...(read(south, people) as { [k: string]: Json }), updated: "2026-12-06" });
+  const southPush = await push(south, {});
+  expect("the second copy's push of another record is accepted", southPush.pushed.some((p) => p.path === people), southPush);
+  await pull(south, {});
+  expect("after its own push, a copy still receives the record another copy pushed before it",
+    (read(south, CONSTRAINTS) as { updated?: string }).updated === "2026-12-06", read(south, CONSTRAINTS));
+  await pull(laptop, {}); // the laptop takes north's and south's writes, so the checks below start from a current copy
+
   // --- the pieces the flow above does not reach -----------------------------------------------------------------
   const darwin = keychainCli("darwin"), linux = keychainCli("linux");
   expect("macOS uses security and Linux secret-tool, under Naive's own service name",

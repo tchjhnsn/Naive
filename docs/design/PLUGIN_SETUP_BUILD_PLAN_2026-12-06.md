@@ -2,7 +2,7 @@
 
 What changes: every object in [PLUGIN_SETUP_AND_BUSINESS_FOLDER_2026-12-06.md](PLUGIN_SETUP_AND_BUSINESS_FOLDER_2026-12-06.md) becomes a kind on the venture graph machine (`packages/naive/src/platform/graph/machine.ts`), following the statecharts TLC checked in that document's section 10, and the business folder takes the layout Torian approved. Nothing here starts before Torian's go. One item per pull request, against main, each opened as a draft and marked ready once.
 
-Each kind PR has the same shape as the worker kind: a table in `packages/naive/src/engine/kinds/<kind>.ts`, registered in `packages/naive/src/engine/agents/workers.ts`, the door in `packages/naive/src/platform/graph/admit.ts` for its record writes, and `node scripts/graph-lean.ts` regenerating `GraphTables.lean` and `GraphCases.lean` so the kind gets every theorem of `Graph/Machine.lean`. The TLA+ model in `docs/design/statecharts/plugin-setup/<kind>/` is the reference: each invariant there becomes a case or a row rule.
+Each kind PR has the same shape as the worker kind: a table in `packages/naive/src/engine/kinds/<kind>.ts`, registered in `packages/naive/src/engine/agents/workers.ts`, the door in `packages/naive/src/platform/graph/admit.ts` for its record writes, and `node scripts/graph-lean.ts` regenerating `GraphTables.lean` and `GraphCases.lean` so the kind gets every theorem of `Graph/Machine.lean`. The TLA+ model in `docs/design/models/plugin-setup/<kind>/` is the reference: each invariant there becomes a case or a row rule.
 
 ## Landing order and dependencies
 

@@ -69,10 +69,11 @@ import { VENTURE_ROLES, isPersonRole, loadRoles } from "../../roles/roles.ts";
 import { TEAMS, readTeam, vacantSeat } from "./teams.ts";
 import { eventBetween, fieldRules, transition, worker, REGISTERED as WORKER_KIND } from "../kinds/worker.ts";
 import type { Actor, Phase, WorkerEvent } from "../kinds/worker.ts";
-import { targetAdmission, targetPart } from "../kinds/target-part.ts";
+import { targetAdmission } from "../kinds/target-part.ts";
 import { admit, actorOf, registerDecoder } from "../../platform/graph/admit.ts";
 import type { Actor as GraphActor, Admission } from "../../platform/graph/admit.ts";
-import { kinds, nodeId, register } from "../../platform/graph/machine.ts";
+import { nodeId } from "../../platform/graph/machine.ts";
+import { registerKinds } from "../kinds/index.ts";
 import type { Instant } from "../../platform/graph/machine.ts";
 import type { Cell, Level, RuleDefect } from "../anatomy/cells.ts";
 import { frameworkCells } from "../anatomy/framework.ts";
@@ -823,12 +824,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 export const defaultSponsor = (dir: string): string => founderName(dir);
 
 /**
- * Loads the worker and the target part into the door's registry. The router already imports this module, so a
+ * Loads every node kind into the door's registry (engine/kinds/index.ts) and the worker's and the target part's decoders. The router already imports this module, so a
  * write finds the decoders without a new import from the router into the kinds. Called once.
  */
 export function loadAuthority(): void {
-  if (!kinds().has(worker.id)) register(worker);
-  if (!kinds().has(targetPart.id)) register(targetPart);
+  registerKinds();
   registerDecoder("worker", (before, after, actor) => workerAdmission(before as Worker | null, after as Worker, actor));
   registerDecoder("target-architecture", (before, after, actor) => targetAdmission(before, after, actor));
 }

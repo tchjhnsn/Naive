@@ -518,8 +518,12 @@ export async function push(dir: string, o: Options = {}): Promise<PushResult> {
         if (sent.content === null) Reflect.deleteProperty(bases, acc.path);
         else bases[acc.path] = { version: acc.version, sha256: writeBlob(dir, bytesOf(sent.content)) };
       }
-      writeState(dir, { ...s, bases, point: reply.point, provenance_pushed: provenance.at(-1)?.hash ?? s.provenance_pushed });
-      return { point: reply.point, pushed: reply.accepted, files, retries: attempt };
+      // The point stays where the last pull left it. The host's point is its head before this push, which may sit
+      // above a write another copy pushed since this copy's last pull; taking it would make the next pull skip that
+      // write for good (the shortest bug path of the sync model, docs/design/OFFLINE_SYNC_2026-11-25.md). The next
+      // pull brings this push's own records back, and they merge to nothing.
+      writeState(dir, { ...s, bases, provenance_pushed: provenance.at(-1)?.hash ?? s.provenance_pushed });
+      return { point: s.point ?? "", pushed: reply.accepted, files, retries: attempt };
     }
 
     if (attempt >= 2) {
