@@ -1125,6 +1125,25 @@ How a business folder begins, moves to a newer Naive and takes in what was made 
 - `node packages/naive/src/checks/check-docs-claims.ts` must pass: every command, flag, repository path and route the docs name exists in the code, every relative Markdown link, inline or reference-style, resolves, and every claim pinned to source lines still matches the lines someone confirmed ([check-docs-claims.ts](packages/naive/src/checks/check-docs-claims.ts#L2-L12)).
   HTML `href` and `src` are not checked.
 
+## Effect is the foundation
+
+Effect is what Naive's code is made of, not a library it reaches for (EE-125).
+Every new or changed file that reads or writes files, can fail, runs work at once, calls a process or needs a service is an Effect program.
+
+- Errors are tagged: a program fails with one of the errors in `packages/naive/src/core/effect/errors.ts`, written `return yield* new IoError({ ... })`, never `throw new Error`.
+- Files are reached through `VentureFs` (`packages/naive/src/core/effect/fs.ts`), with `MemoryFs` in a test, never through `node:fs` directly.
+- Effects run only at an entry point: the CLI, the MCP server, the HTTP API, a module's own `if (import.meta.url === ...)` block, or a script of this repository.
+  `runSync` and `runPromise` in `packages/naive/src/core/effect/run.ts` are how code that is not Effect yet calls in, and they belong at that edge, not in the middle of a program.
+- A reusable effect is `Effect.fn("name")` or `Effect.fnUntraced` for a small helper or a hot path, never a function whose whole body is `return Effect.gen(...)`, and extra behaviour is another argument to `Effect.fn` rather than `.pipe`.
+- Pure functions stay plain, and a checker's rules are pure so a test can break each one on a copy.
+- The reference is the vendored source, `repos/effect/LLMS.md` first and then `repos/effect/packages/effect/src` and its tests, never the website or a memory of Effect 3: Effect 4's API differs (`Effect.catch`, `Context.Service`, `Schema.TaggedError`).
+
+`node packages/naive/src/checks/check-effect-foundation.ts` holds the line.
+It counts, per file under `packages/naive/src`, `scripts` and `frameworks`, the seven patterns that mean code runs outside Effect (a synchronous `node:fs` call, `throw new Error`, an effect run away from an entry point, an `async` function, `spawnSync` and its kin, a printed line away from an entry point, and a wrapper that only returns `Effect.gen`), parsed with TypeScript so a string or a comment is not counted.
+`packages/naive/src/checks/effect-foundation.json` is the baseline, what the code holds today, and it may only shrink: the check fails on a file that holds a count and is not listed, on a count above its entry, and on an entry above what the file holds, which the same change must lower (`--fix` lowers them, and never raises one).
+Each count is a defect to fix, not a choice to make silently.
+`--report` prints the totals per pattern and the worst files.
+
 ## TypeScript
 
 Naive is moving from JavaScript to TypeScript in four phases (EE-087): type-check the JavaScript, generate record types from `packages/naive/src/records/*.schema.json`, rename modules to `.ts` folder by folder, and publish compiled JavaScript.
