@@ -304,8 +304,7 @@ import type { AddressInfo } from "node:net";
 import { basename, join, relative, resolve } from "node:path";
 import { CODE_OVER_DOCS } from "../../core/code-over-docs.ts";
 import { asRouted, findVenture } from "./find-venture.ts";
-import { isVentureDir, logical } from "../../core/venture-paths.ts";
-import { ventureFile } from "../../core/venture-paths.ts";
+import { isVentureDir, logical, ventureFile } from "../../core/venture-paths.ts";
 import { checkWorkspace, ensureWorkspace, findWorkspace } from "../../engine/workspace.ts";
 import { checkCopies } from "../../platform/effect-pin.ts";
 import { checksFor, configFor } from "../../engine/naive-config.ts";
@@ -344,7 +343,7 @@ async function schemaFor(file: string): Promise<string | null> {
 async function dev(dir: string): Promise<void> {
   // The root layout is required (I-21): a venture without AGENTS.md gets a stub, as next dev writes a root layout.
   if (!existsSync(join(dir, "AGENTS.md"))) {
-    writeRecord(dir, "AGENTS.md", `# AGENTS.md: ${basename(dir)}\n\nThe map of this venture for agents. Read it, then a route's layout, before writing anything here.\n\n- ${CODE_OVER_DOCS}\n\n## Instructions\n\nphase: ${JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")).phase}\nprivate: _private/\n`, { agent: programWriter("naive-dev"), activity: "create", note: "the root layout stub naive dev writes when AGENTS.md is missing" });
+    writeRecord(dir, "AGENTS.md", `# AGENTS.md: ${basename(dir)}\n\nThe map of this venture for agents. Read it, then a route's layout, before writing anything here.\n\n- ${CODE_OVER_DOCS}\n\n## Instructions\n\nphase: ${JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")).phase}\nprivate: _private/\n`, { agent: programWriter("naive-dev"), activity: "create", note: "the root layout stub naive dev writes when AGENTS.md is missing" });
     console.log("   wrote AGENTS.md, the venture's root layout, because it was missing");
   }
   const { workspace, venture } = asRouted(dir);
@@ -372,7 +371,7 @@ async function dev(dir: string): Promise<void> {
     };
     at(Number(opt("port") ?? 4331));
   });
-  const name = JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")).name ?? venture;
+  const name = JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")).name ?? venture;
   console.log(`\n  ▲ Naive ${version()}\n  - Venture:  ${name} (${relative(process.cwd(), dir) || "."})\n  - Setup:    http://127.0.0.1:${port}/setup\n  - Board:    http://127.0.0.1:${port}/\n  - Map:      http://127.0.0.1:${port}/map\n\n  Watching for changes. Each saved record is checked against its schema. Ctrl-C to stop.\n`);
   // Live feedback on save (I-24): a record that no longer matches its schema says so at once.
   const pending = new Map<string, NodeJS.Timeout>();
@@ -435,7 +434,7 @@ function check(dir: string): number {
 }
 
 function info(dir: string | null): void {
-  const v = dir && JSON.parse(readFileSync(join(dir, "venture.json"), "utf8"));
+  const v = dir && JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8"));
   // Supported agents (I-6): the MCP clients Naive is tested with, and whether this venture is connected to each.
   /** An MCP client config file: only the servers it names. */
   type McpConfig = { mcpServers?: Record<string, unknown> } | null;
@@ -499,7 +498,7 @@ else if (cmd === "api") {
   if (!env.MENTURA_WORKSPACE) env.MENTURA_WORKSPACE = at ? asRouted(at).workspace : process.cwd();
   process.exit(spawnSync("node", [join(repo, "packages/naive/src/interfaces/mcp/server.ts")], { stdio: "inherit", env }).status ?? 1);
 }
-else if (cmd === "info") { const named = opt("venture"); info(findVenture() ?? (named && existsSync(join(resolve(named), "venture.json")) ? resolve(named) : null)); }
+else if (cmd === "info") { const named = opt("venture"); info(findVenture() ?? (named && isVentureDir(resolve(named)) ? resolve(named) : null)); }
 else if (cmd === "build" || cmd === "start") {
   // The release itself is written and served by packages/naive/src/router/orchestration/build-release.ts and packages/naive/src/interfaces/cli/start-release.ts.
   const script = cmd === "build" ? "packages/naive/src/router/orchestration/build-release.ts" : "packages/naive/src/interfaces/cli/start-release.ts";
@@ -581,7 +580,7 @@ else if (cmd === "build" || cmd === "start") {
     process.exit(run("packages/naive/src/engine/idea-resolve.ts", [ws, ...args.slice(1), "--venture", venture]));
   }
   // naive read names the venture this session is in as the one reading.
-  const from = venture ? JSON.parse(readFileSync(join(venture, "venture.json"), "utf8")).id ?? basename(venture) : "";
+  const from = venture ? JSON.parse(readFileSync(ventureFile(venture, "venture.json"), "utf8")).id ?? basename(venture) : "";
   process.exit(run("packages/naive/src/engine/workspace.ts", cmd === "read" ? ["read", ws, from, ...args] : [cmd, ws, ...args]));
 } else if (cmd === "framework") {
   // A founder's own frameworks (packages/naive/src/engine/user-frameworks.ts): the workspace above the venture, else above this folder.
@@ -852,7 +851,7 @@ else if (cmd === "build" || cmd === "start") {
   if (what === "premises") process.exit(run("packages/naive/src/checks/premise-lint.ts", [here(), ...args]));
   if (what === "artifacts") {
     // The artifact lint (EE-231): a venture directory may be named in place of --venture.
-    const named = args[0] && !args[0].startsWith("--") && existsSync(join(resolve(args[0]), "venture.json")) ? resolve(args.shift() as string) : null;
+    const named = args[0] && !args[0].startsWith("--") && isVentureDir(resolve(args[0])) ? resolve(args.shift() as string) : null;
     process.exit(run("packages/naive/src/checks/artifact-lint.ts", [named ?? here(), ...args]));
   }
   if (what === "report") process.exit(run("packages/naive/src/engine/lint-findings.ts", [here(), ...args]));
