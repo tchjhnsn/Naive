@@ -145,6 +145,9 @@ ventureName ??= basename(dir);
 const id = slug(basename(dir));
 if (!id) fail(`${basename(dir)} has no letters or digits to make a venture id from`);
 if (existsSync(dir) && readdirSync(dir).length) fail(`${dir} already exists and is not empty. create-venture only creates new ventures; to bring an existing project in, create one here and run naive port or naive migrate.`);
+// The first missing folder on the way to dir, which this run will make, or null when dir is already there and empty.
+let madeRoot = null;
+for (let p = dir; !existsSync(p); p = dirname(p)) madeRoot = p;
 // A workspace file that does not parse stops here, before the venture folder is made.
 const { ensureWorkspace, addVenture, findWorkspace, loadWorkspace } = await import(fwModule("packages/naive/src/engine/workspace.ts"));
 let ownWorkspace = null;
@@ -291,6 +294,15 @@ const initScript = fwModule("packages/naive/src/engine/init-venture.ts");
 const init = spawnSync("node", [initScript, dir, id, "--phase", answers.phase, "--type", vtype.id, "--layout", layout, "--mode", ventureMode,
   ...(answers.layers ? ["--layers", answers.layers] : []), ...(answers.legalForm ? ["--legal-form", answers.legalForm] : [])], { encoding: "utf8" });
 if (init.status !== 0) fail((init.stderr || init.stdout).trim());
+// init-venture finished, so this run holds the folder (docs/design/models/start/Start.tla). Until the install starts, a
+// failure removes what this run made: the first folder it created, else every entry in a folder that was empty before.
+// An install failure keeps the folder on purpose: the message tells the person to run the install there.
+let building = true;
+process.on("exit", (code) => {
+  if (!building || code === 0) return;
+  if (madeRoot) rmSync(madeRoot, { recursive: true, force: true });
+  else for (const f of readdirSync(dir)) rmSync(join(dir, f), { recursive: true, force: true });
+});
 const vfile = join(dir, "venture.json");
 const venture = JSON.parse(readFileSync(vfile, "utf8"));
 venture.name = ventureName;
@@ -429,6 +441,7 @@ writeFileSync(join(dir, ".vscode/settings.json"), JSON.stringify({
 }, null, 2) + "\n");
 
 // 5. Install, then git, as create-next-app does.
+building = false;
 if (!flag("skip-install")) {
   console.log(`Installing the framework with ${manager}:\n- ${fw.name}\n`);
   // A git pin from a clone installs from the clone itself, so no network or repository access is needed here; the pin

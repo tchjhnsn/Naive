@@ -27,3 +27,79 @@ Installed under `node_modules`, where Node does not strip types, it runs the fra
 - `node packages/create-venture/test.ts` tests the generator; `node test.ts` runs it. The registry test packs the framework, create-venture and the framework's runtime and peer dependencies (`effect`) from this checkout and installs them offline, then runs the installed create-venture and `naive check` with type stripping off (`--no-experimental-strip-types`), so both run compiled JavaScript.
 
 Its `naive dev` test expects every record to be checked as it is saved, because the check runs in process through `validateFile` in [`packages/naive/src/records/validate.ts`](../naive/src/records/README.md) and needs no Python.
+
+## Runtime view
+
+How `naive new` starts a business without the plugin, from the command to the workspace. Everything runs on the laptop. `naive new` (`packages/naive/src/interfaces/cli/naive.ts`) runs `index.mjs`, which asks its questions in one process and runs `packages/naive/src/engine/init-venture.ts` as a child process for the scaffold, then writes `venture.json`'s owners, `people/`, `package.json`, the example programs and `.vscode/settings.json`, then installs, then starts git, then adds the venture to the workspace (`packages/naive/src/engine/workspace.ts`). No router runs here: init writes records with `writeRecord`, which checks each against its schema and logs it in `provenance.jsonl`, and create-venture logs its own writes with `record`.
+
+### State model checked first
+
+`docs/design/models/start/Start.tla` models two runs that may name one folder. The folder is absent, empty, someone's own files, partial (a run wrote some of it) or ready. Each run checks the folder, writes, and finishes or fails, and a person may run it again after it ended. TLC checked three rules the code promises: a folder with someone's own files is never written into (`NeverWritesTheirs`), two runs never write into one folder (`OneRunPerFolder`), and when no run is writing the folder is never half a business (`NoHalfBusiness`).
+
+On the code as it was, TLC broke two of them. `Start.cfg` breaks `NoHalfBusiness` in 4 states:
+
+1. A run finds the folder absent and passes the "absent or empty" check.
+2. It writes part of the business (the folders, the pillars, the profile).
+3. It fails: in the real code `init-venture.ts --legal-form bogus` passes the flags and throws when `venture.schema.json` refuses `venture.json`, after the pillars and the profile are written.
+4. The folder is left partial. A rerun is refused with "already exists and is not empty", so the person is stuck until they delete the folder by hand.
+
+`StartRace.cfg` breaks `OneRunPerFolder` in 5 states: two runs both find the folder absent, both pass the check, and both write into it.
+
+The fix, in `init-venture.ts`: the run claims the folder before it writes, by creating `.naive-init.lock` inside it with flag `wx`, which only one process can do, so of two runs that passed the check exactly one writes and the other is refused with "another run is starting a business there". A run that finds the lock is refused before the empty check. After the claim, any exit with a nonzero code (`process.exit` or a thrown error) removes what this run made: the folder when this run created it, else each entry it added to the empty folder. Only the claim's owner registers that cleanup, so a refused run removes nothing. A finished run removes the lock. `StartFixed.cfg` (Fix TRUE) passes, 35 distinct states. `packages/naive/src/engine/default-start-test.ts` replays both paths: a failed run leaves no folder and the rerun succeeds, a failed run in an empty folder leaves it empty, and a held lock refuses a second run, which writes nothing.
+
+`index.mjs` adds the same cleanup for its own steps: once `init-venture.ts` has finished, a failure before the install (for example a directory passed as `--dump`, which exists and then fails to copy) removes the first folder this run created, or empties a folder that was empty before. `packages/create-venture/test.ts` replays it.
+
+### 1. A new business, end to end
+
+Trigger: a person runs `naive new kettle`.
+
+1. `index.mjs` refuses a folder that exists and is not empty, reads the workspace above it if there is one, and asks or defaults the type, role, team, phase and layout.
+2. It runs `init-venture.ts`, which claims the folder with `.naive-init.lock`, writes the folders, the pillars, `profile.md`, `venture.json`, `AGENTS.md`, the founding decisions, `markets/primary.json` and `industries/primary.json`, each record with a provenance line, runs `add-department.ts` for each department in the flat and src layouts, and removes the lock.
+3. `index.mjs` names the owners in `venture.json`, writes `people/` and decides the `founding-team` decision as the founder's answer when the process is a person, then writes `package.json`, `.gitignore`, the example programs and `.vscode/settings.json`.
+4. It installs the framework with the package manager, starts git with a first commit unless the folder is inside a git repository, and adds the venture to `naive-workspace.json`, making the parent folder a workspace when there is none.
+
+Authority: the person who runs it is the founder unless `--observed`. Only a person process approves `founding-team`. Ends: the success message with the commands to run next.
+
+### 2. A run fails partway
+
+Trigger: `init-venture.ts` or `index.mjs` fails after the folder is claimed and before the install. The run exits nonzero and its exit handler removes the folder it made, or the entries it added to an empty folder. The person fixes the input and runs `naive new` again, which finds the folder absent or empty and starts over. Ends: the error on stderr and no half-made business.
+
+### 3. Two runs name one folder
+
+Trigger: two `naive new` or `init-venture.ts` runs on one folder at once. Both may pass the empty check; only one creates `.naive-init.lock`. The other is refused with "another run is starting a business there" and writes nothing. If the first fails, it removes the folder and the lock, so a third run can start. Ends: one business, or none and a clean folder.
+
+### 4. The install fails
+
+Trigger: the package manager exits nonzero. The folder is kept on purpose, with every record written, and the message tells the person to fix the error and run the install in that folder. Git and the workspace are not reached. Ends: a business with no `node_modules`.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor P as Person
+  participant C as create-venture (index.mjs)
+  participant I as init-venture.ts
+  participant F as the folder
+  participant W as workspace.ts
+  P->>C: naive new kettle
+  C->>F: absent or empty, else refuse
+  C->>I: run the scaffold
+  I->>F: .naive-init.lock with flag wx, or refuse (another run)
+  alt a write fails
+    I->>F: remove what this run made
+    I-->>C: exit 1
+    C-->>P: the error, no folder left
+  else all written
+    I->>F: records with provenance, then remove the lock
+    C->>F: owners, people, package.json, programs
+    alt a step before the install fails
+      C->>F: remove what this run made
+    else
+      C->>F: install (a failure keeps the folder)
+      C->>F: git init and a first commit
+      C->>W: add the venture to naive-workspace.json
+      C-->>P: Success
+    end
+  end
+```
+
+What the model does not cover, and not built: a run killed by a signal (Ctrl-C, `SIGKILL`) runs no exit handler, so it leaves a partial folder and, from `init-venture.ts`, a `.naive-init.lock` that refuses every later run until a person removes it; a stale lock is not detected (not built). create-venture's own empty check is not claimed: two create-venture runs both pass it, and the one whose `init-venture.ts` is refused stops there. The model treats a cleaned folder as absent, while a folder that was empty before is left empty. Steps after the install (git, the workspace, the preferences file) are not rolled back.
