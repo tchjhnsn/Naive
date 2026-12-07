@@ -4,6 +4,7 @@
     "graph:role": "role",
     "graph:route": "route",
     "graph:worker": "worker",
+    "schema:decision-record.schema.json#status": "decision",
     "schema:permission.schema.json#status": "permission",
     "schema:role.schema.json#status": "role",
     "schema:worker.schema.json#status": "worker"
@@ -28,7 +29,6 @@
     "schema:deal.schema.json#status": "not-built: a record status any write may set to any value; it needs a transitions block and a generated kind (audit rank 11)",
     "schema:decision-record.schema.json#provenance.phase": "reference: names a phase of the business, so it becomes an edge to the business node",
     "schema:decision-record.schema.json#reopened[].phase": "reference: names a phase of the business, so it becomes an edge to the business node",
-    "schema:decision-record.schema.json#status": "not-built: its moves are spread over engine/decisions.ts and the router's merge, withdraw and reopen (audit rank 1)",
     "schema:decision.schema.json#decisions[].status": "not-built: a record status any write may set to any value; it needs a transitions block and a generated kind (audit rank 11)",
     "schema:detector-trial.schema.json#outcome": "event: the result of one event, which belongs on that event and not on a node",
     "schema:element-anatomy.schema.json#controls[].state": "grade: the grade of a cell, which the element anatomy holds",

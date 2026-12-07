@@ -6,6 +6,14 @@ One row is one event of one kind. `by` is who may fire it. `agent` is what an ac
 
 | Kind | Event | By | Agent | Refuse rule | Why |
 |---|---|---|---|---|---|
+| decision | propose | anyone | hold |  | anyone proposes a decision; an agent's wording waits for a person to approve it |
+| decision | amend | anyone | hold |  | anyone rewords an open decision or adds an idea to it |
+| decision | defer | anyone | hold |  | anyone sets an open decision aside |
+| decision | resume | anyone | hold |  | anyone brings a deferred decision back |
+| decision | decide | person | hold |  | only a person decides a decision |
+| decision | revise | person | hold |  | only a person changes a decided answer, as its next version |
+| decision | withdraw | person | hold |  | only a person withdraws a decision |
+| decision | reopen | person | hold |  | only a person reopens a decided decision |
 | permission | draft | anyone | hold |  | it-agent or a person drafts a permission configuration for a role; a drafted record grants nothing, so the event itself asks for no person |
 | permission | activate | person | refuse | grants-reach | only a person activates a permission configuration ({role}): an active record is what gives the role its reach, so a person puts it in place with mentura it/permissions/{role} write --as person |
 | permission | tighten | anyone | hold |  | it-agent or a person narrows a role's reach; tightening a permission configuration is a plain write |

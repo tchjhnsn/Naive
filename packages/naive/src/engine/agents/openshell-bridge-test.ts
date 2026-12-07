@@ -1,5 +1,6 @@
 // The agent host hook and the OpenShell bridge (docs/design/AGENT_STACK_2026-12-01.md sections 6.5 and 6.6).
-// A stand-in command runner: activate creates once, suspend stops, resume creates generation 2, end deletes,
+// A stand-in command runner: activate creates once, suspend stops, resume creates generation 2 and deletes generation 1,
+// end deletes, a create that fails halfway deletes what it made,
 // a rerun of sync does nothing, a worker wider than its role is refused before any command, and an agent
 // cannot cause a create. The bridge never issues a worker token.
 //
@@ -115,6 +116,11 @@ try {
   const second = creates().slice(1);
   expect("resume creates generation 2", resumed.ok && second.length === 1 && second[0]?.args[second[0].args.indexOf("--generation") + 1] === "2" && resumed.applied[0]?.sandbox_id === `sbx-${proposed.id}-2` && calls.length > afterStop, { resumed, second });
 
+  // The worker model's shortest leak (docs/design/models/hosted-worker/): suspend stops generation 1, resume makes
+  // generation 2, and nothing ever deleted generation 1. Resume now deletes the stopped sandbox it replaces.
+  const oldDeletes = calls.slice(afterStop).filter((call) => call.args[0] === "sandbox" && call.args[1] === "delete");
+  expect("resume deletes the stopped generation 1 sandbox it replaces", oldDeletes.length === 1 && oldDeletes[0]?.args[2] === `sbx-${proposed.id}-1`, oldDeletes.map((call) => call.args));
+
   const afterResume = calls.length;
   runSync(move(dir, proposed.id, { event: "end", by: PERSON }));
   const ended = await go();
@@ -153,6 +159,26 @@ try {
   const proverYes = await go({ prover: () => ({ status: 0, stdout: "", stderr: "" }) });
   const provedCreates = creates().filter((call) => call.args.includes(proved.id));
   expect("a prover pass then creates that worker once, at generation 1", proverYes.applied.some((row) => row.worker === proved.id && row.action === "create" && row.generation === 1) && provedCreates.length === 1 && calls.length > beforeProver, { proverYes, provedCreates });
+
+  // The model's other leak: openshell made the sandbox, then policy apply failed. The hook threw, the bridge logged
+  // nothing, and the next sync made a second sandbox while the first kept running. The hook now deletes what it made.
+  const halfCalls: Call[] = [];
+  let applyFails = true;
+  let halfMade = 0;
+  const halfRun: CommandRunner = (args) => {
+    halfCalls.push({ args: [...args] });
+    if (args[0] === "sandbox" && args[1] === "create") { halfMade++; return { status: 0, stdout: `half-${halfMade}\n`, stderr: "" }; }
+    if (args[0] === "policy" && args[1] === "apply" && applyFails) { applyFails = false; return { status: 1, stdout: "", stderr: "apply failed" }; }
+    return { status: 0, stdout: "", stderr: "" };
+  };
+  const half = runSync(deploy(dir, { role: "strategy-agent", by: "strategy-agent", sponsor: PERSON, task: "Survive a failed policy apply.", writes: ["purpose/competitor/*"] }));
+  runSync(move(dir, half.id, { event: "activate", by: PERSON }));
+  const failedOnce = await runPromise(syncSandboxes(dir, { api, run: halfRun }));
+  const retried = await runPromise(syncSandboxes(dir, { api, run: halfRun }));
+  const halfDeletes = halfCalls.filter((call) => call.args[0] === "sandbox" && call.args[1] === "delete").map((call) => call.args[2]);
+  expect("a create that fails after openshell made the sandbox deletes that sandbox", !failedOnce.ok && halfDeletes.includes("half-1"), { failedOnce, halfDeletes });
+  const alive = Array.from({ length: halfMade }, (_, i) => `half-${i + 1}`).filter((id) => !halfDeletes.includes(id));
+  expect("the retry then leaves exactly one sandbox for that worker, the second", retried.applied.some((row) => row.worker === half.id && row.sandbox_id === "half-2") && alive.length === 1 && alive[0] === "half-2", { retried, alive, halfDeletes });
 
   process.env.NAIVE_RUNTIME = "hosted";
   const seen: string[] = [];

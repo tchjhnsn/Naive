@@ -42,6 +42,39 @@ def conformance : Table := {
     { src := "settled", event := "close", to := some "closed", guards := [] }
   ]
 }
+/-- The decision kind's table, as describe in machine.ts gives it. -/
+def decision : Table := {
+  states := [
+    { name := "absent", stage := .absent, absorbing := false },
+    { name := "open", stage := .«open», absorbing := false },
+    { name := "deferred", stage := .«open», absorbing := false },
+    { name := "decided", stage := .done, absorbing := false },
+    { name := "withdrawn", stage := .gone, absorbing := true }
+  ],
+  events := [
+    { kind := "propose", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "amend", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "defer", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "resume", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "decide", cls := .act, fire := .person, agent := .hold, overridable := false },
+    { kind := "revise", cls := .act, fire := .person, agent := .hold, overridable := false },
+    { kind := "withdraw", cls := .act, fire := .person, agent := .hold, overridable := false },
+    { kind := "reopen", cls := .act, fire := .person, agent := .hold, overridable := true }
+  ],
+  moves := [
+    { src := "absent", event := "propose", to := some "open", guards := [] },
+    { src := "open", event := "amend", to := none, guards := [] },
+    { src := "deferred", event := "amend", to := none, guards := [] },
+    { src := "open", event := "defer", to := some "deferred", guards := [] },
+    { src := "deferred", event := "resume", to := some "open", guards := [] },
+    { src := "open", event := "decide", to := some "decided", guards := [] },
+    { src := "deferred", event := "decide", to := some "decided", guards := [] },
+    { src := "decided", event := "revise", to := none, guards := [] },
+    { src := "open", event := "withdraw", to := some "withdrawn", guards := [] },
+    { src := "deferred", event := "withdraw", to := some "withdrawn", guards := [] },
+    { src := "decided", event := "reopen", to := some "open", guards := ["fluid"] }
+  ]
+}
 /-- The gap kind's table, as describe in machine.ts gives it. -/
 def gap : Table := {
   states := [

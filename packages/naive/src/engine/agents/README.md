@@ -54,7 +54,7 @@ flowchart LR
   decision -->|a person accepts: naive workers promote| durable["durable role"]
 ```
 
-A worker's sandbox follows that table. Nothing is added to the worker's states. The sandbox id and generation are lines in `.naive/sandboxes.jsonl`, never fields of the worker record. `naive workers sandbox sync` applies each pending line once. Hosted, it refuses when no `agent` hook is registered. A laptop calls the `openshell` CLI, and `NAIVE_AGENT_CMD` stays as it is. A sandbox configured for automatic approval is not started, because a person decides every network rule.
+A worker's sandbox follows that table. Nothing is added to the worker's states. The sandbox id and generation are lines in `.naive/sandboxes.jsonl`, never fields of the worker record. `naive workers sandbox sync` applies each pending line once. Hosted, it refuses when no `agent` hook is registered. A laptop calls the `openshell` CLI, and `NAIVE_AGENT_CMD` stays as it is. A sandbox configured for automatic approval is not started, because a person decides every network rule. A create that fails after its sandbox exists deletes that sandbox before it reports the failure, and a resume deletes the stopped sandbox it replaces, so neither path leaves a sandbox behind once sync has run (the TLA+ model in [`docs/design/models/hosted-worker/`](../../../../../docs/design/models/hosted-worker/Worker.tla) and the Runtime view of [`AGENT_STACK_2026-12-01.md`](../../../../../docs/design/AGENT_STACK_2026-12-01.md)).
 
 A pending rule becomes one open decision, `sandbox-<worker>-<hash>`, drafted by the framework, with options allow and deny. `naive workers sandbox proposals` files it. A rerun files nothing already filed. Only a person decides. Allow runs `openshell rule approve` and records the rule for that worker in `.naive/sandbox-rules.jsonl`. Deny runs `openshell rule reject --reason` with the person's reason. The worker record is not written, so `writes` stays as deployed, and `policyFor` still refuses a worker wider than its role. Before filing, `openshell-prover check` runs against the worker's boundary when it is installed, and that verdict is the decision's evidence. Without the prover the evidence is `not checked`. MCP rules, connection providers in the policy, a workspace sandbox, and the `mcp` network rule are not built.
 
@@ -63,7 +63,7 @@ stateDiagram-v2
   [*] --> proposed: deploy
   proposed --> active: a person activates, create sandbox
   active --> suspended: suspend, stop sandbox
-  suspended --> active: a person resumes, new generation
+  suspended --> active: a person resumes, delete the stopped sandbox, new generation
   proposed --> ended: end, delete when a sandbox exists
   active --> ended: end or expire, delete sandbox
   suspended --> ended: end or expire, delete sandbox
