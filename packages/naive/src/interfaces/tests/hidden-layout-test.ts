@@ -7,13 +7,13 @@
 // The path mapping itself is tested without a venture in packages/naive/src/core/hidden-layout-test.ts.
 
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { entries } from "../../core/provenance.ts";
 import { readBlob } from "../../core/blobs.ts";
 import { scopeOf } from "../../core/scope.ts";
-import { BUSINESS, HIDDEN_CONFIG, HISTORY, RECORDS, RULES, layoutOf, logical, logicalFiles, physical, ventureFile } from "../../core/venture-paths.ts";
+import { BUSINESS, HIDDEN, HIDDEN_CONFIG, HISTORY, RECORDS, RULES, layoutOf, logical, logicalFiles, physical, storeIgnore, ventureFile } from "../../core/venture-paths.ts";
 import { syncable, syncablePaths } from "../../engine/sync.ts";
 import { call } from "../../router/router.ts";
 import { routes } from "../../records/routes/routes.ts";
@@ -43,6 +43,8 @@ expect("each of those folders holds its own rules and no record, because the pag
 expect("no machinery is visible: no venture.json, no naive.config.json, no src/ and no decisions/ at the top",
   !existsSync(join(fresh, "venture.json")) && !existsSync(join(fresh, "naive.config.json")) && !existsSync(join(fresh, "src")) && !existsSync(join(fresh, "decisions")));
 expect("the layout is read from the venture record in the hidden store", layoutOf(fresh) === "hidden" && existsSync(join(fresh, BUSINESS)));
+expect("the store carries its own .gitignore from the start, so the first commit holds the business and not its internals",
+  readFileSync(join(fresh, HIDDEN, ".gitignore"), "utf8") === storeIgnore("hidden"));
 expect("the folder is still the project scope level", scopeOf(fresh) === "project");
 expect("the store holds the records, the history and the rules where the layout says",
   existsSync(join(fresh, `${RECORDS}/foundation`)) && existsSync(join(fresh, `${HISTORY}/provenance.jsonl`))
