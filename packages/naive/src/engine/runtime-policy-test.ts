@@ -2,6 +2,8 @@
 // 0.1.11 sandbox policy, a PUT outside its writes is absent, every allow in the policy is an allow
 // in the role boundary, a worker that is not active or that writes outside its role is refused,
 // and two runs print the same bytes. When openshell-prover is on PATH it checks the pair.
+// The policy's tools are the connections the worker's function owns and that are connected (EE-307):
+// a declared, failing or revoked connection, and one another function owns, is named nowhere.
 //
 //   node packages/naive/src/engine/runtime-policy-test.ts
 
@@ -12,6 +14,7 @@ import { join } from "node:path";
 import { ventureFile } from "../core/venture-paths.ts";
 import { policyFor, policyYaml } from "./runtime-policy.ts";
 import type { Policy, PolicyFor, PolicyInput } from "./runtime-policy.ts";
+import type { ProfileConnection } from "./runtime-providers.ts";
 
 const here = new URL(".", import.meta.url).pathname;
 let failed = 0;
@@ -100,6 +103,85 @@ expect("a named model endpoint adds a provider and no second network rule",
   && withModel.policy.network_policies["naive-api"].endpoints.length === 1,
   withModel.ok && withModel.providers);
 
+// The tools: the worker's role is finance-agent, so its function is finance, which the money-and-books
+// cluster names. messaging-delivery does not name finance, so a connection in it belongs to no tool here.
+const bank = (over: Partial<ProfileConnection> = {}): ProfileConnection => ({
+  id: "bank",
+  cluster: "money-and-books",
+  system: "the business bank",
+  status: "connected",
+  access: { reads: [{ what: "statements", scope: "accounts:read" }], writes: [] },
+  actions: [{ id: "pay-invoice", kind: "payment", approval: "spend-money" }],
+  endpoints: [{ host: "api.bank.test", port: 443, protocol: "https" }],
+  ...over,
+});
+const connections: ProfileConnection[] = [
+  bank(),
+  bank({ id: "ledger", status: "failing", endpoints: [{ host: "api.ledger.test", port: 443, protocol: "https" }] }),
+  bank({ id: "old-bank", status: "revoked", endpoints: [{ host: "api.old.test", port: 443, protocol: "https" }] }),
+  bank({ id: "draft-bank", status: "declared", endpoints: [{ host: "api.draft.test", port: 443, protocol: "https" }] }),
+  bank({ id: "mailer", cluster: "messaging-delivery", endpoints: [{ host: "api.mailer.test", port: 443, protocol: "https" }] }),
+];
+const tooled = policyFor({ ...input, connections, functionId: "finance" });
+const toolNames = tooled.ok ? Object.keys(tooled.policy.network_policies) : [];
+expect("the policy names only the connected connections the worker's function owns",
+  tooled.ok
+  && toolNames.join() === "naive-api,bank"
+  && tooled.tools.map((t) => t.connection).join() === "bank"
+  && tooled.policy.network_policies.bank.endpoints[0].host === "api.bank.test"
+  && tooled.policy.network_policies.bank.endpoints[0].credential_binding.provider === "bank"
+  && tooled.policy.network_policies.bank.endpoints[0].enforcement === "enforce"
+  && JSON.stringify(tooled.policy.network_policies.bank.endpoints[0].rules) === JSON.stringify([{ allow: { method: "GET", path: "/**" } }]),
+  toolNames);
+
+expect("a declared, failing or revoked connection, and another function's, is named nowhere",
+  tooled.ok && ["api.ledger.test", "api.old.test", "api.draft.test", "api.mailer.test", "ledger", "old-bank", "draft-bank", "mailer"]
+    .every((name) => !JSON.stringify(tooled.policy).includes(name) && !JSON.stringify(tooled.boundary).includes(name)),
+  tooled.ok && toolNames);
+
+expect("a tool carries no scope, no secret and no credential name, and adds no provider",
+  tooled.ok
+  && !JSON.stringify(tooled.policy).includes("accounts:read")
+  && !JSON.stringify(tooled.policy).includes("spend-money")
+  && tooled.providers.length === 1
+  && tooled.providers[0].name === "naive-api",
+  tooled.ok && tooled.policy.network_policies.bank);
+
+expect("the boundary names the same tools, so every tool allow in the policy is an allow in the boundary",
+  tooled.ok && JSON.stringify(tooled.policy.network_policies.bank) === JSON.stringify(tooled.boundary.network_policies.bank),
+  tooled.ok && tooled.boundary.network_policies.bank);
+
+const writing = policyFor({
+  ...input,
+  functionId: "finance",
+  connections: [bank({ access: { reads: [], writes: [{ what: "pay a bill", scope: "payments:write" }] } })],
+});
+expect("a write grant is the read-write methods on the tool, and an mcp endpoint is left out",
+  writing.ok
+  && writing.policy.network_policies.bank.endpoints[0].rules.map((r) => r.allow.method).join() === "GET,POST,PUT,PATCH,DELETE"
+  && (() => {
+    const mcp = policyFor({ ...input, functionId: "finance", connections: [bank({ endpoints: [{ host: "mcp.bank.test", port: 443, protocol: "mcp" }] })] });
+    return mcp.ok && Object.keys(mcp.policy.network_policies).join() === "naive-api" && mcp.tools.length === 1;
+  })(),
+  writing.ok && writing.policy.network_policies.bank.endpoints[0].rules);
+
+expect("no function names no tool, and a connection that takes the API's own name is refused",
+  (() => {
+    const none = policyFor({ ...input, connections, functionId: null });
+    const taken = policyFor({ ...input, functionId: "finance", connections: [bank({ id: "naive-api" })] });
+    return none.ok && Object.keys(none.policy.network_policies).join() === "naive-api" && none.tools.length === 0
+      && !taken.ok && taken.error.includes("naive-api") && taken.error.includes("rename");
+  })());
+
+const again = policyFor({ ...input, connections, functionId: "finance" });
+const toolYaml = tooled.ok ? policyYaml(tooled.policy) : "";
+expect("the tool is YAML under its own name, after naive-api, with no gap note of its own, over two runs",
+  toolYaml.includes("  bank:\n    endpoints:\n      - host: \"api.bank.test\"")
+  && toolYaml.indexOf("  naive-api:") < toolYaml.indexOf("  bank:")
+  && toolYaml.split("gap 5").length === 2
+  && again.ok && toolYaml === policyYaml(again.policy),
+  toolYaml.slice(-400));
+
 const yaml = policyYaml(policy);
 expect("the YAML names the gap and is byte-identical over two runs",
   yaml === policyYaml(second.policy)
@@ -160,6 +242,20 @@ try {
   expect("the JSON names the worker token and no secret",
     !!parsed && parsed.providers[0].credential === "worker-token" && !json.stdout.includes("secret"),
     json.stderr || json.stdout.slice(0, 300));
+  // The command reads the business's connections, so the worker of a finance agent reaches the connected
+  // money-and-books connection and nothing else.
+  mkdirSync(ventureFile(dir, "it/connections"), { recursive: true });
+  for (const c of connections) writeFileSync(ventureFile(dir, `it/connections/${c.id}.json`), JSON.stringify(c, null, 2));
+  const tools = run(["openshell", "--worker", "finance-worker-books", "--api", "api.naive.test:443", "--json"]);
+  const read = tools.status === 0 ? JSON.parse(tools.stdout) as { tools: { connection: string }[]; policy: Policy } : null;
+  expect("the command names only its function's connected tools",
+    !!read
+    && read.tools.map((t) => t.connection).join() === "bank"
+    && Object.keys(read.policy.network_policies).join() === "naive-api,bank"
+    && !tools.stdout.includes("api.mailer.test") && !tools.stdout.includes("api.ledger.test")
+    && !tools.stdout.includes("accounts:read"),
+    tools.stderr || tools.stdout.slice(0, 400));
+
   writeFileSync(workerPath, JSON.stringify({ id: "finance-worker-books", role: "finance-agent", status: "proposed", writes: ["decisions/*"] }));
   const proposed = run(["openshell", "--worker", "finance-worker-books", "--api", "api.naive.test:443"]);
   expect("the command refuses a proposed worker", proposed.status === 1 && proposed.stderr.includes("proposed"), proposed.stderr);

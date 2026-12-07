@@ -3,15 +3,19 @@
 // providerProfiles is pure: no I/O, no clock and no model. It reads the capability cluster catalog once, at load,
 // for which functions a cluster names. A connection is owned by a function when that function is one of them.
 //
-// One profile per connection that function owns and that has at least one endpoint. The profile carries the
-// connection's name and its hosts, and nothing else: no scope string, no signing secret, no note.
-// Access with no writes is read-only, so the REST rule is GET. Any write grant is read-write.
+// One profile per connection that function owns, that is in state connected, and that has at least one endpoint.
+// The profile carries the connection's name and its hosts, and nothing else: no scope string, no signing secret,
+// no note. Access with no writes is read-only, so the REST rule is GET. Any write grant is read-write.
 // An action that names an approval class adds no rule, because that action happens only through a Naive decision.
 // An action with no approval class is named as its own rule.
 //
-// Not wired into policyFor. That join is not built.
+// The state is the connection kind's (EE-307, kinds/connection.ts): only connected is used, as the checked model's
+// UsedOnlyWhenConnected says, so a declared, failing or revoked connection is left out, and so is a record with no
+// status, which reads as declared. The filter is here rather than in each caller, so no caller can forget it.
+// policyFor in runtime-policy.ts names these profiles in a worker's sandbox policy.
 
 import { readFileSync } from "node:fs";
+import { isConnected } from "./kinds/connection.ts";
 import type { Connection } from "../records/types/records.d.ts";
 
 // Read by path, as anatomy/business.ts reads it, so engine takes no import edge to functions (which imports engine).
@@ -33,6 +37,7 @@ export type ActionKind = Connection["actions"][number]["kind"];
 export type ProfileConnection = Pick<Connection, "id" | "cluster" | "access" | "actions"> & {
   system?: string;
   title?: string;
+  status?: Connection["status"];
   endpoints?: readonly Endpoint[];
 };
 
@@ -57,11 +62,12 @@ const restRule = (access: ProfileConnection["access"]): ProviderRule => ({
 const actionRules = (actions: ProfileConnection["actions"]): ProviderRule[] =>
   actions.flatMap((a) => (carriesApproval(a.approval) ? [] : [{ kind: "action" as const, id: a.id, action: a.kind }]));
 
-/** One profile per connection `functionId` owns that has endpoints, in the order the connections are given. */
+/** One profile per connected connection `functionId` owns that has endpoints, in the order the connections are given. */
 export function providerProfiles(connections: readonly ProfileConnection[], functionId: string): ProviderProfile[] {
   const out: ProviderProfile[] = [];
   for (const c of connections) {
     if (!FUNCTIONS.get(c.cluster)?.has(functionId)) continue;
+    if (!isConnected(c.status ?? "declared")) continue;
     if (!c.endpoints?.length) continue;
     out.push({
       connection: c.id,

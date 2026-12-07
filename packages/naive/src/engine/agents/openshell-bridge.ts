@@ -26,7 +26,11 @@
 // so writes never change. A sandbox whose OpenShell approves rules by itself is not started.
 // The prover's verdict is the decision's evidence, or "not checked" when openshell-prover is not installed.
 //
-// Not built: MCP rules, connection providers in the policy, a workspace sandbox, the mcp network rule.
+// A created sandbox's policy names the connected connections the worker's function owns as its tools (EE-307).
+// The boundary the proposals path builds for the prover names no tool, because a rule is pending only for a host
+// the policy does not already allow.
+//
+// Not built: MCP rules, a workspace sandbox, the mcp network rule.
 
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -45,7 +49,8 @@ import { nowIso } from "../../platform/clock.ts";
 import { decisionFile, propose } from "../decisions.ts";
 import { policyFor, policyYaml } from "../runtime-policy.ts";
 import type { Provider } from "../runtime-policy.ts";
-import { WORKERS, roleReach } from "./reach.ts";
+import type { ProfileConnection } from "../runtime-providers.ts";
+import { WORKERS, functionOfAgent, roleReach } from "./reach.ts";
 import { STATUSES, eventBetween, worker } from "../kinds/worker.ts";
 import type { Phase, WorkerStatus } from "../kinds/worker.ts";
 import { applyChoice, automaticApprovalOn, candidateYaml, connectionFrom, decisionIdFor, parsePending, proposalClass, proposalNote, proverEvidence, ruleFromNote } from "./openshell-proposals.ts";
@@ -434,6 +439,22 @@ function item(transition: Transition, action: SandboxAction, sandboxId: string |
   return { worker: transition.worker, action, sandbox_id: sandboxId, generation, from: transition.before, to: transition.after };
 }
 
+/** The business's connections as providerProfiles reads them (EE-307). A file that does not parse is left out,
+ *  the way the proposals path leaves one out: check-connections.ts is where a broken connection is reported. */
+const profileConnections = (dir: string): Effect.Effect<ProfileConnection[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+  const fs = yield* VentureFs;
+  const folder = ventureFile(dir, "it/connections");
+  if (!(yield* fs.exists(folder))) return [];
+  const out: ProfileConnection[] = [];
+  for (const name of (yield* fs.list(folder)).toSorted()) {
+    if (!name.endsWith(".json")) continue;
+    let parsed: unknown;
+    try { parsed = JSON.parse(yield* fs.readText(ventureFile(dir, `it/connections/${name}`))); } catch { continue; }
+    if (parsed && typeof parsed === "object") out.push(parsed as ProfileConnection);
+  }
+  return out;
+});
+
 /**
  * Applies every sandbox action the provenance log has not yet recorded.
  * Dry-run returns the actions and writes nothing. A worker whose create is refused blocks its later actions.
@@ -522,9 +543,11 @@ export const syncSandboxes = (dir: string, opts: SyncOptions): Effect.Effect<Syn
         errors.push({ worker: transition.worker, error: `${record.role} is not a role an agent is deployed as` });
         continue;
       }
+      const functionId = functionOfAgent(record.role);
       const mapped = policyFor({
         worker: { id: record.id, status: "active", role: record.role, writes: record.writes },
         roleWrites, venture: venture.id, api: opts.api, ...(opts.model ? { model: opts.model } : {}),
+        connections: functionId ? yield* profileConnections(dir) : [], functionId,
       });
       if (!mapped.ok) {
         blocked.add(transition.worker);
