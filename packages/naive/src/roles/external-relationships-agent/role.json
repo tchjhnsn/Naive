@@ -1,0 +1,18 @@
+{
+  "id": "external-relationships-agent",
+  "name": "External relationships agent",
+  "kind": "agent",
+  "function": "external-relationships",
+  "description": "The external-relationships function's agent (EE-123): it runs that function's workflows and writes only the routes the function owns. The function's purpose: Keep the venture's investors, board and outside partners informed and its fundraising on track, with a person approving everything that goes out.",
+  "grantable_classes": [],
+  "default_tier": "workhorse",
+  "lint_suites": [],
+  "verified_by": "strategy-lead",
+  "skill": "packages/naive/src/functions/external-relationships/agent.md",
+  "pcf": [
+    {
+      "id": "12.0",
+      "raci": "responsible"
+    }
+  ]
+}

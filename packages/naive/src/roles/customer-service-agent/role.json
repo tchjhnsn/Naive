@@ -1,0 +1,18 @@
+{
+  "id": "customer-service-agent",
+  "name": "Customer service agent",
+  "kind": "agent",
+  "function": "customer-service",
+  "description": "The customer-service function's agent (EE-123): it runs that function's workflows and writes only the routes the function owns. The function's purpose: Answer every customer well and on time, and turn what customers tell the venture into fixes the rest of the venture hears about.",
+  "grantable_classes": [],
+  "default_tier": "workhorse",
+  "lint_suites": [],
+  "verified_by": "growth-lead",
+  "skill": "packages/naive/src/functions/customer-service/agent.md",
+  "pcf": [
+    {
+      "id": "6.0",
+      "raci": "responsible"
+    }
+  ]
+}

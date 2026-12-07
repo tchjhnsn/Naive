@@ -13,7 +13,7 @@ Function: products. Default tier: frontier. Verified by: chief-of-staff. Classes
 
 Its aliases are `product-design-lead`, the role it absorbed, and `product-manager`.
 
-The role's instructions are `packages/naive/src/functions/products/agent.md`, the function module's own, and its work also draws on `packages/naive/library/packages/product/skill/SKILL.md`.
+The role's work draws on `packages/naive/src/functions/products/agent.md`, the function module's own instructions, and on `packages/naive/library/packages/product/skill/SKILL.md`.
 
 ## What it decides
 
