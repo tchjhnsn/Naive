@@ -11,7 +11,9 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { build, channelsFor } from "naive-framework/src/functions/marketing-and-sales/marketing/publish-build.mjs";
+import { build as buildEffect, channelsFor } from "naive-framework/src/functions/marketing-and-sales/marketing/publish-build.mjs";
+import { runSync } from "naive-framework/src/core/effect/run.mjs";
+const build = (...a) => runSync(buildEffect(...a));
 import { naivePath } from "./naive.ts";
 
 const repo = new URL("../..", import.meta.url).pathname;
