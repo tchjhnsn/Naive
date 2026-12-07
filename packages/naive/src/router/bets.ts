@@ -15,7 +15,6 @@ import { isRegistered as preRegistered } from "../engine/pre-registration.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { VentureFs } from "../core/effect/fs.ts";
 import type { IoError } from "../core/effect/errors.ts";
-import { runPromise, runSync } from "../core/effect/run.ts";
 import { readItem } from "./write-effects.ts";
 import type { Store } from "./router.ts";
 import type { Bet, PreRegistration } from "../records/types/records.d.ts";
@@ -38,7 +37,6 @@ export const frozenByEffect = Effect.fnUntraced(function* (dir: string, id: stri
   }
   return out;
 });
-export const frozenBy = (dir: string, id: string): string[] => runSync(frozenByEffect(dir, id));
 
 type BetWrite = { store: Store; dir: string; file: string; input: Partial<Bet>; person: boolean };
 type Ruled = { ok: false; error: string } | { ok: true; base: string | null };
@@ -59,4 +57,3 @@ export const betWriteRuleEffect = Effect.fnUntraced(function* ({ store, dir, fil
   const why = betWriteRefusal({ stored, input, person, frozenBy: id ? yield* frozenByEffect(dir, id) : [] });
   return why ? { ok: false, error: why } : { ok: true, base: cur?.version ?? null };
 });
-export const betWriteRule = (args: BetWrite): Promise<Ruled> => runPromise(betWriteRuleEffect(args));
