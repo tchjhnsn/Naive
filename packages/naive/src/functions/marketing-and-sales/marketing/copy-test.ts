@@ -10,11 +10,19 @@
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { approve, merge, reopen, withdraw } from "../../../engine/decisions.ts";
-import { draft, elementId, filesOfRef, gate, oneShot, parseAnswer, report, schemaError } from "./copy.ts";
-import type { Answer } from "./copy.ts";
-import { build } from "./publish-build.ts";
+import { approve, merge, propose, reopen, withdraw } from "../../../engine/decisions.ts";
+import { draft as draftE, elementId, filesOfRef, gate as gateE, oneShot as oneShotE, parseAnswer, report as reportE, schemaError } from "./copy.ts";
+import type { Answer, DraftOptions } from "./copy.ts";
+import { runPromise, runSync } from "../../../core/effect/run.ts";
+import { build as buildEffect } from "./publish-build.ts";
+const build = (...a: Parameters<typeof buildEffect>) => runSync(buildEffect(...a));
 import type { MarketingMessage, MarketingSitemap } from "../../../records/types/records.d.ts";
+
+// copy.ts is Effects over VentureFs; this test is an entry point, so it runs them here.
+const report = (dir: string, opts: { page?: string } = {}) => runSync(reportE(dir, opts));
+const gate = (dir: string) => runSync(gateE(dir));
+const oneShot = (dir: string, opts: { by?: string; why?: string } = {}) => runSync(oneShotE(dir, opts));
+const draft = (dir: string, opts: DraftOptions = {}) => runPromise(draftE(dir, opts));
 
 const repo = new URL("../../../../../../", import.meta.url).pathname;
 let failed = 0;
@@ -224,6 +232,22 @@ const faq = report(v).elements.find((e) => e.element === "home-faq");
 expect("naming the element asks again under a fresh decision, and the withdrawn one stays as it was",
   asked.proposed[0]?.ok && asked.proposed[0]?.decision === "copy-home-faq-2" && faq?.state === "undecided" && faq?.decision === "copy-home-faq-2"
   && json<{ status: string }>("marketing/message/decisions/home-faq.decision.json").status === "withdrawn", { asked: asked.proposed, faq });
+
+// The verifier's path: a decision of another id open over an element's record. There is one way to find an
+// element's decision (decisionIndex, matching by the record a decision decides, as undecidedFor does), so the
+// element reads undecided, the gate says to decide that question, and a draft adds its options there instead of
+// filing a second question.
+rmSync(join(v, "marketing/message/home-what.json"));
+const other = propose(v, { id: "headline-words", question: "Which headline?", note: "Asked by hand.", class: "public-commitment",
+  decides: { record: "marketing-message", path: "marketing/message/home-what.json" } }, { agentId: "marketing-and-sales-agent", via: "cli" });
+const what = report(v).elements.find((e) => e.element === "home-what");
+const told = gate(v).errors.find((e) => e.includes("home-what.json")) ?? "";
+expect("a decision of another id open over the record reads undecided, and the gate names it, never a second draft",
+  other.ok && what?.status === "undecided" && what?.decision === "headline-words" && told.includes("mentura decide headline-words") && !told.includes("naive copy draft"), { what, told });
+const joined = await draft(v, { element: "home-what", propose: true, ask: harness });
+expect("drafting the element adds its options to that open decision and files no other",
+  joined.proposed[0]?.ok && joined.proposed[0]?.decision === "headline-words" && joined.proposed[0]?.filed === "kept"
+  && !existsSync(join(v, "marketing/message/decisions/home-what-2.decision.json")), joined.proposed);
 
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);
