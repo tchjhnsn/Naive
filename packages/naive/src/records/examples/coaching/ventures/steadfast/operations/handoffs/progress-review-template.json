@@ -11,7 +11,7 @@
   "inputs": [
     "packages/naive/src/records/examples/coaching/ventures/steadfast/product/capabilities/progress-review.json"
   ],
-  "role": "product-design-lead",
+  "role": "products-agent",
   "brief": "progress-review-template.md",
   "decision_classes": [
     "experience-design"

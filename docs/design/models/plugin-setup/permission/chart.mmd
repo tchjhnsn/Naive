@@ -1,0 +1,13 @@
+---
+title: "Permission configuration (one per role, owned by IT)"
+---
+stateDiagram-v2
+  s0: Drafted
+  s1: Active
+  s2: Superseded
+  s3: Widening asked, decision open
+  [*] --> s0
+  s0 --> s1: a person activates it [within the delegation ceiling]
+  s1 --> s2: a new version replaces it
+  s1 --> s3: IT asks to widen it (security-loosening decision)
+  s3 --> s1: a person denies or a person allows
