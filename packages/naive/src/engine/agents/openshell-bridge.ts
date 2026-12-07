@@ -49,7 +49,7 @@ import { nowIso } from "../../platform/clock.ts";
 import { decisionFile, propose } from "../decisions.ts";
 import { policyFor, policyYaml } from "../runtime-policy.ts";
 import type { Provider } from "../runtime-policy.ts";
-import type { ProfileConnection } from "../runtime-providers.ts";
+import { connectionsOf } from "../runtime-providers.ts";
 import { WORKERS, functionOfAgent, roleReach } from "./reach.ts";
 import { STATUSES, eventBetween, worker } from "../kinds/worker.ts";
 import type { Phase, WorkerStatus } from "../kinds/worker.ts";
@@ -439,22 +439,6 @@ function item(transition: Transition, action: SandboxAction, sandboxId: string |
   return { worker: transition.worker, action, sandbox_id: sandboxId, generation, from: transition.before, to: transition.after };
 }
 
-/** The business's connections as providerProfiles reads them (EE-310). A file that does not parse is left out,
- *  the way the proposals path leaves one out: check-connections.ts is where a broken connection is reported. */
-const profileConnections = (dir: string): Effect.Effect<ProfileConnection[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
-  const fs = yield* VentureFs;
-  const folder = ventureFile(dir, "it/connections");
-  if (!(yield* fs.exists(folder))) return [];
-  const out: ProfileConnection[] = [];
-  for (const name of (yield* fs.list(folder)).toSorted()) {
-    if (!name.endsWith(".json")) continue;
-    let parsed: unknown;
-    try { parsed = JSON.parse(yield* fs.readText(ventureFile(dir, `it/connections/${name}`))); } catch { continue; }
-    if (parsed && typeof parsed === "object") out.push(parsed as ProfileConnection);
-  }
-  return out;
-});
-
 /**
  * Applies every sandbox action the provenance log has not yet recorded.
  * Dry-run returns the actions and writes nothing. A worker whose create is refused blocks its later actions.
@@ -547,7 +531,7 @@ export const syncSandboxes = (dir: string, opts: SyncOptions): Effect.Effect<Syn
       const mapped = policyFor({
         worker: { id: record.id, status: "active", role: record.role, writes: record.writes },
         roleWrites, venture: venture.id, api: opts.api, ...(opts.model ? { model: opts.model } : {}),
-        connections: functionId ? yield* profileConnections(dir) : [], functionId,
+        connections: functionId ? yield* connectionsOf(dir) : [], functionId,
       });
       if (!mapped.ok) {
         blocked.add(transition.worker);

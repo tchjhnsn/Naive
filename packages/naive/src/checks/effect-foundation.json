@@ -183,6 +183,7 @@
     "packages/naive/src/engine/load-packages.ts": { "fs-sync": 3, "throw-error": 1 },
     "packages/naive/src/engine/loop.ts": { "fs-sync": 1, "spawn-sync": 1, "gen-wrapper": 2 },
     "packages/naive/src/engine/meeting-memory.ts": { "fs-sync": 4, "throw-error": 1, "async-fn": 1 },
+    "packages/naive/src/engine/migrations/connection-states.ts": { "fs-sync": 3 },
     "packages/naive/src/engine/migrations/hidden-layout.ts": { "fs-sync": 14 },
     "packages/naive/src/engine/migrations/icp-profiles.ts": { "fs-sync": 3 },
     "packages/naive/src/engine/migrations/kit-to-package.ts": { "fs-sync": 7 },
