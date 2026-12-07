@@ -8,15 +8,14 @@
 //   4. A connection whose status is any other word is escalated, never guessed: the record stays as it is and
 //      fails its schema until someone sets one of the four.
 //
-// Every change goes through ctx (packages/naive/src/engine/upgrades.ts).
+// Every read and every change goes through ctx (packages/naive/src/engine/upgrades.ts), so this module holds no
+// file I/O of its own: it is a pure function of the records ctx hands it.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { ventureFile } from "../../core/venture-paths.ts";
 import { STATUSES } from "../kinds/connection.ts";
 
 /** The part of the upgrade context (packages/naive/src/engine/upgrades.ts) this migration uses. */
 type Ctx = {
+  records(folder: string): { path: string; value?: unknown; error?: string }[];
   write(rel: string, text: string, opts?: { activity?: string; note?: string; derived_from?: string[]; log?: boolean }): void;
   escalate(msg: string): void;
   note(msg: string): void;
@@ -30,15 +29,11 @@ const DIR = "it/connections";
 export const RENAMED: Readonly<Record<string, string>> = { planned: "declared", disconnected: "revoked" };
 const json = (x: unknown): string => JSON.stringify(x, null, 2) + "\n";
 
-export function apply(dir: string, ctx: Ctx) {
-  const folder = ventureFile(dir, DIR);
-  if (!existsSync(folder)) return;
+export function apply(_dir: string, ctx: Ctx) {
   let moved = 0;
-  for (const f of readdirSync(folder).filter((x) => x.endsWith(".json")).sort()) {
-    const rel = `${DIR}/${f}`;
-    let record: Record<string, unknown>;
-    try { record = JSON.parse(readFileSync(join(folder, f), "utf8")) as Record<string, unknown>; }
-    catch (e) { ctx.escalate(`${rel} does not parse (${(e as Error).message}); left as it is`); continue; }
+  for (const { path: rel, value, error } of ctx.records(DIR)) {
+    if (error !== undefined || !value || typeof value !== "object") { ctx.escalate(`${rel} does not parse (${error ?? "not an object"}); left as it is`); continue; }
+    const record = value as Record<string, unknown>;
     const was = record["status"];
     if (was === undefined || (typeof was === "string" && (STATUSES as readonly string[]).includes(was))) continue;
     const now = typeof was === "string" ? RENAMED[was] : undefined;
