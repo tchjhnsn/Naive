@@ -261,7 +261,7 @@
     "packages/naive/src/functions/capabilities/skills/design-coverage/check.ts": { "fs-sync": 10, "async-fn": 1, "console": 5 },
     "packages/naive/src/functions/capabilities/skills/design-coverage/scan.ts": { "fs-sync": 6, "spawn-sync": 1, "console": 1 },
     "packages/naive/src/functions/capabilities/skills/fidelity-ladder-audit/ladder-census.ts": { "fs-sync": 3, "console": 3 },
-    "packages/naive/src/functions/marketing-and-sales/marketing/copy.ts": { "fs-sync": 8, "throw-error": 2, "async-fn": 1, "spawn-sync": 1, "console": 9 },
+    "packages/naive/src/functions/marketing-and-sales/marketing/copy.ts": { "spawn-sync": 1 },
     "packages/naive/src/functions/marketing-and-sales/marketing/publish-build.ts": { "fs-sync": 15, "spawn-sync": 1 },
     "packages/naive/src/functions/marketing-and-sales/marketing/site/plan.ts": { "fs-sync": 5 },
     "packages/naive/src/functions/marketing-and-sales/marketing/site/presence.ts": { "fs-sync": 4 },
