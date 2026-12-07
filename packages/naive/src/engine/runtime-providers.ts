@@ -13,6 +13,12 @@
 // UsedOnlyWhenConnected says, so a declared, failing or revoked connection is left out, and so is a record with no
 // status, which reads as declared. The filter is here rather than in each caller, so no caller can forget it.
 // policyFor in runtime-policy.ts names these profiles in a worker's sandbox policy.
+//
+// `allowed` is the third filter, the role's own permission (EE-311): the connection ids its active permission record
+// names in `tooling.connections`, read by toolingOf in permissions.ts. A list narrows the profiles to those ids, so a
+// connection the business has connected and the function owns is still named nowhere unless the role is configured
+// for it. Null or left out narrows nothing, which is a business that has configured no tooling for the role. It sits
+// here with the other two for the same reason: no caller can forget it.
 
 import { readFileSync } from "node:fs";
 import { isConnected } from "./kinds/connection.ts";
@@ -62,12 +68,21 @@ const restRule = (access: ProfileConnection["access"]): ProviderRule => ({
 const actionRules = (actions: ProfileConnection["actions"]): ProviderRule[] =>
   actions.flatMap((a) => (carriesApproval(a.approval) ? [] : [{ kind: "action" as const, id: a.id, action: a.kind }]));
 
-/** One profile per connected connection `functionId` owns that has endpoints, in the order the connections are given. */
-export function providerProfiles(connections: readonly ProfileConnection[], functionId: string): ProviderProfile[] {
+/** What narrows the profiles beyond the function and the state. */
+export type ProfileFilter = {
+  /** The connection ids the role's permission record names (EE-311). Null or left out narrows nothing. */
+  allowed?: readonly string[] | null;
+};
+
+/** One profile per connected connection `functionId` owns that has endpoints and that `allowed` admits,
+ *  in the order the connections are given. */
+export function providerProfiles(connections: readonly ProfileConnection[], functionId: string, filter: ProfileFilter = {}): ProviderProfile[] {
   const out: ProviderProfile[] = [];
+  const allowed = filter.allowed === null || filter.allowed === undefined ? null : new Set(filter.allowed);
   for (const c of connections) {
     if (!FUNCTIONS.get(c.cluster)?.has(functionId)) continue;
     if (!isConnected(c.status ?? "declared")) continue;
+    if (allowed && !allowed.has(c.id)) continue;
     if (!c.endpoints?.length) continue;
     out.push({
       connection: c.id,

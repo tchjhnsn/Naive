@@ -39,6 +39,7 @@ import { logicalFiles, physical, ventureFile } from "../core/venture-paths.ts";
 import { pathKind } from "../records/index.ts";
 import { routes } from "../records/routes/routes.ts";
 import { functionOfAgent, roleReach, WORKERS } from "./agents/reach.ts";
+import { toolingOf } from "./permissions.ts";
 import { policyFor, policyYaml } from "./runtime-policy.ts";
 import type { Policy, Provider } from "./runtime-policy.ts";
 import type { ProfileConnection, ProviderProfile } from "./runtime-providers.ts";
@@ -219,7 +220,9 @@ export function connectionsOf(dir: string): ProfileConnection[] {
 
 /** The OpenShell policy for one worker of this business. Reads the worker, its role's write reach and the
  *  business's connections, then policyFor. The tools in the policy are the connections the worker's function
- *  owns and that are connected; a worker whose role is not a function agent reaches none. Prints nothing. */
+ *  owns, that are connected, and that the role's permission record names (EE-311); a worker whose role is not a
+ *  function agent reaches none, and a role the business has configured no tooling for is narrowed by nothing.
+ *  Prints nothing. */
 export function openshellFor(dir: string, { worker, api, element }: { worker?: string; api?: string; element?: string }): { ok: true; error?: undefined; usage?: undefined; policy: Policy; boundary: Policy; providers: Provider[]; tools: ProviderProfile[]; policyYaml: string; boundaryYaml: string } | { ok: false; error: string; usage?: boolean } {
   if (element) return { ok: false, error: "--element and openshell do not compose: the policy is the worker's writes, and --element limits harness places" };
   if (!worker || !api) return { ok: false, usage: true, error: USAGE };
@@ -244,6 +247,7 @@ export function openshellFor(dir: string, { worker, api, element }: { worker?: s
     api: parsed.api,
     connections: functionId ? connectionsOf(dir) : [],
     functionId,
+    tooling: toolingOf(dir, w.role).connections,
   });
   if (!mapped.ok) return { ok: false, error: mapped.error };
   return { ok: true, policy: mapped.policy, boundary: mapped.boundary, providers: mapped.providers, tools: mapped.tools, policyYaml: policyYaml(mapped.policy), boundaryYaml: policyYaml(mapped.boundary) };

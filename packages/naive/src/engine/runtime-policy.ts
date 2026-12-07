@@ -10,7 +10,7 @@
 // `allow`. access and rules cannot be combined, so the method and path limits are rules,
 // and enforcement is enforce so a request with no allow is blocked rather than logged.
 //
-//   policyFor({ worker, roleWrites, venture, api, model?, connections?, functionId? })
+//   policyFor({ worker, roleWrites, venture, api, model?, connections?, functionId?, tooling? })
 //     { ok, policy, boundary, providers, tools } or { ok: false, error }
 //
 // policy is what this worker may do. boundary is the most any worker of that role may do
@@ -32,6 +32,13 @@
 // The connections are the role's, not the worker's writes, so policy and boundary name the
 // same tools. A worker whose role is not a function agent names no function, so it reaches
 // no tool: a lead's whole portfolio is not built.
+//
+// `tooling` is the role's own permission (EE-311): the connection ids its active permission
+// record names, which the caller reads with toolingOf in permissions.ts. A list narrows the
+// tools to those ids, so a connection the function owns and the business has connected is
+// named nowhere unless the role is configured for it, and the ceiling behind that list is
+// the role's `tools` in its role.json, which the door holds the record to. Null or left out
+// narrows nothing, which is a business that has configured no tooling for the role.
 //
 // The bridge that creates a sandbox is agents/openshell-bridge.ts. Proposals are decisions
 // there. MCP rules in the policy are not built.
@@ -71,6 +78,8 @@ export type PolicyInput = {
   connections?: readonly ProfileConnection[];
   /** The function whose connections this worker may reach. Null names no tool. */
   functionId?: string | null;
+  /** The connection ids the role's permission record names (EE-311). Null narrows nothing. */
+  tooling?: readonly string[] | null;
 };
 
 type Allow = { method: RestMethod; path: string };
@@ -230,7 +239,9 @@ export function policyFor(input: PolicyInput): PolicyFor {
     const reach = roleWrites.length ? roleWrites.join(", ") : "nothing";
     return { ok: false, error: `worker ${worker.id} writes ${wider.join(", ")}, which is outside its role ${worker.role}'s reach (${reach})` };
   }
-  const tools = input.functionId ? providerProfiles(input.connections ?? [], input.functionId) : [];
+  const tools = input.functionId
+    ? providerProfiles(input.connections ?? [], input.functionId, { allowed: input.tooling ?? null })
+    : [];
   const taken = tools.find((t) => t.connection === API_PROVIDER || t.connection === MODEL_PROVIDER);
   if (taken) return { ok: false, error: `connection ${taken.connection} takes a name this policy already uses, so rename the connection` };
   for (const tool of tools) {
