@@ -17,6 +17,10 @@
 // asked. A person's answer then allows (the writes move to what was asked for) or denies (they stay as they were),
 // and both leave the record active, which is why the two are told apart by the writes and not by the status.
 //
+// Who may write the file at all is the data model's own rule, not the table's: the record type is `writer: "function"`,
+// so only `it-agent` or a person writes one (`writerRule` in ../gate.ts), because the it function owns identity and
+// access. The authority column below is about the events, which is why `draft` and `tighten` read `anyone`.
+//
 // The ceiling is passed in, never read here: this file is pure and imports only the machine and the door, and it
 // holds no glob arithmetic of its own. A caller measures the write with `reachCheck` in ../permissions.ts and gives
 // `wider`, the globs the input asks for that the role's own reach and the business's delegation do not cover,

@@ -125,7 +125,7 @@ try {
   expect("a person allows it and the wider reach takes effect",
     allowed.ok && JSON.stringify(permissionWrites("finance-agent", dir)) === JSON.stringify([...active.writes, "finance/spend/*"]), JSON.stringify(allowed));
   const tightened = await ask({ route, action: "write", input: { ...wider, writes: ["finance/budget/*"] }, actor: "agent", actor_id: "it-agent" });
-  expect("tightening an active record is a plain write any actor makes",
+  expect("tightening an active record is a plain write its owning function makes",
     tightened.ok && JSON.stringify(permissionWrites("finance-agent", dir)) === JSON.stringify(["finance/budget/*"]), JSON.stringify(tightened));
 
   // What check-delegation.ts prints for a record at rest.
@@ -147,6 +147,14 @@ try {
   const broken = spawnSync(process.execPath, [join(repo, "packages/naive/src/checks/check-delegation.ts"), dir], { encoding: "utf8", env });
   expect("check-delegation.ts fails a record a hand edit made wider than the delegation",
     broken.status !== 0 && /customers\/\*/.test(broken.stdout + broken.stderr), broken.stdout + broken.stderr);
+
+  // The it function owns the record, so no other agent writes one.
+  const lead = await ask({ route, action: "write", input: { ...narrow, writes: ["finance/budget/*"] }, actor: "agent", actor_id: "finance-lead" });
+  expect("a lead writing a permission configuration is refused, naming it-agent",
+    !lead.ok && lead.gate_rule === "function-only" && !!lead.error?.includes("it-agent"), JSON.stringify(lead));
+  const other = await ask({ route, action: "write", input: { ...narrow, writes: ["finance/budget/*"] }, actor: "agent", actor_id: "finance-agent" });
+  expect("the role a record governs does not write its own permission configuration either",
+    !other.ok && other.gate_rule === "function-only" && !!other.error?.includes("finance-agent"), JSON.stringify(other));
 
   // A role nothing is deployed as derives no reach, so nothing can be activated for it: the fail-closed half.
   const stranger = "it/permissions/nobody-at-all";
