@@ -8,7 +8,9 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { build } from "../../../src/functions/marketing-and-sales/marketing/publish-build.ts";
+import { build as buildEffect } from "../../../src/functions/marketing-and-sales/marketing/publish-build.ts";
+import { runSync } from "../../../src/core/effect/run.ts";
+const build = (...a: Parameters<typeof buildEffect>) => runSync(buildEffect(...a));
 import { check } from "../../../src/engine/check-public.ts";
 
 const repo = new URL("../../../../../", import.meta.url).pathname;

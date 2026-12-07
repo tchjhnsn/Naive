@@ -67,6 +67,51 @@ def connection : Table := {
     { src := "failing", event := "revoke", to := some "revoked", guards := [] }
   ]
 }
+/-- The copy-element kind's table, as describe in machine.ts gives it. -/
+def copy_element : Table := {
+  states := [
+    { name := "missing", stage := .absent, absorbing := false },
+    { name := "held", stage := .proposed, absorbing := false },
+    { name := "undecided", stage := .proposed, absorbing := false },
+    { name := "decided", stage := .«open», absorbing := false },
+    { name := "withdrawn", stage := .absent, absorbing := false },
+    { name := "live", stage := .done, absorbing := false }
+  ],
+  events := [
+    { kind := "draft", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "merge", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "decided", cls := .reaction, fire := .system "projector", agent := .refuse, overridable := false },
+    { kind := "withdrawn", cls := .reaction, fire := .system "projector", agent := .refuse, overridable := false },
+    { kind := "reopened", cls := .reaction, fire := .system "projector", agent := .refuse, overridable := false },
+    { kind := "held", cls := .reaction, fire := .system "projector", agent := .refuse, overridable := false },
+    { kind := "written", cls := .reaction, fire := .system "projector", agent := .refuse, overridable := false },
+    { kind := "rejected", cls := .reaction, fire := .system "projector", agent := .refuse, overridable := false },
+    { kind := "removed", cls := .reaction, fire := .system "projector", agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "missing", event := "draft", to := some "undecided", guards := [] },
+    { src := "undecided", event := "draft", to := none, guards := [] },
+    { src := "withdrawn", event := "draft", to := some "undecided", guards := ["named"] },
+    { src := "decided", event := "merge", to := some "live", guards := [] },
+    { src := "undecided", event := "decided", to := some "decided", guards := [] },
+    { src := "live", event := "decided", to := none, guards := [] },
+    { src := "undecided", event := "withdrawn", to := some "withdrawn", guards := [] },
+    { src := "decided", event := "reopened", to := some "undecided", guards := [] },
+    { src := "live", event := "reopened", to := none, guards := [] },
+    { src := "missing", event := "held", to := some "held", guards := [] },
+    { src := "undecided", event := "held", to := some "held", guards := [] },
+    { src := "decided", event := "held", to := some "held", guards := [] },
+    { src := "withdrawn", event := "held", to := some "held", guards := [] },
+    { src := "missing", event := "written", to := some "live", guards := [] },
+    { src := "held", event := "written", to := some "live", guards := [] },
+    { src := "undecided", event := "written", to := some "live", guards := [] },
+    { src := "decided", event := "written", to := some "live", guards := [] },
+    { src := "withdrawn", event := "written", to := some "live", guards := [] },
+    { src := "live", event := "written", to := none, guards := [] },
+    { src := "held", event := "rejected", to := some "missing", guards := [] },
+    { src := "live", event := "removed", to := some "missing", guards := [] }
+  ]
+}
 /-- The decision kind's table, as describe in machine.ts gives it. -/
 def decision : Table := {
   states := [

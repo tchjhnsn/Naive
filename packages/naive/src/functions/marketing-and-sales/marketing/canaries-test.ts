@@ -10,7 +10,9 @@
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { build } from "./publish-build.ts";
+import { build as buildEffect } from "./publish-build.ts";
+import { runSync } from "../../../core/effect/run.ts";
+const build = (...a: Parameters<typeof buildEffect>) => runSync(buildEffect(...a));
 
 const repo = new URL("../../../../../..", import.meta.url).pathname;
 let failed = 0;
