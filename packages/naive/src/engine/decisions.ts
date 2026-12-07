@@ -23,6 +23,7 @@
 //   later (needed in a later phase; checked before waiting), waiting, stale, deferred, done, withdrawn.
 // Exit 1 on a duplicate id, an unknown parent, a cycle, or an id that takes a reserved root name.
 
+import { transition } from "./kinds/decision.ts";
 import { pathText } from "../platform/merge.ts";
 import { brief, type Candidate, type CandidateBrief, candidateFor, liveCandidates, optionsOf, proposesOf, withdrawnCandidate, writeOf } from "./decision-candidates.ts";
 import { applySyncConflict, chosenValue, type SyncConflict } from "../platform/sync-apply.ts";
@@ -808,6 +809,9 @@ export function approve(dir: string, id: string, { by, answer, via = "cli", note
   const given = [...(d.versions?.length ? kept : stamp(dir, kept, { keep: false })), ...stamp(dir, reasons ?? [], { keep: false })];
   const { reasons: _old, signer: _signer, signer_account: _account, ...pv } = d.provenance ?? {};
   const frozen = given.length ? given : null;
+  // A first approval is decide and a later one revise; both are a person's in the table.
+  const moved = transition(d.status, d.status === "decided" ? "revise" : "decide", "person");
+  if (moved.refused) return { ok: false, error: `${id}: ${moved.refused.why}` };
   const out = { ...d, status: "decided", answer: answer ?? d.answer, ...(frozen ? { reasons: frozen } : {}), provenance: { ...pv, drafted_by: drafted, approved_by: by, approved_at: clockNow().toISOString().replace(/\.\d+Z$/, "Z"), phase, ...(unverified ? { signer: "unverified" } : { wording }), ...(account ? { signer: "verified", signer_account: account } : {}), via, ...(frozen ? { reasons: frozen } : {}) } };
   const bad = validate(out);
   if (bad) return { ok: false, error: bad };
@@ -833,6 +837,8 @@ export function withdraw(dir: string, id: string, { by, duplicateOf, option, why
   if (option !== undefined) return withdrawOption(dir, file, d, option, { by, why, note, via });
   if (d.status === "decided") return { ok: false, error: `${id} is decided; change it with a new version, not a withdrawal${d.answer ? `, or reopen it: mentura reopen ${id} --by ${by}` : ""}` };
   if (d.status === "withdrawn") return { ok: false, error: `${id} is already withdrawn` };
+  const moved = transition(d.status, "withdraw", "person");
+  if (moved.refused) return { ok: false, error: `${id}: ${moved.refused.why}` };
   if (duplicateOf !== undefined) {
     if (duplicateOf === id) return { ok: false, error: `${id} cannot be a duplicate of itself` };
     const other = fileOf(dir, duplicateOf);
@@ -926,9 +932,13 @@ export function reopen(dir: string, id: string, { by, why, override = false, via
   const phase: string = load(join(dir, "venture.json")).phase;
   const fluid = phase === "discovery" || phase === "validation";
   const oneWay = d.door === "one-way" || (d.class !== undefined && oneWayDoors(dir).has(d.class));
+  // The table decides (packages/naive/src/engine/kinds/decision.ts): a late reopen passes only with the override and
+  // its reason. Who may reopen a one-way door, a founder, is this door's own rule beside it.
   if (oneWay && !override) return { ok: false, error: `${id} is a one-way door: reopening it is the founder's own call, with the override (--override)` };
   if (oneWay && !signers(dir).has(by)) return { ok: false, error: `${id} is a one-way door: only a founder reopens it` };
   if (!fluid && !override) return { ok: false, error: `${id} was decided and ${phase} is past Validation: work has been built on it. Reopen it with the override (--override) if you mean to change it` };
+  const moved = transition("decided", "reopen", "person", { late: oneWay || !fluid }, override ? (why?.trim() || null) : null);
+  if (moved.refused) return { ok: false, error: override && !why?.trim() ? `${id} is reopened with the override only with your reason: add --why <text>` : `${id}: ${moved.refused.why}` };
   const from = d.version ?? 1;
   const { decided_by: _by, ...cur } = nextVersion(d);
   const out: DecisionRecord = { ...cur, status: "open", answer: null, decided_at: null,
