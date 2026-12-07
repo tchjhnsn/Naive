@@ -32,7 +32,8 @@ export const release = (claim: Claim): void => rmSync(join(claim.dir, LOCK), { r
 
 export const undo = (claim: Claim): void => {
   const { dir, made } = claim;
-  if (made[0] === dir) rmSync(dir, { recursive: true, force: true });
-  else for (const f of readdirSync(dir)) rmSync(join(dir, f), { recursive: true, force: true });
-  for (const p of made) if (p !== dir) try { rmdirSync(p); } catch { /* not empty, or gone: someone else's now */ }
+  // The lock goes last, so no other run can claim the folder while this run is still emptying it.
+  for (const f of readdirSync(dir)) if (f !== LOCK) rmSync(join(dir, f), { recursive: true, force: true });
+  rmSync(join(dir, LOCK), { recursive: true, force: true });
+  for (const p of made) try { rmdirSync(p); } catch { /* not empty, or gone: someone else's now */ }
 };

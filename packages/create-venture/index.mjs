@@ -301,9 +301,8 @@ if (init.status !== 0) fail((init.stderr || init.stdout).trim());
 let building = true;
 process.on("exit", (code) => {
   if (!building || code === 0) return;
-  if (missing[0] === dir) rmSync(dir, { recursive: true, force: true });
-  else for (const f of readdirSync(dir)) rmSync(join(dir, f), { recursive: true, force: true });
-  for (const p of missing) if (p !== dir) try { rmdirSync(p); } catch { /* not empty, or gone */ }
+  for (const f of readdirSync(dir)) rmSync(join(dir, f), { recursive: true, force: true });
+  for (const p of missing) try { rmdirSync(p); } catch { /* not empty, or gone: another run may hold it now */ }
 });
 const vfile = join(dir, "venture.json");
 const venture = JSON.parse(readFileSync(vfile, "utf8"));
