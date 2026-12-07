@@ -37,7 +37,7 @@
 // ~/.config/naive/create-venture.json, so the next venture can reuse them.
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { createInterface } from "node:readline/promises";
@@ -145,9 +145,9 @@ ventureName ??= basename(dir);
 const id = slug(basename(dir));
 if (!id) fail(`${basename(dir)} has no letters or digits to make a venture id from`);
 if (existsSync(dir) && readdirSync(dir).length) fail(`${dir} already exists and is not empty. create-venture only creates new ventures; to bring an existing project in, create one here and run naive port or naive migrate.`);
-// The first missing folder on the way to dir, which this run will make, or null when dir is already there and empty.
-let madeRoot = null;
-for (let p = dir; !existsSync(p); p = dirname(p)) madeRoot = p;
+// The folders missing on the way to dir before this run, the deepest first: dir itself when it is missing, then its parents.
+const missing = [];
+for (let p = dir; !existsSync(p) && dirname(p) !== p; p = dirname(p)) missing.push(p);
 // A workspace file that does not parse stops here, before the venture folder is made.
 const { ensureWorkspace, addVenture, findWorkspace, loadWorkspace } = await import(fwModule("packages/naive/src/engine/workspace.ts"));
 let ownWorkspace = null;
@@ -295,13 +295,15 @@ const init = spawnSync("node", [initScript, dir, id, "--phase", answers.phase, "
   ...(answers.layers ? ["--layers", answers.layers] : []), ...(answers.legalForm ? ["--legal-form", answers.legalForm] : [])], { encoding: "utf8" });
 if (init.status !== 0) fail((init.stderr || init.stdout).trim());
 // init-venture finished, so this run holds the folder (docs/design/models/start/Start.tla). Until the install starts, a
-// failure removes what this run made: the first folder it created, else every entry in a folder that was empty before.
+// failure removes what this run made: dir when it was missing, else every entry in dir, which was empty, and then each
+// parent that was missing only while it is empty, so nothing a person or another run put beside dir is removed.
 // An install failure keeps the folder on purpose: the message tells the person to run the install there.
 let building = true;
 process.on("exit", (code) => {
   if (!building || code === 0) return;
-  if (madeRoot) rmSync(madeRoot, { recursive: true, force: true });
+  if (missing[0] === dir) rmSync(dir, { recursive: true, force: true });
   else for (const f of readdirSync(dir)) rmSync(join(dir, f), { recursive: true, force: true });
+  for (const p of missing) if (p !== dir) try { rmdirSync(p); } catch { /* not empty, or gone */ }
 });
 const vfile = join(dir, "venture.json");
 const venture = JSON.parse(readFileSync(vfile, "utf8"));

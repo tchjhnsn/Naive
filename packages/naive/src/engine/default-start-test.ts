@@ -10,11 +10,12 @@
 //
 //   node packages/naive/src/engine/default-start-test.ts
 
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { needNow } from "./need-now.ts";
+import { LOCK, claimFolder } from "./start-claim.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import type { Venture, VentureTypes } from "../records/types/records.d.ts";
 
@@ -67,10 +68,30 @@ try {
   // StartRace.cfg's bug path: two runs pass the empty check together. Now the second finds the first one's claim.
   const claimed = join(tmp, "held");
   mkdirSync(claimed);
-  writeFileSync(join(claimed, ".naive-init.lock"), "other run\n");
+  mkdirSync(join(claimed, LOCK));
+  writeFileSync(join(claimed, LOCK, "owner"), "other run\n");
   const second = run(claimed);
   expect("a run that finds another run's claim is refused", second.status === 1 && /another run is starting a business/.test(second.stderr), second.stderr);
-  expect("and writes nothing, leaving the claim to its owner", JSON.stringify(readdirSync(claimed)) === JSON.stringify([".naive-init.lock"]) && readFileSync(join(claimed, ".naive-init.lock"), "utf8") === "other run\n", readdirSync(claimed));
+  expect("and writes nothing, leaving the claim to its owner", JSON.stringify(readdirSync(claimed)) === JSON.stringify([LOCK]) && readFileSync(join(claimed, LOCK, "owner"), "utf8") === "other run\n", readdirSync(claimed));
+
+  // The split race: a run passes the empty check, another run finishes a business there and drops its lock, then the
+  // first takes the lock. The claim reads the folder again and refuses, removing only its own lock.
+  const filled = join(tmp, "filled");
+  mkdirSync(filled);
+  writeFileSync(join(filled, "venture.json"), "{}\n");
+  const late = claimFolder(filled);
+  expect("a claim taken after the folder filled is refused", late.claim === null && late.refused === "filled", late);
+  expect("and leaves the folder as the other run left it", JSON.stringify(readdirSync(filled)) === JSON.stringify(["venture.json"]), readdirSync(filled));
+
+  // A failed run removes only what it made: a file someone puts in a parent folder the run created survives.
+  const parent = join(tmp, "parent");
+  const child = spawn(process.execPath, [join(here, "init-venture.ts"), join(parent, "a"), "a", "--legal-form", "bogus"], { stdio: "ignore" });
+  const exited = new Promise<number | null>((done) => child.on("exit", done));
+  const until = Date.now() + 30000;
+  let placed = false;
+  while (!placed && Date.now() < until) { if (existsSync(parent)) try { writeFileSync(join(parent, "notes.txt"), "mine\n"); placed = true; } catch { /* the run removed it already */ } }
+  const code = await exited;
+  expect("a sibling file in a parent the failed run created survives, and the run's own folder is gone", placed && code !== 0 && existsSync(join(parent, "notes.txt")) && !existsSync(join(parent, "a")), { placed, code, left: existsSync(parent) ? readdirSync(parent) : null });
 
   const s = init("plain-structured", "--layout", "structured");
   expect("a structured business with no type lists no departments, as a typed structured one does not", s.departments === undefined && typeof s.functions === "object", s);
