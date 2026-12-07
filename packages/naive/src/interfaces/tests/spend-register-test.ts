@@ -93,7 +93,7 @@ try {
   expect("any role still reads a line", read.ok && JSON.stringify(read.result).includes("Figma"), JSON.stringify(read).slice(0, 300));
 
   // The same rule on the it function's connections (lead agents build item 7): only it-agent or a person writes one.
-  const connection = { id: "mailer", title: "Product email", cluster: "messaging-delivery", system: "the venture's email provider", integration: "filesystem", source: "mail-sync", status: "planned",
+  const connection = { id: "mailer", title: "Product email", cluster: "messaging-delivery", system: "the venture's email provider", integration: "filesystem", source: "mail-sync", status: "declared",
     authoritative_for: [{ record: "customer", attribute: "email" }], sync: { direction: "tool-to-repo", references_only: true },
     access: { reads: [{ what: "delivery status", scope: "messages:read" }], writes: [{ what: "send a message", scope: "messages:send" }] },
     events: [{ name: "delivered", signature: { method: "hmac-sha256", secret: "MAILER_WEBHOOK_SECRET" } }],
