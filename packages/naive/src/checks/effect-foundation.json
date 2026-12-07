@@ -87,7 +87,7 @@
     "packages/naive/src/core/scripts.ts": { "fs-sync": 3, "throw-error": 1 },
     "packages/naive/src/core/sync.ts": { "spawn-sync": 1 },
     "packages/naive/src/core/timeline-port.ts": { "gen-wrapper": 3 },
-    "packages/naive/src/core/venture-paths.ts": { "fs-sync": 14, "throw-error": 3 },
+    "packages/naive/src/core/venture-paths.ts": { "fs-sync": 14, "throw-error": 1 },
     "packages/naive/src/engine/activity-briefing.ts": { "fs-sync": 1, "gen-wrapper": 1 },
     "packages/naive/src/engine/activity-kinds.ts": { "fs-sync": 2, "async-fn": 1 },
     "packages/naive/src/engine/activity-proposals.ts": { "fs-sync": 1, "run-effect": 1, "gen-wrapper": 1 },

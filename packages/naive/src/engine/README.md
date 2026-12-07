@@ -595,13 +595,16 @@ The capabilities with routes today are `site-build` (the message records and the
 
 Two ceilings, both the founder's. The write globs may not pass the reach the role derives with no record (`derivedReach`), so a record never hands a role a route its function does not own. The decision classes may not pass the grants `governance/delegation.json` makes to that role: each class is backed by a live grant to the role, in a scope at least as wide and ending no later, and never a one-way door. A role nothing is deployed as derives nothing, which fails closed: the record is never activated.
 
-The derivation arrives as an argument, not an import. This module is the framework (layer B) and `derivedReach` is the agents (layer D), so `reachCheck(dir, stored, input, reachOf)` takes the reach the role derives from its caller, the way [`runtime-policy.ts`](./runtime-policy.ts) takes a role's reach; the door's decoder in [`agents/workers.ts`](./agents/README.md) is the caller that has it. So the delegation half of the ceiling is checked at rest by `check-delegation.ts`, and the write-glob half at the door, where every activation and every widening passes.
+The ceiling arrives as an argument, not an import, and the two measurements read nothing. `reachCheck(stored, input, ceiling)` and `ceilingErrors(record, ceiling)` are pure: the ceiling is `{ reachOf, delegation, today }`, which the caller reads for itself. `reachOf` is the reach the role derives, and this module is the framework (layer B) while `derivedReach` is the agents (layer D), so the derivation is handed in the way [`runtime-policy.ts`](./runtime-policy.ts) takes a role's reach; the door's decoder in [`agents/workers.ts`](./agents/README.md) is the caller that has it. `delegation` is the business's `governance/delegation.json`, read by the write path through `readVentureDelegation` in [`../core/venture-paths.ts`](../core/README.md) and handed to the decoder as `where.delegation`, so the door itself does no I/O. The delegation half of the ceiling is checked at rest by `check-delegation.ts`, and the write-glob half at the door, where every activation and every widening passes.
+
+The reads are Effect programs over VentureFs (EE-125), and nothing a read cannot make sense of is read as nothing. `readPermission(dir, role)` gives the record or null when the business keeps none, and a file that does not parse fails with `ParseError`, because a corrupt record read as no record would hand the role the wider reach it derives. `readPermissions(dir)` gives `{ records, unreadable }`, one sentence per file that did not read, which `check-delegation.ts` reports as an error of its own instead of ruling on records it could not all read. A delegation that does not bind refuses the same way: `ParseError`, or `Refused` with rule `delegation-unreadable` for an extends it cannot honor, which the write path turns into a refusal naming the file.
 
 Only `it-agent` or a person writes a permission record at all (`writer: "function"` in the data model), because the it function owns identity and access. Tightening is a plain write. Widening is not. While a record is active its reach never widens in place, because the record is what grants the reach: the door refuses a wider write and names the way on, which is to ask. Asking moves the record to `widening` with the security-loosening decision it waits on, and the record keeps its own reach until a person answers.
 
 ```mermaid
 flowchart TD
-  D["governance/delegation.json<br/>the grants to this role"] --> C["reachCheck: wider, beyond, added, unknown"]
+  D["governance/delegation.json<br/>the grants to this role"] --> RD["readVentureDelegation: the write path reads it"]
+  RD --> C["reachCheck: wider, beyond, added, unknown"]
   R["reachOf: derivedReach(role), handed in by the door"] --> C
   W["a write of it/permissions/role.json"] --> C
   C --> K["the permission kind's within-ceiling guard"]
@@ -612,7 +615,7 @@ flowchart TD
   OK --> REACH["reachRefusal: what the router enforces"]
 ```
 
-`node packages/naive/src/engine/permissions-test.ts` tests the two ceilings and a business with no record, without the router; `node packages/naive/src/interfaces/tests/permission-config-test.ts` drives the router for the door and the widening path; `node packages/naive/src/engine/kinds/permission-test.ts` tests the table. Not built: a command that drafts, activates or widens a record, so a person's write through the router does it; the decision rights the record carries, which are still read from each function's `decisions.json` until K5 of the plugin setup build plan moves them; and the tooling it carries, which K7 owns.
+`node packages/naive/src/engine/permissions-test.ts` tests the two ceilings, a business with no record, a permission file and a delegation that do not read, without the router; `node packages/naive/src/interfaces/tests/permission-config-test.ts` drives the router for the door and the widening path; `node packages/naive/src/engine/kinds/permission-test.ts` tests the table. Not built: a command that drafts, activates or widens a record, so a person's write through the router does it; the decision rights the record carries, which are still read from each function's `decisions.json` until K5 of the plugin setup build plan moves them; and the tooling it carries, which K7 owns.
 
 ## Roles in the element graph (EE-234)
 

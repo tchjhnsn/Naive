@@ -100,7 +100,7 @@ import { brandLayout } from "../engine/brand.ts";
 // Upgrades hook (V-9): a read says when what the record reads changed in its system of record.
 import { staleOf } from "../engine/stale.ts";
 import { frontmatter } from "../engine/check-public.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { readVentureDelegation, ventureFile } from "../core/venture-paths.ts";
 import { isFunction, templateOf } from "../engine/research-programs.ts";
 import { coreOf, statementsIn, withCore } from "../engine/venture-core.ts";
 import { telosView } from "../../../../frameworks/telos/adapter.ts";
@@ -619,7 +619,11 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
   // decision only a person answers. Refused before the schema, as a worker's write is.
   if (r.record === "permission" && inp && !remote) {
     const storedPermission = (yield* fs.exists(ventureFile(dir, file))) ? yield* readJson(ventureFile(dir, file)) : null;
-    const admission = admitWrite("permission", storedPermission, inp, { actor, acting: !!actingAgent(provenance.agent?.id), id: actor_id ?? provenance.agent?.id ?? null, dir });
+    // The ceiling is read here, not at the door: the delegation is what backs every class the record claims, and a
+    // delegation that does not bind refuses the write rather than reading as no delegation (rule delegation-unreadable).
+    const ceiling = yield* Effect.result(readVentureDelegation(dir));
+    if (ceiling._tag === "Failure") return { ok: false, error: ceiling.failure.message, gate_rule: "permission-lifecycle", refused_by: "permission configuration", ...deprecated };
+    const admission = admitWrite("permission", storedPermission, inp, { actor, acting: !!actingAgent(provenance.agent?.id), id: actor_id ?? provenance.agent?.id ?? null, dir, delegation: ceiling.success });
     if (!admission) return { ok: false, error: "the permission kind is not loaded, so a permission write is refused", gate_rule: "permission-lifecycle", refused_by: "permission configuration", ...deprecated };
     if (admission.then !== "pass") return { ok: false, error: admission.why, gate_rule: "permission-lifecycle", refused_by: "permission configuration", ...deprecated };
   }
