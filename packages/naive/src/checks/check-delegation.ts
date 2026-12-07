@@ -13,7 +13,7 @@
 //     an expiry no earlier; a never-redelegated class is passed on by nobody; every chain reaches
 //     the root without a cycle.
 //   extends: the template's never_redelegated and one_way_doors bind too; one it cannot read fails.
-//   permissions (EE-306): each it/permissions/<role>.json a business keeps names the role its file name does, a
+//   permissions (EE-308): each it/permissions/<role>.json a business keeps names the role its file name does, a
 //     status the permission kind knows, and decision classes backed by a live grant to that role in this
 //     delegation, in a scope at least as wide, ending no later and never a one-way door; a widening record names
 //     its decision. The delegation is the ceiling, so a record that asks past it is a defect at rest, drafted or
@@ -121,7 +121,7 @@ d.grants.forEach((g, i) => {
   if (!b.ok) errors.push(`${at}: exceeds its grantor's authority: ${b.why}`);
 });
 
-// Permission configurations (EE-306): the delegation is the ceiling, so a business's records are held to it here.
+// Permission configurations (EE-308): the delegation is the ceiling, so a business's records are held to it here.
 // A record is checked as it stands, drafted ones included: one nobody could activate is a defect, not a draft.
 const permissions = venture ? readPermissions(venture) : [];
 for (const p of permissions) errors.push(...ceilingErrors(venture as string, p));

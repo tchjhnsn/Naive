@@ -1,4 +1,4 @@
-// Record generator for a permission configuration (EE-099, EE-306). The agent asks for the role and the write globs
+// Record generator for a permission configuration (EE-099, EE-308). The agent asks for the role and the write globs
 // it should have, and anything else the record carries. The generator fills the two fields it may: the id, which is
 // the role, and the status, which is drafted, because only a person activates a record (the permission kind in
 // ../kinds/permission.ts). It never fills writes, grants or decision rights: what a role may do is not guessed, and

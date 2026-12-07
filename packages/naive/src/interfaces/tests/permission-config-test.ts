@@ -1,4 +1,4 @@
-// Tests a permission configuration through the router (EE-306): the door refuses to activate a record wider than
+// Tests a permission configuration through the router (EE-308): the door refuses to activate a record wider than
 // the reach its role derives, for a person too; only a person activates one; an active record is the reach the
 // router then enforces, narrower than the derivation it replaces; an active record's reach never widens in place,
 // so the way on is to ask and only a person answers; tightening is a plain write its owning function makes; and no

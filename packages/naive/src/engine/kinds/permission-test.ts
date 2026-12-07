@@ -1,4 +1,4 @@
-// Tests the permission kind (EE-306, permission.ts) over every status, event and actor, against the invariants of
+// Tests the permission kind (EE-308, permission.ts) over every status, event and actor, against the invariants of
 // the checked model Permission.tla of the plugin setup design: WithinCeiling (the reach never passes
 // the ceiling) and OnlyWhatWasGranted (the reach is never more than was granted, so only a person's allow widens
 // it). Then the door, permissionAdmission, on writes of a business's permission record.

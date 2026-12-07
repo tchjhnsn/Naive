@@ -1,4 +1,4 @@
-// The ceiling a permission configuration sits under, and the door the router asks about one (EE-306). The kind
+// The ceiling a permission configuration sits under, and the door the router asks about one (EE-308). The kind
 // itself (packages/naive/src/engine/kinds/permission.ts) holds the table and judges authority; this module measures
 // one write against the business's delegation and the role's own derived reach, and hands the measurement to it.
 //
@@ -32,7 +32,7 @@ import { now } from "../platform/clock.ts";
 import { statusOf, type ReachCheck } from "./kinds/permission.ts";
 import type { Delegation, Permission } from "../records/types/records.d.ts";
 
-/** Where a business keeps one permission configuration per role (EE-306). */
+/** Where a business keeps one permission configuration per role (EE-308). */
 export const PERMISSIONS = "it/permissions";
 
 /** One business's permission record for a role, or null when it has none or the file does not parse. Read fresh. */

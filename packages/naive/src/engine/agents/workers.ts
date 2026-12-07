@@ -838,14 +838,14 @@ export const defaultSponsor = (dir: string): string => founderName(dir);
  * write finds the decoders without a new import from the router into the kinds. Called once.
  *
  * The permission decoder measures the ceiling against the business the write lands in, which the door hands it as
- * `where.dir` (EE-306). With no folder it reads the role library alone and fails closed on a role it cannot read.
+ * `where.dir` (EE-308). With no folder it reads the role library alone and fails closed on a role it cannot read.
  */
 export function loadAuthority(): void {
   registerKinds();
   registerDecoder("worker", (before, after, actor) => workerAdmission(before as Worker | null, after as Worker, actor));
   registerDecoder("target-architecture", (before, after, actor) => targetAdmission(before, after, actor));
   registerDecoder("role", (before, after, actor) => roleAdmission(before, after, actor));
-  // The agents know what a role derives, so the derivation is handed to the framework's measurement here (EE-306).
+  // The agents know what a role derives, so the derivation is handed to the framework's measurement here (EE-308).
   registerDecoder("permission", (before, after, actor, where) =>
     permissionAdmission(before, after, actor, reachCheck(where.dir, before, after, (role) => derivedReach(role, where.dir))));
 }

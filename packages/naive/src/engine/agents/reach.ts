@@ -25,7 +25,7 @@
 //   memoryRoute("data-worker-x")               // "operations/worker-memory/data-worker-x"
 //   memoryOwner("operations/worker-memory/x")  // "x"; null for any other route
 //
-// A business may configure a role's reach instead of taking the derivation (EE-306): one permission record per role
+// A business may configure a role's reach instead of taking the derivation (EE-308): one permission record per role
 // at it/permissions/<role>.json, and while it is active its writes are the role's reach, read fresh on every write.
 // A role with no record, or whose record is drafted, widening or superseded, keeps the derivation, so a business
 // that writes none of these behaves as it did. `derivedReach` is the derivation on its own, which is the ceiling a
@@ -89,7 +89,7 @@ export function functionWrites(fn: string, dir?: string | null): string[] {
 export const WORKERS = "operations/workers";
 
 // Where a business keeps its permission configurations, and how one is read, belong to the framework's own module
-// for them (../permissions.ts, EE-306), so the ceiling can be measured without reaching into the agents.
+// for them (../permissions.ts, EE-308), so the ceiling can be measured without reaching into the agents.
 export { PERMISSIONS, readPermission };
 
 /**
@@ -155,7 +155,7 @@ const isFunction = (id: string | undefined): id is string => !!id && catalog().s
  * serving one function, its function's reach; a lead its own plan, decisions and handoffs; and a merged role the
  * union of its parents'. A person role, a researcher, an unknown role and a role whose function is all with no
  * portfolio have none to give: null, so a worker of it is refused. The venture's own roles overlay the library, so a
- * temporary role a lead wrote counts. This is the ceiling a permission record is held to (EE-306).
+ * temporary role a lead wrote counts. This is the ceiling a permission record is held to (EE-308).
  */
 export function derivedReach(role: string, dir?: string | null, seen: ReadonlySet<string> = new Set()): string[] | null {
   const fn = functionOfAgent(role);
@@ -172,7 +172,7 @@ export function derivedReach(role: string, dir?: string | null, seen: ReadonlySe
 }
 
 /**
- * The globs a role may write when it is deployed: the ones its active permission configuration names (EE-306), else
+ * The globs a role may write when it is deployed: the ones its active permission configuration names (EE-308), else
  * the ones it derives. A business that writes no permission record keeps the derivation it had.
  */
 export function roleReach(role: string, dir?: string | null, seen: ReadonlySet<string> = new Set()): string[] | null {

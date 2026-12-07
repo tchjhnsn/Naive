@@ -611,7 +611,7 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
     if (!admission) return { ok: false, error: "the worker kind is not loaded, so a worker write is refused", gate_rule: "worker-lifecycle", refused_by: "digital worker", ...deprecated };
     if (admission.then !== "pass") return { ok: false, error: admission.why, gate_rule: "worker-lifecycle", refused_by: "digital worker", ...deprecated };
   }
-  // Permission configuration hook (the permission decoder packages/naive/src/engine/agents/workers.ts registers, EE-306):
+  // Permission configuration hook (the permission decoder packages/naive/src/engine/agents/workers.ts registers, EE-308):
   // one record per role says what that role may write. Only a person activates one, because an active record is
   // what gives the role its reach, and no record passes the ceiling the delegation and the role's own derived reach
   // set. An active record's reach never widens in place: the way on is to ask, which files a security-loosening

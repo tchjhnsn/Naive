@@ -1,5 +1,5 @@
 // Tests the ceiling a permission configuration sits under, without the router (packages/naive/src/engine/
-// permissions.ts, EE-306): the role's own derived reach as the ceiling the write globs are measured against, the
+// permissions.ts, EE-308): the role's own derived reach as the ceiling the write globs are measured against, the
 // business's delegation as the ceiling the decision classes are measured against, what check-delegation.ts prints
 // for a record at rest, and a business that keeps no permission record ruled on exactly as it was. The door and the
 // widening path are packages/naive/src/interfaces/tests/permission-config-test.ts, which drives the router.

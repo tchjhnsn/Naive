@@ -1,4 +1,4 @@
-// The permission configuration as a node kind (EE-306, EE-300): one record per role, on the one machine of
+// The permission configuration as a node kind (EE-308, EE-300): one record per role, on the one machine of
 // packages/naive/src/platform/graph/machine.ts, beside the role it governs and the worker that is an instance of it.
 //
 //   transition("drafted", "activate", "person")       // { to: "active", refused: null }
