@@ -14,7 +14,8 @@
 // When openshell-prover is on PATH, create runs `openshell-prover check <policy> --boundary <boundary>`
 // before the hook. A refusal creates nothing.
 // The naive-api provider's credential is the worker token a person already issued. This module never
-// issues one. Suspend and end revoke tokens on the worker command, which is workers.ts.
+// issues one. Ending a worker revokes its tokens on the worker command, which is workers.ts, and a suspended worker's
+// tokens do not answer until it resumes (worker-tokens.ts).
 // Hosted, with no agent hook registered, sync refuses with missingHook. A laptop uses openShellAgent,
 // and NAIVE_AGENT_CMD is left as it is.
 //
@@ -353,13 +354,20 @@ export function openShellAgent(run: CommandRunner): AgentHook {
         if (failed) throw new Error(failed);
         const id = created.stdout.trim().split(/\s+/)[0] ?? "";
         if (!id) throw new Error("openshell sandbox create printed no sandbox id");
+        // Past this point the sandbox exists and nothing has logged it. A step that fails deletes it before the
+        // failure is reported, or the next sync would make a second one beside it.
+        const unmake = async (why: string): Promise<never> => {
+          const removed = await run(["sandbox", "delete", id]);
+          const kept = commandError(removed, `and openshell sandbox delete ${id} failed too, so it is still there`);
+          throw new Error(kept ? `${why}; ${kept}` : why);
+        };
         const applied = await run(["policy", "apply", id, "--policy", path]);
         const applyFailed = commandError(applied, "openshell policy apply failed");
-        if (applyFailed) throw new Error(applyFailed);
+        if (applyFailed) return await unmake(applyFailed);
         for (const provider of spec.providers) {
           const attached = await run(["provider", "attach", id, "--name", provider.name, "--credential", provider.credential]);
           const attachFailed = commandError(attached, `openshell provider attach ${provider.name} failed`);
-          if (attachFailed) throw new Error(attachFailed);
+          if (attachFailed) return await unmake(attachFailed);
         }
         return { sandbox_id: id };
       } finally {
@@ -558,6 +566,19 @@ export const syncSandboxes = (dir: string, opts: SyncOptions): Effect.Effect<Syn
       }));
       appliedKeys.add(transition.key);
       continue;
+    }
+    // Resume makes a new generation. The stopped sandbox it replaces is deleted first, under its own log key, so a
+    // create that then fails is still pending on the next sync and the old one is not deleted twice.
+    if (action === "create" && view.sandbox_id && view.state === "stopped") {
+      const replaced = yield* Effect.promise(() => callHook(hook, "delete", null, view.sandbox_id));
+      if (replaced.error) {
+        blocked.add(transition.worker);
+        errors.push({ worker: transition.worker, error: replaced.error });
+        continue;
+      }
+      const gone: SandboxLogLine = { at: nowIso(), worker: transition.worker, action: "delete", sandbox_id: view.sandbox_id, generation: view.generation, from: transition.before, to: transition.after, provenance: `${transition.key}#replaced` };
+      yield* appendLog(logPath, gone);
+      views.set(transition.worker, fold(view, gone));
     }
     const ran = yield* Effect.promise(() => callHook(hook, action, spec, view.sandbox_id));
     if (ran.error) {

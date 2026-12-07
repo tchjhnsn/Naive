@@ -6,7 +6,7 @@ Up: [engine](../README.md)
 
 The node kinds of the venture graph (EE-300), layer B: one file per kind, each a table the one machine in [`../../platform/graph/machine.ts`](../../platform/graph/README.md) interprets. A kind says which states a thing of its sort has, which events it has, which rows move it, what data it carries and which record projects it; it holds no logic of its own, so every rule a kind states is read by the same `step` and proved once in Lean for every kind.
 
-The worker is the first real kind. It replaced the hand-written statechart that was `engine/agents/worker-state.ts`, with the rules unchanged: the machine is total, ended is absorbing, only a person moves a worker into active, no event changes its writes, and only an active worker has reach. Its frozen fields include `element` (EE-302), the hierarchy id it was deployed for, and the table of states, events and rows is unchanged, so the Lean worker model is unchanged. The target part is the second. Accepting one is a person's act, and an agent is refused at the door. The gap is a kind too, and its table is generated with the others. The route is the first derived kind (EE-305): every runtime view and workflow view names it, and its state comes from the locks and the gate that already act on it. The role is a kind too (EE-229, EE-300): proposed, temporary, durable and retired, after the checked model `Role.tla`. A lead or a person adopts a role for one business as temporary, only a person promotes it to durable or retires it, and retired is absorbing. A record with no status reads as durable, which is how a library role starts.
+The worker is the first real kind. It replaced the hand-written statechart that was `engine/agents/worker-state.ts`, with the rules unchanged: the machine is total, ended is absorbing, only a person moves a worker into active, no event changes its writes, and only an active worker has reach. Its frozen fields include `element` (EE-302), the hierarchy id it was deployed for, and the table of states, events and rows is unchanged, so the Lean worker model is unchanged. The target part is the second. Accepting one is a person's act, and an agent is refused at the door. The gap is a kind too, and its table is generated with the others. The route is the first derived kind (EE-305): every runtime view and workflow view names it, and its state comes from the locks and the gate that already act on it. The decision is a kind too (EE-306). Only a person decides, revises, withdraws or reopens one, and an agent's attempt is held as a draft. Withdrawn is absorbing. A reopen past Validation, or of a one-way door, needs a person's override and a reason. The router admits every write of a decision record through it, and approve, withdraw and reopen in `engine/decisions.ts` ask the same table. The role is a kind too (EE-229, EE-300): proposed, temporary, durable and retired, after the checked model `Role.tla`. A lead or a person adopts a role for one business as temporary, only a person promotes it to durable or retires it, and retired is absorbing. A record with no status reads as durable, which is how a library role starts.
 
 ```mermaid
 stateDiagram-v2
@@ -27,6 +27,24 @@ stateDiagram-v2
   proposed --> ended: end, expire
   active --> ended: end, expire
   suspended --> ended: end, expire
+```
+
+A decision, admitted at the same door:
+
+```mermaid
+stateDiagram-v2
+  [*] --> absent
+  absent --> open: propose
+  open --> open: amend
+  open --> deferred: defer
+  deferred --> open: resume
+  open --> decided: decide (person)
+  deferred --> decided: decide (person)
+  decided --> decided: revise (person)
+  decided --> open: reopen (person, late only with an override and a reason)
+  open --> withdrawn: withdraw (person)
+  deferred --> withdrawn: withdraw (person)
+  withdrawn --> [*]
 ```
 
 A target part, admitted at the same door:
@@ -61,9 +79,11 @@ stateDiagram-v2
 |---|---|
 | [`worker.ts`](./worker.ts) | The digital worker as a node kind (EE-235, EE-300): its five states, six events and ten rows, the fields a worker's record keeps, the record it shows in, and `transition`, `eventBetween`, `reachOf` and `fieldRules`, the four reads a worker's commands make of the table. |
 | [`target-part.ts`](./target-part.ts) | A part of a target architecture (EE-266, EE-300): absent, proposed or accepted. Anyone may add a part nobody has accepted. Accepting, changing or removing a part a person accepted is a person's act and an agent is refused (`door-elsewhere`), with the sentences the router already returned. |
+| [`decision.ts`](./decision.ts) | The decision (EE-058, EE-306): absent, open, deferred, decided and the absorbing withdrawn. Anyone proposes, amends, defers and resumes. Decide, revise, withdraw and reopen are a person's, and an agent's attempt is held. Reopen's `fluid` guard fails past Validation or on a one-way door, and only a person's override with a reason passes it. `transition` is the engine's read of the table, `intentsOf` reads a record's write as events and `decisionAdmission` is the router's door. |
 | [`gap.ts`](./gap.ts) | The gap between an accepted target part and its baseline (EE-269, EE-300): unread, met, open, changing_thing and the absorbing target_changed. Evidence is a reaction. The two choices are acts only a person may fire. |
 | [`route.ts`](./route.ts) | A route as a derived kind (EE-305): locked, open or held, with no events of its own. Locked while something it `requires` (its capability, a prerequisite) is not done, held while a record it `contains` is a draft the gate holds, and open otherwise; locked beats held. `routeState` is the rule, pure. |
 | [`index.ts`](./index.ts) | The one list of kinds (EE-305). `registerKinds` puts every kind in the door's registry, `scripts/graph-lean.ts` reads the kinds with events from it, and `checks/check-graph-coverage.ts` holds the element graph and the record schemas to it. |
+| [`decision-test.ts`](./decision-test.ts) | Every status, event and actor through the decision's table, and the door's reading of a decision record's write. |
 | [`route-test.ts`](./route-test.ts) | The route's rule over each state, and that every event is refused. |
 | [`role.ts`](./role.ts) | The role (EE-229, EE-300): absent, proposed, temporary, durable and the absorbing retired. Promote is a person's act (`door-elsewhere`, the promote-role decision and `naive workers promote`), retire and drop are a person's too (`person-originates`), and `roleAdmission` turns a write of a business's role record into the one event the table names. |
 | [`role-test.ts`](./role-test.ts) | The role kind over every status, event and actor against the invariants of `Role.tla` (only a person makes a role durable, retired stays retired, an agent's promote, retire or drop is refused), and the door on role record writes. |
@@ -71,7 +91,7 @@ stateDiagram-v2
 
 ## Run and test
 
-- `node packages/naive/src/engine/kinds/worker-test.ts`, `node packages/naive/src/engine/kinds/route-test.ts` and `node packages/naive/src/engine/kinds/role-test.ts` are this folder's tests; `node test.ts` runs them.
+- `node packages/naive/src/engine/kinds/worker-test.ts`, `node packages/naive/src/engine/kinds/route-test.ts`, `node packages/naive/src/engine/kinds/decision-test.ts` and `node packages/naive/src/engine/kinds/role-test.ts` are this folder's tests; `node test.ts` runs them.
 - `node scripts/graph-lean.ts` writes the Lean table and cases for every registered kind, this one included, and `--check` exits 1 when a committed file is stale. `lake build` in `packages/naive/lean` then checks the Lean machine against the TypeScript one over every state, event, guard reading and actor, and [`Naive/Workers.lean`](../../../lean/Naive/Workers.lean) proves the three properties that are the worker's own.
 
 ## How it connects
@@ -83,7 +103,7 @@ stateDiagram-v2
 ## Not built
 
 - Nothing feeds the route its edges at runtime, because the capability and the prerequisite are not kinds and propagation is not built; the router still asks the locks and the gate directly.
-- The target part, the gap, the route and the role are built. Every other kind of the venture graph (EE-300, the units after this one) is not built.
+- The target part, the gap, the route, the decision and the role are built. Every other kind of the venture graph (EE-300, the units after this one) is not built.
 - The worker kind's `timers`, so nothing fires the expiry on its own; the eleventh unit owns it.
 - `stored.intents`, so a write is not yet decoded into events, and `stored.write` projects the status alone while `movePlan` still stamps who activated or ended a worker and when; the tenth unit owns both.
 - A command that retires a role or drops a proposal, a guard that only a lead or a person adopts a role (`rolePlan` still decides it), refusing a worker deployed as a retired role, and a Lean file of the role's own properties beside `Naive/Workers.lean`; the generated cases cover its table.

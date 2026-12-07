@@ -104,6 +104,91 @@ Every threshold here, the count levels, the presets and the weights in the stric
 - A venture's validation plan is `validation/plan.json`, record type `validation-plan` (purpose layer, strategy function, venture level, owned by the validation package), schema `packages/naive/src/records/validation-plan.schema.json` and generator `packages/naive/src/engine/generators/validation-plan.ts`. Its `uncovered` lists the scored discovery items the plan does not name.
 - The scorer (an engine module with a CLI and the route `system/phase-gate`), the `phase_gates` key in `naive.config.json` and the lifecycle's enforcement are being built separately.
 
+## Runtime view
+
+How a phase change runs, step by step, from the person's command to `venture.json`.
+Everything here runs on the laptop, or on the host inside one hosted working copy.
+
+### State model checked first
+
+`docs/design/models/phase/Phase.tla` models two people running `naive phase` at once, with the gate's evidence coming and going.
+Each command reads the business, which is `lifecycle()`: the gate, the proof and the gaps. Then it writes, which is `changePhase`: the event line, then `venture.json`.
+TLC checked two rules: every move is one phase forward or one phase back, and every move back has a recycle decision for exactly that move.
+
+On the code as it was, TLC broke both. Its shortest path (8 states) is an advance racing a recycle:
+
+1. Person a advances the business from discovery to validation.
+2. Person b reads it in validation and decides to recycle it to discovery; the recycle decision is recorded for validation to discovery.
+3. Before b's move lands, person a reads it in validation and advances it to beachhead.
+4. Person b's move now lands. `freshness.phase()` checked only that the business was not already in discovery, so it jumped from beachhead back to discovery, two phases at once, and the recycle decision on record names a different move.
+
+The same gap breaks the second rule alone with two advances: an advance read in discovery lands while the business stands in beachhead and moves it back to validation, logged as an advance, with no recycle decision.
+
+The fix: `changePhase` takes the phase its caller read (`from`), and refuses when `venture.json` has moved since. `advance` and `recycle` pass it, and they are its only callers. With that rule TLC finds no broken rule (`PhaseLock.cfg`, 896 distinct states).
+`packages/naive/src/engine/lifecycle-test.ts` replays the two-advance case: on the old code it moves the business from beachhead back to validation, and on the new it is refused.
+
+What the model does not cover. In the model the check and the write are one step. In the code `phase()` reads `venture.json`, checks it and then writes it, with no lock, so two changes that both pass the check within those few milliseconds can still both land. A lock around that read and write is not built. The model also lets a recycle go back only one phase and has no `--override`, which the code allows. A hosted run takes the same path: the hosted working copy is designed and not built, and sync keeps `venture.json` out entirely.
+
+### 1. Advance, refused, then passed
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor P as Person
+  participant L as naive phase (lifecycle.ts)
+  participant G as phase-gate.ts, phase-proof.ts, gap.ts
+  participant F as freshness.phase()
+  participant S as provenance and venture.json
+  P->>L: naive phase validation --by <person>
+  L->>L: an agent is refused: only a person changes phase
+  L->>G: read the gate, the proof and the gaps
+  alt blocking (exit criterion unmet, enforced fail-closed item, proof missing, gap on a gated part)
+    G-->>P: refused, naming each item and what clears it
+    P->>L: naive phase --meet <id>, or write the record, or decide the gap
+    P->>L: naive phase validation --by <person>
+    L->>G: read again
+  end
+  G-->>L: ready
+  L->>F: changePhase(to, from = the phase read)
+  alt the business moved since the read
+    F-->>P: refused: run it again from the new phase
+  else
+    F->>S: append the phase event, then write venture.json
+    F->>S: per-phase records marked stale
+    F-->>P: moved
+  end
+```
+
+Built: all of it. An advance that skips a phase also needs `--override`.
+
+### 2. Override
+
+`naive phase <next> --by <person> --override "<why>"` passes every blocking item, the proof and the gaps included. The reason goes into the phase event and the provenance line, so the business never moves with nothing on the record.
+Not built: a second person's sign-off on an override, which gate calibration says a harmful product needs.
+
+### 3. Recycle
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor P as Person
+  participant L as naive phase recycle
+  participant D as decisions
+  participant F as freshness.phase()
+  P->>L: recycle validation --by <person> --why "<text>" [--items a,b]
+  L->>L: refuse an agent, no reason, a later phase, an item the phase lacks
+  L->>D: file recycle-<n> (drafted by the framework), then decide it as the person
+  L->>F: changePhase(to, from = the phase read)
+  alt the move fails
+    F-->>P: error, and the decision stays recorded with the business where it was
+  else
+    F-->>P: moved back, per-phase records stale
+  end
+```
+
+The decision is filed before the move, so a recycle the move refuses still says what the person decided.
+Not built: withdrawing that decision when the move is refused; Stage-Gate's kill and hold.
+
 ## Not built
 
 - Research agents that gather desk evidence for the lower rungs, so a founder reaches low or moderate before the first interview.

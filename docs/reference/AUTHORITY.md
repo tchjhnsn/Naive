@@ -6,6 +6,14 @@ One row is one event of one kind. `by` is who may fire it. `agent` is what an ac
 
 | Kind | Event | By | Agent | Refuse rule | Why |
 |---|---|---|---|---|---|
+| decision | propose | anyone | hold |  | anyone proposes a decision; an agent's wording waits for a person to approve it |
+| decision | amend | anyone | hold |  | anyone rewords an open decision or adds an idea to it |
+| decision | defer | anyone | hold |  | anyone sets an open decision aside |
+| decision | resume | anyone | hold |  | anyone brings a deferred decision back |
+| decision | decide | person | hold |  | only a person decides a decision |
+| decision | revise | person | hold |  | only a person changes a decided answer, as its next version |
+| decision | withdraw | person | hold |  | only a person withdraws a decision |
+| decision | reopen | person | hold |  | only a person reopens a decided decision |
 | role | propose | anyone | hold |  | a lead or a person proposes a role for one business |
 | role | adopt | anyone | hold |  | a lead or a person adopts a role for one business as temporary |
 | role | promote | person | refuse | door-elsewhere | only a person makes a role durable: a lead proposes it with naive workers promotions --propose, and a person accepts it with naive workers promote {id} --by <person> |

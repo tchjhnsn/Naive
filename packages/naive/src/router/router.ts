@@ -52,7 +52,8 @@ import { actingAgent, agentFromEnv, entries as provEntries } from "../core/prove
 import { readItem, schemaFailureEffect, writeItem } from "./write-effects.ts";
 import type { Entry } from "../core/provenance.ts";
 import { address } from "../store/connectors/contract.ts";
-import { decisionFile, holding, locked, undecidedFor } from "../engine/decisions.ts";
+import { decisionAdmission, decisionFile, holding, locked, oneWayDoors, undecidedFor } from "../engine/decisions.ts";
+
 // Goal ledger hook (EE-210): a goal's lifecycle is a person's (packages/naive/src/engine/goals.ts).
 import { goalSettles, goalWriteRefusal } from "../engine/goals.ts";
 // Version scope hook (EE-264): only a person commits what a version ships (packages/naive/src/engine/version-scopes.ts).
@@ -731,9 +732,22 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
     const holder = typeof rec.id === "string" ? decisionFile(dir, rec.id) : null;
     if (rec.id !== here || (holder && holder !== file)) return { ok: false, error: `${file} holds decision ${here}, not ${rec.id}: a decision's id is its file name, and one id has one file` };
   }
-  // Rewriting a decided record, to reopen it say, unsettles it, which is a person's act too (approve
-  // would otherwise freeze its reasons afresh and clear their staleness).
-  const unsettles = isDecision && !remote && (yield* fs.exists(ventureFile(dir, file))) && ((yield* readJson(ventureFile(dir, file))) as DecisionRecord).status === "decided";
+  // The decision kind (packages/naive/src/engine/kinds/decision.ts, EE-306) admits a decision record's write at the
+  // one door: deciding, revising a decided answer, withdrawing and reopening are a person's, so an agent's attempt is
+  // held as a draft, and a move the table has no row for (out of withdrawn, say) is refused for a person too. A reopen
+  // past Validation, or of a one-way door, passes only with a person's override and its reason.
+  let decisionHeld = false;
+  if (r.record === "decision-record" && !remote) {
+    const stored = (yield* fs.exists(ventureFile(dir, file))) ? (yield* readJson(ventureFile(dir, file))) as DecisionRecord : null;
+    const phase: unknown = yield* fs.readText(join(dir, "venture.json")).pipe(
+      Effect.flatMap((t) => Effect.try({ try: (): unknown => JSON.parse(t).phase ?? null, catch: () => null })), Effect.orElseSucceed(() => null));
+    const cls = stored?.class ?? rec.class;
+    const late = !(phase === "discovery" || phase === "validation") || (stored?.door ?? rec.door) === "one-way" || (typeof cls === "string" && oneWayDoors(dir).has(cls));
+    const reason = actor === "person" && provenance.override?.why ? provenance.override.why : null;
+    const admission = decisionAdmission(stored, rec, { actor, acting: !!actingAgent(provenance.agent?.id), id: actor_id ?? provenance.agent?.id ?? null }, { late, override: reason });
+    if (admission.then === "refuse") return { ok: false, error: admission.why, gate_rule: "decision-lifecycle", refused_by: "decision", ...deprecated };
+    decisionHeld = admission.then === "hold";
+  }
   // Only a person settles a goal either (EE-210): an agent's write that changes where a goal stands (its status,
   // who set it, its result or the goal that replaced it) is a draft whatever the goal's class, so a person
   // accepting the draft is the person's act. An agent proposing a goal is not settling one.
@@ -741,7 +755,8 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
   // version scope is a draft whatever the record's class. An agent drafting or revising a proposed cut commits nothing.
   const commitsVersion = r.record === "version-scope" && !remote
     && versionScopeCommits((yield* fs.exists(ventureFile(dir, file))) ? (yield* readJson(ventureFile(dir, file))) as Partial<VersionScope> : null, rec as Partial<VersionScope>);
-  const settles = (isDecision && (unsettles || rec.status === "decided" || rec.approved_by != null || (isObj(rec.provenance) && rec.provenance.approved_by != null)))
+  const settles = decisionHeld
+    || (r.record === "decision" && (rec.status === "decided" || rec.approved_by != null || (isObj(rec.provenance) && rec.provenance.approved_by != null)))
     || (r.record === "goal" && !remote && goalSettles(storedGoal, rec as Goal))
     || commitsVersion;
   // Known gap A: a decided decision names who decided it, whoever writes it; a person's write without one is refused.
