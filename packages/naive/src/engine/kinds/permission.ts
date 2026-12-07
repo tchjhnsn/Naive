@@ -24,9 +24,9 @@
 // work the ceiling out. Both activate and allow carry the `within-ceiling` guard, so a record wider than the
 // delegation is refused at the door and an unknown ceiling fails closed.
 //
-// The model this table follows is docs/design/models/plugin-setup/permission/Permission.tla, checked with TLC: its
-// two invariants are WithinCeiling (the reach never passes the ceiling) and OnlyWhatWasGranted (the reach is never
-// more than was granted).
+// The model this table follows is Permission.tla of the plugin setup design, checked with TLC; it is not a file of
+// this repository. Its two invariants are WithinCeiling (the reach never passes the ceiling) and OnlyWhatWasGranted
+// (the reach is never more than was granted).
 //
 // Not built: `stored.intents`, so a write is decoded into one event by the statuses and the writes and not by the
 // table (the tenth unit of the venture graph owns it); the decision rights and the tooling the record carries, which
@@ -113,12 +113,15 @@ export const permission: NodeKind<Phase, PermissionData, PermissionEvents> = {
   ],
   guards: {
     // The ceiling the caller worked out, carried on the payload: the globs the input asks for that the role's own
-    // reach and the business's delegation do not cover, and whether the ceiling could be read at all. Fails closed.
+    // reach does not cover, whatever else the delegation does not back, and whether the ceiling could be read at
+    // all. Fails closed: a ceiling nobody could read activates nothing.
     "within-ceiling": (ctx) => {
-      const p = (ctx.payload ?? {}) as { wider?: unknown; unknown?: unknown; why?: unknown };
+      const p = (ctx.payload ?? {}) as { wider?: unknown; beyond?: unknown; unknown?: unknown; why?: unknown };
+      const texts = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
       if (p.unknown === true) return typeof p.why === "string" && p.why ? p.why : "the ceiling this record sits under could not be read, so it is not activated";
-      const wider = Array.isArray(p.wider) ? p.wider.filter((x): x is string => typeof x === "string") : [];
-      return wider.length ? `${wider.join(", ")} is outside what the delegation and the role's own reach allow` : null;
+      const wider = texts(p.wider), beyond = texts(p.beyond);
+      if (wider.length) return `${wider.join(", ")} is outside the reach the role derives, and the delegation is the ceiling`;
+      return beyond.length ? beyond.join("; ") : null;
     },
   },
   reduce: (data, event): PermissionData => ({
@@ -241,11 +244,13 @@ export const holdsReach = (phase: Phase): boolean => (fieldRules(phase)?.never_w
 export interface ReachCheck {
   readonly wider: readonly string[];
   readonly added: readonly string[];
+  /** Whatever else the delegation does not back, each already a sentence: a decision class, an expiry, a scope. */
+  readonly beyond?: readonly string[];
   readonly unknown: boolean;
   readonly why: string | null;
 }
 /** A write that adds nothing and sits inside its ceiling, for a caller with nothing to measure. */
-export const WITHIN: ReachCheck = { wider: [], added: [], unknown: false, why: null };
+export const WITHIN: ReachCheck = { wider: [], added: [], beyond: [], unknown: false, why: null };
 
 const refuse = (rule: string, why: string): Admission => ({ then: "refuse", rule, why, run: null });
 
@@ -271,7 +276,7 @@ export function permissionAdmission(stored: unknown, input: unknown, actor: Grap
   if (!decoded.length) return { then: "pass", events: [] };
   const node = nodeId(permission.id, role === "the role" ? "permission" : role);
   return admit({
-    intents: decoded.map((e) => ({ node, kind: e.kind, payload: { ...e.payload, wider: reach.wider, unknown: reach.unknown, why: reach.why } })),
+    intents: decoded.map((e) => ({ node, kind: e.kind, payload: { ...e.payload, wider: reach.wider, beyond: reach.beyond ?? [], unknown: reach.unknown, why: reach.why } })),
     states: new Map([[node, { s: from ?? "absent", data: {}, causes: [] }]]),
     actor, at: NO_CLOCK, override: null, unverified_counts: true,
   }, KINDS);
