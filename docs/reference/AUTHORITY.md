@@ -6,6 +6,14 @@ One row is one event of one kind. `by` is who may fire it. `agent` is what an ac
 
 | Kind | Event | By | Agent | Refuse rule | Why |
 |---|---|---|---|---|---|
+| decision | propose | anyone | hold |  | anyone proposes a decision; an agent's wording waits for a person to approve it |
+| decision | amend | anyone | hold |  | anyone rewords an open decision or adds an idea to it |
+| decision | defer | anyone | hold |  | anyone sets an open decision aside |
+| decision | resume | anyone | hold |  | anyone brings a deferred decision back |
+| decision | decide | person | hold |  | only a person decides a decision |
+| decision | revise | person | hold |  | only a person changes a decided answer, as its next version |
+| decision | withdraw | person | hold |  | only a person withdraws a decision |
+| decision | reopen | person | hold |  | only a person reopens a decided decision |
 | target-part | add | anyone | hold |  | anyone may add a part nobody has accepted |
 | target-part | accept | person | refuse | door-elsewhere | only a person accepts a part of the target: an agent may not set or change accepted_by or accepted_at (part {id}). Propose it with naive target propose --part <file.json>, and a person accepts it with naive target accept {id} --by <person> |
 | target-part | amend | person | refuse | door-elsewhere | part {id} was accepted by {by}, so an agent may not change it: propose the change as a new part with naive target propose --part <file.json>, and a person accepts it |

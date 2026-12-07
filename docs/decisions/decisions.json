@@ -6317,6 +6317,27 @@
           "expect": "exists"
         }
       ]
+    },
+    {
+      "id": "EE-306",
+      "date": "2026-12-07",
+      "decision": "A decision is a node kind of the venture graph, `decision` (packages/naive/src/engine/kinds/decision.ts), with five states: absent, open, deferred, decided and withdrawn, which is absorbing. Anyone proposes, rewords, defers and resumes a decision. Only a person decides one, revises a decided answer, withdraws one or reopens one, and an agent's attempt at any of those is held as a draft for a person to accept. A reopen past Validation, or of a one-way door in any phase, passes only with a person's override and a reason. The router admits every write of a decision record through the kind, so a move the table has no row for, such as bringing a withdrawn decision back, is refused for a person too, and approve, withdraw and reopen in engine/decisions.ts ask the same table.",
+      "why": "Torian, 2026-12-06: the stateful graph is the product. The stateful graph audit ranked the decision first, because its status was moved by four doors that each held their own copy of the rules. The reference model is docs/design/statecharts/plugin-setup/decision/Decision.tla, built in the plugin setup thread, which agreed that this thread builds the kind.",
+      "status": "in-force",
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/kinds/decision.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/kinds/decision-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
     }
   ]
 }

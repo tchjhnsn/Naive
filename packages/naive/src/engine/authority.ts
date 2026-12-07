@@ -9,6 +9,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { REGISTERED as DECISION } from "./kinds/decision.ts";
 import { REGISTERED as TARGET } from "./kinds/target-part.ts";
 import { REGISTERED as WORKER } from "./kinds/worker.ts";
 import { authorityTable } from "../platform/graph/admit.ts";
@@ -17,8 +18,8 @@ import type { KindId, RegisteredKind } from "../platform/graph/machine.ts";
 
 export const PAGE = "docs/reference/AUTHORITY.md";
 
-/** The kinds a venture's door admits today: the worker and the target part. */
-export const KINDS: readonly RegisteredKind[] = [...WORKER, ...TARGET].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+/** The kinds a venture's door admits today: the decision, the worker and the target part. */
+export const KINDS: readonly RegisteredKind[] = [...DECISION, ...WORKER, ...TARGET].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
 const byText = (by: Authority): string => (by.who === "system" ? `system ${by.id}` : by.who === "party" ? `party ${by.field}` : by.who);
 const cell = (s: string): string => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
