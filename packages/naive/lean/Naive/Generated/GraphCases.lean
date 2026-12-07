@@ -188,6 +188,123 @@ example : step conformance "absent" "no-such-event" { principal := .agent, syste
 example : step conformance "absent" "no-such-event" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
 example : step conformance "absent" "no-such-event" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
 
+/-! ## connection: 114 cases over 5 states and 5 events -/
+
+example : step connection "absent" "declare" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "declared", verdict := .moved } := by decide
+example : step connection "absent" "declare" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "declared", verdict := .moved } := by decide
+example : step connection "absent" "declare" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "declared", verdict := .moved } := by decide
+example : step connection "absent" "declare" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "declared", verdict := .moved } := by decide
+example : step connection "absent" "connect" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step connection "absent" "connect" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step connection "absent" "connect" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step connection "absent" "connect" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step connection "absent" "fail" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step connection "absent" "fail" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step connection "absent" "fail" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step connection "absent" "fail" { principal := .system, system := "evidence", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step connection "absent" "fail" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step connection "absent" "recover" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step connection "absent" "recover" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step connection "absent" "recover" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step connection "absent" "recover" { principal := .system, system := "evidence", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step connection "absent" "recover" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step connection "absent" "revoke" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step connection "absent" "revoke" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step connection "absent" "revoke" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step connection "absent" "revoke" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noRow } := by decide
+example : step connection "declared" "declare" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "declared", verdict := .refused .noRow } := by decide
+example : step connection "declared" "declare" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "declared", verdict := .refused .noRow } := by decide
+example : step connection "declared" "declare" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "declared", verdict := .refused .noRow } := by decide
+example : step connection "declared" "declare" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "declared", verdict := .refused .noRow } := by decide
+example : step connection "declared" "connect" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "connected", verdict := .moved } := by decide
+example : step connection "declared" "connect" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "declared", verdict := .refused .authority } := by decide
+example : step connection "declared" "connect" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "declared", verdict := .refused .authority } := by decide
+example : step connection "declared" "connect" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "declared", verdict := .refused .authority } := by decide
+example : step connection "declared" "fail" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "declared", verdict := .refused .noRow } := by decide
+example : step connection "declared" "fail" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "declared", verdict := .refused .noRow } := by decide
+example : step connection "declared" "fail" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "declared", verdict := .refused .noRow } := by decide
+example : step connection "declared" "fail" { principal := .system, system := "evidence", party := false, overriding := false } (fun _ => false) = { to := "declared", verdict := .refused .noRow } := by decide
+example : step connection "declared" "fail" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "declared", verdict := .refused .noRow } := by decide
+example : step connection "declared" "recover" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "declared", verdict := .refused .noRow } := by decide
+example : step connection "declared" "recover" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "declared", verdict := .refused .noRow } := by decide
+example : step connection "declared" "recover" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "declared", verdict := .refused .noRow } := by decide
+example : step connection "declared" "recover" { principal := .system, system := "evidence", party := false, overriding := false } (fun _ => false) = { to := "declared", verdict := .refused .noRow } := by decide
+example : step connection "declared" "recover" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "declared", verdict := .refused .noRow } := by decide
+example : step connection "declared" "revoke" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "declared", verdict := .refused .noRow } := by decide
+example : step connection "declared" "revoke" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "declared", verdict := .refused .noRow } := by decide
+example : step connection "declared" "revoke" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "declared", verdict := .refused .noRow } := by decide
+example : step connection "declared" "revoke" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "declared", verdict := .refused .noRow } := by decide
+example : step connection "connected" "declare" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "connected", verdict := .refused .noRow } := by decide
+example : step connection "connected" "declare" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "connected", verdict := .refused .noRow } := by decide
+example : step connection "connected" "declare" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "connected", verdict := .refused .noRow } := by decide
+example : step connection "connected" "declare" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "connected", verdict := .refused .noRow } := by decide
+example : step connection "connected" "connect" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "connected", verdict := .refused .noRow } := by decide
+example : step connection "connected" "connect" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "connected", verdict := .refused .noRow } := by decide
+example : step connection "connected" "connect" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "connected", verdict := .refused .noRow } := by decide
+example : step connection "connected" "connect" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "connected", verdict := .refused .noRow } := by decide
+example : step connection "connected" "fail" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "connected", verdict := .refused .authority } := by decide
+example : step connection "connected" "fail" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "connected", verdict := .refused .authority } := by decide
+example : step connection "connected" "fail" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "connected", verdict := .refused .authority } := by decide
+example : step connection "connected" "fail" { principal := .system, system := "evidence", party := false, overriding := false } (fun _ => false) = { to := "failing", verdict := .moved } := by decide
+example : step connection "connected" "fail" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "connected", verdict := .refused .authority } := by decide
+example : step connection "connected" "recover" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "connected", verdict := .refused .noRow } := by decide
+example : step connection "connected" "recover" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "connected", verdict := .refused .noRow } := by decide
+example : step connection "connected" "recover" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "connected", verdict := .refused .noRow } := by decide
+example : step connection "connected" "recover" { principal := .system, system := "evidence", party := false, overriding := false } (fun _ => false) = { to := "connected", verdict := .refused .noRow } := by decide
+example : step connection "connected" "recover" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "connected", verdict := .refused .noRow } := by decide
+example : step connection "connected" "revoke" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .moved } := by decide
+example : step connection "connected" "revoke" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "connected", verdict := .refused .authority } := by decide
+example : step connection "connected" "revoke" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "connected", verdict := .refused .authority } := by decide
+example : step connection "connected" "revoke" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "connected", verdict := .refused .authority } := by decide
+example : step connection "failing" "declare" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "failing", verdict := .refused .noRow } := by decide
+example : step connection "failing" "declare" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "failing", verdict := .refused .noRow } := by decide
+example : step connection "failing" "declare" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "failing", verdict := .refused .noRow } := by decide
+example : step connection "failing" "declare" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "failing", verdict := .refused .noRow } := by decide
+example : step connection "failing" "connect" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "failing", verdict := .refused .noRow } := by decide
+example : step connection "failing" "connect" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "failing", verdict := .refused .noRow } := by decide
+example : step connection "failing" "connect" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "failing", verdict := .refused .noRow } := by decide
+example : step connection "failing" "connect" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "failing", verdict := .refused .noRow } := by decide
+example : step connection "failing" "fail" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "failing", verdict := .refused .noRow } := by decide
+example : step connection "failing" "fail" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "failing", verdict := .refused .noRow } := by decide
+example : step connection "failing" "fail" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "failing", verdict := .refused .noRow } := by decide
+example : step connection "failing" "fail" { principal := .system, system := "evidence", party := false, overriding := false } (fun _ => false) = { to := "failing", verdict := .refused .noRow } := by decide
+example : step connection "failing" "fail" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "failing", verdict := .refused .noRow } := by decide
+example : step connection "failing" "recover" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "failing", verdict := .refused .authority } := by decide
+example : step connection "failing" "recover" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "failing", verdict := .refused .authority } := by decide
+example : step connection "failing" "recover" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "failing", verdict := .refused .authority } := by decide
+example : step connection "failing" "recover" { principal := .system, system := "evidence", party := false, overriding := false } (fun _ => false) = { to := "connected", verdict := .moved } := by decide
+example : step connection "failing" "recover" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "failing", verdict := .refused .authority } := by decide
+example : step connection "failing" "revoke" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .moved } := by decide
+example : step connection "failing" "revoke" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "failing", verdict := .refused .authority } := by decide
+example : step connection "failing" "revoke" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "failing", verdict := .refused .authority } := by decide
+example : step connection "failing" "revoke" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "failing", verdict := .refused .authority } := by decide
+example : step connection "revoked" "declare" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step connection "revoked" "declare" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step connection "revoked" "declare" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step connection "revoked" "declare" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step connection "revoked" "connect" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step connection "revoked" "connect" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step connection "revoked" "connect" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step connection "revoked" "connect" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step connection "revoked" "fail" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step connection "revoked" "fail" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step connection "revoked" "fail" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step connection "revoked" "fail" { principal := .system, system := "evidence", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step connection "revoked" "fail" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step connection "revoked" "recover" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step connection "revoked" "recover" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step connection "revoked" "recover" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step connection "revoked" "recover" { principal := .system, system := "evidence", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step connection "revoked" "recover" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step connection "revoked" "revoke" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step connection "revoked" "revoke" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step connection "revoked" "revoke" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step connection "revoked" "revoke" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "revoked", verdict := .refused .noRow } := by decide
+example : step connection "absent" "no-such-event" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
+example : step connection "absent" "no-such-event" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
+example : step connection "absent" "no-such-event" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
+example : step connection "absent" "no-such-event" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
+
 /-! ## copy-element: 266 cases over 6 states and 9 events -/
 
 example : step copy_element "missing" "draft" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "undecided", verdict := .moved } := by decide

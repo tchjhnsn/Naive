@@ -14,7 +14,8 @@ import { approve, merge, propose, reopen, withdraw } from "../../../engine/decis
 import { draft as draftE, elementId, filesOfRef, gate as gateE, oneShot as oneShotE, parseAnswer, report as reportE, schemaError } from "./copy.ts";
 import type { Answer, DraftOptions } from "./copy.ts";
 import { runPromise, runSync } from "../../../core/effect/run.ts";
-import { build } from "./publish-build.ts";
+import { build as buildEffect } from "./publish-build.ts";
+const build = (...a: Parameters<typeof buildEffect>) => runSync(buildEffect(...a));
 import type { MarketingMessage, MarketingSitemap } from "../../../records/types/records.d.ts";
 
 // copy.ts is Effects over VentureFs; this test is an entry point, so it runs them here.

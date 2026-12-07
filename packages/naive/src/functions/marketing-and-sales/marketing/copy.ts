@@ -38,7 +38,7 @@
 
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { Effect } from "effect";
+import { Console, Effect } from "effect";
 import { VentureFs } from "../../../core/effect/fs.ts";
 import { CannotRun, IoError, ParseError } from "../../../core/effect/errors.ts";
 import { runMain } from "../../../core/effect/run.ts";
@@ -545,19 +545,19 @@ export const oneShot = Effect.fnUntraced(function* (dir: string, { by, why }: { 
 const MARKS: Readonly<Record<CopyStatus, string>> = { live: "approved", held: "draft held", undecided: "undecided", decided: "decided, not merged", withdrawn: "withdrawn", missing: "missing" };
 const SOURCE_MARKS: Readonly<Record<State, string>> = { live: "approved", held: "draft held", undecided: "undecided", missing: "missing" };
 
-function printReport(r: Report): void {
-  console.log(`${r.venture ?? "this venture"} (${r.phase ?? "no phase"}): ${r.elements.length} element${r.elements.length === 1 ? "" : "s"} of words, ${r.elements.filter((e) => e.status === "live").length} approved`);
-  if (!r.sitemap) console.log(`  no sitemap yet (${SITEMAP}), so only the site's chrome is listed: plan the pages with mentura operations/marketing/sitemap run`);
-  if (r.approval.mode === "one-shot") console.log(`  one-shot: ${r.approval.chosen_by ?? "a person"} chose to skip approving the text (decision ${r.approval.decision}). Pages built from here are marked unapproved.`);
+const printReport = Effect.fnUntraced(function* (r: Report) {
+  yield* Console.log(`${r.venture ?? "this venture"} (${r.phase ?? "no phase"}): ${r.elements.length} element${r.elements.length === 1 ? "" : "s"} of words, ${r.elements.filter((e) => e.status === "live").length} approved`);
+  if (!r.sitemap) yield* Console.log(`  no sitemap yet (${SITEMAP}), so only the site's chrome is listed: plan the pages with mentura operations/marketing/sitemap run`);
+  if (r.approval.mode === "one-shot") yield* Console.log(`  one-shot: ${r.approval.chosen_by ?? "a person"} chose to skip approving the text (decision ${r.approval.decision}). Pages built from here are marked unapproved.`);
   for (const e of r.elements) {
-    console.log(`\n${e.element.padEnd(20)} ${MARKS[e.status].padEnd(20)} ${e.kind} ${e.chrome ? "(chrome)" : `on ${e.page} as ${e.item}`}`);
-    if (e.text) console.log(`  "${e.text.length > 100 ? `${e.text.slice(0, 100)}...` : e.text}"`);
-    if (e.decision) console.log(`  decision ${e.decision} is open with ${e.candidates ?? 0} option(s)`);
-    for (const s of e.from) console.log(`  from ${s.record}: ${SOURCE_MARKS[s.state]}${s.decision ? ` (decision ${s.decision})` : ""}`);
+    yield* Console.log(`\n${e.element.padEnd(20)} ${MARKS[e.status].padEnd(20)} ${e.kind} ${e.chrome ? "(chrome)" : `on ${e.page} as ${e.item}`}`);
+    if (e.text) yield* Console.log(`  "${e.text.length > 100 ? `${e.text.slice(0, 100)}...` : e.text}"`);
+    if (e.decision) yield* Console.log(`  decision ${e.decision} is open with ${e.candidates ?? 0} option(s)`);
+    for (const s of e.from) yield* Console.log(`  from ${s.record}: ${SOURCE_MARKS[s.state]}${s.decision ? ` (decision ${s.decision})` : ""}`);
   }
-  if (r.unapproved.length) console.log(`\n${r.unapproved.length} element${r.unapproved.length === 1 ? "" : "s"} with no approved record: ${r.unapproved.join(", ")}\nnaive copy check names the step each one waits on. Nothing is designed or built until a person approves the text, unless you choose naive copy one-shot --by <your name>.`);
-  else console.log("\nEvery element has a record a person stands behind: the pages can be built from these records.");
-}
+  if (r.unapproved.length) yield* Console.log(`\n${r.unapproved.length} element${r.unapproved.length === 1 ? "" : "s"} with no approved record: ${r.unapproved.join(", ")}\nnaive copy check names the step each one waits on. Nothing is designed or built until a person approves the text, unless you choose naive copy one-shot --by <your name>.`);
+  else yield* Console.log("\nEvery element has a record a person stands behind: the pages can be built from these records.");
+});
 
 /** The CLI as one Effect: the only place this file's Effects are run is the runMain call below it. */
 const main = Effect.fnUntraced(function* (argv: readonly string[]) {
@@ -566,45 +566,45 @@ const main = Effect.fnUntraced(function* (argv: readonly string[]) {
   const [dir, what = "gaps"] = argv.filter((a, i) => !a.startsWith("--") && !argv[i - 1]?.startsWith("--"));
   const fs = yield* VentureFs;
   if (!dir || !(yield* fs.exists(join(dir, "venture.json"))) || !["gaps", "check", "draft", "one-shot"].includes(what)) {
-    console.error("usage: node packages/naive/src/functions/marketing-and-sales/marketing/copy.ts <venture dir> [gaps [--page <id>] | check | draft [--element <id>] [--propose] [--print] | one-shot --by <person> [--why <text>]] [--json]");
+    yield* Console.error("usage: node packages/naive/src/functions/marketing-and-sales/marketing/copy.ts <venture dir> [gaps [--page <id>] | check | draft [--element <id>] [--propose] [--print] | one-shot --by <person> [--why <text>]] [--json]");
     return 2;
   }
   if (what === "check") {
     const g = yield* gate(dir);
-    if (json) console.log(JSON.stringify(g, null, 2));
-    else if (g.ok && g.mode === "one-shot") console.log(`the text is not approved, and ${g.approval.chosen_by ?? "a person"} chose that: ${g.unapproved.length} element(s) are built unapproved (decision ${g.approval.decision})`);
-    else if (g.ok) console.log("every element of every page has a record a person stands behind");
-    else for (const e of g.errors) console.log(e);
+    if (json) yield* Console.log(JSON.stringify(g, null, 2));
+    else if (g.ok && g.mode === "one-shot") yield* Console.log(`the text is not approved, and ${g.approval.chosen_by ?? "a person"} chose that: ${g.unapproved.length} element(s) are built unapproved (decision ${g.approval.decision})`);
+    else if (g.ok) yield* Console.log("every element of every page has a record a person stands behind");
+    else for (const e of g.errors) yield* Console.log(e);
     return g.ok ? 0 : 1;
   }
   if (what === "gaps") {
     const r = yield* report(dir, { ...(flag("page") ? { page: flag("page") } : {}) });
-    if (json) console.log(JSON.stringify(r, null, 2));
-    else printReport(r);
+    if (json) yield* Console.log(JSON.stringify(r, null, 2));
+    else yield* printReport(r);
     return 0;
   }
   if (what === "draft") {
     const r = yield* draft(dir, { ...(flag("element") ? { element: flag("element") } : {}), propose: argv.includes("--propose"), print: argv.includes("--print") });
-    if (json) console.log(JSON.stringify(r, null, 2));
-    else if (!r.elements.length && !r.proposed.length) console.log("every element already has a record or an open decision with options: nothing to draft");
+    if (json) yield* Console.log(JSON.stringify(r, null, 2));
+    else if (!r.elements.length && !r.proposed.length) yield* Console.log("every element already has a record or an open decision with options: nothing to draft");
     else {
       if (r.elements.length && !r.answer) {
-        console.log(r.prompt);
-        console.error(`\nNo words were drafted${r.error ? `: ${r.error}` : ": no agent harness answered"}. Paste the prompt above into any agent with MENTURA_ACTOR_ID=${ROLE} set, or set NAIVE_AGENT_CMD (for example "claude -p") and run again.`);
+        yield* Console.log(r.prompt);
+        yield* Console.error(`\nNo words were drafted${r.error ? `: ${r.error}` : ": no agent harness answered"}. Paste the prompt above into any agent with MENTURA_ACTOR_ID=${ROLE} set, or set NAIVE_AGENT_CMD (for example "claude -p") and run again.`);
       }
       for (const p of r.proposed) {
-        console.log(`${p.ok ? "ok  " : "FAIL"} ${p.decision} (${p.filed ?? "not filed"}): ${p.error ?? `${p.candidates?.length ?? 0} option(s)`}`);
-        for (const [c, f] of Object.entries(p.cites ?? {})) for (const line of f) console.log(`       option ${c}: ${line}`);
+        yield* Console.log(`${p.ok ? "ok  " : "FAIL"} ${p.decision} (${p.filed ?? "not filed"}): ${p.error ?? `${p.candidates?.length ?? 0} option(s)`}`);
+        for (const [c, f] of Object.entries(p.cites ?? {})) for (const line of f) yield* Console.log(`       option ${c}: ${line}`);
       }
-      if (r.support && !r.support.asked) console.log(`citation check: only the code check ran; ${r.support.why}`);
-      if (r.proposed.some((p) => p.ok)) console.log("\nYou choose: mentura decide <decision> --by <your name> --answer <option>, then mentura merge <decision> writes the record.");
+      if (r.support && !r.support.asked) yield* Console.log(`citation check: only the code check ran; ${r.support.why}`);
+      if (r.proposed.some((p) => p.ok)) yield* Console.log("\nYou choose: mentura decide <decision> --by <your name> --answer <option>, then mentura merge <decision> writes the record.");
     }
     return r.proposed.some((p) => !p.ok) ? 1 : 0;
   }
   const r = yield* oneShot(dir, { ...(flag("by") ? { by: flag("by") } : {}), ...(flag("why") ? { why: flag("why") } : {}) });
-  if (json) console.log(JSON.stringify(r, null, 2));
-  else if (r.ok) console.log(`recorded: ${flag("by")} chose the one-shot path (decision ${ONE_SHOT}). ${r.skipped?.length ?? 0} element(s) were unapproved, and every page built from here is marked unapproved. Reopen it with mentura reopen ${ONE_SHOT} --by ${flag("by")}.`);
-  else console.error(r.error);
+  if (json) yield* Console.log(JSON.stringify(r, null, 2));
+  else if (r.ok) yield* Console.log(`recorded: ${flag("by")} chose the one-shot path (decision ${ONE_SHOT}). ${r.skipped?.length ?? 0} element(s) were unapproved, and every page built from here is marked unapproved. Reopen it with mentura reopen ${ONE_SHOT} --by ${flag("by")}.`);
+  else yield* Console.error(r.error);
   return r.ok ? 0 : 1;
 });
 

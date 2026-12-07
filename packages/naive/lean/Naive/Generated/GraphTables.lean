@@ -42,6 +42,31 @@ def conformance : Table := {
     { src := "settled", event := "close", to := some "closed", guards := [] }
   ]
 }
+/-- The connection kind's table, as describe in machine.ts gives it. -/
+def connection : Table := {
+  states := [
+    { name := "absent", stage := .absent, absorbing := false },
+    { name := "declared", stage := .proposed, absorbing := false },
+    { name := "connected", stage := .done, absorbing := false },
+    { name := "failing", stage := .«open», absorbing := false },
+    { name := "revoked", stage := .gone, absorbing := true }
+  ],
+  events := [
+    { kind := "declare", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "connect", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "fail", cls := .observation, fire := .system "evidence", agent := .refuse, overridable := false },
+    { kind := "recover", cls := .observation, fire := .system "evidence", agent := .refuse, overridable := false },
+    { kind := "revoke", cls := .act, fire := .person, agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "absent", event := "declare", to := some "declared", guards := [] },
+    { src := "declared", event := "connect", to := some "connected", guards := [] },
+    { src := "connected", event := "fail", to := some "failing", guards := [] },
+    { src := "failing", event := "recover", to := some "connected", guards := [] },
+    { src := "connected", event := "revoke", to := some "revoked", guards := [] },
+    { src := "failing", event := "revoke", to := some "revoked", guards := [] }
+  ]
+}
 /-- The copy-element kind's table, as describe in machine.ts gives it. -/
 def copy_element : Table := {
   states := [
