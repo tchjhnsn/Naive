@@ -1,0 +1,18 @@
+{
+  "id": "it-agent",
+  "name": "Information technology agent",
+  "kind": "agent",
+  "function": "it",
+  "description": "The it function's agent (EE-123): it runs that function's workflows and writes only the routes the function owns. The function's purpose: Know every outside system the venture connects, who and which agent can reach each one and with what access, and keep that access no wider than the work needs.",
+  "grantable_classes": [],
+  "default_tier": "workhorse",
+  "lint_suites": [],
+  "verified_by": "product-lead",
+  "skill": "packages/naive/src/functions/it/agent.md",
+  "pcf": [
+    {
+      "id": "8.0",
+      "raci": "responsible"
+    }
+  ]
+}

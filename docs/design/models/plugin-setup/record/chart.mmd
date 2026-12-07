@@ -1,0 +1,19 @@
+---
+title: "Record (for example a version scope)"
+---
+stateDiagram-v2
+  s0: Not written
+  s1: Held draft, waits for a person
+  s2: Live
+  s3: Stale
+  s4: Superseded
+  [*] --> s0
+  s0 --> s1: an agent writes and the gate holds it
+  s0 --> s2: an agent writes and the gate passes it or a person writes it
+  s1 --> s0: a person rejects the draft
+  s1 --> s2: a person accepts the draft
+  s2 --> s1: an agent writes and the gate holds it
+  s2 --> s3: its freshness lapses or a source changes
+  s2 --> s4: a newer record replaces it
+  s3 --> s2: an agent writes and the gate passes it or it is revalidated or a person writes it
+  s3 --> s1: an agent writes and the gate holds it
