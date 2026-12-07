@@ -110,9 +110,17 @@ expect("one folder per function the business runs, in plain words",
 expect("no folder for a function the business does not run", !top.includes("External relationships") && !venture.departments.includes("external-relationships"));
 expect("no developer words at the top: no src/, no decisions/, no record and no config",
   top.every((e) => !["src", "decisions", "public", "venture.json", "naive.config.json", "provenance.jsonl", "governance", "foundation"].includes(e)), top.join(", "));
-expect("the only loose files at the top are the rules for agents, and the store is the only hidden folder",
-  top.filter((e) => !statSync(join(dir, e)).isDirectory()).every((e) => e === "AGENTS.md" || e === "README.md")
-  && top.filter((e) => e.startsWith(".")).join(",") === ".naive" && top.includes("AGENTS.md"), top.join(", "));
+expect("the only loose files at the top are the rules for agents, and every hidden folder is the store or a harness's",
+  top.filter((e) => !statSync(join(dir, e)).isDirectory()).every((e) => e === "AGENTS.md" || e === "README.md" || e === ".mcp.json")
+  && top.filter((e) => e.startsWith(".")).join(",") === ".claude,.cursor,.mcp.json,.naive" && top.includes("AGENTS.md"), top.join(", "));
+
+// The rules the render installs first (packages/naive/src/interfaces/rules.ts); rules-test.ts tests the install itself.
+expect("every function folder gets the rules for agents working in it, from the install the render runs first",
+  venture.departments.every((d) => existsSync(join(dir, functionFolder(d), "AGENTS.md")))
+  && first.rules.files.some((f) => f.path === "Strategy/AGENTS.md") && existsSync(join(dir, ".claude/settings.json")),
+  venture.departments.filter((d) => !existsSync(join(dir, functionFolder(d), "AGENTS.md"))).join(", "));
+expect("a page the renderer plans is never one of the rules files it installed",
+  first.pages.every((p) => !first.rules.files.some((f) => f.path === p.path)));
 
 const paths = first.pages.map((p) => p.path);
 expect("every page is Markdown in a function folder, and nothing is written outside one",

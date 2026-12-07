@@ -21,12 +21,15 @@
 // out from the records on every run. A rerun rewrites only the files its own marker names, leaves a page whose words
 // have not changed as it is, and refuses to touch a file a person put there.
 //
+// Each run installs the rules a person's agents read before it writes a page (packages/naive/src/interfaces/
+// rules.ts, L3): the root AGENTS.md, one in each function folder, and the hidden .claude/ and .cursor/rules/ with
+// the settings that make the harness itself refuse a direct edit to the store. That install keeps its own marker,
+// so a page and a rules file are never owned by the same list.
+//
 // Not built: reading a person's edit to a page back into the records (L4 of the build plan). The pages carry no
 // section markers, so they read as plain documents; the read-back in packages/naive/src/interfaces/harness/
 // obsidian-read.ts matches each edit to its field by those markers, so L4 turns them on here (`markers: true` on the
-// renderMarkdown call) and the next render writes them. Also not built: the rules and harness settings a person's
-// agents read (L3: AGENTS.md, .claude/ and .cursor/rules/, which naive new will write), and the sandbox settings
-// that deny a direct edit to the store.
+// renderMarkdown call) and the next render writes them.
 //
 // The pure half (functionFolder, documentPage, decisionFunction, decisionName, decisionPage, recordPage,
 // planFolders) reads nothing and writes nothing; readFolders reads the business and renderFolders writes the folder.
@@ -44,6 +47,7 @@ import { passagePath, readsOf } from "../engine/document-sources.ts";
 import { decisionFiles, recordOf } from "../engine/decisions.ts";
 import { ownerOf, rankingContextEffect, VENTURE, type OwnerContext } from "../engine/decision-queue.ts";
 import { bullets, cleanName, documentsFor, tableFor, type Json, type Obj } from "./harness/obsidian.ts";
+import { installRules, rulesReport, type Installed } from "./rules.ts";
 import type { DecisionRecord, DocumentCatalog } from "../records/types/records.d.ts";
 
 /** The function folder an open question goes in when no class and no record names one (section 4.2). */
@@ -74,6 +78,8 @@ export type Waiting = { function: string; title: string; why: string };
 export type Rendered = {
   folder: string; pages: Page[]; waiting: Waiting[];
   wrote: string[]; unchanged: string[]; removed: string[]; refused: { path: string; why: string }[];
+  /** What the rules install did first (packages/naive/src/interfaces/rules.ts), under its own marker. */
+  rules: Installed;
 };
 
 /**
@@ -299,6 +305,10 @@ export const renderFolders = (dir: string, { at = nowIso() }: { at?: string } = 
     message: `${dir} is on the ${layout} layout, where the records are the folder a person opens`,
     hint: "Move it with naive upgrade --layout hidden, which puts the whole store under .naive/, and render the folders then.",
   }));
+  // The rules first (packages/naive/src/interfaces/rules.ts): a function folder gets its AGENTS.md before its pages,
+  // so a folder a dropped function leaves behind is empty by the time the pruning below reaches it. The install keeps
+  // its own marker, so neither run writes over what the other wrote.
+  const rules = yield* installRules(dir, { at });
   const { pages, waiting } = yield* readFolders(dir, { at });
   const ours = new Set(yield* lastRun(dir));
 
@@ -341,7 +351,7 @@ export const renderFolders = (dir: string, { at = nowIso() }: { at?: string } = 
     }
   }
   yield* writeMarker(dir, [...keep], at);
-  return { folder: dir, pages, waiting, wrote, unchanged, removed, refused } satisfies Rendered;
+  return { folder: dir, pages, waiting, wrote, unchanged, removed, refused, rules } satisfies Rendered;
 });
 
 /** What one render did, as a person reads it: one line per function folder, then what is still waiting. */
@@ -358,6 +368,7 @@ export function report(r: Rendered): string[] {
   }
   if (r.waiting.length) out.push(`  Still waiting on records: ${r.waiting.map((w) => w.title).join(", ")}.`);
   for (const x of r.refused) out.push(`  not written, ${x.path}: ${x.why}`);
+  out.push(...rulesReport(r.rules));
   return out;
 }
 
@@ -369,8 +380,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(2);
   }
   await runMain(Effect.map(renderFolders(dir), (r) => {
-    // The pages themselves are on disk, so --json lists where each one went and leaves its words out.
-    if (args.includes("--json")) console.log(JSON.stringify({ ...r, pages: r.pages.map((p) => ({ path: p.path, kind: p.kind, function: p.function, title: p.title })) }, null, 2));
+    // The pages and the rules files are on disk, so --json lists where each one went and leaves its words out.
+    if (args.includes("--json")) console.log(JSON.stringify({
+      ...r,
+      pages: r.pages.map((p) => ({ path: p.path, kind: p.kind, function: p.function, title: p.title })),
+      rules: { ...r.rules, files: r.rules.files.map((f) => ({ path: f.path, why: f.why })) },
+    }, null, 2));
     else for (const line of report(r)) console.log(line);
   }));
 }
