@@ -3,6 +3,7 @@
 // pages and its own open questions. No developer words: no src/, no decisions/ at the top, no record anywhere in it.
 //
 //   naive render folders [--json] [--venture <dir>]
+//   naive render folders --read [--dry-run] [--json]   reads a person's edits back (folders-read.ts, below)
 //   node packages/naive/src/interfaces/folders.ts <venture dir> [--json]
 //
 // What it writes, in the business folder itself:
@@ -13,7 +14,9 @@
 //   <Function>/Decisions/<Name>.md   one page per open decision that function owns: the question, what it settles and
 //                                    every option and candidate, so a person can answer it. A decision has no
 //                                    document kind, so this is a plain record page.
-//   .naive/folders.json              the list of files the last run wrote, hidden with the rest of the store.
+//   .naive/folders.json              the files the last run wrote, each with the sha256 of the words left on it, so
+//                                    the read-back below can tell a page a person edited from one the records have
+//                                    moved past. Hidden with the rest of the store.
 //
 // The folder is derived, and nothing in it is a place a record sits. The records stay in the hidden store under
 // .naive/ (packages/naive/src/core/venture-paths.ts), one writer still owns each fact, and every change still goes
@@ -21,21 +24,25 @@
 // out from the records on every run. A rerun rewrites only the files its own marker names, leaves a page whose words
 // have not changed as it is, and refuses to touch a file a person put there.
 //
-// Not built: reading a person's edit to a page back into the records (L4 of the build plan). The pages carry no
-// section markers, so they read as plain documents; the read-back in packages/naive/src/interfaces/harness/
-// obsidian-read.ts matches each edit to its field by those markers, so L4 turns them on here (`markers: true` on the
-// renderMarkdown call) and the next render writes them. Also not built: the rules and harness settings a person's
-// agents read (L3: AGENTS.md, .claude/ and .cursor/rules/, which naive new will write), and the sandbox settings
-// that deny a direct edit to the store.
+// A person may edit a page, and `naive render folders --read` turns each edit into a write through the router in
+// their name (packages/naive/src/interfaces/folders-read.ts, L4). That is why every page ends with one marker line
+// naming what it renders, and why a document page wraps each section in `<!-- naive:section <id> -->` and
+// `<!-- naive:end -->`: the read-back matches an edit to its field by those markers. It asks for
+// `markers: "sections"`, so the rows marker, one line of up to forty-six record paths that nothing reads, stays off
+// the page a person opens every day.
+//
+// Not built: the rules and harness settings a person's agents read (L3: AGENTS.md, .claude/ and .cursor/rules/,
+// which naive new will write), and the sandbox settings that deny a direct edit to the store.
 //
 // The pure half (functionFolder, documentPage, decisionFunction, decisionName, decisionPage, recordPage,
 // planFolders) reads nothing and writes nothing; readFolders reads the business and renderFolders writes the folder.
 
 import { Effect } from "effect";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { runMain } from "../core/effect/run.ts";
-import { Refused } from "../core/effect/errors.ts";
+import { IoError, Refused } from "../core/effect/errors.ts";
 import { entriesEffect } from "../core/provenance.ts";
 import { nowIso } from "../platform/clock.ts";
 import { HIDDEN, layoutOf, ventureFile } from "../core/venture-paths.ts";
@@ -53,9 +60,18 @@ export const DECISIONS = "Decisions";
 /** The list of files the last run wrote, inside the hidden store so the folder a person opens stays plain. */
 export const MARKER = `${HIDDEN}/folders.json`;
 /** What the marker says about itself, so a person who opens it knows what wrote it. */
-export const MARKER_SAYS = "The files naive render folders wrote. It rewrites only these, and removes one it no longer renders.";
+export const MARKER_SAYS = "The files naive render folders wrote, with the sha256 of the words it left on each. It rewrites only these, removes one it no longer renders, and reads back a page whose words are no longer the ones it wrote.";
 
 const SHORT: Readonly<Record<string, string>> = { it: "IT" };
+
+/**
+ * The line that says what a page renders, so the read-back knows which document kind or which question it is
+ * reading. It goes last, after the words, so a person opening the file still reads its title first, and a Markdown
+ * reader never shows it. `kindOfNote` in the Obsidian read-back reads the document line wherever it sits.
+ */
+export const pageMarker = (what: "document" | "decision", id: string): string => `<!-- naive:${what} ${id} -->`;
+/** The question a page renders, or null for a page that renders none. */
+export const decisionOfPage = (text: string): string | null => /<!-- naive:decision ([^\s>]+) -->/.exec(text)?.[1] ?? null;
 
 /** A function's folder, in plain words: strategy is "Strategy", marketing-and-sales is "Marketing and sales". */
 export const functionFolder = (fn: string): string => SHORT[fn] ?? humanize(fn);
@@ -107,6 +123,8 @@ export type PageOptions = {
   fields?: readonly string[];
   /** What a person does next, one line each, under the rule. */
   how?: readonly string[];
+  /** The line saying what the page renders, last of all, for the read-back. */
+  marker?: string;
 };
 
 /**
@@ -131,6 +149,7 @@ export function recordPage(body: Obj, opts: PageOptions): string {
   lines.push("---", "");
   for (const line of opts.how ?? []) lines.push(line, "");
   lines.push(`_Rendered from \`${opts.source}\` by \`naive render folders\`. Change the record, not this page._`, "");
+  if (opts.marker) lines.push(opts.marker, "");
   return lines.join("\n");
 }
 
@@ -148,7 +167,9 @@ export function decisionPage(d: DecisionRecord, opts: { source: string; at: stri
     how: [
       `Answer it with \`naive decide ${d.id} --by <your name> --answer <${options.length ? options.join(" | ") : "your answer"}>\`.`,
       "Only a person decides. Nothing here is settled until you do, and what you answer is written through the router in your name.",
+      "Editing this page does not answer it: the read-back refuses an edited question and says to run that command, because an answer names who gave it and a page edit names nobody.",
     ],
+    marker: pageMarker("decision", d.id),
   });
 }
 
@@ -194,8 +215,8 @@ export function planFolders(input: PlanInput): { pages: Page[]; waiting: Waiting
       continue;
     }
     const cited = [...new Set([...k.sections.flatMap((s) => (s.from === undefined ? [] : read(s.from).map((r) => r.path))), passagePath(k.id)])];
-    const text = renderMarkdown(c, k.id, read, { at: asOf(cited), ...(business ? { business } : {}) });
-    pages.push({ path: documentPage(k), kind: "document", function: k.function, title: k.title, text });
+    const copy = renderMarkdown(c, k.id, read, { at: asOf(cited), ...(business ? { business } : {}), markers: "sections" });
+    pages.push({ path: documentPage(k), kind: "document", function: k.function, title: k.title, text: `${copy}${pageMarker("document", k.id)}\n` });
   }
   const names = new Map<string, number>();
   for (const { file, body } of input.decisions) {
@@ -215,17 +236,39 @@ export function planFolders(input: PlanInput): { pages: Page[]; waiting: Waiting
 
 const marker = (dir: string) => join(dir, MARKER);
 
+/**
+ * A marker that is missing, or whose words are not the JSON it wrote, says what no marker says: this run owns no
+ * page yet. A marker that cannot be read at all is an IoError and fails the run, because a render that cannot read
+ * its own list would refuse every page it wrote last time as somebody else's file.
+ */
+const markerBody = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<unknown, IoError, "naive/VentureFs"> {
+  return yield* Effect.catchTags(readJson(marker(dir)), { NotFound: () => Effect.succeed(null), ParseError: () => Effect.succeed(null) });
+});
+
 /** What the last run wrote, from the marker, or nothing when there is none. */
-export const lastRun = Effect.fn("lastRun")(function* (dir: string) {
-  const fs = yield* VentureFs;
-  if (!(yield* fs.exists(marker(dir)))) return [] as string[];
-  const body = yield* Effect.orElseSucceed(readJson(marker(dir)), () => null);
+export const lastRun = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<string[], IoError, "naive/VentureFs"> {
+  const body = yield* markerBody(dir);
   const wrote = isObj(body) ? body.wrote : null;
   return Array.isArray(wrote) ? wrote.filter((p): p is string => typeof p === "string") : [];
 });
 
+/** The sha256 of a page's words, which is how the marker says what the renderer left on disk. */
+export const pageSha = (text: string): string => createHash("sha256").update(text).digest("hex");
+
+/**
+ * What the last run left on each page, from the marker: the sha256 of the words it wrote there. It is how the
+ * read-back tells a page a person edited from a page the records have moved past, which no comparison with the
+ * records can tell apart: either way the page and the records disagree. A page the marker names with no sha was
+ * claimed by a run that did not finish writing it, and has none until the next render.
+ */
+export const lastPages = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<Map<string, string>, IoError, "naive/VentureFs"> {
+  const body = yield* markerBody(dir);
+  const pages = isObj(body) && isObj(body.pages) ? body.pages : {};
+  return new Map(Object.entries(pages).filter((e): e is [string, string] => typeof e[1] === "string"));
+});
+
 /** Reads the business and works out every page of its folder. */
-export const readFolders = Effect.fn("readFolders")(function* (dir: string, { at = nowIso() }: { at?: string } = {}) {
+export const readFolders = Effect.fnUntraced(function* (dir: string, { at = nowIso() }: { at?: string } = {}) {
   const fs = yield* VentureFs;
   const file = ventureFile(dir, "venture.json");
   if (!(yield* fs.exists(file))) return yield* Effect.fail(new Refused({ rule: "no-venture", message: `${dir} is no business folder: it holds no venture record`, hint: "Start one with naive new, or pass the folder of a business." }));
@@ -243,46 +286,62 @@ export const readFolders = Effect.fn("readFolders")(function* (dir: string, { at
   for (const from of [...want].sort()) found.set(from, yield* readSection(dir, from));
   const read: Read = (from) => found.get(from) ?? [];
 
-  // The open questions, and the function each belongs to.
+  // The open questions, and the function each belongs to. A record that is not the JSON a decision is written as is
+  // no open question, so it is passed over; a folder that cannot be listed at all fails the run.
   const decisions: { file: string; body: DecisionRecord }[] = [];
-  for (const f of yield* Effect.orElseSucceed(Effect.try(() => decisionFiles(dir)), () => [] as string[])) {
-    const body = yield* Effect.orElseSucceed(readJson(ventureFile(dir, f)), () => null);
+  const files = yield* Effect.try({ try: () => decisionFiles(dir), catch: (cause) => new IoError({ path: dir, op: "list", cause }) });
+  for (const f of files) {
+    const body = yield* Effect.catchTags(readJson(ventureFile(dir, f)), { NotFound: () => Effect.succeed(null), ParseError: () => Effect.succeed(null) });
     if (isObj(body) && body.status === "open" && typeof body.id === "string" && typeof body.question === "string") decisions.push({ file: f, body: body as unknown as DecisionRecord });
   }
   const phase = typeof venture.phase === "string" ? venture.phase : "discovery";
   const ctx = yield* rankingContextEffect(dir, phase);
   const owner: OwnerContext = { functions: departments, classes: ctx.classes, recordFunctions: ctx.recordFunctions };
 
-  // When each record last changed, so a page carries the date of its own facts and a rerun writes the same bytes.
+  // When each record last changed, so a page carries the date of its own facts and a rerun writes the same bytes. A
+  // log whose lines are not JSON leaves the dates out rather than holding the folder back; one that cannot be read
+  // fails the run.
   const changed = new Map<string, string>();
-  for (const e of yield* Effect.orElseSucceed(entriesEffect(dir), () => [])) if (typeof e.entity === "string" && typeof e.at === "string") changed.set(e.entity, e.at);
+  const log = yield* Effect.catchTag(entriesEffect(dir), "ParseError", () => Effect.succeed([]));
+  for (const e of log) if (typeof e.entity === "string" && typeof e.at === "string") changed.set(e.entity, e.at);
 
   return planFolders({ venture, departments, catalog: c, read, decisions, owner, changed, at });
 });
 
-/** Every record one section's `from` reads: one for a plain path, every name the folder holds for a path with *. */
-const readSection = Effect.fnUntraced(function* (dir: string, from: string) {
+/**
+ * Every record one section's `from` reads: one for a plain path, every name the folder holds for a path with *. A
+ * record that is missing, or whose words are not the JSON its type is written as, is a record the section does not
+ * find, which the renderer shows as a hole; one that cannot be read fails the run, because a page that left a fact
+ * out for an unreadable file would read as a business that has not written it.
+ */
+const readSection = Effect.fnUntraced(function* (dir: string, from: string): Effect.fn.Return<{ path: string; body: unknown }[], IoError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
+  const held = (file: string) => Effect.catchTags(readJson(file), { NotFound: () => Effect.succeed(null), ParseError: () => Effect.succeed(null) });
   if (!from.includes("*")) {
     const file = ventureFile(dir, from);
-    if (!(yield* fs.exists(file))) return [];
-    if (from.endsWith(".md")) return [{ path: from, body: yield* fs.readText(file) }];
-    const body = yield* Effect.orElseSucceed(readJson(file), () => null);
+    if (from.endsWith(".md")) {
+      const text = yield* Effect.catchTag(fs.readText(file), "NotFound", () => Effect.succeed(null));
+      return text === null ? [] : [{ path: from, body: text }];
+    }
+    const body = yield* held(file);
     return body === null ? [] : [{ path: from, body }];
   }
   const folder = from.replace(/\/[^/]*$/, "");
   const names = yield* fs.list(ventureFile(dir, folder));
   const out: { path: string; body: unknown }[] = [];
   for (const path of readsOf(from, names.map((n) => `${folder}/${n}`))) {
-    const body = yield* Effect.orElseSucceed(readJson(ventureFile(dir, path)), () => null);
+    const body = yield* held(ventureFile(dir, path));
     if (body !== null) out.push({ path, body });
   }
   return out;
 });
 
-const writeMarker = Effect.fnUntraced(function* (dir: string, wrote: readonly string[], at: string) {
+/** The marker: the files this run owns, and, once they are written, the sha256 of the words left on each. */
+const writeMarker = Effect.fnUntraced(function* (dir: string, wrote: readonly string[], at: string, pages: ReadonlyMap<string, string> = new Map()) {
   const fs = yield* VentureFs;
-  yield* fs.writeText(marker(dir), `${JSON.stringify({ says: MARKER_SAYS, at, wrote: [...wrote].sort() }, null, 2)}\n`);
+  const paths = [...wrote].sort();
+  const left = Object.fromEntries(paths.filter((p) => pages.has(p)).map((p) => [p, pages.get(p) as string]));
+  yield* fs.writeText(marker(dir), `${JSON.stringify({ says: MARKER_SAYS, at, wrote: paths, pages: left }, null, 2)}\n`);
 });
 
 /**
@@ -319,7 +378,7 @@ export const renderFolders = Effect.fn("renderFolders")(function* (dir: string, 
   const unchanged: string[] = [];
   for (const page of planned) {
     const file = join(dir, page.path);
-    const now = (yield* fs.exists(file)) ? yield* Effect.orElseSucceed(fs.readText(file), () => null) : null;
+    const now = yield* Effect.catchTag(fs.readText(file), "NotFound", () => Effect.succeed(null));
     if (now === page.text) { unchanged.push(page.path); continue; }
     yield* fs.writeText(file, page.text);
     wrote.push(page.path);
@@ -340,7 +399,7 @@ export const renderFolders = Effect.fn("renderFolders")(function* (dir: string, 
       folder = folder.includes("/") ? folder.replace(/\/[^/]*$/, "") : "";
     }
   }
-  yield* writeMarker(dir, [...keep], at);
+  yield* writeMarker(dir, [...keep], at, new Map(planned.map((p) => [p.path, pageSha(p.text)])));
   return { folder: dir, pages, waiting, wrote, unchanged, removed, refused } satisfies Rendered;
 });
 
