@@ -227,6 +227,33 @@ export function storeIgnore(layout: Layout): string {
     ["/.gitignore", ...RESERVED.map((n) => (n.endsWith(".json") ? `/${n}` : `/${n}/`))].map((p) => `!${p}\n`).join("");
 }
 
+/** What a venture's own `.gitignore` holds, by layout: installed packages, the operating system's clutter, a
+ *  founder's conversations and their supplied originals (EE-070), and a sensitive data stream's activity, of which
+ *  only its stream.json and summary.md are versioned. `create-venture` writes it once, when it makes the venture.
+ *
+ *  On the hidden layout the business itself is under `.naive/`, so this file must not ignore that folder: git never
+ *  descends into an excluded directory, so `.naive/.gitignore` (`storeIgnore`) could not re-include a single record
+ *  of it and the first commit would carry none of the business. The store's own ignore file keeps the internals out
+ *  instead, and the stream patterns here name the place this layout puts a package, `.naive/records/<package>/`. */
+export function ventureIgnore(layout: Layout): string {
+  const hidden = layout === "hidden";
+  // A sensitive stream versions only its stream.json and summary.md (EE-070), checked by check-data-packages.ts.
+  const streams = (base: string) => [`${base}/_streams/*/*`, `!${base}/_streams/*/stream.json`, `!${base}/_streams/*/summary.md`];
+  return [
+    "node_modules/",
+    ...(hidden ? ["# .naive/ is this business, so it is not ignored; the store's own .gitignore keeps its internals out."] : [`${HIDDEN}/`]),
+    ".DS_Store",
+    "# Founder conversations and what is caught in them stay local, in case a redaction misses something.",
+    "**/raw/sources/conversations-*/",
+    "**/raw/sources/diagnosis-*/",
+    "# Founder-supplied originals stay out of git (EE-070).",
+    "**/raw/**/original.*",
+    "# A data stream's activity (bank transactions, CRM events) stays out of git; only its stream.json and summary.md are versioned.",
+    ...(hidden ? streams(`/${RECORDS}/*`) : [...streams("/*"), ...streams(`/${KBASE}/*`)]),
+    "",
+  ].join("\n");
+}
+
 /** The venture-relative physical path of a logical path. */
 export function physical(dir: string, rel: string): string {
   const r = String(rel).split(sep).join("/").replace(/^\.\//, "");
