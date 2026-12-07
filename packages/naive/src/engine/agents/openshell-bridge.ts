@@ -440,16 +440,16 @@ function item(transition: Transition, action: SandboxAction, sandboxId: string |
 }
 
 /** The business's connections as providerProfiles reads them (EE-310). A file that does not parse is left out,
- *  the way the proposals path leaves one out: check-connections.ts is where a broken connection is reported. */
-const profileConnections = (dir: string): Effect.Effect<ProfileConnection[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+ *  the way the proposals path leaves one out: check-connections.ts is where a broken connection is reported. Any other
+ *  failure to read one fails the program. harness-sandbox.ts reads them through this too. */
+export const profileConnections = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<ProfileConnection[], NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const folder = ventureFile(dir, "it/connections");
   if (!(yield* fs.exists(folder))) return [];
   const out: ProfileConnection[] = [];
   for (const name of (yield* fs.list(folder)).toSorted()) {
     if (!name.endsWith(".json")) continue;
-    let parsed: unknown;
-    try { parsed = JSON.parse(yield* fs.readText(ventureFile(dir, `it/connections/${name}`))); } catch { continue; }
+    const parsed = yield* readJson(ventureFile(dir, `it/connections/${name}`)).pipe(Effect.catchTag("ParseError", () => Effect.succeed(null)));
     if (parsed && typeof parsed === "object") out.push(parsed as ProfileConnection);
   }
   return out;
