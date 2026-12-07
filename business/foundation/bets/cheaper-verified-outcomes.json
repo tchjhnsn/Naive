@@ -1,0 +1,26 @@
+{
+  "id": "cheaper-verified-outcomes",
+  "venture": "naive",
+  "kind": "causal",
+  "status": "proposed",
+  "owner": "Torian Johnson",
+  "statement": "For the same business workflow, Naive's runner produces a verified outcome for less total cost than a general harness doing the work freely.",
+  "claim": {
+    "population": "runs of Naive's shipped workflows that have an eval set, starting with strategy/competitor-review, on the example businesses and later on businesses run on Naive",
+    "measure": "cost per verified outcome: model spend plus the person's minutes to check and fix the result at an hourly rate the founder sets, divided by the runs that are verified (the run proof passes and the eval set scores the result at or above its bar)",
+    "comparator": "<=",
+    "compared_with": "the same workflow, model and inputs given as one prompt to Claude Code or Codex, checked by a person the same way",
+    "source": "model spend from the cost recorded on each turn; person minutes from the time between a draft being held and a person accepting it",
+    "denominator": "verified runs on each side"
+  },
+  "falsified_by": "The general harness matches or beats Naive on cost per verified outcome across the eval set, or Naive is cheaper only because it skipped steps, so that its share of verified runs is lower.",
+  "premises": [],
+  "rivals": [
+    {
+      "statement": "Cheaper models make the architecture irrelevant: once tokens cost little, a general harness doing the work freely costs as little per verified outcome.",
+      "separates": "rerunning both sides after a model price cut; the rival wins if the gap closes, and the bet holds if the gap stays in the person's minutes"
+    }
+  ],
+  "intends_to_cause": false,
+  "note": "Torian, 2026-12-07: not near-free usage, but that Naive's architecture (code steps, exact context, caching, model routing, compaction, proof of work) produces outcomes at lower cost than a model generating freely. Its premises (code steps cost little, exact context needs fewer tokens and retries, proof of work means fewer redos, eval sets can say what a good outcome is) are not yet written as bets of their own. The line, the date and the probability are his. Drafted by an agent from his words; EE-307 says this bet settles whether early phases run hosted or local."
+}

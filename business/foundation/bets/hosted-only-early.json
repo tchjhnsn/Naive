@@ -14,7 +14,8 @@
     "founders-accept-hosted",
     "no-sdk-needed",
     "judge-covers-routine-work",
-    "founders-opt-into-data-use"
+    "founders-opt-into-data-use",
+    "cheaper-verified-outcomes"
   ],
   "rivals": [
     {
@@ -23,5 +24,5 @@
     }
   ],
   "falsified_by": "A premise under it is refuted.",
-  "note": "Torian's choice, 2026-12-05 23:40Z, which he asked to evaluate; 2026-12-06 00:05Z he added that much of the work can be done by the judge (Jev), more so as reference classes of comparable companies grow. Drafted by an agent from his words. 2026-12-06 00:18Z Torian chose this strategy: hosted first, local later."
+  "note": "Torian's choice, 2026-12-05 23:40Z, which he asked to evaluate; 2026-12-06 00:05Z he added that much of the work can be done by the judge (Jev), more so as reference classes of comparable companies grow. Drafted by an agent from his words. 2026-12-06 00:18Z Torian chose this strategy: hosted first, local later. 2026-12-07 (EE-307): Torian said near-free usage is not the claim; whether early phases run hosted or local is settled by the cheaper-verified-outcomes bet, which is added as a premise. The data-for-cheaper-usage trade under founders-opt-into-data-use is the weakest premise here: opt-in users are a biased sample, niche markets hold few comparable companies, and founders may not help build a reference class their rivals use."
 }
