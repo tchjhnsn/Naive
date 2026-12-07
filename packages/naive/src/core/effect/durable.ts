@@ -11,7 +11,7 @@
 // kind's workflow that starts another kind's (a trigger after a handoff's evidence, say) never waits on the first
 // one's shard locks. The workflow and cluster modules load only here, and only when a caller asks for an engine.
 
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
 import { type Context, Effect, Layer, ManagedRuntime, Schema } from "effect";
@@ -87,20 +87,60 @@ export async function activityStep(): Promise<(_context: Context.Context<Workflo
   })).then((s) => JSON.parse(s));
 }
 
+/** Where the open run of one kind of durable work is kept. */
+const runFile = (dir: string, kind: string, name: string): string => join(dir, ".naive", "durable-runs", `${kind}-${name.replace(/[^a-zA-Z0-9._-]/g, "_")}.json`);
+
 /**
  * The open run of one kind of durable work: a run id kept in .naive/durable-runs/<kind>-<name>.json until the run
- * closes, so a process that died resumes the same workflow and a later run starts a new one.
+ * closes, so a process that died resumes the same workflow and a later run starts a new one. The file keeps the
+ * name the run is held by as well, because the file's own name is slugged and cannot be read back, and when each
+ * step of the run first began (stepBegan).
  */
 export function openRun(dir: string, kind: string, name: string): string {
-  const f = join(dir, ".naive", "durable-runs", `${kind}-${name.replace(/[^a-zA-Z0-9._-]/g, "_")}.json`);
+  const f = runFile(dir, kind, name);
   try { return (JSON.parse(readFileSync(f, "utf8")) as { id: string }).id; } catch { /* no open run */ }
   const id = randomUUID();
   mkdirSync(dirname(f), { recursive: true });
-  writeFileSync(f, JSON.stringify({ id, opened: new Date().toISOString() }) + "\n");
+  writeFileSync(f, JSON.stringify({ id, name, opened: new Date().toISOString() }) + "\n");
   return id;
+}
+
+/** One open run of one kind of durable work: its id, the name it is held by, and when it was opened. */
+export type OpenRun = { id: string; name: string; opened?: string };
+
+/**
+ * When a step of the open run first began, kept beside the open run: the moment given is written the first time and
+ * every later call gets that one back, so a step keeps the start it had however often the run is picked up again.
+ * The durable engine replays a stored activity, but the memory engine keeps nothing across a process, and a run that
+ * waits for a person is picked up in a new one; a step's window has to outlive that, or the records its first attempt
+ * wrote fall outside it and the step cannot be proven (EE-227).
+ */
+export function stepBegan(dir: string, kind: string, name: string, step: string, at: string): string {
+  const f = runFile(dir, kind, name);
+  let open: { steps?: Record<string, string> } = {};
+  try { open = JSON.parse(readFileSync(f, "utf8")) as { steps?: Record<string, string> }; } catch { return at; }
+  const kept = open.steps?.[step];
+  if (kept) return kept;
+  writeFileSync(f, JSON.stringify({ ...open, steps: { ...open.steps, [step]: at } }) + "\n");
+  return at;
+}
+
+/**
+ * Every open run of one kind of durable work, so a run picked up again by its id is found with the name it is
+ * held by (naive workflow resume). A run opened before the name was kept is listed by the file's slugged name.
+ */
+export function openRuns(dir: string, kind: string): OpenRun[] {
+  const folder = join(dir, ".naive", "durable-runs");
+  if (!existsSync(folder)) return [];
+  return readdirSync(folder).filter((f) => f.startsWith(`${kind}-`) && f.endsWith(".json")).flatMap((f): OpenRun[] => {
+    try {
+      const r = JSON.parse(readFileSync(join(folder, f), "utf8")) as Partial<OpenRun>;
+      return r.id ? [{ id: r.id, name: r.name ?? f.slice(kind.length + 1, -".json".length), ...(r.opened ? { opened: r.opened } : {}) }] : [];
+    } catch { return []; }
+  });
 }
 
 /** Closes the open run of one kind of durable work, so the next run starts afresh. */
 export function closeRun(dir: string, kind: string, name: string): void {
-  rmSync(join(dir, ".naive", "durable-runs", `${kind}-${name.replace(/[^a-zA-Z0-9._-]/g, "_")}.json`), { force: true });
+  rmSync(runFile(dir, kind, name), { force: true });
 }
