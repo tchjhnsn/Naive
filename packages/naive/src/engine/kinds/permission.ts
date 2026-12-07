@@ -38,8 +38,10 @@
 //
 // The tooling the record carries is reach too (EE-311): `tooling.connections` names which of the business's
 // connections the role may use, and it is in the same `never_widens`, so one more tool goes through a person as one
-// more glob does. The cap on it, that a connection fills a cluster the role's own tools name, is measured by the
-// caller like the write ceiling and arrives in `beyond`.
+// more glob does. Its cap, that a connection fills a cluster the role's own tools name, is measured by the caller
+// like the write ceiling and arrives in `tooling`, and it is refused in every status, a widening included: the
+// ceiling is the role's own declaration, so a business narrows what a role reaches and never hands it a tool the
+// role never said it needed, and no person's answer makes one admissible.
 //
 // Not built: `stored.intents`, so a write is decoded into one event by the statuses and the writes and not by the
 // table (the tenth unit of the venture graph owns it); a widening that asks for decision rights or tooling rather
@@ -333,11 +335,13 @@ export interface ReachCheck {
   readonly added: readonly string[];
   /** Whatever else the delegation does not back, each already a sentence: a decision class, an expiry, a scope. */
   readonly beyond?: readonly string[];
+  /** What the role's own tools do not cover (EE-311), each already a sentence. Refused in every status. */
+  readonly tooling?: readonly string[];
   readonly unknown: boolean;
   readonly why: string | null;
 }
 /** A write that adds nothing and sits inside its ceiling, for a caller with nothing to measure. */
-export const WITHIN: ReachCheck = { wider: [], added: [], beyond: [], unknown: false, why: null };
+export const WITHIN: ReachCheck = { wider: [], added: [], beyond: [], tooling: [], unknown: false, why: null };
 
 const refuse = (rule: string, why: string): Admission => ({ then: "refuse", rule, why, run: null });
 
@@ -347,13 +351,17 @@ const refuse = (rule: string, why: string): Admission => ({ then: "refuse", rule
  * payload, where the `within-ceiling` guard reads it. A write that keeps the status, the globs and the decision
  * rights is no event and passes; one that narrows either while the record is active is `tighten`; one that adds to
  * either in place is refused, naming the way on, which is to ask. The decision rights are measured here, because
- * what counts as more authority is the kind's own rule and needs no file (EE-309).
+ * what counts as more authority is the kind's own rule and needs no file (EE-309). A tool outside the role's own
+ * declaration is refused first, in every status, because that ceiling is not a business's to loosen (EE-311).
  */
 export function permissionAdmission(stored: unknown, input: unknown, actor: GraphActor, reach: ReachCheck = WITHIN): Admission {
   const from: Phase | null = stored === null || stored === undefined ? "absent" : statusOf(stored);
   const role = (input !== null && typeof input === "object" && typeof (input as Record<string, unknown>)["role"] === "string"
     ? (input as { role: string }).role : "") || "the role";
   if (from === "superseded") return refuse("no-row", `${role}'s permission configuration is superseded and stays superseded: write the record that replaced it`);
+  // The tooling cap (EE-311), before anything else: the role's own tools are the ceiling, so a connection outside
+  // them is refused in every status and by a person too, and asking does not make it admissible.
+  if (reach.tooling?.length) return refuse("beyond-ceiling", `${role}: ${reach.tooling.join("; ")}`);
   // The reach never widens in place: an active record that is handed more globs, more authority or one more tool is
   // refused whoever writes it, and the way on is to ask. The rule is the kind's own `never_widens`, read from the
   // table and not restated here.

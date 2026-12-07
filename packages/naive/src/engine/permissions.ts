@@ -305,11 +305,12 @@ export function reachCheck(dir: string | null | undefined, stored: unknown, inpu
   const grants = (input !== null && typeof input === "object" && Array.isArray((input as Record<string, unknown>)["grants"])
     ? (input as { grants: NonNullable<Permission["grants"]> }).grants : []);
   const classes = grants.map((g) => grantError(d, role, g, today)).filter((e): e is string => e !== null);
-  // The tooling's own ceiling (EE-311): the role's declared tools. A connection outside it rides in `beyond`, where
-  // the kind's within-ceiling guard reads it, so an activate or an allow is refused and a draft is not.
+  // The tooling's own ceiling (EE-311): the role's declared tools. It rides in its own field, because the door
+  // refuses it in every status and not only on an activate or an allow: a business narrows what a role reaches and
+  // never hands it a tool the role never said it needed, so no person's answer makes one admissible.
   const tools = toolingCap(dir, role, input);
   const added = stored === null || stored === undefined ? [] : narrowWrites(asks, globs(stored)).wider;
-  return { wider, beyond: [...classes, ...tools], added, unknown: false, why: null };
+  return { wider, beyond: classes, tooling: tools, added, unknown: false, why: null };
 }
 
 /**

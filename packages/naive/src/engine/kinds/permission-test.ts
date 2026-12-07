@@ -156,6 +156,21 @@ expect("taking a tool away is a tightening write anyone may make, and naming the
   return permissionAdmission(some, { ...some, tooling: { connections: ["bank"] } }, itAgent, within).then === "pass"
     && permissionAdmission(activeRec, { ...activeRec, tooling: { connections: ["bank"] } }, itAgent, within).then === "pass";
 })());
+expect("a tool outside the role's own declaration is refused in every status and by a person too", (() => {
+  const beyond = { ...within, tooling: ["tooling names connection crm, of cluster messaging-delivery, which it-agent's tools do not name (identity-and-secrets)"] };
+  const some = { ...activeRec, tooling: { connections: ["crm"] } };
+  const refusals = [
+    permissionAdmission(null, { ...drafted, tooling: { connections: ["crm"] } }, person, beyond),
+    permissionAdmission(activeRec, some, person, beyond),
+    permissionAdmission({ ...wideningRec, tooling: { connections: [] } }, some, person, beyond),
+  ];
+  return refusals.every((r) => r.then === "refuse" && r.rule === "beyond-ceiling" && r.why.includes("messaging-delivery"));
+})());
+expect("the same write is admitted once the role's tools cover it", (() => {
+  const some = { ...activeRec, tooling: { connections: ["crm"] } };
+  return permissionAdmission(null, { ...drafted, tooling: { connections: ["crm"] } }, person, within).then === "pass"
+    && permissionAdmission(activeRec, some, person, within).then === "pass";
+})());
 expect("a superseded record stays superseded, for a person too", (() => {
   const gone = { ...activeRec, status: "superseded", superseded_by: "it-agent-2" };
   return permissionAdmission(activeRec, gone, itAgent, within).then === "pass" && permissionAdmission(gone, activeRec, person, within).then === "refuse";

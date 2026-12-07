@@ -166,6 +166,12 @@ try {
     noSuch.some((e) => e.includes("no it/connections/nowhere.json")), noSuch.join(" | "));
   expect("a record that names no tooling is measured about nothing",
     toolingCap(dir, "finance-agent", configured).length === 0);
+  const measured = reachCheck(dir, null, asked(["inbox"]), reachOf(dir));
+  expect("reachCheck carries the tooling cap in its own field, so the door refuses it in every status",
+    (measured.tooling ?? []).some((e) => e.includes("messaging-delivery")) && (measured.beyond ?? []).length === 0,
+    JSON.stringify(measured));
+  expect("a record whose tooling is inside the ceiling carries no sentence",
+    (reachCheck(dir, null, asked(["ledger"]), reachOf(dir)).tooling ?? []).length === 0);
   const beyondTools = ceilingErrors(dir, { ...configured, decision_rights: undefined, tooling: { connections: ["inbox"] } });
   expect("check-delegation.ts reports a record whose tooling is beyond the role's tools",
     beyondTools.some((e) => e.includes("it/permissions/finance-agent: tooling names connection inbox")), beyondTools.join(" | "));

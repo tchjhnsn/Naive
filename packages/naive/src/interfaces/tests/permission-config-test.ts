@@ -3,18 +3,20 @@
 // router then enforces, narrower than the derivation it replaces; an active record's reach never widens in place,
 // so the way on is to ask and only a person answers; tightening is a plain write its owning function makes; and no
 // agent but it-agent writes one at all. The decision rights it carries are in force the same way (EE-309), and
-// raising one in place meets the same door. The ceiling arithmetic on its own is
+// raising one in place meets the same door, and so does the tooling it names (EE-311), whose ceiling is the role's
+// own tools and whose list narrows the tools a worker's sandbox policy may name. The ceiling arithmetic on its own is
 // packages/naive/src/engine/permissions-test.ts, which does not touch the router.
 //
 //   node packages/naive/src/interfaces/tests/permission-config-test.ts
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { call } from "../../router/router.ts";
 import { derivedReach, permissionWrites, reachRefusal, roleReach } from "../../engine/agents/reach.ts";
-import { rightOf, rightsOf } from "../../engine/permissions.ts";
+import { rightOf, rightsOf, toolingOf } from "../../engine/permissions.ts";
+import { agentBrief } from "../../engine/agents/brief.ts";
 import type { Permission } from "../../records/types/records.d.ts";
 
 const repo = new URL("../../../../../", import.meta.url).pathname;
@@ -99,6 +101,48 @@ try {
   const quieter = await ask({ route, action: "write", input: { ...withRights, decision_rights: [] }, actor: "agent", actor_id: "it-agent" });
   expect("taking a right away is a plain write, and the role then decides nothing",
     quieter.ok && rightsOf(dir, "finance-agent").rights.length === 0, JSON.stringify(quieter));
+
+  // The tooling in force (EE-311), under the role's own tools, and the same widening door over it. The connections
+  // are written as files because only their id, cluster and status are read here; the whole record is
+  // packages/naive/src/checks/check-connections-test.ts.
+  mkdirSync(join(dir, "it/connections"), { recursive: true });
+  for (const c of [{ id: "ledger", cluster: "money-and-books" }, { id: "signing", cluster: "signatures-and-privileged-records" }, { id: "inbox", cluster: "messaging-delivery" }]) {
+    writeFileSync(join(dir, `it/connections/${c.id}.json`), JSON.stringify({ ...c, status: "connected" }, null, 2) + "\n");
+  }
+  const noTooling: Permission = { ...tight, decision_rights: [] };
+  expect("with no tooling named the record narrows nothing, so the connection kind's own filter stands",
+    toolingOf(dir, "finance-agent").connections === null, JSON.stringify(toolingOf(dir, "finance-agent")));
+  const beyondTools = await ask({ route, action: "write", input: { ...noTooling, tooling: { connections: ["inbox"] } }, actor: "person" });
+  expect("a connection whose cluster finance-agent's tools do not name is refused for a person too",
+    !beyondTools.ok && beyondTools.gate_rule === "permission-lifecycle" && !!beyondTools.error?.includes("messaging-delivery"), JSON.stringify(beyondTools));
+  const noSuchTool = await ask({ route, action: "write", input: { ...noTooling, tooling: { connections: ["nowhere"] } }, actor: "person" });
+  expect("a connection this business does not have is refused, so the ceiling fails closed",
+    !noSuchTool.ok && !!noSuchTool.error?.includes("nowhere"), JSON.stringify(noSuchTool));
+  const withTooling: Permission = { ...noTooling, tooling: { connections: ["ledger"] } };
+  const gaveTooling = await ask({ route, action: "write", input: withTooling, actor: "person" });
+  expect("a connection inside the role's tools is written, and it is the tooling in force",
+    gaveTooling.ok && (toolingOf(dir, "finance-agent").connections ?? []).join() === "ledger", JSON.stringify(gaveTooling));
+  const brief = agentBrief("finance-agent", dir);
+  expect("the brief says the role may reach that connection and nothing else",
+    !(brief instanceof Error) && (brief.tools?.entries ?? []).flatMap((e) => e.usable).join() === "ledger"
+    && /you may reach ledger \(tools\), and no other outside tool/.test(brief instanceof Error ? "" : brief.how),
+    brief instanceof Error ? brief.message : JSON.stringify(brief.tools?.entries));
+  const moreTools = await ask({ route, action: "write", input: { ...withTooling, tooling: { connections: ["ledger", "signing"] } }, actor: "person" });
+  expect("naming another connection in place is refused for a person too, naming the way on",
+    !moreTools.ok && moreTools.gate_rule === "permission-lifecycle" && !!moreTools.error?.includes("never widens in place"), JSON.stringify(moreTools));
+  const askingTools: Permission = { ...withTooling, status: "widening", widening: { decision: "widen-finance-agent-tooling", tooling: ["signing"], why: "the dunning runs need the signature tool" } };
+  const askedTools = await ask({ route, action: "write", input: askingTools, actor: "agent", actor_id: "it-agent" });
+  expect("an agent asks to widen the tooling, and the record grants nothing while it asks",
+    askedTools.ok && JSON.parse(readFileSync(file, "utf8")).status === "widening" && toolingOf(dir, "finance-agent").connections === null, JSON.stringify(askedTools));
+  const widerTools: Permission = { ...askingTools, status: "active", tooling: { connections: ["ledger", "signing"] } };
+  const agentAllowsTools = await ask({ route, action: "write", input: widerTools, actor: "agent", actor_id: "it-agent" });
+  expect("an agent allowing its own tooling widening is refused", !agentAllowsTools.ok && agentAllowsTools.gate_rule === "permission-lifecycle", JSON.stringify(agentAllowsTools));
+  const allowedTools = await ask({ route, action: "write", input: widerTools, actor: "person" });
+  expect("a person allows it and the wider tooling takes effect",
+    allowedTools.ok && (toolingOf(dir, "finance-agent").connections ?? []).join() === "ledger,signing", JSON.stringify(allowedTools));
+  const fewerTools = await ask({ route, action: "write", input: { ...widerTools, tooling: { connections: [] } }, actor: "agent", actor_id: "it-agent" });
+  expect("taking a tool away is a plain write, and the role then reaches none",
+    fewerTools.ok && (toolingOf(dir, "finance-agent").connections ?? null)?.length === 0, JSON.stringify(fewerTools));
 
   // The it function owns the record, so no other agent writes one.
   const lead = await ask({ route, action: "write", input: { ...narrow, writes: ["finance/budget/*"] }, actor: "agent", actor_id: "finance-lead" });
