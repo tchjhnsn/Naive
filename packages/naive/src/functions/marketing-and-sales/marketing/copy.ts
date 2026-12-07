@@ -36,6 +36,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { Effect } from "effect";
+import { VentureFs } from "../../../core/effect/fs.ts";
+import { ParseError } from "../../../core/effect/errors.ts";
+import { runSync } from "../../../core/effect/run.ts";
+import { elementStatus, transition, unapproved as unapprovedOf, type CopyStatus, type ElementDecision, type ElementFacts } from "../../../engine/kinds/copy-element.ts";
 import { addCandidate, approve, decisionFile, propose, refusedPerson, undecidedFor } from "../../../engine/decisions.ts";
 import { agentBrief } from "../../../engine/agents/brief.ts";
 import { checkCitations, problems, type Cited, type Support } from "../../../engine/citations.ts";
@@ -67,7 +72,8 @@ export type Source = { record: string; file: string | null; field?: string; stat
 /** One element of a page's words: where it belongs, which record holds it, and what it rests on. */
 export type Element = {
   element: string; kind: string; label: string; page: string | null; item: string; chrome: boolean;
-  route: string; file: string; state: State; text?: string; decision?: string; candidates?: number; from: Source[];
+  /** state is how settled the record is; status is the element's state on the venture graph (engine/kinds/copy-element.ts). */
+  route: string; file: string; state: State; status: CopyStatus; text?: string; decision?: string; candidates?: number; from: Source[];
 };
 /** How the words get approved: element by element, or in one pass because a person chose that. */
 export type Approval = { mode: "per-element" | "one-shot"; decision: string; chosen_by?: string; chosen_at?: string; why?: string; skipped?: string[] };
@@ -98,20 +104,50 @@ export const elementFile = (id: string): string => `${MESSAGES}/${id}.json`;
 /** The decision that settles one element's words. */
 export const elementDecision = (id: string): string => `copy-${id}`;
 
+const decisionId = (element: string, n: number): string => (n === 1 ? elementDecision(element) : `${elementDecision(element)}-${n}`);
+
+/** One decision record's status and whether its decided answer is merged. A record that does not parse reads open, as it always did. */
+const decisionOf = Effect.fnUntraced(function* (dir: string, id: string, file: string) {
+  const fs = yield* VentureFs;
+  const path = ventureFile(dir, file);
+  const d = yield* fs.readText(path).pipe(
+    Effect.flatMap((text) => Effect.try({ try: () => JSON.parse(text) as { status?: string; version?: number; merged?: { version?: number } }, catch: (cause) => new ParseError({ path, cause }) })),
+    Effect.orElseSucceed(() => null));
+  return { id, status: d?.status ?? "open", unmerged: d?.status === "decided" && d.merged?.version !== (d.version ?? 1) } satisfies ElementDecision;
+});
+
 /**
- * The element's latest decision: copy-<element>, then copy-<element>-2 and on, each filed only once the one
- * before it was withdrawn, because a withdrawn decision is absorbing and its id cannot ask again. unmerged is a
- * decision a person decided whose answer mentura merge has not written yet.
+ * An element's decisions in the order they were filed: copy-<element>, then copy-<element>-2 and on, each filed only
+ * once the one before it was withdrawn, because a withdrawn decision is absorbing and its id cannot ask again. The
+ * decision index is the decision door's (decisionFile), and each record is read through VentureFs.
+ */
+export const elementDecisions = Effect.fnUntraced(function* (dir: string, element: string) {
+  const out: ElementDecision[] = [];
+  for (let n = 1; ; n++) {
+    const id = decisionId(element, n);
+    const file = yield* Effect.sync(() => decisionFile(dir, id));
+    if (!file) return out;
+    out.push(yield* decisionOf(dir, id, file));
+  }
+});
+
+/** What the business folder says about one element, which the copy element kind reads as its events. */
+export const elementFacts = Effect.fnUntraced(function* (dir: string, element: string) {
+  const fs = yield* VentureFs;
+  const file = elementFile(element);
+  const record = yield* fs.exists(ventureFile(dir, file));
+  const held = yield* fs.exists(ventureFile(dir, draftOf(file)));
+  return { record, held, decisions: yield* elementDecisions(dir, element) } satisfies ElementFacts;
+});
+
+/**
+ * The element's latest decision, numbered. unmerged is a decision a person decided whose answer mentura merge has not
+ * written yet.
  */
 export function lastDecision(dir: string, element: string): { id: string; n: number; status: string; unmerged: boolean } | null {
-  let found: { id: string; n: number; status: string; unmerged: boolean } | null = null;
-  for (let n = 1; ; n++) {
-    const id = n === 1 ? elementDecision(element) : `${elementDecision(element)}-${n}`;
-    const f = decisionFile(dir, id);
-    if (!f) return found;
-    const d = load<{ status?: string; version?: number; merged?: { version?: number } }>(ventureFile(dir, f));
-    found = { id, n, status: d?.status ?? "open", unmerged: d?.status === "decided" && d.merged?.version !== (d.version ?? 1) };
-  }
+  const all = runSync(elementDecisions(dir, element));
+  const last = all.at(-1);
+  return last ? { ...last, n: all.length } : null;
 }
 
 /** The value at a dotted field of a record, or undefined. */
@@ -207,12 +243,13 @@ export function report(dir: string, opts: { page?: string } = {}): Report {
     const file = elementFile(e.element);
     const st = stateOf(dir, file);
     const record = st.state === "live" ? load<MarketingMessage>(ventureFile(dir, file)) : null;
+    const status = elementStatus(runSync(elementFacts(dir, e.element)));
     const from = (record?.cites?.map((c) => c.record + (c.field ? `#${c.field}` : "")) ?? e.from).map((ref) => sourceOf(dir, ref));
     return { element: e.element, kind: record?.kind ?? e.kind, label: record?.label ?? e.label, page: e.page, item: e.item, chrome: e.chrome,
-      route: `${MESSAGES}/${e.element}`, file, ...st, ...(record?.text ? { text: record.text } : {}), from };
+      route: `${MESSAGES}/${e.element}`, file, ...st, status, ...(record?.text ? { text: record.text } : {}), from };
   });
   return { venture: venture?.id ?? null, phase: venture?.phase ?? null, sitemap, approval: approval(dir), elements: out,
-    missing: out.filter((e) => e.state === "missing").map((e) => e.element), unapproved: out.filter((e) => e.state !== "live").map((e) => e.element) };
+    missing: out.filter((e) => e.state === "missing").map((e) => e.element), unapproved: unapprovedOf(out.map((e) => [e.element, e.status] as const)) };
 }
 
 /**
@@ -228,15 +265,17 @@ export function gate(dir: string): GateResult {
   if (a.mode === "one-shot") return { ok: true, mode: a.mode, unapproved: r.unapproved, errors: [], approval: a };
   // No sitemap is no site: the gate holds the elements a page shows, and nothing here plans a page yet.
   if (!r.sitemap) return { ok: true, mode: a.mode, unapproved: r.unapproved, errors: [], approval: a };
-  const unmergedOf = (element: string): string | null => {
-    const last = lastDecision(dir, element);
-    return last?.unmerged ? `decision ${last.id} is decided and not merged (mentura merge ${last.id} --by <your name>)` : null;
-  };
-  const errors = r.elements.filter((e) => e.state !== "live").map((e) => {
+  // What each element waits on is its state on the venture graph, and the step named is the one that moves it
+  // (engine/kinds/copy-element.ts NEXT, the model's AdviceWorks).
+  const blocking = new Set(r.unapproved);
+  const errors = r.elements.filter((e) => blocking.has(e.element)).map((e) => {
     const where = e.chrome ? "the site's chrome" : `${e.page} ${e.item}`;
-    const waiting = e.state === "held" ? `an agent's draft waits for a person (mentura accept ${MESSAGES}/${e.element})`
-      : e.state === "undecided" ? `decision ${e.decision} is open with ${e.candidates ?? 0} option(s) (mentura decide ${e.decision} --by <your name> --answer <option>)`
-      : unmergedOf(e.element) ?? `no record (naive copy draft --element ${e.element} --propose)`;
+    const last = e.status === "decided" || e.status === "withdrawn" ? lastDecision(dir, e.element) : null;
+    const waiting = e.status === "held" ? `an agent's draft waits for a person (mentura accept ${MESSAGES}/${e.element})`
+      : e.status === "undecided" ? `decision ${e.decision} is open with ${e.candidates ?? 0} option(s) (mentura decide ${e.decision} --by <your name> --answer <option>)`
+      : e.status === "decided" ? `decision ${last?.id} is decided and not merged (mentura merge ${last?.id} --by <your name>)`
+      : e.status === "withdrawn" ? `decision ${last?.id} was withdrawn by a person (naive copy draft --element ${e.element} --propose asks again under a new decision)`
+      : `no record (naive copy draft --element ${e.element} --propose)`;
     return `${e.file} (${where}): ${waiting}`;
   });
   return { ok: errors.length === 0, mode: a.mode, unapproved: r.unapproved,
@@ -372,12 +411,13 @@ export async function draft(dir: string, opts: { element?: string; propose?: boo
       const said = (c.body.cites ?? []).length ? `Citation check: ${f.length ? f.join("; ") : notAsked ? "every cited record and field exists" : "every cite supports these words"}.${notAsked}` : "";
       return said ? { ...c, why: [c.why, said].filter(Boolean).join(" "), cites: f } : { ...c, cites: f };
     });
-    // A person's choice not yet merged is the merge's to write, and a reopen would throw it away. A decision a
-    // person withdrew asks again, under a fresh id, only when the element is named.
+    // The copy element kind says whether a draft may move this element: a person's choice not yet merged is the
+    // merge's to write, and a decision a person withdrew asks again, under a fresh id, only when the element is named.
     const last = lastDecision(dir, e.element);
-    if (last?.unmerged) { proposed.push({ element: e.element, decision: last.id, ok: false, error: `${last.id} is decided and not merged: mentura merge ${last.id} --by <your name> writes the record` }); continue; }
-    if (last?.status === "withdrawn" && opts.element !== e.element) {
-      proposed.push({ element: e.element, decision: last.id, ok: false, error: `${last.id} was withdrawn by a person: naive copy draft --element ${e.element} --propose asks again under a new decision` });
+    const may = transition(e.status, "draft", "agent", { named: opts.element === e.element });
+    if (may.refused) {
+      const id = last?.id ?? elementDecision(e.element);
+      proposed.push({ element: e.element, decision: id, ok: false, error: `${id}: ${may.refused.why.replace("<decision>", id).replace("<element>", e.element)}` });
       continue;
     }
     const id = !last ? elementDecision(e.element) : last.status === "withdrawn" ? `${elementDecision(e.element)}-${last.n + 1}` : last.id;
