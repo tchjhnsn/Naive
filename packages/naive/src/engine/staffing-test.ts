@@ -183,6 +183,21 @@ try {
   expect("a second apply changes nothing", runSync(apply(dir, { by: PERSON })).activated.length === 0);
   expect("the plan is deployed", runSync(status(dir)).stage === "deployed");
 
+  // The staffing model's bug path (docs/design/models/staffing/): the plan was applied as one candidate, then a
+  // person decides it again as the other. The old candidate's workers must not stay active beside the new choice.
+  const redecided = approve(dir, "staffing-plan", { by: PERSON, answer: "function-agents" });
+  expect("a person decides the plan again as the other candidate", redecided.ok, redecided);
+  expect("a plan decided again is not deployed until a person applies it", runSync(status(dir)).stage === "ready-to-apply", runSync(status(dir)).stage);
+  const reapplied = runSync(apply(dir, { by: PERSON }));
+  const again = runSync(readWorkers(dir));
+  const live = (w: Worker): boolean => w.status === "active" || w.status === "suspended";
+  expect("applying it again ends the old choice's live workers",
+    again.filter((w) => w.plan?.candidate === "library-roles").every((w) => !live(w)) && reapplied.ended.length === chosen.length, { reapplied, again: again.map((w) => `${w.id} ${w.status}`) });
+  expect("and deploys the new choice afresh, since its proposed workers were ended, activated by the person with the decision",
+    again.filter((w) => w.plan?.candidate === "function-agents" && live(w)).map((w) => w.role).sort().join() === fa.map((w) => w.role).sort().join()
+    && again.filter((w) => w.plan?.candidate === "function-agents" && live(w)).every((w) => w.activated_by === PERSON && w.decision === "staffing-plan"), again.map((w) => `${w.id} ${w.status}`));
+  expect("the plan is deployed as the new choice", runSync(status(dir)).stage === "deployed");
+
   const cli = (args: string[], extra: NodeJS.ProcessEnv = {}) => spawnSync(process.execPath, [join(repo, "packages/naive/src/interfaces/cli/naive.ts"), "staffing", ...args, "--venture", dir], { encoding: "utf8", env: { ...env, ...extra } });
   const shown = cli(["--json"]);
   expect("naive staffing --json prints the gates and the stage", shown.status === 0 && (JSON.parse(shown.stdout) as { stage?: string }).stage === "deployed", shown.stdout + shown.stderr);
