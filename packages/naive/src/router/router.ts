@@ -688,6 +688,21 @@ const writeRecord = Effect.fnUntraced(function* ({ dir, r, route, requested, par
     if (admission.then !== "pass") return { ok: false, error: admission.why, gate_rule: "target-acceptance", ...deprecated };
     claimBase = read.success?.version ?? null;
   }
+  // A connection's lifecycle, the same door (EE-310, EE-300): a connection is declared, connected, failing or
+  // revoked, only a person connects or revokes one, and revoked is absorbing. Refused here, after the schema so the
+  // status is one of the four words, and before the gate, naming the write a person makes.
+  if (r.record === "connection") {
+    const read = yield* Effect.result(readItem(store, file));
+    if (read._tag === "Failure") return { ok: false, error: read.failure.message, gate_rule: "connection-lifecycle", ...deprecated };
+    let stored: unknown = null;
+    if (read.success) {
+      try { stored = JSON.parse(read.success.content) as unknown; }
+      catch { return { ok: false, error: `${file} does not parse, so the state it claims cannot be read: fix the file before writing it`, gate_rule: "connection-lifecycle", ...deprecated }; }
+    }
+    const admission = admitWrite("connection", stored, rec, { actor, acting: !!actingAgent(provenance.agent?.id), id: actor_id ?? provenance.agent?.id ?? null });
+    if (!admission) return { ok: false, error: "the connection kind is not loaded, so a connection write is refused", gate_rule: "connection-lifecycle", ...deprecated };
+    if (admission.then !== "pass") return { ok: false, error: admission.why, gate_rule: "connection-lifecycle", ...deprecated };
+  }
   const base = r.view_of ? yield* fs.readText(ventureFile(dir, file)) : null;
   const whole = base && JSON.stringify(withCore(JSON.parse(base), rec), null, 2) + "\n";
   if (whole) {
