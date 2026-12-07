@@ -109,7 +109,7 @@ export const shipped = (): WorkerConfig => {
 };
 
 /** The venture's lines: `workers` in naive.config.json over Naive's priors. */
-export const configFor = (dir: string): Effect.Effect<WorkerConfig, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const configFor = Effect.fn("configFor")(function* (dir: string): Effect.fn.Return<WorkerConfig, NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const base = shipped();
   const file = ventureFile(dir, "naive.config.json");
@@ -324,7 +324,7 @@ const isProfiles = (v: unknown): v is AnatomyProfiles => isObject(v) && Array.is
 const isParts = (v: unknown): v is AnatomyParts => isObject(v) && Array.isArray(v.parts);
 
 /** The controls cell of a worker's element, from frameworkCells, and why activation is refused. */
-const controlsReason = (dir: string, rec: Worker, graph?: ElementGraph): Effect.Effect<string | null, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+const controlsReason = Effect.fnUntraced(function* (dir: string, rec: Worker, graph?: ElementGraph): Effect.fn.Return<string | null, NaiveError, "naive/VentureFs"> {
   if (!rec.element) return null;
   const g = graph ?? (yield* shippedGraph());
   const element = elementOf(g, rec.element);
@@ -408,7 +408,7 @@ export function workerWriteRefusal({ stored, input, person, by }: { stored: Work
 }
 
 /** The venture's worker records, by id. A missing folder is none. */
-export const readWorkers = (dir: string): Effect.Effect<Worker[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const readWorkers = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<Worker[], NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const folder = ventureFile(dir, WORKERS);
   const out: Worker[] = [];
@@ -417,7 +417,7 @@ export const readWorkers = (dir: string): Effect.Effect<Worker[], NaiveError, "n
 });
 
 /** Writes a worker record and its provenance line, and returns it. */
-const store = (dir: string, rec: Worker, by: string, person: boolean, note: string): Effect.Effect<Worker, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+const store = Effect.fnUntraced(function* (dir: string, rec: Worker, by: string, person: boolean, note: string): Effect.fn.Return<Worker, NaiveError, "naive/VentureFs"> {
   yield* writeRecordEffect(dir, `${WORKERS}/${rec.id}.json`, rec, { route: `${WORKERS}/${rec.id}`, activity: "write",
     agent: agentFromEnv(person ? "person" : "agent", "cli", { id: by }), note });
   return rec;
@@ -433,7 +433,7 @@ const skillsOf = (role: string, r: Role | undefined): string[] => {
 };
 
 /** What deployPlan needs to know about a deployment, read from the venture. `acting` as for deploy. */
-export const deployContext = (dir: string, input: DeployInput, opts: { acting?: string | null } = {}): Effect.Effect<DeployContext, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const deployContext = Effect.fn("deployContext")(function* (dir: string, input: DeployInput, opts: { acting?: string | null } = {}): Effect.fn.Return<DeployContext, NaiveError, "naive/VentureFs"> {
   const r = loadRoles(dir).get(input.role);
   const by = input.by?.trim() ?? "";
   const workers = yield* readWorkers(dir);
@@ -450,7 +450,7 @@ export const deployContext = (dir: string, input: DeployInput, opts: { acting?: 
  * `acting` replaces the agent this process says is acting, for an orchestration that checked who acts itself: the
  * staffing plan (EE-236) proposes each worker in the name of the lead whose portfolio bounds it.
  */
-export const deploy = (dir: string, input: DeployInput, opts: { acting?: string | null } = {}): Effect.Effect<Worker, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const deploy = Effect.fn("deploy")(function* (dir: string, input: DeployInput, opts: { acting?: string | null } = {}): Effect.fn.Return<Worker, NaiveError, "naive/VentureFs"> {
   const by = input.by?.trim() ?? "";
   const plan = deployPlan(input, yield* deployContext(dir, input, opts));
   if (!plan.ok) return yield* new Refused({ rule: plan.rule, message: plan.error, ...(plan.hint ? { hint: plan.hint } : {}) });
@@ -461,7 +461,7 @@ export const deploy = (dir: string, input: DeployInput, opts: { acting?: string 
 });
 
 /** Seats a worker on its team (EE-277): the team's first vacant seat of its role now names it, with provenance. */
-const takeSeat = (dir: string, rec: Worker, by: string, person: boolean): Effect.Effect<void, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+const takeSeat = Effect.fnUntraced(function* (dir: string, rec: Worker, by: string, person: boolean): Effect.fn.Return<void, NaiveError, "naive/VentureFs"> {
   const team = readTeam(dir, rec.team ?? "");
   if (!team) return yield* new NotFound({ what: `team ${rec.team}`, path: `${TEAMS}/${rec.team}.json` });
   const ended = new Set((yield* readWorkers(dir)).filter((w) => w.status === "ended").map((w) => w.id));
@@ -473,7 +473,7 @@ const takeSeat = (dir: string, rec: Worker, by: string, person: boolean): Effect
 });
 
 /** Moves a worker along the statechart: activate, suspend, resume, end or expire. Activation reads the controls cell from `graph` when one is given, and from the shipped graph otherwise. */
-export const move = (dir: string, id: string, input: MoveInput, opts: { readonly graph?: ElementGraph } = {}): Effect.Effect<Worker, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const move = Effect.fn("move")(function* (dir: string, id: string, input: MoveInput, opts: { readonly graph?: ElementGraph } = {}): Effect.fn.Return<Worker, NaiveError, "naive/VentureFs"> {
   const rec = readWorker(dir, id);
   if (!rec) return yield* new NotFound({ what: `worker ${id}`, path: `${WORKERS}/${id}.json` });
   const by = input.by?.trim() ?? "";
@@ -509,7 +509,7 @@ export function issueWorkerToken(dir: string, id: string, by: string): { token: 
 }
 
 /** Ends every worker whose expiry has passed, as the expiry sweep. */
-export const expireAll = (dir: string, at?: string): Effect.Effect<Worker[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const expireAll = Effect.fnUntraced(function* (dir: string, at?: string): Effect.fn.Return<Worker[], NaiveError, "naive/VentureFs"> {
   const now = stamp(at);
   const out: Worker[] = [];
   for (const w of yield* readWorkers(dir)) if (w.status !== "ended" && w.expires && Date.parse(w.expires) <= Date.parse(now)) out.push(yield* move(dir, w.id, { event: "expire", by: "naive-workers", at: now }));
@@ -531,7 +531,7 @@ export function countWorkers(workers: readonly Worker[], roles: ReadonlyMap<stri
 }
 
 /** Every provenance line on a worker record (or every worker's), oldest first. */
-export const history = (dir: string, id?: string): Effect.Effect<{ at: string; worker: string; activity: string; by: string; note: string }[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const history = Effect.fnUntraced(function* (dir: string, id?: string): Effect.fn.Return<{ at: string; worker: string; activity: string; by: string; note: string }[], NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   if (!(yield* fs.exists(ventureFile(dir, "provenance.jsonl")))) return [];
   const prefix = `${WORKERS}/`;
@@ -619,7 +619,7 @@ export function rolePlan(input: RoleInput, ctx: RoleContext): Plan<Role> {
 }
 
 /** Writes a temporary role at governance/roles/<id>/role.json, checked against role.schema.json first. */
-export const writeRole = (dir: string, input: RoleInput): Effect.Effect<Role, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const writeRole = Effect.fn("writeRole")(function* (dir: string, input: RoleInput): Effect.fn.Return<Role, NaiveError, "naive/VentureFs"> {
   const by = input.by?.trim() ?? "";
   const acting = actingAgent(by);
   if (acting) return yield* new Refused({ rule: "who", message: `${acting} is acting, so it may not write a role in the name of ${by}` });
@@ -641,7 +641,7 @@ export const writeRole = (dir: string, input: RoleInput): Effect.Effect<Role, Na
 export const promotionId = (role: string): string => `promote-role-${role}`;
 
 /** Each temporary role of the venture with how many workers were deployed as it, and whether that meets the line. */
-export const promotions = (dir: string): Effect.Effect<{ role: string; proposed_by: string | undefined; deployments: number; due: boolean; decision: string | null }[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const promotions = Effect.fn("promotions")(function* (dir: string): Effect.fn.Return<{ role: string; proposed_by: string | undefined; deployments: number; due: boolean; decision: string | null }[], NaiveError, "naive/VentureFs"> {
   const cfg = yield* configFor(dir);
   const workers = yield* readWorkers(dir);
   const out: { role: string; proposed_by: string | undefined; deployments: number; due: boolean; decision: string | null }[] = [];
@@ -654,7 +654,7 @@ export const promotions = (dir: string): Effect.Effect<{ role: string; proposed_
 });
 
 /** Files one open decision per temporary role due for promotion, as the lead that wrote it. A rerun leaves one filed. */
-export const proposePromotions = (dir: string): Effect.Effect<string[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const proposePromotions = Effect.fn("proposePromotions")(function* (dir: string): Effect.fn.Return<string[], NaiveError, "naive/VentureFs"> {
   const cfg = yield* configFor(dir);
   const filed: string[] = [];
   for (const p of (yield* promotions(dir)).filter((x) => x.due && !x.decision)) {
@@ -670,7 +670,7 @@ export const proposePromotions = (dir: string): Effect.Effect<string[], NaiveErr
 });
 
 /** A person makes a temporary role durable: approves its promotion decision as durable and merges it into the role. */
-export const promote = (dir: string, role: string, by: string): Effect.Effect<Role, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const promote = Effect.fn("promote")(function* (dir: string, role: string, by: string): Effect.fn.Return<Role, NaiveError, "naive/VentureFs"> {
   const refused = refusedPerson(dir, by);
   if (refused) return yield* new Refused({ rule: "person-only", message: `only a person makes a role durable: ${refused}`, hint: "A lead proposes it with naive workers promotions --propose; a person accepts." });
   const r = loadRoles(dir).get(role);

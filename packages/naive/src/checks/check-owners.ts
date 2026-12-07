@@ -26,7 +26,7 @@ import { validateValue } from "../records/validate.ts";
 import { OWNERS, ownerInputs, ownerProblems, resolveOwners } from "../engine/element-owners.ts";
 
 /** The findings for one venture, and how many of its elements are owned. */
-export const checkOwners = (dir: string) => Effect.gen(function* () {
+export const checkOwners = Effect.fn("checkOwners")(function* (dir: string) {
   const file = ventureFile(dir, OWNERS);
   const record = existsSync(file) ? yield* readJson(file).pipe(Effect.mapError((e) => new CannotRun({ message: `${OWNERS}: ${describe(e)}`, cause: e }))) : null;
   const schema = record === null ? { status: 0, stdout: "", stderr: "" } : validateValue("element-owners.schema.json", record);

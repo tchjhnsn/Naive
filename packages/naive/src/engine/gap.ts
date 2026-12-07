@@ -178,7 +178,7 @@ export function decisionOf(d: Partial<DecisionRecord>): GapDecision {
 type Ctx = { dir: string; lines: Entry[]; def: VentureAnatomy; at: Instant };
 
 /** The evidence a whole record cites: its own supporting evidence items, else its provenance when a person wrote these bytes. */
-const recordCites = (ctx: Ctx, file: string, rec: unknown) => Effect.gen(function* () {
+const recordCites = Effect.fnUntraced(function* (ctx: Ctx, file: string, rec: unknown) {
   const own = supporting(isObject(rec) ? rec.evidence : undefined, file);
   if (own.length) return own;
   const fs = yield* VentureFs;
@@ -190,7 +190,7 @@ const recordCites = (ctx: Ctx, file: string, rec: unknown) => Effect.gen(functio
 const readRecord = (dir: string, file: string) => Effect.orElseSucceed(readJson(ventureFile(dir, file)), (): unknown => null);
 
 /** A field (or an answer) at a path in every file of the given record types. */
-const fieldLook = (ctx: Ctx, types: readonly string[], path: (rec: unknown) => unknown, label: string) => Effect.gen(function* () {
+const fieldLook = Effect.fnUntraced(function* (ctx: Ctx, types: readonly string[], path: (rec: unknown) => unknown, label: string) {
   const look: Look = { evidenced: [], notes: [] };
   for (const type of types) for (const file of yield* filesFor(ctx.dir, globsOf(type))) {
     const rec = yield* readRecord(ctx.dir, file);
@@ -206,7 +206,7 @@ const fieldLook = (ctx: Ctx, types: readonly string[], path: (rec: unknown) => u
 });
 
 /** A cell of a record type whose schema has cells: its value counts only with a supporting evidence item. */
-const cellLook = (ctx: Ctx, types: readonly string[], cell: string) => Effect.gen(function* () {
+const cellLook = Effect.fnUntraced(function* (ctx: Ctx, types: readonly string[], cell: string) {
   const look: Look = { evidenced: [], notes: [] };
   for (const type of types) for (const file of yield* filesFor(ctx.dir, globsOf(type))) {
     const rec = yield* readRecord(ctx.dir, file);
@@ -221,7 +221,7 @@ const cellLook = (ctx: Ctx, types: readonly string[], cell: string) => Effect.ge
 });
 
 /** One part's baseline, reading and evidence. */
-const baselineOf = (ctx: Ctx, p: Part, level: Level) => Effect.gen(function* () {
+const baselineOf = Effect.fnUntraced(function* (ctx: Ctx, p: Part, level: Level) {
   const s = p.slot;
   if ("record" in s) {
     const fs = yield* VentureFs;
@@ -252,7 +252,7 @@ const baselineOf = (ctx: Ctx, p: Part, level: Level) => Effect.gen(function* () 
 });
 
 /** The gap decision filed for a part, or null. */
-const readDecision = (dir: string, id: string) => Effect.gen(function* () {
+const readDecision = Effect.fnUntraced(function* (dir: string, id: string) {
   const file = decisionFile(dir, id);
   if (!file) return null;
   const rec = yield* readRecord(dir, file);
@@ -260,7 +260,7 @@ const readDecision = (dir: string, id: string) => Effect.gen(function* () {
 });
 
 /** One target's gaps against the gate's record types. */
-const targetGap = (ctx: Ctx, level: Level, gate: ReadonlySet<string>) => Effect.gen(function* () {
+const targetGap = Effect.fnUntraced(function* (ctx: Ctx, level: Level, gate: ReadonlySet<string>) {
   const w = where(level);
   const stored = yield* readTarget(ctx.dir, level);
   const out: TargetGap = { level: level.product ? "product" : "business", product: level.product ?? null, target: w.file, parts: [], unaccepted: [] };
@@ -283,7 +283,7 @@ const targetGap = (ctx: Ctx, level: Level, gate: ReadonlySet<string>) => Effect.
 });
 
 /** The gap report for a venture: every target, or one product's with product, against its current phase's gate or the phase named. */
-export const gapReport = (dir: string, opts: Level & { phase?: string } = {}): Effect.Effect<GapReport, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const gapReport = Effect.fn("gapReport")(function* (dir: string, opts: Level & { phase?: string } = {}): Effect.fn.Return<GapReport, NaiveError, "naive/VentureFs"> {
   const venture = yield* readRecord(dir, "venture.json");
   const phase = opts.phase ?? (isObject(venture) && typeof venture.phase === "string" ? venture.phase : "discovery");
   const mod = yield* loadPhase(phase);
@@ -335,14 +335,14 @@ export const gapSentence = (b: GapBlock, gate: string): string =>
   `part ${b.part} of ${b.target} is ${b.state === "changing_thing" ? "changing the thing" : b.reading === "differs" ? "open (the baseline differs)" : "open (the baseline is unknown)"} and the ${gate} gate reads ${b.gated.join(", ")}: ${b.clears}`;
 
 /** Whether any target of the venture holds an accepted part, so a venture with none does no gap work at the gate. */
-const anyAccepted = (dir: string) => Effect.gen(function* () {
+const anyAccepted = Effect.fnUntraced(function* (dir: string) {
   for (const level of [{}, ...(yield* productTargets(dir)).map((product) => ({ product }))] as Level[])
     if ([...partsById(yield* readTarget(dir, level)).values()].some(isAccepted)) return true;
   return false;
 });
 
 /** The gaps that block a phase's gate (the venture's current phase unless named), with the gate's name. None when no target holds an accepted part. */
-export const gateGaps = (dir: string, phase?: string): Effect.Effect<{ gate: string | null; blocking: GapBlock[] }, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const gateGaps = Effect.fnUntraced(function* (dir: string, phase?: string): Effect.fn.Return<{ gate: string | null; blocking: GapBlock[] }, NaiveError, "naive/VentureFs"> {
   if (!(yield* anyAccepted(dir))) return { gate: null, blocking: [] };
   const r = yield* gapReport(dir, { phase });
   return { gate: r.gate.name, blocking: blockingGaps(r) };
@@ -359,7 +359,7 @@ export function changeTargetCandidate(p: Part, gap: PartGap, level: Level) {
 }
 
 /** File one open decision per blocking gap that has none. A rerun files nothing for a decision already filed. */
-export const proposeGaps = (dir: string, opts: Level & { via?: string } = {}): Effect.Effect<GapReport, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const proposeGaps = Effect.fn("proposeGaps")(function* (dir: string, opts: Level & { via?: string } = {}): Effect.fn.Return<GapReport, NaiveError, "naive/VentureFs"> {
   const report = yield* gapReport(dir, opts);
   const via = opts.via ?? "cli";
   for (const t of report.targets) {

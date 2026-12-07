@@ -188,7 +188,7 @@ const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is
  * Every JSON file in a folder, parsed, by file name. A venture file that cannot be read is left out, so one broken
  * lead plan or handoff does not stop the index.
  */
-const jsonFiles = (dir: string) => Effect.gen(function* () {
+const jsonFiles = Effect.fnUntraced(function* (dir: string) {
   const fs = yield* VentureFs;
   const out: { name: string; value: unknown }[] = [];
   for (const name of yield* fs.list(dir)) {
@@ -202,7 +202,7 @@ const jsonFiles = (dir: string) => Effect.gen(function* () {
 /**
  * What the ranking reads, for one venture (dir) in one phase. A phase with no module ranks with no weights.
  */
-export const rankingContextEffect = (dir: string, phase: string, { root = ROOT }: { root?: string } = {}): Effect.Effect<RankingContext, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const rankingContextEffect = Effect.fn("rankingContextEffect")(function* (dir: string, phase: string, { root = ROOT }: { root?: string } = {}): Effect.fn.Return<RankingContext, NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const depts = yield* readJson(join(root, "packages/naive/src/functions/departments.json"));
   const functions = isObject(depts) && Array.isArray(depts.departments) ? depts.departments.filter(isObject).map((d) => String(d.id)) : [];

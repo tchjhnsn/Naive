@@ -25,7 +25,7 @@ export const NaiveConfig = Context.Service<"naive/NaiveConfig", NaiveConfigShape
 export const NaiveConfigFile: Layer.Layer<"naive/NaiveConfig", never, "naive/VentureFs"> = Layer.effect(NaiveConfig, Effect.gen(function* () {
   const fs = yield* VentureFs;
   return {
-    read: (dir) => Effect.gen(function* () {
+    read: Effect.fnUntraced(function* (dir) {
       const path = ventureFile(dir, CONFIG_FILE);
       if (!(yield* fs.exists(path))) return {};
       const text = yield* fs.readText(path).pipe(Effect.catchTag("NotFound", () => Effect.succeed("{}")));
@@ -41,5 +41,4 @@ export const NaiveConfigOf = (configs: Record<string, NaiveConfigRecord>): Layer
   Layer.succeed(NaiveConfig, { read: (dir) => Effect.succeed(structuredClone(configs[dir] ?? {})) });
 
 /** The config of one venture, through whichever layer is provided. */
-export const configOf = (dir: string): Effect.Effect<NaiveConfigRecord, IoError | ParseError, "naive/NaiveConfig"> =>
-  Effect.gen(function* () { return yield* (yield* NaiveConfig).read(dir); });
+export const configOf = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<NaiveConfigRecord, IoError | ParseError, "naive/NaiveConfig"> { return yield* (yield* NaiveConfig).read(dir); });

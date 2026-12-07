@@ -157,7 +157,7 @@ const askedFor = (dir: string, entries: readonly DueEntry[]): Effect.Effect<Map<
 });
 
 /** What a tick would do at `now`. Writes nothing. */
-export const planFor = (dir: string, now: string, canStart = envCommand("NAIVE_AGENT_CMD") !== undefined): Effect.Effect<LoopStep[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const planFor = Effect.fnUntraced(function* (dir: string, now: string, canStart = envCommand("NAIVE_AGENT_CMD") !== undefined): Effect.fn.Return<LoopStep[], NaiveError, "naive/VentureFs"> {
   const entries = yield* dueFor(dir, now);
   return plan(entries, yield* loopConfig(dir), yield* askedFor(dir, entries), canStart);
 });
@@ -176,7 +176,7 @@ export const startAgent: Starter = Object.assign((dir: string, step: LoopStep) =
  * its exit code, at the time `clock` gives when it ends. At most `max` workflows are started in one tick; the rest
  * wait for the next.
  */
-export const tick = (dir: string, now: string, opts: { start?: Starter; max?: number; canStart?: boolean; clock?: () => string } = {}): Effect.Effect<LoopResult[], NaiveError, "naive/VentureFs"> => {
+export const tick = Effect.fn("tick")(function* (dir: string, now: string, opts: { start?: Starter; max?: number; canStart?: boolean; clock?: () => string } = {}): Effect.fn.Return<LoopResult[], NaiveError, "naive/VentureFs"> {
   const start = opts.start ?? startAgent, max = opts.max ?? Infinity;
   const clock = opts.clock ?? (() => new Date(Math.max(Date.parse(now), nowMs())).toISOString());
   const work = Effect.gen(function* () {
@@ -206,14 +206,12 @@ export const tick = (dir: string, now: string, opts: { start?: Starter; max?: nu
     }
     return out;
   });
-  return Effect.gen(function* () {
-    const fs = yield* VentureFs;
-    if (!(yield* fs.exists(ventureFile(dir, "venture.json")))) return yield* new CannotRun({ message: `no venture.json in ${dir}` });
-    return yield* withLockFileEffect(ventureFile(dir, LOCK), work).pipe(
-      Effect.mapError((e): NaiveError => e._tag === "IoError" && e.op === "lock" ? new Refused({ rule: "one-loop", message: "another loop tick is running in this venture", hint: `It holds ${LOCK}.` }) : e),
-    );
-  });
-};
+  const fs = yield* VentureFs;
+  if (!(yield* fs.exists(ventureFile(dir, "venture.json")))) return yield* new CannotRun({ message: `no venture.json in ${dir}` });
+  return yield* withLockFileEffect(ventureFile(dir, LOCK), work).pipe(
+    Effect.mapError((e): NaiveError => e._tag === "IoError" && e.op === "lock" ? new Refused({ rule: "one-loop", message: "another loop tick is running in this venture", hint: `It holds ${LOCK}.` }) : e),
+  );
+});
 
 /** Ticks now and then again every `every`, until the process is stopped. A tick that fails is reported and the loop goes on. */
 export const watch = (dir: string, every: Duration.Input, opts: { start?: Starter; max?: number; report?: (r: LoopResult[] | string) => void } = {}): Effect.Effect<void, never, "naive/VentureFs"> =>
@@ -224,7 +222,7 @@ export const watch = (dir: string, every: Duration.Input, opts: { start?: Starte
   );
 
 /** A person sets a mode: for the venture, a function or a workflow. Refused for an acting agent and for a name the venture does not have. */
-export const setMode = (dir: string, mode: string, o: { function?: string; workflow?: string; by?: string; at?: string }): Effect.Effect<LoopConfig, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const setMode = Effect.fn("setMode")(function* (dir: string, mode: string, o: { function?: string; workflow?: string; by?: string; at?: string }): Effect.fn.Return<LoopConfig, NaiveError, "naive/VentureFs"> {
   if (!isMode(mode)) return yield* new CannotRun({ message: `a mode is one of ${MODES.join(", ")}` });
   const by = o.by?.trim();
   if (!by) return yield* new Refused({ rule: "person-sets-mode", message: "a person sets the loop's mode", hint: "Name the person with --by." });

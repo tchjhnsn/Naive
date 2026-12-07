@@ -638,7 +638,7 @@ export function frameworkLinks(facts: FrameworkFacts): Pick<GraphInput, "skills"
 
 /** The workers of one business, from operations/workers/*.json. A file that is not an object is skipped. `element`
  *  is read when the record names one. The worker schema does not have the field yet (not built). */
-export const readWorkers = (dir: string): Effect.Effect<GraphWorker[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const readWorkers = Effect.fn("readWorkers")(function* (dir: string): Effect.fn.Return<GraphWorker[], NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const folder = join(dir, "operations/workers");
   if (!(yield* fs.isDirectory(folder))) return [];
@@ -654,7 +654,7 @@ export const readWorkers = (dir: string): Effect.Effect<GraphWorker[], NaiveErro
 
 /** The input for the shipped function modules: PCF 8.0, the activity catalog, every workflow, the route table, the role
  *  library, the document catalog, and the anatomy links (EE-302). Practice, control and worker stay empty here. */
-export const shippedInput = (): Effect.Effect<GraphInput, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const shippedInput = Effect.fn("shippedInput")(function* (): Effect.fn.Return<GraphInput, NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const pcf: Pcf = yield* readPcf();
   const catalog: ActivityCatalog = yield* readCatalog();
@@ -697,7 +697,7 @@ export const shippedInput = (): Effect.Effect<GraphInput, NaiveError, "naive/Ven
 
 let cachedGraph: ElementGraph | undefined;
 /** The shipped element graph, built once per process. The read is an Effect; the graph after it is pure. */
-export const shippedGraph = (): Effect.Effect<ElementGraph, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const shippedGraph = Effect.fnUntraced(function* (): Effect.fn.Return<ElementGraph, NaiveError, "naive/VentureFs"> {
   if (cachedGraph) return cachedGraph;
   cachedGraph = buildGraph(yield* shippedInput());
   return cachedGraph;

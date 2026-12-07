@@ -202,7 +202,7 @@ function dueOne(w: DueWorkflow, key: string, runs: readonly WorkflowRun[], writt
 }
 
 /** The workflows of the functions a venture lists, as its shipped function modules define them. */
-export const workflowsOf = (dir: string, only?: string): Effect.Effect<DueWorkflow[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const workflowsOf = Effect.fn("workflowsOf")(function* (dir: string, only?: string): Effect.fn.Return<DueWorkflow[], NaiveError, "naive/VentureFs"> {
   const out: DueWorkflow[] = [];
   for (const f of functionsOf(dir).filter((x) => only === undefined || x === only)) {
     const spec = functionAgent(f);
@@ -212,7 +212,7 @@ export const workflowsOf = (dir: string, only?: string): Effect.Effect<DueWorkfl
 });
 
 /** The venture's run log, oldest first. A missing log is no runs. */
-export const readRuns = (dir: string): Effect.Effect<WorkflowRun[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const readRuns = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<WorkflowRun[], NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const file = ventureFile(dir, RUNS);
   if (!(yield* fs.exists(file))) return [];
@@ -224,7 +224,7 @@ export const readRuns = (dir: string): Effect.Effect<WorkflowRun[], NaiveError, 
  * Record that a workflow ran. Refused for a workflow the venture's functions do not have. The line is chained to the
  * one before it under the one timeline lock, and it takes the next `seq` from the same counter as provenance.
  */
-export const recordRun = (dir: string, run: WorkflowRun): Effect.Effect<WorkflowRun, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const recordRun = Effect.fn("recordRun")(function* (dir: string, run: WorkflowRun): Effect.fn.Return<WorkflowRun, NaiveError, "naive/VentureFs"> {
   const known = (yield* workflowsOf(dir)).map((w) => `${w.function}/${w.id}`);
   if (!known.includes(run.workflow)) return yield* new Refused({ rule: "known-workflow", message: `${run.workflow} is not a workflow of a function this venture lists`, hint: `one of: ${known.join(", ") || "none"}` });
   const body: Record<string, unknown> = { ...run };
@@ -241,7 +241,7 @@ export const recordRun = (dir: string, run: WorkflowRun): Effect.Effect<Workflow
  * evidence gathered from the provenance log under its session `run:<run>/<step>`. A run id is required, because the
  * sessions name it; the start time bounds every step's window.
  */
-export const reportedPackage = (dir: string, { file, run, started }: { file: string; run?: string; started?: string }): Effect.Effect<Pick<WorkflowRun, "run" | "started" | "results" | "observed"> | null, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const reportedPackage = Effect.fn("reportedPackage")(function* (dir: string, { file, run, started }: { file: string; run?: string; started?: string }): Effect.fn.Return<Pick<WorkflowRun, "run" | "started" | "results" | "observed"> | null, NaiveError, "naive/VentureFs"> {
   if (!run || !started || Number.isNaN(Date.parse(started))) return null;
   const raw = (yield* readJson(file)) as unknown;
   if (!Array.isArray(raw)) return yield* new Refused({ rule: "run-results", message: `${file} must hold an array of step results`, hint: '[{ "step": "<id>", "status": "done" }, { "step": "<id>", "status": "skipped", "why": "<why>" }]' });
@@ -256,7 +256,7 @@ export const reportedPackage = (dir: string, { file, run, started }: { file: str
 });
 
 /** What is due for a venture at `now`. */
-export const dueFor = (dir: string, now: string, only?: string): Effect.Effect<DueEntry[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const dueFor = Effect.fnUntraced(function* (dir: string, now: string, only?: string): Effect.fn.Return<DueEntry[], NaiveError, "naive/VentureFs"> {
   const venture = (yield* readJson(join(dir, "venture.json"))) as { phase?: string };
   const active = venture.phase ? new Set((yield* loadPhase(venture.phase)).workflows) : new Set<string>();
   const written = (yield* entriesEffect(dir)).flatMap((e) => (e.route && e.at && LIVE.has(e.activity) ? [{ route: e.route, at: e.at }] : []));

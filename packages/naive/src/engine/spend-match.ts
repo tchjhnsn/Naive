@@ -107,7 +107,7 @@ export function decideSpend(links: readonly Pair<SpendFacts, ConnectionFacts>[],
   return out;
 }
 
-const listJson = <T>(dir: string, rel: string) => Effect.gen(function* () {
+const listJson = Effect.fnUntraced(function*<T>(dir: string, rel: string) {
   const fs = yield* VentureFs;
   const d = ventureFile(dir, rel);
   if (!(yield* fs.exists(d))) return [] as T[];

@@ -58,6 +58,7 @@ stateDiagram-v2
 
 - Use Effect for code that reads or writes files, can fail, runs work at once, or needs a service. Keep pure functions plain: scoring arithmetic, the term engine and signal ids gain nothing from it.
 - Fail with a tagged error from `errors.ts`, never a thrown `Error`. Add a new tag there when none fits.
+- Write a reusable function that returns an Effect as `Effect.fn("<its name>")(function* (...) { ... })`, or `Effect.fnUntraced` where a span is not worth the cost: this unit, `../../store`, `../../records`, `../../router` and `../../platform`, whose work is hot and whose spans would take the span a provenance line written inside names, and small helpers. Never a function that only wraps and returns `Effect.gen`, which is for Effect code written inline and for an Effect held as a value. A return type goes on the generator as `Effect.fn.Return<A, E, R>`, and extra behaviour is a further argument to `Effect.fn`, not a `.pipe` around it.
 - Ask for `VentureFs` instead of importing `node:fs`, so a test can run on `MemoryFs`.
 - When moving an existing module, keep its exported names and shapes (wrap with `runSync` or `runPromise`) and leave its tests unchanged, one unit per pull request.
 - Code that serves one venture for a while (a CLI run, a server, a test) builds `ventureRuntime(dir)` once, runs its Effects through it and calls `dispose()` when done. A test passes `{ fs: MemoryFs(...) }` instead of providing a layer to each run.

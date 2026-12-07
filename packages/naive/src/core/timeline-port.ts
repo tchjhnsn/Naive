@@ -65,7 +65,7 @@ const parseJsonl = (path: string, text: string): Effect.Effect<unknown[], ParseE
   catch: (cause) => new ParseError({ path, cause }),
 });
 
-const readCounter = (dir: string): Effect.Effect<CounterFile, IoError, "naive/VentureFs"> => Effect.gen(function* () {
+const readCounter = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<CounterFile, IoError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const path = ventureFile(dir, COUNTER);
   if (!(yield* fs.exists(path))) return { next: 1, counted_from: null };
@@ -77,7 +77,7 @@ const readCounter = (dir: string): Effect.Effect<CounterFile, IoError, "naive/Ve
   return { next: parsed.next, counted_from: typeof parsed.counted_from === "string" ? parsed.counted_from : null };
 });
 
-const tailSeqs = (dir: string): Effect.Effect<number[], IoError | ParseError, "naive/VentureFs"> => Effect.gen(function* () {
+const tailSeqs = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<number[], IoError | ParseError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const seqs: number[] = [];
   for (const id of JOURNALS) {
@@ -89,10 +89,9 @@ const tailSeqs = (dir: string): Effect.Effect<number[], IoError | ParseError, "n
   return seqs;
 });
 
-const writeCounter = (dir: string, counter: CounterFile): Effect.Effect<void, IoError, "naive/VentureFs"> =>
-  Effect.gen(function* () {
-    yield* (yield* VentureFs).writeText(ventureFile(dir, COUNTER), `${JSON.stringify(counter)}\n`);
-  });
+const writeCounter = Effect.fnUntraced(function* (dir: string, counter: CounterFile): Effect.fn.Return<void, IoError, "naive/VentureFs"> {
+  yield* (yield* VentureFs).writeText(ventureFile(dir, COUNTER), `${JSON.stringify(counter)}\n`);
+});
 
 /** Appends one line. The same key returns the line already written and does not take another number. */
 export const appendJournal = (dir: string, journal: JournalId, line: Readonly<Record<string, unknown>>, events: readonly TimelineEventIn[], key: string, seq?: number): Effect.Effect<JournalWrite, IoError | ParseError | ChainBroken | Refused, "naive/VentureFs"> => {

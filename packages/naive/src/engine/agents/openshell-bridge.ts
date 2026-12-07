@@ -425,7 +425,7 @@ export type RuleLogLine = {
 };
 
 /** The one append. Sandbox lines and rule lines share it, so the direct-write count stays one append. */
-const appendLog = (path: string, line: SandboxLogLine | RuleLogLine) => Effect.gen(function* () {
+const appendLog = Effect.fnUntraced(function* (path: string, line: SandboxLogLine | RuleLogLine) {
   const fs = yield* VentureFs;
   yield* fs.append(path, JSON.stringify(line) + "\n");
 });
@@ -439,7 +439,7 @@ function item(transition: Transition, action: SandboxAction, sandboxId: string |
  * Dry-run returns the actions and writes nothing. A worker whose create is refused blocks its later actions.
  * Hosted, with no agent hook, this fails with the missingHook refusal.
  */
-export const syncSandboxes = (dir: string, opts: SyncOptions): Effect.Effect<SyncReport, NaiveError | HostedRefusal, "naive/VentureFs"> => Effect.gen(function* () {
+export const syncSandboxes = Effect.fn("syncSandboxes")(function* (dir: string, opts: SyncOptions): Effect.fn.Return<SyncReport, NaiveError | HostedRefusal, "naive/VentureFs"> {
   const found = isHosted() ? hostHook("agent") : openShellAgent(opts.run ?? spawnOpenShell);
   if (!found) return yield* Effect.fail(missingHook("syncing a worker sandbox", "agent", "it creates, stops and deletes a worker sandbox"));
   const hook: AgentHook = found;
@@ -600,7 +600,7 @@ export const syncSandboxes = (dir: string, opts: SyncOptions): Effect.Effect<Syn
 });
 
 /** The sandbox recorded for one worker. A worker with no line has none. */
-export const sandboxOf = (dir: string, id: string): Effect.Effect<SandboxView, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const sandboxOf = Effect.fn("sandboxOf")(function* (dir: string, id: string): Effect.fn.Return<SandboxView, NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const file = ventureFile(dir, `${WORKERS}/${id}.json`);
   if (!(yield* fs.exists(file))) return yield* new NotFound({ what: `worker ${id}`, path: `${WORKERS}/${id}.json` });
@@ -729,7 +729,7 @@ function parseRuleLine(value: unknown): RuleLogLine | null {
 }
 
 /** The sandboxes that are running now, one per worker. */
-export const runningSandboxes = (dir: string): Effect.Effect<{ worker: string; sandbox_id: string }[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const runningSandboxes = Effect.fn("runningSandboxes")(function* (dir: string): Effect.fn.Return<{ worker: string; sandbox_id: string }[], NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const logPath = ventureFile(dir, SANDBOX_LOG);
   if (!(yield* fs.exists(logPath))) return [];
@@ -743,7 +743,7 @@ export const runningSandboxes = (dir: string): Effect.Effect<{ worker: string; s
 });
 
 /** The rules recorded for one worker. Allow and deny are both kept, so a rerun does not ask again. */
-export const rulesFor = (dir: string, worker: string): Effect.Effect<RuleLogLine[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const rulesFor = Effect.fn("rulesFor")(function* (dir: string, worker: string): Effect.fn.Return<RuleLogLine[], NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const logPath = ventureFile(dir, RULES_LOG);
   if (!(yield* fs.exists(logPath))) return [];
@@ -773,7 +773,7 @@ async function runRule(run: CommandRunner, args: readonly string[]): Promise<{ e
  * A rerun files nothing already filed, in any status, and runs approve or reject only once.
  * The worker record is not written.
  */
-export const syncProposals = (dir: string, opts: ProposalSyncOptions = {}): Effect.Effect<ProposalReport, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const syncProposals = Effect.fn("syncProposals")(function* (dir: string, opts: ProposalSyncOptions = {}): Effect.fn.Return<ProposalReport, NaiveError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const venturePath = ventureFile(dir, "venture.json");
   if (!(yield* fs.exists(venturePath))) return yield* new NotFound({ what: "venture.json", path: "venture.json" });

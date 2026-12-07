@@ -194,7 +194,7 @@ export function withBlocks(items: readonly SkippedItem[], g: ElementGraph): Skip
 }
 
 /** Each function's APQC category and each catalog activity's process group, from the shipped data. */
-export const hierarchyOf = (functions: readonly string[]): Effect.Effect<Hierarchy, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const hierarchyOf = Effect.fnUntraced(function* (functions: readonly string[]): Effect.fn.Return<Hierarchy, NaiveError, "naive/VentureFs"> {
   const category: Record<string, string> = {};
   for (const f of functions) category[f] = functionAgent(f).charter.apqc.split(" ")[0] ?? "";
   const group: Record<string, string> = {};
@@ -203,7 +203,7 @@ export const hierarchyOf = (functions: readonly string[]): Effect.Effect<Hierarc
 });
 
 /** Everything left behind in a venture at `now`, with what each item blocks. */
-export const skippedFor = (dir: string, now: string, only?: string): Effect.Effect<SkippedItem[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const skippedFor = Effect.fn("skippedFor")(function* (dir: string, now: string, only?: string): Effect.fn.Return<SkippedItem[], NaiveError, "naive/VentureFs"> {
   const workflows = yield* workflowsOf(dir, only);
   const runs = yield* readRuns(dir);
   // Each packaged run's settled steps, from its proof (EE-227): a claim the log does not bear out is left behind.

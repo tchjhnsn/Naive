@@ -95,7 +95,7 @@ let cached: Known | undefined;
 const knownFacts = (): Known => (cached ??= runSync(readCatalog).known);
 
 /** The decision classes a venture defines: its own governance/decision-rights.json, else Naive's template. */
-const classesOf = (v: string) => Effect.gen(function* () {
+const classesOf = Effect.fnUntraced(function* (v: string) {
   const fs = yield* VentureFs;
   const own = ventureFile(v, "governance/decision-rights.json");
   const f = (yield* fs.exists(own)) ? own : join(root, "packages/naive/template/governance/decision-rights.json");
@@ -157,7 +157,7 @@ export function connectionErrors(c: Connection, map: unknown, classes: Set<strin
 }
 
 /** Every venture folder at or under d (a folder with a venture.json), skipping node_modules and dot folders. */
-const walk = (d: string): Effect.Effect<string[], never, "naive/VentureFs"> => Effect.gen(function* () {
+const walk = Effect.fnUntraced(function* (d: string): Effect.fn.Return<string[], never, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const out: string[] = (yield* fs.exists(join(d, "venture.json"))) ? [d] : [];
   const names = yield* fs.list(d).pipe(Effect.orElseSucceed((): string[] => []));
@@ -169,7 +169,7 @@ const walk = (d: string): Effect.Effect<string[], never, "naive/VentureFs"> => E
 });
 
 /** Checks the catalog and, when dir is given, every connection in every venture under it. */
-export const checkConnections = (dir: string | undefined) => Effect.gen(function* () {
+export const checkConnections = Effect.fn("checkConnections")(function* (dir: string | undefined) {
   const fs = yield* VentureFs;
   const { errors, known } = yield* readCatalog;
   let ventures = 0, connections = 0;

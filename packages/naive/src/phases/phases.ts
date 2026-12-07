@@ -44,7 +44,7 @@ export const shapeErrors = (v: unknown): string[] => {
 };
 
 /** One phase module, its shape checked (the whole schema is check-phases.ts's job). */
-export const loadPhase = (id: string, opts: Opts = {}): Effect.Effect<PhaseModule, LoadError, "naive/VentureFs"> => Effect.gen(function* () {
+export const loadPhase = Effect.fnUntraced(function* (id: string, opts: Opts = {}): Effect.fn.Return<PhaseModule, LoadError, "naive/VentureFs"> {
   const file = phaseFile(id, opts);
   const fs = yield* VentureFs;
   if (!(yield* fs.exists(file))) return yield* Effect.fail(new NotFound({ what: `phase module ${id}`, path: file }));
@@ -57,7 +57,7 @@ export const loadPhase = (id: string, opts: Opts = {}): Effect.Effect<PhaseModul
 });
 
 /** The ids of the folders that hold a phase.json, in folder order. */
-export const phaseIds = ({ root = ROOT }: Opts = {}) => Effect.gen(function* () {
+export const phaseIds = Effect.fnUntraced(function* ({ root = ROOT }: Opts = {}) {
   const fs = yield* VentureFs;
   const ids: string[] = [];
   for (const name of yield* fs.list(phasesDir(root))) if (yield* fs.exists(join(phasesDir(root), name, "phase.json"))) ids.push(name);
@@ -65,7 +65,7 @@ export const phaseIds = ({ root = ROOT }: Opts = {}) => Effect.gen(function* () 
 });
 
 /** Every phase module, in lifecycle order (by step). */
-export const loadPhases = (opts: Opts = {}): Effect.Effect<PhaseModule[], LoadError, "naive/VentureFs"> => Effect.gen(function* () {
+export const loadPhases = Effect.fnUntraced(function* (opts: Opts = {}): Effect.fn.Return<PhaseModule[], LoadError, "naive/VentureFs"> {
   const ids = yield* phaseIds(opts);
   const all = yield* Effect.forEach(ids, (id) => loadPhase(id, opts));
   return all.sort((a, b) => a.step - b.step);
@@ -87,7 +87,7 @@ export const phaseGateRecords = (phase: string, opts: Opts = {}): Effect.Effect<
  * function, the base probability a venture in this phase needs it. Conditions on venture facts are applied by
  * packages/naive/src/engine/need-now.ts, not here.
  */
-export const phasePriors = (phase: string, { root = ROOT }: Opts = {}): Effect.Effect<{ phase: string, suggest: number, records: Record<string, number>, functions: Record<string, number> }, LoadError, "naive/VentureFs"> => Effect.gen(function* () {
+export const phasePriors = Effect.fnUntraced(function* (phase: string, { root = ROOT }: Opts = {}): Effect.fn.Return<{ phase: string, suggest: number, records: Record<string, number>, functions: Record<string, number> }, LoadError, "naive/VentureFs"> {
   yield* loadPhase(phase, { root });
   type Based = { base?: Record<string, number> };
   const need = (yield* readJson(join(root, "packages/naive/src/engine/need-now.json"))) as { suggest: number, records: Record<string, Based> };
