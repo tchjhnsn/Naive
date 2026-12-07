@@ -6,7 +6,7 @@ Up: [engine](../README.md)
 
 The node kinds of the venture graph (EE-300), layer B: one file per kind, each a table the one machine in [`../../platform/graph/machine.ts`](../../platform/graph/README.md) interprets. A kind says which states a thing of its sort has, which events it has, which rows move it, what data it carries and which record projects it; it holds no logic of its own, so every rule a kind states is read by the same `step` and proved once in Lean for every kind.
 
-The worker is the first real kind. It replaced the hand-written statechart that was `engine/agents/worker-state.ts`, with the rules unchanged: the machine is total, ended is absorbing, only a person moves a worker into active, no event changes its writes, and only an active worker has reach. Its frozen fields include `element` (EE-302), the hierarchy id it was deployed for, and the table of states, events and rows is unchanged, so the Lean worker model is unchanged. The target part is the second. Accepting one is a person's act, and an agent is refused at the door. The gap is a kind too, and its table is generated with the others. The route is the first derived kind (EE-305): every runtime view and workflow view names it, and its state comes from the locks and the gate that already act on it. The role is a kind too (EE-229, EE-300): proposed, temporary, durable and retired, after the checked model `Role.tla`. A lead or a person adopts a role for one business as temporary, only a person promotes it to durable or retires it, and retired is absorbing. A record with no status reads as durable, which is how a library role starts.
+The worker is the first real kind. It replaced the hand-written statechart that was `engine/agents/worker-state.ts`, with the rules unchanged: the machine is total, ended is absorbing, only a person moves a worker into active, no event changes its writes, and only an active worker has reach. Its frozen fields include `element` (EE-302), the hierarchy id it was deployed for, and the table of states, events and rows is unchanged, so the Lean worker model is unchanged. The target part is the second. Accepting one is a person's act, and an agent is refused at the door. The gap is a kind too, and its table is generated with the others. The route is the first derived kind (EE-305): every runtime view and workflow view names it, and its state comes from the locks and the gate that already act on it. The role is a kind too (EE-229, EE-300): proposed, temporary, durable and retired, after the checked model `Role.tla`. A lead or a person adopts a role for one business as temporary, only a person promotes it to durable or retires it, and retired is absorbing. A record with no status reads as durable, which is how a library role starts. The permission configuration is a kind too (EE-306, EE-300): drafted, active, widening and the absorbing superseded, after the checked model `Permission.tla`. Anyone drafts one and anyone narrows one, only a person activates it or answers a widening, and an active record's reach never widens in place, because the record is what gives a role its reach.
 
 ```mermaid
 stateDiagram-v2
@@ -55,6 +55,21 @@ stateDiagram-v2
   durable --> retired: retire (person)
   proposed --> retired: drop (person)
 ```
+
+A permission configuration, admitted at the same door:
+
+```mermaid
+stateDiagram-v2
+  [*] --> absent
+  absent --> drafted: draft
+  drafted --> active: activate (person, within the ceiling)
+  active --> active: tighten
+  active --> widening: ask-to-widen
+  widening --> active: allow (person, within the ceiling)
+  widening --> active: deny (person)
+  active --> superseded: supersede
+```
+
 ## Where things are
 
 | Path | Holds |
@@ -67,24 +82,27 @@ stateDiagram-v2
 | [`route-test.ts`](./route-test.ts) | The route's rule over each state, and that every event is refused. |
 | [`role.ts`](./role.ts) | The role (EE-229, EE-300): absent, proposed, temporary, durable and the absorbing retired. Promote is a person's act (`door-elsewhere`, the promote-role decision and `naive workers promote`), retire and drop are a person's too (`person-originates`), and `roleAdmission` turns a write of a business's role record into the one event the table names. |
 | [`role-test.ts`](./role-test.ts) | The role kind over every status, event and actor against the invariants of `Role.tla` (only a person makes a role durable, retired stays retired, an agent's promote, retire or drop is refused), and the door on role record writes. |
+| [`permission.ts`](./permission.ts) | A role's permission configuration (EE-306, EE-300): absent, drafted, active, widening and the absorbing superseded. Activating one and answering a widening are a person's acts (`grants-reach`, `person-originates`), because an active record is what gives the role its reach; `writes` is in the active state's `never_widens`, so a wider write in place is refused and the way on is `ask-to-widen`. The `within-ceiling` guard reads the ceiling the caller measured off the event's payload, so the kind stays pure. `permissionAdmission` turns a write of a business's permission record into the one event the table names, and `storedIntents` tells `allow` from `deny`. |
+| [`permission-test.ts`](./permission-test.ts) | The permission kind over every status, event and actor against the invariants of `Permission.tla` (only a person activates or allows, a reach that never widens in place, superseded stays superseded), and the door on permission record writes. |
 | [`worker-test.ts`](./worker-test.ts) | The folder's test: every status, event and actor through the machine, and the kind itself against `kindProblems`, the stages, the record it reads and writes, and its field rules. |
 
 ## Run and test
 
-- `node packages/naive/src/engine/kinds/worker-test.ts`, `node packages/naive/src/engine/kinds/route-test.ts` and `node packages/naive/src/engine/kinds/role-test.ts` are this folder's tests; `node test.ts` runs them.
+- `node packages/naive/src/engine/kinds/worker-test.ts`, `node packages/naive/src/engine/kinds/route-test.ts`, `node packages/naive/src/engine/kinds/role-test.ts` and `node packages/naive/src/engine/kinds/permission-test.ts` are this folder's tests; `node test.ts` runs them.
 - `node scripts/graph-lean.ts` writes the Lean table and cases for every registered kind, this one included, and `--check` exits 1 when a committed file is stale. `lake build` in `packages/naive/lean` then checks the Lean machine against the TypeScript one over every state, event, guard reading and actor, and [`Naive/Workers.lean`](../../../lean/Naive/Workers.lean) proves the three properties that are the worker's own.
 
 ## How it connects
 
-- Called by: [`../agents/workers.ts`](../agents/README.md) (`movePlan` and `move` walk the worker table, `workerWriteRefusal` reads the kind's `fields`, and `writeRole` and `promote` ask `roleAdmission`), [`../decisions.ts`](../decisions.ts) (`merge` asks `roleAdmission` before it writes a business's role record) and [`../agents/reach.ts`](../agents/README.md) (`reachOf`). [`scripts/graph-lean.ts`](../../../../../scripts/graph-lean.ts) reads the kinds with events from `index.ts`; a derived kind has no table for the Lean model of the control to check.
+- Called by: [`../agents/workers.ts`](../agents/README.md) (`movePlan` and `move` walk the worker table, `workerWriteRefusal` reads the kind's `fields`, `writeRole` and `promote` ask `roleAdmission`, and `loadAuthority` registers the permission decoder the router's door calls), [`../decisions.ts`](../decisions.ts) (`merge` asks `roleAdmission` before it writes a business's role record) and [`../agents/reach.ts`](../agents/README.md) (`reachOf`, the worker's and the permission configuration's). [`../permissions.ts`](../README.md) measures the ceiling the permission kind's guard reads. [`scripts/graph-lean.ts`](../../../../../scripts/graph-lean.ts) reads the kinds with events from `index.ts`; a derived kind has no table for the Lean model of the control to check.
 - Calls: [`../../platform/graph/machine.ts`](../../platform/graph/machine.ts) alone, so layer B imports layer A and nothing else.
-- Records: the worker record (`operations/workers/[id]`) and the role record (`governance/roles/<id>/role.json` in a business), which the kinds name in their `stored`.
+- Records: the worker record (`operations/workers/[id]`), the role record (`governance/roles/<id>/role.json` in a business) and the permission record (`it/permissions/[id]`), which the kinds name in their `stored`.
 
 ## Not built
 
 - Nothing feeds the route its edges at runtime, because the capability and the prerequisite are not kinds and propagation is not built; the router still asks the locks and the gate directly.
-- The target part, the gap, the route and the role are built. Every other kind of the venture graph (EE-300, the units after this one) is not built.
+- The target part, the gap, the route, the role and the permission configuration are built. Every other kind of the venture graph (EE-300, the units after this one) is not built.
 - The worker kind's `timers`, so nothing fires the expiry on its own; the eleventh unit owns it.
 - `stored.intents`, so a write is not yet decoded into events, and `stored.write` projects the status alone while `movePlan` still stamps who activated or ended a worker and when; the tenth unit owns both.
+- A command that drafts, activates or widens a permission configuration, so a person's write through the router does it, and the tooling a permission record carries, which K7 of the plugin setup build plan owns.
 - A command that retires a role or drops a proposal, a guard that only a lead or a person adopts a role (`rolePlan` still decides it), refusing a worker deployed as a retired role, and a Lean file of the role's own properties beside `Naive/Workers.lean`; the generated cases cover its table.
 - The guard on `propose` that a deployer deploys only its own role or below, which is `deployPlan`'s rule until the door lands; the seventh unit owns it.
