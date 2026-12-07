@@ -443,7 +443,7 @@ Each scenario says what is built and what is not.
 
 The worker's status, its token and its sandbox were modelled in TLA+ before this section was written (`docs/design/models/hosted-worker/Worker.tla`).
 The bridge runs only when someone runs `naive workers sandbox sync`, so the model lets the status move first and the sandbox follow later, one pending action at a time.
-TLC checked four rules: a token answers only while the worker is active or suspended, every sandbox OpenShell holds is one the bridge logged, at most one sandbox runs, and once the worker has ended and sync has caught up no sandbox is left.
+TLC checked four rules: a token stays unrevoked only until the worker ends, every sandbox OpenShell holds is one the bridge logged, at most one sandbox runs, and once the worker has ended and sync has caught up no sandbox is left.
 
 On the code as it was, TLC broke the last three:
 
@@ -462,7 +462,8 @@ stateDiagram-v2
 ```
 
 The fixes: the OpenShell hook deletes the sandbox it made before it reports a failure, and a resume deletes the stopped sandbox it replaces before it creates the next generation, under its own log key, so a create that then fails is still pending on the next sync.
-With both, TLC finds no broken rule (`Fixed.cfg`, 295 distinct states).
+With both, TLC finds no broken rule (`Fixed.cfg`, which sets `CleanupRule` to `resume`, 295 distinct states; `Worker.cfg` and `Resume.cfg` set it to `current`, the code before the fix).
+The model does not cover a crash between a create that succeeded and the line the bridge then logs, which can still leave a sandbox the bridge does not know about.
 `packages/naive/src/engine/agents/openshell-bridge-test.ts` replays both paths: each fails on the old code and passes on the new.
 
 ### 1. Deploy, activate and hand over a token

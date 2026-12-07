@@ -177,7 +177,8 @@ try {
   const retried = await runPromise(syncSandboxes(dir, { api, run: halfRun }));
   const halfDeletes = halfCalls.filter((call) => call.args[0] === "sandbox" && call.args[1] === "delete").map((call) => call.args[2]);
   expect("a create that fails after openshell made the sandbox deletes that sandbox", !failedOnce.ok && halfDeletes.includes("half-1"), { failedOnce, halfDeletes });
-  expect("the retry then leaves exactly one sandbox for that worker", retried.applied.some((row) => row.worker === half.id && row.sandbox_id === "half-2") && halfMade === 2 && !halfDeletes.includes("half-2"), { retried, halfMade, halfDeletes });
+  const alive = Array.from({ length: halfMade }, (_, i) => `half-${i + 1}`).filter((id) => !halfDeletes.includes(id));
+  expect("the retry then leaves exactly one sandbox for that worker, the second", retried.applied.some((row) => row.worker === half.id && row.sandbox_id === "half-2") && alive.length === 1 && alive[0] === "half-2", { retried, alive, halfDeletes });
 
   process.env.NAIVE_RUNTIME = "hosted";
   const seen: string[] = [];

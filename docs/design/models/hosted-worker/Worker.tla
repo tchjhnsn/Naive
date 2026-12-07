@@ -4,7 +4,7 @@
 \* `naive workers sandbox sync`, so the status moves first and the sandbox follows later.
 EXTENDS Naturals, Sequences, FiniteSets
 
-CONSTANTS MaxIds, CleanupRule, HalfFail   \* CleanupRule: "current" (the code) or "all"; HalfFail: a create can fail after openshell made the sandbox
+CONSTANTS MaxIds, CleanupRule, HalfFail   \* CleanupRule: "current" (the code before the fix) or "resume" (the fix: resume deletes the stopped sandbox, a half-failed create deletes its own); HalfFail: a create can fail after openshell made the sandbox
 
 Ids == 1..MaxIds
 Statuses == {"absent", "proposed", "active", "suspended", "ended"}
@@ -42,7 +42,9 @@ IssueToken == /\ status = "active" /\ ~token /\ token' = TRUE
 
 \* The bridge applies the oldest pending action.
 SyncCreate == /\ pending # <<>> /\ Head(pending) = "create" /\ nextId <= MaxIds
-              /\ shell' = [shell EXCEPT ![nextId] = "running"]
+              /\ shell' = IF CleanupRule = "resume" /\ current # 0 /\ shell[current] = "stopped"
+                            THEN [shell EXCEPT ![nextId] = "running", ![current] = "deleted"]
+                            ELSE [shell EXCEPT ![nextId] = "running"]
               /\ logged' = logged \cup {nextId} /\ current' = nextId /\ nextId' = nextId + 1
               /\ pending' = Tail(pending) /\ UNCHANGED <<status, token>>
 
@@ -50,7 +52,7 @@ SyncCreate == /\ pending # <<>> /\ Head(pending) = "create" /\ nextId <= MaxIds
 \* The hook throws, nothing is logged, and the action stays pending for the next sync.
 SyncCreateHalfFails == /\ pending # <<>> /\ Head(pending) = "create" /\ nextId <= MaxIds
               \* The fix: the hook deletes the sandbox it made before it reports the failure.
-              /\ shell' = [shell EXCEPT ![nextId] = IF CleanupRule = "all" THEN "deleted" ELSE "running"]
+              /\ shell' = [shell EXCEPT ![nextId] = IF CleanupRule = "resume" THEN "deleted" ELSE "running"]
               /\ nextId' = nextId + 1
               /\ UNCHANGED <<status, pending, logged, current, token>>
 
@@ -59,9 +61,7 @@ SyncStop == /\ pending # <<>> /\ Head(pending) = "stop"
             /\ pending' = Tail(pending) /\ UNCHANGED <<status, logged, current, token, nextId>>
 
 SyncDelete == /\ pending # <<>> /\ Head(pending) = "delete"
-              /\ shell' = IF CleanupRule = "all"
-                            THEN [i \in Ids |-> IF i \in logged THEN "deleted" ELSE shell[i]]
-                            ELSE (IF current # 0 THEN [shell EXCEPT ![current] = "deleted"] ELSE shell)
+              /\ shell' = IF current # 0 THEN [shell EXCEPT ![current] = "deleted"] ELSE shell
               /\ current' = 0
               /\ pending' = Tail(pending) /\ UNCHANGED <<status, logged, token, nextId>>
 
@@ -73,7 +73,7 @@ Next == Propose \/ Activate \/ Suspend \/ Resume \/ End \/ IssueToken
 Settled == pending = <<>>
 
 \* Rules
-TokenAnswersOnlyWhileActive == token => status = "active" \/ status = "suspended"
+TokenUnrevokedOnlyBeforeEnd == token => status = "active" \/ status = "suspended"
 EveryLiveSandboxIsLogged == \A i \in Ids : shell[i] \in {"running", "stopped"} => i \in logged
 EndedLeavesNoSandbox == (Settled /\ status = "ended") => \A i \in Ids : shell[i] # "running" /\ shell[i] # "stopped"
 AtMostOneRunning == Cardinality({i \in Ids : shell[i] = "running"}) <= 1
