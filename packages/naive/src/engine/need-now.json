@@ -1390,6 +1390,17 @@
       },
       "why": "One per outside system the venture connects; needed from the first tool that holds records or acts for the venture (the thesis's pilot order starts with runtime and data, then product email)"
     },
+    "permission": {
+      "base": {
+        "discovery": 0.05,
+        "validation": 0.05,
+        "beachhead": 0.05,
+        "scale": 0.05,
+        "platform": 0.05
+      },
+      "when": [],
+      "why": "A permission configuration is written when a business wants to narrow a role rather than take the reach it derives; a role with none keeps that derivation, and nothing in a phase needs one, so it is barely suggested (EE-306)"
+    },
     "opportunity": {
       "base": {
         "discovery": 0.2,
