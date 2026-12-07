@@ -98,13 +98,13 @@ export const permission: NodeKind<Phase, PermissionData, PermissionEvents> = {
   },
   initial: { s: "absent", data: { role: "", decision: null } },
   events: {
-    draft: act({ by: { who: "anyone" }, agent: "hold", refuse_rule: null, why: "anyone drafts a permission configuration for a role; a drafted record grants nothing" }),
+    draft: act({ by: { who: "anyone" }, agent: "hold", refuse_rule: null, why: "it-agent or a person drafts a permission configuration for a role; a drafted record grants nothing, so the event itself asks for no person" }),
     activate: act({ by: { who: "person" }, agent: "refuse", refuse_rule: "grants-reach", why: activateWhy }),
-    tighten: act({ by: { who: "anyone" }, agent: "hold", refuse_rule: null, why: "anyone narrows a role's reach; tightening a permission configuration is a plain write" }),
+    tighten: act({ by: { who: "anyone" }, agent: "hold", refuse_rule: null, why: "it-agent or a person narrows a role's reach; tightening a permission configuration is a plain write" }),
     "ask-to-widen": act({ by: { who: "anyone" }, agent: "hold", refuse_rule: null, why: "IT asks for a role to have more than it has, which files a security-loosening decision; the record keeps its own reach until a person answers" }),
     allow: act({ by: { who: "person" }, agent: "refuse", refuse_rule: "grants-reach", why: allowWhy }),
     deny: act({ by: { who: "person" }, agent: "refuse", refuse_rule: "person-originates", why: denyWhy }),
-    supersede: act({ by: { who: "anyone" }, agent: "hold", refuse_rule: null, why: "a new version of a role's permissions replaces this one" }),
+    supersede: act({ by: { who: "anyone" }, agent: "hold", refuse_rule: null, why: "it-agent or a person replaces a role's permissions with a new version" }),
   },
   moves: [
     { from: "absent", on: "draft", to: "drafted" },
