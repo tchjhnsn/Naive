@@ -8,7 +8,9 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { build, channelsFor } from "./publish-build.ts";
+import { build as buildEffect, channelsFor } from "./publish-build.ts";
+import { runSync } from "../../../core/effect/run.ts";
+const build = (...a: Parameters<typeof buildEffect>) => runSync(buildEffect(...a));
 import type { BuildRecord } from "./publish-build.ts";
 
 const repo = new URL("../../../../../../", import.meta.url).pathname;
