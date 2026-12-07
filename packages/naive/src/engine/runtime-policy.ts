@@ -10,17 +10,33 @@
 // `allow`. access and rules cannot be combined, so the method and path limits are rules,
 // and enforcement is enforce so a request with no allow is blocked rather than logged.
 //
-//   policyFor({ worker, roleWrites, venture, api, model? })
-//     { ok, policy, boundary, providers } or { ok: false, error }
+//   policyFor({ worker, roleWrites, venture, api, model?, connections?, functionId? })
+//     { ok, policy, boundary, providers, tools } or { ok: false, error }
 //
 // policy is what this worker may do. boundary is the most any worker of that role may do
 // in this business, the same shape with the role's write globs in place of the worker's.
 // providers name the Naive API credential and, when the input names one, the model
 // endpoint. Names and hosts only. A secret value is never here.
 //
+// The tools are the venture's connections (EE-310, build plan item K7): with `connections`
+// and a `functionId`, providerProfiles in runtime-providers.ts gives the profiles of the
+// connections that function owns and that are in state connected, and each one becomes one
+// named network rule beside naive-api. Nothing else reaches the policy: a declared, failing
+// or revoked connection is named nowhere, which is the checked model's UsedOnlyWhenConnected.
+// The rule carries the connection's hosts and the REST methods its access grants, on path
+// `/**`, because Naive does not hold the tool's own paths. credential_binding names the
+// connection's id: the host binds that name to the credential it keeps, and Naive never
+// holds the credential or its variable name, so a connection adds no provider entry. An
+// mcp endpoint is not a rest endpoint and is left out: MCP rules are not built. A profile's
+// action rule names no path, so it becomes no allow; it stays in `tools` for the brief.
+// The connections are the role's, not the worker's writes, so policy and boundary name the
+// same tools. A worker whose role is not a function agent names no function, so it reaches
+// no tool: a lead's whole portfolio is not built.
+//
 // The bridge that creates a sandbox is agents/openshell-bridge.ts. Proposals are decisions
-// there. MCP rules and connection providers in the policy are not built.
+// there. MCP rules in the policy are not built.
 
+import { providerProfiles, type ProfileConnection, type ProviderProfile, type RestMethod } from "./runtime-providers.ts";
 import { routeGlob } from "../platform/access.ts";
 
 /** Same test as `within` in agents/reach.ts. This file does not import that module:
@@ -51,9 +67,27 @@ export type PolicyInput = {
   api: { host: string; port: number };
   /** Set when the worker's model endpoint is known. Names a provider. Adds no network rule. */
   model?: { host: string; port: number };
+  /** The business's connections. Only the connected ones this function owns reach the policy. */
+  connections?: readonly ProfileConnection[];
+  /** The function whose connections this worker may reach. Null names no tool. */
+  functionId?: string | null;
 };
 
-type Allow = { method: "GET" | "PUT"; path: string };
+type Allow = { method: RestMethod; path: string };
+
+type NetworkEndpoint = {
+  host: string;
+  port: number;
+  protocol: "rest";
+  enforcement: "enforce";
+  credential_binding: { provider: string };
+  rules: { allow: Allow }[];
+};
+
+export type NetworkPolicy = {
+  endpoints: NetworkEndpoint[];
+  binaries: { path: string }[];
+};
 
 export type Policy = {
   version: 1;
@@ -63,16 +97,9 @@ export type Policy = {
     read_write: readonly string[];
   };
   process: { run_as_user: "sandbox"; run_as_group: "sandbox" };
-  network_policies: {
+  network_policies: { [name: string]: NetworkPolicy } & {
     "naive-api": {
-      endpoints: [{
-        host: string;
-        port: number;
-        protocol: "rest";
-        enforcement: "enforce";
-        credential_binding: { provider: typeof API_PROVIDER };
-        rules: { allow: Allow }[];
-      }];
+      endpoints: [NetworkEndpoint & { credential_binding: { provider: typeof API_PROVIDER } }];
       binaries: { path: string }[];
     };
   };
@@ -90,7 +117,7 @@ export type Provider = {
 };
 
 export type PolicyFor =
-  | { ok: true; error?: undefined; policy: Policy; boundary: Policy; providers: Provider[] }
+  | { ok: true; error?: undefined; policy: Policy; boundary: Policy; providers: Provider[]; tools: ProviderProfile[] }
   | { ok: false; error: string };
 
 const VENTURE_ID = /^[a-z0-9-]+(?:\/[a-z0-9-]+)*$/;
@@ -110,7 +137,39 @@ function rulesFor(venture: string, writes: readonly string[]): { allow: Allow }[
   return [...reads, ...puts].map((allow) => ({ allow }));
 }
 
-function shell(venture: string, writes: readonly string[], api: { host: string; port: number }): Policy {
+/** The hosts of one tool profile that a REST rule can name: https and http, never mcp. */
+const restHosts = (tool: ProviderProfile): ProviderProfile["hosts"] => tool.hosts.filter((h) => h.protocol !== "mcp");
+
+/** The REST methods a tool's profile grants, from its rest rule. A profile with none names no method. */
+const methodsOf = (tool: ProviderProfile): readonly RestMethod[] => {
+  for (const rule of tool.rules) if (rule.kind === "rest") return rule.methods;
+  return [];
+};
+
+/** One named network rule per tool with a REST host and a method, keyed by the connection's id, in id order.
+ *  A tool whose every endpoint is mcp, or whose access grants no method, is named nowhere. Pure. */
+function toolPolicies(tools: readonly ProviderProfile[]): Record<string, NetworkPolicy> {
+  const out: Record<string, NetworkPolicy> = {};
+  for (const tool of [...tools].sort((a, b) => (a.connection < b.connection ? -1 : a.connection > b.connection ? 1 : 0))) {
+    const hosts = restHosts(tool);
+    const methods = methodsOf(tool);
+    if (!hosts.length || !methods.length) continue;
+    out[tool.connection] = {
+      endpoints: hosts.map((h) => ({
+        host: h.host,
+        port: h.port,
+        protocol: "rest" as const,
+        enforcement: "enforce" as const,
+        credential_binding: { provider: tool.connection },
+        rules: methods.map((method) => ({ allow: { method, path: "/**" } })),
+      })),
+      binaries: BINARIES.map((path) => ({ path })),
+    };
+  }
+  return out;
+}
+
+function shell(venture: string, writes: readonly string[], api: { host: string; port: number }, tools: readonly ProviderProfile[] = []): Policy {
   return {
     version: 1,
     filesystem_policy: { include_workdir: false, read_only: READ_ONLY, read_write: [SCRATCH] },
@@ -127,6 +186,7 @@ function shell(venture: string, writes: readonly string[], api: { host: string; 
         }],
         binaries: BINARIES.map((path) => ({ path })),
       },
+      ...toolPolicies(tools),
     },
   };
 }
@@ -142,7 +202,7 @@ function endpointHost(host: string, port: number, what: string): string | null {
 }
 
 /**
- * The sandbox policy, the role boundary and the provider names for one worker.
+ * The sandbox policy, the role boundary, the provider names and the tools for one worker.
  * Refuses a worker that is not active, and one whose writes are not inside its
  * role's reach. Returns `{ ok: false, error }` the way harness-sandbox does,
  * rather than throwing.
@@ -170,30 +230,60 @@ export function policyFor(input: PolicyInput): PolicyFor {
     const reach = roleWrites.length ? roleWrites.join(", ") : "nothing";
     return { ok: false, error: `worker ${worker.id} writes ${wider.join(", ")}, which is outside its role ${worker.role}'s reach (${reach})` };
   }
+  const tools = input.functionId ? providerProfiles(input.connections ?? [], input.functionId) : [];
+  const taken = tools.find((t) => t.connection === API_PROVIDER || t.connection === MODEL_PROVIDER);
+  if (taken) return { ok: false, error: `connection ${taken.connection} takes a name this policy already uses, so rename the connection` };
+  for (const tool of tools) {
+    for (const host of tool.hosts) {
+      const hostError = endpointHost(host.host, host.port, `connection ${tool.connection}`);
+      if (hostError) return { ok: false, error: hostError };
+    }
+  }
   const providers = [provider(API_PROVIDER, api.host, api.port, "worker-token")];
   if (input.model) providers.push(provider(MODEL_PROVIDER, input.model.host, input.model.port, "model-key"));
   return {
     ok: true,
-    policy: shell(venture, writes, api),
-    boundary: shell(venture, roleWrites, api),
+    policy: shell(venture, writes, api, tools),
+    boundary: shell(venture, roleWrites, api, tools),
     providers,
+    tools,
   };
 }
 
 const quote = (s: string): string => JSON.stringify(s);
 
-/** The policy as YAML a prover can read. Key order is fixed, so two calls match byte for byte. */
+/** One named network rule as YAML lines. The gap note sits on the first allow of naive-api alone, because
+ *  it is about the business routes a role does not list; a tool's rule is the methods its access grants. */
+function networkYaml(name: string, rule: NetworkPolicy): string[] {
+  const out: string[] = [`  ${name}:`, "    endpoints:"];
+  for (const ep of rule.endpoints) {
+    const rules = ep.rules.map((r, i) => {
+      const note = i === 0 && name === API_PROVIDER
+        ? "          # Roles do not list the routes they read yet (gap 5 in docs/design/AGENT_STACK_2026-12-01.md section 7), so GET covers the whole business.\n"
+        : "";
+      return `${note}          - allow:\n              method: ${quote(r.allow.method)}\n              path: ${quote(r.allow.path)}`;
+    });
+    out.push(
+      "      - host: " + quote(ep.host),
+      "        port: " + String(ep.port),
+      "        protocol: " + quote(ep.protocol),
+      "        enforcement: " + quote(ep.enforcement),
+      "        credential_binding:",
+      "          provider: " + quote(ep.credential_binding.provider),
+      "        rules:",
+      ...rules,
+    );
+  }
+  out.push("    binaries:", ...rule.binaries.map((b) => `      - path: ${quote(b.path)}`));
+  return out;
+}
+
+/** The policy as YAML a prover can read. Key order is the policy's own, naive-api first and then each tool
+ *  by its connection id, so two calls match byte for byte. */
 export function policyYaml(policy: Policy): string {
-  const ep = policy.network_policies["naive-api"].endpoints[0];
-  const rules = ep.rules.map((r, i) => {
-    const note = i === 0
-      ? "          # Roles do not list the routes they read yet (gap 5 in docs/design/AGENT_STACK_2026-12-01.md section 7), so GET covers the whole business.\n"
-      : "";
-    return `${note}          - allow:\n              method: ${quote(r.allow.method)}\n              path: ${quote(r.allow.path)}`;
-  });
-  const binaries = policy.network_policies["naive-api"].binaries.map((b) => `      - path: ${quote(b.path)}`);
   const readOnly = policy.filesystem_policy.read_only.map((p) => `    - ${quote(p)}`);
   const readWrite = policy.filesystem_policy.read_write.map((p) => `    - ${quote(p)}`);
+  const network = Object.entries(policy.network_policies).flatMap(([name, rule]) => networkYaml(name, rule));
   return [
     "# OpenShell 0.1.11 sandbox policy. Nothing was written.",
     "version: 1",
@@ -207,18 +297,7 @@ export function policyYaml(policy: Policy): string {
     `  run_as_user: ${quote(policy.process.run_as_user)}`,
     `  run_as_group: ${quote(policy.process.run_as_group)}`,
     "network_policies:",
-    "  naive-api:",
-    "    endpoints:",
-    "      - host: " + quote(ep.host),
-    "        port: " + String(ep.port),
-    "        protocol: " + quote(ep.protocol),
-    "        enforcement: " + quote(ep.enforcement),
-    "        credential_binding:",
-    "          provider: " + quote(ep.credential_binding.provider),
-    "        rules:",
-    ...rules,
-    "    binaries:",
-    ...binaries,
+    ...network,
     "",
   ].join("\n");
 }

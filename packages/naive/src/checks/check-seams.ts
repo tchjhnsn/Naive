@@ -9,9 +9,9 @@
 //   seam-tools-spend (it and finance): IT's connection records (it/connections/<id>.json) against the spend register
 //   (finance/spend/<id>.json). A connection scores one when it is connected and no active spend line pays for it
 //   (names it in connection). An active spend line scores one when it names a connection that does not exist or is
-//   disconnected, and one more when its approval names no connection record, the IT record the access matrix makes
-//   the system of record for approval. A cancelled or cancel-requested line and a planned or disconnected connection
-//   score nothing for being unpaid.
+//   revoked, and one more when its approval names no connection record, the IT record the access matrix makes
+//   the system of record for approval. A cancelled or cancel-requested line and a declared, failing or revoked
+//   connection score nothing for being unpaid.
 //
 //   The judge may match words the connection field cannot (EE-262): packages/naive/src/engine/spend-match.ts asks
 //   whether an active line that names no connection pays for a connected tool no line names, and the seams run passes
@@ -35,8 +35,9 @@ import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { runMain, runSync } from "../core/effect/run.ts";
 import type { Connection, SpendRegister } from "../records/types/records.d.ts";
 import type { SpendLink } from "../engine/spend-match.ts";
+import { isConnected } from "../engine/kinds/connection.ts";
 
-export type FindingCode = "unpaid-connection" | "missing-connection" | "disconnected-connection" | "unapproved-spend" | "unlinked-spend";
+export type FindingCode = "unpaid-connection" | "missing-connection" | "revoked-connection" | "unapproved-spend" | "unlinked-spend";
 export type Finding = { code: FindingCode; text: string };
 /** One record on either side of a seam, scored: the number of findings is its score. */
 export type Subject = { kind: string; id: string; record: string; path: string; score: number; findings: Finding[] };
@@ -68,8 +69,7 @@ export function toolsAgainstSpend(connections: readonly ConnectionFacts[], spend
   const out: Subject[] = [];
   for (const c of connections) {
     const findings: Finding[] = [];
-    const status = c.status ?? "planned";
-    if (status === "connected" && !active.some((s) => s.connection === c.id) && ![...linked.values()].some((l) => l.connection === c.id)) {
+    if (isConnected(c.status ?? "declared") && !active.some((s) => s.connection === c.id) && ![...linked.values()].some((l) => l.connection === c.id)) {
       findings.push({ code: "unpaid-connection", text: `connection ${c.id} is connected, but no active spend line names it in connection` });
     }
     out.push({ kind: "connection", id: c.id, record: "connection", path: `it/connections/${c.id}.json`, score: findings.length, findings });
@@ -79,7 +79,7 @@ export function toolsAgainstSpend(connections: readonly ConnectionFacts[], spend
     if (s.status === "active") {
       const c = s.connection ? byId.get(s.connection) : undefined;
       if (s.connection && !c) findings.push({ code: "missing-connection", text: `spend line ${s.id} pays for connection ${s.connection}, which has no record in it/connections` });
-      else if (c && (c.status ?? "planned") === "disconnected") findings.push({ code: "disconnected-connection", text: `spend line ${s.id} is active, but connection ${c.id} is disconnected` });
+      else if (c && (c.status ?? "declared") === "revoked") findings.push({ code: "revoked-connection", text: `spend line ${s.id} is active, but connection ${c.id} is revoked` });
       const l = linked.get(s.id);
       if (l) findings.push({ code: "unlinked-spend", text: `spend line ${s.id} names no connection, and the judge matched it to connection ${l.connection} (${l.p.toFixed(2)}): set its connection if that is right` });
       if (!s.approval) findings.push({ code: "unapproved-spend", text: `spend line ${s.id} is active and cites no approval from an IT record` });

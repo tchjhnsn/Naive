@@ -15,7 +15,7 @@ import { decideSpend, dupPairs, linkPairs, matchSpend, spendRequest, type SpendF
 let fails = 0;
 const ok = (name: string, cond: boolean, detail?: unknown) => { console.log(`${cond ? "pass" : "FAIL"}  ${name}`); if (!cond) { fails++; if (detail !== undefined) console.log(JSON.stringify(detail, null, 2)); } };
 
-const connections = [{ id: "slack", title: "Slack workspace", status: "connected" as const }, { id: "figma", status: "connected" as const }, { id: "zoom", status: "planned" as const }];
+const connections = [{ id: "slack", title: "Slack workspace", status: "connected" as const }, { id: "figma", status: "connected" as const }, { id: "zoom", status: "declared" as const }];
 const spend: SpendFacts[] = [
   { id: "slack-tech", vendor: "Slack Technologies", purpose: "Team chat", status: "active" },
   { id: "chat-pro", vendor: "Slack", purpose: "Team chat seats", status: "active" },
@@ -23,7 +23,7 @@ const spend: SpendFacts[] = [
   { id: "old-zoom", vendor: "Zoom", purpose: "Video calls", status: "cancelled" },
 ];
 const links = linkPairs(connections, spend);
-ok("an unlinked active line is paired with a connected tool no line names and shares words with, not a paid or planned one", links.map((p) => `${p.a.id}>${p.b.id}`).sort().join() === "chat-pro>slack,slack-tech>slack", links.map((p) => `${p.a.id}>${p.b.id}`));
+ok("an unlinked active line is paired with a connected tool no line names and shares words with, not a paid or declared one", links.map((p) => `${p.a.id}>${p.b.id}`).sort().join() === "chat-pro>slack,slack-tech>slack", links.map((p) => `${p.a.id}>${p.b.id}`));
 const pairs = dupPairs(spend);
 ok("active lines that share words are paired, a cancelled line never", pairs.length === 1 && `${pairs[0].a.id}:${pairs[0].b.id}` === "slack-tech:chat-pro", pairs.map((p) => `${p.a.id}:${p.b.id}`));
 const req = spendRequest(links, pairs);
