@@ -33,7 +33,7 @@ export const FACT_FIELDS: Record<string, [string, string]> = {
 };
 
 /** Every .mdx page under d. */
-const pagesUnder = (d: string): Effect.Effect<string[], never, "naive/VentureFs"> => Effect.gen(function* () {
+const pagesUnder = Effect.fnUntraced(function* (d: string): Effect.fn.Return<string[], never, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const out: string[] = [];
   for (const name of yield* fs.list(d).pipe(Effect.orElseSucceed((): string[] => []))) {

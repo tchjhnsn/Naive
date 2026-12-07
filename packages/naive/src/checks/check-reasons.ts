@@ -22,7 +22,7 @@ type Decided = { id: string, reasons_changed?: { ref: string }[] };
 export type Stale = { readonly dir: string, readonly id: string, readonly ref: string };
 
 /** Every venture at or under d, the nearest one in each branch, skipping dot and underscore folders. */
-const venturesUnder = (d: string): Effect.Effect<string[], never, "naive/VentureFs"> => Effect.gen(function* () {
+const venturesUnder = Effect.fnUntraced(function* (d: string): Effect.fn.Return<string[], never, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   if (yield* fs.exists(join(d, "venture.json"))) return [d];
   const out: string[] = [];

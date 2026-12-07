@@ -24,16 +24,21 @@ type Read = IoError | NotFound | ParseError;
 const manifest = (): Effect.Effect<BetaCapabilities, Read, "naive/VentureFs"> =>
   readJson(new URL("../../../../beta/capabilities.json", import.meta.url).pathname) as Effect.Effect<BetaCapabilities, Read, "naive/VentureFs">;
 
-const list = <T>(d: string): Effect.Effect<{ f: string, r: T }[], Read, "naive/VentureFs"> => Effect.gen(function* () {
+/** Every JSON record in d, by file name, and no record at all when the folder is not there. */
+const records = Effect.fnUntraced(function* (d: string): Effect.fn.Return<{ f: string, r: unknown }[], Read, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   if (!(yield* fs.exists(d))) return [];
-  const out: { f: string, r: T }[] = [];
-  for (const f of (yield* fs.list(d)).filter((n) => n.endsWith(".json"))) out.push({ f, r: (yield* readJson(join(d, f))) as T });
+  const out: { f: string, r: unknown }[] = [];
+  for (const f of (yield* fs.list(d)).filter((n) => n.endsWith(".json"))) out.push({ f, r: yield* readJson(join(d, f)) });
   return out;
 });
 
+/** The same records read as T, which the caller names for the folder it asks for. */
+const list = <T>(d: string): Effect.Effect<{ f: string, r: T }[], Read, "naive/VentureFs"> =>
+  records(d) as Effect.Effect<{ f: string, r: T }[], Read, "naive/VentureFs">;
+
 /** Every venture folder at or under d, nested ones included, skipping dot folders and node_modules. */
-const venturesUnder = (d: string): Effect.Effect<string[], never, "naive/VentureFs"> => Effect.gen(function* () {
+const venturesUnder = Effect.fnUntraced(function* (d: string): Effect.fn.Return<string[], never, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const out: string[] = [];
   for (const name of yield* fs.list(d).pipe(Effect.orElseSucceed((): string[] => []))) {

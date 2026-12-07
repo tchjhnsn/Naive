@@ -31,7 +31,7 @@ import type { Exit, Telos, Venture } from "../records/types/records.d.ts";
 type Read = IoError | NotFound | ParseError;
 
 /** Every venture folder at or under d, nested ones included, skipping dot folders and node_modules. */
-const venturesUnder = (d: string): Effect.Effect<string[], never, "naive/VentureFs"> => Effect.gen(function* () {
+const venturesUnder = Effect.fnUntraced(function* (d: string): Effect.fn.Return<string[], never, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const out: string[] = [];
   for (const name of yield* fs.list(d).pipe(Effect.orElseSucceed((): string[] => []))) {

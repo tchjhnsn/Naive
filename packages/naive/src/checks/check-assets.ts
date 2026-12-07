@@ -6,8 +6,8 @@
 //
 //   node packages/naive/src/checks/check-assets.ts <workspace or venture dir>
 //
-// It finds the ventures through VentureFs (EE-125), in name order, and the CLI runs that one Effect at the edge.
-// The register itself is still read by packages/naive/src/engine/assets.ts.
+// It finds the ventures through VentureFs (EE-125), in name order, and the CLI runs that one Effect at the edge,
+// which is also the only place that prints. The register itself is still read by packages/naive/src/engine/assets.ts.
 
 import { Effect } from "effect";
 import { join } from "node:path";
@@ -16,7 +16,7 @@ import { runMain } from "../core/effect/run.ts";
 import { checkAssets } from "../engine/assets.ts";
 
 /** Every venture at or under d, the nearest one in each branch, skipping dot folders and node_modules. */
-const venturesUnder = (d: string): Effect.Effect<string[], never, "naive/VentureFs"> => Effect.gen(function* () {
+const venturesUnder = Effect.fnUntraced(function* (d: string): Effect.fn.Return<string[], never, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   if (yield* fs.exists(join(d, "venture.json"))) return [d];
   const out: string[] = [];
@@ -27,25 +27,28 @@ const venturesUnder = (d: string): Effect.Effect<string[], never, "naive/Venture
   return out;
 });
 
-/** The assets register of every venture under dir, with how many fail. */
-export const checkAssetsUnder = Effect.fn("checkAssetsUnder")(function* (dir: string): Effect.fn.Return<number, never, "naive/VentureFs"> {
+/** The assets register of every venture under dir: one line per finding, and how many ventures fail. */
+export const checkAssetsUnder = Effect.fn("checkAssetsUnder")(function* (dir: string): Effect.fn.Return<{ lines: string[], failed: number }, never, "naive/VentureFs"> {
+  const lines: string[] = [];
   let failed = 0;
   for (const v of yield* venturesUnder(dir)) {
     const r = checkAssets(v);
-    for (const e of r.errors) console.log(`error    ${v}: ${e}`);
-    for (const p of r.pending) console.log(`pending  ${v}: ${p.path}: alt text by ${p.by}, not yet confirmed by a person`);
+    for (const e of r.errors) lines.push(`error    ${v}: ${e}`);
+    for (const p of r.pending) lines.push(`pending  ${v}: ${p.path}: alt text by ${p.by}, not yet confirmed by a person`);
     if (!r.ok) failed++;
   }
-  return failed;
+  return { lines, failed };
 });
 
-const dir = process.argv[2];
-const USAGE = "usage: node packages/naive/src/checks/check-assets.ts <workspace or venture dir>";
-if (!dir) { console.error(USAGE); process.exit(2); }
-await runMain(Effect.gen(function* () {
-  const fs = yield* VentureFs;
-  if (!(yield* fs.exists(dir))) { console.error(USAGE); process.exitCode = 2; return; }
-  const failed = yield* checkAssetsUnder(dir);
-  console.log(failed ? `assets: ${failed} ventures fail` : "assets: ok");
-  if (failed) process.exitCode = 1;
-}));
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const dir = process.argv[2];
+  const USAGE = "usage: node packages/naive/src/checks/check-assets.ts <workspace or venture dir>";
+  await runMain(Effect.gen(function* () {
+    const fs = yield* VentureFs;
+    if (!dir || !(yield* fs.exists(dir))) { console.error(USAGE); process.exitCode = 2; return; }
+    const { lines, failed } = yield* checkAssetsUnder(dir);
+    for (const line of lines) console.log(line);
+    console.log(failed ? `assets: ${failed} ventures fail` : "assets: ok");
+    if (failed) process.exitCode = 1;
+  }));
+}

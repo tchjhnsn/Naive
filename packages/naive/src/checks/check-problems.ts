@@ -32,7 +32,7 @@ import { ventureFile } from "../core/venture-paths.ts";
 import { prerequisite, problemInputs, treeFindings } from "../engine/problems.ts";
 
 /** The ventures under a folder: the folder itself when it holds a venture.json. Read through VentureFs (EE-125). */
-export const venturesUnder = (dir: string): Effect.Effect<string[], never, "naive/VentureFs"> => Effect.gen(function* () {
+export const venturesUnder = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<string[], never, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   if (yield* fs.exists(ventureFile(dir, "venture.json"))) return [dir];
   const out: string[] = [];

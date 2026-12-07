@@ -6,8 +6,8 @@
 //
 //   node packages/naive/src/checks/check-brand.ts <workspace or venture dir>
 //
-// It finds the ventures through VentureFs (EE-125), in name order, and the CLI runs that one Effect at the edge.
-// The brand record itself is still read by packages/naive/src/engine/brand.ts.
+// It finds the ventures through VentureFs (EE-125), in name order, and the CLI runs that one Effect at the edge,
+// which is also the only place that prints. The brand record itself is still read by packages/naive/src/engine/brand.ts.
 
 import { Effect } from "effect";
 import { join } from "node:path";
@@ -16,7 +16,7 @@ import { runMain } from "../core/effect/run.ts";
 import { checkBrand } from "../engine/brand.ts";
 
 /** Every venture at or under d, the nearest one in each branch, skipping dot folders and node_modules. */
-const venturesUnder = (d: string): Effect.Effect<string[], never, "naive/VentureFs"> => Effect.gen(function* () {
+const venturesUnder = Effect.fnUntraced(function* (d: string): Effect.fn.Return<string[], never, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   if (yield* fs.exists(join(d, "venture.json"))) return [d];
   const out: string[] = [];
@@ -27,25 +27,28 @@ const venturesUnder = (d: string): Effect.Effect<string[], never, "naive/Venture
   return out;
 });
 
-/** The brand record of every venture under dir, with how many fail. */
-export const checkBrandUnder = Effect.fn("checkBrandUnder")(function* (dir: string): Effect.fn.Return<number, never, "naive/VentureFs"> {
+/** The brand record of every venture under dir: one line per finding, and how many ventures fail. */
+export const checkBrandUnder = Effect.fn("checkBrandUnder")(function* (dir: string): Effect.fn.Return<{ lines: string[], failed: number }, never, "naive/VentureFs"> {
+  const lines: string[] = [];
   let failed = 0;
   for (const v of yield* venturesUnder(dir)) {
     const r = checkBrand(v);
-    for (const e of r.errors) console.log(`error  ${v}: ${e}`);
-    for (const w of r.warnings) console.log(`warn   ${v}: ${w}`);
+    for (const e of r.errors) lines.push(`error  ${v}: ${e}`);
+    for (const w of r.warnings) lines.push(`warn   ${v}: ${w}`);
     if (!r.ok) failed++;
   }
-  return failed;
+  return { lines, failed };
 });
 
-const dir = process.argv[2];
-const USAGE = "usage: node packages/naive/src/checks/check-brand.ts <workspace or venture dir>";
-if (!dir) { console.error(USAGE); process.exit(2); }
-await runMain(Effect.gen(function* () {
-  const fs = yield* VentureFs;
-  if (!(yield* fs.exists(dir))) { console.error(USAGE); process.exitCode = 2; return; }
-  const failed = yield* checkBrandUnder(dir);
-  console.log(failed ? `brand: ${failed} ventures fail` : "brand: ok");
-  if (failed) process.exitCode = 1;
-}));
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const dir = process.argv[2];
+  const USAGE = "usage: node packages/naive/src/checks/check-brand.ts <workspace or venture dir>";
+  await runMain(Effect.gen(function* () {
+    const fs = yield* VentureFs;
+    if (!dir || !(yield* fs.exists(dir))) { console.error(USAGE); process.exitCode = 2; return; }
+    const { lines, failed } = yield* checkBrandUnder(dir);
+    for (const line of lines) console.log(line);
+    console.log(failed ? `brand: ${failed} ventures fail` : "brand: ok");
+    if (failed) process.exitCode = 1;
+  }));
+}

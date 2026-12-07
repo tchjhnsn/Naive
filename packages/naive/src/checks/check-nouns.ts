@@ -49,9 +49,9 @@ export const ontologyAt = Effect.fn("readOntology")(function* (dir: string): Eff
 });
 
 /** Every file the ontology's `check` list covers: a folder is walked, a file is taken as it is. */
-const checkedFiles = (dir: string, check: readonly string[]): Effect.Effect<string[], never, "naive/VentureFs"> => Effect.gen(function* () {
+const checkedFiles = Effect.fnUntraced(function* (dir: string, check: readonly string[]): Effect.fn.Return<string[], never, "naive/VentureFs"> {
   const fs = yield* VentureFs;
-  const walk = (p: string): Effect.Effect<string[], never, "naive/VentureFs"> => Effect.gen(function* () {
+  const walk = Effect.fnUntraced(function* (p: string): Effect.fn.Return<string[], never, "naive/VentureFs"> {
     if (yield* fs.isDirectory(p)) {
       const out: string[] = [];
       for (const e of yield* fs.list(p).pipe(Effect.orElseSucceed((): string[] => []))) out.push(...(yield* walk(join(p, e))));
@@ -69,7 +69,7 @@ const checkedFiles = (dir: string, check: readonly string[]): Effect.Effect<stri
 });
 
 /** Every reference id the layers and the function kits hold. */
-const knownReferences = (dir: string): Effect.Effect<Set<string>, CannotRun, "naive/VentureFs"> => Effect.gen(function* () {
+const knownReferences = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<Set<string>, CannotRun, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const sub = (d: string) => fs.list(join(dir, d)).pipe(Effect.orElseSucceed((): string[] => []));
   const refFiles = [...(yield* sub(LAYERS)).map((l) => join(LAYERS, l, "references/references.json"))];
