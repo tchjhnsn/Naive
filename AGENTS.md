@@ -34,7 +34,7 @@ Naive is still a venture development framework (EE-024) and still a composable E
 What is true today: 21 machines exist in four different shapes, some with their state stored and some derived, and four carry a Lean model of the machine itself (`packages/naive/lean/Naive/Elements.lean`, `Workers.lean`, `Gaps.lean` and `Subphases.lean`).
 The element graph (`packages/naive/src/engine/element-graph.ts`, `packages/naive/src/engine/element-state.ts`, `packages/naive/src/engine/element-effects.ts`) sees only elements.
 Unifying them is the venture graph design, EE-300, which is being built one unit at a time.
-The one machine every node kind runs is built (`packages/naive/src/platform/graph/machine.ts`, modelled in `packages/naive/lean/Naive/Graph/Machine.lean`), and the digital worker (`packages/naive/src/engine/kinds/worker.ts`), the gap (`packages/naive/src/engine/kinds/gap.ts`), the decision (`packages/naive/src/engine/kinds/decision.ts`), the role (`packages/naive/src/engine/kinds/role.ts`) and the document rung (`packages/naive/src/engine/kinds/document.ts`) run on it, among others.
+The one machine every node kind runs is built (`packages/naive/src/platform/graph/machine.ts`, modelled in `packages/naive/lean/Naive/Graph/Machine.lean`), and the digital worker (`packages/naive/src/engine/kinds/worker.ts`), the gap (`packages/naive/src/engine/kinds/gap.ts`), the decision (`packages/naive/src/engine/kinds/decision.ts`), the connection (`packages/naive/src/engine/kinds/connection.ts`), the role (`packages/naive/src/engine/kinds/role.ts`) and the document rung (`packages/naive/src/engine/kinds/document.ts`) run on it, among others.
 One replay over every object, propagation over edges and anything that detects a new entry and relates it are not built.
 The design document lists every node kind that has a lifecycle today, with its file, its shape and whether its state is stored or derived.
 
@@ -381,12 +381,18 @@ Inside the business are the 13 functions, each broken into APQC elements, each e
 - A connection may name `endpoints` (EE-304), each a host, a port and a protocol of `https`, `http` or `mcp`.
   The host is a hostname with no scheme and no path.
   `check-connections.ts` fails a host that is not a hostname, a duplicate endpoint, and `http` to anything but localhost (`localhost`, a name under `.localhost`, `127.0.0.1` or `::1`).
-  `providerProfiles` in `packages/naive/src/engine/runtime-providers.ts` is pure and returns one provider profile per connection a function owns that has endpoints.
+  `providerProfiles` in `packages/naive/src/engine/runtime-providers.ts` is pure and returns one provider profile per connected connection a function owns that has endpoints.
   The function owns a connection when that connection's capability cluster names the function.
   The profile carries the name and the hosts, a GET rule when `access` has no writes and a read-write REST rule otherwise, and no rule for an action that names an approval class, because that action happens only through a Naive decision.
   Names and hosts only, never a secret.
-  It is not wired into `policyFor`.
-  That join is not built (`node packages/naive/src/engine/runtime-providers-test.ts`).
+  Only a connection in state connected is profiled, which is the checked model's `UsedOnlyWhenConnected`, and the filter is in `providerProfiles` so no caller can forget it (`node packages/naive/src/engine/runtime-providers-test.ts`).
+- A connection is a node kind (EE-310, `packages/naive/src/engine/kinds/connection.ts`): one table of rows on the venture graph's one machine, with the states declared, connected, failing and the absorbing revoked, as the checked model `docs/design/models/plugin-setup/connection/Connection.tla` sets them out.
+  `connect` and `revoke` are acts only a person fires, because connecting gives a worker reach to the tool, so an agent's attempt is refused rather than held (refuse rule `grants-reach`); `fail` and `recover` are observations the system reports, so they are never refused for the system and refused for anyone else (`wrong-party`); `declare` is anyone's and is held for a person as any agent's write is.
+  Revoked is absorbing: a revoked connection is never connected again, and a business declares a new one.
+  The credential never enters the record, which holds names, hosts and scopes only.
+  `connection.schema.json`'s `status` is the kind's four words, defaulting to declared, and the words before EE-310 were planned and disconnected, which `naive upgrade` renames (migration `connection-states`, it 0.2.0).
+  Every `it/connections` write is admitted at the one door (`admit` in `packages/naive/src/platform/graph/admit.ts`, rule `connection-lifecycle`), which decodes the write into one event, refuses a status that is not the kind's and names the command to run; `check-connections.ts` reads the status through the kind and counts the connected connections.
+  Not built: the kind has no timer, so a connection that stops answering is failing only once something reports it, and `stored.intents`, so the door decodes a write by comparing the stored status with the written one (`node packages/naive/src/engine/kinds/connection-test.ts`, `node packages/naive/src/interfaces/tests/connection-door-test.ts`).
 
 ## Records and the store
 
@@ -411,7 +417,7 @@ Records are what every other object is written as, and the store is what holds t
 - Graph coverage (EE-305): everything with a state is a node kind of the venture graph, or is listed with the reason it is not yet.
   The kinds are listed once, in `packages/naive/src/engine/kinds/index.ts`, which the door's registry, `scripts/graph-lean.ts` and the check read.
   `node packages/naive/src/checks/check-graph-coverage.ts [--report]` fails when an element graph node kind or a status-like enum field of a record schema is neither covered by a kind nor listed in `packages/naive/src/checks/graph-coverage.json` with a reason of a fixed class (not-built, event, payload, reference, grade, classification), and on a listed key that no longer exists, so the list only shrinks; building a kind moves its keys to covered in the same change.
-  Today 8 kinds are registered (decision, document, gap, loop occurrence, role, route, target part, worker) and 7 of 95 stateful things are covered (`node packages/naive/src/checks/check-graph-coverage-test.ts`).
+  Today 9 kinds are registered (connection, decision, document, gap, loop occurrence, role, route, target part, worker) and 8 of 95 stateful things are covered (`node packages/naive/src/checks/check-graph-coverage-test.ts`).
   A route is a derived kind (`packages/naive/src/engine/kinds/route.ts`): locked while its capability or a prerequisite is not done, held while the gate holds a draft on it, open otherwise, with no events of its own; every runtime view and workflow view names, at each step, the route the step writes and its state.
   Nothing feeds a route its edges at runtime yet, because propagation is not built (`node packages/naive/src/engine/kinds/route-test.ts`).
 - The venture graph's machine (EE-300, `packages/naive/src/platform/graph/`): a venture is one graph of stateful nodes driven by one event stream, and `machine.ts` is the interpreter every kind runs.
@@ -436,7 +442,7 @@ Records are what every other object is written as, and the store is what holds t
   A new provenance line gains `seq`, `timeline_key` and `events`, and its `hash` covers those fields.
   A new run line gains `seq` and `timeline_key`, and its `hash` covers them.
   A line already in a log is not rewritten, and a line with no `events` still decodes.
-  The door is built for the worker and the target part, and admitting the other records is not built.
+  The door is built for the worker, the target part, the decision and the connection, and admitting the other records is not built.
   Not built: propagation over edges and the checkpoint cache; signals as a journal, because a signal is content-addressed and the pull's provenance line is the moment the business took it in; and detector ledgers, experiment logs and the definitions ledger as one file (`node packages/naive/src/platform/graph/machine-test.ts`, `node packages/naive/src/platform/graph/timeline-test.ts`, `node packages/naive/src/platform/check-timeline-test.ts`).
 - Code reads the schema files and the data model through `packages/naive/src/records/index.ts` (`schemaFile`, `readSchema`, `readDataModel`, `recordPath`, `recordsIn` for a copy of the repository).
   `node packages/naive/src/platform/check-record-paths.ts` fails when code elsewhere builds such a path from the folder name; `node packages/naive/src/platform/check-record-paths-test.ts` breaks it on copies.
@@ -739,6 +745,12 @@ The agents acting in the graph, the teams they sit on and the work they hand eac
   `naive sandbox openshell --worker <id> --api <host:port> [--boundary] [--json]` prints that policy as YAML, or the boundary with `--boundary`, and writes nothing.
   The filesystem is read-only system paths and one scratch folder, and it gets no business folder.
   GET covers the business, because roles do not list read routes yet, and PUT only the routes `worker.writes` names.
+  Beside the API rule, the policy names the worker's tools (EE-310): given the business's connections and the function the worker's role is the agent of, `policyFor` asks `providerProfiles` for the connected connections that function owns and gives each one named network rule, keyed by the connection's id, with its https and http hosts, the REST methods its access grants and path `/**`, because Naive holds no path of the tool's own.
+  `credential_binding` names the connection's id, which the host binds to the credential it keeps, so Naive adds no provider entry and never holds the credential or its variable name.
+  A declared, failing or revoked connection, and one another function owns, is named nowhere, which is the checked model's `UsedOnlyWhenConnected`.
+  Policy and boundary name the same tools, because the tools are the role's and not the worker's writes.
+  `naive sandbox openshell --json` carries them as `tools`, and `naive workers sandbox sync` names them in the policy it creates a sandbox with.
+  Not built: an mcp endpoint is no network rule, a worker whose role is not a function agent reaches no tool, so a lead's whole portfolio is not covered, and the boundary the proposals path builds for the prover names no tool, because a rule is pending only for a host the policy does not already allow (`node packages/naive/src/engine/runtime-policy-test.ts`).
   `sandboxActions` in `packages/naive/src/engine/agents/openshell-bridge.ts` reads the worker kind's table: a move into active creates a sandbox, active to suspended stops it, suspended to active creates the next generation, and a move into ended deletes it when one exists.
   `naive workers sandbox <id> [--json]` shows that sandbox and its generation from `.naive/sandboxes.jsonl`, which is the only place they are stored.
   `naive workers sandbox sync --api <host:port> [--model <host:port>] [--dry-run] [--json]` applies each pending action once.
@@ -764,7 +776,7 @@ The agents acting in the graph, the teams they sit on and the work they hand eac
   Automatic approval stays off: a sandbox configured for it is not started.
   Before filing, `openshell-prover check` runs against the worker's boundary when it is installed, and its verdict is the decision's evidence.
   Without the prover the evidence says not checked.
-  MCP rules, connection providers in the policy, a workspace sandbox and the `mcp` network rule are not built (`node packages/naive/src/engine/agents/openshell-proposals-test.ts`).
+  MCP rules, a workspace sandbox and the `mcp` network rule are not built (`node packages/naive/src/engine/agents/openshell-proposals-test.ts`).
   `naive agent spawn` deploys a temporary worker: a person's spawn is active and runs through `NAIVE_AGENT_CMD`, ending as finished when the run returns, and an agent's spawn stays proposed until a person runs `naive workers activate`, which replaces EE-213's rule that a spawn needs no person.
   Temporary specialists (EE-213) are temporary workers now: their ids keep working, and `naive upgrade` moves `operations/specialists/*.json` to `operations/workers/` and `specialists.default_ttl` to `workers.default_ttl` (migration `specialists-to-workers`, operations 0.4.0).
   A lead writes a temporary venture role (`naive workers role <id> --function <fn>`, status temporary, `proposed_by`, `created_at`) and deploys workers as it; a lead or a person merges two or more (`--merge a,b`, the union of their pcf and artifacts, a reach never wider than the lead's portfolio).
@@ -1071,6 +1083,16 @@ Every surface is a view of the one graph, served by the router.
   Every note is compared with the records as they stood before any write, so an untouched note never writes old words back, and two notes that set one field differently are both refused.
   A row added or removed, a list gathered from several records, and a sentence read from several records are refused with what to do instead.
   Reading back an edit to a record note is not built (`node packages/naive/src/interfaces/harness/obsidian-test.ts`, `node packages/naive/src/interfaces/harness/obsidian-read-test.ts`).
+- `naive render folders [--json]` (`packages/naive/src/interfaces/folders.ts`, the plugin setup and business folder design of 2026-12-06, section 4 shape B and section 9 row 2) writes the business folder a person opens: one folder per function the business runs, named in plain words (`Strategy/`, `Marketing and sales/`, `IT/`), each holding that function's pages and, in `Decisions/`, the questions it needs a person to answer.
+  A page is a document kind of `packages/naive/src/functions/documents.json` whose function the business runs, rendered by the document renderer (`packages/naive/src/engine/documents.ts`) under the title the catalog gives it (`Finance/Budget.md`), with a footnote citing the record behind each claim and a Still to prepare list for every fact no record holds.
+  A page appears once a record it reads exists, so a kind whose bound sections found nothing is reported as waiting and no empty page is written; a record no document kind covers is shown by a plain record page (`recordPage`), which is what a question is: its words, what it settles, its class, its options and candidates, and the `naive decide` line that answers it.
+  A question's folder is the function that owns it, by the same rule the decision queue ranks it under (`ownerOf` in `packages/naive/src/engine/decision-queue.ts`): its class, else the record it settles, else the first record it would change, else Strategy, which is also where a question owned by a function the business does not run shows, because that is where its folder is.
+  Only the open questions are rendered.
+  The folder is derived and holds no state, so it is no node kind of the venture graph: it is worked out from the records on every run, and nothing in it is a place a record sits.
+  A page carries the date its own facts last changed, read from the provenance log, so a rerun writes the same bytes: it leaves an unchanged page as it is, rewrites only a page the marker `.naive/folders.json` names, removes one it no longer renders with the folder that leaves empty, and refuses a path a person's own file holds, leaving that file and every other file a person added alone.
+  It is refused on any layout but hidden, naming `naive upgrade --layout hidden`, because on the others a record folder and a function folder can be the same folder on a file system that ignores case.
+  Not built: reading a person's edit to a page back into the records (row 4), so the pages carry no section markers; the read-back in `packages/naive/src/interfaces/harness/obsidian-read.ts` matches an edit to its field by those markers, so that row turns them on here and the next render writes them.
+  Also not built: the rules and the harness settings a person's agents read (row 3: `AGENTS.md`, `.claude/` and `.cursor/rules/`, and the `naive sandbox` settings that deny a direct edit to the store), which `naive new` will write (`node packages/naive/src/interfaces/folders-test.ts`).
 - `naive export retrieval [<venture dir>] --out <folder> [--format jsonl|md] [--json]` (`packages/naive/src/engine/retrieval-export.ts`) writes each syncable record as one cited document any index can read.
   The text is plain prose, with a Source line for each field a dotted path of object keys reaches, and the citation is the last provenance line for that file that has a sha256.
   It writes under `--out`, outside the venture, and a rerun replaces only the paths its marker lists.
@@ -1088,10 +1110,11 @@ How a business folder begins, moves to a newer Naive and takes in what was made 
   `venture.json` becomes `.naive/business.json`, `naive.config.json` becomes `.naive/config.json`, the provenance log is `.naive/history/`, `governance/` and the sources of truth are `.naive/rules/`, every other record is `.naive/records/<logical path>`, and `AGENTS.md` with the harness rule folders (`.claude/`, `.cursor/`) stay visible where every harness looks for them; the blob store and the rest of `.naive/` stay where every layout keeps them.
   Only the files move: every record keeps its logical path, so routes, provenance, citations and sync read the same, and `hiddenPath` and `hiddenLogical` in `packages/naive/src/core/venture-paths.ts` are pure and inverse, with the names the layout uses inside `.naive/` reserved so no internal of the store can collide with a record's place.
   `init-venture.ts --layout hidden` starts one, `layoutOf` reads the layout from `.naive/business.json` when the top of the folder holds no `venture.json`, and `isVentureDir(dir)` is how code finds a venture or skips a nested one.
-  The router, provenance, the blob store and sync read this layout; every checker, lint and CLI that looks for a `venture.json` at the top of the folder does not see a hidden venture yet, and moving those callers onto `isVentureDir` and `ventureFile` is not built.
+  The router's record reads and writes, provenance, the blob store and sync read this layout, and so does the `naive` CLI, which finds such a folder through `isVentureDir` (`findVenture` and `--venture`) and reads its venture record through `ventureFile`.
+  Every checker and lint, and the engine modules that read the manifest (`packages/naive/src/engine/structure.ts`, `packages/naive/src/engine/packages.ts`), still open a `venture.json` by that name, so they do not see a hidden venture and the `venture` route is not served in one; moving those callers onto `isVentureDir` and `ventureFile` is not built.
   `.naive/.gitignore`, which the release cache writes (C-17), is layout aware: `storeIgnore` in the same module keeps `*` for every other layout and on the hidden layout ignores only the store's internals, so the records, the rules, the history and the two config records stay in git.
   The two records stay two files, because `naive.config.json` is a syncable record of its own that the router writes and hashes whole: one file holding both would give two records one set of bytes, so merging them into one is not built.
-  The function folders a person reads (`Strategy/`, `Finance/`) are rendered from these records and are not a place a record sits: that renderer is not built (section 9 row 2) (`node packages/naive/src/core/hidden-layout-test.ts`, `node packages/naive/src/interfaces/tests/hidden-layout-test.ts`).
+  The function folders a person reads (`Strategy/`, `Finance/`) are rendered from these records and are not a place a record sits: `naive render folders` writes them, below (`node packages/naive/src/core/hidden-layout-test.ts`, `node packages/naive/src/interfaces/tests/hidden-layout-test.ts`).
 - `naive port <folder> --venture <dir>` plans moving a folder into the venture whole and unchanged (to `repo/<name>` unless `--to` says where), naming what the move would break (worktrees, links into it, processes inside it); `--apply --confirm port` moves it with a rename, names it in `sources.json` as a read-only source of truth and logs the move in provenance (EE-076, a move since 2026-10-29; `node packages/naive/src/engine/port-test.ts`).
   Each run writes `.release/port-trace.json`, which an app ships with `NAIVE_TRACE_CMD`.
   `naive migrate --from <project> --venture <dir>` has an agent rewrite the project as records, settled by `migrate-<function>` decisions and written through the router with `--apply` (`node packages/naive/src/engine/migrate-test.ts`, with a stand-in agent).
@@ -1125,6 +1148,25 @@ How a business folder begins, moves to a newer Naive and takes in what was made 
   Only the docs it scans count (`--scanned` lists them): `packages/naive/library/packages/*/playbooks/*.md`, every SKILL.md and every README.md, and docs/master/*.md, which this repository has none of.
 - `node packages/naive/src/checks/check-docs-claims.ts` must pass: every command, flag, repository path and route the docs name exists in the code, every relative Markdown link, inline or reference-style, resolves, and every claim pinned to source lines still matches the lines someone confirmed ([check-docs-claims.ts](packages/naive/src/checks/check-docs-claims.ts#L2-L12)).
   HTML `href` and `src` are not checked.
+
+## Effect is the foundation
+
+Effect is what Naive's code is made of, not a library it reaches for (EE-125).
+Every new or changed file that reads or writes files, can fail, runs work at once, calls a process or needs a service is an Effect program.
+
+- Errors are tagged: a program fails with one of the errors in `packages/naive/src/core/effect/errors.ts`, written `return yield* new IoError({ ... })`, never `throw new Error`.
+- Files are reached through `VentureFs` (`packages/naive/src/core/effect/fs.ts`), with `MemoryFs` in a test, never through `node:fs` directly.
+- Effects run only at an entry point: the CLI, the MCP server, the HTTP API, a module's own `if (import.meta.url === ...)` block, or a script of this repository.
+  `runSync` and `runPromise` in `packages/naive/src/core/effect/run.ts` are how code that is not Effect yet calls in, and they belong at that edge, not in the middle of a program.
+- A reusable effect is `Effect.fn("name")` or `Effect.fnUntraced` for a small helper or a hot path, never a function whose whole body is `return Effect.gen(...)`, and extra behaviour is another argument to `Effect.fn` rather than `.pipe`.
+- Pure functions stay plain, and a checker's rules are pure so a test can break each one on a copy.
+- The reference is the vendored source, `repos/effect/LLMS.md` first and then `repos/effect/packages/effect/src` and its tests, never the website or a memory of Effect 3: Effect 4's API differs (`Effect.catch`, `Context.Service`, `Schema.TaggedError`).
+
+`node packages/naive/src/checks/check-effect-foundation.ts` holds the line.
+It counts, per file under `packages/naive/src`, `scripts` and `frameworks`, the seven patterns that mean code runs outside Effect (a synchronous `node:fs` call, `throw new Error`, an effect run away from an entry point, an `async` function, `spawnSync` and its kin, a printed line away from an entry point, and a wrapper that only returns `Effect.gen`), parsed with TypeScript so a string or a comment is not counted.
+`packages/naive/src/checks/effect-foundation.json` is the baseline, what the code holds today, and it may only shrink: the check fails on a file that holds a count and is not listed, on a count above its entry, and on an entry above what the file holds, which the same change must lower (`--fix` lowers them, and never raises one).
+Each count is a defect to fix, not a choice to make silently.
+`--report` prints the totals per pattern and the worst files.
 
 ## TypeScript
 

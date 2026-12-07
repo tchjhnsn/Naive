@@ -151,7 +151,7 @@ const conn = connection.draft({ id: "Product Email", cluster: "messaging-deliver
   idempotency: { key: "route and version", retries: { max: 3 }, reconciliation: { compares: "sent against the outbox" } },
   exit: { deletion: "d", export: "e", disconnect: "x" }, failure: { stale: [], blocks: ["sending"], degrades: [] } });
 t("connection: draft passes the schema with the thesis's defaults", conn.ok && conn.route === "it/connections/product-email" && conn.draft?.sync.direction === "tool-to-repo"
-  && conn.draft?.sync.references_only === true && conn.draft?.external_id.provenance === true && conn.draft?.external_id.last_synced === null && conn.draft?.idempotency.reconciliation.cadence === "daily" && conn.draft?.status === "planned");
+  && conn.draft?.sync.references_only === true && conn.draft?.external_id.provenance === true && conn.draft?.external_id.last_synced === null && conn.draft?.idempotency.reconciliation.cadence === "daily" && conn.draft?.status === "declared");
 t("connection: a send and a payment with no approval get public-commitment and spend-money", conn.ok && conn.draft?.actions[0].approval === "public-commitment" && conn.draft?.actions[1].approval === "spend-money");
 t("connection: an approval a person gave is never changed, and other actions get none", conn.ok && conn.draft?.actions[2].approval === "spend-money" && conn.draft !== undefined && !("approval" in conn.draft.actions[3]));
 t("connection: no exit plan is refused before the schema", !connection.draft({ ...conn.draft, exit: undefined }).ok);
