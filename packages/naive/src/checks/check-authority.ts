@@ -6,11 +6,17 @@
 //   node packages/naive/src/checks/check-authority.ts [--json]
 //
 // Tests are not checked. A function's own definition line is not a call.
+//
+// The files are read through VentureFs (EE-125) and a git that cannot list them fails with CannotRun, so the CLI
+// runs one Effect at the edge.
 
+import { Effect } from "effect";
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CannotRun } from "../core/effect/errors.ts";
+import { VentureFs } from "../core/effect/fs.ts";
+import { runMain } from "../core/effect/run.ts";
 
 export type Finding = { readonly file: string; readonly line: number; readonly text: string };
 
@@ -53,18 +59,26 @@ export function findings(file: string, text: string): Finding[] {
 }
 
 /** Checks every tracked module under packages/naive/src. */
-export function check(root: string): Finding[] {
+export const check = Effect.fn("checkAuthority")(function* (root: string): Effect.fn.Return<Finding[], CannotRun, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
   const listed = spawnSync("git", ["ls-files", "packages/naive/src"], { cwd: root, encoding: "utf8" });
-  if (listed.status !== 0) throw new Error(`git ls-files failed: ${listed.stderr}`);
-  return listed.stdout.split("\n").filter((f) => f && existsSync(join(root, f))).flatMap((f) => findings(f, readFileSync(join(root, f), "utf8")));
-}
+  if (listed.status !== 0) return yield* new CannotRun({ message: `git ls-files failed: ${listed.stderr}` });
+  const out: Finding[] = [];
+  for (const f of listed.stdout.split("\n").filter(Boolean)) {
+    const at = join(root, f);
+    if (!(yield* fs.exists(at))) continue;
+    const text = yield* fs.readText(at).pipe(Effect.mapError((e) => new CannotRun({ message: e.message, cause: e })));
+    out.push(...findings(f, text));
+  }
+  return out;
+});
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = join(fileURLToPath(new URL(".", import.meta.url)), "../../../..");
-  let found: Finding[];
-  try { found = check(root); } catch (e) { console.error(String(e)); process.exit(2); }
-  if (process.argv.includes("--json")) console.log(JSON.stringify({ ok: found.length === 0, findings: found }, null, 2));
-  else if (found.length === 0) console.log("pass  authority is read in admit, and nowhere else outside the allow list");
-  else for (const f of found) console.log(`FAIL  ${f.file}:${f.line}  reads the actor to decide who may act; admit is the door: ${f.text}`);
-  process.exit(found.length === 0 ? 0 : 1);
+  await runMain(Effect.map(check(root), (found) => {
+    if (process.argv.includes("--json")) console.log(JSON.stringify({ ok: found.length === 0, findings: found }, null, 2));
+    else if (found.length === 0) console.log("pass  authority is read in admit, and nowhere else outside the allow list");
+    else for (const f of found) console.log(`FAIL  ${f.file}:${f.line}  reads the actor to decide who may act; admit is the door: ${f.text}`);
+    if (found.length) process.exitCode = 1;
+  }).pipe(Effect.catchTag("CannotRun", (e) => Effect.sync(() => { console.error(`Error: ${e.message}`); process.exitCode = 2; }))));
 }

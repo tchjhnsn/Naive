@@ -18,7 +18,6 @@ import { createHash } from "node:crypto";
 import { Effect } from "effect";
 import { lineHash } from "../core/provenance.ts";
 import { recordProvenance } from "../core/effect/provenance.ts";
-import { runPromise } from "../core/effect/run.ts";
 import type { NaiveError } from "../core/effect/errors.ts";
 import type { VentureServices } from "../core/effect/runtime.ts";
 import { address } from "../store/connectors/contract.ts";
@@ -94,4 +93,3 @@ export const appendLineEffect = Effect.fnUntraced(function* ({ dir, r, id, route
     return { ok: true, result: { appended: entity, line: chained, version: w.version, provenance: entry.hash } };
   }
 });
-export const appendLine = (args: Append): Promise<Answer> => runPromise(appendLineEffect(args));
