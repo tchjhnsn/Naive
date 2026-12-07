@@ -40,11 +40,26 @@ export const describe = (error: NaiveError): string => {
   }
 };
 
-export const runMain = async <A>(effect: Effect.Effect<A, NaiveError, VentureServices>): Promise<A | undefined> => {
-  const exit = await runtime().runPromiseExit(effect);
-  if (Exit.isSuccess(exit)) return exit.value;
-  const failure = Cause.findErrorOption(exit.cause);
-  if (failure._tag === "Some") { console.error(describe(failure.value)); process.exitCode = exitCode(failure.value); }
-  else { console.error(Cause.pretty(exit.cause)); process.exitCode = 2; }
-  return undefined;
+/** One CLI run on the runtime it is given: the value, or undefined once the failure is printed and the exit code set. */
+const main = <A>(rt: VentureRuntime, effect: Effect.Effect<A, NaiveError, VentureServices>): Promise<A | undefined> =>
+  rt.runPromiseExit(effect).then((exit) => {
+    if (Exit.isSuccess(exit)) return exit.value;
+    const failure = Cause.findErrorOption(exit.cause);
+    if (failure._tag === "Some") { console.error(describe(failure.value)); process.exitCode = exitCode(failure.value); }
+    else { console.error(Cause.pretty(exit.cause)); process.exitCode = 2; }
+    return undefined;
+  });
+
+export const runMain = <A>(effect: Effect.Effect<A, NaiveError, VentureServices>): Promise<A | undefined> => main(runtime(), effect);
+
+/**
+ * runMain on one business's own runtime, disposed when the work ends: a command that knows which business it is
+ * working in runs it this way, so the spans of that work go to that business's trace files (EE-121), which the
+ * process runtime cannot do because it is pinned to "." (packages/naive/src/engine/venture-program.ts runs a
+ * venture's own programs the same way). Returns undefined on a failure, which it has already printed.
+ */
+export const runMainIn = <A>(dir: string, effect: Effect.Effect<A, NaiveError, VentureServices>): Promise<A | undefined> => {
+  const rt = ventureRuntime(dir);
+  // finally waits for dispose, because it returns a promise, so the runtime is released before the command ends.
+  return main(rt, effect).finally(() => rt.dispose());
 };

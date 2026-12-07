@@ -38,13 +38,13 @@ import { createHash } from "node:crypto";
 import { Effect } from "effect";
 import { join, resolve } from "node:path";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
-import { runMain } from "../core/effect/run.ts";
-import { Refused } from "../core/effect/errors.ts";
+import { runMainIn } from "../core/effect/run.ts";
+import { IoError, NotFound, ParseError, Refused } from "../core/effect/errors.ts";
 import { CODE_OVER_DOCS } from "../core/code-over-docs.ts";
 import { HIDDEN, layoutOf, ventureFile } from "../core/venture-paths.ts";
 import { nowIso } from "../platform/clock.ts";
 import { claudeCode, placesOf, protectedPlaces } from "../engine/harness-sandbox.ts";
-import { functionAgent } from "../engine/agents/function-spec.ts";
+import { findFunctionAgent } from "../engine/agents/function-spec.ts";
 import { DECISIONS, functionFolder } from "./folders.ts";
 
 /** The marker: the files the last install wrote, with the sha256 of each, inside the hidden store. */
@@ -60,6 +60,13 @@ export const SUBAGENTS = ".claude/agents";
 export const KEPT_ROOT = "it says nothing about the hidden store, so an agent that reads only AGENTS.md, such as Codex, is not told to leave .naive/ alone: add that rule yourself, or delete the file and run this again";
 
 const sha = (s: string): string => createHash("sha256").update(s).digest("hex");
+
+/** The text a file holds now, or null when it is not there. A read that fails any other way is not swallowed: only
+ *  NotFound is an answer here, so a file this install cannot read is a failure and never a file it writes over. */
+const heldText = Effect.fnUntraced(function* (path: string): Effect.fn.Return<string | null, IoError, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  return yield* Effect.catchTag(fs.readText(path), "NotFound", () => Effect.succeed(null));
+});
 
 /** One rules file: where it goes, its whole text, and why it is there. */
 export type RuleFile = { path: string; text: string; why: string };
@@ -80,9 +87,6 @@ export type Installed = {
   folder: string; files: RuleFile[];
   wrote: string[]; current: string[]; kept: { path: string; why: string }[]; removed: string[];
 };
-
-/** A function agent's charter and purpose, or nothing when the installed Naive does not know the function. */
-const agentOf = (fn: string) => { try { return functionAgent(fn); } catch { return null; } };
 
 /**
  * The rules at the top of the business folder: what the folder is, how a write happens, and what is never edited.
@@ -132,7 +136,7 @@ export function rootRules(input: Pick<RulesInput, "business" | "phase">): string
  * is built from a route's own logical folders and never reaches a rendered folder. Pure.
  */
 export function functionRules(fn: string, input: Pick<RulesInput, "business">): string {
-  const spec = agentOf(fn);
+  const spec = findFunctionAgent(fn);
   const folder = functionFolder(fn);
   const label = spec?.label ?? folder;
   return [
@@ -180,7 +184,7 @@ export const claudeMd = (): string => [
  * the agent's instructions, workflows and skills are defined. Pure.
  */
 export function subagent(fn: string): string | null {
-  const spec = agentOf(fn);
+  const spec = findFunctionAgent(fn);
   if (!spec) return null;
   return [
     "---",
@@ -258,18 +262,18 @@ export function rulesFor(input: RulesInput): RuleFile[] {
 
 const marker = (dir: string) => join(dir, MARKER);
 
-/** What the last install wrote, by path, with the sha256 it wrote, or nothing when there is no marker. */
-export const lastInstall = (dir: string) => Effect.gen(function* () {
-  const fs = yield* VentureFs;
-  if (!(yield* fs.exists(marker(dir)))) return {} as Record<string, string>;
-  const body = yield* Effect.orElseSucceed(readJson(marker(dir)), () => null);
+/** What the last install wrote, by path, with the sha256 it wrote, or nothing when there is no marker. A marker that
+ *  is there but is not readable JSON fails: it is the store's own file, so a person deletes it and runs again rather
+ *  than have an install treat its own files as a person's and leave a dropped function's rules behind. */
+export const lastInstall = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<Record<string, string>, IoError | ParseError, "naive/VentureFs"> {
+  const body = yield* Effect.catchTag(readJson(marker(dir)), "NotFound", () => Effect.succeed(null));
   const files = body && typeof body === "object" && !Array.isArray(body) ? (body as { files?: unknown }).files : null;
   if (!files || typeof files !== "object" || Array.isArray(files)) return {} as Record<string, string>;
   return Object.fromEntries(Object.entries(files as Record<string, unknown>).filter(([, v]) => typeof v === "string")) as Record<string, string>;
 });
 
 /** Reads the business and works out every rules file it should hold. */
-export const readRules = (dir: string) => Effect.gen(function* () {
+export const readRules = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<RuleFile[], Refused | IoError | NotFound | ParseError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const layout = layoutOf(dir);
   if (layout !== "hidden") return yield* Effect.fail(new Refused({
@@ -301,9 +305,10 @@ export const readRules = (dir: string) => Effect.gen(function* () {
 /**
  * Writes the rules files into the business folder. A file whose words have not changed is left alone; a file a person
  * wrote, or changed after an install wrote it, is kept and said so; a file this install wrote and no longer wants is
- * removed when nobody changed it, with the folder it emptied. Refused on any layout but hidden.
+ * removed when nobody changed it, with the folder it emptied. Refused on any layout but hidden. Named, so one install
+ * is one span in the business's trace (EE-121) with every read and write of it inside.
  */
-export const installRules = (dir: string, { at = nowIso() }: { at?: string } = {}) => Effect.gen(function* () {
+export const installRules = Effect.fn("installRules")(function* (dir: string, { at = nowIso() }: { at?: string } = {}): Effect.fn.Return<Installed, Refused | IoError | NotFound | ParseError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const files = yield* readRules(dir);
   const mine = yield* lastInstall(dir);
@@ -311,7 +316,7 @@ export const installRules = (dir: string, { at = nowIso() }: { at?: string } = {
   const now: Record<string, string> = {};
   for (const f of files) {
     const path = join(dir, f.path);
-    const held = (yield* fs.exists(path)) ? yield* Effect.orElseSucceed(fs.readText(path), () => null) : null;
+    const held = yield* heldText(path);
     if (held === f.text) { current.push(f.path); now[f.path] = sha(f.text); continue; }
     if (held !== null && mine[f.path] !== sha(held)) {
       // A business moved onto this layout holds the AGENTS.md it already had, which says nothing about the store, so
@@ -327,9 +332,10 @@ export const installRules = (dir: string, { at = nowIso() }: { at?: string } = {
   }
   const want = new Set(files.map((f) => f.path));
   for (const [path, was] of Object.entries(mine).sort()) {
-    if (want.has(path) || !(yield* fs.exists(join(dir, path)))) continue;
-    const held = yield* Effect.orElseSucceed(fs.readText(join(dir, path)), () => null);
-    if (held !== null && sha(held) !== was) { kept.push({ path, why: "no longer needed, but a person changed it, so it is kept" }); now[path] = was; continue; }
+    if (want.has(path)) continue;
+    const held = yield* heldText(join(dir, path));
+    if (held === null) continue;
+    if (sha(held) !== was) { kept.push({ path, why: "no longer needed, but a person changed it, so it is kept" }); now[path] = was; continue; }
     yield* fs.remove(join(dir, path));
     removed.push(path);
   }
@@ -359,7 +365,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.error("usage: node packages/naive/src/interfaces/rules.ts <venture dir> [--json]");
     process.exit(2);
   }
-  await runMain(Effect.map(installRules(dir), (r) => {
+  // On this business's own runtime, so the work's spans go to its trace files (EE-121).
+  await runMainIn(dir, Effect.map(installRules(dir), (r) => {
     // The files themselves are on disk, so --json lists where each one went and leaves its words out.
     if (args.includes("--json")) console.log(JSON.stringify({ ...r, files: r.files.map((f) => ({ path: f.path, why: f.why })) }, null, 2));
     else for (const line of rulesReport(r)) console.log(line);

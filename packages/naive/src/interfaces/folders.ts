@@ -37,7 +37,7 @@
 import { Effect } from "effect";
 import { join } from "node:path";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
-import { runMain } from "../core/effect/run.ts";
+import { runMainIn } from "../core/effect/run.ts";
 import { Refused } from "../core/effect/errors.ts";
 import { entriesEffect } from "../core/provenance.ts";
 import { nowIso } from "../platform/clock.ts";
@@ -222,7 +222,7 @@ export function planFolders(input: PlanInput): { pages: Page[]; waiting: Waiting
 const marker = (dir: string) => join(dir, MARKER);
 
 /** What the last run wrote, from the marker, or nothing when there is none. */
-export const lastRun = (dir: string) => Effect.gen(function* () {
+export const lastRun = Effect.fnUntraced(function* (dir: string) {
   const fs = yield* VentureFs;
   if (!(yield* fs.exists(marker(dir)))) return [] as string[];
   const body = yield* Effect.orElseSucceed(readJson(marker(dir)), () => null);
@@ -231,7 +231,7 @@ export const lastRun = (dir: string) => Effect.gen(function* () {
 });
 
 /** Reads the business and works out every page of its folder. */
-export const readFolders = (dir: string, { at = nowIso() }: { at?: string } = {}) => Effect.gen(function* () {
+export const readFolders = Effect.fnUntraced(function* (dir: string, { at = nowIso() }: { at?: string } = {}) {
   const fs = yield* VentureFs;
   const file = ventureFile(dir, "venture.json");
   if (!(yield* fs.exists(file))) return yield* Effect.fail(new Refused({ rule: "no-venture", message: `${dir} is no business folder: it holds no venture record`, hint: "Start one with naive new, or pass the folder of a business." }));
@@ -267,7 +267,7 @@ export const readFolders = (dir: string, { at = nowIso() }: { at?: string } = {}
 });
 
 /** Every record one section's `from` reads: one for a plain path, every name the folder holds for a path with *. */
-const readSection = (dir: string, from: string) => Effect.gen(function* () {
+const readSection = Effect.fnUntraced(function* (dir: string, from: string) {
   const fs = yield* VentureFs;
   if (!from.includes("*")) {
     const file = ventureFile(dir, from);
@@ -286,7 +286,7 @@ const readSection = (dir: string, from: string) => Effect.gen(function* () {
   return out;
 });
 
-const writeMarker = (dir: string, wrote: readonly string[], at: string) => Effect.gen(function* () {
+const writeMarker = Effect.fnUntraced(function* (dir: string, wrote: readonly string[], at: string) {
   const fs = yield* VentureFs;
   yield* fs.writeText(marker(dir), `${JSON.stringify({ says: MARKER_SAYS, at, wrote: [...wrote].sort() }, null, 2)}\n`);
 });
@@ -297,7 +297,7 @@ const writeMarker = (dir: string, wrote: readonly string[], at: string) => Effec
  * a person's own file holds. Refused on any layout but hidden, because on the others a record folder and a function
  * folder can be the same folder on a file system that ignores case.
  */
-export const renderFolders = (dir: string, { at = nowIso() }: { at?: string } = {}) => Effect.gen(function* () {
+export const renderFolders = Effect.fn("renderFolders")(function* (dir: string, { at = nowIso() }: { at?: string } = {}) {
   const fs = yield* VentureFs;
   const layout = layoutOf(dir);
   if (layout !== "hidden") return yield* Effect.fail(new Refused({
@@ -379,7 +379,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.error("usage: node packages/naive/src/interfaces/folders.ts <venture dir> [--json]");
     process.exit(2);
   }
-  await runMain(Effect.map(renderFolders(dir), (r) => {
+  // On this business's own runtime, so the work's spans go to its trace files (EE-121).
+  await runMainIn(dir, Effect.map(renderFolders(dir), (r) => {
     // The pages and the rules files are on disk, so --json lists where each one went and leaves its words out.
     if (args.includes("--json")) console.log(JSON.stringify({
       ...r,

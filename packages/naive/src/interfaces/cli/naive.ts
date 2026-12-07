@@ -531,8 +531,12 @@ else if (cmd === "build" || cmd === "start") {
     // venture already on the layout is brought up to date and a file a person changed is kept.
     if (!dry && layout === "hidden") {
       const { installRules, rulesReport } = await import("../rules.ts");
-      const { runPromise } = await import("../../core/effect/run.ts");
-      for (const line of rulesReport(await runPromise(installRules(dir)))) console.log(line);
+      const { runMainIn } = await import("../../core/effect/run.ts");
+      // On this business's own runtime, so the install's span is written to its trace files (EE-121) instead of
+      // being lost to the process runtime, which is pinned to ".".
+      const installed = await runMainIn(dir, installRules(dir));
+      if (!installed) process.exit(1);
+      for (const line of rulesReport(installed)) console.log(line);
     }
     process.exit(0);
   }
