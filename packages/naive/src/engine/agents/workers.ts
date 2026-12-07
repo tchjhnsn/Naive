@@ -70,6 +70,7 @@ import { TEAMS, readTeam, vacantSeat } from "./teams.ts";
 import { eventBetween, fieldRules, transition, worker, REGISTERED as WORKER_KIND } from "../kinds/worker.ts";
 import type { Actor, Phase, WorkerEvent } from "../kinds/worker.ts";
 import { targetAdmission } from "../kinds/target-part.ts";
+import { roleAdmission } from "../kinds/role.ts";
 import { admit, actorOf, registerDecoder } from "../../platform/graph/admit.ts";
 import type { Actor as GraphActor, Admission } from "../../platform/graph/admit.ts";
 import { nodeId } from "../../platform/graph/machine.ts";
@@ -629,6 +630,8 @@ export const writeRole = (dir: string, input: RoleInput): Effect.Effect<Role, Na
     parentReach: new Map((input.merge ?? []).map((p) => [p, roleReach(p, dir)])),
   });
   if (!plan.ok) return yield* new Refused({ rule: plan.rule, message: plan.error, ...(plan.hint ? { hint: plan.hint } : {}) });
+  const admitted = roleAdmission(null, plan.record, actorOf(isPerson(dir, by) ? "person" : "agent", by));
+  if (admitted.then !== "pass") return yield* new Refused({ rule: admitted.rule, message: admitted.why });
   const v = validateValue("role.schema.json", plan.record);
   if (v.status !== 0) return yield* new SchemaInvalid({ schema: "role.schema.json", errors: (v.stdout + v.stderr).trim().split("\n").filter(Boolean) });
   const file = `${VENTURE_ROLES}/${plan.record.id}/role.json`;
@@ -669,12 +672,17 @@ export const proposePromotions = (dir: string): Effect.Effect<string[], NaiveErr
   return filed;
 });
 
-/** A person makes a temporary role durable: approves its promotion decision as durable and merges it into the role. */
+/**
+ * A person makes a temporary role durable: approves its promotion decision as durable and merges it into the role.
+ * The move is the role kind's promote (packages/naive/src/engine/kinds/role.ts), so whoever is not a person of the
+ * venture, an acting agent included, is refused by the machine.
+ */
 export const promote = (dir: string, role: string, by: string): Effect.Effect<Role, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
-  const refused = refusedPerson(dir, by);
-  if (refused) return yield* new Refused({ rule: "person-only", message: `only a person makes a role durable: ${refused}`, hint: "A lead proposes it with naive workers promotions --propose; a person accepts." });
   const r = loadRoles(dir).get(role);
   if (!r || r.status !== "temporary") return yield* new Refused({ rule: "promotion", message: `${role} is not a temporary role of this venture` });
+  const refused = refusedPerson(dir, by);
+  const admitted = roleAdmission(r, { ...r, status: "durable" }, actorOf(refused ? "agent" : "person", by));
+  if (admitted.then !== "pass") return yield* new Refused({ rule: admitted.rule, message: refused ? `${admitted.why} (${refused})` : admitted.why });
   const id = promotionId(role);
   if (!decisionFile(dir, id)) return yield* new Refused({ rule: "promotion", message: `no decision ${id} proposes ${role} as durable`, hint: "naive workers promotions --propose files it once the role has been deployed enough times." });
   const a = approve(dir, id, { by, answer: "durable" });
@@ -824,12 +832,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 export const defaultSponsor = (dir: string): string => founderName(dir);
 
 /**
- * Loads every node kind into the door's registry (engine/kinds/index.ts) and the worker's and the target part's decoders. The router already imports this module, so a
+ * Loads every node kind into the door's registry (engine/kinds/index.ts) and the worker's, the target part's and the role's decoders. The router already imports this module, so a
  * write finds the decoders without a new import from the router into the kinds. Called once.
  */
 export function loadAuthority(): void {
   registerKinds();
   registerDecoder("worker", (before, after, actor) => workerAdmission(before as Worker | null, after as Worker, actor));
   registerDecoder("target-architecture", (before, after, actor) => targetAdmission(before, after, actor));
+  registerDecoder("role", (before, after, actor) => roleAdmission(before, after, actor));
 }
 loadAuthority();

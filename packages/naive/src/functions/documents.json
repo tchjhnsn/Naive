@@ -2404,13 +2404,25 @@
               "title": "Committed",
               "field": "committed_at"
             }
-          ]
+          ],
+          "requires": {
+            "status": [
+              "committed",
+              "shipped"
+            ]
+          }
         },
         {
           "id": "version-vision",
           "title": "What each version is for",
           "from": "product/versions/*.json",
-          "field": "vision.statement"
+          "field": "vision.statement",
+          "requires": {
+            "status": [
+              "committed",
+              "shipped"
+            ]
+          }
         },
         {
           "id": "included",
@@ -2427,7 +2439,13 @@
               "title": "Id",
               "field": "id"
             }
-          ]
+          ],
+          "requires": {
+            "status": [
+              "committed",
+              "shipped"
+            ]
+          }
         },
         {
           "id": "excluded",
@@ -2452,7 +2470,13 @@
               "title": "Planned for",
               "field": "planned_for"
             }
-          ]
+          ],
+          "requires": {
+            "status": [
+              "committed",
+              "shipped"
+            ]
+          }
         },
         {
           "id": "capabilities",

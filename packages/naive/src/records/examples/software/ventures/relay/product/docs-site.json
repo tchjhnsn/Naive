@@ -28,7 +28,7 @@
       ]
     },
     {
-      "id": "product-design-lead",
+      "id": "products-agent",
       "kind": "agent",
       "roles": [
         "supervision",

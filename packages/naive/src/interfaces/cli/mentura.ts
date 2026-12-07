@@ -4,8 +4,8 @@
 //   mentura routes [--group <phase>] [--json]       the route table, or one route group
 //   mentura groups [--json]                         route groups: the routes each phase needs
 //   mentura ventures [--json]                       ventures in the workspace
-//   mentura init <dir> --id <id> [--phase <phase>] [--layers purpose,governance]
-//                                                   start a venture; --layers turns on only those
+//   mentura init <dir> --id <id> [--phase <phase>] [--layers purpose,governance] [--layout <layout>] [--type <type>] [--mode <mode>]
+//                                                   start a venture; --layers turns on only those, and each other option is init-venture's
 //   mentura add <function> --venture <id> [--group]
 //                                                   import a function (department is the alias for one release): list it and create its folders
 //   mentura upgrade --venture <id>                  alias of naive upgrade: move the venture onto the package folder layout (EE-070, EE-076)
@@ -251,7 +251,7 @@ if (cmd === "init") {
   // The venture scaffold lives in packages/naive/src/engine/init-venture.ts; this passes the options through.
   const id = opt("id");
   if (!action || !id) usage();
-  const pass = ["phase", "parent", "legal-form", "layers"].flatMap((k) => { const v = opt(k); return v !== undefined ? [`--${k}`, v] : []; });
+  const pass = ["phase", "parent", "legal-form", "layers", "layout", "type", "mode"].flatMap((k) => { const v = opt(k); return v !== undefined ? [`--${k}`, v] : []; });
   const p = spawnSync("node", [join(repo, "packages/naive/src/engine/init-venture.ts"), resolve(action), id, ...pass], { stdio: "inherit" });
   process.exit(p.status ?? 1);
 }

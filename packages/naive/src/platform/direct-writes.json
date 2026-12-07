@@ -74,8 +74,8 @@
       "why": "A temporary file for validation, deleted straight after"
     },
     "packages/naive/src/engine/init-venture.ts": {
-      "writes": 7,
-      "why": "Template folders, folder READMEs, .gitkeep files and the root AGENTS.md, which are no records; and cannot move yet: the first venture.json of a structured or src venture, which its schema refuses (owners are null until a person names them, and a src venture has no layers at that point)"
+      "writes": 8,
+      "why": "Template folders, folder READMEs, .gitkeep files and the root AGENTS.md, which are no records; and cannot move yet: the first venture.json of a structured, src or hidden venture, which its schema refuses (owners are null until a person names them, and a src or hidden venture has no layers at that point)"
     },
     "packages/naive/src/engine/lifecycle.ts": {
       "writes": 1,
@@ -84,6 +84,10 @@
     "packages/naive/src/engine/lint-findings.ts": {
       "writes": 1,
       "why": "An append to the lint findings log under .naive/, the one writer for the publish lint and the artifact lint (EE-231); moved here from publish-lint.ts"
+    },
+    "packages/naive/src/engine/migrations/hidden-layout.ts": {
+      "writes": 2,
+      "why": "Cannot move yet: the rename that moves files to the new layout, and the layout field of the venture record, which the upgrade command logs after the migration returns; fold the two when that line moves into the migration"
     },
     "packages/naive/src/engine/migrations/src-layout.ts": {
       "writes": 2,

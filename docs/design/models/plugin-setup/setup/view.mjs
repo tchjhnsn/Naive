@@ -1,0 +1,3 @@
+export const title = "Plugin setup, from install to hosted work";
+export const state = (v) => ({ notInstalled: "Plugin not installed", installed: "Installed", importReview: "Existing project read, migrate decisions open", ready: "Business folder ready", linked: "Linked to the host", working: "Hosted worker running" })[v.st];
+export const step = (a) => ({ PersonInstalls: "a person installs the plugin", Scaffold: "naive new scaffolds the folder [new project]", AgentReadsProject: "agents read the project into records [existing project]", PersonDecidesImport: "a person decides the migrate decisions", PersonLinksHost: "a person links to the host", HostedWorkerRuns: "a hosted worker runs a workflow", PackageComesBack: "the package syncs back" })[a] ?? null;
