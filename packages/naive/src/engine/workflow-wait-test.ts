@@ -23,9 +23,10 @@ import { skippedFor } from "./skipped.ts";
 import type { Handoff } from "./step-judge.ts";
 import { answerStatus, askPerson, personSteps, waitDecisionId, waitName, waitOptions, waitQuestion, type Answered, type Waiting } from "./workflow-wait.ts";
 import { resumeWorkflow, runWorkflow, takenBy, waitsForPerson } from "./workflow-run.ts";
-import { call } from "../router/router.ts";
 
 const repo = new URL("../../../../", import.meta.url).pathname;
+// The router is reached by path, as the other engine tests reach it, so engine does not import router.
+const { call } = (await import(join(repo, "packages/naive/src/router/router.ts"))) as { call: (req: Record<string, unknown>) => Promise<{ ok: boolean }> };
 const RUNNER = join(repo, "packages/naive/src/engine/workflow-run.ts");
 const INTAKE = JSON.parse(readFileSync(join(repo, "packages/naive/src/functions/strategy/workflows/intake.json"), "utf8")) as { steps: Step[] };
 /** The person's steps of the shipped strategy intake, in order, and the first one the run stops at. */
