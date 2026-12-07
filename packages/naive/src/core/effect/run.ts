@@ -33,9 +33,11 @@ export const runPromise = async <A, E>(effect: Effect.Effect<A, E, VentureServic
  * started it (Effect.context) and to its interruption (the AbortSignal of Effect.promise). It is not a second entry
  * point: with the caller's own services, span and signal, each Effect it runs is the caller's work and not a new
  * root. An entry point that is not Effect yet passes runPromise instead, which runs on the process runtime.
+ * It returns the exit's promise chain rather than awaiting it, so the foundation gains no async function of its own
+ * (`check-effect-foundation.ts`); unwrap still throws the tagged error, which rejects the promise the same way.
  */
 export const runIn = <R>(context: Context.Context<R>, signal?: AbortSignal) =>
-  async <A, E>(effect: Effect.Effect<A, E, R>): Promise<A> => unwrap(await Effect.runPromiseExitWith(context)(effect, { signal }));
+  <A, E>(effect: Effect.Effect<A, E, R>): Promise<A> => Effect.runPromiseExitWith(context)(effect, { signal }).then(unwrap);
 
 export const exitCode = (error: NaiveError): 1 | 2 => (error._tag === "CannotRun" ? 2 : 1);
 
