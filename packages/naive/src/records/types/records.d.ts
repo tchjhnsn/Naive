@@ -7523,13 +7523,13 @@ export type Role = {
   extends?: string;
   /** Who holds the role: a person, an agent or either. A person role is never deployed as an agent, and its default_tier, when it has one, is person */
   kind: "person" | "agent" | "either";
-  /** Optional: durable for a library role (the default); temporary for a role a lead wrote for one venture, which only a person makes durable by accepting the promote-role-<id> decision (naive workers promote, EE-235) */
-  status?: "durable" | "temporary";
+  /** Optional: durable for a library role (the default); proposed for a role a lead or a person proposed for one venture and nobody has adopted; temporary for a role a lead wrote for one venture, which only a person makes durable by accepting the promote-role-<id> decision (naive workers promote, EE-235); retired for a role a person retired or a proposal a person dropped, which stays retired. The role kind (packages/naive/src/engine/kinds/role.ts, EE-300) is the one table of these moves */
+  status?: "proposed" | "temporary" | "durable" | "retired";
   /** Optional: the roles this one merges, by id; its pcf and artifacts are the union of theirs and its reach the union of their reaches, never wider than the lead that writes it (naive workers role --merge, EE-235) */
   merged_from?: string[];
-  /** Optional: who wrote a temporary role (naive workers role, EE-235): a lead, or a person */
+  /** Optional: who wrote a proposed or temporary role (naive workers role, EE-235): a lead, or a person */
   proposed_by?: string;
-  /** Optional: when a temporary role was written, an ISO date-time (naive workers role, EE-235) */
+  /** Optional: when a proposed or temporary role was written, an ISO date-time (naive workers role, EE-235) */
   created_at?: string;
   /** True for the founder only: the root of every delegation chain */
   chief_delegator?: boolean;

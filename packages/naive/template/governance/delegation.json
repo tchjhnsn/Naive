@@ -18,9 +18,9 @@
       "expires": null
     },
     {
-      "id": "founder-to-product-design-lead",
+      "id": "founder-to-products-agent",
       "from": "founder",
-      "to": "product-design-lead",
+      "to": "products-agent",
       "classes": ["experience-design"],
       "scope": "product/",
       "may_redelegate": false,

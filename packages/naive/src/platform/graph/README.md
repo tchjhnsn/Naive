@@ -64,7 +64,7 @@ flowchart TD
 
 ## Not built
 
-- Propagation over edges and the checkpoint cache (EE-300, the units after this one). The door admits the worker and the target part. Of the node kinds, the worker, the target part and the gap are built. Admitting the other records is not built.
+- Propagation over edges and the checkpoint cache (EE-300, the units after this one). The door admits the worker, the target part and the role. Of the node kinds, the worker, the target part, the gap and the role are built. Admitting the other records is not built.
 - Signals as a journal. A signal is content-addressed, and the pull's provenance line is the moment the business took it in.
 - Detector ledgers, experiment logs and the definitions ledger as one file each. The registry names them, and `appendLine` refuses them.
 - The field path parser: the machine holds the `FieldPath` type alone and the one parser lives with the document resolver.

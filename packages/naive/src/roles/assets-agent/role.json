@@ -1,0 +1,18 @@
+{
+  "id": "assets-agent",
+  "name": "Assets and facilities agent",
+  "kind": "agent",
+  "function": "assets",
+  "description": "The assets function's agent (EE-123): it runs that function's workflows and writes only the routes the function owns. The function's purpose: Know what equipment and space the venture has, who holds each item, and every lease date that needs a decision before it passes.",
+  "grantable_classes": [],
+  "default_tier": "workhorse",
+  "lint_suites": [],
+  "verified_by": "finance-lead",
+  "skill": "packages/naive/src/functions/assets/agent.md",
+  "pcf": [
+    {
+      "id": "10.0",
+      "raci": "responsible"
+    }
+  ]
+}
