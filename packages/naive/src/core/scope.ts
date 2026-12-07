@@ -39,10 +39,12 @@ const ours = (file: string): boolean => {
   try { return JSON.parse(readFileSync(file, "utf8"))?.schema === "everything-ecosystem"; } catch { return false; }
 };
 
-/** The level dir is: global when it declares a workspace, project when it holds a venture.json, else local.
- *  A folder that is both, a venture at the root of its workspace, is global, because the wider level holds the narrower. */
+/** The level dir is: global when it declares a workspace, project when it holds a venture record, else local.
+ *  A folder that is both, a venture at the root of its workspace, is global, because the wider level holds the narrower.
+ *  A venture on the hidden layout keeps its record at .naive/business.json, so that file counts as well; this file
+ *  imports nothing in the repository, so it spells the path rather than reading BUSINESS from venture-paths.ts. */
 export function scopeOf(dir: string): ScopeLevel {
   if (existsSync(join(dir, WORKSPACE_FILE)) || ours(join(dir, "workspace.json"))) return "global";
-  if (existsSync(join(dir, "venture.json"))) return "project";
+  if (existsSync(join(dir, "venture.json")) || existsSync(join(dir, ".naive", "business.json"))) return "project";
   return "local";
 }

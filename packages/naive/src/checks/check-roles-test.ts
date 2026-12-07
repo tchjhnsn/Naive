@@ -120,8 +120,8 @@ const writer = { id: "technical-writer", name: "Technical writer", kind: "agent"
 const naiveScope = run(repo);
 const roleFiles = readdirSync(join(repo, LIBRARY)).filter((d) => existsSync(join(repo, LIBRARY, d, "role.json"))).length + readdirSync(join(repo, "agents")).filter((d) => existsSync(join(repo, "agents", d, "role.json"))).length;
 t("Naive's own roles under agents/ pass, product-manager beside the library alias it extends", naiveScope.status === 0 && new RegExp(`${roleFiles} role files`).test(naiveScope.out), naiveScope.out);
-t("a Naive role that extends a library role may leave out what it inherits", broken(naive({ id: "pm", name: "PM", kind: "agent", extends: "product-design-lead", description: "Naive's PM." })).status === 0);
-t("a Naive role whose id is the alias of the role it extends passes", broken(naive({ id: "product-manager", name: "PM", kind: "agent", extends: "product-design-lead", description: "Naive's PM." })).status === 0);
+t("a Naive role that extends a library role may leave out what it inherits", broken(naive({ id: "pm", name: "PM", kind: "agent", extends: "products-agent", description: "Naive's PM." })).status === 0);
+t("a Naive role whose id is the alias of the role it extends passes", broken(naive({ id: "product-manager", name: "PM", kind: "agent", extends: "products-agent", description: "Naive's PM." })).status === 0);
 fails("a Naive role whose id is another role's alias, without extending it, fails", naive({ id: "product-manager", name: "PM", kind: "agent", extends: "builder", description: "Naive's PM." }), /alias product-manager is already a role id/);
 fails("extending a role the library lacks fails", naive({ id: "pm", name: "PM", kind: "agent", extends: "wizard", description: "x" }), /agents\/pm\/role.json: extends wizard, which is not a library role/);
 fails("a Naive agent role with no extends must carry what delegation needs", naive({ id: "pm", name: "PM", kind: "agent", description: "x" }), /agents\/pm\/role.json: does not match role.schema.json/);

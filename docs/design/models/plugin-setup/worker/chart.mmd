@@ -1,0 +1,15 @@
+---
+title: "Digital worker (built)"
+---
+stateDiagram-v2
+  s0: Proposed
+  s1: Active, writes inside its permission
+  s2: Ended
+  s3: Suspended
+  [*] --> s0
+  s0 --> s1: a person activates it
+  s0 --> s2: it ends or expires
+  s1 --> s2: it ends or expires
+  s1 --> s3: it is suspended
+  s3 --> s1: a person resumes it
+  s3 --> s2: it ends or expires

@@ -1,0 +1,14 @@
+---
+title: "Connection (a tool an agent requires or prefers)"
+---
+stateDiagram-v2
+  s0: Declared by the agent, not filled
+  s1: Connected
+  s2: Failing
+  s3: Revoked
+  [*] --> s0
+  s0 --> s1: a person connects a tool for it
+  s1 --> s2: calls to it fail
+  s1 --> s3: a person revokes it
+  s2 --> s1: calls succeed again
+  s2 --> s3: a person revokes it

@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { catalog, foldersOf } from "./departments.ts";
 import { seedPrograms } from "./research-programs.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { writeRecord, writerFromEnv } from "../store/record-write.ts";
 import type { Venture } from "../records/types/records.d.ts";
 
@@ -21,12 +21,12 @@ const args = process.argv.slice(2);
 const group = args.includes("--group");
 const [dir, id] = args.filter((a) => !a.startsWith("--"));
 if (!dir || !id) { console.error("usage: node packages/naive/src/engine/add-department.ts <venture dir> <department id> [--group]"); process.exit(2); }
-if (!existsSync(join(dir, "venture.json"))) { console.error(`${dir} has no venture.json`); process.exit(2); }
+if (!isVentureDir(dir)) { console.error(`${dir} is not a venture: it holds no venture record`); process.exit(2); }
 const all = catalog();
 const d = all.find((x) => x.id === id);
 if (!d) { console.error(`unknown department ${id}: one of ${all.map((x) => x.id).join(", ")}`); process.exit(2); }
 
-const venture: Venture = JSON.parse(readFileSync(join(dir, "venture.json"), "utf8"));
+const venture: Venture = JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8"));
 const layersOn = ["operations", ...(venture.layers?.governance ? ["governance"] : [])];
 const held = foldersOf(dir).filter((f) => f.tag?.department === id).map((f) => f.layer);
 const tag = { department: d.id, value_chain: d.value_chain, apqc: d.apqc.id };

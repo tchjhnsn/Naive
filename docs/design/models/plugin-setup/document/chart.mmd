@@ -1,0 +1,34 @@
+---
+title: "Document (for example the product roadmap), by rung"
+---
+stateDiagram-v2
+  direction LR
+  state "At the same time" as all {
+    state "Reading copy" as r0 {
+      s0: Missing
+      s1: Drafted
+      s2: Approved
+      s3: Stale
+      [*] --> s0
+      s0 --> s1: the agent drafts it from records
+      s1 --> s2: a person approves it
+      s2 --> s3: a record it binds changes
+      s3 --> s1: the agent drafts it from records
+    }
+    --
+    state "Live page" as r1 {
+      s4: Missing
+      s5: Drafted
+      s6: Approved
+      s7: Stale
+      s8: Published
+      [*] --> s4
+      s4 --> s5: the agent builds the live page [when Approved]
+      s5 --> s6: a person approves the page
+      s5 --> s7: a record it binds changes
+      s6 --> s7: a record it binds changes
+      s6 --> s8: it publishes [public-commitment decided]
+      s7 --> s5: the agent builds the live page [when Approved]
+      s8 --> s7: a record it binds changes
+    }
+  }

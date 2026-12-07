@@ -1,0 +1,17 @@
+---
+title: "Model access for hosted agents"
+---
+stateDiagram-v2
+  s0: Not set
+  s1: Our gateway
+  s2: Business's own key
+  s3: Failing
+  [*] --> s0
+  s0 --> s1: a person picks our gateway
+  s0 --> s2: a person adds their own key
+  s1 --> s2: a person adds their own key
+  s1 --> s3: model calls fail
+  s2 --> s0: a person revokes the key
+  s2 --> s3: model calls fail
+  s3 --> s0: a person revokes the key
+  s3 --> s1: calls succeed on the gateway

@@ -1,0 +1,18 @@
+{
+  "id": "strategy-agent",
+  "name": "Strategy agent",
+  "kind": "agent",
+  "function": "strategy",
+  "description": "The strategy function's agent (EE-123): it runs that function's workflows and writes only the routes the function owns. The function's purpose: Decide what the venture is for, whom it serves and what it will not do, and check those choices against the evidence on a fixed cadence.",
+  "grantable_classes": [],
+  "default_tier": "workhorse",
+  "lint_suites": [],
+  "verified_by": "strategy-lead",
+  "skill": "packages/naive/src/functions/strategy/agent.md",
+  "pcf": [
+    {
+      "id": "1.0",
+      "raci": "responsible"
+    }
+  ]
+}
