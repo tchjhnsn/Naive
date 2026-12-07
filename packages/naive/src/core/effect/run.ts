@@ -1,11 +1,13 @@
 // Running Naive's Effects from code that is not Effect yet, and from a CLI (EE-125).
 //   - runSync / runPromise give the old plain-value and Promise shapes, so a module moved to Effect keeps its
 //     existing exports and callers do not change in the same PR;
+//   - runIn is for a Promise pipeline an Effect started: it runs that pipeline's Effects in the caller's own
+//     services, span and interruption, so nothing in the middle becomes a second entry point;
 //   - exitCode maps a failure to Naive's CLI convention: 2 when a check cannot run, else 1;
 //   - runMain runs a CLI's Effect, prints a failure in one line and sets process.exitCode.
 // All three run through one venture runtime for the process (EE-161), with the default layer (NodeFs). Older
 // callers pass absolute paths, so it serves the working directory (".") and is never disposed.
-import { Cause, type Effect, Exit, Tracer } from "effect";
+import { Cause, type Context, Effect, Exit, Tracer } from "effect";
 import type { NaiveError } from "./errors.ts";
 import { ventureRuntime, type VentureRuntime, type VentureServices } from "./runtime.ts";
 
@@ -25,6 +27,15 @@ const unwrap = <A, E>(exit: Exit.Exit<A, E>): A => {
 export const runSync = <A, E>(effect: Effect.Effect<A, E, VentureServices>): A => unwrap(runtime().runSyncExit(effect));
 
 export const runPromise = async <A, E>(effect: Effect.Effect<A, E, VentureServices>): Promise<A> => unwrap(await runtime().runPromiseExit(effect));
+
+/**
+ * A runner for the Effects a Promise pipeline still runs in the middle, bound to the services of the Effect that
+ * started it (Effect.context) and to its interruption (the AbortSignal of Effect.promise). It is not a second entry
+ * point: with the caller's own services, span and signal, each Effect it runs is the caller's work and not a new
+ * root. An entry point that is not Effect yet passes runPromise instead, which runs on the process runtime.
+ */
+export const runIn = <R>(context: Context.Context<R>, signal?: AbortSignal) =>
+  async <A, E>(effect: Effect.Effect<A, E, R>): Promise<A> => unwrap(await Effect.runPromiseExitWith(context)(effect, { signal }));
 
 export const exitCode = (error: NaiveError): 1 | 2 => (error._tag === "CannotRun" ? 2 : 1);
 
