@@ -31,8 +31,11 @@
 //   naive loop [plan|tick|watch|mode ...]
 //
 // plan() and modeFor() are pure. Whether to ask, start, skip or wait is the loop occurrence kind's table
-// (packages/naive/src/engine/kinds/loop-occurrence.ts, EE-300), which plan() and tick() ask. Reading and writing files
-// is an Effect through VentureFs (EE-125).
+// (packages/naive/src/engine/kinds/loop-occurrence.ts, EE-300), which plan() and tick() ask, with each occurrence's
+// state read from its question and its run log lines, so it holds across ticks. The loop's own reads and writes (the
+// config, the run log, the decisions it reads, the lock) are Effects through VentureFs (EE-125). Three calls still are
+// not: filing a question goes through decisions.ts's sync `propose` and `decisionFile`, which write and read outside
+// VentureFs, and starting a workflow is `startAgent`'s spawnSync, which blocks the fiber while the run lasts.
 
 import { Duration, Effect, Schedule } from "effect";
 import { spawnSync } from "node:child_process";
@@ -47,13 +50,14 @@ import { actingAgent, agentFromEnv, recordEffect, withLockFileEffect } from "../
 import { envCommand } from "../core/runtime.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { decisionFile, propose } from "./decisions.ts";
-import { dueFor, recordRun, workflowsOf } from "./due.ts";
+import { dueFor, readRuns, recordRun, workflowsOf } from "./due.ts";
 import type { CoveringBox, DueEntry } from "./due.ts";
 import { CONFIG, writeConfigEffect } from "./naive-config.ts";
 import { functionsOfEffect } from "./research-programs.ts";
 import { skippedFor } from "./skipped.ts";
 import { now as clockNow, nowMs } from "../platform/clock.ts";
 import { nextEvent, occurrenceState, transition } from "./kinds/loop-occurrence.ts";
+import type { OccurrenceRun } from "./kinds/loop-occurrence.ts";
 import type { OccurrenceEvent, OccurrencePayload, OccurrenceState } from "./kinds/loop-occurrence.ts";
 
 export const MODES = ["manual", "ask", "auto"] as const;
@@ -121,7 +125,7 @@ export function askId(e: Pick<DueEntry, "workflow" | "last_done" | "last_failed"
  * (packages/naive/src/engine/kinds/loop-occurrence.ts): the occurrence's state is read from its question, and the
  * first move the table allows is the action.
  */
-export function plan(entries: readonly DueEntry[], cfg: LoopConfig | undefined, asked: ReadonlyMap<string, Asked>, canStart: boolean): LoopStep[] {
+export function plan(entries: readonly DueEntry[], cfg: LoopConfig | undefined, asked: ReadonlyMap<string, Asked>, canStart: boolean, runs: readonly LoopRun[] = [], now: string = ""): LoopStep[] {
   return entries.filter((e) => e.status === "due" || e.status === "blocked").map((e): LoopStep => {
     const { mode, from } = modeFor(cfg, e.workflow, e.time_box);
     const base = { workflow: e.workflow, role: e.role, mode, from, due: e.why };
@@ -131,8 +135,8 @@ export function plan(entries: readonly DueEntry[], cfg: LoopConfig | undefined, 
     if (!e.in_phase && from !== "workflow" && from !== "time-box") return { ...base, action: "leave", decision: null, why: "The venture's phase does not list it as active, and no mode is set for this workflow by name or by an open time box." };
     const decision = askId(e);
     const said = asked.get(decision);
-    const state = occurrenceState(said);
-    const next = nextEvent(state, payloadOf(mode, e, said));
+    const state = occurrenceState(said, occurrenceRuns(runs, e));
+    const next = nextEvent(state, payloadOf(mode, e, said, now));
     const reason = e.last_failed ? `Its last run failed on ${e.last_failed.slice(0, 10)}, so the loop asks before it starts it again.` : `Its mode is ask (${where}).`;
     const start = (decision: string | null, why: string): LoopStep => canStart
       ? { ...base, action: "start", decision, why }
@@ -140,15 +144,30 @@ export function plan(entries: readonly DueEntry[], cfg: LoopConfig | undefined, 
     if (next?.event === "start") return said?.status === "decided" && said.answer === "start" ? start(decision, `A person answered start on ${decision}.`) : start(null, `Its mode is auto (${where}).`);
     if (next?.event === "skip") return { ...base, action: "skip", decision, why: `A person answered skip on ${decision}.` };
     if (next?.event === "ask") return { ...base, action: "ask", decision, why: reason };
+    if (state === "started" || state === "failed" || state === "skipped") return { ...base, action: "leave", decision, why: `The run log says this occurrence (${decision}) is already ${state}, so its answer does not act again.` };
+    if (said?.status === "decided" && said.answer === "skip") return { ...base, action: "wait", decision, why: `A person answered skip on ${decision}, and a skip lands only after the last run${e.last_failed ?? e.last_done ? ` (${e.last_failed ?? e.last_done})` : ""}.` };
     if (mode === "manual" || !said) return { ...base, action: "leave", decision: null, why: `Its mode is manual (${where}): a person starts it.` };
     if (said.status !== "decided") return { ...base, action: "wait", decision, why: `${reason} The decision ${decision} is ${said.status}.` };
     return { ...base, action: "wait", decision, why: `The decision ${decision} is answered "${said.answer ?? ""}", which is neither start nor skip.` };
   });
 }
 
-/** What the occurrence kind reads: the mode, whether the last run failed, and a person's answer once the question is decided. */
-const payloadOf = (mode: LoopMode, e: Pick<DueEntry, "last_failed">, said: Asked | undefined): OccurrencePayload =>
-  ({ mode, failed: e.last_failed !== null, answer: said?.status === "decided" ? said.answer : null });
+/** What the occurrence kind reads: the mode, whether the last run failed, a person's answer once the question is decided, the tick's time and the last run's. */
+const payloadOf = (mode: LoopMode, e: Pick<DueEntry, "last_failed" | "last_done">, said: Asked | undefined, at: string): OccurrencePayload =>
+  ({ mode, failed: e.last_failed !== null, answer: said?.status === "decided" ? said.answer : null, at, lastRun: e.last_failed ?? e.last_done });
+
+/** A run log line as the loop reads it for an occurrence. */
+export type LoopRun = OccurrenceRun & { readonly workflow: string; readonly by: string };
+
+/**
+ * The run log lines of one occurrence: a line that names its askId (a skip is recorded `by: decision <askId>`), or any
+ * line of the workflow written after the run the askId keeps (every line, for an occurrence before any run). Read with
+ * no regard to the tick's time, so a run recorded after an earlier --at still settles the occurrence it started.
+ */
+export function occurrenceRuns(runs: readonly LoopRun[], e: Pick<DueEntry, "workflow" | "last_done" | "last_failed">): LoopRun[] {
+  const id = askId(e), base = e.last_failed ?? e.last_done;
+  return runs.filter((r) => r.workflow === e.workflow && (r.by === `decision ${id}` || base === null || Date.parse(r.at) > Date.parse(base)));
+}
 
 /** `loops` from the venture's naive.config.json. */
 export const loopConfig = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<LoopConfig | undefined, IoError | ParseError, "naive/NaiveConfig"> {
@@ -160,6 +179,7 @@ const askedFor = Effect.fnUntraced(function* (dir: string, entries: readonly Due
   const out = new Map<string, Asked>();
   for (const e of entries.filter((x) => x.status === "due")) {
     const id = askId(e);
+    // Still sync: decisions.ts's decisionFile reads the decisions folder outside VentureFs, and has no Effect form.
     const file = yield* Effect.try({ try: () => decisionFile(dir, id), catch: (cause) => new CannotRun({ message: `cannot find the loop's decision ${id} in ${dir}`, cause }) });
     if (!file) continue;
     const d = (yield* readJson(ventureFile(dir, file))) as { status?: string; answer?: string | null };
@@ -171,12 +191,14 @@ const askedFor = Effect.fnUntraced(function* (dir: string, entries: readonly Due
 /** What a tick would do at `now`. Writes nothing. */
 export const planFor = Effect.fnUntraced(function* (dir: string, now: string, canStart: boolean = envCommand("NAIVE_AGENT_CMD") !== undefined): Effect.fn.Return<LoopStep[], NaiveError, "naive/VentureFs" | "naive/NaiveConfig"> {
   const entries = yield* dueFor(dir, now);
-  return plan(entries, yield* loopConfig(dir), yield* askedFor(dir, entries), canStart);
+  return plan(entries, yield* loopConfig(dir), yield* askedFor(dir, entries), canStart, yield* readRuns(dir), now);
 });
 
 /**
  * Starts the workflow as its function agent through the observed runner (EE-256), in its own process, which records the
  * run with its proof. Exit 0 when the run verifies, 1 when it failed or does not verify, 3 when it did not start.
+ * Still sync: spawnSync blocks the fiber for as long as the run lasts. Naive has no Effect path for starting a
+ * process, and the Starter type is a plain callable the tests hand in.
  */
 export const startAgent: Starter = Object.assign((dir: string, step: LoopStep) => {
   const p = spawnSync(process.execPath, [fileURLToPath(new URL("./workflow-run.ts", import.meta.url)), dir, step.workflow, "--as", step.role], { stdio: ["ignore", "inherit", "inherit"] });
@@ -204,18 +226,20 @@ export const tick = Effect.fnUntraced(function* (dir: string, now: string, opts:
   const work = Effect.gen(function* () {
     const entries = yield* dueFor(dir, now);
     const asked = yield* askedFor(dir, entries);
-    const steps = plan(entries, yield* loopConfig(dir), asked, opts.canStart ?? (opts.start !== undefined || envCommand("NAIVE_AGENT_CMD") !== undefined));
+    const runs = yield* readRuns(dir);
+    const steps = plan(entries, yield* loopConfig(dir), asked, opts.canStart ?? (opts.start !== undefined || envCommand("NAIVE_AGENT_CMD") !== undefined), runs, now);
     const byWorkflow = new Map(entries.map((e) => [e.workflow, e]));
     const out: LoopResult[] = [];
     let started = 0;
     for (const s of steps) {
       const e = byWorkflow.get(s.workflow);
       const said = e ? asked.get(askId(e)) : undefined;
-      const from = occurrenceState(said);
-      const payload = payloadOf(s.mode, e ?? { last_failed: null }, said);
+      const from = occurrenceState(said, e ? occurrenceRuns(runs, e) : []);
+      const payload = payloadOf(s.mode, e ?? { last_failed: null, last_done: null }, said, now);
       if (s.action === "ask" && s.decision) {
         const id = s.decision;
         yield* occurrenceMove(s, from, "ask", payload);
+        // Still sync: decisions.ts's propose writes the decision record outside VentureFs, and has no Effect form.
         const filed = yield* Effect.try({
           try: () => propose(dir, { id, question: `Start ${s.workflow} now?`, note: `${s.due} ${s.why} Answer start and the loop starts it as ${s.role} on its next tick. Answer skip and this occurrence is recorded as skipped.`, options: ["start", "skip"] }, { agentId: ASKER, via: "cli" }),
           catch: (cause) => new CannotRun({ message: `cannot file ${id}`, cause }),

@@ -36,7 +36,7 @@ export const isFunction = (fn: string) => catalog().some((d: { id: string }) => 
 
 /** The functions a venture lists in venture.json departments, in the catalog's order. Unknown ids are left out. */
 export function functionsOf(dir: string): string[] {
-  const f = join(dir, "venture.json");
+  const f = ventureFile(dir, "venture.json");
   if (!existsSync(f)) return [];
   const listed = new Set<unknown>(JSON.parse(readFileSync(f, "utf8")).departments ?? []);
   return catalog().map((d: { id: string }) => d.id).filter((id: string) => listed.has(id));
@@ -44,7 +44,7 @@ export function functionsOf(dir: string): string[] {
 
 /** functionsOf as an Effect: venture.json read through VentureFs. The catalog is the package's own departments.json. */
 export const functionsOfEffect = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<string[], IoError | NotFound | ParseError, "naive/VentureFs"> {
-  const f = join(dir, "venture.json");
+  const f = ventureFile(dir, "venture.json");
   if (!(yield* (yield* VentureFs).exists(f))) return [];
   const venture = (yield* readJson(f)) as { departments?: unknown[] };
   const listed = new Set<unknown>(venture.departments ?? []);

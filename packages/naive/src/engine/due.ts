@@ -257,7 +257,7 @@ export const reportedPackage = Effect.fnUntraced(function* (dir: string, { file,
 
 /** What is due for a venture at `now`. */
 export const dueFor = Effect.fnUntraced(function* (dir: string, now: string, only?: string): Effect.fn.Return<DueEntry[], NaiveError, "naive/VentureFs"> {
-  const venture = (yield* readJson(join(dir, "venture.json"))) as { phase?: string };
+  const venture = (yield* readJson(ventureFile(dir, "venture.json"))) as { phase?: string };
   const active = venture.phase ? new Set((yield* loadPhase(venture.phase)).workflows) : new Set<string>();
   const written = (yield* entriesEffect(dir)).flatMap((e) => (e.route && e.at && LIVE.has(e.activity) ? [{ route: e.route, at: e.at }] : []));
   return due(yield* workflowsOf(dir, only), yield* readRuns(dir), written, now, active, yield* readTimeBoxes(dir), yield* blockedForEffect(dir));

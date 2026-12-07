@@ -144,9 +144,9 @@ def loop_occurrence : Table := {
   moves := [
     { src := "due", event := "ask", to := some "asked", guards := ["asks"] },
     { src := "asked", event := "start", to := some "started", guards := ["answered-start"] },
-    { src := "due", event := "start", to := some "started", guards := ["auto"] },
-    { src := "asked", event := "start", to := some "started", guards := ["auto"] },
-    { src := "asked", event := "skip", to := some "skipped", guards := ["answered-skip"] },
+    { src := "due", event := "start", to := some "started", guards := ["auto", "not-answered-skip"] },
+    { src := "asked", event := "start", to := some "started", guards := ["auto", "not-answered-skip"] },
+    { src := "asked", event := "skip", to := some "skipped", guards := ["answered-skip", "after-last-run"] },
     { src := "started", event := "run-failed", to := some "failed", guards := [] }
   ]
 }

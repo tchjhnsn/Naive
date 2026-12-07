@@ -11,7 +11,7 @@ import type { OccurrencePayload } from "./loop-occurrence.ts";
 let failed = 0;
 const expect = (name: string, ok: boolean, detail: unknown = ""): void => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${JSON.stringify(detail)}`}`); if (!ok) failed++; };
 
-const payloads: OccurrencePayload[] = MODES.flatMap((mode) => [false, true].flatMap((failedRun) => [null, "start", "skip", "later"].map((answer) => ({ mode, failed: failedRun, answer }))));
+const payloads: OccurrencePayload[] = MODES.flatMap((mode) => [false, true].flatMap((failedRun) => [null, "start", "skip", "later"].map((answer) => ({ mode, failed: failedRun, answer, at: "2026-06-15T02:00:00.000Z", lastRun: null }))));
 const all = STATES.flatMap((s) => EVENTS.flatMap((e) => payloads.flatMap((p) => (["loop", "evidence"] as const).map((by) => ({ s, e, p, by, r: transition(s, e, p, by) })))));
 
 expect("the table breaks no rule every kind is held to", kindProblems(new Map(REGISTERED.map((k) => [k.id, k]))).length === 0, kindProblems(new Map(REGISTERED.map((k) => [k.id, k]))));
@@ -25,7 +25,7 @@ expect("only started has a failed run, and only the evidence reader records one"
 // Manual: the loop moves nothing.
 expect("in manual mode the loop asks nothing, starts nothing and skips nothing, even on an answer", all.filter((x) => x.p.mode === "manual" && x.by === "loop" && x.e !== "run-failed").every((x) => !x.r.moved));
 // Ask and auto.
-const ask = (o: Partial<OccurrencePayload> = {}): OccurrencePayload => ({ mode: "ask", failed: false, answer: null, ...o });
+const ask = (o: Partial<OccurrencePayload> = {}): OccurrencePayload => ({ mode: "ask", failed: false, answer: null, at: "2026-06-15T02:00:00.000Z", lastRun: null, ...o });
 expect("ask mode asks about a due occurrence", transition("due", "ask", ask()).to === "asked" && transition("due", "start", ask()).refused?.rule === "guard");
 expect("auto starts a due occurrence whose last run did not fail", transition("due", "start", ask({ mode: "auto" })).to === "started");
 expect("auto asks first when the last run failed, and does not start", transition("due", "ask", ask({ mode: "auto", failed: true })).to === "asked" && transition("due", "start", ask({ mode: "auto", failed: true })).refused?.rule === "guard");
@@ -34,6 +34,12 @@ expect("a person's start starts it and a person's skip skips it", transition("as
 expect("a skip comes only after a question", transition("due", "skip", ask({ answer: "skip" })).refused?.rule === "no-row");
 expect("the first move the table allows is the loop's next action", nextEvent("due", ask())?.event === "ask" && nextEvent("due", ask({ mode: "auto" }))?.event === "start" && nextEvent("asked", ask({ answer: "start" }))?.event === "start" && nextEvent("asked", ask({ answer: "skip" }))?.event === "skip" && nextEvent("due", ask({ mode: "manual" })) === null);
 expect("an occurrence with no question is due, and one with a question is asked", occurrenceState(undefined) === "due" && occurrenceState({ status: "open", answer: null }) === "asked" && occurrenceState({ status: "withdrawn", answer: null }) === "asked");
+expect("its run log lines settle it across ticks: the latest is skipped, failed, or a finished run that leaves it started", occurrenceState({ status: "decided", answer: "skip" }, [{ outcome: "skipped", at: "2026-06-15T03:00:00.000Z" }]) === "skipped" && occurrenceState({ status: "decided", answer: "start" }, [{ outcome: "done", at: "2026-06-15T03:00:00.000Z" }]) === "started" && occurrenceState(undefined, [{ outcome: "done", at: "2026-06-15T03:00:00.000Z" }, { outcome: "failed", at: "2026-06-15T04:00:00.000Z" }]) === "failed");
+// A decided answer wins over the mode: auto does not start an occurrence a person answered skip on.
+expect("a decided skip wins over auto: the loop skips and does not start", transition("asked", "start", ask({ mode: "auto", answer: "skip" })).refused?.rule === "guard" && nextEvent("asked", ask({ mode: "auto", answer: "skip" }))?.event === "skip" && transition("due", "start", ask({ mode: "auto", answer: "skip" })).refused?.rule === "guard" && transition("asked", "start", ask({ mode: "auto", answer: "start" })).to === "started");
+// The model's TheLoopSkips: a skip lands only after the last run.
+const last = "2026-06-15T02:00:00.000Z";
+expect("a skip at or before the last run is refused, and one after it lands", transition("asked", "skip", ask({ answer: "skip", lastRun: last, at: last })).refused?.rule === "guard" && transition("asked", "skip", ask({ answer: "skip", lastRun: last, at: "2026-06-15T01:00:00.000Z" })).refused?.rule === "guard" && transition("asked", "skip", ask({ answer: "skip", lastRun: last, at: "2026-06-15T03:00:00.000Z" })).to === "skipped" && nextEvent("asked", ask({ answer: "skip", lastRun: last, at: last })) === null);
 
 // The model's bug path, as the kind now meets it. A run fails, a person answers start on the question about it,
 // the restart fails again; if the second failure fell under the same occurrence, the loop would start it again on
