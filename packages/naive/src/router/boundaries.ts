@@ -18,7 +18,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, physical, ventureFile } from "../core/venture-paths.ts";
 import { git as runGit, refusedBy } from "../core/runtime.ts";
 import { ROOT, dataModelFile, readDataModel, readSchema, schemaFile, schemaNameOf } from "../records/index.ts";
 import { validateFile as checkFile } from "../records/validate.ts";
@@ -77,7 +77,9 @@ export function minimalVenture(dir: string) {
  * fields are there, its id and phase are valid. The full schema check stays in packages/naive/src/records/validate.ts.
  */
 export function ventureHealth(dir: string): Health | null {
-  const file = join(dir, "venture.json");
+  // Where the layout keeps the venture record: venture.json at the top, or .naive/business.json in the hidden
+  // layout, which is also the name every line below reports, so the recovery steps name a file that is there.
+  const file = ventureFile(dir, "venture.json"), at = physical(dir, "venture.json");
   let problem = jsonProblem(file);
   if (!problem) {
     const v = load(file), s = VENTURE_SCHEMA();
@@ -89,12 +91,12 @@ export function ventureHealth(dir: string): Health | null {
     else if (typeof v.layers !== "object" || v.layers === null) problem = "has layers that are not an object";
   }
   if (!problem) return null;
-  const tracked = runGit("restoring venture.json from git", ["-C", dir, "ls-files", "--error-unmatch", "venture.json"], { encoding: "utf8" });
+  const tracked = runGit(`restoring ${at} from git`, ["-C", dir, "ls-files", "--error-unmatch", at], { encoding: "utf8" });
   const git = tracked.status === 0, refused = refusedBy(tracked);
   return {
-    scope: "venture", file, problem: `venture.json ${problem}`,
+    scope: "venture", file, problem: `${at} ${problem}`,
     recovery: [
-      ...(git ? [`Restore the last committed version: git -C ${dir} checkout -- venture.json`] : []),
+      ...(git ? [`Restore the last committed version: git -C ${dir} checkout -- ${at}`] : []),
       ...(refused ? [refused.message] : []),
       `Fix it by hand: it must be a JSON object with ${VENTURE_SCHEMA().required.join(", ")}`,
       `Or rebuild a minimal one, keeping the broken file in _private/: node packages/naive/src/router/boundaries.ts recover ${dir} --confirm recover`,
@@ -209,7 +211,7 @@ export function starOf(file: string, patterns: string[]): string | null {
 // A venture's files, skipping dot folders, nested ventures and the root's private folders (as the router does).
 function files(d: string, base = d): string[] {
   return existsSync(d) ? readdirSync(d, { withFileTypes: true }).flatMap((e) => e.name.startsWith(".") ? [] : e.isDirectory()
-    ? (existsSync(join(d, e.name, "venture.json")) || (d === base && e.name.startsWith("_")) ? [] : files(join(d, e.name), base)) : [join(d, e.name).slice(base.length + 1)]) : [];
+    ? (isVentureDir(join(d, e.name)) || (d === base && e.name.startsWith("_")) ? [] : files(join(d, e.name), base)) : [join(d, e.name).slice(base.length + 1)]) : [];
 }
 
 /** Rebuilds a broken venture.json (E-8): the broken file moves to _private/, and a minimal one takes its place. */
