@@ -102,7 +102,7 @@ stateDiagram-v2
 - Nothing feeds the route its edges at runtime, because the capability and the prerequisite are not kinds and propagation is not built; the router still asks the locks and the gate directly.
 - The target part, the gap, the route, the role and the permission configuration are built. Every other kind of the venture graph (EE-300, the units after this one) is not built.
 - The worker kind's `timers`, so nothing fires the expiry on its own; the eleventh unit owns it.
-- `stored.intents`, so a write is not yet decoded into events, and `stored.write` projects the status alone while `movePlan` still stamps who activated or ended a worker and when; the tenth unit owns both.
+- The worker kind's `stored.intents`, so its writes are not decoded into events the way the role's, the target part's and the permission configuration's are, and `stored.write` projects the status alone while `movePlan` still stamps who activated or ended a worker and when; the tenth unit owns both.
 - A command that drafts, activates or widens a permission configuration, so a person's write through the router does it, and the tooling a permission record carries, which K7 of the plugin setup build plan owns.
 - A command that retires a role or drops a proposal, a guard that only a lead or a person adopts a role (`rolePlan` still decides it), refusing a worker deployed as a retired role, and a Lean file of the role's own properties beside `Naive/Workers.lean`; the generated cases cover its table.
 - The guard on `propose` that a deployer deploys only its own role or below, which is `deployPlan`'s rule until the door lands; the seventh unit owns it.
