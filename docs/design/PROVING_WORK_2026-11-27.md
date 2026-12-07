@@ -122,7 +122,7 @@ Steps:
 3. If its agent wrote before the crash, those lines are gathered with the second attempt's lines and both count as evidence. The record may be written twice (in the test, two drafts); the router keeps both lines.
 4. The run is recorded once and the open run in `.naive/durable-runs/` is closed.
 
-Failure path: with the memory engine nothing survives the process, so the next start opens a new run from the first step. Ends: the run line is written.
+Failure path: with the memory engine (the default) no step result survives the process, but `openRun` still returns the same run id, because the run is closed only when it succeeds. The next start reruns every step under the same `run:<run>/<step>` sessions with new starts, so the lines the first attempt wrote fall before the new windows and those steps are unproven. TLC shows it on `WorkflowRunFixed.cfg` with `Durable` set to false (13 states). This is not fixed here. Ends: the run line is written.
 
 ```mermaid
 sequenceDiagram
@@ -157,6 +157,7 @@ sequenceDiagram
 
 ### What the model does not cover
 
+- The `began/<step>` fix helps only the durable engines (sqlite, postgres). On the memory engine a crashed run is reopened under the same id with every step rerun, and its earlier lines leave those steps unproven (flow 3 above, not fixed).
 - Two runs of one workflow and subject at once share a run id and its sessions (`Concurrent.cfg` above). A lock that keeps them apart is not built.
 - A judge step killed after its answer line was logged and before its result was stored asks the judge again; the model has no judge step.
 - A crash inside the agent's own writes, between the record and its provenance line, is the router's concern and is not modelled here.
