@@ -42,7 +42,7 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { runMain } from "../core/effect/run.ts";
-import { Refused } from "../core/effect/errors.ts";
+import { IoError, Refused } from "../core/effect/errors.ts";
 import { entriesEffect } from "../core/provenance.ts";
 import { nowIso } from "../platform/clock.ts";
 import { HIDDEN, layoutOf, ventureFile } from "../core/venture-paths.ts";
@@ -236,11 +236,18 @@ export function planFolders(input: PlanInput): { pages: Page[]; waiting: Waiting
 
 const marker = (dir: string) => join(dir, MARKER);
 
+/**
+ * A marker that is missing, or whose words are not the JSON it wrote, says what no marker says: this run owns no
+ * page yet. A marker that cannot be read at all is an IoError and fails the run, because a render that cannot read
+ * its own list would refuse every page it wrote last time as somebody else's file.
+ */
+const markerBody = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<unknown, IoError, "naive/VentureFs"> {
+  return yield* Effect.catchTags(readJson(marker(dir)), { NotFound: () => Effect.succeed(null), ParseError: () => Effect.succeed(null) });
+});
+
 /** What the last run wrote, from the marker, or nothing when there is none. */
-export const lastRun = (dir: string) => Effect.gen(function* () {
-  const fs = yield* VentureFs;
-  if (!(yield* fs.exists(marker(dir)))) return [] as string[];
-  const body = yield* Effect.orElseSucceed(readJson(marker(dir)), () => null);
+export const lastRun = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<string[], IoError, "naive/VentureFs"> {
+  const body = yield* markerBody(dir);
   const wrote = isObj(body) ? body.wrote : null;
   return Array.isArray(wrote) ? wrote.filter((p): p is string => typeof p === "string") : [];
 });
@@ -254,16 +261,14 @@ export const pageSha = (text: string): string => createHash("sha256").update(tex
  * records can tell apart: either way the page and the records disagree. A page the marker names with no sha was
  * claimed by a run that did not finish writing it, and has none until the next render.
  */
-export const lastPages = (dir: string) => Effect.gen(function* () {
-  const fs = yield* VentureFs;
-  if (!(yield* fs.exists(marker(dir)))) return new Map<string, string>();
-  const body = yield* Effect.orElseSucceed(readJson(marker(dir)), () => null);
+export const lastPages = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<Map<string, string>, IoError, "naive/VentureFs"> {
+  const body = yield* markerBody(dir);
   const pages = isObj(body) && isObj(body.pages) ? body.pages : {};
   return new Map(Object.entries(pages).filter((e): e is [string, string] => typeof e[1] === "string"));
 });
 
 /** Reads the business and works out every page of its folder. */
-export const readFolders = (dir: string, { at = nowIso() }: { at?: string } = {}) => Effect.gen(function* () {
+export const readFolders = Effect.fnUntraced(function* (dir: string, { at = nowIso() }: { at?: string } = {}) {
   const fs = yield* VentureFs;
   const file = ventureFile(dir, "venture.json");
   if (!(yield* fs.exists(file))) return yield* Effect.fail(new Refused({ rule: "no-venture", message: `${dir} is no business folder: it holds no venture record`, hint: "Start one with naive new, or pass the folder of a business." }));
@@ -281,45 +286,58 @@ export const readFolders = (dir: string, { at = nowIso() }: { at?: string } = {}
   for (const from of [...want].sort()) found.set(from, yield* readSection(dir, from));
   const read: Read = (from) => found.get(from) ?? [];
 
-  // The open questions, and the function each belongs to.
+  // The open questions, and the function each belongs to. A record that is not the JSON a decision is written as is
+  // no open question, so it is passed over; a folder that cannot be listed at all fails the run.
   const decisions: { file: string; body: DecisionRecord }[] = [];
-  for (const f of yield* Effect.orElseSucceed(Effect.try(() => decisionFiles(dir)), () => [] as string[])) {
-    const body = yield* Effect.orElseSucceed(readJson(ventureFile(dir, f)), () => null);
+  const files = yield* Effect.try({ try: () => decisionFiles(dir), catch: (cause) => new IoError({ path: dir, op: "list", cause }) });
+  for (const f of files) {
+    const body = yield* Effect.catchTags(readJson(ventureFile(dir, f)), { NotFound: () => Effect.succeed(null), ParseError: () => Effect.succeed(null) });
     if (isObj(body) && body.status === "open" && typeof body.id === "string" && typeof body.question === "string") decisions.push({ file: f, body: body as unknown as DecisionRecord });
   }
   const phase = typeof venture.phase === "string" ? venture.phase : "discovery";
   const ctx = yield* rankingContextEffect(dir, phase);
   const owner: OwnerContext = { functions: departments, classes: ctx.classes, recordFunctions: ctx.recordFunctions };
 
-  // When each record last changed, so a page carries the date of its own facts and a rerun writes the same bytes.
+  // When each record last changed, so a page carries the date of its own facts and a rerun writes the same bytes. A
+  // log whose lines are not JSON leaves the dates out rather than holding the folder back; one that cannot be read
+  // fails the run.
   const changed = new Map<string, string>();
-  for (const e of yield* Effect.orElseSucceed(entriesEffect(dir), () => [])) if (typeof e.entity === "string" && typeof e.at === "string") changed.set(e.entity, e.at);
+  const log = yield* Effect.catchTag(entriesEffect(dir), "ParseError", () => Effect.succeed([]));
+  for (const e of log) if (typeof e.entity === "string" && typeof e.at === "string") changed.set(e.entity, e.at);
 
   return planFolders({ venture, departments, catalog: c, read, decisions, owner, changed, at });
 });
 
-/** Every record one section's `from` reads: one for a plain path, every name the folder holds for a path with *. */
-const readSection = (dir: string, from: string) => Effect.gen(function* () {
+/**
+ * Every record one section's `from` reads: one for a plain path, every name the folder holds for a path with *. A
+ * record that is missing, or whose words are not the JSON its type is written as, is a record the section does not
+ * find, which the renderer shows as a hole; one that cannot be read fails the run, because a page that left a fact
+ * out for an unreadable file would read as a business that has not written it.
+ */
+const readSection = Effect.fnUntraced(function* (dir: string, from: string): Effect.fn.Return<{ path: string; body: unknown }[], IoError, "naive/VentureFs"> {
   const fs = yield* VentureFs;
+  const held = (file: string) => Effect.catchTags(readJson(file), { NotFound: () => Effect.succeed(null), ParseError: () => Effect.succeed(null) });
   if (!from.includes("*")) {
     const file = ventureFile(dir, from);
-    if (!(yield* fs.exists(file))) return [];
-    if (from.endsWith(".md")) return [{ path: from, body: yield* fs.readText(file) }];
-    const body = yield* Effect.orElseSucceed(readJson(file), () => null);
+    if (from.endsWith(".md")) {
+      const text = yield* Effect.catchTag(fs.readText(file), "NotFound", () => Effect.succeed(null));
+      return text === null ? [] : [{ path: from, body: text }];
+    }
+    const body = yield* held(file);
     return body === null ? [] : [{ path: from, body }];
   }
   const folder = from.replace(/\/[^/]*$/, "");
   const names = yield* fs.list(ventureFile(dir, folder));
   const out: { path: string; body: unknown }[] = [];
   for (const path of readsOf(from, names.map((n) => `${folder}/${n}`))) {
-    const body = yield* Effect.orElseSucceed(readJson(ventureFile(dir, path)), () => null);
+    const body = yield* held(ventureFile(dir, path));
     if (body !== null) out.push({ path, body });
   }
   return out;
 });
 
 /** The marker: the files this run owns, and, once they are written, the sha256 of the words left on each. */
-const writeMarker = (dir: string, wrote: readonly string[], at: string, pages: ReadonlyMap<string, string> = new Map()) => Effect.gen(function* () {
+const writeMarker = Effect.fnUntraced(function* (dir: string, wrote: readonly string[], at: string, pages: ReadonlyMap<string, string> = new Map()) {
   const fs = yield* VentureFs;
   const paths = [...wrote].sort();
   const left = Object.fromEntries(paths.filter((p) => pages.has(p)).map((p) => [p, pages.get(p) as string]));
@@ -332,7 +350,7 @@ const writeMarker = (dir: string, wrote: readonly string[], at: string, pages: R
  * a person's own file holds. Refused on any layout but hidden, because on the others a record folder and a function
  * folder can be the same folder on a file system that ignores case.
  */
-export const renderFolders = (dir: string, { at = nowIso() }: { at?: string } = {}) => Effect.gen(function* () {
+export const renderFolders = Effect.fn("renderFolders")(function* (dir: string, { at = nowIso() }: { at?: string } = {}) {
   const fs = yield* VentureFs;
   const layout = layoutOf(dir);
   if (layout !== "hidden") return yield* Effect.fail(new Refused({
@@ -360,7 +378,7 @@ export const renderFolders = (dir: string, { at = nowIso() }: { at?: string } = 
   const unchanged: string[] = [];
   for (const page of planned) {
     const file = join(dir, page.path);
-    const now = (yield* fs.exists(file)) ? yield* Effect.orElseSucceed(fs.readText(file), () => null) : null;
+    const now = yield* Effect.catchTag(fs.readText(file), "NotFound", () => Effect.succeed(null));
     if (now === page.text) { unchanged.push(page.path); continue; }
     yield* fs.writeText(file, page.text);
     wrote.push(page.path);
