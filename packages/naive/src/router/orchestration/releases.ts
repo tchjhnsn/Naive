@@ -43,7 +43,7 @@ import { attributeSources, connect } from "../../store/connectors/index.ts";
 import { FRAME, confirmedIn } from "../../engine/foundation.ts";
 import { HOME, packages } from "../../engine/packages.ts";
 import { CARD, MANIFEST, RECORDS, RELEASE_DIR, frozenText, readRelease } from "../../engine/release-read.ts";
-import { ventureFile } from "../../core/venture-paths.ts";
+import { layoutOf, storeIgnore, ventureFile } from "../../core/venture-paths.ts";
 import { schemaNameOf } from "../../records/index.ts";
 import { validateFile } from "../../records/validate.ts";
 import type { RecordRoute, RouteEntry } from "../router.ts";
@@ -129,7 +129,7 @@ export function openCache(dir: string, k: Key = key()): Cache {
   c.get = (id, compute) => { if (id in c.entries) { c.hits++; return c.entries[id]; } c.misses++; const v = compute(); c.entries[id] = v; return v; };
   c.save = () => {
     mkdirSync(dirname(f), { recursive: true });
-    if (!existsSync(join(dir, ".naive/.gitignore"))) writeFileSync(join(dir, ".naive/.gitignore"), "# Generated locally by Naive; never released or committed (C-17).\n*\n");
+    if (!existsSync(join(dir, ".naive/.gitignore"))) writeFileSync(join(dir, ".naive/.gitignore"), storeIgnore(layoutOf(dir)));
     writeFileSync(f, JSON.stringify({ key_hash: kh, key: k, entries: c.entries }) + "\n");
   };
   return c;

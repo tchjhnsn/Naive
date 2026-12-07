@@ -84,7 +84,7 @@ export async function ownerOf(dir: string, type: string | undefined) {
   const pkg = packageOfRecord(type);
   const def = pkg ? packageDef(pkg) : null;
   const fn = def?.function ?? def?.department ?? null;
-  const v = load(join(dir, "venture.json"));
+  const v = load(ventureFile(dir, "venture.json"));
   const owner = fn ? v.functions?.[fn]?.owner ?? (!(v.members?.length) ? "the founder" : null) : null;
   return { package: pkg, function: fn, owner };
 }
@@ -93,7 +93,7 @@ export async function ownerOf(dir: string, type: string | undefined) {
 export async function metadataFor({ dir, r, route, params, result, items }: {
   dir: string; r: RouteEntry; route: string; params: { id?: string }; result: unknown; items: Record<string, string>;
 }) {
-  const v = load(join(dir, "venture.json"));
+  const v = load(ventureFile(dir, "venture.json"));
   const fn = await ownerOf(dir, r.record);
   const one = async (id: string, file: string, value: unknown) => ({
     ...defaults(dir, file, id),
