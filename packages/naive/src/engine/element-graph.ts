@@ -142,6 +142,10 @@ export type WorkerNode = { readonly kind: "worker", readonly id: string, readonl
 export type PracticeNode = { readonly kind: "practice", readonly id: string };
 export type ControlNode = { readonly kind: "control", readonly id: string };
 export type GraphNode = ElementNode | WorkflowNode | RouteNode | RecordNode | DocumentNode | RoleNode | SkillNode | MeasureNode | DecisionClassNode | ToolNode | WorkerNode | PracticeNode | ControlNode;
+/** Every node kind of the element graph, which checks/check-graph-coverage.ts holds to the venture graph's kinds. */
+export const NODE_KINDS = ["element", "workflow", "route", "record", "document", "role", "skill", "measure", "decision-class", "tool", "worker", "practice", "control"] as const satisfies readonly GraphNode["kind"][];
+/** Fails to compile when a node kind is added to GraphNode and not to NODE_KINDS. */
+export const NODE_KINDS_COMPLETE: Exclude<GraphNode["kind"], typeof NODE_KINDS[number]> extends never ? true : never = true;
 /** Why role A depends on role B: a record type B produces that A reads, or that a document kind A produces is rendered from. */
 export interface Dependency {
   readonly record: string,
