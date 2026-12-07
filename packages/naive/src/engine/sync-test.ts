@@ -36,6 +36,7 @@ import { syncable, type Http, type PushBody, type SyncState } from "./sync.ts";
 const link = (...a: Parameters<typeof sync.link>) => runPromise(sync.link(...a));
 const pull = (...a: Parameters<typeof sync.pull>) => runPromise(sync.pull(...a));
 const push = (...a: Parameters<typeof sync.push>) => runPromise(sync.push(...a));
+const reset = (...a: Parameters<typeof sync.reset>) => runPromise(sync.reset(...a));
 const status = (...a: Parameters<typeof sync.status>) => runSync(sync.status(...a));
 const readState = (dir: string) => runSync(sync.readState(dir));
 const syncablePaths = (dir: string) => runSync(sync.syncablePaths(dir));
@@ -444,11 +445,46 @@ try {
   await push(north, {});
   const people = "people/people.json";
   write(south, people, { ...(read(south, people) as { [k: string]: Json }), updated: "2026-12-06" });
+  const southBefore = readState(south)?.point ?? null;
   const southPush = await push(south, {});
   expect("the second copy's push of another record is accepted", southPush.pushed.some((p) => p.path === people), southPush);
+  expect("an accepted push whose host answers a head above the copy's point keeps the point and saves the new base",
+    southBefore !== null && Number(store.pushes.length) > 0 && readState(south)?.point === southBefore && southPush.point === southBefore
+    && readState(south)?.bases[people]?.version === southPush.pushed.find((p) => p.path === people)?.version, { southBefore, after: readState(south)?.point, southPush });
   await pull(south, {});
   expect("after its own push, a copy still receives the record another copy pushed before it",
     (read(south, CONSTRAINTS) as { updated?: string }).updated === "2026-12-06", read(south, CONSTRAINTS));
+
+  // --- a store that went back -----------------------------------------------------------------------------------
+  // A host restored from a backup answers a point below the copy's. The pull stops before it writes anything, names
+  // the step that recovers, and the point stays; a person's reset clears it, and the next pull reads the store whole.
+  const east = workingCopy("east");
+  await link(east, "lumen", { host: origin, log: () => {}, sleep: async () => {} });
+  await pull(east, {});
+  const eastPoint = readState(east)?.point ?? null;
+  const headSeq = store.seq;
+  store.seq = headSeq - 3;
+  store.seed(CONSTRAINTS, { ...(read(east, CONSTRAINTS) as { [k: string]: Json }), updated: "2026-12-07" }).version = "restored-1";
+  const eastLines = entries(east).length;
+  let wentBack = "";
+  try { await pull(east, {}); } catch (e) { wentBack = e instanceof Error ? e.message : String(e); }
+  expect("a pull from a store whose point went back writes nothing, keeps the point and names the step that recovers",
+    /below this working copy's/.test(wentBack) && /naive sync reset --by/.test(wentBack) && entries(east).length === eastLines
+    && readState(east)?.point === eastPoint && (read(east, CONSTRAINTS) as { updated?: string }).updated !== "2026-12-07", { wentBack, point: readState(east)?.point, eastPoint });
+  let relinked = "";
+  await link(east, "lumen", { host: origin, log: () => {}, sleep: async () => {} }).catch((e: unknown) => { relinked = String(e); });
+  expect("signing in again keeps the copy's state as it was", relinked === "" && readState(east)?.point === eastPoint, { relinked, point: readState(east)?.point });
+  let noName = "";
+  try { await reset(east, " "); } catch (e) { noName = e instanceof Error ? e.message : String(e); }
+  expect("a reset names the person who makes it", /--by/.test(noName) && readState(east)?.point === eastPoint, noName);
+  const cleared = await reset(east, "Torian");
+  const basesKept = Object.keys(readState(east)?.bases ?? {}).length > 0;
+  expect("a person's reset clears the point and keeps every base", cleared.was === eastPoint && readState(east)?.point === null && basesKept, { cleared, s: readState(east) });
+  const recovered = await pull(east, {});
+  expect("after the reset the next pull reads the store from the start and lands its records",
+    recovered.point === String(store.seq) && readState(east)?.point === String(store.seq)
+    && (read(east, CONSTRAINTS) as { updated?: string }).updated === "2026-12-07", { recovered: recovered.point, point: readState(east)?.point });
+  store.seq = headSeq + 1;
   await pull(laptop, {}); // the laptop takes north's and south's writes, so the checks below start from a current copy
 
   // --- the pieces the flow above does not reach -----------------------------------------------------------------

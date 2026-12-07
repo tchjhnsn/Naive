@@ -49,7 +49,7 @@ import { glob as routeGlob, routes, type RecordRoute } from "../records/routes/r
 import { validateValue } from "../records/validate.ts";
 import { writeRecordEffect } from "../store/record-write.ts";
 import { mergeRecord, type Json } from "../platform/merge.ts";
-import { phaseOf, transition, type Phase } from "./kinds/sync-copy.ts";
+import { forward, phaseOf, transition, type Phase } from "./kinds/sync-copy.ts";
 import { readConfig } from "./naive-config.ts";
 import { fileConflicts } from "./sync-conflicts.ts";
 import { quarantineWhy, screenText } from "./screen.ts";
@@ -424,6 +424,10 @@ const pulled = Effect.fnUntraced(function* (dir: string, o: Options, s: SyncStat
   const fs = yield* VentureFs;
   const log = o.log ?? quiet;
   const got = yield* a.changes(s.point);
+  // A host whose point is below the copy's went back (a store restored from a backup). Merging its answer would
+  // write records the point can never cover, so the pull stops here, before it writes anything, and says how a
+  // person recovers. The kind's `pull-done` refuses the same move; this is that rule asked early, not a second one.
+  if (!forward(s.point, got.point)) return yield* Effect.fail(behind(s.point, got.point));
   const out: PullResult = { point: got.point, written: [], unchanged: [], skipped: [], conflicts: [], files: [] };
   const bases = { ...s.bases };
   const provenanceLog = yield* entriesEffect(dir);
@@ -612,9 +616,10 @@ export const push = Effect.fnUntraced(function* (dir: string, o: Options = {}): 
       }
       // The point the kind leaves is the one this copy writes. The host's point is its head before this push, which
       // may sit above a write another copy pushed since this copy's last pull; taking it would make the next pull
-      // skip that write for good (the shortest bug path of the sync model, docs/design/OFFLINE_SYNC_2026-11-25.md),
-      // and the kind refuses that move. The next pull brings this push's own records back, and they merge to nothing.
-      const kept = yield* ask({ s: "pushing", point: linked.point }, "push-accepted", "sync", { before: linked.point, after: linked.point, conflicts: open });
+      // skip that write for good (the shortest bug path of the sync model, docs/design/OFFLINE_SYNC_2026-11-25.md).
+      // The kind is told the host's answer as it came, and its reduce keeps the point. The next pull brings this
+      // push's own records back, and they merge to nothing.
+      const kept = yield* ask({ s: "pushing", point: linked.point }, "push-accepted", "sync", { before: linked.point, after: reply.point, conflicts: open });
       yield* writeState(dir, { ...linked, bases, point: kept.point, provenance_pushed: provenance.at(-1)?.hash ?? linked.provenance_pushed });
       return { point: kept.point ?? "", pushed: reply.accepted, files, retries: attempt };
     }
@@ -636,6 +641,32 @@ export const push = Effect.fnUntraced(function* (dir: string, o: Options = {}): 
 });
 
 // ---------------------------------------------------------------------------------------------------------------
+// Reset: a person moves the point back after the host's own point went back.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Why a pull stopped on a host whose point is below the copy's, with the one step that recovers. */
+const behind = (mine: string | null, theirs: string): Refused =>
+  syncRefused(`the store's sync point (${theirs}) is below this working copy's (${mine}): the store went back, so this pull wrote nothing. ` +
+    `A person runs naive sync reset --by <your name>, and the next pull reads the store from the start and merges it with the records here`);
+
+export type ResetResult = { business: string; was: string | null; point: null };
+
+/**
+ * The sync-copy kind's `reset`, which only a person fires: the point is cleared and every base is kept, so the next
+ * pull asks the store for everything and merges each record against the base this copy last agreed on. Nothing
+ * reaches the host.
+ */
+export const reset = Effect.fnUntraced(function* (dir: string, by: string): Effect.fn.Return<ResetResult, SyncFailure, "naive/VentureFs"> {
+  yield* hostedRefusal("reset");
+  if (!by.trim()) return yield* Effect.fail(syncRefused(`only a person resets the sync point: pass --by <your name>`));
+  const s = yield* readState(dir);
+  const moved = yield* ask(yield* standing(s, dir), "reset", "person");
+  if (!s) return yield* Effect.fail(syncRefused(NOT_LINKED));
+  yield* writeState(dir, { ...s, point: moved.point });
+  return { business: s.business, was: s.point, point: null };
+});
+
+// ---------------------------------------------------------------------------------------------------------------
 // Link: the device sign-in.
 // ---------------------------------------------------------------------------------------------------------------
 
@@ -647,8 +678,9 @@ const wait = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
 /**
  * Signs this working copy in to a business store with the device authorization grant (RFC 8628): the host gives a
  * short code, the person approves it in their browser, and the token that comes back goes into the keychain, never
- * into the business folder. `business` null lets the person pick in the browser. The sync-copy kind's `link` gives
- * the point the state keeps: none for a new link, the one it had for a link again.
+ * into the business folder. `business` null lets the person pick in the browser. A new link is the sync-copy
+ * kind's `link`, with no point yet; signing a linked copy in again keeps its state as it was and replaces the token.
+ * A copy whose store went back recovers with `reset`, not with a new link.
  */
 export const link = Effect.fnUntraced(function* (dir: string, business: string | null, o: LinkOptions = {}): Effect.fn.Return<LinkResult, SyncFailure, "naive/VentureFs"> {
   yield* hostedRefusal("link");
@@ -687,11 +719,10 @@ export const link = Effect.fnUntraced(function* (dir: string, business: string |
       const stored = yield* credential("keep the sign-in token", () => saveToken(host, id, token));
       const was = yield* readState(dir);
       const keep = was && was.host === host && was.business === id ? was : null;
-      const linked = yield* ask(yield* standing(keep, dir), "link", "agent");
-      const s: SyncState = keep
-        ? { ...keep, host, business: id, point: linked.point }
-        : { host, business: id, working_copy: newWorkingCopy(), point: linked.point, bases: {} };
-      yield* writeState(dir, s);
+      // Signing a linked copy in again changes only the token: its state, point and bases stay as they are, and
+      // the kind has no move for it. A new link is the kind's `link`, from unlinked.
+      const s: SyncState = keep ?? { host, business: id, working_copy: newWorkingCopy(), point: (yield* ask({ s: "unlinked", point: null }, "link", "agent")).point, bases: {} };
+      if (!keep) yield* writeState(dir, s);
       log(`Linked to ${id} at ${host}. The token is in the ${stored.kind === "keychain" ? "operating system keychain" : `file ${stored.where} (mode 0600)`}, never in this folder.`);
       log(keep ? `Working copy ${s.working_copy}, sync point ${s.point ?? "none yet"}. Run naive sync pull.` : `Working copy ${s.working_copy}. Run naive sync pull.`);
       return { host, business: id, working_copy: s.working_copy, stored };
@@ -753,7 +784,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const opt = (n: string): string | undefined => { const i = rest.indexOf(`--${n}`); return i >= 0 ? rest[i + 1] : undefined; };
   const asJson = rest.includes("--json");
   const say = (line: string) => { if (!asJson) console.log(line); };
-  if (!dir) { console.error("usage: node packages/naive/src/engine/sync.ts <venture dir> link <business> [--host <url>] | pull | push | status [--json]"); process.exit(2); }
+  if (!dir) { console.error("usage: node packages/naive/src/engine/sync.ts <venture dir> link <business> [--host <url>] | pull | push | reset --by <person> | status [--json]"); process.exit(2); }
   try {
     if (sub === "link") {
       const named = rest.find((a, i) => !a.startsWith("--") && rest[i - 1] !== "--host") ?? null;
@@ -776,6 +807,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       else say(r.pushed.length
         ? `${r.pushed.length} record(s) accepted, ${r.files.length} file(s) sent${r.retries ? `, after ${r.retries} retry(s)` : ""}. Sync point ${r.point}.`
         : `nothing to push: every record matches its base version in the store.`);
+    } else if (sub === "reset") {
+      const r = await runPromise(reset(dir, opt("by") ?? ""));
+      if (asJson) console.log(JSON.stringify(r, null, 2));
+      else say(`Sync point ${r.was ?? "none"} cleared for ${r.business}. Run naive sync pull to read the store from the start.`);
     } else if (sub === "status") {
       const r = await runPromise(status(dir));
       if (asJson) console.log(JSON.stringify(r, null, 2));
@@ -787,7 +822,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         for (const c of r.changed ?? []) say(`  ${c.content === null ? "removed" : c.base ? "changed" : "new    "}  ${c.path}`);
         if (r.conflicts?.length) say(`${r.conflicts.length} open conflict decision(s): run naive decisions`);
       }
-    } else { console.error(`no sync command ${sub}: link, pull, push or status`); process.exit(2); }
+    } else { console.error(`no sync command ${sub}: link, pull, push, reset or status`); process.exit(2); }
   } catch (e) {
     console.error(e instanceof Error ? e.message : String(e));
     process.exit(1);

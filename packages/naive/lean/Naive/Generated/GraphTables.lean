@@ -42,6 +42,31 @@ def conformance : Table := {
     { src := "settled", event := "close", to := some "closed", guards := [] }
   ]
 }
+/-- The connection kind's table, as describe in machine.ts gives it. -/
+def connection : Table := {
+  states := [
+    { name := "absent", stage := .absent, absorbing := false },
+    { name := "declared", stage := .proposed, absorbing := false },
+    { name := "connected", stage := .done, absorbing := false },
+    { name := "failing", stage := .«open», absorbing := false },
+    { name := "revoked", stage := .gone, absorbing := true }
+  ],
+  events := [
+    { kind := "declare", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "connect", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "fail", cls := .observation, fire := .system "evidence", agent := .refuse, overridable := false },
+    { kind := "recover", cls := .observation, fire := .system "evidence", agent := .refuse, overridable := false },
+    { kind := "revoke", cls := .act, fire := .person, agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "absent", event := "declare", to := some "declared", guards := [] },
+    { src := "declared", event := "connect", to := some "connected", guards := [] },
+    { src := "connected", event := "fail", to := some "failing", guards := [] },
+    { src := "failing", event := "recover", to := some "connected", guards := [] },
+    { src := "connected", event := "revoke", to := some "revoked", guards := [] },
+    { src := "failing", event := "revoke", to := some "revoked", guards := [] }
+  ]
+}
 /-- The decision kind's table, as describe in machine.ts gives it. -/
 def decision : Table := {
   states := [
@@ -171,12 +196,11 @@ def sync_copy : Table := {
     { kind := "push-accepted", cls := .observation, fire := .system "sync", agent := .refuse, overridable := false },
     { kind := "push-stale", cls := .observation, fire := .system "sync", agent := .refuse, overridable := false },
     { kind := "push-failed", cls := .observation, fire := .system "sync", agent := .refuse, overridable := false },
-    { kind := "conflicts-settled", cls := .observation, fire := .system "sync", agent := .refuse, overridable := false }
+    { kind := "conflicts-settled", cls := .observation, fire := .system "sync", agent := .refuse, overridable := false },
+    { kind := "reset", cls := .act, fire := .person, agent := .refuse, overridable := false }
   ],
   moves := [
     { src := "unlinked", event := "link", to := some "linked", guards := [] },
-    { src := "linked", event := "link", to := none, guards := [] },
-    { src := "conflicted", event := "link", to := none, guards := [] },
     { src := "linked", event := "pull-start", to := some "pulling", guards := [] },
     { src := "conflicted", event := "pull-start", to := some "pulling", guards := [] },
     { src := "pulling", event := "pull-done", to := some "linked", guards := ["writes-landed", "point-forward", "no-conflicts"] },
@@ -185,12 +209,14 @@ def sync_copy : Table := {
     { src := "pulling", event := "pull-failed", to := some "conflicted", guards := ["point-kept", "conflicts-open"] },
     { src := "linked", event := "push-start", to := some "pushing", guards := [] },
     { src := "conflicted", event := "push-start", to := some "pushing", guards := [] },
-    { src := "pushing", event := "push-accepted", to := some "linked", guards := ["point-kept", "no-conflicts"] },
-    { src := "pushing", event := "push-accepted", to := some "conflicted", guards := ["point-kept", "conflicts-open"] },
+    { src := "pushing", event := "push-accepted", to := some "linked", guards := ["no-conflicts"] },
+    { src := "pushing", event := "push-accepted", to := some "conflicted", guards := ["conflicts-open"] },
     { src := "pushing", event := "push-stale", to := some "pulling", guards := ["retries-left"] },
     { src := "pushing", event := "push-failed", to := some "linked", guards := ["point-kept", "no-conflicts"] },
     { src := "pushing", event := "push-failed", to := some "conflicted", guards := ["point-kept", "conflicts-open"] },
-    { src := "conflicted", event := "conflicts-settled", to := some "linked", guards := ["no-conflicts"] }
+    { src := "conflicted", event := "conflicts-settled", to := some "linked", guards := ["no-conflicts"] },
+    { src := "linked", event := "reset", to := none, guards := [] },
+    { src := "conflicted", event := "reset", to := none, guards := [] }
   ]
 }
 /-- The target-part kind's table, as describe in machine.ts gives it. -/

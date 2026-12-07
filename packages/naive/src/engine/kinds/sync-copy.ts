@@ -4,7 +4,8 @@
 //
 //   transition({ s: "linked", point: "4" }, "pull-start", "agent")                                          // { to: "pulling" }
 //   transition({ s: "pulling", point: "4" }, "pull-done", "sync", { wrote: true, before: "4", after: "7", conflicts: 0 })   // { to: "linked", point: "7" }
-//   transition({ s: "pushing", point: "4" }, "push-accepted", "sync", { before: "4", after: "6", conflicts: 0 })  // refused: a push keeps the point
+//   transition({ s: "pushing", point: "4" }, "push-accepted", "sync", { before: "4", after: "6", conflicts: 0 })  // { to: "linked", point: "4" }: a push keeps the point
+//   transition({ s: "linked", point: "9" }, "reset", "person")                                              // { to: "linked", point: null }
 //
 // Five states. A copy is `unlinked` before `naive sync link` writes its `.naive/sync.json`, `linked` when it has
 // a host and a business, `pulling` and `pushing` while a pull or a push runs, and `conflicted` while a same-field
@@ -12,24 +13,29 @@
 // Who settles a conflict is the decision kind's rule (packages/naive/src/engine/kinds/decision.ts: only a person
 // decides); this kind only reads whether any conflict decision is still open.
 //
-// Three acts start things, and anyone may fire them: link, pull-start and push-start. Everything that ends a pull
-// or a push is an observation the sync client itself fires (`system` `sync`), because it already happened at the
+// Three acts start things, and anyone may fire them: link, pull-start and push-start. Link moves only an unlinked
+// copy; signing a linked copy in again changes only the token in the keychain, so it is no move here. A fourth act,
+// reset, is a person's alone: it clears the point after the host's own point went back (a store restored from a
+// backup), so the next pull reads the store from the start; an agent's reset is refused (`person-originates`).
+// Everything that ends a pull or a push is an observation the sync client itself fires (`system` `sync`), because it already happened at the
 // host; a person or an agent claiming it is refused (`wrong-party`). The guards are the sync point's rule:
 //
 //   - `writes-landed`: a pull moves the point only once every record it brought is written, conflicted or held,
 //     so a pull that stopped halfway runs again from where it was;
 //   - `point-forward`: the point never moves backward. A point is the host's opaque text; two points that are
 //     both decimal counts compare as numbers, and any other point is taken as the host gives it;
-//   - `point-kept`: an accepted push, a failed push and a failed pull leave the point where it was;
+//   - `point-kept`: a failed push and a failed pull leave the point where it was. An accepted push carries the
+//     host's answer as it came, whatever point it names, and keeps the point because its `reduce` does, so the
+//     host's head never reaches the copy's point through a push;
 //   - `retries-left`: a push the store refused as stale (409) pulls and tries again at most `MAX_RETRIES` times.
 //
 // The reference is docs/design/models/sync/SyncFixed.tla with SyncFixed.cfg, which TLC checks: SeenUpToPoint, a
 // copy has seen every store write at or below its point. The model has no states of its own; it has a point per
 // copy and three actions. Pull is pull-start then pull-done, which sets the point to the head; PushAccepted with
-// PointRule "keep" is push-accepted under `point-kept`; a refused push is push-stale, after which the model's own
+// PointRule "keep" is push-accepted, whose reduce keeps the point; a refused push is push-stale, after which the model's own
 // note says the client pulls and pushes again. The table adds what the model leaves out: linking, a failure, the
 // retry bound and the conflicts a pull files, none of which moves the point. Sync.tla, with PointRule
-// "head-before-push", is the bug TLC found; that path is the `point-kept` refusal here.
+// "head-before-push", is the bug TLC found; that path cannot happen here, because no row of push-accepted moves the point.
 //
 // Not built: replay of a copy from the timeline, since a sync writes no events of its own yet, and `stored.intents`,
 // because `.naive/sync.json` is a derived file the data model names and no route writes, so the door never admits
@@ -63,9 +69,10 @@ export type SyncCopyEvents = {
   "push-stale": Landing;
   "push-failed": Landing;
   "conflicts-settled": Landing;
+  reset: Empty;
 };
 export type SyncCopyEvent = keyof SyncCopyEvents;
-export const EVENTS = ["link", "pull-start", "pull-done", "pull-failed", "push-start", "push-accepted", "push-stale", "push-failed", "conflicts-settled"] as const satisfies readonly SyncCopyEvent[];
+export const EVENTS = ["link", "pull-start", "pull-done", "pull-failed", "push-start", "push-accepted", "push-stale", "push-failed", "conflicts-settled", "reset"] as const satisfies readonly SyncCopyEvent[];
 /** Who fires an event as the sync commands know it: a person or an agent running the command, or the client itself. */
 export type By = "person" | "agent" | "sync";
 export const ACTORS: readonly By[] = ["person", "agent", "sync"];
@@ -111,34 +118,35 @@ export const syncCopy: NodeKind<Phase, SyncCopyData, SyncCopyEvents> = {
     "push-stale": seen("the sync client records a push the host refused because the store moved"),
     "push-failed": seen("the sync client ends a push that could not finish"),
     "conflicts-settled": seen("the sync client sees that no conflict decision is open"),
+    reset: { class: "act", by: { who: "person" }, agent: "refuse", refuse_rule: "person-originates", why: "only a person moves the sync point back, after the host's own point went back", parse: asIs<Empty>() },
   },
   moves: [
     { from: "unlinked", on: "link", to: "linked" },
-    { from: ["linked", "conflicted"], on: "link", to: "same" },
     { from: ["linked", "conflicted"], on: "pull-start", to: "pulling" },
     { from: "pulling", on: "pull-done", to: "linked", when: ["writes-landed", "point-forward", "no-conflicts"] },
     { from: "pulling", on: "pull-done", to: "conflicted", when: ["writes-landed", "point-forward", "conflicts-open"] },
     { from: "pulling", on: "pull-failed", to: "linked", when: ["point-kept", "no-conflicts"] },
     { from: "pulling", on: "pull-failed", to: "conflicted", when: ["point-kept", "conflicts-open"] },
     { from: ["linked", "conflicted"], on: "push-start", to: "pushing" },
-    { from: "pushing", on: "push-accepted", to: "linked", when: ["point-kept", "no-conflicts"] },
-    { from: "pushing", on: "push-accepted", to: "conflicted", when: ["point-kept", "conflicts-open"] },
+    { from: "pushing", on: "push-accepted", to: "linked", when: ["no-conflicts"] },
+    { from: "pushing", on: "push-accepted", to: "conflicted", when: ["conflicts-open"] },
     { from: "pushing", on: "push-stale", to: "pulling", when: ["retries-left"] },
     { from: "pushing", on: "push-failed", to: "linked", when: ["point-kept", "no-conflicts"] },
     { from: "pushing", on: "push-failed", to: "conflicted", when: ["point-kept", "conflicts-open"] },
     { from: "conflicted", on: "conflicts-settled", to: "linked", when: ["no-conflicts"] },
+    { from: ["linked", "conflicted"], on: "reset", to: "same" },
   ],
   guards: {
     "writes-landed": ({ payload }) => (landing(payload).wrote === true ? null : "the sync point moves only after every record the pull brought has landed"),
     "point-forward": ({ payload }) => (forward(landing(payload).before, landing(payload).after) ? null : "the sync point only moves forward"),
-    "point-kept": ({ payload }) => ((landing(payload).after ?? null) === (landing(payload).before ?? null) ? null
-      : "a push keeps the point where the last pull put it: the host's head may sit above a write this copy never pulled"),
+    "point-kept": ({ payload }) => ((landing(payload).after ?? null) === (landing(payload).before ?? null) ? null : "a failed pull or push leaves the point where it was"),
     "conflicts-open": ({ payload }) => (open(payload) > 0 ? null : "no conflict decision is open"),
     "no-conflicts": ({ payload }) => (open(payload) === 0 ? null : "a conflict decision is still open for a person"),
     "retries-left": ({ payload }) => ((landing(payload).retries ?? 0) < MAX_RETRIES ? null : `the store moved again after ${MAX_RETRIES} retries`),
   },
-  // Only a pull that landed moves the point, and it moves to what the host offered. Every other event keeps it.
-  reduce: (data, event): SyncCopyData => (event.kind === "pull-done" ? { point: event.payload.after ?? null } : data),
+  // Only a pull that landed moves the point, to what the host offered, and only a person's reset clears it. Every
+  // other event keeps it, an accepted push included, whatever point the host answered.
+  reduce: (data, event): SyncCopyData => (event.kind === "pull-done" ? { point: event.payload.after ?? null } : event.kind === "reset" ? { point: null } : data),
   stored: {
     record: "sync-state",
     read: (record: unknown): { s: Phase; data: SyncCopyData } | null => {
@@ -151,8 +159,8 @@ export const syncCopy: NodeKind<Phase, SyncCopyData, SyncCopyEvents> = {
   },
 };
 
-/** The events that move the point, read off the table: the one whose reduce sets it. */
-export const pointMoves: readonly SyncCopyEvent[] = ["pull-done"];
+/** The events that move the point, read off the table: the ones whose reduce sets it. */
+export const pointMoves: readonly SyncCopyEvent[] = ["pull-done", "reset"];
 
 /** The kind described, for the Lean generator and `transition`. */
 const described: RegisteredKind = describe(syncCopy);

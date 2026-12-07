@@ -41,12 +41,23 @@ expect("a pull that failed keeps the point, so it runs again from where it was",
   && transition({ s: "pulling", point: "4" }, "pull-failed", "sync", { before: "4", after: "7", conflicts: 0 }).refused?.rule === "guard");
 
 // The model's shortest bug path (Sync.tla with PointRule = "head-before-push"): copy b pushes, the push is accepted,
-// and the host answers its head before the push, which sits above a write b never pulled. Taking it is refused.
+// and the host answers its head before the push, which sits above a write b never pulled. The client passes that
+// answer as it came; the push is accepted and the point stays where the last pull put it.
 const bug = transition({ s: "pushing", point: "4" }, "push-accepted", "sync", { before: "4", after: "6", conflicts: 0 });
-expect("an accepted push that would move the point to the host's head is refused (the model's bug path)", bug.refused?.rule === "guard" && bug.point === "4" && /keeps the point/.test(bug.refused.why), bug);
+expect("an accepted push whose host answers a higher head is accepted and keeps the point (the model's bug path closed)", bug.refused === null && bug.to === "linked" && bug.point === "4", bug);
+const lower = transition({ s: "pushing", point: "4" }, "push-accepted", "sync", { before: "4", after: "2", conflicts: 1 });
+expect("an accepted push is never turned into a refusal, whatever point the host answers", lower.refused === null && lower.to === "conflicted" && lower.point === "4", lower);
 const kept = transition({ s: "pushing", point: "4" }, "push-accepted", "sync", { before: "4", after: "4", conflicts: 0 });
 expect("an accepted push keeps the point (SyncFixed.cfg)", kept.to === "linked" && kept.point === "4", kept);
-expect("pointMoves names the one event that moves the point", pointMoves.join() === "pull-done");
+expect("pointMoves names the events that move the point", pointMoves.join() === "pull-done,reset");
+
+// A host whose point went back: only a person clears the copy's point.
+const reset = transition({ s: "linked", point: "9" }, "reset", "person");
+expect("a person's reset clears the point and leaves the copy linked", reset.refused === null && reset.to === "linked" && reset.point === null, reset);
+const agentReset = transition({ s: "conflicted", point: "9" }, "reset", "agent");
+expect("an agent's or the client's reset is refused and the point stays", agentReset.refused?.rule === "authority" && agentReset.point === "9"
+  && transition({ s: "linked", point: "9" }, "reset", "sync").refused?.rule === "authority", agentReset);
+expect("an unlinked copy has nothing to reset", transition({ s: "unlinked", point: null }, "reset", "person").refused?.rule === "no-row");
 
 // A store that moved (409).
 expect("a stale push pulls and tries again while retries are left", transition({ s: "pushing", point: "4" }, "push-stale", "sync", { retries: 0 }).to === "pulling"
