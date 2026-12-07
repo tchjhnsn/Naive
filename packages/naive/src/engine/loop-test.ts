@@ -19,7 +19,7 @@ const cfg: LoopConfig = { mode: "ask", functions: { f: "auto" }, workflows: { "f
 expect("the workflow's mode wins, then the function's, then the venture's, then manual", modeFor(cfg, "f/slow").mode === "manual" && modeFor(cfg, "f/slow").from === "workflow" && modeFor(cfg, "f/fast").mode === "auto" && modeFor(cfg, "f/fast").from === "function" && modeFor(cfg, "g/any").mode === "ask" && modeFor(cfg, "g/any").from === "venture" && modeFor(undefined, "g/any").mode === "manual" && modeFor(undefined, "g/any").from === "default");
 
 const entry = (id: string, over: Partial<DueEntry> = {}): DueEntry => ({ workflow: `f/${id}`, function: "f", title: id, role: "f-agent", trigger: { kind: "schedule", cadence: "weekly" }, status: "due", why: "It runs weekly and has never run.", last_done: null, last_failed: null, next_due: null, in_phase: true, time_box: null, missing: [], ...over });
-expect("the question about an occurrence is named by the workflow and its last run", askId(entry("w")) === "run-f-w-first" && askId(entry("w", { last_done: "2026-06-08T09:30:00.000Z" })) === "run-f-w-20260608t0930" && askId(entry("w", { last_done: "2026-06-08T09:30:00.000Z", last_failed: "2026-06-14T10:00:00.000Z" })) === "run-f-w-20260614t1000");
+expect("the question about an occurrence is named by the workflow and its last run", askId(entry("w")) === "run-f-w-first" && askId(entry("w", { last_done: "2026-06-08T09:30:00.000Z" })) === "run-f-w-20260608t093000000" && askId(entry("w", { last_done: "2026-06-08T09:30:00.000Z", last_failed: "2026-06-14T10:00:00.000Z" })) === "run-f-w-20260614t100000000");
 
 const none = new Map<string, Asked>();
 const one = (e: DueEntry, c: LoopConfig | undefined, asked = none, canStart = true): LoopStep => plan([e], c, asked, canStart)[0];
@@ -34,6 +34,11 @@ expect("a workflow the phase does not list is left alone, unless a mode names th
 const broke = entry("w", { last_done: "2026-06-01T00:00:00.000Z", last_failed: "2026-06-14T00:00:00.000Z" });
 expect("auto asks before it starts a workflow whose last run failed", one(broke, { mode: "auto" }).action === "ask" && /failed/.test(one(broke, { mode: "auto" }).why) && one(broke, { mode: "manual" }).action === "leave");
 expect("with no agent harness a start is blocked and says why", one(entry("w"), { mode: "auto" }, none, false).action === "blocked" && /NAIVE_AGENT_CMD/.test(one(entry("w"), { mode: "auto" }, none, false).why));
+// The bug path the TLA+ model found (docs/design/models/loop/Loop.cfg): a run fails, a person answers start on the
+// question about it, and the restarted run fails again within the same minute. The question about the new failure
+// must be a new one, or the loop starts it again on the person's old answer.
+const firstFail = entry("w", { last_failed: "2026-06-14T10:00:05.000Z" }), againFail = entry("w", { last_failed: "2026-06-14T10:00:40.000Z" });
+expect("a run that fails again within the minute is a new occurrence, so the loop asks again instead of starting on the old answer", askId(firstFail) !== askId(againFail) && one(againFail, { mode: "auto" }, new Map([[askId(firstFail), { status: "decided", answer: "start" }]])).action === "ask", [askId(firstFail), askId(againFail)]);
 
 // Time boxes (EE-186): an open campaign or sprint's mode applies to the workflows it covers.
 const sprint = { id: "s1", kind: "sprint" as const, loop_mode: "auto" as const, set_by: "Founder" };
@@ -101,7 +106,7 @@ try {
   expect("auto starts a workflow named by its own mode, and a start that fails is recorded as failed", fail["customer-service/intake"].action === "start" && fail["customer-service/intake"].did === "started-failed" && runSync(readRuns(dir)).some((r) => r.workflow === "customer-service/intake" && r.outcome === "failed"));
   const retry = by(runSync(tick(dir, t3, { start: ok, clock: () => t3 })));
   const rq = retry["customer-service/intake"].decision ?? "";
-  expect("the next tick does not start it again: it asks", retry["customer-service/intake"].did === "asked" && rq === "run-customer-service-intake-20260615t0100" && !started.includes("customer-service/intake"), retry["customer-service/intake"]);
+  expect("the next tick does not start it again: it asks", retry["customer-service/intake"].did === "asked" && rq === "run-customer-service-intake-20260615t010000000" && !started.includes("customer-service/intake"), retry["customer-service/intake"]);
   const no = approve(dir, rq, { by: "Ada", answer: "skip" });
   const skipped = by(runSync(tick(dir, t4, { start: ok, clock: () => t4 })));
   expect("a person's skip is recorded as skipped and settles the occurrence", no.ok && skipped["customer-service/intake"].did === "skipped" && runSync(readRuns(dir)).some((r) => r.workflow === "customer-service/intake" && r.outcome === "skipped" && r.by === `decision ${rq}`) && !runSync(planFor(dir, "2026-06-15T04:00:00.000Z", true)).some((s) => s.workflow === "customer-service/intake"), { no, s: skipped["customer-service/intake"] });
