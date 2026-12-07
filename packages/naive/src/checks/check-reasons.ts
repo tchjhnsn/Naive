@@ -12,7 +12,6 @@
 
 import { Effect } from "effect";
 import { join, relative } from "node:path";
-import { CannotRun } from "../core/effect/errors.ts";
 import { VentureFs } from "../core/effect/fs.ts";
 import { runMain } from "../core/effect/run.ts";
 import { decisions } from "../engine/decisions.ts";
@@ -35,9 +34,7 @@ const venturesUnder = (d: string): Effect.Effect<string[], never, "naive/Venture
 });
 
 /** The reasons that changed since approval, across every venture under dir. */
-export const checkReasons = Effect.fn("checkReasons")(function* (dir: string): Effect.fn.Return<Stale[], CannotRun, "naive/VentureFs"> {
-  const fs = yield* VentureFs;
-  if (!(yield* fs.exists(dir))) return yield* new CannotRun({ message: `no such folder: ${dir}` });
+export const checkReasons = Effect.fn("checkReasons")(function* (dir: string): Effect.fn.Return<Stale[], never, "naive/VentureFs"> {
   return (yield* venturesUnder(dir)).flatMap((v) => decisions(v).decisions
     .filter((d: Decided) => d.reasons_changed?.length)
     .flatMap((d: Decided) => (d.reasons_changed ?? []).map((c) => ({ dir: relative(process.cwd(), v) || ".", id: d.id, ...c }))));
@@ -47,10 +44,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const arg = process.argv[2];
   if (!arg) { console.error("usage: node packages/naive/src/checks/check-reasons.ts <venture or workspace dir> [--json]"); process.exit(2); }
   const json = process.argv.includes("--json");
-  await runMain(Effect.map(checkReasons(arg), (found) => {
+  await runMain(Effect.gen(function* () {
+    const fs = yield* VentureFs;
+    if (!(yield* fs.exists(arg))) { console.error(`no such folder: ${arg}`); process.exitCode = 2; return; }
+    const found = yield* checkReasons(arg);
     if (json) console.log(JSON.stringify(found, null, 2));
     else for (const f of found) console.log(`STALE  ${f.dir}: the reason you decided ${f.id} changed: ${f.ref}`);
     if (!found.length && !json) console.log("no decided decision's reasons changed");
     if (found.length) process.exitCode = 1;
-  }).pipe(Effect.catchTag("CannotRun", (e) => Effect.sync(() => { console.error(e.message); process.exitCode = 2; }))));
+  }));
 }

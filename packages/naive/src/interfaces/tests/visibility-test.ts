@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { hash, variantOf, visibilityOf } from "../../engine/visibility.ts";
 import { refusals } from "../../checks/check-visibility.ts";
+import { runPromise } from "../../core/effect/run.ts";
 import { context } from "../../engine/upgrades.ts";
 import * as telosToGoals from "../../engine/migrations/telos-to-goals.ts";
 
@@ -120,10 +121,10 @@ try {
 
   w("site/why.mdx", '<Section>\n  <Fact name="problem" />\n  <Fact name="segment" />\n</Section>\n');
   w("facts.json", { venture: "vis", problem: { value: STATEMENT, status: "confirmed", source: "foundation/problem.json#statement" } });
-  const r = refusals(v, { content: join(v, "site"), facts: join(v, "facts.json") });
+  const r = await runPromise(refusals(v, { content: join(v, "site"), facts: join(v, "facts.json") }));
   expect("the publish check refuses a page using an internal field and names it", r.length === 1 && r[0].name === "segment" && r[0].visibility === "internal", r);
   w("foundation/problem.json", { venture: "vis", statement: STATEMENT + " Edited.", segment: "INTERNAL-SEGMENT-9c1", evidence: [] });
-  const r2 = refusals(v, { content: join(v, "site"), facts: join(v, "facts.json") });
+  const r2 = await runPromise(refusals(v, { content: join(v, "site"), facts: join(v, "facts.json") }));
   expect("after an edit the approved field is refused until re-approved", r2.some((x) => x.name === "problem" && x.visibility === "variant"), r2);
 } finally {
   rmSync(ws, { recursive: true, force: true });

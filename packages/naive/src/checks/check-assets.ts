@@ -11,13 +11,12 @@
 
 import { Effect } from "effect";
 import { join } from "node:path";
-import { CannotRun } from "../core/effect/errors.ts";
 import { VentureFs } from "../core/effect/fs.ts";
 import { runMain } from "../core/effect/run.ts";
 import { checkAssets } from "../engine/assets.ts";
 
 /** Every venture at or under d, the nearest one in each branch, skipping dot folders and node_modules. */
-export const venturesUnder = (d: string): Effect.Effect<string[], never, "naive/VentureFs"> => Effect.gen(function* () {
+const venturesUnder = (d: string): Effect.Effect<string[], never, "naive/VentureFs"> => Effect.gen(function* () {
   const fs = yield* VentureFs;
   if (yield* fs.exists(join(d, "venture.json"))) return [d];
   const out: string[] = [];
@@ -29,9 +28,7 @@ export const venturesUnder = (d: string): Effect.Effect<string[], never, "naive/
 });
 
 /** The assets register of every venture under dir, with how many fail. */
-export const checkAssetsUnder = Effect.fn("checkAssetsUnder")(function* (dir: string): Effect.fn.Return<number, CannotRun, "naive/VentureFs"> {
-  const fs = yield* VentureFs;
-  if (!(yield* fs.exists(dir))) return yield* new CannotRun({ message: "usage: node packages/naive/src/checks/check-assets.ts <workspace or venture dir>" });
+export const checkAssetsUnder = Effect.fn("checkAssetsUnder")(function* (dir: string): Effect.fn.Return<number, never, "naive/VentureFs"> {
   let failed = 0;
   for (const v of yield* venturesUnder(dir)) {
     const r = checkAssets(v);
@@ -43,8 +40,12 @@ export const checkAssetsUnder = Effect.fn("checkAssetsUnder")(function* (dir: st
 });
 
 const dir = process.argv[2];
-if (!dir) { console.error("usage: node packages/naive/src/checks/check-assets.ts <workspace or venture dir>"); process.exit(2); }
-await runMain(Effect.map(checkAssetsUnder(dir), (failed) => {
+const USAGE = "usage: node packages/naive/src/checks/check-assets.ts <workspace or venture dir>";
+if (!dir) { console.error(USAGE); process.exit(2); }
+await runMain(Effect.gen(function* () {
+  const fs = yield* VentureFs;
+  if (!(yield* fs.exists(dir))) { console.error(USAGE); process.exitCode = 2; return; }
+  const failed = yield* checkAssetsUnder(dir);
   console.log(failed ? `assets: ${failed} ventures fail` : "assets: ok");
   if (failed) process.exitCode = 1;
-}).pipe(Effect.catchTag("CannotRun", (e) => Effect.sync(() => { console.error(e.message); process.exitCode = 2; }))));
+}));

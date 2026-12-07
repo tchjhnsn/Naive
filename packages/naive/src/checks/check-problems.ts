@@ -23,19 +23,25 @@
 // { ok, ventures }. The customer's problems are checked here; the business's own problems are decisions, seams and
 // handoffs, and this check never reads them.
 
-import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { CannotRun } from "../core/effect/errors.ts";
+import { VentureFs } from "../core/effect/fs.ts";
 import { describe, runMain } from "../core/effect/run.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { prerequisite, problemInputs, treeFindings } from "../engine/problems.ts";
 
-/** The ventures under a folder: the folder itself when it holds a venture.json. */
-export function venturesUnder(dir: string): string[] {
-  if (existsSync(ventureFile(dir, "venture.json"))) return [dir];
-  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.name.startsWith(".") || e.name === "node_modules" ? [] : e.isDirectory() ? venturesUnder(join(dir, e.name)) : []);
-}
+/** The ventures under a folder: the folder itself when it holds a venture.json. Read through VentureFs (EE-125). */
+export const venturesUnder = (dir: string): Effect.Effect<string[], never, "naive/VentureFs"> => Effect.gen(function* () {
+  const fs = yield* VentureFs;
+  if (yield* fs.exists(ventureFile(dir, "venture.json"))) return [dir];
+  const out: string[] = [];
+  for (const name of yield* fs.list(dir).pipe(Effect.orElseSucceed((): string[] => []))) {
+    if (name.startsWith(".") || name === "node_modules" || !(yield* fs.isDirectory(join(dir, name)))) continue;
+    out.push(...(yield* venturesUnder(join(dir, name))));
+  }
+  return out;
+});
 
 /** One venture's findings: the tree's, then the fail-closed rule's. */
 export const checkProblems = (dir: string) => Effect.map(problemInputs(dir), (i) => {
@@ -50,10 +56,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const json = args.includes("--json");
   const [dir] = args.filter((a) => !a.startsWith("--"));
-  if (!dir || !existsSync(dir)) { console.error("usage: node packages/naive/src/checks/check-problems.ts <workspace or venture dir> [--json]"); process.exit(2); }
+  if (!dir) { console.error("usage: node packages/naive/src/checks/check-problems.ts <workspace or venture dir> [--json]"); process.exit(2); }
   await runMain(Effect.gen(function* () {
+    const fs = yield* VentureFs;
+    if (!(yield* fs.exists(dir))) { console.error("usage: node packages/naive/src/checks/check-problems.ts <workspace or venture dir> [--json]"); process.exitCode = 2; return; }
     const ventures = [];
-    for (const v of venturesUnder(dir)) ventures.push(yield* checkProblems(v).pipe(Effect.mapError((e) => new CannotRun({ message: `${v}: ${describe(e)}`, cause: e }))));
+    for (const v of yield* venturesUnder(dir)) ventures.push(yield* checkProblems(v).pipe(Effect.mapError((e) => new CannotRun({ message: `${v}: ${describe(e)}`, cause: e }))));
     const failed = ventures.flatMap((v) => v.errors);
     if (json) { console.log(JSON.stringify({ ok: !failed.length, ventures }, null, 2)); process.exitCode = failed.length ? 1 : 0; return; }
     for (const v of ventures) {

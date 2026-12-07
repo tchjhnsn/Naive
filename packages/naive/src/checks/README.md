@@ -8,6 +8,12 @@ The rules read over the graph at rest. A checker walks a business's nodes and th
 
 The checkers and lints of the framework; the checks of the record store's integrity (records, provenance, traces, private fields, source maps, where-used lists, record paths, direct writes, write scope) are in [`../platform/`](../platform/README.md). A checker reads a workspace, a venture or the repository, prints what holds and what does not, and exits 1 on a failure; it never edits a record. Lints answer through routes such as `money/lint` and `people/lint`. A symbolic check reaches the EE-095 term engine, `admit` or a Lean theorem (`packages/naive/src/terms/bypass-guard-test.ts`).
 
+## How a checker reads files
+
+A checker that has moved to Effect (EE-125) reads every file through `VentureFs` ([`../core/effect/fs.ts`](../core/effect/fs.ts)) instead of importing `node:fs`: its core is an `Effect.fn` that fails with a tagged error from [`../core/effect/errors.ts`](../core/effect/errors.ts), and its CLI runs that one Effect once at the edge with `runMain` or `runPromise` from [`../core/effect/run.ts`](../core/effect/run.ts). A caller can then run the same check over `MemoryFs`, and a folder read gives its names in order, so the findings come out the same on every machine.
+
+These checkers read through `VentureFs`: `artifact-lint`, `check-activities`, `check-anatomy`, `check-assets`, `check-audience`, `check-authority`, `check-authorship`, `check-boundary`, `check-brand`, `check-canary`, `check-capabilities`, `check-citations`, `check-clock`, `check-connections`, `check-decisions`, `check-departments`, `check-derivation`, `check-detectors`, `check-documents`, `check-elements`, `check-experiments`, `check-functions`, `check-goals`, `check-graph-coverage`, `check-integrations`, `check-judges`, `check-language-rubric`, `check-naics`, `check-nouns`, `check-owners`, `check-patterns`, `check-pcf`, `check-pcf-coverage`, `check-phases`, `check-problems`, `check-reasons`, `check-route-not-path`, `check-sdlc-catalog`, `check-seams`, `check-telos`, `check-tools`, `check-validation-study`, `check-venture-mode`, `check-visibility`, `check-visibility-rubric` and `role-program`. The rest still read with `node:fs`, and so do the engine modules some of these call for a venture's own records (`checkAssets`, `checkBrand`, `decisions`, `foldersOf`, `telosView`, `loadRoles`, `visibilityOf`); moving those is the work that remains.
+
 ## Where things are
 
 | Path | Holds |
