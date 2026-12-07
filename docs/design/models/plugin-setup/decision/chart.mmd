@@ -1,0 +1,11 @@
+---
+title: "Decision"
+---
+stateDiagram-v2
+  s0: Open
+  s1: Withdrawn
+  s2: Decided
+  [*] --> s0
+  s0 --> s1: a person withdraws it
+  s0 --> s2: a person picks an option
+  s2 --> s0: a person reopens it [Discovery or Validation] or a person reopens it with an override and a reason [past Validation]

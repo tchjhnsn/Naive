@@ -1,0 +1,34 @@
+---
+title: "Worked path: weekly review to a public product roadmap"
+---
+stateDiagram-v2
+  s0: Worker proposed
+  s1: Worker active
+  s2: Scope proposed, decision open, no roadmap
+  s3: Scope committed, no roadmap
+  s4: Scope proposed, decision open, roadmap drafted
+  s5: Scope committed, roadmap drafted
+  s6: Scope committed, roadmap stale
+  s7: Scope proposed, decision open, roadmap approved
+  s8: Scope committed, roadmap approved
+  s9: Page drafted, public-commitment decision open
+  s10: Page drafted, public commitment decided
+  s11: Roadmap published
+  [*] --> s0
+  s0 --> s1: a person activates the products worker
+  s1 --> s2: the weekly review proposes a version scope
+  s2 --> s3: a person commits the scope
+  s2 --> s4: the agent drafts the roadmap from records
+  s3 --> s5: the agent drafts the roadmap from records
+  s4 --> s6: a person commits the scope
+  s4 --> s7: a person approves the roadmap
+  s5 --> s8: a person approves the roadmap
+  s6 --> s5: the agent drafts the roadmap from records
+  s7 --> s6: a person commits the scope
+  s7 --> s9: the agent builds the roadmap page
+  s8 --> s9: the agent builds the roadmap page
+  s9 --> s10: a person decides the public commitment
+  s9 --> s6: a person commits the scope
+  s10 --> s6: a person commits the scope
+  s10 --> s11: it publishes
+  s8 --> s10: the agent builds the roadmap page

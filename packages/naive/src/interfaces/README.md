@@ -113,6 +113,8 @@ Every command below is dispatched from [`cli/naive.ts`](./cli/naive.ts) or [`cli
 
 `naive dev` checks each record as it is saved with `validateFile` from [`packages/naive/src/records/validate.ts`](../records/README.md), and `naive info` no longer reports a Python version, because nothing here needs one.
 
+`naive upgrade --layout <flat|structured|src|hidden> [--check]` runs that layout's migration from [`engine/migrations/`](../engine/README.md) and records the move in provenance; `--check` says what would move and moves nothing. `mentura init <dir> --id <id>` passes `--layout`, `--type` and `--mode` through to [`engine/init-venture.ts`](../engine/init-venture.ts) beside `--phase`, `--parent`, `--legal-form` and `--layers`.
+
 `naive upgrade --framework` moves a git pin (`git+https://...#<sha>`, which create-venture writes from a clone) to the commit of the Naive running it and installs from that clone with `npm install --no-save`, so the update needs no network. The clone is `PACKAGE_ROOT` from [`core/scripts.ts`](../core/scripts.ts), the folder above `dist/` when the CLI runs compiled (EE-159).
 
 `naive migrate --from <project> --venture <dir> [--answer <file>]` is dispatched from `cli/naive.ts` to [`migrate-venture.ts`](../router/orchestration/migrate-venture.ts). Its agent is `NAIVE_AGENT_CMD` (EE-255); with none it prints the prompt and plans nothing, and `--answer` reads the answer a person got from any agent.

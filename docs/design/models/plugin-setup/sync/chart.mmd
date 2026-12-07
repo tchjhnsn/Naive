@@ -1,0 +1,22 @@
+---
+title: "Sync link of a working copy"
+---
+stateDiagram-v2
+  s0: Not linked
+  s1: In step
+  s2: Local changes to push
+  s3: Store changes to pull
+  s4: Both changed
+  s5: Conflict, decision open
+  [*] --> s0
+  s0 --> s1: a person links it (device sign-in)
+  s1 --> s0: a person unlinks it
+  s1 --> s2: someone edits locally
+  s1 --> s3: the store changes
+  s2 --> s1: push
+  s2 --> s4: the store changes
+  s3 --> s1: pull
+  s3 --> s4: someone edits locally
+  s4 --> s2: pull merges cleanly
+  s4 --> s5: pull finds a same-field conflict
+  s5 --> s2: a person decides the conflict

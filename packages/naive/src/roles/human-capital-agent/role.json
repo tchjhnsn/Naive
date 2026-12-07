@@ -1,0 +1,18 @@
+{
+  "id": "human-capital-agent",
+  "name": "Human capital (HR) agent",
+  "kind": "agent",
+  "function": "human-capital",
+  "description": "The human-capital function's agent (EE-123): it runs that function's workflows and writes only the routes the function owns. The function's purpose: Know who works on the venture, person or agent, in which role and on what terms, and open a person role only when agents cannot do the work.",
+  "grantable_classes": [],
+  "default_tier": "workhorse",
+  "lint_suites": [],
+  "verified_by": "strategy-lead",
+  "skill": "packages/naive/src/functions/human-capital/agent.md",
+  "pcf": [
+    {
+      "id": "7.0",
+      "raci": "responsible"
+    }
+  ]
+}

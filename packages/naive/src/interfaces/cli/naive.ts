@@ -29,6 +29,7 @@
 //   naive upgrade [<venture dir>] [--framework]     move a venture onto the next Naive layout; --framework first
 //   naive upgrade --layout src [--check]          move a venture onto the src layout: src/<function>/<package>/ (EE-118 step 8)
 //   naive upgrade --layout structured [--check]   move a flat venture onto the structured layout: k-base/, meta/ (EE-086)
+//   naive upgrade --layout hidden [--check]       move a venture onto the hidden layout: the whole store under .naive/
 //                                                   updates the installed framework with the venture's package manager (I-29)
 //   naive phase [<next phase>] [--meet <criterion> --evidence <text>] [--reason] [--override <why>]
 //                                                   the venture development lifecycle: where the venture is, its gate's exit
@@ -506,10 +507,10 @@ else if (cmd === "build" || cmd === "start") {
   if (dir && rest.includes("--framework") && upgradeFramework(dir) !== 0) process.exit(1);
   // --layout src (EE-118 step 8) or structured (EE-086): move a venture onto that layout. No logical path changes,
   // so routes, citations and the provenance log read the same; --check says what would move.
-  const LAYOUTS: Record<string, [string, string]> = { src: ["../../engine/migrations/src-layout.ts", "src/<function>/ beside public/ (EE-118 step 8)"], structured: ["../../engine/migrations/structured-layout.ts", "k-base/ and meta/ (EE-086)"] };
+  const LAYOUTS: Record<string, [string, string]> = { src: ["../../engine/migrations/src-layout.ts", "src/<function>/ beside public/ (EE-118 step 8)"], structured: ["../../engine/migrations/structured-layout.ts", "k-base/ and meta/ (EE-086)"], hidden: ["../../engine/migrations/hidden-layout.ts", "the whole store under .naive/, with the rules for agents the only thing a person sees"] };
   const layout = opt("layout");
   if (dir && layout) {
-    if (!LAYOUTS[layout]) { console.error(`unknown layout ${layout}: src or structured`); process.exit(2); }
+    if (!LAYOUTS[layout]) { console.error(`unknown layout ${layout}: one of ${Object.keys(LAYOUTS).join(", ")}`); process.exit(2); }
     const { apply } = await import(LAYOUTS[layout][0]);
     const dry = rest.includes("--check"), notes: string[] = [], escalated: string[] = [];
     apply(dir, { dry, note: (m: string) => notes.push(m), escalate: (m: string) => escalated.push(m) });
