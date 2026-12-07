@@ -10,7 +10,7 @@
 // The two measurements are pure: the ceiling arrives as an argument, so neither reads a file or the clock. Both
 // readers are Effect programs over VentureFs (EE-125), so a caller runs them at its own edge and a test provides
 // MemoryFs. The other half of the ceiling, the business's delegation, is read by `readVentureDelegation` in
-// packages/naive/src/core/venture-paths.ts, beside the record's own binding rules and inside layer A, where the
+// packages/naive/src/core/delegation.ts, which binds by the record's own rules in venture-paths.ts, and inside layer A, where the
 // write path can read it. A record or a delegation that does not read is never read as nothing there either.
 //
 // The router does not measure anything itself: the door in packages/naive/src/platform/graph/admit.ts hands the

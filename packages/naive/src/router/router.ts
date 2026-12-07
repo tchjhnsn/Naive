@@ -100,7 +100,8 @@ import { brandLayout } from "../engine/brand.ts";
 // Upgrades hook (V-9): a read says when what the record reads changed in its system of record.
 import { staleOf } from "../engine/stale.ts";
 import { frontmatter } from "../engine/check-public.ts";
-import { readVentureDelegation, ventureFile } from "../core/venture-paths.ts";
+import { readVentureDelegation } from "../core/delegation.ts";
+import { ventureFile } from "../core/venture-paths.ts";
 import { isFunction, templateOf } from "../engine/research-programs.ts";
 import { coreOf, statementsIn, withCore } from "../engine/venture-core.ts";
 import { telosView } from "../../../../frameworks/telos/adapter.ts";

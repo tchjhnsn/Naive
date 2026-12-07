@@ -33,11 +33,8 @@
 //
 // `logical` goes the other way, for code that walks the disk and matches files against the data model.
 
-import { Effect } from "effect";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { type IoError, ParseError, Refused } from "./effect/errors.ts";
-import { readJson, VentureFs } from "./effect/fs.ts";
 import type { Delegation } from "../records/types/records.d.ts";
 
 /** One grant in a delegation record. */
@@ -86,7 +83,7 @@ export const delegationTemplate = (ext: string): string => join(new URL("../../.
 /**
  * A delegation record bound to the template it extends, or why that extends cannot be honored. `templateText` is
  * the template file as read, or null when it is missing. A record that extends nothing binds as it is. Pure, so
- * the two readers below, the synchronous one and the Effect one, bind by one rule and cannot drift.
+ * the synchronous reader below and the Effect one in delegation.ts bind by one rule and cannot drift.
  */
 export function bindDelegation(d: Delegation, templateText: string | null): Bound {
   if (d.extends === undefined) return { ok: true, delegation: d };
@@ -109,41 +106,6 @@ export function readDelegation(file: string): Delegation {
 
 /** Where one business keeps its delegation record. */
 export const delegationFile = (dir: string): string => join(ventureFile(dir, "governance"), "delegation.json");
-
-/**
- * One business's delegation record, bound to the template it extends, or null when it keeps none. The Effect
- * reader (EE-125), for the write path and anything else that measures a record against the grants it makes.
- *
- * A delegation that does not read is never read as no delegation: a record that does not parse fails with
- * ParseError and an extends that cannot be honored fails with Refused, rule `delegation-unreadable`. A ceiling
- * nobody can read backs no grant, so the caller refuses and waits for a person, rather than ruling as if the
- * founder had handed out nothing. `readDelegation` above is the synchronous reader, which throws for the same
- * reasons; both bind by `bindDelegation`.
- */
-export const readVentureDelegation = Effect.fnUntraced(function* (dir: string | null | undefined): Effect.fn.Return<Delegation | null, IoError | ParseError | Refused, "naive/VentureFs"> {
-  if (!dir) return null;
-  const fs = yield* VentureFs;
-  const file = delegationFile(dir);
-  const read = yield* Effect.result(readJson(file));
-  if (read._tag === "Failure") {
-    if (read.failure._tag === "NotFound") return null;
-    return yield* read.failure;
-  }
-  // The parse boundary: a body that is not an object is a delegation that does not read, not a business with none.
-  if (read.success === null || typeof read.success !== "object") return yield* new ParseError({ path: file, cause: "a delegation record is an object" });
-  const record = read.success as Delegation;
-  const base = record.extends === undefined ? null : delegationTemplate(record.extends);
-  const text = base === null ? null : yield* fs.readText(base).pipe(Effect.catchTag("NotFound", () => Effect.succeed(null)));
-  const bound = bindDelegation(record, text);
-  if (!bound.ok) {
-    return yield* new Refused({
-      rule: "delegation-unreadable",
-      message: `${file} does not bind: ${bound.why}`,
-      hint: "A delegation that does not read is no ceiling, so nothing is measured against it: fix the record it extends, then write again.",
-    });
-  }
-  return bound.delegation;
-});
 
 /** What stays at the top of a structured venture: its own files and what tools keep there. The migration moves everything else. */
 export const TOP = new Set(["venture.json", "AGENTS.md", "README.md", "package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb", ".gitignore", ".vscode"]);

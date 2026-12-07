@@ -11,7 +11,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runSync } from "../core/effect/run.ts";
-import { readVentureDelegation } from "../core/venture-paths.ts";
+import { readVentureDelegation } from "../core/delegation.ts";
 import { derivedReach, functionWrites, permissionWrites, reachRefusal, roleReach } from "./agents/reach.ts";
 import { ceilingErrors, grantError, reachCheck, readPermission, readPermissions, roleOf } from "./permissions.ts";
 import type { Delegation, Permission } from "../records/types/records.d.ts";
