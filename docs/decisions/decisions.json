@@ -6353,6 +6353,27 @@
           "expect": "exists"
         }
       ]
+    },
+    {
+      "id": "EE-312",
+      "date": "2026-12-07",
+      "decision": "A document rung is a node kind of the venture graph, `document` (packages/naive/src/engine/kinds/document.ts): one node per ladder rung of one document kind, with five states, missing, drafted, approved, stale and published. Anyone drafts a rung from the business's records once the rung below it is approved; only a person approves one, by writing approved_by on its artifact record, and an agent's attempt is held as a draft; publishing is a public commitment a person makes and only once a public-commitment decision is decided, so an agent is refused with person-originates, the first shipped row of that refuse rule. A section of a document kind binds the records it reads, resolved through packages/naive/src/engine/document-sources.ts, and the element graph carries a binds edge from each document node to each record type its sections read, beside the reads edge the anatomy's document-kinds part already reads. A bound record whose bytes moved since the rung was built marks that rung stale, and every rung above it with it, which is what keeps the ladder's invariant that a rung above an unapproved rung cannot stand. A section may also carry a `requires`, the EE-217 shape with one key that shape cannot say, `status`: the statuses the records the section binds must hold. The product roadmap's four sections that bind a version scope require it committed or shipped.",
+      "why": "Torian, 2026-12-06: the stateful graph is the product, and the decision and the document are the next two kinds after worker, target part and gap. The reference model is the TLC-checked Document.tla of the plugin setup thread (docs/design/models/plugin-setup/document/), whose invariants LadderHolds and PublishedNeedsDecision are the two rules this table keeps. The `status` key answers that thread's one finding: the model let the roadmap be approved, and its page built, while the version scope was still only proposed, so committing the scope later made the roadmap stale and the work was done twice. The EE-217 requires shape says a record is live and cannot say which state it is in, so the key is named and described as the one thing that shape lacks rather than read into it.",
+      "status": "in-force",
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/kinds/document.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/kinds/document-test.ts",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
     }
   ]
 }

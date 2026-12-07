@@ -1,6 +1,7 @@
 {
   "says": "What is on the venture graph and what is not yet, read by checks/check-graph-coverage.ts (EE-305). covered maps a stateful thing to the node kind that drives it. exceptions maps each thing that is not a node kind yet to the reason, whose first word is its class. The exceptions only shrink: a change that builds a kind moves its keys to covered in the same change, and a new status field or element graph node kind lands as a kind, not as a new exception, unless it is an event, a payload, a reference, a grade or a classification. The audit ranks are in the stateful graph audit of 2026-12-06.",
   "covered": {
+    "graph:document": "document",
     "graph:role": "role",
     "graph:route": "route",
     "graph:worker": "worker",
@@ -11,7 +12,6 @@
   "exceptions": {
     "graph:control": "not-built: a definition Naive ships; the definition kind and its ledger are not built (audit rank 12)",
     "graph:decision-class": "not-built: a definition Naive ships; the definition kind and its ledger are not built (audit rank 12)",
-    "graph:document": "not-built: a document rung is a catalog kind with approved_by on an artifact; the rung kind is decided next (audit rank 6)",
     "graph:element": "not-built: its statechart is engine/element-state.ts, an interpreter of its own beside the machine (audit rank 3)",
     "graph:measure": "not-built: a definition Naive ships; the definition kind and its ledger are not built (audit rank 12)",
     "graph:practice": "not-built: a definition Naive ships; the definition kind and its ledger are not built (audit rank 12)",

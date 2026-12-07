@@ -27,6 +27,9 @@
 //   produces    role -> document kind   a document_kind artifact (packages/naive/src/functions/documents.json)
 //   reads       role -> record type     a role's reads
 //   reads       document -> record type the record types a document kind's sections read
+//   binds       document -> record type the same record types, as the document rung's node kind reads them: a record
+//                                       a section binds moving under a rung makes it stale (EE-312). Resolved through
+//                                       document-sources.ts, the one resolver, so reads and binds cannot disagree
 //   depends-on  role -> role            derived: A depends on B when A reads a record type B produces, or produces a
 //                                       document kind rendered from one; never typed by hand
 //
@@ -167,7 +170,7 @@ export interface Feed {
   readonly record: string | null,
 }
 export type GraphEdge =
-  | { readonly kind: "contains" | "belongs-to" | "reads" | "listens" | "resolves" }
+  | { readonly kind: "contains" | "belongs-to" | "reads" | "binds" | "listens" | "resolves" }
   | { readonly kind: "performs" | "writes", readonly step: string }
   | { readonly kind: "feeds", readonly evidence: readonly Feed[] }
   | { readonly kind: "raci", readonly raci: Raci }
@@ -352,7 +355,10 @@ export function buildGraph(input: GraphInput): ElementGraph {
     }
     for (const p of patterns) for (const r of records(p)) edge(at("route", p), at("record", r), { kind: "resolves" });
     for (const f of feeds) edge(at("element", f.from), at("element", f.to), { kind: "feeds", evidence: f.evidence });
-    for (const d of documents) for (const r of documentsOf(d)) edge(at("document", d), at("record", r), { kind: "reads" });
+    for (const d of documents) for (const r of documentsOf(d)) {
+      edge(at("document", d), at("record", r), { kind: "reads" });
+      edge(at("document", d), at("record", r), { kind: "binds" });
+    }
     for (const r of roles) {
       const ri = at("role", r.id);
       for (const p of [...r.pcf].sort((x, y) => byElement(x.id, y.id) || byString(x.raci, y.raci))) if (used.has(p.id)) edge(ri, at("element", p.id), { kind: "raci", raci: p.raci });

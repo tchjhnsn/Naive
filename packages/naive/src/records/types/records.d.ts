@@ -2056,7 +2056,7 @@ export type DocumentCatalog = {
       /** A field path (EE-300) to a field that record type's schema defines: a.b, a[].b for every item of a list, a[key].b for one, such as voice.rules or components. */
       field: string;
     }[];
-    /** The reading copy's sections, in order (EE-282). Each is bound, written or a hole. A bound section names the records it reads (from, field), so every claim in the rendered document cites a record. A written section (write) is prose a person writes that no other record type holds, kept in the document's own record, document-passages at documents/<kind>.md. A hole names a fact no record type holds yet, and a passage in documents/<kind>.md fills it until one does. A bound section shows its records as text, a list or a table. */
+    /** The reading copy's sections, in order (EE-282). Each is bound, written or a hole. A bound section names the records it reads (from, field), so every claim in the rendered document cites a record. A written section (write) is prose a person writes that no other record type holds, kept in the document's own record, document-passages at documents/<kind>.md. A hole names a fact no record type holds yet, and a passage in documents/<kind>.md fills it until one does. A bound section shows its records as text, a list or a table, and may carry a requires saying what must hold before anyone drafts it (EE-312). */
     sections: ({
       id: string;
       title: string;
@@ -2080,6 +2080,17 @@ export type DocumentCatalog = {
       }[];
       /** A field path (EE-300) naming an array inside each record whose items become the rows of a table or the bullets of a list, such as lines in a budget. Without it each record is one row. */
       items?: string;
+      /** What must hold before anyone drafts this section (EE-312). records, meetings and decisions are the EE-217 shape that packages/naive/src/engine/prerequisites.ts reads. status is the one thing that shape cannot say: the EE-217 records key says a record is live, not which state it is in, and a version scope an agent proposed is live from the moment it is written. Only a bound section carries a requires. The document kind (packages/naive/src/engine/kinds/document.ts) reads it: a rung is not drafted while a section of it still waits. */
+      requires?: {
+        /** Logical record paths or route patterns that must be live, each one the section binds. */
+        records?: string[];
+        /** Function workflows, <function>/<workflow>, a meeting must have walked and closed with its goal reached. */
+        meetings?: string[];
+        /** Decision classes that must be decided by a person. */
+        decisions?: string[];
+        /** The statuses the records this section binds must hold, one of which is enough. Each is a value of the status field of a record type the section reads, which packages/naive/src/checks/check-documents.ts holds it to. */
+        status?: string[];
+      };
     } & ({
       /** The logical path of the record it reads, such as foundation/problem.json. A path with * reads every record it matches, one block each. */
       from: string;
