@@ -1,6 +1,6 @@
 // The business's lifecycle phase as a node kind (EE-126, EE-264, EE-300). The phase is the business root's state, held
 // in venture.json's `phase`, and two doors moved it, each with its own copy of the rules: advance and recycle in
-// packages/naive/src/engine/lifecycle.ts, and the write in packages/naive/src/engine/freshness.ts's phase(). This file is
+// packages/naive/src/engine/lifecycle.ts, and the write in packages/naive/src/engine/freshness.ts's old phase(), now changePhase(). This file is
 // the one table both ask now.
 //
 //   transition("discovery", "advance", "person", { to: "validation", read: "discovery", gate: true })   // { to: "validation" }
@@ -11,8 +11,9 @@
 // Five states, the five phases in order, none absorbing: a recycle leaves even the last. Two events, both a person's,
 // and an agent is refused rather than held (`person-originates`), because a phase change is a person's decision that
 // an agent can suggest and never make, which is how lifecycle.ts already treated it. `advance` goes forward through the
-// gate of the phase being left; `recycle` goes back, Cooper's Stage-Gate recycle outcome, and needs a reason and a
-// decided recycle decision for exactly that move, which lifecycle.ts records before the move.
+// gate of the phase being left; `recycle` goes back, Cooper's Stage-Gate recycle outcome, and needs a reason, the name of
+// a person of the venture (`named`, from what the door read in people.json), gate items the phase being left has
+// (`items`) and a decided recycle decision for exactly that move, which lifecycle.ts records before the move.
 //
 // A row has a fixed target, and the phase a person names is a payload, so there is one row per pair of phases: an
 // advance from each phase to each later one and a recycle from each phase to each earlier one. The guard `to-<phase>`
@@ -35,7 +36,7 @@
 //     must hold whatever a person says.
 //   - The model's "already in" refusal is a move with no row: no row aims from a phase at itself.
 //
-// Not built: `stored.intents`, because venture.json is written only by freshness.ts's phase(), which asks this table
+// Not built: `stored.intents`, because venture.json is written only by freshness.ts's changePhase(), which asks this table
 // with the event it is told, and replay of the phase from the timeline, because the phase events are logged to the
 // freshness log and not as machine events yet.
 
@@ -61,6 +62,14 @@ export interface PhasePayload {
   readonly why?: string;
   /** The id of the decided recycle decision for exactly this move (a recycle). */
   readonly decision?: string;
+  /** The name of the person who decided a recycle, which the decision is recorded in. */
+  readonly by?: string;
+  /** Why that name is no person of the venture, as the door read people.json, or null when it is one (a recycle). */
+  readonly by_refused?: string | null;
+  /** The gate items or exit criteria the person named as what motivated a recycle. */
+  readonly items?: readonly string[];
+  /** The gate items and exit criteria the phase being left has, which `items` must come from (a recycle). */
+  readonly known_items?: readonly string[];
 }
 type Empty = Record<string, never>;
 export type PhaseEvents = { advance: PhasePayload; recycle: PhasePayload };
@@ -78,7 +87,7 @@ const aim = (p: PhaseId): string => `to-${p}`;
 const rows: Move<PhaseId, PhaseEvents>[] = [];
 PHASE_IDS.forEach((from, i) => PHASE_IDS.forEach((to, j) => {
   if (j > i) rows.push({ from, on: "advance", to, when: ["fresh", aim(to), j === i + 1 ? "gate" : "skip"] });
-  if (j < i) rows.push({ from, on: "recycle", to, when: ["fresh", aim(to), "reason", "decided"] });
+  if (j < i) rows.push({ from, on: "recycle", to, when: ["fresh", aim(to), "reason", "named", "items", "decided"] });
 }));
 
 export const phase: NodeKind<PhaseId, Empty, PhaseEvents> = {
@@ -100,6 +109,16 @@ export const phase: NodeKind<PhaseId, Empty, PhaseEvents> = {
     gate: ({ payload }) => (payloadOf(payload).gate === true || said(payloadOf(payload).override) ? null : "the gate of the phase being left is not passed: meet it, or give a person's override with a reason"),
     skip: ({ payload }) => (said(payloadOf(payload).override) ? null : "skipping a phase needs a person's override with a reason"),
     reason: ({ payload }) => (said(payloadOf(payload).why) ? null : "going back a phase is recorded as a decision, so it needs its reason"),
+    named: ({ payload }) => {
+      const p = payloadOf(payload);
+      if (!said(p.by)) return "a recycle is recorded in the name of the person who decided it: give it (--by <person>)";
+      return p.by_refused ? `only a person moves a business back a phase: ${p.by_refused}` : null;
+    },
+    items: ({ payload }) => {
+      const p = payloadOf(payload), known = p.known_items ?? [];
+      const unknown = (p.items ?? []).filter((i) => !known.includes(i));
+      return unknown.length ? `the phase being left has no gate item or exit criterion ${unknown.join(", ")}${known.length ? `; it has ${known.join(", ")}` : ", and none of its own"}` : null;
+    },
     decided: ({ payload }) => (said(payloadOf(payload).decision) ? null : "going back a phase needs the decided recycle decision for exactly this move"),
   },
   stored: {

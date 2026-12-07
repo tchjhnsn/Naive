@@ -111,7 +111,7 @@ Everything here runs on the laptop, or on the host inside one hosted working cop
 
 The phase is a node kind on the venture graph's one machine, `phase` in `packages/naive/src/engine/kinds/phase.ts`, translated from `docs/design/models/phase/Phase.tla`.
 Its states are the five phases and none is absorbing. Its events are `advance` and `recycle`, and both are a person's acts: an agent's attempt is refused with the rule `person-originates`.
-Its guards are `fresh` (the phase the caller read is the phase `venture.json` holds), `to-<phase>` (the target), `gate` (the gate passed, or a person's override), `skip` (an override, to go past the next phase), `reason` (a recycle names why) and `decided` (a recycle names its decided recycle decision).
+Its guards are `fresh` (the phase the caller read is the phase `venture.json` holds), `to-<phase>` (the target), `gate` (the gate passed, or a person's override), `skip` (an override, to go past the next phase), `reason` (a recycle names why), `named` (a recycle names a person of the venture, as the door read `people/people.json`), `items` (every gate item a recycle names is one the phase it leaves has) and `decided` (a recycle names its decided recycle decision).
 `advance` and `recycle` in `packages/naive/src/engine/lifecycle.ts` ask its table before anything is filed, and `changePhase` in `packages/naive/src/engine/freshness.ts` asks it again at the write. Neither keeps a rule of its own.
 All three are Effects over `VentureFs`, and the CLI is the only place that runs them.
 
@@ -189,7 +189,7 @@ sequenceDiagram
   L->>D: file recycle-<n> (drafted by the framework), then decide it as the person
   L->>F: changePhase(recycle, to, read = the phase read, decision = recycle-<n>)
   F->>D: read recycle-<n>: kept only if decided for exactly this move
-  F->>F: ask the phase kind again (fresh, reason, decided)
+  F->>F: ask the phase kind again (fresh, reason, named, items, decided)
   alt the move fails
     F-->>P: error, and the decision stays recorded with the business where it was
   else

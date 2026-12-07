@@ -22,7 +22,7 @@ expect("the table breaks no rule every kind is held to", kindProblems(new Map(RE
 expect("no phase is absorbing: a recycle leaves even the last", PHASE_IDS.every((p) => phase.states[p].absorbing !== true));
 
 const ahead = (from: PhaseId, to: PhaseId, extra: Record<string, unknown> = {}) => ({ to, read: from, gate: true, ...extra });
-const back = (from: PhaseId, to: PhaseId, extra: Record<string, unknown> = {}) => ({ to, read: from, why: "retention fell", decision: "recycle-1", ...extra });
+const back = (from: PhaseId, to: PhaseId, extra: Record<string, unknown> = {}) => ({ to, read: from, why: "retention fell", by: "Ada", by_refused: null, items: ["retention"], known_items: ["retention", "revenue"], decision: "recycle-1", ...extra });
 
 // Advance.
 expect("a person advances one phase through a passed gate", transition("discovery", "advance", "person", ahead("discovery", "validation")).to === "validation");
@@ -47,6 +47,12 @@ expect("a recycle may go back more than one phase", transition("scale", "recycle
 expect("a recycle leaves the last phase", transition("platform", "recycle", "person", back("platform", "scale")).to === "scale");
 expect("a recycle with no reason is refused", transition("beachhead", "recycle", "person", back("beachhead", "validation", { why: "" })).refused?.guard === "reason");
 expect("a recycle with no decided decision for the move is refused (BackMovesDecided)", transition("beachhead", "recycle", "person", back("beachhead", "validation", { decision: undefined })).refused?.guard === "decided");
+expect("a recycle names the person who decided it", transition("beachhead", "recycle", "person", back("beachhead", "validation", { by: "" })).refused?.guard === "named");
+const stranger = transition("beachhead", "recycle", "person", back("beachhead", "validation", { by_refused: "Bob is no person of this venture" }));
+expect("a recycle in the name of someone who is no person of the venture is refused, with the door's reason", stranger.refused?.guard === "named" && stranger.refused.why.includes("Bob is no person"), stranger);
+const unknownItem = transition("beachhead", "recycle", "person", back("beachhead", "validation", { items: ["retention", "churn"] }));
+expect("a recycle naming a gate item the phase lacks is refused, naming it", unknownItem.refused?.guard === "items" && unknownItem.refused.why.includes("churn"), unknownItem);
+expect("a recycle that names no gate item passes the items guard", transition("beachhead", "recycle", "person", back("beachhead", "validation", { items: [] })).to === "validation");
 expect("an agent's recycle is refused", transition("beachhead", "recycle", "agent", back("beachhead", "validation")).refused?.rule === "authority");
 expect("a recycle never goes on", transition("validation", "recycle", "person", back("validation", "beachhead")).to === "validation");
 expect("discovery has nowhere to recycle to", transition("discovery", "recycle", "person", back("discovery", "discovery")).refused?.rule === "no-row");

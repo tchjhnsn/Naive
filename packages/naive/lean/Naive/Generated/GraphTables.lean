@@ -144,22 +144,22 @@ def phase : Table := {
     { src := "discovery", event := "advance", to := some "beachhead", guards := ["fresh", "to-beachhead", "skip"] },
     { src := "discovery", event := "advance", to := some "scale", guards := ["fresh", "to-scale", "skip"] },
     { src := "discovery", event := "advance", to := some "platform", guards := ["fresh", "to-platform", "skip"] },
-    { src := "validation", event := "recycle", to := some "discovery", guards := ["fresh", "to-discovery", "reason", "decided"] },
+    { src := "validation", event := "recycle", to := some "discovery", guards := ["fresh", "to-discovery", "reason", "named", "items", "decided"] },
     { src := "validation", event := "advance", to := some "beachhead", guards := ["fresh", "to-beachhead", "gate"] },
     { src := "validation", event := "advance", to := some "scale", guards := ["fresh", "to-scale", "skip"] },
     { src := "validation", event := "advance", to := some "platform", guards := ["fresh", "to-platform", "skip"] },
-    { src := "beachhead", event := "recycle", to := some "discovery", guards := ["fresh", "to-discovery", "reason", "decided"] },
-    { src := "beachhead", event := "recycle", to := some "validation", guards := ["fresh", "to-validation", "reason", "decided"] },
+    { src := "beachhead", event := "recycle", to := some "discovery", guards := ["fresh", "to-discovery", "reason", "named", "items", "decided"] },
+    { src := "beachhead", event := "recycle", to := some "validation", guards := ["fresh", "to-validation", "reason", "named", "items", "decided"] },
     { src := "beachhead", event := "advance", to := some "scale", guards := ["fresh", "to-scale", "gate"] },
     { src := "beachhead", event := "advance", to := some "platform", guards := ["fresh", "to-platform", "skip"] },
-    { src := "scale", event := "recycle", to := some "discovery", guards := ["fresh", "to-discovery", "reason", "decided"] },
-    { src := "scale", event := "recycle", to := some "validation", guards := ["fresh", "to-validation", "reason", "decided"] },
-    { src := "scale", event := "recycle", to := some "beachhead", guards := ["fresh", "to-beachhead", "reason", "decided"] },
+    { src := "scale", event := "recycle", to := some "discovery", guards := ["fresh", "to-discovery", "reason", "named", "items", "decided"] },
+    { src := "scale", event := "recycle", to := some "validation", guards := ["fresh", "to-validation", "reason", "named", "items", "decided"] },
+    { src := "scale", event := "recycle", to := some "beachhead", guards := ["fresh", "to-beachhead", "reason", "named", "items", "decided"] },
     { src := "scale", event := "advance", to := some "platform", guards := ["fresh", "to-platform", "gate"] },
-    { src := "platform", event := "recycle", to := some "discovery", guards := ["fresh", "to-discovery", "reason", "decided"] },
-    { src := "platform", event := "recycle", to := some "validation", guards := ["fresh", "to-validation", "reason", "decided"] },
-    { src := "platform", event := "recycle", to := some "beachhead", guards := ["fresh", "to-beachhead", "reason", "decided"] },
-    { src := "platform", event := "recycle", to := some "scale", guards := ["fresh", "to-scale", "reason", "decided"] }
+    { src := "platform", event := "recycle", to := some "discovery", guards := ["fresh", "to-discovery", "reason", "named", "items", "decided"] },
+    { src := "platform", event := "recycle", to := some "validation", guards := ["fresh", "to-validation", "reason", "named", "items", "decided"] },
+    { src := "platform", event := "recycle", to := some "beachhead", guards := ["fresh", "to-beachhead", "reason", "named", "items", "decided"] },
+    { src := "platform", event := "recycle", to := some "scale", guards := ["fresh", "to-scale", "reason", "named", "items", "decided"] }
   ]
 }
 /-- The role kind's table, as describe in machine.ts gives it. -/

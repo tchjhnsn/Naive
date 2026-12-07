@@ -100,8 +100,14 @@ writeFileSync(vPath, JSON.stringify({ ...JSON.parse(vBefore), phase: "beachhead"
 const stale = attempt(changePhase(dir, "advance", { to: "validation", read: "discovery", gate: true }, { by: person }));
 expect("a phase change read in a phase the business has since left is refused, so it cannot move the business back", !stale.ok && /moved/.test(String(stale.error)) && phaseOf() === "beachhead", JSON.stringify(stale));
 // The model's other rule, BackMovesDecided: the write itself refuses a recycle with no decided decision for that move.
-const unrecorded = attempt(changePhase(dir, "recycle", { to: "validation", read: "beachhead", why: "no decision", decision: "made-up" }, { by: person }));
+const unrecorded = attempt(changePhase(dir, "recycle", { to: "validation", read: "beachhead", why: "no decision", decision: "made-up", by: String(person.id) }, { by: person }));
 expect("the write refuses a recycle whose decision is not a decided recycle for that move", !unrecorded.ok && /decided recycle decision/.test(String(unrecorded.error)) && phaseOf() === "beachhead", JSON.stringify(unrecorded));
+// A recycle decision file that cannot be parsed is not read as "no decided decision": it fails with ParseError.
+mkdirSync(join(dir, "decisions"), { recursive: true });
+writeFileSync(join(dir, "decisions/recycle-corrupt.decision.json"), "{ not json");
+const corrupt = runSync(Effect.flip(changePhase(dir, "recycle", { to: "validation", read: "beachhead", why: "corrupt", decision: "recycle-corrupt", by: String(person.id) }, { by: person })));
+expect("a corrupt recycle decision fails with ParseError and leaves the phase", corrupt._tag === "ParseError" && phaseOf() === "beachhead", corrupt._tag);
+rmSync(join(dir, "decisions/recycle-corrupt.decision.json"));
 writeFileSync(vPath, vBefore);
 rmSync(tmp, { recursive: true, force: true });
 console.log(failed ? `\n${failed} failing` : "\nall passing");

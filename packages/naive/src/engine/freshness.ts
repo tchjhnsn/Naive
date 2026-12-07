@@ -464,9 +464,10 @@ export interface PhaseChanged { venture: string; from: PhaseId; to: PhaseId; at:
  * A decision id is kept for a recycle only when that decision is decided and records exactly this move, so the phase
  * kind's `decided` guard reads a fact and not a claim (BackMovesDecided in docs/design/models/phase/Phase.tla).
  */
-const decidedRecycle = Effect.fnUntraced(function* (dir: string, id: string | undefined, from: PhaseId, to: string): Effect.fn.Return<string | undefined, never, "naive/VentureFs"> {
+const decidedRecycle = Effect.fnUntraced(function* (dir: string, id: string | undefined, from: PhaseId, to: string): Effect.fn.Return<string | undefined, IoError | ParseError, "naive/VentureFs"> {
   if (!id) return undefined;
-  const d = yield* readJson(ventureFile(dir, `decisions/${id}.decision.json`)).pipe(Effect.orElseSucceed(() => null));
+  // A decision that is not there is no decided recycle; a file that cannot be read or parsed fails with its own error.
+  const d = yield* readJson(ventureFile(dir, `decisions/${id}.decision.json`)).pipe(Effect.catchTag("NotFound", () => Effect.succeed(null)));
   const r = d !== null && typeof d === "object" ? d as { status?: unknown; phase_change?: { kind?: unknown; from?: unknown; to?: unknown } } : null;
   return r?.status === "decided" && r.phase_change?.kind === "recycle" && r.phase_change.from === from && r.phase_change.to === to ? id : undefined;
 });

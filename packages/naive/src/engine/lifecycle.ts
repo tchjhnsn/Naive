@@ -156,6 +156,10 @@ export type Lifecycle = Effect.Success<ReturnType<typeof lifecycle>>;
 
 /**
  * A person marks one of the current phase's exit criteria met, with the evidence for it.
+ *
+ * Still sync, and debt: meet is the exit criterion's flow, not the phase kind's. It reads the criteria through
+ * canonical.ts's exitCriteria, which has no Effect path, and writes through the sync writeRecord. Converting it to
+ * VentureFs and writeRecordEffect belongs with the exit criterion's own kind (not built).
  */
 export function meet(dir: string, id: string, { evidence, by }: { evidence?: string; by?: Agent } = {}) {
   const resolved = phaseAuthor(by, "only a person can say an exit criterion is met; an agent can propose it");
@@ -257,23 +261,21 @@ export const recycle = Effect.fn("recycle")(function* (dir: string, to: string, 
   const l = yield* lifecycle(dir);
   const from = l.phase as PhaseId;
   const id = `recycle-${(yield* recorded(dir)).length + 1}`;
-  const asked: PhasePayload = { to, read: from, why: why ?? "", decision: id };
+  // Who decided, and what motivated it, are read here and judged by the kind's `named` and `items` guards.
+  const name = agent.id ? String(agent.id) : "";
+  const known = motivators(l);
+  const asked: PhasePayload = { to, read: from, why: why ?? "", decision: id, by: name, by_refused: name ? refusedPerson(dir, name) ?? null : null, items: items ?? [], known_items: known };
   const t = transition(from, "recycle", "person", asked);
   if (t.refused) {
     if (t.refused.guard === "reason") return yield* refusal("reason", `going back to ${to} is recorded as a decision, so it needs its reason: --why "<text>"`);
+    if (t.refused.guard === "named") return yield* refusal("person", t.refused.why);
+    if (t.refused.guard === "items") return yield* refusal("items", `${l.phase}${t.refused.why.replace(/^the phase being left/, "")}`);
     if (t.refused.guard !== null) return yield* refusal(t.refused.guard, t.refused.why);
     if (PHASES.findIndex((p) => p.id === to) < 0) return yield* refusal("not-a-phase", `${to} is not a phase (${listed()})`);
     if (to === from) return yield* refusal("same", `${l.venture} is already in ${to}`);
     if (PHASES.findIndex((p) => p.id === to) > PHASES.findIndex((p) => p.id === from)) return yield* refusal("forward", `a recycle goes back: ${to} is not earlier than ${l.phase}. Moving on is naive phase ${to}, through the ${l.current?.gate ?? l.phase} gate`);
     return yield* refusal(t.refused.rule, t.refused.why);
   }
-  const name = agent.id ? String(agent.id) : "";
-  if (!name) return yield* refusal("person", "a recycle is recorded in the name of the person who decided it: give it (--by <person>)");
-  const refused = refusedPerson(dir, name);
-  if (refused) return yield* refusal("person", `only a person moves a venture back a phase: ${refused}`);
-  const known = motivators(l);
-  const unknown = (items ?? []).filter((i) => !known.includes(i));
-  if (unknown.length) return yield* refusal("items", `${l.phase} has no gate item or exit criterion ${unknown.join(", ")}${known.length ? `; it has ${known.join(", ")}` : ", and none of its own"}`);
   const note = [
     `${l.venture} was in ${l.phase}, whose gate is ${l.current?.gate ?? "unnamed"}. A recycle moves it back to ${to}: the work ${to} proves is done again, and the ${l.phase} gate is answered again afterwards.`,
     items?.length ? `What motivated it: ${items.join(", ")}.` : "No gate item was named.",
