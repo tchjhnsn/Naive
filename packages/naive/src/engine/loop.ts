@@ -30,26 +30,31 @@
 //   node packages/naive/src/engine/loop.ts <venture dir> mode [<manual|ask|auto> [--function <id> | --workflow <function>/<workflow>] --by <person>]
 //   naive loop [plan|tick|watch|mode ...]
 //
-// plan() and modeFor() are pure. Reading and writing files is an Effect through VentureFs (EE-125).
+// plan() and modeFor() are pure. Whether to ask, start, skip or wait is the loop occurrence kind's table
+// (packages/naive/src/engine/kinds/loop-occurrence.ts, EE-300), which plan() and tick() ask. Reading and writing files
+// is an Effect through VentureFs (EE-125).
 
 import { Duration, Effect, Schedule } from "effect";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { VentureFs } from "../core/effect/fs.ts";
+import { VentureFs, readJson } from "../core/effect/fs.ts";
 import { CannotRun, Refused } from "../core/effect/errors.ts";
-import type { NaiveError } from "../core/effect/errors.ts";
+import type { IoError, NaiveError, ParseError } from "../core/effect/errors.ts";
+import { NaiveConfig, configOf } from "../core/effect/config.ts";
+import type { NaiveConfig as NaiveConfigRecord } from "../records/types/records.d.ts";
 import { runMain } from "../core/effect/run.ts";
-import { actingAgent, agentFromEnv, record, withLockFileEffect } from "../core/provenance.ts";
+import { actingAgent, agentFromEnv, recordEffect, withLockFileEffect } from "../core/provenance.ts";
 import { envCommand } from "../core/runtime.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { decisionFile, propose } from "./decisions.ts";
 import { dueFor, recordRun, workflowsOf } from "./due.ts";
 import type { CoveringBox, DueEntry } from "./due.ts";
-import { CONFIG, readConfig, writeConfig } from "./naive-config.ts";
-import { functionsOf } from "./research-programs.ts";
+import { CONFIG, writeConfigEffect } from "./naive-config.ts";
+import { functionsOfEffect } from "./research-programs.ts";
 import { skippedFor } from "./skipped.ts";
 import { now as clockNow, nowMs } from "../platform/clock.ts";
+import { nextEvent, occurrenceState, transition } from "./kinds/loop-occurrence.ts";
+import type { OccurrenceEvent, OccurrencePayload, OccurrenceState } from "./kinds/loop-occurrence.ts";
 
 export const MODES = ["manual", "ask", "auto"] as const;
 export type LoopMode = typeof MODES[number];
@@ -110,7 +115,12 @@ export function askId(e: Pick<DueEntry, "workflow" | "last_done" | "last_failed"
   return `run-${e.workflow.replace("/", "-")}-${at ? new Date(at).toISOString().replace(/[^0-9t]/gi, "").toLowerCase() : "first"}`;
 }
 
-/** What a tick would do with each due workflow, in the order given. `canStart` is whether a harness is named to start an agent with. */
+/**
+ * What a tick would do with each due workflow, in the order given. `canStart` is whether a harness is named to start an
+ * agent with. Whether to ask, start, skip or wait is the loop occurrence kind's table
+ * (packages/naive/src/engine/kinds/loop-occurrence.ts): the occurrence's state is read from its question, and the
+ * first move the table allows is the action.
+ */
 export function plan(entries: readonly DueEntry[], cfg: LoopConfig | undefined, asked: ReadonlyMap<string, Asked>, canStart: boolean): LoopStep[] {
   return entries.filter((e) => e.status === "due" || e.status === "blocked").map((e): LoopStep => {
     const { mode, from } = modeFor(cfg, e.workflow, e.time_box);
@@ -119,45 +129,47 @@ export function plan(entries: readonly DueEntry[], cfg: LoopConfig | undefined, 
     if (e.status === "blocked") return { ...base, action: "blocked", decision: null, why: `Its prerequisites are not met, so nothing was started: ${e.missing.map((m) => m.why).join("; ")}. Run naive blocked.` };
     const where = from === "default" ? "no mode is set" : from === "time-box" && e.time_box ? `set by ${e.time_box.set_by ?? "a person"} for the ${e.time_box.kind} ${e.time_box.id}` : `set for the ${from}`;
     if (!e.in_phase && from !== "workflow" && from !== "time-box") return { ...base, action: "leave", decision: null, why: "The venture's phase does not list it as active, and no mode is set for this workflow by name or by an open time box." };
-    if (mode === "manual") return { ...base, action: "leave", decision: null, why: `Its mode is manual (${where}): a person starts it.` };
+    const decision = askId(e);
+    const said = asked.get(decision);
+    const state = occurrenceState(said);
+    const next = nextEvent(state, payloadOf(mode, e, said));
+    const reason = e.last_failed ? `Its last run failed on ${e.last_failed.slice(0, 10)}, so the loop asks before it starts it again.` : `Its mode is ask (${where}).`;
     const start = (decision: string | null, why: string): LoopStep => canStart
       ? { ...base, action: "start", decision, why }
       : { ...base, action: "blocked", decision, why: `${why} NAIVE_AGENT_CMD names no agent harness, so nothing was started.` };
-    if (mode === "auto" && !e.last_failed) return start(null, `Its mode is auto (${where}).`);
-    const decision = askId(e);
-    const said = asked.get(decision);
-    const reason = e.last_failed ? `Its last run failed on ${e.last_failed.slice(0, 10)}, so the loop asks before it starts it again.` : `Its mode is ask (${where}).`;
-    if (!said) return { ...base, action: "ask", decision, why: reason };
+    if (next?.event === "start") return said?.status === "decided" && said.answer === "start" ? start(decision, `A person answered start on ${decision}.`) : start(null, `Its mode is auto (${where}).`);
+    if (next?.event === "skip") return { ...base, action: "skip", decision, why: `A person answered skip on ${decision}.` };
+    if (next?.event === "ask") return { ...base, action: "ask", decision, why: reason };
+    if (mode === "manual" || !said) return { ...base, action: "leave", decision: null, why: `Its mode is manual (${where}): a person starts it.` };
     if (said.status !== "decided") return { ...base, action: "wait", decision, why: `${reason} The decision ${decision} is ${said.status}.` };
-    if (said.answer === "start") return start(decision, `A person answered start on ${decision}.`);
-    if (said.answer === "skip") return { ...base, action: "skip", decision, why: `A person answered skip on ${decision}.` };
     return { ...base, action: "wait", decision, why: `The decision ${decision} is answered "${said.answer ?? ""}", which is neither start nor skip.` };
   });
 }
 
+/** What the occurrence kind reads: the mode, whether the last run failed, and a person's answer once the question is decided. */
+const payloadOf = (mode: LoopMode, e: Pick<DueEntry, "last_failed">, said: Asked | undefined): OccurrencePayload =>
+  ({ mode, failed: e.last_failed !== null, answer: said?.status === "decided" ? said.answer : null });
+
 /** `loops` from the venture's naive.config.json. */
-export const loopConfig = (dir: string): Effect.Effect<LoopConfig | undefined, CannotRun> => Effect.try({
-  try: () => (readConfig(dir) as { loops?: LoopConfig }).loops,
-  catch: (cause) => new CannotRun({ message: cause instanceof Error ? cause.message : String(cause), cause }),
+export const loopConfig = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<LoopConfig | undefined, IoError | ParseError, "naive/NaiveConfig"> {
+  return ((yield* configOf(dir)) as { loops?: LoopConfig }).loops;
 });
 
-/** What a person has said to each question the loop could ask about these entries. */
-const askedFor = (dir: string, entries: readonly DueEntry[]): Effect.Effect<Map<string, Asked>, CannotRun> => Effect.try({
-  try: () => {
-    const out = new Map<string, Asked>();
-    for (const e of entries.filter((x) => x.status === "due")) {
-      const id = askId(e), file = decisionFile(dir, id);
-      if (!file) continue;
-      const d: { status?: string; answer?: string | null } = JSON.parse(readFileSync(ventureFile(dir, file), "utf8"));
-      out.set(id, { status: d.status ?? "open", answer: d.answer ?? null });
-    }
-    return out;
-  },
-  catch: (cause) => new CannotRun({ message: `cannot read the loop's decisions in ${dir}`, cause }),
+/** What a person has said to each question the loop could ask about these entries, each read through VentureFs. */
+const askedFor = Effect.fnUntraced(function* (dir: string, entries: readonly DueEntry[]): Effect.fn.Return<Map<string, Asked>, NaiveError, "naive/VentureFs"> {
+  const out = new Map<string, Asked>();
+  for (const e of entries.filter((x) => x.status === "due")) {
+    const id = askId(e);
+    const file = yield* Effect.try({ try: () => decisionFile(dir, id), catch: (cause) => new CannotRun({ message: `cannot find the loop's decision ${id} in ${dir}`, cause }) });
+    if (!file) continue;
+    const d = (yield* readJson(ventureFile(dir, file))) as { status?: string; answer?: string | null };
+    out.set(id, { status: d.status ?? "open", answer: d.answer ?? null });
+  }
+  return out;
 });
 
 /** What a tick would do at `now`. Writes nothing. */
-export const planFor = (dir: string, now: string, canStart = envCommand("NAIVE_AGENT_CMD") !== undefined): Effect.Effect<LoopStep[], NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const planFor = Effect.fnUntraced(function* (dir: string, now: string, canStart: boolean = envCommand("NAIVE_AGENT_CMD") !== undefined): Effect.fn.Return<LoopStep[], NaiveError, "naive/VentureFs" | "naive/NaiveConfig"> {
   const entries = yield* dueFor(dir, now);
   return plan(entries, yield* loopConfig(dir), yield* askedFor(dir, entries), canStart);
 });
@@ -172,51 +184,72 @@ export const startAgent: Starter = Object.assign((dir: string, step: LoopStep) =
 }, { records: true });
 
 /**
- * One tick: plan, then ask, skip and start. Each started workflow is recorded in the run log as done or failed, by
- * its exit code, at the time `clock` gives when it ends. At most `max` workflows are started in one tick; the rest
- * wait for the next.
+ * One move of an occurrence on the loop occurrence kind. It fails when the table refuses, before anything is written
+ * for that move: the plan and the table read the same rows, so a refusal here is a defect, not a choice.
  */
-export const tick = (dir: string, now: string, opts: { start?: Starter; max?: number; canStart?: boolean; clock?: () => string } = {}): Effect.Effect<LoopResult[], NaiveError, "naive/VentureFs"> => {
+const occurrenceMove = Effect.fnUntraced(function* (s: LoopStep, from: OccurrenceState, event: OccurrenceEvent, payload: OccurrencePayload, by: "loop" | "evidence" = "loop"): Effect.fn.Return<OccurrenceState, CannotRun> {
+  const r = transition(from, event, payload, by);
+  if (!r.moved) return yield* new CannotRun({ message: `the loop occurrence kind refuses ${event} on a ${from} occurrence of ${s.workflow}: ${r.refused?.why ?? ""}` });
+  return r.to;
+});
+
+/**
+ * One tick: plan, then ask, skip and start, each a move the loop occurrence kind allows. Each started workflow is
+ * recorded in the run log as done or failed, by its exit code, at the time `clock` gives when it ends, and a failed
+ * one moves its occurrence to failed. At most `max` workflows are started in one tick; the rest wait for the next.
+ */
+export const tick = Effect.fnUntraced(function* (dir: string, now: string, opts: { start?: Starter; max?: number; canStart?: boolean; clock?: () => string } = {}): Effect.fn.Return<LoopResult[], NaiveError, "naive/VentureFs" | "naive/NaiveConfig"> {
   const start = opts.start ?? startAgent, max = opts.max ?? Infinity;
   const clock = opts.clock ?? (() => new Date(Math.max(Date.parse(now), nowMs())).toISOString());
   const work = Effect.gen(function* () {
-    const steps = yield* planFor(dir, now, opts.canStart ?? (opts.start !== undefined || envCommand("NAIVE_AGENT_CMD") !== undefined));
+    const entries = yield* dueFor(dir, now);
+    const asked = yield* askedFor(dir, entries);
+    const steps = plan(entries, yield* loopConfig(dir), asked, opts.canStart ?? (opts.start !== undefined || envCommand("NAIVE_AGENT_CMD") !== undefined));
+    const byWorkflow = new Map(entries.map((e) => [e.workflow, e]));
     const out: LoopResult[] = [];
     let started = 0;
     for (const s of steps) {
+      const e = byWorkflow.get(s.workflow);
+      const said = e ? asked.get(askId(e)) : undefined;
+      const from = occurrenceState(said);
+      const payload = payloadOf(s.mode, e ?? { last_failed: null }, said);
       if (s.action === "ask" && s.decision) {
         const id = s.decision;
-        const asked = yield* Effect.try({
+        yield* occurrenceMove(s, from, "ask", payload);
+        const filed = yield* Effect.try({
           try: () => propose(dir, { id, question: `Start ${s.workflow} now?`, note: `${s.due} ${s.why} Answer start and the loop starts it as ${s.role} on its next tick. Answer skip and this occurrence is recorded as skipped.`, options: ["start", "skip"] }, { agentId: ASKER, via: "cli" }),
           catch: (cause) => new CannotRun({ message: `cannot file ${id}`, cause }),
         });
-        if (!asked.ok) return yield* new CannotRun({ message: `cannot file ${id}: ${asked.error}` });
+        if (!filed.ok) return yield* new CannotRun({ message: `cannot file ${id}: ${filed.error}` });
         out.push({ ...s, did: "asked" });
       } else if (s.action === "skip") {
+        yield* occurrenceMove(s, from, "skip", payload);
         yield* recordRun(dir, { workflow: s.workflow, at: now, outcome: "skipped", by: `decision ${s.decision}` });
         out.push({ ...s, did: "skipped" });
       } else if (s.action === "start" && started < max) {
+        const at = yield* occurrenceMove(s, from, "start", payload);
         started++;
         const code = yield* Effect.try({ try: () => start(dir, s), catch: (cause) => cause }).pipe(Effect.orElseSucceed(() => 3));
         // The run is recorded when it ends, so the agent's own writes do not make its event workflow due again. The
         // observed runner records its own run; a start that did not run is recorded here as failed.
         if (!start.records || code === 3) yield* recordRun(dir, { workflow: s.workflow, at: clock(), outcome: code === 0 ? "done" : "failed", by: s.role });
-        out.push({ ...s, did: code === 0 ? "started-done" : "started-failed" });
+        const end = code === 0 ? at : yield* occurrenceMove(s, at, "run-failed", payload, "evidence");
+        out.push({ ...s, did: end === "failed" ? "started-failed" : "started-done" });
       } else out.push({ ...s, did: "nothing" });
     }
     return out;
   });
-  return Effect.gen(function* () {
-    const fs = yield* VentureFs;
-    if (!(yield* fs.exists(ventureFile(dir, "venture.json")))) return yield* new CannotRun({ message: `no venture.json in ${dir}` });
-    return yield* withLockFileEffect(ventureFile(dir, LOCK), work).pipe(
-      Effect.mapError((e): NaiveError => e._tag === "IoError" && e.op === "lock" ? new Refused({ rule: "one-loop", message: "another loop tick is running in this venture", hint: `It holds ${LOCK}.` }) : e),
-    );
-  });
-};
+  const fs = yield* VentureFs;
+  if (!(yield* fs.exists(ventureFile(dir, "venture.json")))) return yield* new CannotRun({ message: `no venture.json in ${dir}` });
+  // The lock's scope runs on VentureFs alone, so the config service is handed to the work inside it.
+  const config = yield* NaiveConfig;
+  return yield* withLockFileEffect(ventureFile(dir, LOCK), Effect.provideService(work, NaiveConfig, config)).pipe(
+    Effect.mapError((e): NaiveError => e._tag === "IoError" && e.op === "lock" ? new Refused({ rule: "one-loop", message: "another loop tick is running in this venture", hint: `It holds ${LOCK}.` }) : e),
+  );
+});
 
 /** Ticks now and then again every `every`, until the process is stopped. A tick that fails is reported and the loop goes on. */
-export const watch = (dir: string, every: Duration.Input, opts: { start?: Starter; max?: number; report?: (r: LoopResult[] | string) => void } = {}): Effect.Effect<void, never, "naive/VentureFs"> =>
+export const watch = (dir: string, every: Duration.Input, opts: { start?: Starter; max?: number; report?: (r: LoopResult[] | string) => void } = {}): Effect.Effect<void, never, "naive/VentureFs" | "naive/NaiveConfig"> =>
   Effect.suspend(() => tick(dir, clockNow().toISOString(), opts)).pipe(
     Effect.match({ onSuccess: (r) => opts.report?.(r), onFailure: (e) => opts.report?.(e.message) }),
     Effect.repeat(Schedule.spaced(every)),
@@ -224,32 +257,30 @@ export const watch = (dir: string, every: Duration.Input, opts: { start?: Starte
   );
 
 /** A person sets a mode: for the venture, a function or a workflow. Refused for an acting agent and for a name the venture does not have. */
-export const setMode = (dir: string, mode: string, o: { function?: string; workflow?: string; by?: string; at?: string }): Effect.Effect<LoopConfig, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+export const setMode = Effect.fnUntraced(function* (dir: string, mode: string, o: { function?: string; workflow?: string; by?: string; at?: string }): Effect.fn.Return<LoopConfig, NaiveError, "naive/VentureFs" | "naive/NaiveConfig"> {
   if (!isMode(mode)) return yield* new CannotRun({ message: `a mode is one of ${MODES.join(", ")}` });
   const by = o.by?.trim();
   if (!by) return yield* new Refused({ rule: "person-sets-mode", message: "a person sets the loop's mode", hint: "Name the person with --by." });
   const agent = actingAgent(by);
   if (agent) return yield* new Refused({ rule: "person-sets-mode", message: `a person sets the loop's mode, and ${agent} is acting` });
   if (o.function && o.workflow) return yield* new CannotRun({ message: "name a function or a workflow, not both" });
-  if (o.function && !functionsOf(dir).includes(o.function)) return yield* new Refused({ rule: "known-function", message: `${o.function} is not a function this venture lists`, hint: `one of: ${functionsOf(dir).join(", ") || "none"}` });
+  if (o.function) {
+    const functions = yield* functionsOfEffect(dir);
+    if (!functions.includes(o.function)) return yield* new Refused({ rule: "known-function", message: `${o.function} is not a function this venture lists`, hint: `one of: ${functions.join(", ") || "none"}` });
+  }
   if (o.workflow) {
     const known = (yield* workflowsOf(dir)).map((w) => `${w.function}/${w.id}`);
     if (!known.includes(o.workflow)) return yield* new Refused({ rule: "known-workflow", message: `${o.workflow} is not a workflow of a function this venture lists`, hint: `one of: ${known.join(", ") || "none"}` });
   }
-  return yield* Effect.try({
-    try: () => {
-      const cfg = readConfig(dir) as { loops?: LoopConfig };
-      const loops: LoopConfig = { ...(cfg.loops ?? {}) };
-      if (o.workflow) loops.workflows = { ...(loops.workflows ?? {}), [o.workflow]: mode };
-      else if (o.function) loops.functions = { ...(loops.functions ?? {}), [o.function]: mode };
-      else loops.mode = mode;
-      loops.set_by = { person: by, at: o.at ?? clockNow().toISOString() };
-      writeConfig(dir, { ...cfg, loops } as Parameters<typeof writeConfig>[1]);
-      record(dir, { entity: CONFIG, route: "system/naive-config", activity: "write", agent: agentFromEnv("person", "cli", { id: by }), note: `loop mode ${mode} for ${o.workflow ?? o.function ?? "the venture"}` } as Parameters<typeof record>[1]);
-      return loops;
-    },
-    catch: (cause) => new CannotRun({ message: cause instanceof Error ? cause.message : String(cause), cause }),
-  });
+  const cfg = (yield* configOf(dir)) as NaiveConfigRecord & { loops?: LoopConfig };
+  const loops: LoopConfig = { ...(cfg.loops ?? {}) };
+  if (o.workflow) loops.workflows = { ...(loops.workflows ?? {}), [o.workflow]: mode };
+  else if (o.function) loops.functions = { ...(loops.functions ?? {}), [o.function]: mode };
+  else loops.mode = mode;
+  loops.set_by = { person: by, at: o.at ?? clockNow().toISOString() };
+  yield* writeConfigEffect(dir, { ...cfg, loops } as NaiveConfigRecord);
+  yield* recordEffect(dir, { entity: CONFIG, route: "system/naive-config", activity: "write", agent: agentFromEnv("person", "cli", { id: by }), note: `loop mode ${mode} for ${o.workflow ?? o.function ?? "the venture"}` } as Parameters<typeof recordEffect>[1]);
+  return loops;
 });
 
 /** Problems in `loops`: a mode outside the three, a function or workflow the venture does not have, and a mode past manual with no person named. */
@@ -274,7 +305,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const max = flag("--max") === undefined ? undefined : Number(flag("--max"));
   const usage = "usage: node packages/naive/src/engine/loop.ts <venture dir> [plan] [--at <iso>] [--json]\n       node packages/naive/src/engine/loop.ts <venture dir> tick [--max <n>] [--at <iso>] [--json]\n       node packages/naive/src/engine/loop.ts <venture dir> watch [--every <duration>] [--max <n>]\n       node packages/naive/src/engine/loop.ts <venture dir> mode [<manual|ask|auto> [--function <id> | --workflow <function>/<workflow>] --by <person>]";
   const line = (s: LoopStep, did?: string): string => `${(did && did !== "nothing" ? did : s.action).padEnd(15)} ${s.workflow.padEnd(44)} ${s.why}`;
-  const program: Effect.Effect<void, NaiveError, "naive/VentureFs"> = Effect.gen(function* () {
+  const program: Effect.Effect<void, NaiveError, "naive/VentureFs" | "naive/NaiveConfig"> = Effect.gen(function* () {
     if (!dir || Number.isNaN(Date.parse(at)) || (max !== undefined && !(Number.isInteger(max) && max >= 0))) return yield* new CannotRun({ message: usage });
     const now = new Date(at).toISOString();
     if (cmd === "plan") {
