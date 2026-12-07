@@ -85,6 +85,12 @@ expect("a role's pcf links are raci edges naming the part; an element only a rol
   && has("element:1.0", "element:1.1", "contains") && rhas("element:1.1.1", "element:1.1.1.2", "contains") && !rj.nodes.some((n) => n.id === "9.9"));
 expect("a role produces its record types and document kinds, reads its record types, and a document kind reads its sources",
   rhas("role:seller", "record:deal", "produces") && rhas("role:planner", "document:plan-memo", "produces") && rhas("role:planner", "record:deal", "reads") && rhas("document:pitch", "record:note", "reads") && rhas("document:pitch", "record:goal", "reads"));
+expect("a document kind binds every record type it reads, which is what the document rung's staleness follows (EE-307)",
+  rhas("document:pitch", "record:note", "binds") && rhas("document:pitch", "record:goal", "binds") && rhas("document:plan-memo", "record:deal", "binds")
+  && rj.edges.filter((e) => e.kind === "binds").length === rj.edges.filter((e) => e.kind === "reads" && e.from.startsWith("document:")).length,
+  rj.edges.filter((e) => e.kind === "binds"));
+expect("a role's reads and its document's sources are read by kind, so the binds beside them changes neither",
+  JSON.stringify(roleView(rg, "planner")!.artifacts) === JSON.stringify([{ kind: "record", id: "goal" }, { kind: "document", id: "plan-memo", records: ["deal"] }]) && roleView(rg, "planner")!.reads.join() === "deal");
 const depends = (a: string) => roleView(rg, a)!.depends_on.map((n) => `${n.role.id}:${n.evidence.map((d) => `${d.record}${d.document ? `@${d.document}` : ""}`).join("+")}`).join(" ");
 expect("A depends on B when A reads a record type B produces, or produces a document rendered from one, naming the evidence", depends("planner") === "seller:deal+deal@plan-memo" && depends("seller") === "planner:goal" && depends("founder") === "writer:note", [depends("planner"), depends("seller"), depends("founder")]);
 expect("a role reading what it produces itself is no dependency, through a document it produces either", depends("writer") === "planner:goal@pitch" && !rj.edges.some((e) => e.kind === "depends-on" && e.from === e.to), depends("writer"));
