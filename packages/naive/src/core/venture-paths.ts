@@ -27,8 +27,9 @@
 //     .release/                                                    .naive/releases/
 //     every other record (foundation/, people/, decisions/ ...)     .naive/records/<logical path>
 //     .naive/blobs/, .naive/sync.json and the rest of .naive/       where they are: every layout keeps .naive/ at the top
-//   The function folders a person reads (Strategy/, Finance/) are rendered from these records and are
-//   not a place a record sits: that renderer is not built (section 9 row 2).
+//   The function folders a person reads (Strategy/, Finance/) are rendered from these records by
+//   `naive render folders` (packages/naive/src/interfaces/folders.ts) and are never a place a record
+//   sits, so nothing here maps a path into one.
 //
 // `logical` goes the other way, for code that walks the disk and matches files against the data model.
 
