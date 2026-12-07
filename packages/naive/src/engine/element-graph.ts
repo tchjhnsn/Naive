@@ -27,7 +27,7 @@
 //   reads       role -> record type     a role's reads
 //   reads       document -> record type the record types a document kind's sections read
 //   binds       document -> record type the same record types, as the document rung's node kind reads them: a record
-//                                       a section binds moving under a rung makes it stale (EE-307). Resolved through
+//                                       a section binds moving under a rung makes it stale (EE-312). Resolved through
 //                                       document-sources.ts, the one resolver, so reads and binds cannot disagree
 //   depends-on  role -> role            derived: A depends on B when A reads a record type B produces, or produces a
 //                                       document kind rendered from one; never typed by hand

@@ -1,4 +1,4 @@
-// A document rung as a node kind (EE-218, EE-282, EE-300, EE-307). A document kind climbs a ladder, and each rung of
+// A document rung as a node kind (EE-218, EE-282, EE-300, EE-312). A document kind climbs a ladder, and each rung of
 // it is its own node, `document/<kind>#<rung>`: the printable reading copy, then slides or an interactive page, then
 // the live site. Until now a rung had no state at all. Whether it existed was an artifact record on disk, whether a
 // person had approved it was that record's `approved_by`, and whether it had gone stale was nothing: the artifact
@@ -311,7 +311,7 @@ export interface BoundRecord {
 }
 
 /**
- * The records a section binds that its `requires.status` does not allow (EE-307): a record whose status is not one
+ * The records a section binds that its `requires.status` does not allow (EE-312): a record whose status is not one
  * the section named, and one with no status at all, because the requirement cannot be met by a record that cannot
  * say. A section with no `requires.status` allows every record it binds. Pure.
  */

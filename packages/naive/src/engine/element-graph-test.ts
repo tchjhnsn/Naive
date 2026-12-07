@@ -85,7 +85,7 @@ expect("a role's pcf links are raci edges naming the part; an element only a rol
   && has("element:1.0", "element:1.1", "contains") && rhas("element:1.1.1", "element:1.1.1.2", "contains") && !rj.nodes.some((n) => n.id === "9.9"));
 expect("a role produces its record types and document kinds, reads its record types, and a document kind reads its sources",
   rhas("role:seller", "record:deal", "produces") && rhas("role:planner", "document:plan-memo", "produces") && rhas("role:planner", "record:deal", "reads") && rhas("document:pitch", "record:note", "reads") && rhas("document:pitch", "record:goal", "reads"));
-expect("a document kind binds every record type it reads, which is what the document rung's staleness follows (EE-307)",
+expect("a document kind binds every record type it reads, which is what the document rung's staleness follows (EE-312)",
   rhas("document:pitch", "record:note", "binds") && rhas("document:pitch", "record:goal", "binds") && rhas("document:plan-memo", "record:deal", "binds")
   && rj.edges.filter((e) => e.kind === "binds").length === rj.edges.filter((e) => e.kind === "reads" && e.from.startsWith("document:")).length,
   rj.edges.filter((e) => e.kind === "binds"));

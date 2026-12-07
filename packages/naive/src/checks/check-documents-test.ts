@@ -95,7 +95,7 @@ fails("a rung that requires a decision class no function has", (c) => { rung(c, 
 fails("a rung that requires a record no record type matches", (c) => { rung(c, "live").requires = { records: ["nowhere/at-all.json"], meetings: [], decisions: [] }; }, /requires the record nowhere\/at-all\.json/);
 fails("a kind listed twice", (c) => { c.kinds.push(structuredClone(kind(c, "one-pager"))); }, /kind one-pager is listed twice/);
 
-// A section's requires (EE-307): what it names is what it binds, and a status is one the record type lists.
+// A section's requires (EE-312): what it names is what it binds, and a status is one the record type lists.
 const section = (c: DocumentCatalog, k: string, id: string) => {
   const s = kind(c, k).sections.find((x) => x.id === id);
   if (!s) throw new Error(`no section ${k}/${id}`);

@@ -19,7 +19,7 @@
 //     column (the parent record) sits in a table with no items, or a written section or a hole says how to show
 //     records it does not read (EE-282);
 //   - a section's `requires` names a record it does not bind, a status no record type it binds lists, or a decision
-//     class no function's decisions.json has (EE-307);
+//     class no function's decisions.json has (EE-312);
 //   - a kind's style names a brand record type the data model lacks, or a field that record type's schema does not
 //     define (EE-230);
 //   - a rung requires a record path no record type matches, or a decision class no function's decisions.json has.
@@ -136,7 +136,7 @@ export function catalogErrors(c: DocumentCatalog, known: Known): string[] {
 type Section = DocumentCatalog["kinds"][number]["sections"][number];
 
 /**
- * The findings for one section's `requires` (EE-307): every record path and every status it names is one of the
+ * The findings for one section's `requires` (EE-312): every record path and every status it names is one of the
  * records the section binds, a status is a value of that record type's own status field, and a decision class is one
  * some function's decisions.json has. A section whose record types have no schema in `known` is not checked for
  * statuses. Pure.

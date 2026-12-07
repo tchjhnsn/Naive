@@ -1,4 +1,4 @@
-// Tests the document kind (EE-218, EE-300, EE-307, document.ts) over every state, event and actor, then the ladder
+// Tests the document kind (EE-218, EE-300, EE-312, document.ts) over every state, event and actor, then the ladder
 // and the staleness that cascades up it, and then the real example venture: the coaching business's one-pager
 // reading copy reads stale, because a record it binds moved under it after it was built.
 //
@@ -122,7 +122,7 @@ const bound: readonly [string, string][] = [["marketing/message/hero.json", "11"
 }
 expect("a rung is its own node, named by its kind and its rung", rungNode("site-copy", "live") === "document/site-copy#live");
 
-// A section's own requires (EE-307): the roadmap waits for a committed version scope.
+// A section's own requires (EE-312): the roadmap waits for a committed version scope.
 const roadmap = c.kinds.find((k) => k.id === "product-roadmap")!;
 const versions = roadmap.sections.find((s) => s.id === "versions")!;
 expect("a proposed version scope does not satisfy the roadmap's scope section", unmetStatus(versions, [{ path: "product/versions/v1.json", status: "proposed" }]).length === 1);
