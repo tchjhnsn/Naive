@@ -94,6 +94,21 @@ fails("a section that reads a path no record type matches", (c) => { kind(c, "on
 fails("a rung that requires a decision class no function has", (c) => { rung(c, "live").requires = { records: [], meetings: [], decisions: ["vibes"] }; }, /class vibes, which no function's decisions\.json has/);
 fails("a rung that requires a record no record type matches", (c) => { rung(c, "live").requires = { records: ["nowhere/at-all.json"], meetings: [], decisions: [] }; }, /requires the record nowhere\/at-all\.json/);
 fails("a kind listed twice", (c) => { c.kinds.push(structuredClone(kind(c, "one-pager"))); }, /kind one-pager is listed twice/);
+
+// A section's requires (EE-307): what it names is what it binds, and a status is one the record type lists.
+const section = (c: DocumentCatalog, k: string, id: string) => {
+  const s = kind(c, k).sections.find((x) => x.id === id);
+  if (!s) throw new Error(`no section ${k}/${id}`);
+  return s;
+};
+t("the roadmap's scope sections require the version scope committed or shipped",
+  ["versions", "version-vision", "included", "excluded"].every((id) => (section(original, "product-roadmap", id).requires?.status ?? []).join() === "committed,shipped"),
+  kind(original, "product-roadmap").sections.map((s) => [s.id, s.requires?.status]));
+fails("a requires naming a status the record type does not list", (c) => { section(c, "product-roadmap", "versions").requires = { status: ["committed", "half-done"] }; }, /requires the status half-done, which the version-scope schema does not list \(it lists committed, proposed, shipped, superseded\)/);
+fails("a requires naming a record the section does not bind", (c) => { section(c, "product-roadmap", "versions").requires = { records: ["product/bugs/*.json"] }; }, /requires the record product\/bugs\/\*\.json, which it does not bind/);
+fails("a requires naming a record no record type matches", (c) => { section(c, "product-roadmap", "versions").requires = { records: ["nowhere/at-all.json"] }; }, /requires the record nowhere\/at-all\.json, which no venture record type/);
+fails("a requires naming a decision class no function has", (c) => { section(c, "product-roadmap", "versions").requires = { decisions: ["vibes"] }; }, /requires a decision of class vibes, which no function's decisions\.json has/);
+fails("a hole that names requires", (c) => { const s = kind(c, "product-roadmap").sections[0]; delete s.from; s.hole = "nothing holds it"; delete s.as; delete s.columns; s.requires = { status: ["committed"] }; }, /is a hole and names requires, which only a section that reads records uses/);
 fails("a style field the brand schema does not define", (c) => { kind(c, "one-pager").style[0].field = "colours"; }, /one-pager is styled by marketing-brand colours, which is not a field of the marketing-brand schema/);
 fails("a nested style field the brand schema does not define", (c) => { kind(c, "memo").style[0].field = "voice.loudness"; }, /memo is styled by marketing-brand voice\.loudness, which is not a field/);
 fails("a token name is not a brand field: colors is a free map", (c) => { kind(c, "one-pager").style[0].field = "colors.primary"; }, /styled by marketing-brand colors\.primary, which is not a field/);
