@@ -224,7 +224,9 @@
 //                                                   role's boundary with --boundary; writes nothing
 //   naive watch [--once] [--list] [--every <duration>] [--json]
 //                                                   find records changed outside the router and file a decision for
-//                                                   each: adopt the change or restore the last recorded version
+//                                                   each: adopt the change or restore the last recorded version.
+//                                                   On the hidden layout it reads the business folder's pages back
+//                                                   first, so a person's edit is a write in their name
 //   naive timebox [list] [--at <iso>] [--json]      every campaign and sprint with where it stands (waiting, open,
 //                                                   met, ended, closed or cancelled) and each exit criterion met,
 //                                                   unmet or unresolved (EE-264). One whose criteria are all met
@@ -263,7 +265,9 @@
 //   naive sync pull [--json]                        what the store changed since the sync point, merged field by
 //                                                   field into the files; same-field conflicts become decisions
 //   naive sync push [--json]                        what this working copy changed, each record with its base
-//                                                   version; a store that moved is pulled, merged and tried again
+//                                                   version; a store that moved is pulled, merged and tried again.
+//                                                   On the hidden layout the business folder's pages are read back
+//                                                   first, so the push carries a person's page edits
 //   naive sync status [--json]                      where this working copy stands, with no network
 //   naive copy gaps [--page <id>] [--json]        what each page shows, the record that holds it, or what is missing
 //                                                   and which upstream record a draft would come from (EE-216)
@@ -280,6 +284,15 @@
 //                                                   the records it cites. Markdown is rendered here; a heavier format
 //                                                   is the harness's, and a rung above the reading copy is refused
 //                                                   until a person approved the one below (EE-218)
+//   naive render folders [--json]                   the business folder a person sees: one plain-named folder per
+//                                                   function the business runs, its pages rendered from the records
+//                                                   and its open questions under the function that owns them. A
+//                                                   rerun rewrites only what it wrote (hidden layout only)
+//   naive render folders --read [--dry-run] [--json]
+//                                                   the other way: a person's edit to a page becomes a write
+//                                                   through the router in their name. An edit it cannot place is
+//                                                   refused with what to do instead, and an edited question is
+//                                                   left as it was, because only naive decide answers one
 //   naive lint premises [<route>] [--drafts] [--json] [--propose]
 //                                                   attack the premises of the venture's goals, requirements, exit criteria,
 //                                                   constraints and decisions; --propose writes findings as open decisions
@@ -300,8 +313,8 @@ import type { AddressInfo } from "node:net";
 import { basename, join, relative, resolve } from "node:path";
 import { CODE_OVER_DOCS } from "../../core/code-over-docs.ts";
 import { asRouted, findVenture } from "./find-venture.ts";
-import { logical } from "../../core/venture-paths.ts";
-import { ventureFile } from "../../core/venture-paths.ts";
+import { isVentureDir, layoutOf, logical, ventureFile } from "../../core/venture-paths.ts";
+import { MARKER } from "../folders.ts";
 import { checkWorkspace, ensureWorkspace, findWorkspace } from "../../engine/workspace.ts";
 import { checkCopies } from "../../platform/effect-pin.ts";
 import { checksFor, configFor } from "../../engine/naive-config.ts";
@@ -322,14 +335,26 @@ const version = () => JSON.parse(readFileSync(join(repo, "package.json"), "utf8"
 // The venture: --venture <dir>, else the one this command runs inside.
 function here() {
   const named = opt("venture");
-  const dir = named ? (existsSync(join(resolve(named), "venture.json")) ? resolve(named) : null) : findVenture();
+  const dir = named ? (isVentureDir(resolve(named)) ? resolve(named) : null) : findVenture();
   if (!dir) {
-    console.error(named ? `${named} has no venture.json` : `no venture here: run naive ${cmd} inside a venture (a directory with venture.json), or pass --venture <dir>`);
+    console.error(named ? `${named} has no venture record: no venture.json, and no .naive/business.json` : `no venture here: run naive ${cmd} inside a venture (a directory with venture.json, or .naive/business.json on the hidden layout), or pass --venture <dir>`);
     process.exit(1);
   }
   return dir;
 }
 
+// Whether this business has a folder of rendered pages to read back: the hidden layout, where the records are under
+// .naive/ and the function folders are the view (docs/design/PLUGIN_SETUP_AND_BUSINESS_FOLDER_2026-12-06.md section
+// 4.2). On every other layout the records are the folder a person opens, so there is nothing to read back.
+const readsFolders = (dir: string): boolean => layoutOf(dir) === "hidden" && existsSync(join(dir, MARKER));
+
+// A person's edits to the pages, as writes through the router in their name (packages/naive/src/interfaces/
+// folders-read.ts). It runs before naive watch and before naive sync push, which the business folder's design asks
+// for: an edit must be a recorded write before anything else reads the records. A failure is reported and does not
+// stop the command that follows, because the read-back is a step of it and not its purpose.
+function readBackPages(dir: string, dryRun: boolean): void {
+  run("packages/naive/src/interfaces/folders-read.ts", [dir, ...(dryRun ? ["--dry-run"] : [])]);
+}
 
 // The schema a venture file is checked against, from the route table (records only).
 async function schemaFor(file: string): Promise<string | null> {
@@ -340,7 +365,7 @@ async function schemaFor(file: string): Promise<string | null> {
 async function dev(dir: string): Promise<void> {
   // The root layout is required (I-21): a venture without AGENTS.md gets a stub, as next dev writes a root layout.
   if (!existsSync(join(dir, "AGENTS.md"))) {
-    writeRecord(dir, "AGENTS.md", `# AGENTS.md: ${basename(dir)}\n\nThe map of this venture for agents. Read it, then a route's layout, before writing anything here.\n\n- ${CODE_OVER_DOCS}\n\n## Instructions\n\nphase: ${JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")).phase}\nprivate: _private/\n`, { agent: programWriter("naive-dev"), activity: "create", note: "the root layout stub naive dev writes when AGENTS.md is missing" });
+    writeRecord(dir, "AGENTS.md", `# AGENTS.md: ${basename(dir)}\n\nThe map of this venture for agents. Read it, then a route's layout, before writing anything here.\n\n- ${CODE_OVER_DOCS}\n\n## Instructions\n\nphase: ${JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")).phase}\nprivate: _private/\n`, { agent: programWriter("naive-dev"), activity: "create", note: "the root layout stub naive dev writes when AGENTS.md is missing" });
     console.log("   wrote AGENTS.md, the venture's root layout, because it was missing");
   }
   const { workspace, venture } = asRouted(dir);
@@ -368,7 +393,7 @@ async function dev(dir: string): Promise<void> {
     };
     at(Number(opt("port") ?? 4331));
   });
-  const name = JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")).name ?? venture;
+  const name = JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")).name ?? venture;
   console.log(`\n  ▲ Naive ${version()}\n  - Venture:  ${name} (${relative(process.cwd(), dir) || "."})\n  - Setup:    http://127.0.0.1:${port}/setup\n  - Board:    http://127.0.0.1:${port}/\n  - Map:      http://127.0.0.1:${port}/map\n\n  Watching for changes. Each saved record is checked against its schema. Ctrl-C to stop.\n`);
   // Live feedback on save (I-24): a record that no longer matches its schema says so at once.
   const pending = new Map<string, NodeJS.Timeout>();
@@ -431,7 +456,7 @@ function check(dir: string): number {
 }
 
 function info(dir: string | null): void {
-  const v = dir && JSON.parse(readFileSync(join(dir, "venture.json"), "utf8"));
+  const v = dir && JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8"));
   // Supported agents (I-6): the MCP clients Naive is tested with, and whether this venture is connected to each.
   /** An MCP client config file: only the servers it names. */
   type McpConfig = { mcpServers?: Record<string, unknown> } | null;
@@ -495,7 +520,7 @@ else if (cmd === "api") {
   if (!env.MENTURA_WORKSPACE) env.MENTURA_WORKSPACE = at ? asRouted(at).workspace : process.cwd();
   process.exit(spawnSync("node", [join(repo, "packages/naive/src/interfaces/mcp/server.ts")], { stdio: "inherit", env }).status ?? 1);
 }
-else if (cmd === "info") { const named = opt("venture"); info(findVenture() ?? (named && existsSync(join(resolve(named), "venture.json")) ? resolve(named) : null)); }
+else if (cmd === "info") { const named = opt("venture"); info(findVenture() ?? (named && isVentureDir(resolve(named)) ? resolve(named) : null)); }
 else if (cmd === "build" || cmd === "start") {
   // The release itself is written and served by packages/naive/src/router/orchestration/build-release.ts and packages/naive/src/interfaces/cli/start-release.ts.
   const script = cmd === "build" ? "packages/naive/src/router/orchestration/build-release.ts" : "packages/naive/src/interfaces/cli/start-release.ts";
@@ -577,7 +602,7 @@ else if (cmd === "build" || cmd === "start") {
     process.exit(run("packages/naive/src/engine/idea-resolve.ts", [ws, ...args.slice(1), "--venture", venture]));
   }
   // naive read names the venture this session is in as the one reading.
-  const from = venture ? JSON.parse(readFileSync(join(venture, "venture.json"), "utf8")).id ?? basename(venture) : "";
+  const from = venture ? JSON.parse(readFileSync(ventureFile(venture, "venture.json"), "utf8")).id ?? basename(venture) : "";
   process.exit(run("packages/naive/src/engine/workspace.ts", cmd === "read" ? ["read", ws, from, ...args] : [cmd, ws, ...args]));
 } else if (cmd === "framework") {
   // A founder's own frameworks (packages/naive/src/engine/user-frameworks.ts): the workspace above the venture, else above this folder.
@@ -717,7 +742,13 @@ else if (cmd === "build" || cmd === "start") {
 } else if (cmd === "watch") {
   // Records whose bytes no provenance line explains, each filed as an adopt or restore decision (packages/naive/src/engine/unattributed.ts).
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
-  process.exit(run("packages/naive/src/engine/unattributed.ts", [here(), ...args]));
+  const dir = here();
+  // A person's edits to the business folder's pages are read back first, so an edit is a write in their name before
+  // anything is counted as a change nothing explains. --list writes nothing, so the read-back does not either.
+  // With --every it runs once, before the loop: the loop is inside unattributed.ts (a read-back on every tick is
+  // not built).
+  if (readsFolders(dir)) readBackPages(dir, args.includes("--list"));
+  process.exit(run("packages/naive/src/engine/unattributed.ts", [dir, ...args]));
 } else if (cmd === "timebox") {
   // The venture's campaigns and sprints with the verdict on their exit criteria (packages/naive/src/engine/time-box-exit.ts,
   // EE-264). --at and --json pass through. It reads only: a person closes a time box by writing the record.
@@ -760,8 +791,16 @@ else if (cmd === "build" || cmd === "start") {
   // A document's reading copy from the records the catalog says it is made of (packages/naive/src/engine/render-document.ts,
   // EE-218). With no kind it prints the catalog. --format and --json pass through; a rung above the reading copy is
   // refused until a person approved the one below, and the heavier formats are the harness's, not Naive's.
+  // naive render folders writes the whole business folder instead: every function's pages and its open questions
+  // (packages/naive/src/interfaces/folders.ts). "folders" is no document kind, so the two never collide. With
+  // --read it goes the other way: a person's edit to a page becomes a write through the router in their name
+  // (packages/naive/src/interfaces/folders-read.ts).
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
-  process.exit(run("packages/naive/src/engine/render-document.ts", [here(), ...args]));
+  const folders = args[0] === "folders";
+  const script = folders
+    ? (args.includes("--read") ? "packages/naive/src/interfaces/folders-read.ts" : "packages/naive/src/interfaces/folders.ts")
+    : "packages/naive/src/engine/render-document.ts";
+  process.exit(run(script, [here(), ...(folders ? args.slice(1).filter((a) => a !== "--read") : args)]));
 } else if (cmd === "problems") {
   // The customer problem tree and its ranking (packages/naive/src/engine/problems.ts, EE-219). The subcommand, tree or
   // rank, and --json pass through. It reads only.
@@ -839,13 +878,17 @@ else if (cmd === "build" || cmd === "start") {
   const args = rest.filter((a, i) => !(a === "--venture" || rest[i - 1] === "--venture"));
   const [what = "status", ...more] = args;
   if (!["link", "pull", "push", "status"].includes(what)) { console.error("usage: naive sync link <business> [--host <url>] | pull | push | status [--json] [--venture <dir>]"); process.exit(2); }
-  process.exit(run("packages/naive/src/engine/sync.ts", [here(), what, ...more]));
+  const dir = here();
+  // A push sends what this working copy changed, and an edit to a page is one of them, so the pages are read back
+  // into the records first and the push carries the records.
+  if (what === "push" && readsFolders(dir)) readBackPages(dir, false);
+  process.exit(run("packages/naive/src/engine/sync.ts", [dir, what, ...more]));
 } else if (cmd === "lint") {
   const [what, ...args] = rest.filter((a, i) => !(a === "--venture" || rest[i - 1] === "--venture"));
   if (what === "premises") process.exit(run("packages/naive/src/checks/premise-lint.ts", [here(), ...args]));
   if (what === "artifacts") {
     // The artifact lint (EE-231): a venture directory may be named in place of --venture.
-    const named = args[0] && !args[0].startsWith("--") && existsSync(join(resolve(args[0]), "venture.json")) ? resolve(args.shift() as string) : null;
+    const named = args[0] && !args[0].startsWith("--") && isVentureDir(resolve(args[0])) ? resolve(args.shift() as string) : null;
     process.exit(run("packages/naive/src/checks/artifact-lint.ts", [named ?? here(), ...args]));
   }
   if (what === "report") process.exit(run("packages/naive/src/engine/lint-findings.ts", [here(), ...args]));
