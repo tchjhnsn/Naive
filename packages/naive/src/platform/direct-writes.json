@@ -73,10 +73,6 @@
       "writes": 8,
       "why": "Template folders, folder READMEs, .gitkeep files and the root AGENTS.md, which are no records; and cannot move yet: the first venture.json of a structured, src or hidden venture, which its schema refuses (owners are null until a person names them, and a src or hidden venture has no layers at that point)"
     },
-    "packages/naive/src/engine/lifecycle.ts": {
-      "writes": 1,
-      "why": "A temporary copy for the schema validator"
-    },
     "packages/naive/src/engine/lint-findings.ts": {
       "writes": 1,
       "why": "An append to the lint findings log under .naive/, the one writer for the publish lint and the artifact lint (EE-231); moved here from publish-lint.ts"

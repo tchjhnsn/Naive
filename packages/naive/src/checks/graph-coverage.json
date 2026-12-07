@@ -7,6 +7,7 @@
     "graph:worker": "worker",
     "schema:decision-record.schema.json#status": "decision",
     "schema:role.schema.json#status": "role",
+    "schema:venture.schema.json#phase": "phase",
     "schema:worker.schema.json#status": "worker"
   },
   "exceptions": {
@@ -94,7 +95,6 @@
     "schema:validation-team.schema.json#needed[].by_phase": "reference: names the phase a role is needed by; the phase is the business root's state, not this record's.",
     "schema:venture-anatomy.schema.json#submatrices[].from_phase": "reference: names the phase a sub-matrix applies from; the phase is the business root's state, not this record's.",
     "schema:venture-anatomy.schema.json#submatrices[].status": "grade: the grade of a cell, which the element anatomy holds",
-    "schema:venture.schema.json#phase": "not-built: the business is the root object, and engine/lifecycle.ts writes its phase on advance and recycle (audit rank 2)",
     "schema:venture.schema.json#status": "not-built: the business's standing has no rules at all (audit rank 2)",
     "schema:version-scope.schema.json#status": "not-built: its rules are a hold in engine/version-scopes.ts (audit rank 5)",
     "schema:where-used.schema.json#facts[].children[].status": "classification: a label on a role or a fact, with no life of its own"

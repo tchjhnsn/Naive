@@ -7,8 +7,19 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { ambiguityLineProblems, ambiguityStrength, itemStrength, levelFromCount, meter, phaseGate, policyFor, rateOfRecords, strictness } from "./phase-gate.ts";
-import { advance, lifecycle } from "./lifecycle.ts";
+import { advance, lifecycle as lifecycleEffect } from "./lifecycle.ts";
 import { ventureFile } from "../core/venture-paths.ts";
+import { Effect } from "effect";
+import type { NaiveError } from "../core/effect/errors.ts";
+import type { VentureServices } from "../core/effect/runtime.ts";
+import { runSync } from "../core/effect/run.ts";
+// lifecycle is an Effect; the test is its entry point and runs it.
+const lifecycle = (d: string) => runSync(lifecycleEffect(d));
+
+// advance and recycle are Effects (EE-125); this test is their entry point and reads each as ok or refused.
+const attempt = <R,>(effect: Effect.Effect<R, NaiveError, VentureServices>): { ok: true; result: R; error?: undefined } | { ok: false; result?: undefined; error: string } => {
+  try { return { ok: true, result: runSync(effect) }; } catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) }; }
+};
 
 let failed = 0;
 const expect = (name: string, ok: boolean, detail?: unknown): void => {
@@ -142,16 +153,16 @@ criteria(enforced);
 put(enforced, "naive.config.json", { phase_gates: { enforce: true } });
 const le = lifecycle(enforced);
 expect("with enforce, each fail-closed shortfall joins the lifecycle's blocking", !le.ready && le.blocking.filter((b: string) => b.startsWith("gate strength:")).length === 4 && le.phase_gate.enforce === true, le.blocking);
-const refused = advance(enforced, "validation", { by: person });
+const refused = attempt(advance(enforced, "validation", { by: person }));
 expect("with enforce, advance refuses and names the gate strength shortfall", !refused.ok && /gate strength/.test(refused.error ?? ""), refused.error);
-const overridden = advance(enforced, "validation", { by: person, override: "pilot customer signed" });
+const overridden = attempt(advance(enforced, "validation", { by: person, override: "pilot customer signed" }));
 expect("with enforce, --override passes and is recorded", overridden.ok && gateOf(overridden)?.overridden === "pilot customer signed" && gateOf(overridden)?.strength?.enforced === true, overridden.error);
 const reported = make("reported");
 criteria(reported);
 const lr = lifecycle(reported);
 // Proof of work (EE-227) blocks on its own, tested in phase-proof-test.ts; only gate strength is report-only.
 expect("report-only: the gate is reported but does not block", lr.blocking.every((b: string) => b.startsWith("proof:")) && lr.phase_gate.items.length === 9 && !lr.phase_gate.ready && !lr.blocking.some((b: string) => b.startsWith("gate strength")), lr.blocking);
-const moved = advance(reported, "validation", { by: person, override: "the proof of work is tested elsewhere" });
+const moved = attempt(advance(reported, "validation", { by: person, override: "the proof of work is tested elsewhere" }));
 expect("report-only: advance goes on, with the gate's risks in the result", moved.ok && gateOf(moved)?.strength?.ready === false, moved.error);
 
 // ---- The CLI and the route ----

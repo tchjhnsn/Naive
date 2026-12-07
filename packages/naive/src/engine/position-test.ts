@@ -17,6 +17,14 @@ import {
 } from "./position.ts";
 import type { Position, Subphase } from "./position.ts";
 import type { PhaseModule } from "../records/types/records.d.ts";
+import { Effect } from "effect";
+import type { NaiveError } from "../core/effect/errors.ts";
+import type { VentureServices } from "../core/effect/runtime.ts";
+
+// advance and recycle are Effects (EE-125); this test is their entry point and reads each as ok or refused.
+const attempt = <R,>(effect: Effect.Effect<R, NaiveError, VentureServices>): { ok: true; result: R; error?: undefined } | { ok: false; result?: undefined; error: string } => {
+  try { return { ok: true, result: runSync(effect) }; } catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) }; }
+};
 
 let failed = 0;
 const expect = (name: string, ok: unknown, detail: unknown = "") => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${JSON.stringify(detail).slice(0, 700)}`}`); if (!ok) failed++; };
@@ -244,7 +252,7 @@ expect("a venture in Validation holds every capability Discovery unlocks, becaus
   DISCOVERY_UNLOCKS.every((c) => inValidation.unlocked.includes(c)), inValidation.unlocked);
 expect("and none of Validation's own, whose subphases have not exited",
   !["product-page", "trial-signup", "payments", "customer-service-intake"].some((c) => inValidation.unlocked.includes(c)), inValidation.unlocked);
-const rc = recycle(back, "discovery", { why: "the problem was never confirmed", by: { kind: "person", via: "cli", id: "maya" } });
+const rc = attempt(recycle(back, "discovery", { why: "the problem was never confirmed", by: { kind: "person", via: "cli", id: "maya" } }));
 expect("a person's recycle is recorded", rc.ok, rc.error);
 const recycled = positionOf(back);
 expect("after a recycle position reports the earlier phase and walks its subphases",

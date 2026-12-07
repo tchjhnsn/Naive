@@ -15,10 +15,13 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { approve } from "../../engine/decisions.ts";
-import { lifecycle } from "../../engine/lifecycle.ts";
+import { lifecycle as lifecycleEffect } from "../../engine/lifecycle.ts";
+import { runSync } from "../../core/effect/run.ts";
 import { phaseGate } from "../../engine/phase-gate.ts";
 import { call } from "../../router/router.ts";
 import { writeRecord } from "../../store/record-write.ts";
+// lifecycle is an Effect; the test is its entry point and runs it.
+const lifecycle = (d: string) => runSync(lifecycleEffect(d));
 
 let failed = 0;
 const expect = (name: string, ok: boolean, detail: unknown = ""): void => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${JSON.stringify(detail).slice(0, 900)}`}`); if (!ok) failed++; };

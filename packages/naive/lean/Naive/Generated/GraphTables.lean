@@ -126,6 +126,42 @@ def gap : Table := {
     { src := "open", event := "change-the-target", to := some "target_changed", guards := ["has-reason"] }
   ]
 }
+/-- The phase kind's table, as describe in machine.ts gives it. -/
+def phase : Table := {
+  states := [
+    { name := "discovery", stage := .«open», absorbing := false },
+    { name := "validation", stage := .«open», absorbing := false },
+    { name := "beachhead", stage := .«open», absorbing := false },
+    { name := "scale", stage := .«open», absorbing := false },
+    { name := "platform", stage := .«open», absorbing := false }
+  ],
+  events := [
+    { kind := "advance", cls := .act, fire := .person, agent := .refuse, overridable := false },
+    { kind := "recycle", cls := .act, fire := .person, agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "discovery", event := "advance", to := some "validation", guards := ["fresh", "to-validation", "gate"] },
+    { src := "discovery", event := "advance", to := some "beachhead", guards := ["fresh", "to-beachhead", "skip"] },
+    { src := "discovery", event := "advance", to := some "scale", guards := ["fresh", "to-scale", "skip"] },
+    { src := "discovery", event := "advance", to := some "platform", guards := ["fresh", "to-platform", "skip"] },
+    { src := "validation", event := "recycle", to := some "discovery", guards := ["fresh", "to-discovery", "reason", "decided"] },
+    { src := "validation", event := "advance", to := some "beachhead", guards := ["fresh", "to-beachhead", "gate"] },
+    { src := "validation", event := "advance", to := some "scale", guards := ["fresh", "to-scale", "skip"] },
+    { src := "validation", event := "advance", to := some "platform", guards := ["fresh", "to-platform", "skip"] },
+    { src := "beachhead", event := "recycle", to := some "discovery", guards := ["fresh", "to-discovery", "reason", "decided"] },
+    { src := "beachhead", event := "recycle", to := some "validation", guards := ["fresh", "to-validation", "reason", "decided"] },
+    { src := "beachhead", event := "advance", to := some "scale", guards := ["fresh", "to-scale", "gate"] },
+    { src := "beachhead", event := "advance", to := some "platform", guards := ["fresh", "to-platform", "skip"] },
+    { src := "scale", event := "recycle", to := some "discovery", guards := ["fresh", "to-discovery", "reason", "decided"] },
+    { src := "scale", event := "recycle", to := some "validation", guards := ["fresh", "to-validation", "reason", "decided"] },
+    { src := "scale", event := "recycle", to := some "beachhead", guards := ["fresh", "to-beachhead", "reason", "decided"] },
+    { src := "scale", event := "advance", to := some "platform", guards := ["fresh", "to-platform", "gate"] },
+    { src := "platform", event := "recycle", to := some "discovery", guards := ["fresh", "to-discovery", "reason", "decided"] },
+    { src := "platform", event := "recycle", to := some "validation", guards := ["fresh", "to-validation", "reason", "decided"] },
+    { src := "platform", event := "recycle", to := some "beachhead", guards := ["fresh", "to-beachhead", "reason", "decided"] },
+    { src := "platform", event := "recycle", to := some "scale", guards := ["fresh", "to-scale", "reason", "decided"] }
+  ]
+}
 /-- The role kind's table, as describe in machine.ts gives it. -/
 def role : Table := {
   states := [
