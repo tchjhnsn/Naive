@@ -70,38 +70,44 @@ export function waitQuestion(flow: DueWorkflow & { goal?: string }, step: Step, 
 /** A decision record, as far as a waiting step reads it. */
 type Asked = { status?: unknown; answer?: unknown; question?: unknown; options?: unknown; provenance?: { approved_by?: unknown; approved_at?: unknown } };
 
-/** A person's answer on a decision, or null while it is open, deferred, withdrawn or not filed at all. */
-export const answerOf = (dir: string, id: string): Effect.Effect<Answered | null, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
+/** The decision a step waits on as it stands, or null while this run has filed none. */
+const askedRecord = Effect.fnUntraced(function* (dir: string, id: string): Effect.fn.Return<Asked | null, NaiveError, "naive/VentureFs"> {
   const file = yield* Effect.try({ try: () => decisionFile(dir, id), catch: (cause) => new CannotRun({ message: `cannot look for the decision ${id} in ${dir}`, cause }) });
   if (!file) return null;
-  const d = (yield* readJson(ventureFile(dir, file))) as Asked;
-  if (d.status !== "decided") return null;
+  return (yield* readJson(ventureFile(dir, file))) as Asked;
+});
+
+/** A person's answer on a decision, or null while it is open, deferred, withdrawn or not filed at all. */
+export const answerOf = Effect.fnUntraced(function* (dir: string, id: string): Effect.fn.Return<Answered | null, NaiveError, "naive/VentureFs"> {
+  const d = yield* askedRecord(dir, id);
+  if (d === null || d.status !== "decided") return null;
   return { answer: typeof d.answer === "string" ? d.answer : "", by: typeof d.provenance?.approved_by === "string" ? d.provenance.approved_by : "", at: typeof d.provenance?.approved_at === "string" ? d.provenance.approved_at : "" };
 });
 
 /** The status of a decision a step waits on, for a report: open, decided, deferred, withdrawn or none. */
-export const askedState = (dir: string, id: string): Effect.Effect<string, NaiveError, "naive/VentureFs"> => Effect.gen(function* () {
-  const file = yield* Effect.try({ try: () => decisionFile(dir, id), catch: (cause) => new CannotRun({ message: `cannot look for the decision ${id} in ${dir}`, cause }) });
-  if (!file) return "none";
-  const d = (yield* readJson(ventureFile(dir, file))) as Asked;
+export const askedState = Effect.fnUntraced(function* (dir: string, id: string): Effect.fn.Return<string, NaiveError, "naive/VentureFs"> {
+  const d = yield* askedRecord(dir, id);
+  if (d === null) return "none";
   return typeof d.status === "string" ? d.status : "open";
 });
 
 /**
  * Files the decision one person's step asks, or reuses the one this run already filed: the id is derived
- * from the run and the step, so this is the same question however often the run is picked up again. The
- * runner's role is the drafter; only a person answers it.
+ * from the run and the step, so this is the same question however often the run is picked up again, which
+ * is what keeps one question per run and step however often the run is replayed. The runner's role is the
+ * drafter; only a person answers it.
  */
-export function askPerson(dir: string, flow: DueWorkflow & { goal?: string }, step: Step, run: string, actor: string, subject?: string, about?: string | null): Waiting {
+export const askPerson = Effect.fnUntraced(function* (dir: string, flow: DueWorkflow & { goal?: string }, step: Step, run: string, actor: string, subject?: string, about?: string | null): Effect.fn.Return<Waiting, CannotRun> {
   const decision = waitDecisionId(flow, step.id, run);
   const options = waitOptions(step);
   const { question, note } = waitQuestion(flow, step, run, about);
-  if (!decisionFile(dir, decision)) {
-    const filed = propose(dir, { id: decision, question, note, options }, { agentId: actor, via: "cli" });
-    if (!filed.ok) throw new Error(`cannot ask ${step.id} of run ${run}: ${filed.error}`);
-  }
+  const filed = yield* Effect.try({
+    try: () => (decisionFile(dir, decision) ? null : propose(dir, { id: decision, question, note, options }, { agentId: actor, via: "cli" })),
+    catch: (cause) => new CannotRun({ message: `cannot ask ${step.id} of run ${run}`, cause }),
+  });
+  if (filed && !filed.ok) return yield* new CannotRun({ message: `cannot ask ${step.id} of run ${run}: ${filed.error}` });
   return { run, workflow: `${flow.function}/${flow.id}`, ...(subject ? { for: subject } : {}), step: step.id, decision, question, options };
-}
+});
 
 /**
  * The step's status from the person's answer. done is theirs to claim; proof of work still asks for the

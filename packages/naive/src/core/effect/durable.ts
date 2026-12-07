@@ -11,11 +11,13 @@
 // kind's workflow that starts another kind's (a trigger after a handoff's evidence, say) never waits on the first
 // one's shard locks. The workflow and cluster modules load only here, and only when a caller asks for an engine.
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
 import { type Context, Effect, Layer, ManagedRuntime, Schema } from "effect";
 import type { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
+import type { IoError } from "./errors.ts";
+import { readJson, VentureFs } from "./fs.ts";
 import { NodeSqlite } from "./node-sqlite.ts";
 import { crashSeam } from "../crash-seam.ts";
 import { hostHook, missingHook } from "../runtime.ts";
@@ -113,32 +115,36 @@ export type OpenRun = { id: string; name: string; opened?: string };
  * every later call gets that one back, so a step keeps the start it had however often the run is picked up again.
  * The durable engine replays a stored activity, but the memory engine keeps nothing across a process, and a run that
  * waits for a person is picked up in a new one; a step's window has to outlive that, or the records its first attempt
- * wrote fall outside it and the step cannot be proven (EE-227).
+ * wrote fall outside it and the step cannot be proven (EE-227). With no open run the moment given is the answer and
+ * nothing is written, because the run it would belong to is already recorded.
  */
-export function stepBegan(dir: string, kind: string, name: string, step: string, at: string): string {
+export const stepBegan = Effect.fnUntraced(function* (dir: string, kind: string, name: string, step: string, at: string): Effect.fn.Return<string, IoError, "naive/VentureFs"> {
   const f = runFile(dir, kind, name);
-  let open: { steps?: Record<string, string> } = {};
-  try { open = JSON.parse(readFileSync(f, "utf8")) as { steps?: Record<string, string> }; } catch { return at; }
+  const open = (yield* readJson(f).pipe(Effect.orElseSucceed(() => null))) as { steps?: Record<string, string> } | null;
+  if (open === null) return at;
   const kept = open.steps?.[step];
   if (kept) return kept;
-  writeFileSync(f, JSON.stringify({ ...open, steps: { ...open.steps, [step]: at } }) + "\n");
+  const fs = yield* VentureFs;
+  yield* fs.writeText(f, JSON.stringify({ ...open, steps: { ...open.steps, [step]: at } }) + "\n");
   return at;
-}
+});
 
 /**
  * Every open run of one kind of durable work, so a run picked up again by its id is found with the name it is
- * held by (naive workflow resume). A run opened before the name was kept is listed by the file's slugged name.
+ * held by (naive workflow resume). A run opened before the name was kept is listed by the file's slugged name, and
+ * a file that is not a readable open run is left out rather than failing the list.
  */
-export function openRuns(dir: string, kind: string): OpenRun[] {
+export const openRuns = Effect.fnUntraced(function* (dir: string, kind: string): Effect.fn.Return<OpenRun[], never, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
   const folder = join(dir, ".naive", "durable-runs");
-  if (!existsSync(folder)) return [];
-  return readdirSync(folder).filter((f) => f.startsWith(`${kind}-`) && f.endsWith(".json")).flatMap((f): OpenRun[] => {
-    try {
-      const r = JSON.parse(readFileSync(join(folder, f), "utf8")) as Partial<OpenRun>;
-      return r.id ? [{ id: r.id, name: r.name ?? f.slice(kind.length + 1, -".json".length), ...(r.opened ? { opened: r.opened } : {}) }] : [];
-    } catch { return []; }
-  });
-}
+  const names = yield* fs.list(folder).pipe(Effect.orElseSucceed((): string[] => []));
+  const out: OpenRun[] = [];
+  for (const f of names.filter((n) => n.startsWith(`${kind}-`) && n.endsWith(".json"))) {
+    const r = (yield* readJson(join(folder, f)).pipe(Effect.orElseSucceed(() => null))) as Partial<OpenRun> | null;
+    if (r?.id) out.push({ id: r.id, name: r.name ?? f.slice(kind.length + 1, -".json".length), ...(r.opened ? { opened: r.opened } : {}) });
+  }
+  return out;
+});
 
 /** Closes the open run of one kind of durable work, so the next run starts afresh. */
 export function closeRun(dir: string, kind: string, name: string): void {

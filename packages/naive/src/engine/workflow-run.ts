@@ -47,8 +47,11 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { Effect } from "effect";
 import { activityStep, closeRun, engineLayer, openRun, openRuns, runDurable, stepBegan, type DurableEngine } from "../core/effect/durable.ts";
-import { runSync } from "../core/effect/run.ts";
+import { CannotRun, Refused, type NaiveError } from "../core/effect/errors.ts";
+import { NodeFs } from "../core/effect/fs.ts";
+import { runPromise, runSync } from "../core/effect/run.ts";
 import { actingAgent, entriesEffect } from "../core/provenance.ts";
 import { envCommand } from "../core/runtime.ts";
 import { agentBrief } from "./agents/brief.ts";
@@ -66,14 +69,17 @@ export type WorkflowRunOptions = {
   /** Wait for a person's step instead of skipping it (--wait). The resume path always waits. */
   wait?: boolean;
   /** Called once while the run waits on a person, for a caller that can answer without a new process. */
-  onWait?: (_waiting: Waiting) => Promise<void> | void;
+  onWait?: (_waiting: Waiting) => void;
 };
 /** What a run gives back: the recorded run with its verdict, or the person's step it waits on. */
 export type WorkflowRunResult = { run: WorkflowRun; check: RunCheck; waiting?: undefined } | { run?: undefined; check?: undefined; waiting: Waiting };
 
-/** The recorded run, for a caller that expects a finished one: a run waiting on a person is an error to it. */
+/**
+ * The recorded run, for a caller that expects a finished one: a run waiting on a person is an error to it. It throws
+ * the tagged error itself, the way `runSync` hands one to a caller that is not an Effect yet (core/effect/run.ts).
+ */
 export function finished(r: WorkflowRunResult): { run: WorkflowRun; check: RunCheck } {
-  if (r.waiting) throw new Error(`the run waits on ${r.waiting.step}: answer ${r.waiting.decision} and resume it`);
+  if (r.waiting) throw new CannotRun({ message: `the run waits on ${r.waiting.step}: answer ${r.waiting.decision} and resume it` });
   return { run: r.run, check: r.check };
 }
 
@@ -207,7 +213,7 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
   if (!prereq.met) throw new Error(`${key} is blocked, so it was not run: ${prereq.missing.map((m) => m.why).join("; ")}. Run naive blocked to see what unblocks it first.`);
   if (!harness) throw new Error("no NAIVE_AGENT_CMD is set, so no agent can run the steps: set it (for example \"claude -p\"), or pass --print to see each step's prompt");
   const actor = role ?? `${flow.function}-agent`;
-  const { Effect, Layer, Option, Schema } = await import("effect");
+  const { Layer, Option, Schema } = await import("effect");
   const Workflow = await import("effect/workflow/Workflow");
   const DurableDeferred = await import("effect/workflow/DurableDeferred");
   const toStep = await activityStep();
@@ -224,6 +230,8 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
   const point = (id: string) => DurableDeferred.make(waitName(id), { success: Schema.Struct(answerFields) });
   // The step the run is waiting on, set by the body just before it suspends and read once it has.
   let waiting: Waiting | null = null;
+  // The workflow declares no error of its own, so `Effect.orDie` makes a failure inside the body a defect: a decision
+  // record or an open run that cannot be read mid-run is nothing the run can carry on from, and it ends saying so.
   const FlowLive = Flow.toLayer(Effect.fn(function* () {
     const context = yield* Effect.context<import("effect/workflow/WorkflowEngine").WorkflowEngine | import("effect/workflow/WorkflowEngine").WorkflowInstance>();
     const step = toStep(context);
@@ -232,17 +240,21 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
     let failed: string | null = null;
     let prior: Handoff | null = null;
     for (const s of flow.steps ?? []) {
-      // The step's start is an activity of its own, and kept beside the open run as well (stepBegan), so a step run
-      // again after a crash, or after the run waited for a person in another process, keeps its first start and its
-      // first attempt's writes count as its evidence (docs/design/models/workflow-run/WorkflowRun.tla).
-      const began = yield* Effect.promise(() => step(`began/${s.id}`, async () => stepBegan(dir, "workflows", held, s.id, now().toISOString())));
+      // The step's start is kept beside the open run and not stored as an activity, because the memory engine keeps
+      // no activity across a process and a run that waits for a person is picked up in a new one: the first start
+      // written is the one every later pass reads (stepBegan), so a step run again after a crash, or after the run
+      // waited, keeps its first start and its first attempt's writes count as its evidence
+      // (docs/design/models/workflow-run/WorkflowRun.tla).
+      const began = yield* stepBegan(dir, "workflows", held, s.id, now().toISOString());
       let r: StepOutcome;
       if (waitsForPerson(s, prior, wait)) {
         // A person's step, with waiting on: file the question once, then read the decision record before the wait
         // and on every replay (answer first), so a person who answered while the process was down is seen even on
-        // the memory engine, where nothing of the wait outlives the process.
-        const asked = yield* Effect.promise(() => step(`person/${s.id}`, async () => askPerson(dir, flow, s, run, actor, given, about)));
-        let answered = runSync(answerOf(dir, asked.decision));
+        // the memory engine, where nothing of the wait outlives the process. Asking is no activity either: the
+        // question is derived from this run and this step, and filing it reuses the decision already filed, so a
+        // replay asks the same question again rather than reading a stored one.
+        const asked = yield* askPerson(dir, flow, s, run, actor, given, about);
+        let answered: Answered | null = yield* answerOf(dir, asked.decision);
         if (!answered) {
           waiting = asked;
           log(`${s.id}: waiting on a person, who answers ${asked.decision}`);
@@ -265,8 +277,10 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
     }
     const recorded = yield* Effect.promise(() => step("record", async () => runSync(recordRun(dir, { workflow: key, ...(given ? { for: given } : {}), at: now().toISOString(), outcome: failed ? "failed" : "done", by: actor, run, started, results, observed: true }))));
     return JSON.stringify(recorded);
-  }));
-  const layer = FlowLive.pipe(Layer.provideMerge(await engineLayer(dir, "workflows", engine)));
+  }, Effect.orDie));
+  // The body and the driver read the venture's decision records themselves (answer first), so the venture's file
+  // system is a service of this run's layer and no effect is run inside the workflow.
+  const layer = FlowLive.pipe(Layer.provideMerge(await engineLayer(dir, "workflows", engine)), Layer.provideMerge(NodeFs));
   // Completing one step's wait point from a person's answer: the token is derived from this run's payload, so it
   // names this execution's wait point and no other. Completing it again changes nothing, as the engine keeps the
   // first result (effect/workflow/WorkflowEngine, deferredDone).
@@ -274,11 +288,12 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
     const p = point(id);
     yield* DurableDeferred.succeed(p, { token: yield* DurableDeferred.tokenFromPayload(p, { workflow: Flow, payload }), value: a });
   });
-  const out = await runDurable(layer, Effect.gen(function* () {
+  // The driver answers with the recorded run as JSON, or with the person's step the run suspended on.
+  const out: string | Waiting = await runDurable(layer, Effect.gen(function* () {
     // The resume path: a person's answer completes its step's wait point before the run is picked up again, so a
     // run suspended in this engine carries on and a replay finds the answer recorded.
     if (wait) for (const s of personSteps(flow)) {
-      const a = runSync(answerOf(dir, waitDecisionId(flow, s.id, run)));
+      const a = yield* answerOf(dir, waitDecisionId(flow, s.id, run));
       if (a) yield* complete(s.id, a);
     }
     const id = yield* Flow.execute(payload, { discard: true });
@@ -291,22 +306,20 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
       // reports the suspension as soon as it interrupts the run to wake it. A step whose decision is answered is no
       // wait point (answer first), so that reading is the replay, and the run is given the time to finish it.
       const w = waiting;
-      if (w && runSync(answerOf(dir, w.decision))) { yield* Effect.sleep(5); continue; }
+      if (w && (yield* answerOf(dir, w.decision))) { yield* Effect.sleep(5); continue; }
       // A caller that can answer without a new process is given the chance, once per step, and their answer
       // completes the wait point, which the engine takes as the signal to carry the run on.
       if (w && onWait && !woken.has(w.step)) {
         woken.add(w.step);
-        yield* Effect.promise(async () => { await onWait(w); });
-        const a = runSync(answerOf(dir, w.decision));
+        yield* Effect.sync(() => onWait(w));
+        const a = yield* answerOf(dir, w.decision);
         if (a) { yield* complete(w.step, a); continue; }
       }
-      return null;
+      if (!w) return yield* new CannotRun({ message: `run ${run} of ${key} suspended and no step says why: nothing was recorded` });
+      return w;
     }
   }));
-  if (out === null) {
-    if (!waiting) throw new Error(`run ${run} of ${key} suspended and no step says why: nothing was recorded`);
-    return { waiting };
-  }
+  if (typeof out !== "string") return { waiting: out };
   closeRun(dir, "workflows", held);
   const recorded = JSON.parse(out) as WorkflowRun;
   return { run: recorded, check: runSync(verifyRunById(dir, run)) };
@@ -317,36 +330,51 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
  * command, so an acting agent is refused, and it refuses a run no step of which waits on an answered decision,
  * naming the question to answer first. The run then carries on from that step, running no finished step again.
  */
-export async function resumeWorkflow(dir: string, which?: string, { by, ...opts }: WorkflowRunOptions & { by?: string } = {}): Promise<WorkflowRunResult> {
+export const resumeWorkflow = Effect.fnUntraced(function* (dir: string, which?: string, { by, ...opts }: WorkflowRunOptions & { by?: string } = {}): Effect.fn.Return<WorkflowRunResult, NaiveError, "naive/VentureFs"> {
   dir = resolve(dir);
   const acting = actingAgent(by?.trim());
-  if (acting) throw new Error(`only a person's answer moves a waiting run, and ${acting} is acting: a person answers the step's decision (naive decide <id> --answer done --by <person>), and any run after that carries it on`);
-  const open = openRuns(dir, "workflows");
+  if (acting) {
+    return yield* new Refused({
+      rule: "person-only",
+      message: `only a person's answer moves a waiting run, and ${acting} is acting`,
+      hint: "a person answers the step's decision (naive decide <id> --answer done --by <person>), and any run after that carries it on",
+    });
+  }
+  const open = yield* openRuns(dir, "workflows");
   let held: string | undefined;
   if (which?.includes("/")) held = subjectKey(which, opts.for);
   else if (which) held = open.find((r) => r.id === which)?.name;
   else if (open.length === 1) held = open[0].name;
   if (!held) {
     const names = open.map((r) => `${r.id} (${r.name})`);
-    throw new Error(which ? `no open run ${which} in ${dir}${names.length ? `: the open runs are ${names.join(", ")}` : ", and nothing is open"}`
-      : names.length ? `name the run to pick up: ${names.join(", ")}` : `no run of this venture is open, so there is nothing to pick up`);
+    return yield* new Refused({
+      rule: "name-the-run",
+      message: which ? `no open run ${which} in ${dir}${names.length ? `: the open runs are ${names.join(", ")}` : ", and nothing is open"}`
+        : names.length ? `name the run to pick up: ${names.join(", ")}` : `no run of this venture is open, so there is nothing to pick up`,
+    });
   }
   const [key, subject] = held.split("#");
-  const flow = runSync(workflowsOf(dir)).find((w) => `${w.function}/${w.id}` === key);
-  if (!flow) throw new Error(`${key} is not a workflow of a function this venture lists`);
+  const flow = (yield* workflowsOf(dir)).find((w) => `${w.function}/${w.id}` === key);
+  if (!flow) return yield* new Refused({ rule: "not-a-workflow", message: `${key} is not a workflow of a function this venture lists` });
   const run = open.find((r) => r.name === held)?.id;
-  if (!run) throw new Error(`no open run of ${held} in ${dir}: a run is picked up only while it is open`);
-  const asked = personSteps(flow).map((s) => ({ step: s.id, decision: waitDecisionId(flow, s.id, run) }))
-    .map((a) => ({ ...a, status: runSync(askedState(dir, a.decision)) }));
-  const answered = asked.filter((a) => a.status === "decided");
-  if (!answered.length) {
-    const openOnes = asked.filter((a) => a.status !== "none");
-    throw new Error(openOnes.length
-      ? `run ${run} of ${key} waits on ${openOnes.map((a) => `${a.step} (its decision ${a.decision} is ${a.status})`).join(", ")}: a person answers it first with naive decide ${openOnes[0].decision} --answer done --by <person>`
-      : `no step of run ${run} of ${key} waits on a person: nothing has been asked, so there is nothing to answer`);
+  if (!run) return yield* new Refused({ rule: "name-the-run", message: `no open run of ${held} in ${dir}: a run is picked up only while it is open` });
+  const asked: { step: string; decision: string; status: string }[] = [];
+  for (const s of personSteps(flow)) {
+    const decision = waitDecisionId(flow, s.id, run);
+    asked.push({ step: s.id, decision, status: yield* askedState(dir, decision) });
   }
-  return runWorkflow(dir, key, { ...opts, ...(subject ? { for: subject } : {}), wait: true });
-}
+  if (!asked.some((a) => a.status === "decided")) {
+    const openOnes = asked.filter((a) => a.status !== "none");
+    return yield* new Refused({
+      rule: "answer-first",
+      message: openOnes.length
+        ? `run ${run} of ${key} waits on ${openOnes.map((a) => `${a.step} (its decision ${a.decision} is ${a.status})`).join(", ")}`
+        : `no step of run ${run} of ${key} waits on a person: nothing has been asked, so there is nothing to answer`,
+      ...(openOnes.length ? { hint: `a person answers it first with naive decide ${openOnes[0].decision} --answer done --by <person>` } : {}),
+    });
+  }
+  return yield* Effect.promise(() => runWorkflow(dir, key, { ...opts, ...(subject ? { for: subject } : {}), wait: true }));
+});
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
@@ -363,7 +391,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       process.exit(0);
     }
     const r = key === "resume"
-      ? await resumeWorkflow(dir, third, { role: flag("--as"), for: flag("--for"), by: flag("--by") })
+      ? await runPromise(resumeWorkflow(dir, third, { role: flag("--as"), for: flag("--for"), by: flag("--by") }))
       : await runWorkflow(dir, key, { role: flag("--as"), for: flag("--for"), wait: args.includes("--wait") });
     if (r.waiting) {
       console.log(args.includes("--json") ? JSON.stringify(r.waiting, null, 2)

@@ -14,7 +14,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openRuns } from "../core/effect/durable.ts";
-import { runSync } from "../core/effect/run.ts";
+import type { NaiveError } from "../core/effect/errors.ts";
+import { describe, runPromise, runSync } from "../core/effect/run.ts";
 import { approve, propose } from "./decisions.ts";
 import { workflowsOf, type DueWorkflow, type WorkflowRun } from "./due.ts";
 import { sessionOf, type Step, type StepResult } from "./run-proof.ts";
@@ -32,6 +33,8 @@ const PERSON = INTAKE.steps.filter((s) => s.engine === "person").map((s) => s.id
 const FIRST = PERSON[0];
 let failed = 0;
 const expect = (name: string, ok: boolean, detail: unknown = ""): void => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${JSON.stringify(detail).slice(0, 900)}`}`); if (!ok) failed++; };
+/** A refused resume as a person reads it: the one line the CLI prints for that tagged error (core/effect/run.ts). */
+const refusal = (e: unknown): string => (e instanceof Error && "_tag" in e ? describe(e as NaiveError) : String(e));
 for (const k of ["MENTURA_ACTOR_ID", "MENTURA_ACTOR", "MENTURA_SESSION", "MENTURA_MODEL", "NAIVE_AGENT_CMD", "NAIVE_DURABLE_KILL"]) Reflect.deleteProperty(process.env, k);
 
 // ---- The pure rules.
@@ -126,7 +129,7 @@ try {
     Boolean(asked) && asked?.step === FIRST && asked?.workflow === "strategy/intake" && lines.some((l) => l.startsWith(`${FIRST}: waiting on a person`)), { waiting: first.waiting, lines });
   expect("nothing after that step ran: the steps before it are done and the steps after it are untouched",
     ran(dir)["read-what-exists"] === 1 && !ran(dir)["summarize"] && !ran(dir)[FIRST], ran(dir));
-  const open = openRuns(dir, "workflows");
+  const open = runSync(openRuns(dir, "workflows"));
   expect("the run stays open under the name it is held by, so a later process picks up the same run",
     open.length === 1 && open[0].id === asked.run && open[0].name === "strategy/intake", open);
   const filed = JSON.parse(readFileSync(join(dir, "decisions", `${asked.decision}.decision.json`), "utf8")) as { status: string; options: string[]; question: string; provenance?: { drafted_by?: { kind: string; id?: string } } };
@@ -139,13 +142,13 @@ try {
     refusals.every((r) => !r.ok && /only a person approves a decision/.test(r.error ?? "")), refusals.map((r) => r.ok ? "accepted" : r.error));
   expect("an agent cannot file the answer as a decided decision either", !propose(dir, { id: asked.decision, question: filed.question, status: "decided", answer: "done" }, { agentId: "strategy-agent" }).ok);
   process.env.MENTURA_ACTOR_ID = "strategy-agent";
-  const byAgent = await resumeWorkflow(dir, asked.run, { by: "Ada", harness: cmd }).then(() => null, (e: Error) => e.message);
+  const byAgent = await runPromise(resumeWorkflow(dir, asked.run, { by: "Ada", harness: cmd })).then(() => null, refusal);
   Reflect.deleteProperty(process.env, "MENTURA_ACTOR_ID");
   expect("resume is a person's: an acting agent is refused, and told that a person answers the step's decision", /only a person's answer moves a waiting run/.test(byAgent ?? ""), byAgent);
-  const unanswered = await resumeWorkflow(dir, asked.run, { harness: cmd }).then(() => null, (e: Error) => e.message);
+  const unanswered = await runPromise(resumeWorkflow(dir, asked.run, { harness: cmd })).then(() => null, refusal);
   expect("a resume before anyone has answered is refused, naming the open question and how to answer it",
     new RegExp(`waits on ${FIRST} \\(its decision ${asked.decision} is open\\)`).test(unanswered ?? "") && /naive decide/.test(unanswered ?? ""), unanswered);
-  const missing = await resumeWorkflow(dir, "no-such-run", { harness: cmd }).then(() => null, (e: Error) => e.message);
+  const missing = await runPromise(resumeWorkflow(dir, "no-such-run", { harness: cmd })).then(() => null, refusal);
   expect("a resume of a run that is not open is refused, listing the open runs", /no open run no-such-run/.test(missing ?? "") && new RegExp(`${asked.run} \\(strategy/intake\\)`).test(missing ?? ""), missing);
 
   // One decision per run and step: a run that waits again reuses the question it filed.
@@ -164,7 +167,7 @@ try {
   // Answer first: the answer is read from the record before the wait, so an answer given while the process was down
   // is seen even on the memory engine, where nothing of the wait outlives a process.
   lines = [];
-  const third = await resumeWorkflow(dir, asked.run, { harness: cmd, log: (l) => lines.push(l) });
+  const third = await runPromise(resumeWorkflow(dir, asked.run, { harness: cmd, log: (l) => lines.push(l) }));
   expect("the answer carries the run on from that step, settled by the person, and the run then waits on their next step",
     lines.some((l) => l.startsWith(`${FIRST}: done [person]`) && /Ada answered done on step-/.test(l) && /so the run carried on from this step/.test(l))
     && third.waiting?.step === PERSON[1], { lines, waiting: third.waiting });
@@ -190,7 +193,7 @@ try {
     PERSON.every((id) => results.get(id)?.engine?.by === "person") && results.get("ask-limits")?.status === "not-needed" && PERSON.filter((id) => id !== "ask-limits").every((id) => results.get(id)?.status === "done"),
     PERSON.map((id) => results.get(id)));
   expect("each step the agent runs ran once over every pass of this run", ["read-what-exists", "summarize", "summarize-check-citations"].every((id) => ran(dir)[id] === 1), ran(dir));
-  expect("the open run is closed once it is recorded, so the next run starts afresh", openRuns(dir, "workflows").length === 0 && !existsSync(join(dir, ".naive", "durable-runs", "workflows-strategy_intake.json")));
+  expect("the open run is closed once it is recorded, so the next run starts afresh", runSync(openRuns(dir, "workflows")).length === 0 && !existsSync(join(dir, ".naive", "durable-runs", "workflows-strategy_intake.json")));
   const byStep = new Map(run.check?.steps.map((s) => [s.step, s]) ?? []);
   expect("a person's step they wrote records for under its session is proven, and one they only answered is not",
     byStep.get(FIRST)?.verdict === "proven" && byStep.get(PERSON[1])?.verdict === "unproven" && run.check?.verdict === "unverified", { first: byStep.get(FIRST), second: byStep.get(PERSON[1]) });
@@ -198,7 +201,7 @@ try {
   const ledger = runSync(skippedFor(dir, new Date().toISOString())).map((i) => i.id);
   expect("a person's step they did and proved leaves the skipped ledger; one they answered with nothing written stays on it, unproven",
     !ledger.includes(`strategy/intake#${FIRST}`) && ledger.includes(`strategy/intake#${PERSON[1]}`) && !ledger.includes("strategy/intake#ask-limits"), ledger);
-  const closed = await resumeWorkflow(dir, asked.run, { harness: cmd }).then(() => null, (e: Error) => e.message);
+  const closed = await runPromise(resumeWorkflow(dir, asked.run, { harness: cmd })).then(() => null, refusal);
   expect("a recorded run is not picked up again", /no open run/.test(closed ?? ""), closed);
   expect("one decision per person's step of that run, and no more", readdirSync(join(dir, "decisions")).filter((f) => f.startsWith("step-")).length === PERSON.length, readdirSync(join(dir, "decisions")));
 
@@ -212,7 +215,7 @@ try {
   // door, so the ids are the ones the run will look for when it is picked up again.
   const rflow = runSync(workflowsOf(restart)).find((f) => `${f.function}/${f.id}` === "strategy/intake") as DueWorkflow;
   for (const s of personSteps(rflow)) {
-    const a = askPerson(restart, rflow, s, waits.run, "strategy-agent");
+    const a = runSync(askPerson(restart, rflow, s, waits.run, "strategy-agent"));
     const r = approve(restart, a.decision, { by: "Ada", answer: a.options.includes("not-needed") ? "not-needed" : "done" });
     if (!r.ok) throw new Error(`${a.decision}: ${r.error}`);
   }
@@ -235,7 +238,7 @@ try {
     d1.status === 4 && dwaits.step === FIRST && existsSync(join(durable, ".naive", "durable-workflows.sqlite")), { status: d1.status, out: d1.stdout + d1.stderr });
   const dflow = runSync(workflowsOf(durable)).find((f) => `${f.function}/${f.id}` === "strategy/intake") as DueWorkflow;
   for (const s of personSteps(dflow)) {
-    const a = askPerson(durable, dflow, s, dwaits.run, "strategy-agent");
+    const a = runSync(askPerson(durable, dflow, s, dwaits.run, "strategy-agent"));
     approve(durable, a.decision, { by: "Ada", answer: a.options.includes("not-needed") ? "not-needed" : "done" });
   }
   const d2 = drive(durable, ["resume", dwaits.run]);
