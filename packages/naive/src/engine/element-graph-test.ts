@@ -141,7 +141,7 @@ expect("naive graph --role --json gives the role, its dependencies both ways, it
 expect("naive graph --role prints the role and --mermaid its depends-on graph", /^product-lead \(agent\) Product lead/.test(naive("--role", "product-lead").stdout) && naive("--role", "product-lead", "--mermaid").stdout.startsWith("flowchart LR"));
 const agentOut = naive("--role", "products-agent");
 expect("naive graph --role products-agent prints the workflows it runs, its records and its document kinds",
-  /^products-agent \(agent\) Products and services agent/.test(agentOut.stdout) && /\n  products\/weekly-product-review {2}Review discovery/.test(agentOut.stdout)
+  /^products-agent \(agent\) Products and services agent/.test(agentOut.stdout) && /\n {2}products\/weekly-product-review {2}Review discovery/.test(agentOut.stdout)
   && /\n {2}record type product-capability/.test(agentOut.stdout) && /\nReads \(1\): goal/.test(agentOut.stdout), agentOut.stdout.slice(0, 600));
 expect("an unknown role, a role with no id, or a role with a function cannot run", naive("--role", "nope").status === 2 && naive("--role").status === 2 && naive("--role", "builder", "--function", "it").status === 2);
 
