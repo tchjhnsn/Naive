@@ -4,6 +4,7 @@
     "graph:role": "role",
     "graph:route": "route",
     "graph:worker": "worker",
+    "schema:permission.schema.json#status": "permission",
     "schema:role.schema.json#status": "role",
     "schema:worker.schema.json#status": "worker"
   },

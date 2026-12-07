@@ -6,6 +6,13 @@ One row is one event of one kind. `by` is who may fire it. `agent` is what an ac
 
 | Kind | Event | By | Agent | Refuse rule | Why |
 |---|---|---|---|---|---|
+| permission | draft | anyone | hold |  | anyone drafts a permission configuration for a role; a drafted record grants nothing |
+| permission | activate | person | refuse | grants-reach | only a person activates a permission configuration ({role}): an active record is what gives the role its reach, so a person puts it in place with mentura it/permissions/{role} write --as person |
+| permission | tighten | anyone | hold |  | anyone narrows a role's reach; tightening a permission configuration is a plain write |
+| permission | ask-to-widen | anyone | hold |  | IT asks for a role to have more than it has, which files a security-loosening decision; the record keeps its own reach until a person answers |
+| permission | allow | person | refuse | grants-reach | only a person allows a role more than it has: answer the security-loosening decision {decision}, and mentura merge writes the wider reach |
+| permission | deny | person | refuse | person-originates | only a person answers the security-loosening decision {decision} for {role} |
+| permission | supersede | anyone | hold |  | a new version of a role's permissions replaces this one |
 | role | propose | anyone | hold |  | a lead or a person proposes a role for one business |
 | role | adopt | anyone | hold |  | a lead or a person adopts a role for one business as temporary |
 | role | promote | person | refuse | door-elsewhere | only a person makes a role durable: a lead proposes it with naive workers promotions --propose, and a person accepts it with naive workers promote {id} --by <person> |
