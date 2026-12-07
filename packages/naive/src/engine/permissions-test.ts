@@ -4,14 +4,18 @@
 // for a record at rest, and a business that keeps no permission record ruled on exactly as it was. The door and the
 // widening path are packages/naive/src/interfaces/tests/permission-config-test.ts, which drives the router.
 //
+// It also tests the decision rights in force (EE-309): the framework's default for each function agent read from its
+// matrix, a business's active record over it, and the one rule both are held to.
+//
 //   node packages/naive/src/engine/permissions-test.ts
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { FUNCTIONS } from "../core/venture-paths.ts";
 import { derivedReach, functionWrites, permissionWrites, reachRefusal, roleReach } from "./agents/reach.ts";
-import { ceilingErrors, grantError, reachCheck, readPermissions, readVentureDelegation, roleOf } from "./permissions.ts";
+import { ceilingErrors, functionOfRole, grantError, matrixRights, permissionRights, reachCheck, readPermissions, readVentureDelegation, rightErrors, rightOf, rightsOf, roleOf } from "./permissions.ts";
 import type { Permission } from "../records/types/records.d.ts";
 
 const repo = new URL("../../../../", import.meta.url).pathname;
@@ -34,6 +38,28 @@ try {
   expect("a record inside the derived reach asks for nothing wider", !inside.unknown && inside.wider.length === 0, JSON.stringify(inside));
   const outside = reachCheck(null, null, { role: "finance-agent", writes: ["finance/budget/*", "customers/*"] }, reachOf(null));
   expect("a record that adds customers/* is wider than the ceiling", outside.wider.includes("customers/*") && !outside.wider.includes("finance/budget/*"), JSON.stringify(outside));
+  // The decision rights in force with no business: the framework's default, from each function's matrix (EE-309).
+  expect("functionOfRole reads a function agent's function and nothing else",
+    functionOfRole("finance-agent") === "finance" && functionOfRole("finance-lead") === null && functionOfRole("nobody-at-all-agent") === null);
+  const MAPPED: Record<string, string> = { decide: "decide", recommend: "recommend-approve", escalate: "escalate" };
+  const mismatched = FUNCTIONS.filter((fn) => {
+    const rows = (JSON.parse(readFileSync(join(repo, "packages/naive/src/functions", fn, "decisions.json"), "utf8")) as { rows: { class: string, level: string, approver?: string }[] }).rows;
+    const want = rows.map((r) => ({ class: r.class, level: MAPPED[r.level], approver: r.approver ?? null }));
+    const got = rightsOf(null, `${fn}-agent`);
+    return got.source !== "function" || JSON.stringify(got.rights) !== JSON.stringify(want);
+  });
+  expect("every function agent's default rights are its matrix's rows, with recommend read as recommend-approve",
+    mismatched.length === 0, mismatched.join(", "));
+  expect("the default rights name the matrix that gives them",
+    rightsOf(null, "finance-agent").from === "packages/naive/src/functions/finance/decisions.json");
+  expect("one class's right is the one in force",
+    rightOf(null, "finance-agent", "spend-money")?.level === "escalate"
+    && rightOf(null, "finance-agent", "set-priorities")?.approver === "finance-lead"
+    && rightOf(null, "finance-agent", "made-up") === null);
+  const none = rightsOf(null, "finance-lead");
+  expect("a role that is no function agent has no default rights", none.source === "none" && none.rights.length === 0 && none.from === null);
+  expect("a matrix a copy of the repository does not have gives no default rights", matrixRights("finance", join(ws, "nowhere")) === null);
+
   const nobody = reachCheck(null, null, { role: "nobody-at-all", writes: [] }, reachOf(null));
   expect("a role nothing is deployed as is unknown, which fails closed", nobody.unknown && !!nobody.why, JSON.stringify(nobody));
   const added = reachCheck(null, { role: "finance-agent", writes: ["finance/budget/*"] }, { role: "finance-agent", writes: ["finance/budget/*", "finance/spend/*"] }, reachOf(null));
@@ -81,6 +107,58 @@ try {
   expect("a role nothing is deployed as is unknown in a business too, which fails closed",
     strangerCheck.unknown && !!strangerCheck.why?.includes("nobody-at-all"), JSON.stringify(strangerCheck));
 
+  // The decision rights a business configures (EE-309): an active record's are the ones in force, and nothing else's.
+  const RIGHTS: NonNullable<Permission["decision_rights"]> = [{ class: "spend-register-upkeep", level: "recommend-approve", approver: "finance-lead" }];
+  const configured: Permission = { id: "finance-agent", role: "finance-agent", status: "active", activated_by: "Maya", activated_at: today, writes: ["finance/budget/*"], decision_rights: RIGHTS };
+  mkdirSync(join(dir, "it/permissions"), { recursive: true });
+  writeFileSync(file, JSON.stringify(configured, null, 2) + "\n");
+  const inForce = rightsOf(dir, "finance-agent");
+  expect("an active record's decision rights are the ones in force, not the matrix's",
+    inForce.source === "permission" && inForce.from === "it/permissions/finance-agent" && inForce.rights.length === 1
+    && rightOf(dir, "finance-agent", "spend-money") === null, JSON.stringify(inForce));
+  writeFileSync(file, JSON.stringify({ ...configured, status: "drafted" }, null, 2) + "\n");
+  expect("a drafted record's rights are not in force, so the function's default still is",
+    rightsOf(dir, "finance-agent").source === "function" && permissionRights(dir, "finance-agent") === null);
+  writeFileSync(file, JSON.stringify({ ...configured, decision_rights: undefined }, null, 2) + "\n");
+  expect("an active record that names no rights leaves the function's default in force",
+    rightsOf(dir, "finance-agent").source === "function");
+  writeFileSync(file, JSON.stringify({ ...configured, decision_rights: [] }, null, 2) + "\n");
+  const nothing = rightsOf(dir, "finance-agent");
+  expect("an active record that names an empty list configures a role that decides nothing",
+    nothing.source === "permission" && nothing.rights.length === 0, JSON.stringify(nothing));
+
+  // The one rule both the framework's defaults and a business's records are held to.
+  const delegated = readVentureDelegation(dir);
+  const ceiling = { role: "finance-agent", delegation: delegated, today, where: "governance/delegation.json" };
+  const personOnly = new Set(["legal-or-terms"]);
+  expect("a one-way door that is not escalate is reported",
+    rightErrors({ class: "legal-or-terms", level: "decide", approver: null }, { ...ceiling, personOnly })
+      .some((e) => e.includes("one-way door or never redelegated, so it must be escalate, not decide")));
+  expect("a class the register does not have is reported",
+    rightErrors({ class: "made-up", level: "decide", approver: null }, { ...ceiling, classes: new Set(["spend-money"]) })
+      .some((e) => e.includes("made-up is not in decision-rights.json")));
+  expect("a recommend-approve right with no approver is reported",
+    rightErrors({ class: "set-priorities", level: "recommend-approve", approver: null }, ceiling)
+      .some((e) => e.includes("is recommend-approve but names no approver")));
+  expect("an approver who holds no live grant of the class is reported",
+    rightErrors({ class: "spend-register-upkeep", level: "recommend-approve", approver: "growth-lead" }, ceiling)
+      .some((e) => e.includes("holds no live grant of spend-register-upkeep reaching founder in governance/delegation.json")));
+  expect("an approver whose grants do not cover a folder is reported",
+    rightErrors({ class: "set-priorities", level: "recommend-approve", approver: "finance-lead" }, { ...ceiling, scopes: ["nowhere"] })
+      .some((e) => e.includes("do not cover nowhere, where the function's records sit")));
+  // The line rule names who a function's agent may recommend to. It is a function module's own, so it fires only
+  // where a line is given, and never for a role the delegation grants the class to, whatever the line says.
+  const stranger = { class: "set-priorities", level: "recommend-approve", approver: "no-such-role" } as const;
+  expect("an approver outside a function's line is reported where a line is given",
+    rightErrors(stranger, { ...ceiling, line: { ids: ["founder", "finance-lead"], says: "founder or finance-lead" } })
+      .some((e) => e.includes("is not in this function's line and holds no grant of set-priorities: the approver is founder or finance-lead")));
+  expect("with no line a business's record is held to the delegation alone",
+    !rightErrors(stranger, ceiling).some((e) => e.includes("line")));
+  expect("a role the delegation grants the class to is never outside the line",
+    rightErrors({ class: "set-priorities", level: "recommend-approve", approver: "finance-lead" }, { ...ceiling, line: { ids: ["founder"], says: "founder" } }).length === 0);
+  const clean = rightErrors({ class: "set-priorities", level: "recommend-approve", approver: "finance-lead" }, ceiling);
+  expect("a right inside the ceiling is reported about nothing", clean.length === 0, clean.join(" | "));
+
   // What check-delegation.ts prints for a record at rest: the delegation, and the structure.
   const narrow: Permission = { id: "finance-agent", role: "finance-agent", status: "active", activated_by: "founder", activated_at: today, writes: ["finance/budget/*", "decisions/*"] };
   expect("a record inside the ceiling has nothing to report", ceilingErrors(dir, narrow).length === 0, ceilingErrors(dir, narrow).join(" | "));
@@ -91,6 +169,15 @@ try {
     beyond.some((e) => e.includes("domain-fact")), beyond.join(" | "));
   const door = ceilingErrors(dir, { ...narrow, grants: [{ class: "legal-or-terms" }] });
   expect("a record claiming a one-way door is reported", door.some((e) => e.includes("one-way door")), door.join(" | "));
+  const rightDoor = ceilingErrors(dir, { ...narrow, decision_rights: [{ class: "legal-or-terms", level: "decide" }] });
+  expect("a record whose decision right decides a one-way door is reported",
+    rightDoor.some((e) => e.includes("it/permissions/finance-agent: class legal-or-terms is a one-way door")), rightDoor.join(" | "));
+  const twice = ceilingErrors(dir, { ...narrow, decision_rights: [...RIGHTS, ...RIGHTS] });
+  expect("a record with two decision rights over one class is reported",
+    twice.some((e) => e.includes("class spend-register-upkeep has two decision rights")), twice.join(" | "));
+  const unknownClass = ceilingErrors(dir, { ...narrow, decision_rights: [{ class: "made-up", level: "escalate" }] }, { classes: new Set(["spend-money"]) });
+  expect("a record whose decision right names a class this business does not have is reported",
+    unknownClass.some((e) => e.includes("made-up is not in decision-rights.json")), unknownClass.join(" | "));
   const noDecision = ceilingErrors(dir, { ...narrow, status: "widening" });
   expect("a widening record that names no decision is reported", noDecision.some((e) => e.includes("security-loosening")), noDecision.join(" | "));
   const unknownStatus = ceilingErrors(dir, { ...narrow, status: "retired" } as unknown as Permission);

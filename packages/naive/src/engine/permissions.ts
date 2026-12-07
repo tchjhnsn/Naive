@@ -6,6 +6,9 @@
 //   ceilingErrors(dir, record)               // the sentences check-delegation.ts prints for a record at rest
 //   readPermission(dir, role)                // one role's permission record, read fresh
 //   readPermissions(dir)                     // every permission record a business keeps
+//   rightsOf(dir, role)                      // { source, from, rights }: what the role may decide, and where it says so
+//   rightOf(dir, role, class)                // the right in force over one class, or null
+//   rightErrors(right, ceiling)              // the sentences one decision right is wrong about, for both callers
 //
 // The router does not call this module: the door in packages/naive/src/platform/graph/admit.ts hands the business
 // folder to the decoder that packages/naive/src/engine/agents/workers.ts registers, and that decoder calls
@@ -20,17 +23,29 @@
 // derived reach cannot be read, because nothing is ever deployed as it, is unknown: the record is not activated and
 // no widening is allowed, which is the fail-closed half.
 //
-// Not built: a command that drafts, activates or widens a record, so a person's write through the router does it;
-// the decision rights the record carries, which are still read from each function's decisions.json until K5 of the
-// plugin setup build plan moves them; and the tooling it carries, which K7 owns.
+// Decision rights are configuration too (EE-309). What a role may do with a decision class is one of the four levels
+// of governance/decision-rights.json, and `rightsOf` is the one place every caller asks for it: the role's active
+// permission record when it names its rights, else the framework's default, which for `<function>-agent` is the rows
+// of packages/naive/src/functions/<function>/decisions.json. A function's matrix is the classes that function's work
+// raises, with the framework's default level and approver for its agent; a business never writes its rights there,
+// and a role it has written no record for is ruled on exactly as it was. `rightErrors` is the rule both are held to,
+// so the framework's defaults and a business's records cannot drift apart: a one-way door is always escalate, a
+// recommend-approve right names its approver, and that approver holds a live grant of the class reaching the root.
+//
+// Not built: a command that drafts, activates or widens a record, so a person's write through the router does it; the
+// tooling the record carries, which K7 of the plugin setup build plan owns; and the venture-wide class register
+// (governance/decision-rights.json), which stays where it is, because it defines the classes and their venture-wide
+// level and the gate reads it, while a permission record says what one role may do with them.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { liveGrant, readDelegation, scopeWithin, ventureFile } from "../core/venture-paths.ts";
+import { FUNCTIONS, grantBacked, liveGrant, readDelegation, scopeWithin, ventureFile } from "../core/venture-paths.ts";
 import { narrowWrites } from "../platform/access.ts";
 import { now } from "../platform/clock.ts";
 import { statusOf, type ReachCheck } from "./kinds/permission.ts";
 import type { Delegation, Permission } from "../records/types/records.d.ts";
+
+const naiveRoot = new URL("../../../..", import.meta.url).pathname;
 
 /** Where a business keeps one permission configuration per role (EE-308). */
 export const PERMISSIONS = "it/permissions";
@@ -88,6 +103,139 @@ export function grantError(d: Delegation | null, role: string, grant: NonNullabl
   return null;
 }
 
+// ---- Decision rights (EE-309): what a role may do with a class, wherever it is configured.
+
+/** The levels a decision right takes: the four of governance/decision-rights.json, which a permission record shares. */
+export const RIGHT_LEVELS = ["decide", "decide-inform", "recommend-approve", "escalate"] as const;
+export type RightLevel = typeof RIGHT_LEVELS[number];
+
+/** The three levels a function matrix's row spells, on the four above. A matrix says recommend for recommend-approve. */
+export const MATRIX_LEVELS: Readonly<Record<string, RightLevel>> = Object.freeze({ decide: "decide", recommend: "recommend-approve", escalate: "escalate" });
+
+/** What one role may do with one decision class, however it was configured. */
+export interface Right {
+  readonly class: string;
+  readonly level: RightLevel;
+  /** The role or person who decides when the level is recommend-approve, else null. */
+  readonly approver: string | null;
+}
+
+/** Where the rights in force came from: the role's permission record, the framework's default for its function, or nowhere. */
+export type RightsSource = "permission" | "function" | "none";
+/** The rights in force over a role, with the file that says so (from the Naive root, or a business-relative route). */
+export interface Rights {
+  readonly source: RightsSource;
+  readonly from: string | null;
+  readonly rights: readonly Right[];
+}
+
+/** The function a role is the agent of, or null: `<function>-agent` for one of the 13 (packages/naive/src/core/venture-paths.ts). */
+export const functionOfRole = (role: string): string | null => {
+  const fn = /^(.+)-agent$/.exec(role)?.[1] ?? null;
+  return fn && (FUNCTIONS as readonly string[]).includes(fn) ? fn : null;
+};
+
+/** One matrix row as a right, or null when its level is not one a matrix spells (which its schema already refuses). */
+export function matrixRight(row: unknown): Right | null {
+  if (row === null || typeof row !== "object") return null;
+  const r = row as Record<string, unknown>;
+  const level = typeof r["level"] === "string" ? MATRIX_LEVELS[r["level"]] : undefined;
+  if (typeof r["class"] !== "string" || !level) return null;
+  return { class: r["class"], level, approver: typeof r["approver"] === "string" ? r["approver"] : null };
+}
+
+/**
+ * The framework's default decision rights for one function's agent: the rows of its decision matrix, which say which
+ * classes that function's work raises and, for its agent, the level and approver Naive ships. Null when the module
+ * has no matrix or it does not read. `root` names a copy of the repository, as check-functions.ts --root does.
+ */
+export function matrixRights(fn: string, root: string = naiveRoot): Right[] | null {
+  const file = join(root, "packages/naive/src/functions", fn, "decisions.json");
+  if (!existsSync(file)) return null;
+  try {
+    const rows = (JSON.parse(readFileSync(file, "utf8")) as { rows?: unknown }).rows;
+    if (!Array.isArray(rows)) return null;
+    return rows.map(matrixRight).filter((r): r is Right => r !== null);
+  } catch { return null; }
+}
+
+/**
+ * The decision rights a role's permission record gives it, or null when the business has none for that role, the
+ * record is not active, or it names no rights at all. An empty list is a role configured to decide nothing, which is
+ * not the same as a record that leaves the field out, so the one falls through to the default and the other does not.
+ */
+export function permissionRights(dir: string | null | undefined, role: string): Right[] | null {
+  const rec = readPermission(dir, role);
+  if (!rec || rec.status !== "active" || !Array.isArray(rec.decision_rights)) return null;
+  return rec.decision_rights.map((r) => ({ class: r.class, level: r.level, approver: r.approver ?? null }));
+}
+
+/**
+ * The decision rights in force over a role: its active permission record's when it names them, else the framework's
+ * default for the function it is the agent of, else none. This is the one reader, so a business that writes no
+ * permission record is ruled on exactly as it was and one that writes a record is ruled on by its record.
+ */
+export function rightsOf(dir: string | null | undefined, role: string, { root = naiveRoot }: { root?: string } = {}): Rights {
+  const configured = permissionRights(dir, role);
+  if (configured) return { source: "permission", from: `${PERMISSIONS}/${role}`, rights: configured };
+  const fn = functionOfRole(role);
+  const rows = fn ? matrixRights(fn, root) : null;
+  if (fn && rows) return { source: "function", from: `packages/naive/src/functions/${fn}/decisions.json`, rights: rows };
+  return { source: "none", from: null, rights: [] };
+}
+
+/** The right in force over one class for one role, or null when the role holds none over it. */
+export function rightOf(dir: string | null | undefined, role: string, cls: string, opts: { root?: string } = {}): Right | null {
+  return rightsOf(dir, role, opts).rights.find((r) => r.class === cls) ?? null;
+}
+
+/**
+ * What a decision right is measured against. `classes` are the class ids that exist, `personOnly` the one-way doors
+ * and never-redelegated classes, `where` the delegation's path as the reader should see it, `scopes` the folders the
+ * approver's grants must cover, and `line` the function's line: the ids a recommend-approve right may name beside a
+ * role the delegation grants the class to, with how to say them. A context that leaves one out leaves that rule off,
+ * which is how a role with no function is held to the ceiling and not to a function's line.
+ */
+export interface RightCeiling {
+  readonly role: string;
+  readonly delegation: Delegation | null;
+  readonly today: string;
+  readonly where: string;
+  readonly classes?: ReadonlySet<string>;
+  readonly personOnly?: ReadonlySet<string>;
+  readonly scopes?: readonly string[];
+  readonly line?: { readonly ids: readonly string[]; readonly says: string };
+}
+
+/**
+ * Every sentence one decision right is wrong about, in the order a reader meets them. Both callers use it: check-
+ * functions.ts for the framework's default rights in a function matrix, and `ceilingErrors` for a business's
+ * permission record, so the two cannot drift apart. The delegation is the ceiling, and a right that names an
+ * approver who cannot approve is a defect wherever it is written. A right's level is the resolved one, so a matrix
+ * row that says recommend is reported as recommend-approve: there is one vocabulary for a level, the register's.
+ */
+export function rightErrors(right: Right, c: RightCeiling): string[] {
+  const out: string[] = [];
+  const cls = right.class, who = right.approver;
+  if (c.classes && !c.classes.has(cls)) out.push(`class ${cls} is not in decision-rights.json`);
+  if (c.personOnly?.has(cls) && right.level !== "escalate") {
+    out.push(`class ${cls} is a one-way door or never redelegated, so it must be escalate, not ${right.level}`);
+  }
+  if (right.level === "recommend-approve" && !who) out.push(`class ${cls} is recommend-approve but names no approver`);
+  const d = c.delegation;
+  if (who && d) {
+    const held = d.grants.filter((g) => g.to === who && g.classes.includes(cls) && liveGrant(g, c.today) && grantBacked(d, g, c.today).ok);
+    const uncovered = (c.scopes ?? []).filter((f) => !held.some((g) => scopeWithin(f, g.scope)));
+    if (!held.length) out.push(`class ${cls} names approver ${who}, who holds no live grant of ${cls} reaching ${d.root} in ${c.where}`);
+    else if (uncovered.length) out.push(`class ${cls} names approver ${who}, whose grants of ${cls} do not cover ${uncovered.join(", ")}, where the function's records sit`);
+  }
+  if (right.level === "recommend-approve" && who && c.line && !c.line.ids.includes(who)
+    && !(d?.grants ?? []).some((g) => g.to === who && g.classes.includes(cls) && liveGrant(g, c.today))) {
+    out.push(`class ${cls} recommends to ${who}, who is not in this function's line and holds no grant of ${cls}: the approver is ${c.line.says}, or a role delegation.json grants ${cls}`);
+  }
+  return out;
+}
+
 /**
  * What one write of a permission record asks for that its ceiling does not cover. `wider` is the globs outside the
  * reach `reachOf` gives the role, `beyond` is one sentence per grant the delegation does not back, `added` is the
@@ -121,8 +269,15 @@ export function reachCheck(dir: string | null | undefined, stored: unknown, inpu
  * and a widening record that names no decision. The write globs are measured against the role's derived reach at
  * the door, where `reachCheck` is called with that derivation (packages/naive/src/engine/agents/workers.ts), so a
  * record wider than the role's own reach is never activated.
+ *
+ * The decision rights the record carries are held to `rightErrors`, the same rule the framework's own default rights
+ * in a function matrix are held to (EE-309): a one-way door is always escalate, a recommend-approve right names its
+ * approver, and the approver holds a live grant of the class reaching the root. `classes` are the class ids this
+ * business has, which check-delegation.ts reads from the template and the business's own register; with none that
+ * one rule is off. A role's own level needs no grant of its own, as a function matrix's does not: `grants` above is
+ * where a record claims a class, and the rights are the RACI view over it.
  */
-export function ceilingErrors(dir: string, record: Permission): string[] {
+export function ceilingErrors(dir: string, record: Permission, { classes }: { classes?: ReadonlySet<string> } = {}): string[] {
   const out: string[] = [];
   const at = `${PERMISSIONS}/${record.id}`;
   if (record.role !== record.id) out.push(`${at}: governs ${record.role}, so its id and file name are ${record.role}`);
@@ -132,6 +287,14 @@ export function ceilingErrors(dir: string, record: Permission): string[] {
   for (const g of record.grants ?? []) {
     const why = grantError(d, record.role, g, today);
     if (why) out.push(`${at}: ${why}`);
+  }
+  const personOnly = new Set([...(d?.one_way_doors ?? []), ...(d?.never_redelegated ?? [])]);
+  const ceiling: RightCeiling = { role: record.role, delegation: d, today, where: "governance/delegation.json", personOnly, ...(classes ? { classes } : {}) };
+  const seen = new Set<string>();
+  for (const r of record.decision_rights ?? []) {
+    if (seen.has(r.class)) out.push(`${at}: class ${r.class} has two decision rights`);
+    seen.add(r.class);
+    for (const why of rightErrors({ class: r.class, level: r.level, approver: r.approver ?? null }, ceiling)) out.push(`${at}: ${why}`);
   }
   if (record.status === "widening" && !record.widening) out.push(`${at}: is widening and names no security-loosening decision`);
   return out;
