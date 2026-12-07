@@ -1,5 +1,6 @@
 // Tests providerProfiles (EE-304) on small connections. The expected rules are the ones the design names:
 // GET when access has no writes, read-write methods otherwise, and no rule for an action that names an approval class.
+// Only a connection in state connected is profiled (EE-310), which is the checked model's UsedOnlyWhenConnected.
 //
 //   node packages/naive/src/engine/runtime-providers-test.ts
 
@@ -13,6 +14,7 @@ const mailer = (over: Partial<ProfileConnection> = {}): ProfileConnection => ({
   id: "mailer",
   cluster: "messaging-delivery",
   system: "the venture's email provider",
+  status: "connected",
   access: { reads: [{ what: "delivery status", scope: "messages:read" }], writes: [] },
   actions: [
     { id: "send-update", kind: "send", approval: "public-commitment" },
@@ -60,6 +62,16 @@ t("profiles keep connection order and skip one the function does not own", both.
 
 const omitted = one("marketing-and-sales", mailer({ actions: [{ id: "pay-invoice", kind: "payment", approval: "spend-money" }] }));
 t("a profile of only approval actions has the REST rule and no action rule", omitted?.rules.length === 1 && omitted.rules[0].kind === "rest", omitted?.rules);
+
+for (const status of ["declared", "failing", "revoked"] as const) {
+  t(`a ${status} connection is left out`, providerProfiles([mailer({ status })], "marketing-and-sales").length === 0);
+}
+t("a connection with no status reads as declared and is left out", providerProfiles([mailer({ status: undefined })], "marketing-and-sales").length === 0);
+t("only the connected connections are profiled", providerProfiles([
+  mailer({ id: "down", status: "failing" }),
+  mailer({ id: "live" }),
+  mailer({ id: "gone", status: "revoked" }),
+], "marketing-and-sales").map((p) => p.connection).join(",") === "live");
 
 if (failed) { console.error(`${failed} failed`); process.exit(1); }
 console.log("provider profiles hold.");

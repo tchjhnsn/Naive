@@ -956,7 +956,8 @@ export type Connection = {
   integration?: string;
   /** The source id in the venture's knowledge/sources.json that this connection feeds. Needed when authoritative_for names anything: the source map, not the connection, says which source masters a field. */
   source?: string;
-  status?: "planned" | "connected" | "disconnected";
+  /** Where the connection stands, the states of its node kind (packages/naive/src/engine/kinds/connection.ts, EE-310): declared once it is written for a cluster and nothing fills it, connected once a person connected a tool for it, failing while calls to it fail, and revoked once a person revoked it, which is absorbing. Only a person connects or revokes one. Before EE-310 the words were planned and disconnected; naive upgrade renames them (migration connection-states, it 0.2.0). */
+  status?: "declared" | "connected" | "failing" | "revoked";
   /** Contract 1: the records and fields the outside system is authoritative for, each a source map rule named by its record type and attribute (rules carry no id of their own). Each must resolve (packages/naive/src/store/connectors/resolve.ts) to a rule whose system of record is this connection's source; everything else stays owned by the repository. */
   authoritative_for: {
     /** A venture record type id. */
