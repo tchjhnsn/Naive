@@ -2,7 +2,7 @@
 // with the text of the files it points at, so a harness with no plugin can staff the agent. Naive's MCP server answers
 // mentura_agent_brief with it. Every path in a brief is relative to the Naive root, never a machine path.
 //
-//   agentBrief("finance-agent", null)   // { kind: "function-agent", role, spec, instructions: { path, text }, workflows, decisions, env }
+//   agentBrief("finance-agent", null)   // { kind: "function-agent", role, spec, instructions: { path, text }, workflows, decisions, rights, env }
 //   agentBrief("finance-agent", dir)    // the same, with the venture's activity assignments for finance (EE-173)
 //   agentBrief("finance-lead", dir)     // { kind: "lead", role, spec, skill: { path, text }, env, staffed, fix? }
 //   agentBrief("finance-worker-dunning", dir)  // { kind: "worker", role, spec (its deployment record and the reach it
@@ -28,6 +28,7 @@ import { leadAgent, leadIds, leadTeamPlanEntry } from "./lead-spec.ts";
 import { runSync } from "../../core/effect/run.ts";
 import { elementWork, shippedGraph } from "../element-graph.ts";
 import { WORKERS, functionOfAgent, memoryRoute, readWorker, workerOfAgent, workerReach } from "./reach.ts";
+import { rightsOf, type Rights } from "../permissions.ts";
 import { readTeam } from "./teams.ts";
 import { loadRoles } from "../../roles/roles.ts";
 import { nowIso } from "../../platform/clock.ts";
@@ -53,8 +54,10 @@ export interface AgentBrief {
   readonly workflows?: readonly BriefJson[],
   /** function agent, with a venture: the function's activities the venture has assigned and the ones a person performs by default for their kind (EE-179), each with the rule to follow. */
   readonly assignments?: readonly AssignedActivity[],
-  /** function agent: the module's decisions.json. */
+  /** function agent: the module's decisions.json, the classes its work raises with the examples a founder would say. */
   readonly decisions?: BriefJson | null,
+  /** function agent and worker: the decision rights in force (EE-309), from the role's permission record when the business keeps an active one that names them, else the framework's default. `source` says which. */
+  readonly rights?: Rights | null,
   /** lead: the template's SKILL.md. */
   readonly skill?: BriefFile | null,
   /** worker: the SKILL.md of each skill its deployment named, from its role's function module (EE-235). With an element (EE-302), the skills that element's steps name. */
@@ -120,10 +123,10 @@ export function agentBrief(role: string, dir: string | null): AgentBrief | Error
     return {
       kind: "function-agent", role: s.role, scope,
       spec: { ...s, module: rel(s.module), instructions: s.instructions ? rel(s.instructions) : null, decisions: s.decisions ? rel(s.decisions) : null },
-      instructions: text(s.instructions), workflows, decisions: json(s.decisions, "decisions"),
+      instructions: text(s.instructions), workflows, decisions: json(s.decisions, "decisions"), rights: rightsOf(dir, s.role),
       ...(assigned ? { assignments: assigned.activities } : {}),
       env: { MENTURA_ACTOR_ID: s.role }, team_plan_entry: teamPlanEntry(s, phase), ...staffing(s.role),
-      how: `Act as ${s.role}: follow instructions, read foundation/telos and foundation/goals first and name which goal the run serves, run a workflow's steps in order (a step with consider is optional: run it only when its when condition holds or a person asks, and otherwise say you considered it and why you did not run it), reach the workflow's goal and stop only when its done_criteria pass, raise a question in decisions/* when the decision matrix says escalate, and write only the routes in spec.writes. Ask the person what only they can know; when no one answers, record the gap as an assumption on the record and never write a guess as a fact. Cite the record behind every claim. Skill paths under /function/ are relative to spec.module.${assigned?.activities.length ? " Some of your activities have a rule, from the venture's own assignments or by default from the activity's kind: follow the rule of each entry in assignments, and of a step's assignment." : ""}`,
+      how: `Act as ${s.role}: follow instructions, read foundation/telos and foundation/goals first and name which goal the run serves, run a workflow's steps in order (a step with consider is optional: run it only when its when condition holds or a person asks, and otherwise say you considered it and why you did not run it), reach the workflow's goal and stop only when its done_criteria pass, raise a question in decisions/* when your decision rights say escalate and bring a recommendation to the approver when they say recommend-approve (rights, which are this business's permission configuration for you when it keeps one and the framework's default otherwise), and write only the routes in spec.writes. Ask the person what only they can know; when no one answers, record the gap as an assumption on the record and never write a guess as a fact. Cite the record behind every claim. Skill paths under /function/ are relative to spec.module.${assigned?.activities.length ? " Some of your activities have a rule, from the venture's own assignments or by default from the activity's kind: follow the rule of each entry in assignments, and of a step's assignment." : ""}`,
     };
   }
   // A digital worker (EE-235): its spec is its deployment record, its instructions its role's, and its reach what the
@@ -155,7 +158,7 @@ export function agentBrief(role: string, dir: string | null): AgentBrief | Error
     return {
       kind: "worker", role: rec.id, scope,
       spec: { ...rec, writes, ...(p ? { label: p.label, charter: p.charter, module: rel(p.module) } : {}), ...(gone ? { reach_gone: gone } : {}) },
-      instructions, skills, ...(element ? { element } : {}), team, memory, env: { MENTURA_ACTOR_ID: rec.id }, ...staffing(rec.id),
+      instructions, skills, ...(element ? { element } : {}), rights: rightsOf(dir, rec.role), team, memory, env: { MENTURA_ACTOR_ID: rec.id }, ...staffing(rec.id),
       how: `Act as ${rec.id}, a digital worker deployed as ${rec.role} by ${rec.deployed_by}, sponsored by ${rec.sponsor}${task ? `, for one task: ${/[.!?]$/.test(task) ? task : `${task}.`} Do that task and nothing else` : ". Do the role's work"}, hand anything beyond it back to ${rec.deployed_by}, and write only the routes in spec.writes and your own memory.${onElement}${onTeam} Read your memory first (${memoryRoute(rec.id)}${memory ? `, ${memory.entries.length} entr${memory.entries.length === 1 ? "y" : "ies"}` : ", empty so far"}); when you learn something your work will need again, add a dated entry there citing its source. It is yours alone: no other worker reads or writes it. ${gone ? `Your reach is gone because ${gone}, so every write is refused: tell ${rec.deployed_by}.` : rec.expires ? `Your reach ends at ${rec.expires}, after which every write is refused.` : "Your reach lasts until a person suspends or ends you."} It is never wider than ${rec.role}'s reach or ${rec.deployed_by}'s${element ? `, or than the routes element ${element.id}'s steps write` : ""}.`,
     };
   }
