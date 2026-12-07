@@ -105,12 +105,15 @@ if (layout === "hidden") {
   // layers yet, which venture.schema.json refuses. The whole record is written and logged below.
   venture.layout = "hidden";
   mkdirSync(join(dir, HIDDEN), { recursive: true });
-  writeFileSync(join(dir, BUSINESS), JSON.stringify(venture, null, 2) + "\n");
-  // The store's own .gitignore (C-17), written here because on this layout the store is the business: it leaves
-  // every place a record moves to in git and keeps the cache, the blob store and the rest of the internals out.
-  // Nothing else writes it until the first release (router/orchestration/releases.ts), and by then the first
-  // commit has happened. Every other layout keeps the lazy write it always had.
-  writeFileSync(join(dir, HIDDEN, ".gitignore"), storeIgnore("hidden"));
+  // The store's own .gitignore (C-17) is written beside business.json because on this layout the store is the
+  // business: it leaves every place a record moves to in git and keeps the cache, the blob store and the rest of
+  // the internals out. Nothing else writes it until the first release (router/orchestration/releases.ts), and by
+  // then the first commit has happened. Every other layout keeps the lazy write it always had.
+  const firstFiles: [string, string][] = [
+    [BUSINESS, JSON.stringify(venture, null, 2) + "\n"],
+    [join(HIDDEN, ".gitignore"), storeIgnore("hidden")],
+  ];
+  for (const [path, body] of firstFiles) writeFileSync(join(dir, path), body);
 }
 if (layout === "src") {
   // venture.json first, so every package path below resolves into src/<function>/, then the template's
