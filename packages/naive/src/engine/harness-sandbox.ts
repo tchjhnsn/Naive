@@ -41,8 +41,9 @@ import { routes } from "../records/routes/routes.ts";
 import { functionOfAgent, roleReach, WORKERS } from "./agents/reach.ts";
 import { policyFor, policyYaml } from "./runtime-policy.ts";
 import type { Policy, Provider } from "./runtime-policy.ts";
-import { connectionsOf, type ProfileConnection, type ProviderProfile } from "./runtime-providers.ts";
+import type { ProfileConnection, ProviderProfile } from "./runtime-providers.ts";
 import { elementWork, shippedGraph } from "./element-graph.ts";
+import { profileConnections } from "./agents/openshell-bridge.ts";
 
 export const HARNESSES = ["claude-code", "codex"] as const;
 export type Harness = (typeof HARNESSES)[number];
@@ -202,9 +203,10 @@ function parseApi(raw: string): { ok: true; error?: undefined; usage?: undefined
   return { ok: true, api: { host, port } };
 }
 
-/** The OpenShell policy for one worker of this business. Reads the worker, its role's write reach and the
- *  business's connections (read by the caller with connectionsOf), then policyFor. The tools in the policy are the connections the worker's function
- *  owns and that are connected; a worker whose role is not a function agent reaches none. Prints nothing. */
+/** The OpenShell policy for one worker of this business. Reads the worker and its role's write reach, then
+ *  policyFor over the connections it is given, which the command line reads through profileConnections in
+ *  agents/openshell-bridge.ts. The tools in the policy are the connections the worker's function owns and that are
+ *  connected; a worker whose role is not a function agent reaches none. Prints nothing. */
 export function openshellFor(dir: string, { worker, api, element, connections = [] }: { worker?: string; api?: string; element?: string; connections?: readonly ProfileConnection[] }): { ok: true; error?: undefined; usage?: undefined; policy: Policy; boundary: Policy; providers: Provider[]; tools: ProviderProfile[]; policyYaml: string; boundaryYaml: string } | { ok: false; error: string; usage?: boolean } {
   if (element) return { ok: false, error: "--element and openshell do not compose: the policy is the worker's writes, and --element limits harness places" };
   if (!worker || !api) return { ok: false, usage: true, error: USAGE };
@@ -243,7 +245,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const element = flag("--element");
   if (argv.includes("--element") && (!element || element.startsWith("--"))) { console.error(USAGE); process.exit(2); }
   if (harness === "openshell") {
-    const out = openshellFor(dir, { worker: flag("--worker"), api: flag("--api"), element, connections: runSync(connectionsOf(dir)) });
+    const out = openshellFor(dir, { worker: flag("--worker"), api: flag("--api"), element, connections: runSync(profileConnections(dir)) });
     if (!out.ok) { console.error(out.error); process.exit(out.usage ? 2 : 1); }
     if (argv.includes("--json")) { console.log(JSON.stringify({ policy: out.policy, boundary: out.boundary, providers: out.providers, tools: out.tools }, null, 2)); process.exit(0); }
     console.log(argv.includes("--boundary") ? out.boundaryYaml : out.policyYaml);

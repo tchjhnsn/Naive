@@ -15,9 +15,6 @@
 // policyFor in runtime-policy.ts names these profiles in a worker's sandbox policy.
 
 import { readFileSync } from "node:fs";
-import { Effect } from "effect";
-import { VentureFs } from "../core/effect/fs.ts";
-import { ventureFile } from "../core/venture-paths.ts";
 import { isConnected } from "./kinds/connection.ts";
 import type { Connection } from "../records/types/records.d.ts";
 
@@ -81,22 +78,3 @@ export function providerProfiles(connections: readonly ProfileConnection[], func
   }
   return out;
 }
-
-/**
- * The business's connections as providerProfiles reads them, through VentureFs. A file that does not parse is left
- * out: check-connections.ts is where a broken connection is reported. The sandbox policy (harness-sandbox.ts) and the
- * sandbox bridge (agents/openshell-bridge.ts) both read them here, so the two cannot disagree.
- */
-export const connectionsOf = Effect.fn("connectionsOf")(function* (dir: string) {
-  const fs = yield* VentureFs;
-  const folder = ventureFile(dir, "it/connections");
-  if (!(yield* fs.exists(folder))) return [] as ProfileConnection[];
-  const out: ProfileConnection[] = [];
-  for (const name of (yield* fs.list(folder)).toSorted()) {
-    if (!name.endsWith(".json")) continue;
-    const text = yield* fs.readText(ventureFile(dir, `it/connections/${name}`)).pipe(Effect.orElseSucceed(() => ""));
-    const parsed = yield* Effect.try({ try: (): unknown => JSON.parse(text), catch: () => null }).pipe(Effect.orElseSucceed((): unknown => null));
-    if (parsed && typeof parsed === "object") out.push(parsed as ProfileConnection);
-  }
-  return out;
-});
