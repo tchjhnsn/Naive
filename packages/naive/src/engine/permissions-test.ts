@@ -7,6 +7,9 @@
 // It also tests the decision rights in force (EE-309): the framework's default for each function agent read from its
 // matrix, a business's active record over it, and the one rule both are held to.
 //
+// And the tooling in force (EE-311): the connections an active record names, read by toolingOf, and the role's own
+// tools as the ceiling they are measured against, which toolingCap and ceilingErrors report on.
+//
 //   node packages/naive/src/engine/permissions-test.ts
 
 import { spawnSync } from "node:child_process";
@@ -15,7 +18,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FUNCTIONS } from "../core/venture-paths.ts";
 import { derivedReach, functionWrites, permissionWrites, reachRefusal, roleReach } from "./agents/reach.ts";
-import { ceilingErrors, functionOfRole, grantError, matrixRights, permissionRights, reachCheck, readPermissions, readVentureDelegation, rightErrors, rightOf, rightsOf, roleOf } from "./permissions.ts";
+import { ceilingErrors, functionOfRole, grantError, matrixRights, permissionRights, reachCheck, readPermissions, readVentureDelegation, rightErrors, rightOf, rightsOf, roleOf, toolingCap, toolingOf } from "./permissions.ts";
 import type { Permission } from "../records/types/records.d.ts";
 
 const repo = new URL("../../../../", import.meta.url).pathname;
@@ -126,6 +129,46 @@ try {
   const nothing = rightsOf(dir, "finance-agent");
   expect("an active record that names an empty list configures a role that decides nothing",
     nothing.source === "permission" && nothing.rights.length === 0, JSON.stringify(nothing));
+
+  // The tooling in force (EE-311), read the same way: an active record's connections, under the role's own tools.
+  mkdirSync(join(dir, "it/connections"), { recursive: true });
+  const connection = (id: string, cluster: string, status: string): void =>
+    writeFileSync(join(dir, `it/connections/${id}.json`), JSON.stringify({ id, cluster, status }, null, 2) + "\n");
+  connection("ledger", "money-and-books", "connected");
+  connection("signing", "signatures-and-privileged-records", "declared");
+  connection("inbox", "messaging-delivery", "connected");
+  writeFileSync(file, JSON.stringify({ ...configured, tooling: { connections: ["ledger", "signing"] } }, null, 2) + "\n");
+  const tooling = toolingOf(dir, "finance-agent");
+  expect("an active record's tooling is the connections in force",
+    tooling.source === "permission" && tooling.from === "it/permissions/finance-agent"
+    && (tooling.connections ?? []).join(",") === "ledger,signing", JSON.stringify(tooling));
+  writeFileSync(file, JSON.stringify({ ...configured, status: "drafted", tooling: { connections: ["ledger"] } }, null, 2) + "\n");
+  expect("a drafted record's tooling is not in force", toolingOf(dir, "finance-agent").source === "none");
+  writeFileSync(file, JSON.stringify(configured, null, 2) + "\n");
+  const unset = toolingOf(dir, "finance-agent");
+  expect("an active record that names no tooling narrows nothing, so the connection kind's own filter stands",
+    unset.source === "none" && unset.connections === null, JSON.stringify(unset));
+  writeFileSync(file, JSON.stringify({ ...configured, tooling: { connections: [] } }, null, 2) + "\n");
+  const noTool = toolingOf(dir, "finance-agent");
+  expect("an active record that names an empty list configures a role that reaches no tool",
+    noTool.source === "permission" && (noTool.connections ?? null)?.length === 0, JSON.stringify(noTool));
+
+  // The ceiling the tooling is measured against is the role's own tools, which finance-agent derives from its function.
+  const asked = (ids: string[]): Permission => ({ ...configured, tooling: { connections: ids } });
+  expect("a connection inside the role's tools is asked for about nothing",
+    toolingCap(dir, "finance-agent", asked(["ledger", "signing"])).length === 0,
+    toolingCap(dir, "finance-agent", asked(["ledger", "signing"])).join(" | "));
+  const outsideTools = toolingCap(dir, "finance-agent", asked(["inbox"]));
+  expect("a connection whose cluster the role's tools do not name is beyond the ceiling",
+    outsideTools.some((e) => e.includes("of cluster messaging-delivery, which finance-agent's tools do not name")), outsideTools.join(" | "));
+  const noSuch = toolingCap(dir, "finance-agent", asked(["nowhere"]));
+  expect("a connection this business does not have is reported, so the ceiling fails closed",
+    noSuch.some((e) => e.includes("no it/connections/nowhere.json")), noSuch.join(" | "));
+  expect("a record that names no tooling is measured about nothing",
+    toolingCap(dir, "finance-agent", configured).length === 0);
+  const beyondTools = ceilingErrors(dir, { ...configured, decision_rights: undefined, tooling: { connections: ["inbox"] } });
+  expect("check-delegation.ts reports a record whose tooling is beyond the role's tools",
+    beyondTools.some((e) => e.includes("it/permissions/finance-agent: tooling names connection inbox")), beyondTools.join(" | "));
 
   // The one rule both the framework's defaults and a business's records are held to.
   const delegated = readVentureDelegation(dir);

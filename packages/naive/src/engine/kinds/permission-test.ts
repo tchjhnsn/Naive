@@ -1,15 +1,17 @@
 // Tests the permission kind (EE-308, permission.ts) over every status, event and actor, against the invariants of
 // the checked model Permission.tla of the plugin setup design: WithinCeiling (the reach never passes
 // the ceiling) and OnlyWhatWasGranted (the reach is never more than was granted, so only a person's allow widens
-// it). Then the door, permissionAdmission, on writes of a business's permission record.
+// it). Then the door, permissionAdmission, on writes of a business's permission record. The three fields the record
+// holds are reach: the write globs, the decision rights (EE-309) and the tooling (EE-311), so each is in the active
+// state's never_widens and each goes through a person to widen.
 //
 //   node packages/naive/src/engine/kinds/permission-test.ts
 
 import { kindProblems } from "../../platform/graph/machine.ts";
 import { actorOf } from "../../platform/graph/admit.ts";
 import {
-  ACTORS, EVENTS, PHASES, REGISTERED, type ReachCheck, eventBetween, holdsReach, holdsRights, permission, permissionAdmission,
-  reachOf, rightsAdded, sameRights, statusOf, storedIntents, transition,
+  ACTORS, EVENTS, PHASES, REGISTERED, type ReachCheck, eventBetween, holdsReach, holdsRights, holdsTooling, permission,
+  permissionAdmission, reachOf, rightsAdded, sameRights, sameTooling, statusOf, storedIntents, toolingAdded, transition,
 } from "./permission.ts";
 
 let failed = 0;
@@ -47,6 +49,18 @@ expect("a level with more authority is added, and a class named at escalate is n
   && rightsAdded({ decision_rights: [{ ...RIGHT, level: "decide" }] }, { decision_rights: [{ ...RIGHT, level: "recommend-approve" }] }).length === 0
   && rightsAdded({ decision_rights: [RIGHT] }, { decision_rights: [] }).length === 0
   && rightsAdded({ decision_rights: [RIGHT] }, { decision_rights: [{ ...RIGHT, approver: "founder" }] }).length === 0);
+// The tooling the record carries (EE-311): one more tool is a widening, like a wider glob.
+expect("the tooling never widens in place while a record is active", holdsTooling("active") && PHASES.filter((p) => p !== "active").every((p) => !holdsTooling(p)));
+expect("a connection the stored record did not reach is added, and a record that named none adds nothing",
+  toolingAdded({ tooling: { connections: ["bank"] } }, { tooling: { connections: ["bank", "crm"] } }).join() === "crm"
+  && toolingAdded({ tooling: { connections: [] } }, { tooling: { connections: ["bank"] } }).join() === "bank"
+  && toolingAdded({}, { tooling: { connections: ["bank"] } }).length === 0
+  && toolingAdded({ tooling: {} }, { tooling: { connections: ["bank"] } }).length === 0
+  && toolingAdded({ tooling: { connections: ["bank", "crm"] } }, { tooling: { connections: ["bank"] } }).length === 0);
+expect("the same connections read as the same, whatever their order",
+  sameTooling({ tooling: { connections: ["bank", "crm"] } }, { tooling: { connections: ["crm", "bank"] } })
+  && sameTooling({}, { tooling: { connections: [] } })
+  && !sameTooling({ tooling: { connections: ["bank"] } }, { tooling: { connections: [] } }));
 expect("the same rights read as the same, whatever their order",
   sameRights({ decision_rights: [RIGHT, { class: "domain-fact", level: "decide" }] }, { decision_rights: [{ class: "domain-fact", level: "decide", approver: null }, RIGHT] })
   && !sameRights({ decision_rights: [RIGHT] }, { decision_rights: [{ ...RIGHT, approver: "founder" }] }));
@@ -124,6 +138,23 @@ expect("giving a right away or lowering it is a tightening write anyone may make
   const held = { ...activeRec, decision_rights: [{ class: "security-loosening", level: "decide" }] };
   return permissionAdmission(held, { ...held, decision_rights: [{ class: "security-loosening", level: "escalate" }] }, itAgent, within).then === "pass"
     && permissionAdmission(held, { ...held, decision_rights: [] }, itAgent, within).then === "pass";
+})());
+// OnlyWhatWasGranted over the tooling (EE-311): the door measures it itself, as it does the rights.
+expect("an active record's tooling never widens in place, for a person either", (() => {
+  const some = { ...activeRec, tooling: { connections: ["bank"] } };
+  const more = { ...some, tooling: { connections: ["bank", "crm"] } };
+  const a = permissionAdmission(some, more, itAgent, within), b = permissionAdmission(some, more, person, within);
+  return a.then === "refuse" && a.rule === "never-widens" && a.why.includes("connection crm") && a.why.includes("status widening") && b.then === "refuse";
+})());
+expect("a person allows the tooling the asking asked for, and an agent does not", (() => {
+  const asking = { ...wideningRec, tooling: { connections: ["bank"] } };
+  const allowed = { ...activeRec, tooling: { connections: ["bank", "crm"] } };
+  return permissionAdmission(asking, allowed, itAgent, within).then === "refuse" && permissionAdmission(asking, allowed, person, within).then === "pass";
+})());
+expect("taking a tool away is a tightening write anyone may make, and naming them for the first time narrows", (() => {
+  const some = { ...activeRec, tooling: { connections: ["bank", "crm"] } };
+  return permissionAdmission(some, { ...some, tooling: { connections: ["bank"] } }, itAgent, within).then === "pass"
+    && permissionAdmission(activeRec, { ...activeRec, tooling: { connections: ["bank"] } }, itAgent, within).then === "pass";
 })());
 expect("a superseded record stays superseded, for a person too", (() => {
   const gone = { ...activeRec, status: "superseded", superseded_by: "it-agent-2" };

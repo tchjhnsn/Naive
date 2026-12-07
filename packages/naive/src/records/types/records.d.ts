@@ -6249,12 +6249,10 @@ export type Permission = {
     /** The role or person who decides when the level is recommend-approve */
     approver?: string;
   }[];
-  /** The tools the role needs, by capability cluster. Nothing reads this yet: the join to connections and to a worker's sandbox policy is K7 of the plugin setup build plan and is not built */
+  /** Which of this business's connections the role may use (EE-311). The role's own tools (packages/naive/src/roles/<role>/role.json tools, else its function module's clusters) are the ceiling: every connection named here fills a capability cluster that declaration names, and one outside it is refused, so a business may narrow what a role reaches and never hand it a tool the role never said it needed (capErrors in packages/naive/src/engine/role-tools.ts). A record that leaves the field out narrows nothing, so the role reaches every connected connection its function owns, as it did before this field; an empty list is a role configured to reach no tool. While the record is active the list never widens in place, as the write reach and the decision rights do not: adding a connection goes through the widening status and a person. Read through toolingOf in packages/naive/src/engine/permissions.ts, which is what a worker's sandbox policy names (policyFor in packages/naive/src/engine/runtime-policy.ts) and what the agent brief reports as satisfied or not */
   tooling?: {
-    /** Capability cluster ids in packages/naive/src/functions/it/capability-clusters.json the role cannot work without */
-    required?: string[];
-    /** Capability cluster ids the role works better with */
-    preferred?: string[];
+    /** Connection ids, each a connection this business has at it/connections/<id>.json */
+    connections?: string[];
   };
   /** The person who activated this record. Only a person activates one */
   activated_by?: string;
@@ -6270,6 +6268,8 @@ export type Permission = {
     writes?: string[];
     /** The decision classes asked for */
     grants?: string[];
+    /** The connection ids asked for (EE-311), which still have to fill a cluster the role's own tools name */
+    tooling?: string[];
     /** Why the role needs more than it has, in the asker's words */
     why: string;
   };
