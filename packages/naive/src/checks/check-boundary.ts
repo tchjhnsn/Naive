@@ -15,21 +15,24 @@
 //      node:net, and no credentials. A vendor connector is the app's, registered at run time.
 //
 //   node packages/naive/src/checks/check-boundary.ts        (EE_ROOT=<dir> checks another copy)
+//
+// It reads the tree through VentureFs (EE-125), which lists a folder in name order, and the CLI runs that one
+// Effect at the edge.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { Effect } from "effect";
 import { dirname, join, relative, resolve } from "node:path";
+import type { IoError, NotFound, ParseError } from "../core/effect/errors.ts";
+import { readJson, VentureFs } from "../core/effect/fs.ts";
+import { runMain } from "../core/effect/run.ts";
 import type { Integration } from "../records/types/records.d.ts";
 
-const root = resolve(process.env.EE_ROOT ?? new URL("../../../..", import.meta.url).pathname);
+type Read = IoError | NotFound | ParseError;
+
 /** Folders of the apps that depend on Naive; none of them is in this repository. */
 export const APP_FOLDERS = ["platform", "console"];
 // repos/ is vendored reference source (AGENTS.md, Vendored repositories), never imported by Naive; dist/ is the compiled copy (EE-159).
 const SKIP = /^(\.git|node_modules|\.next|_pagefind|out|generated|preserved|repos|dist)$/;
 const CODE = /\.(mjs|cjs|js|jsx|ts|tsx|mts|cts)$/;
-const errors: string[] = [];
-
-const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => SKIP.test(e.name) ? []
-  : e.isDirectory() ? walk(join(d, e.name)) : CODE.test(e.name) ? [join(d, e.name)] : []);
 
 // Comments dropped, line by line: a line that starts a comment (//, /* or a block comment's *), and a
 // trailing comment after whitespace. A URL in a string keeps its // because a colon comes before it.
@@ -39,33 +42,58 @@ const app = APP_FOLDERS.join("|");
 // A literal that is an app path: optional ./ or ../ segments, then the app folder and a slash.
 const LITERAL = new RegExp(`(["'\`])((?:\\.{1,2}/)*(?:${app})/[^"'\`\\s]*)\\1`, "g");
 const SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s+)(["'`])([^"'`]+)\1/gm;
-let files = 0;
-for (const f of walk(root)) {
-  files++;
-  const rel = relative(root, f);
-  const src = code(readFileSync(f, "utf8"));
-  for (const m of src.matchAll(LITERAL)) {
-    const own = m[2].startsWith(".") && !relative(root, resolve(dirname(f), m[2])).startsWith("..") && existsSync(resolve(dirname(f), m[2]));
-    if (!own) errors.push(`${rel} names ${m[2]}: Naive never names an app's module; take it by configuration`);
-  }
-  for (const m of src.matchAll(SPEC)) {
-    const spec = m[2];
-    if (!spec.startsWith(".")) continue;
-    const out = relative(root, resolve(dirname(f), spec));
-    if (out.startsWith("..")) errors.push(`${rel} imports ${spec}, outside the repository: Naive never imports an app's code`);
-  }
-}
-
-// 2. Connectors in the registry.
-const regFile = join(root, "packages/naive/src/records/layers/knowledge/tooling/integrations.json");
-const reg = existsSync(regFile) ? (JSON.parse(readFileSync(regFile, "utf8")) as Integration[]).filter((t): t is Integration & { connector: NonNullable<Integration["connector"]> } => Boolean(t.connector)) : [];
 const NET = /\bfetch\s*\(|["']node:(https?|net|tls|dgram)["']/;
-for (const t of reg) {
-  const abs = resolve(root, t.connector.module);
-  if (relative(root, abs).startsWith("..") || !existsSync(abs)) { errors.push(`integration ${t.id}: connector module ${t.connector.module} is not in this repository`); continue; }
-  if (NET.test(readFileSync(abs, "utf8"))) errors.push(`integration ${t.id}: ${t.connector.module} reaches the network, so it belongs to the app, which registers it`);
-  if (t.credentials?.length) errors.push(`integration ${t.id}: a Naive connector needs no credentials (it names ${t.credentials.join(", ")}), so it belongs to the app, which registers it`);
-}
 
-if (errors.length) { for (const e of errors) console.error(e); process.exit(1); }
-console.log(`${files} code files name no app module (${APP_FOLDERS.join(", ")}); ${reg.length} connector(s) in the registry work offline.`);
+/** Every code file under d, skipping the folders SKIP names. */
+const codeUnder = (d: string): Effect.Effect<string[], never, "naive/VentureFs"> => Effect.gen(function* () {
+  const fs = yield* VentureFs;
+  const out: string[] = [];
+  for (const name of yield* fs.list(d).pipe(Effect.orElseSucceed((): string[] => []))) {
+    if (SKIP.test(name)) continue;
+    if (yield* fs.isDirectory(join(d, name))) out.push(...(yield* codeUnder(join(d, name))));
+    else if (CODE.test(name)) out.push(join(d, name));
+  }
+  return out;
+});
+
+/** What crosses the boundary, with how many code files and registry connectors were read. */
+export const checkBoundary = Effect.fn("checkBoundary")(function* (root: string): Effect.fn.Return<{ errors: string[], files: number, connectors: number }, Read, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const errors: string[] = [];
+  let files = 0;
+  for (const f of yield* codeUnder(root)) {
+    files++;
+    const rel = relative(root, f);
+    const src = code(yield* fs.readText(f));
+    for (const m of src.matchAll(LITERAL)) {
+      const at = resolve(dirname(f), m[2]);
+      const own = m[2].startsWith(".") && !relative(root, at).startsWith("..") && (yield* fs.exists(at));
+      if (!own) errors.push(`${rel} names ${m[2]}: Naive never names an app's module; take it by configuration`);
+    }
+    for (const m of src.matchAll(SPEC)) {
+      const spec = m[2];
+      if (!spec.startsWith(".")) continue;
+      const out = relative(root, resolve(dirname(f), spec));
+      if (out.startsWith("..")) errors.push(`${rel} imports ${spec}, outside the repository: Naive never imports an app's code`);
+    }
+  }
+
+  // 2. Connectors in the registry.
+  const regFile = join(root, "packages/naive/src/records/layers/knowledge/tooling/integrations.json");
+  const reg = (yield* fs.exists(regFile))
+    ? ((yield* readJson(regFile)) as Integration[]).filter((t): t is Integration & { connector: NonNullable<Integration["connector"]> } => Boolean(t.connector))
+    : [];
+  for (const t of reg) {
+    const abs = resolve(root, t.connector.module);
+    if (relative(root, abs).startsWith("..") || !(yield* fs.exists(abs))) { errors.push(`integration ${t.id}: connector module ${t.connector.module} is not in this repository`); continue; }
+    if (NET.test(yield* fs.readText(abs))) errors.push(`integration ${t.id}: ${t.connector.module} reaches the network, so it belongs to the app, which registers it`);
+    if (t.credentials?.length) errors.push(`integration ${t.id}: a Naive connector needs no credentials (it names ${t.credentials.join(", ")}), so it belongs to the app, which registers it`);
+  }
+  return { errors, files, connectors: reg.length };
+});
+
+const root = resolve(process.env.EE_ROOT ?? new URL("../../../..", import.meta.url).pathname);
+await runMain(Effect.map(checkBoundary(root), ({ errors, files, connectors }) => {
+  if (errors.length) { for (const e of errors) console.error(e); process.exitCode = 1; return; }
+  console.log(`${files} code files name no app module (${APP_FOLDERS.join(", ")}); ${connectors} connector(s) in the registry work offline.`);
+}));
