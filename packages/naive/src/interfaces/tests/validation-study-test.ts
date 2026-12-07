@@ -15,6 +15,7 @@ import { route } from "../../engine/feedback-route.ts";
 import { events, flush, record, refuse, ventureHash } from "../../engine/telemetry.ts";
 import { summary } from "../../engine/bugs.ts";
 import { check } from "../../checks/check-validation-study.ts";
+import { runPromise } from "../../core/effect/run.ts";
 
 const repo = new URL("../../../../..", import.meta.url).pathname;
 let failed = 0;
@@ -62,7 +63,7 @@ const cfg = (c: unknown) => writeFileSync(join(dir, "naive.config.json"), json(c
   expect("the router has routes for interviews, feedback and bugs", r.ok && routes.every((x) => resolve(x).r?.route === x && resolve(x).r?.actions.includes("write")), JSON.stringify(r).slice(0, 200));
   const w = await call({ venture: "vs", route: "validation/interviews/i-01", action: "write", input: interview, actor: "person", workspace: ws });
   expect("a person writes an interview through the router", w.ok && existsSync(join(dir, "validation/interviews/i-01.json")), JSON.stringify(w));
-  const problems = check(dir);
+  const problems = await runPromise(check(dir));
   expect("check-validation-study names an interview whose ICP profile is missing", problems.some((p) => /no ICP profile solo-founder/.test(p)), problems.join("; "));
   put(join(dir, "product/bugs/b-1.json"), { id: "b-1", title: "setup crashes", severity: "P0", status: "open", found_in: "0.5.0" });
   put(join(dir, "product/bugs/b-2.json"), { id: "b-2", title: "typo", severity: "P3", status: "open", found_in: "0.5.0" });
@@ -157,7 +158,7 @@ const cfg = (c: unknown) => writeFileSync(join(dir, "naive.config.json"), json(c
   const fbCli = naive("beta", "feedback", "ideas", "--answer", "found_home=yes", "--venture", dir);
   const unCli = naive("beta", "unlock", "--venture", dir);
   expect("naive beta feedback and unlock from the CLI", fbCli.status === 0 && unCli.status === 0 && /unlocked validation/.test(unCli.stdout), fbCli.stdout + fbCli.stderr + unCli.stdout + unCli.stderr);
-  expect("check-validation-study passes the feedback records", !check(dir).some((p) => /feedback/.test(p)));
+  expect("check-validation-study passes the feedback records", !(await runPromise(check(dir))).some((p) => /feedback/.test(p)));
   // The tester is one id everywhere: an agent's role changes nothing, and the CLI and the router agree.
   const asRole = spawnSync("node", [join(repo, "packages/naive/src/interfaces/cli/naive.ts"), "beta", "status", "--venture", dir], { encoding: "utf8", env: { ...env, MENTURA_ACTOR_ID: "builder", NAIVE_BETA_TESTER: "t1" } });
   expect("the CLI's tester is NAIVE_BETA_TESTER, not the actor's role", /tester t1\b/.test(asRole.stdout), asRole.stdout + asRole.stderr);

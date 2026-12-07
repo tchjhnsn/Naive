@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Effect, Layer } from "effect";
 import { gateWrite, gateWriteEffect } from "./gate-hooks.ts";
-import { readItem, schemaFailure, schemaFailureEffect, writeItem } from "./write-effects.ts";
+import { readItem, schemaFailureEffect, writeItem } from "./write-effects.ts";
 import type { Store } from "./router.ts";
 import { type NaiveError, VersionConflict } from "../core/effect/errors.ts";
 import { Gate } from "../engine/gate-service.ts";
@@ -27,8 +27,8 @@ const venture = (config: unknown) => {
 const args = (dir: string, actor = "agent") => ({ dir, r: { route: "products/[id]", record: "product" }, route: "products/kettle", requested: "products/kettle", file: "products/kettle.json", actor });
 
 await test("the schema check names the failing field, and passes a valid record", () => {
-  assert.match(String(schemaFailure("venture.schema.json", { id: 7 })), /id: 7 is not of type 'string'/);
-  assert.match(String(schemaFailure("no-such.schema.json", {})), /cannot validate against no-such\.schema\.json/);
+  assert.match(String(Effect.runSync(schemaFailureEffect("venture.schema.json", { id: 7 }))), /id: 7 is not of type 'string'/);
+  assert.match(String(Effect.runSync(schemaFailureEffect("no-such.schema.json", {}))), /cannot validate against no-such\.schema\.json/);
 });
 
 await test("a provided RecordValidator replaces Naive's schemas", () => {
