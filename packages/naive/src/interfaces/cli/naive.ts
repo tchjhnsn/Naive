@@ -284,6 +284,11 @@
 //                                                   function the business runs, its pages rendered from the records
 //                                                   and its open questions under the function that owns them. A
 //                                                   rerun rewrites only what it wrote (hidden layout only)
+//   naive render folders --read [--dry-run] [--json]
+//                                                   the other way: a person's edit to a page becomes a write
+//                                                   through the router in their name. An edit it cannot place is
+//                                                   refused with what to do instead, and an edited question is
+//                                                   left as it was, because only naive decide answers one
 //   naive lint premises [<route>] [--drafts] [--json] [--propose]
 //                                                   attack the premises of the venture's goals, requirements, exit criteria,
 //                                                   constraints and decisions; --propose writes findings as open decisions
@@ -764,10 +769,15 @@ else if (cmd === "build" || cmd === "start") {
   // EE-218). With no kind it prints the catalog. --format and --json pass through; a rung above the reading copy is
   // refused until a person approved the one below, and the heavier formats are the harness's, not Naive's.
   // naive render folders writes the whole business folder instead: every function's pages and its open questions
-  // (packages/naive/src/interfaces/folders.ts). "folders" is no document kind, so the two never collide.
+  // (packages/naive/src/interfaces/folders.ts). "folders" is no document kind, so the two never collide. With
+  // --read it goes the other way: a person's edit to a page becomes a write through the router in their name
+  // (packages/naive/src/interfaces/folders-read.ts).
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
-  const script = args[0] === "folders" ? "packages/naive/src/interfaces/folders.ts" : "packages/naive/src/engine/render-document.ts";
-  process.exit(run(script, [here(), ...(args[0] === "folders" ? args.slice(1) : args)]));
+  const folders = args[0] === "folders";
+  const script = folders
+    ? (args.includes("--read") ? "packages/naive/src/interfaces/folders-read.ts" : "packages/naive/src/interfaces/folders.ts")
+    : "packages/naive/src/engine/render-document.ts";
+  process.exit(run(script, [here(), ...(folders ? args.slice(1).filter((a) => a !== "--read") : args)]));
 } else if (cmd === "problems") {
   // The customer problem tree and its ranking (packages/naive/src/engine/problems.ts, EE-219). The subcommand, tree or
   // rank, and --json pass through. It reads only.

@@ -3,6 +3,7 @@
 // pages and its own open questions. No developer words: no src/, no decisions/ at the top, no record anywhere in it.
 //
 //   naive render folders [--json] [--venture <dir>]
+//   naive render folders --read [--dry-run] [--json]   reads a person's edits back (folders-read.ts, below)
 //   node packages/naive/src/interfaces/folders.ts <venture dir> [--json]
 //
 // What it writes, in the business folder itself:
