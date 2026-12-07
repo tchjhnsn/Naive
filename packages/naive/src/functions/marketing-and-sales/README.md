@@ -107,12 +107,13 @@ On the code as it was, TLC broke both (`Copy.cfg`; `CopyRecord.cfg` checks `Reco
 
 A longer path breaks the same rule: a person withdraws `copy-<element>`, and because a withdrawn decision is absorbing and draft used one fixed id, no draft could ever ask about that element again.
 
-The shortest path for `RecordTrue` (5 states):
+The shortest path for `RecordTrue` (6 states):
 
-1. A person chooses the one-shot path (`naive copy one-shot --by <person>`) while an element is unapproved.
-2. A build starts. Stage 0 passes in one-shot mode.
-3. While the builders run, the person takes it back (`mentura reopen site-copy-one-shot --by <person>`).
-4. Stage 5 writes a record that says one-shot, built from words no one approved, after the person said no. A longer path does the same with the site planner adding a section during a per-element build, which left a record saying approved while a planned element had no record.
+1. `naive copy draft --propose` files `copy-<element>`, so an element is unapproved.
+2. A person chooses the one-shot path (`naive copy one-shot --by <person>`) while that element is unapproved.
+3. A build starts. Stage 0 passes in one-shot mode.
+4. While the builders run, the person takes it back (`mentura reopen site-copy-one-shot --by <person>`).
+5. Stage 5 writes a record that says one-shot, built from words no one approved, after the person said no. A longer path does the same with the site planner adding a section during a per-element build, which left a record saying approved while a planned element had no record.
 
 The fix, in two places. `publish-build.ts` runs the copy gate again before it writes the record and refuses at the copy stage when the gate fails or names a different mode or a different set of unapproved elements. `copy.ts` reads an element's latest decision (`lastDecision`): a decided decision not yet merged is named with `mentura merge <decision>` by the gate and by draft, and a withdrawn one is asked again under `copy-<element>-2` (and on) only when a person names the element with `--element`, so a draft over every element leaves the person's withdrawal alone. With that, TLC finds no broken rule (`CopyFixed.cfg`, 4,004 distinct states). `marketing/copy-test.ts` replays the four paths in its section 6, each failing on the code before the fix: `node packages/naive/src/functions/marketing-and-sales/marketing/copy-test.ts`.
 
