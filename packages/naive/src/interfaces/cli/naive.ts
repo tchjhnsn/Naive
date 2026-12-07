@@ -29,7 +29,8 @@
 //   naive upgrade [<venture dir>] [--framework]     move a venture onto the next Naive layout; --framework first
 //   naive upgrade --layout src [--check]          move a venture onto the src layout: src/<function>/<package>/ (EE-118 step 8)
 //   naive upgrade --layout structured [--check]   move a flat venture onto the structured layout: k-base/, meta/ (EE-086)
-//   naive upgrade --layout hidden [--check]       move a venture onto the hidden layout: the whole store under .naive/
+//   naive upgrade --layout hidden [--check]       move a venture onto the hidden layout: the whole store under .naive/,
+//                                                 and the rules its agents read: AGENTS.md, .claude/ and .cursor/rules/
 //                                                   updates the installed framework with the venture's package manager (I-29)
 //   naive phase [<next phase>] [--meet <criterion> --evidence <text>] [--reason] [--override <why>]
 //                                                   the venture development lifecycle: where the venture is, its gate's exit
@@ -282,8 +283,9 @@
 //                                                   until a person approved the one below (EE-218)
 //   naive render folders [--json]                   the business folder a person sees: one plain-named folder per
 //                                                   function the business runs, its pages rendered from the records
-//                                                   and its open questions under the function that owns them. A
-//                                                   rerun rewrites only what it wrote (hidden layout only)
+//                                                   and its open questions under the function that owns them. It
+//                                                   installs the rules its agents read first. A rerun rewrites only
+//                                                   what it wrote (hidden layout only)
 //   naive lint premises [<route>] [--drafts] [--json] [--propose]
 //                                                   attack the premises of the venture's goals, requirements, exit criteria,
 //                                                   constraints and decisions; --propose writes findings as open decisions
@@ -523,6 +525,14 @@ else if (cmd === "build" || cmd === "start") {
     if (!dry && notes.length) {
       const { agentFromEnv, record } = await import("../../core/provenance.ts");
       record(dir, { entity: "venture.json", activity: "write", agent: agentFromEnv("person", "cli"), note: `moved onto the ${layout} layout: ${LAYOUTS[layout][1]}` });
+    }
+    // On the hidden layout the business folder gets the rules its agents read and the settings that back them
+    // (packages/naive/src/interfaces/rules.ts, the business folder section 5). The install is idempotent, so a
+    // venture already on the layout is brought up to date and a file a person changed is kept.
+    if (!dry && layout === "hidden") {
+      const { installRules, rulesReport } = await import("../rules.ts");
+      const { runPromise } = await import("../../core/effect/run.ts");
+      for (const line of rulesReport(await runPromise(installRules(dir)))) console.log(line);
     }
     process.exit(0);
   }

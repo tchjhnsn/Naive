@@ -146,8 +146,10 @@ for (const [name, what] of Object.entries(structured ? {} : pillars.stubs)) {
 writeRecord(dir, "profile.md", `# ${id}\n\nWhat this venture is, in a few sentences. Its machine fields are in venture.json (EE-011).\n\n## Changelog\n`, { agent, note: `the profile of venture ${id}` });
 if (!structured) writeRecord(dir, "venture.json", venture, { agent, note: `created venture ${id}` });
 // The venture's root layout (EE-072, I-4): every route's layout chain starts here. Lines shaped
-// "key: value" are instructions the router hands an agent with the layout.
-writeFileSync(join(dir, "AGENTS.md"), `# AGENTS.md: ${id}
+// "key: value" are instructions the router hands an agent with the layout. On the hidden layout the rules
+// installer writes it instead, with the rules of the business folder a person sees, and owns it from then on
+// (packages/naive/src/interfaces/rules.ts, run at the end of this script).
+if (layout !== "hidden") writeFileSync(join(dir, "AGENTS.md"), `# AGENTS.md: ${id}
 
 The map of this venture for agents. Read it, then a route's layout, before writing anything here.
 
@@ -225,5 +227,15 @@ for (const [file, rec] of [["industries/primary.json", anatomy.industry], ["mark
 if (!structured) for (const d of vtype ? vtype.departments : departments) {
   const r = spawnSync("node", [join(here, "add-department.ts"), dir, d], { encoding: "utf8" });
   if (r.status !== 0) { console.error((r.stderr || r.stdout).trim()); process.exit(1); }
+}
+// The rules a person's agents read in the business folder, and the harness settings that back them (the business
+// folder, section 5): the root AGENTS.md, one in each function folder, .claude/ and .cursor/rules/. Only the hidden
+// layout has function folders to put them in. Run as its own process, not imported, because the installer is a
+// harness file (layer C) and this script is the framework (layer B). The functions must be in the venture record
+// first, so this is the last thing init does.
+if (layout === "hidden") {
+  const r = spawnSync("node", [join(here, "../interfaces/rules.ts"), dir], { encoding: "utf8" });
+  if (r.status !== 0) { console.error((r.stderr || r.stdout).trim()); process.exit(1); }
+  process.stdout.write(r.stdout);
 }
 console.log(`created ${vtype ? `${vtype.label.toLowerCase()} ` : ""}venture ${id} (${phase}) in ${dir} with ${on.join(", ") || "no layers"}, products/, accounts/ and the three pillars.${venture.core ? " Fill in the core product before ranking products." : ""}`);

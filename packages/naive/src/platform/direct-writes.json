@@ -25,6 +25,10 @@
       "writes": 2,
       "why": "With naive render folders, the derived pages of the business folder and the marker that lists them under .naive/; a page is a view of the records and is never a record, so it has no schema, no route and no provenance line of its own"
     },
+    "packages/naive/src/interfaces/rules.ts": {
+      "writes": 2,
+      "why": "The rules files a harness reads in the business folder (AGENTS.md at the top and in each function folder, .claude/, .mcp.json and .cursor/rules/) and the marker that lists them under .naive/; a rules file must stay where the harness looks for it, which the hidden layout would not do with a record of that logical path, so it has no route and no provenance line of its own"
+    },
     "packages/naive/src/interfaces/beta-gate.ts": {
       "writes": 1,
       "why": "The beta unlock state under .naive/"

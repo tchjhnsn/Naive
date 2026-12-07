@@ -219,8 +219,10 @@ const given = opt("phase") || opt("layers") || opt("legal-form") || opt("dump");
 if (given) answers = { phase: opt("phase") ?? "discovery", layers: opt("layers") ?? null, legalForm: opt("legal-form") ?? null, dump: opt("dump") ?? null };
 else if (interactive) answers.phase = await choose("Which phase is the venture in?", PHASES, prefs?.phase ?? "discovery");
 // The layout (EE-086): structured (knowledge/, meta/, the org chart in venture.json) unless --layout flat.
+// hidden is the business folder (docs/design/PLUGIN_SETUP_AND_BUSINESS_FOLDER_2026-12-06.md section 4): the whole
+// store under .naive/, with the rules the founder's agents read the only files they see.
 const layout = opt("layout") ?? "structured";
-if (!["flat", "structured"].includes(layout)) fail(`unknown layout ${layout}: structured or flat`);
+if (!["flat", "structured", "hidden"].includes(layout)) fail(`unknown layout ${layout}: structured, flat or hidden`);
 const structured = layout === "structured";
 // A solo founder owns every function; on a team, each function is asked once. In the structured layout the
 // functions are the org chart's (one per package, flat) and ownership goes in venture.json; in the flat one,
@@ -291,15 +293,16 @@ const initScript = fwModule("packages/naive/src/engine/init-venture.ts");
 const init = spawnSync("node", [initScript, dir, id, "--phase", answers.phase, "--type", vtype.id, "--layout", layout, "--mode", ventureMode,
   ...(answers.layers ? ["--layers", answers.layers] : []), ...(answers.legalForm ? ["--legal-form", answers.legalForm] : [])], { encoding: "utf8" });
 if (init.status !== 0) fail((init.stderr || init.stdout).trim());
-const vfile = join(dir, "venture.json");
+// Where each logical file sits in this venture's layout (packages/naive/src/core/venture-paths.ts). It is read
+// before the venture record, because the hidden layout keeps that record at .naive/business.json.
+const { ventureFile: vf, physical } = await import(fwModule("packages/naive/src/core/venture-paths.ts"));
+const vfile = vf(dir, "venture.json");
 const venture = JSON.parse(readFileSync(vfile, "utf8"));
 venture.name = ventureName;
 if (mode === "team") venture.members = people.slice(1).map((p) => ({ role: p.role === "general-partner" ? "partner" : p.role, kind: "person" }));
 // The org chart (EE-086): each function's owner. Hats are read from here, never stored twice.
 if (structured) for (const f of Object.keys(venture.functions ?? {})) venture.functions[f].owner = observed ? null : (ownerOf[f] ?? null);
 writeFileSync(vfile, JSON.stringify(venture, null, 2) + "\n");
-// Where each logical file sits in this venture's layout (packages/naive/src/core/venture-paths.ts).
-const { ventureFile: vf, physical } = await import(fwModule("packages/naive/src/core/venture-paths.ts"));
 
 // people/: the roster and one file per founder, the venture.json of human capital (EE-082).
 // An observed venture creates no people. A placeholder Founder is a guess, and joined is not today.
