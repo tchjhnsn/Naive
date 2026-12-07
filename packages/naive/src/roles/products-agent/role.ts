@@ -1,4 +1,4 @@
-// The product and design lead's program (EE-237): each product capability says which goals it serves (EE-228), so a
+// The products agent's program (EE-237): each product capability says which goals it serves (EE-228), so a
 // feature report can tie the work to an outcome. A capability that is not retired and names no goal is a design
 // finding (a warning); a goal it names that the venture does not hold is a protocol finding (an error). A category
 // groups capabilities and is not asked for goals.
@@ -9,7 +9,7 @@ import type { RoleFinding, RoleProgram } from "../../checks/role-program.ts";
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 const program: RoleProgram = {
-  id: "product-design-lead",
+  id: "products-agent",
   checks: [{
     id: "capability-goals",
     description: "Every live or building product capability names a goal, and every goal it names exists",

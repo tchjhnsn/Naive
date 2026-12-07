@@ -63,9 +63,9 @@ fails("a money class is never re-delegated", (d) => {
   d.grants.push({ id: "money-on", from: "finance-agent", to: "chief-of-staff", classes: ["spend-register-upkeep"], scope: "finance/", may_redelegate: false, may_merge: false, expires: null });
 }, /money-on: .*never re-delegated/);
 fails("a one-way door is never delegated", (d) => grant(d, "founder-to-chief-of-staff").classes.push("change-direction"), /one-way door/);
-fails("an expired grant fails", (d) => { grant(d, "founder-to-product-design-lead").expires = "2026-10-01"; }, /expired/);
+fails("an expired grant fails", (d) => { grant(d, "founder-to-products-agent").expires = "2026-10-01"; }, /expired/);
 fails("a grant outliving its grantor's fails", (d) => { grant(d, "founder-to-chief-of-staff").expires = "2026-12-31"; }, /chief-of-staff-to-architect: exceeds/);
-fails("the template expires nothing, but a later day makes a dated grant fail", (d) => { grant(d, "founder-to-product-design-lead").expires = "2026-11-30"; }, /expired/, "2026-12-01");
+fails("the template expires nothing, but a later day makes a dated grant fail", (d) => { grant(d, "founder-to-products-agent").expires = "2026-11-30"; }, /expired/, "2026-12-01");
 fails("a cycle never reaches the founder", (d) => {
   d.grants.push({ id: "a", from: "people-lead", to: "counsel", classes: ["domain-fact"], scope: "venture", may_redelegate: true, may_merge: false, expires: null },
     { id: "b", from: "counsel", to: "people-lead", classes: ["domain-fact"], scope: "venture", may_redelegate: true, may_merge: false, expires: null });
