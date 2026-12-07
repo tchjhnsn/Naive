@@ -6340,6 +6340,21 @@
       ]
     },
     {
+      "id": "EE-307",
+      "date": "2026-12-07",
+      "decision": "Two rules replace two earlier ones. First, Naive owns a harness for business workflows: the workflow runner, agent sessions and a reasoning loop, built on Effect and the venture graph's machine and acting under the gate. The labs' harnesses (Claude Code, Codex and the others) stay first-class adapters through MCP and plugins, for open-ended work and for people at their own desk. Naive does not race the labs on general coding or browsing and never builds a frontier model. This replaces the rule in docs/design/AGENT_STACK_2026-12-01.md section 4 that Naive never builds a harness competing with the labs' own. Second, a model is reached through the model port by one of three adapters: a person's or business's own API key, held by a gateway and never written into records; a lab's partner sign-in where one exists (Sign in with ChatGPT, since 2026-09-29); or Naive's own keys, only where Naive chooses to carry the cost. Whether early phases run hosted or local is settled by the cheaper-verified-outcomes bet, not assumed. This replaces the 2026-11-06 rule that users run agents only on their own subscriptions through the labs' harnesses.",
+      "why": "Torian, 2026-12-07, asked to attack the premises of both rules. The first rule's sequencing rested on a discovery goal (three outside founders by 2027-01-31) that he withdrew on 2026-12-06; it treated a harness as competing with the labs, when the labs sell harness SDKs so others will build harnesses on their models; and depending on an outside harness for business-critical runs means prompts and behaviour Naive cannot see, pin, test or model-check, against the rule that everything in Naive is state machines and Effect. The second rule failed on the facts: Anthropic bans Pro and Max sign-ins in third-party tools (February 2026), Cursor and Claude Code give no reusable key, API keys are a separate pay-per-token account at every lab, and only OpenAI offers subscription sign-in to partner apps. Torian's corrected claim is that Naive's architecture produces outcomes at lower cost than a model generating freely, which is a bet to measure, not a rule.",
+      "status": "in-force",
+      "affects": [
+        {
+          "kind": "path",
+          "target": "docs/design/AGENT_STACK_2026-12-01.md",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
       "id": "EE-310",
       "date": "2026-12-07",
       "decision": "A connection is a node kind of the venture graph, `connection`, with four states and an absent one: declared, connected, failing and revoked, which is absorbing. Only a person connects a tool for a connection or revokes one, and an agent is refused rather than held, because connecting grants reach to an outside system; calls failing and succeeding again are observations the system that called it fires. The record's status holds those four words, so `planned` becomes `declared` and `disconnected` becomes `revoked` (migration connection-states, it 0.2.0). Every write of `it/connections/<id>.json` is admitted at the one door, which decodes it into the one event between the two statuses. `providerProfiles` is joined into `policyFor`, so a worker's sandbox policy names only the connections its function owns that are connected: names and hosts, never a credential.",
