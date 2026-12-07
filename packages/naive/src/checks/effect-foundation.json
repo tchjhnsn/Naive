@@ -167,7 +167,7 @@
     "packages/naive/src/engine/harness-sandbox.ts": { "fs-sync": 7, "run-effect": 1 },
     "packages/naive/src/engine/idea-resolve.ts": { "gen-wrapper": 2 },
     "packages/naive/src/engine/impact.ts": { "fs-sync": 5 },
-    "packages/naive/src/engine/init-venture.ts": { "fs-sync": 22, "spawn-sync": 1, "console": 11 },
+    "packages/naive/src/engine/init-venture.ts": { "fs-sync": 22, "spawn-sync": 1 },
     "packages/naive/src/engine/interview-coding.ts": { "fs-sync": 5, "throw-error": 1, "run-effect": 1, "async-fn": 1 },
     "packages/naive/src/engine/judge-answers.ts": { "gen-wrapper": 1 },
     "packages/naive/src/engine/kinds/document.ts": { "throw-error": 1 },

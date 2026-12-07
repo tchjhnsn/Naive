@@ -49,6 +49,7 @@ export const ENTRY_POINTS: Readonly<Record<string, string>> = {
   "packages/naive/src/interfaces/api": "the local HTTP API: one process serving requests",
   "packages/naive/src/core/effect/run.ts": "the runners themselves (EE-125)",
   "scripts": "this repository's own tooling, each script run as a command",
+  "packages/naive/src/engine/init-venture.ts": "the start of a business folder: a whole-file script that create-venture and naive new run as its own process",
 };
 
 const CODE = /\.(ts|mts|mjs|cjs)$/;
