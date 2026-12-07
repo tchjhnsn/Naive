@@ -85,6 +85,8 @@ stateDiagram-v2
 
 The fix: an accepted push leaves the point where the last pull put it. The next pull brings the push's own records back, and they merge to nothing. With that rule (`SyncFixed.cfg`) TLC checks 13,600 states and the rule holds. `packages/naive/src/engine/sync-test.ts` replays the four steps against the client and a stand-in host that answers as Mentura's does: it fails on the old rule and passes on the new one. Scenario 4 below is that path as a run.
 
+The state is now the node kind `sync-copy` on the venture graph's one machine (EE-300, `packages/naive/src/engine/kinds/sync-copy.ts`): unlinked, linked, pulling, pushing and conflicted. `link`, `pull` and `push` in `sync.ts` ask the kind's table before each move and write the point it returns, so the point moves only on `pull-done`, only once every record the pull brought has landed and only forward, and an accepted push keeps the point it had; the head-before-push path is a row the guard `point-kept` refuses (`node packages/naive/src/engine/kinds/sync-copy-test.ts`). Conflicted is read from the open sync-conflict decisions, so `.naive/sync.json` keeps its shape.
+
 ### 1. A founder links a laptop to the business
 
 - Trigger: the founder runs `naive sync link <business> --host <url>`.

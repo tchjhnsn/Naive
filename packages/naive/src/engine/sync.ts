@@ -36,17 +36,20 @@
 // schema check below catches an invalid combination), and resolving a whole-record conflict from a decision
 // (EE-175). Provenance re-chaining on the host is its own pull request: push sends the lines and the host decides.
 
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
-import { blobHash, hasBlob, readBlob, writeBlob } from "../core/blobs.ts";
-import { entries, record, type Entry } from "../core/provenance.ts";
+import { Effect } from "effect";
+import { blobHash, hasBlobEffect, readBlobEffect, writeBlobEffect } from "../core/blobs.ts";
+import { IoError, NotFound, ParseError, Refused, SchemaInvalid } from "../core/effect/errors.ts";
+import { VentureFs } from "../core/effect/fs.ts";
+import { runPromise } from "../core/effect/run.ts";
+import { entriesEffect, recordEffect, type Entry } from "../core/provenance.ts";
 import { HostedRefusal, isHosted } from "../core/runtime.ts";
 import { logicalFiles, ventureFile } from "../core/venture-paths.ts";
 import { globRegExp, pathKind, schemaNameOf, VENTURE_PREFIX, venturePaths, readDataModel } from "../records/index.ts";
 import { glob as routeGlob, routes, type RecordRoute } from "../records/routes/routes.ts";
 import { validateValue } from "../records/validate.ts";
-import { writeRecord } from "../store/record-write.ts";
+import { writeRecordEffect } from "../store/record-write.ts";
 import { mergeRecord, type Json } from "../platform/merge.ts";
+import { phaseOf, transition, type Phase } from "./kinds/sync-copy.ts";
 import { readConfig } from "./naive-config.ts";
 import { fileConflicts } from "./sync-conflicts.ts";
 import { quarantineWhy, screenText } from "./screen.ts";
@@ -83,12 +86,14 @@ export const httpFetch: Http = async (req) => {
   return { status: r.status, body: Buffer.from(await r.arrayBuffer()) };
 };
 
-/** A host that refused, or answered something this client cannot read. `status` is the HTTP status, 0 for neither. */
-export class SyncError extends Error {
-  readonly status: number;
-  readonly code = "NAIVE_SYNC_FAILED";
-  constructor(message: string, status = 0) { super(message); this.name = "SyncError"; this.status = status; }
-}
+/**
+ * A host that refused, or answered something this client cannot read, as Naive's tagged `Refused` (EE-125). The
+ * rule is `sync`, or `sync-host-<status>` when the host answered with an HTTP status, so a caller tells a 409 or a
+ * 401 apart by its rule, and every message says what to do next.
+ */
+export const syncRefused = (message: string, status = 0): Refused => new Refused({ rule: status ? `sync-host-${status}` : "sync", message });
+/** What a pull or a push fails with. A hosted run is refused with the runtime's own HostedRefusal. */
+export type SyncFailure = Refused | IoError | NotFound | ParseError | SchemaInvalid | HostedRefusal;
 
 /** One record as the host sends it. `content` and `sha256` null mean the record was removed there. */
 export type StoreRecord = { path: string; version: string; sha256: string | null; content: Json | null; by?: string; at?: string };
@@ -107,63 +112,66 @@ const isObj = (v: unknown): v is { [k: string]: unknown } => typeof v === "objec
 const errorOf = (body: Buffer): string => { const b = json(body); return isObj(b) && typeof b.error === "string" ? b.error : body.toString("utf8").slice(0, 200); };
 const base = (host: string): string => host.replace(/\/+$/, "");
 
-/** Everything this client asks a host for, with the token on every call. */
+/** Everything this client asks a host for, with the token on every call. Each answer is an Effect failing with `Refused`. */
 export type Api = {
-  changes: (since: string | null) => Promise<ChangesReply>;
-  push: (body: PushBody) => Promise<PushReply>;
-  missingFiles: (hashes: string[]) => Promise<string[]>;
-  getFile: (sha256: string) => Promise<Buffer>;
-  putFile: (sha256: string, bytes: Buffer) => Promise<void>;
+  changes: (since: string | null) => Effect.Effect<ChangesReply, Refused>;
+  push: (body: PushBody) => Effect.Effect<PushReply, Refused>;
+  missingFiles: (hashes: string[]) => Effect.Effect<string[], Refused>;
+  getFile: (sha256: string) => Effect.Effect<Buffer, Refused>;
+  putFile: (sha256: string, bytes: Buffer) => Effect.Effect<void, Refused>;
 };
 
-/** The sync API of one host, for one business's token. */
+/** The sync API of one host, for one business's token. The HTTP client stays a plain function a test stands in for. */
 export function api(host: string, token: string, http: Http = httpFetch): Api {
   const at = (path: string) => `${base(host)}/api/naive/sync${path}`;
   const headers = { authorization: `Bearer ${token}` };
-  const sent = async (req: HttpRequest, what: string): Promise<HttpReply> => {
-    const r = await http(req);
-    if (r.status === 401) throw new SyncError(`the host refused this token: sign in again with naive sync link`, 401);
-    if (r.status < 200 || r.status >= 300) throw new SyncError(`${what} was refused by the host (${r.status}): ${errorOf(r.body)}`, r.status);
+  /** One request. A client that throws (no network, a refused connection) is a refusal naming what was asked. */
+  const call = (req: HttpRequest, what: string): Effect.Effect<HttpReply, Refused> =>
+    Effect.tryPromise({ try: () => http(req), catch: (cause) => syncRefused(`${what} could not reach the host: ${cause instanceof Error ? cause.message : String(cause)}`) });
+  const sent = Effect.fnUntraced(function* (req: HttpRequest, what: string): Effect.fn.Return<HttpReply, Refused> {
+    const r = yield* call(req, what);
+    if (r.status === 401) return yield* Effect.fail(syncRefused(`the host refused this token: sign in again with naive sync link`, 401));
+    if (r.status < 200 || r.status >= 300) return yield* Effect.fail(syncRefused(`${what} was refused by the host (${r.status}): ${errorOf(r.body)}`, r.status));
     return r;
-  };
+  });
   const postJson = (path: string, body: unknown): HttpRequest =>
     ({ method: "POST", url: at(path), headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(body) });
   return {
-    async changes(since) {
-      const r = await sent({ method: "GET", url: at(`/changes${since ? `?since=${encodeURIComponent(since)}` : ""}`), headers }, "reading what changed");
+    changes: Effect.fnUntraced(function* (since: string | null): Effect.fn.Return<ChangesReply, Refused> {
+      const r = yield* sent({ method: "GET", url: at(`/changes${since ? `?since=${encodeURIComponent(since)}` : ""}`), headers }, "reading what changed");
       const b = json(r.body);
-      if (!isObj(b) || typeof b.point !== "string" || !Array.isArray(b.records)) throw new SyncError("the host's changes answer has no point and records");
+      if (!isObj(b) || typeof b.point !== "string" || !Array.isArray(b.records)) return yield* Effect.fail(syncRefused("the host's changes answer has no point and records"));
       return b as unknown as ChangesReply;
-    },
-    async push(body) {
-      const r = await http(postJson("/push", body));
+    }),
+    push: Effect.fnUntraced(function* (body: PushBody): Effect.fn.Return<PushReply, Refused> {
+      const r = yield* call(postJson("/push", body), "the push");
       if (r.status === 409) {
         const b = json(r.body);
         const stale = isObj(b) && Array.isArray(b.stale) ? (b.stale as StaleRow[]) : [];
-        if (!stale.length) throw new SyncError(`the push was refused by the host (409): ${errorOf(r.body)}`, 409);
+        if (!stale.length) return yield* Effect.fail(syncRefused(`the push was refused by the host (409): ${errorOf(r.body)}`, 409));
         return { status: "stale", stale };
       }
-      if (r.status === 401) throw new SyncError(`the host refused this token: sign in again with naive sync link`, 401);
-      if (r.status < 200 || r.status >= 300) throw new SyncError(`the push was refused by the host (${r.status}): ${errorOf(r.body)}`, r.status);
+      if (r.status === 401) return yield* Effect.fail(syncRefused(`the host refused this token: sign in again with naive sync link`, 401));
+      if (r.status < 200 || r.status >= 300) return yield* Effect.fail(syncRefused(`the push was refused by the host (${r.status}): ${errorOf(r.body)}`, r.status));
       const b = json(r.body);
-      if (!isObj(b) || typeof b.point !== "string" || !Array.isArray(b.accepted)) throw new SyncError("the host's push answer has no point and accepted");
+      if (!isObj(b) || typeof b.point !== "string" || !Array.isArray(b.accepted)) return yield* Effect.fail(syncRefused("the host's push answer has no point and accepted"));
       return { status: "accepted", point: b.point, accepted: b.accepted as Accepted[] };
-    },
-    async missingFiles(hashes) {
+    }),
+    missingFiles: Effect.fnUntraced(function* (hashes: string[]): Effect.fn.Return<string[], Refused> {
       if (!hashes.length) return [];
-      const r = await sent(postJson("/files/missing", { hashes }), "asking which files the host is missing");
+      const r = yield* sent(postJson("/files/missing", { hashes }), "asking which files the host is missing");
       const b = json(r.body);
-      if (!isObj(b) || !Array.isArray(b.missing)) throw new SyncError("the host's missing-files answer has no missing");
+      if (!isObj(b) || !Array.isArray(b.missing)) return yield* Effect.fail(syncRefused("the host's missing-files answer has no missing"));
       return b.missing.filter((h): h is string => typeof h === "string");
-    },
-    async getFile(sha256) {
-      const r = await sent({ method: "GET", url: at(`/files/${sha256}`), headers }, `reading the file ${sha256.slice(0, 12)}`);
-      if (blobHash(r.body) !== sha256) throw new SyncError(`the host's bytes for ${sha256.slice(0, 12)} do not hash to that name`);
+    }),
+    getFile: Effect.fnUntraced(function* (sha256: string): Effect.fn.Return<Buffer, Refused> {
+      const r = yield* sent({ method: "GET", url: at(`/files/${sha256}`), headers }, `reading the file ${sha256.slice(0, 12)}`);
+      if (blobHash(r.body) !== sha256) return yield* Effect.fail(syncRefused(`the host's bytes for ${sha256.slice(0, 12)} do not hash to that name`));
       return r.body;
-    },
-    async putFile(sha256, bytes) {
-      await sent({ method: "PUT", url: at(`/files/${sha256}`), headers: { ...headers, "content-type": "application/octet-stream" }, body: bytes }, `sending the file ${sha256.slice(0, 12)}`);
-    },
+    }),
+    putFile: Effect.fnUntraced(function* (sha256: string, bytes: Buffer): Effect.fn.Return<void, Refused> {
+      yield* sent({ method: "PUT", url: at(`/files/${sha256}`), headers: { ...headers, "content-type": "application/octet-stream" }, body: bytes }, `sending the file ${sha256.slice(0, 12)}`);
+    }),
   };
 }
 
@@ -208,17 +216,31 @@ export function syncable(path: string, content?: Json): boolean {
   return true;
 }
 
-/** Every record of a working copy that may be synced, by logical path, in a stable order. */
-export function syncablePaths(dir: string): string[] {
-  return logicalFiles(dir).filter((p) => syncable(p, readRecord(dir, p))).sort();
-}
+/**
+ * Every logical path of a working copy. The walk is `logicalFiles` in core/venture-paths.ts, which reads the layout
+ * and the folder tree with node:fs and has no Effect version; it runs here inside Effect.sync so the walk stays one rule.
+ */
+const pathsOf = (dir: string): Effect.Effect<string[]> => Effect.sync(() => logicalFiles(dir));
 
-/** The record at a logical path, or undefined when the file is missing or is not JSON. */
-export function readRecord(dir: string, path: string): Json | undefined {
-  const f = ventureFile(dir, path);
-  if (!existsSync(f)) return undefined;
-  try { return JSON.parse(readFileSync(f, "utf8")) as Json; } catch { return undefined; }
-}
+/** Every record of a working copy that may be synced, by logical path, in a stable order. */
+export const syncablePaths = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<string[], IoError, "naive/VentureFs"> {
+  const out: string[] = [];
+  for (const p of yield* pathsOf(dir)) if (syncable(p, yield* readRecord(dir, p))) out.push(p);
+  return out.sort();
+});
+
+/** The bytes at a logical path through VentureFs, or null when there is no such file. */
+const fileBytes = Effect.fnUntraced(function* (dir: string, path: string): Effect.fn.Return<Buffer | null, IoError, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  return yield* Effect.catchTag(fs.readBytes(ventureFile(dir, path)), "NotFound", () => Effect.succeed(null));
+});
+
+/** The record at a logical path, through VentureFs, or undefined when the file is missing or is not JSON. */
+export const readRecord = Effect.fnUntraced(function* (dir: string, path: string): Effect.fn.Return<Json | undefined, IoError, "naive/VentureFs"> {
+  const bytes = yield* fileBytes(dir, path);
+  if (bytes === null) return undefined;
+  try { return JSON.parse(bytes.toString("utf8")) as Json; } catch { return undefined; }
+});
 
 /** The schema name that governs a logical path, from the data model, or null when no record type claims it. */
 export function schemaForPath(path: string): string | null {
@@ -251,15 +273,19 @@ export function fileHashes(content: Json | null | undefined): string[] {
 // The sync state.
 // ---------------------------------------------------------------------------------------------------------------
 
-/** The working copy's sync state, or null when it was never linked. */
-export function readState(dir: string): SyncState | null {
-  const f = ventureFile(dir, STATE);
-  if (!existsSync(f)) return null;
+/**
+ * The working copy's sync state through VentureFs, or null when it was never linked. The sync-copy kind reads the
+ * same file (`phaseOf` in packages/naive/src/engine/kinds/sync-copy.ts) to say whether the copy is linked.
+ */
+export const readState = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<SyncState | null, IoError | Refused, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const text = yield* Effect.catchTag(fs.readText(ventureFile(dir, STATE)), "NotFound", () => Effect.succeed(null));
+  if (text === null) return null;
   let p: unknown = null;
-  try { p = JSON.parse(readFileSync(f, "utf8")); }
-  catch (e) { throw new SyncError(`${STATE} is not valid JSON (${e instanceof Error ? e.message : String(e)}): run naive sync link <business> again`); }
+  try { p = JSON.parse(text); }
+  catch (e) { return yield* Effect.fail(syncRefused(`${STATE} is not valid JSON (${e instanceof Error ? e.message : String(e)}): run naive sync link <business> again`)); }
   if (!isObj(p) || typeof p.host !== "string" || typeof p.business !== "string") {
-    throw new SyncError(`${STATE} is not a sync state: run naive sync link <business> again`);
+    return yield* Effect.fail(syncRefused(`${STATE} is not a sync state: run naive sync link <business> again`));
   }
   const bases: { [path: string]: Base } = {};
   if (isObj(p.bases)) for (const [k, v] of Object.entries(p.bases)) {
@@ -272,23 +298,38 @@ export function readState(dir: string): SyncState | null {
     provenance_pushed: typeof p.provenance_pushed === "string" ? p.provenance_pushed : undefined,
     bases,
   };
-}
+});
 
-/** Writes the sync state, and only when it changed, so a pull that found nothing writes nothing. */
-export function writeState(dir: string, s: SyncState): boolean {
+
+/** Writes the sync state through VentureFs, and only when it changed, so a pull that found nothing writes nothing. */
+export const writeState = Effect.fnUntraced(function* (dir: string, s: SyncState): Effect.fn.Return<boolean, IoError, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
   const f = ventureFile(dir, STATE);
   const text = JSON.stringify({ host: s.host, business: s.business, working_copy: s.working_copy, point: s.point, provenance_pushed: s.provenance_pushed, bases: s.bases }, null, 2) + "\n";
-  if (existsSync(f) && readFileSync(f, "utf8") === text) return false;
-  mkdirSync(dirname(f), { recursive: true });
-  writeFileSync(f, text);
+  const was = yield* Effect.catchTag(fs.readText(f), "NotFound", () => Effect.succeed(null));
+  if (was === text) return false;
+  yield* fs.writeText(f, text);
   return true;
-}
+});
 
-function requireState(dir: string): SyncState {
-  const s = readState(dir);
-  if (!s) throw new SyncError(`this working copy is not linked to a business store: run naive sync link <business> --host <url>`);
-  return s;
-}
+
+/** The open conflict decisions a pull filed, by logical path. A person settles each one (the decision kind). */
+export const openConflicts = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<string[], IoError, "naive/VentureFs"> {
+  const out: string[] = [];
+  for (const p of yield* pathsOf(dir)) {
+    if (!/(^|\/)decisions\/sync-conflict-[0-9a-f]+\.decision\.json$/.test(p)) continue;
+    const d = yield* readRecord(dir, p);
+    if (isObj(d) && d.status === "open") out.push(p);
+  }
+  return out.sort();
+});
+
+/** Where the copy stands on the sync-copy kind's machine: its state, from the sync file and the open conflicts, and its point. */
+const standing = Effect.fnUntraced(function* (s: SyncState | null, dir: string): Effect.fn.Return<{ s: Phase; point: string | null }, IoError, "naive/VentureFs"> {
+  return { s: phaseOf(s, s ? (yield* openConflicts(dir)).length : 0), point: s?.point ?? null };
+});
+
+const NOT_LINKED = `this working copy is not linked to a business store: run naive sync link <business> --host <url>`;
 
 /** The host for a link: --host, else sync.host in naive.config.json. Naive ships no host of its own. */
 export function configuredHost(dir: string, flag?: string): string | null {
@@ -297,22 +338,37 @@ export function configuredHost(dir: string, flag?: string): string | null {
   return cfg.sync?.host ?? null;
 }
 
+/**
+ * The keychain reads and writes are platform/sync-credentials.ts, which runs the operating system's keychain command
+ * with spawnSync and is left as it is; each call runs here inside Effect.try, so a failure is a tagged Refused.
+ */
+const credential = <A>(what: string, f: () => A): Effect.Effect<A, Refused> =>
+  Effect.try({ try: f, catch: (cause) => syncRefused(`could not ${what}: ${cause instanceof Error ? cause.message : String(cause)}`) });
+
 /** A working copy's own id, as the host sees it. Random, so no machine name leaves the laptop. */
 export const newWorkingCopy = (): string => `wc-${blobHash(`${wallClock()}:${Math.random()}`).slice(0, 12)}`;
 
 type Options = { http?: Http; token?: string; log?: (line: string) => void };
 const quiet = () => {};
 
-function tokenFor(s: SyncState, o: Options): string {
-  const token = o.token ?? readToken(s.host, s.business);
-  if (!token) throw new SyncError(`no sign-in token for ${s.business}: run naive sync link ${s.business}`);
+const tokenFor = Effect.fnUntraced(function* (s: SyncState, o: Options): Effect.fn.Return<string, Refused> {
+  const token = o.token ?? (yield* credential("read the sign-in token", () => readToken(s.host, s.business)));
+  if (!token) return yield* Effect.fail(syncRefused(`no sign-in token for ${s.business}: run naive sync link ${s.business}`));
   return token;
-}
+});
 
+const HOSTED_WHY = "offline sync reaches a host outside the tenant, and a hosted working copy already writes to its own store through the router";
 /** Every command here is refused in hosted mode: a hosted store is the store. */
-function refuseHosted(command: string): void {
-  if (isHosted()) throw new HostedRefusal(`naive sync ${command}`, "offline sync reaches a host outside the tenant, and a hosted working copy already writes to its own store through the router");
-}
+const hostedRefusal = (command: string): Effect.Effect<void, HostedRefusal> =>
+  Effect.suspend(() => (isHosted() ? Effect.fail(new HostedRefusal(`naive sync ${command}`, HOSTED_WHY)) : Effect.void));
+
+/** One question to the sync-copy kind. A refusal is the kind's own reason, as a tagged `Refused`. */
+const ask = (from: { s: Phase; point: string | null }, event: Parameters<typeof transition>[1], by: Parameters<typeof transition>[2], payload: Parameters<typeof transition>[3] = {}): Effect.Effect<{ s: Phase; point: string | null }, Refused> =>
+  Effect.suspend(() => {
+    const out = transition(from, event, by, payload);
+    if (!out.refused) return Effect.succeed({ s: out.to, point: out.point });
+    return Effect.fail(from.s === "unlinked" ? syncRefused(NOT_LINKED) : new Refused({ rule: `sync-copy-${out.refused.rule}`, message: out.refused.why }));
+  });
 
 // ---------------------------------------------------------------------------------------------------------------
 // Pull.
@@ -344,6 +400,13 @@ export function newText(base: Json | undefined, value: Json | undefined): string
   return out;
 }
 
+/**
+ * Files conflict decisions. The filing is `fileConflicts` in sync-conflicts.ts, which goes through the decision door
+ * (`propose` in decisions.ts, the decision kind's module) and has no Effect version yet; a failure there is a tagged Refused.
+ */
+const fileConflictsIn = <A>(f: () => A): Effect.Effect<A, Refused> =>
+  Effect.try({ try: f, catch: (cause) => syncRefused(`could not file a conflict decision: ${cause instanceof Error ? cause.message : String(cause)}`) });
+
 /** The last writer of a record in this working copy, for the note on a conflict decision. */
 function lastWriter(log: Entry[], path: string): string | undefined {
   for (let i = log.length - 1; i >= 0; i--) if (log[i]?.entity === path) return log[i]?.agent?.id;
@@ -351,26 +414,28 @@ function lastWriter(log: Entry[], path: string): string | undefined {
 }
 
 /**
- * Brings the store's changes down. Each record is merged from its base (the bytes the last sync recorded, read
- * from the blob store), the local copy and the store copy. A field only one side changed lands; the same field
- * changed on both sides keeps the store's value and becomes an open decision. The sync point moves last.
+ * The body of a pull, once the sync-copy kind has the copy in `pulling`: what the store changed since the point,
+ * merged into the files, and the point moved last, to where the kind's `pull-done` says. Each record is merged from
+ * its base (the bytes the last sync recorded, read from the blob store), the local copy and the store copy. A field
+ * only one side changed lands; the same field changed on both sides keeps the store's value and becomes an open
+ * decision.
  */
-export async function pull(dir: string, o: Options = {}): Promise<PullResult> {
-  refuseHosted("pull");
-  const s = requireState(dir);
-  const a = api(s.host, tokenFor(s, o), o.http);
+const pulled = Effect.fnUntraced(function* (dir: string, o: Options, s: SyncState, a: Api): Effect.fn.Return<PullResult, SyncFailure, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
   const log = o.log ?? quiet;
-  const got = await a.changes(s.point);
+  const got = yield* a.changes(s.point);
   const out: PullResult = { point: got.point, written: [], unchanged: [], skipped: [], conflicts: [], files: [] };
   const bases = { ...s.bases };
-  const provenanceLog = entries(dir);
+  const provenanceLog = yield* entriesEffect(dir);
+  /** Every record of the answer that has landed: written, already current, skipped or held back. */
+  let landed = 0;
 
   for (const r of got.records) {
-    if (!syncable(r.path, r.content)) { out.skipped.push({ path: r.path, why: "not a record this working copy syncs" }); continue; }
+    if (!syncable(r.path, r.content)) { out.skipped.push({ path: r.path, why: "not a record this working copy syncs" }); landed++; continue; }
     const file = ventureFile(dir, r.path);
     const had = bases[r.path];
-    const baseCopy = had ? baseContent(dir, had) : undefined;
-    const local = readRecord(dir, r.path);
+    const baseCopy = had ? yield* baseContent(dir, had) : undefined;
+    const local = yield* readRecord(dir, r.path);
     const store = r.content === null ? undefined : r.content;
     const { merged, conflicts } = mergeRecord(baseCopy, local, store);
 
@@ -378,14 +443,17 @@ export async function pull(dir: string, o: Options = {}): Promise<PullResult> {
     // the screen quarantines it, the local copy stands, nothing is written, and an open decision holds the store's copy
     // for a person, as a conflict does.
     const incoming = store === undefined ? [] : newText(baseCopy, store);
-    const screen = incoming.length ? await screenText(dir, incoming.join("\n\n"), { site: "sync", topic: `a ${r.path} record another working copy of this business wrote` }) : null;
+    const screen = incoming.length
+      ? yield* Effect.tryPromise({ try: () => screenText(dir, incoming.join("\n\n"), { site: "sync", topic: `a ${r.path} record another working copy of this business wrote` }), catch: (cause) => syncRefused(`the guardrail screen could not read ${r.path}: ${cause instanceof Error ? cause.message : String(cause)}`) })
+      : null;
     if (screen?.note) out.screen_note = screen.note;
     if (screen?.quarantined) {
-      const filed = fileConflicts(dir, r.path, [{ path: [], base: baseCopy, local, store }], { store_by: r.by, found_at: r.at, working_copy: s.working_copy, local_by: lastWriter(provenanceLog, r.path) });
+      const filed = yield* fileConflictsIn(() => fileConflicts(dir, r.path, [{ path: [], base: baseCopy, local, store }], { store_by: r.by, found_at: r.at, working_copy: s.working_copy, local_by: lastWriter(provenanceLog, r.path) }));
       for (const c of filed) out.conflicts.push({ path: r.path, field: c.path, decision: c.id });
       (out.quarantined ??= []).push({ path: r.path, why: quarantineWhy(screen), ...(filed[0] ? { decision: filed[0].id } : {}) });
       log(`  ${r.path}: ${quarantineWhy(screen)}, so the local copy stands and a decision holds the store's`);
-      if (store !== undefined) bases[r.path] = { version: r.version, sha256: writeBlob(dir, bytesOf(store)) };
+      if (store !== undefined) bases[r.path] = { version: r.version, sha256: yield* writeBlobEffect(dir, bytesOf(store)) };
+      landed++;
       continue;
     }
 
@@ -405,53 +473,69 @@ export async function pull(dir: string, o: Options = {}): Promise<PullResult> {
       }
     }
 
-    for (const c of fileConflicts(dir, r.path, conflicts, {
+    const filed = yield* fileConflictsIn(() => fileConflicts(dir, r.path, conflicts, {
       store_by: r.by, found_at: r.at, working_copy: s.working_copy, local_by: lastWriter(provenanceLog, r.path),
-    })) out.conflicts.push({ path: r.path, field: c.path, decision: c.id });
+    }));
+    for (const c of filed) out.conflicts.push({ path: r.path, field: c.path, decision: c.id });
 
     // Write only a real difference, so a pull that runs twice writes nothing the second time.
     const bytes = value === undefined ? null : bytesOf(value);
-    const current = existsSync(file) ? readFileSync(file) : null;
+    const current = yield* fileBytes(dir, r.path);
     if (bytes === null ? current === null : current !== null && current.equals(bytes)) {
       out.unchanged.push(r.path);
     } else {
       const agent = { kind: "agent", via: "cli", id: SYNC_AGENT };
       const note = `naive sync pull from the business store ${s.business}: ${how === "merged" ? `merged with the local copy${conflicts.length ? `, ${conflicts.length} conflict(s) for a person` : ""}` : how === "removed" ? "removed in the store" : "the store's value"}`;
       if (bytes === null) {
-        rmSync(file, { force: true });
-        record(dir, { entity: r.path, activity: "write", agent, content: "", note });
+        yield* fs.remove(file);
+        yield* recordEffect(dir, { entity: r.path, activity: "write", agent, content: "", note });
       } else {
         // A record is a JSON value; one that is a bare string is passed as its JSON text, so the bytes stay bytesOf's.
-        writeRecord(dir, r.path, typeof value === "string" ? bytes.toString("utf8") : value, { agent, note });
+        yield* writeRecordEffect(dir, r.path, typeof value === "string" ? bytes.toString("utf8") : value, { agent, note });
       }
       out.written.push({ path: r.path, how });
     }
+    landed++;
 
     // The base is the store's copy at the version just seen, whatever the file now holds.
     if (store === undefined) Reflect.deleteProperty(bases, r.path);
-    else bases[r.path] = { version: r.version, sha256: writeBlob(dir, bytesOf(store)) };
+    else bases[r.path] = { version: r.version, sha256: yield* writeBlobEffect(dir, bytesOf(store)) };
   }
 
   // The files records point at, by hash (design rule 6): a file never conflicts, so a missing one is copied down.
   for (const r of got.records) {
     if (!syncable(r.path, r.content)) continue;
     for (const h of fileHashes(r.content)) {
-      if (hasBlob(dir, h)) continue;
-      writeBlob(dir, await a.getFile(h));
+      if (yield* hasBlobEffect(dir, h)) continue;
+      yield* writeBlobEffect(dir, yield* a.getFile(h));
       out.files.push(h);
     }
   }
 
-  writeState(dir, { ...s, bases, point: got.point });
-  return out;
-}
+  // The kind moves the point: forward only, and only once every record of the answer has landed. The state after it
+  // is linked, or conflicted while a conflict decision is still open.
+  const open = (yield* openConflicts(dir)).length;
+  const done = yield* ask({ s: "pulling", point: s.point }, "pull-done", "sync", { wrote: landed === got.records.length, before: s.point, after: got.point, conflicts: open });
+  yield* writeState(dir, { ...s, bases, point: done.point });
+  return { ...out, point: done.point ?? got.point };
+});
+
+/** Brings the store's changes down: the kind's `pull-start`, then the body. The sync point moves last, as the kind says. */
+export const pull = Effect.fnUntraced(function* (dir: string, o: Options = {}): Effect.fn.Return<PullResult, SyncFailure, "naive/VentureFs"> {
+  yield* hostedRefusal("pull");
+  const s = yield* readState(dir);
+  yield* ask(yield* standing(s, dir), "pull-start", "agent");
+  if (!s) return yield* Effect.fail(syncRefused(NOT_LINKED));
+  return yield* pulled(dir, o, s, api(s.host, yield* tokenFor(s, o), o.http));
+});
+
 
 /** The base copy of a record: the bytes the last sync recorded, from the blob store, or undefined when gone. */
-function baseContent(dir: string, b: Base): Json | undefined {
-  const bytes = readBlob(dir, b.sha256);
+const baseContent = Effect.fnUntraced(function* (dir: string, b: Base): Effect.fn.Return<Json | undefined, IoError, "naive/VentureFs"> {
+  const bytes = yield* Effect.catchTags(readBlobEffect(dir, b.sha256), { NotFound: () => Effect.succeed(null), ParseError: () => Effect.succeed(null) });
   if (!bytes) return undefined;
   try { return JSON.parse(bytes.toString("utf8")) as Json; } catch { return undefined; }
-}
+});
 
 // ---------------------------------------------------------------------------------------------------------------
 // Push.
@@ -460,12 +544,12 @@ function baseContent(dir: string, b: Base): Json | undefined {
 export type PushResult = { point: string; pushed: Accepted[]; files: string[]; retries: number };
 
 /** Every record whose bytes differ from the base version the store gave, and every record removed since. */
-export function localChanges(dir: string, s: SyncState): PushChange[] {
+export const localChanges = Effect.fnUntraced(function* (dir: string, s: SyncState): Effect.fn.Return<PushChange[], IoError, "naive/VentureFs"> {
   const out: PushChange[] = [];
   const here = new Set<string>();
-  for (const p of syncablePaths(dir)) {
+  for (const p of yield* syncablePaths(dir)) {
     here.add(p);
-    const content = readRecord(dir, p);
+    const content = yield* readRecord(dir, p);
     if (content === undefined) continue;
     const b = s.bases[p];
     if (b && b.sha256 === blobHash(bytesOf(content))) continue;
@@ -473,68 +557,83 @@ export function localChanges(dir: string, s: SyncState): PushChange[] {
   }
   for (const [p, b] of Object.entries(s.bases)) if (!here.has(p)) out.push({ path: p, base: b.version, content: null });
   return out.sort((x, y) => (x.path < y.path ? -1 : 1));
-}
+});
 
 /** The provenance lines the host does not have yet, oldest first, and only for records this working copy syncs. */
-export function provenanceToSend(dir: string, after?: string): Entry[] {
-  const all = entries(dir);
+export const provenanceToSend = Effect.fnUntraced(function* (dir: string, after?: string): Effect.fn.Return<Entry[], IoError | ParseError, "naive/VentureFs"> {
+  return provenanceAfter(yield* entriesEffect(dir), after);
+});
+/** The lines of a log after a hash. A hash the log no longer holds means the chain was rebuilt, so every line is offered again. */
+const provenanceAfter = (all: Entry[], after?: string): Entry[] => {
   const from = after ? all.findIndex((l) => l.hash === after) : -1;
-  // A hash the log no longer holds means the chain was rebuilt, so every line is offered again.
   return all.slice(from >= 0 ? from + 1 : 0).filter((l) => syncable(l.entity));
-}
+};
 
 /**
- * Sends what this working copy changed. Every change names its base version, so the host writes the batch only
- * if the store did not move. A store that moved answers 409, and push pulls, merges and tries again, at most
- * twice.
+ * A push as an Effect. Every change names its base version, so the host writes the batch only if the store did not
+ * move. A store that moved answers 409, and the sync-copy kind's `push-stale` sends the copy back to pulling while
+ * retries are left; after the last one the push fails. An accepted push keeps the point (the kind's `point-kept`).
  */
-export async function push(dir: string, o: Options = {}): Promise<PushResult> {
-  refuseHosted("push");
+export const push = Effect.fnUntraced(function* (dir: string, o: Options = {}): Effect.fn.Return<PushResult, SyncFailure, "naive/VentureFs"> {
+  yield* hostedRefusal("push");
   const log = o.log ?? quiet;
-  let s = requireState(dir);
-  const a = api(s.host, tokenFor(s, o), o.http);
+  let s = yield* readState(dir);
+  let at = yield* standing(s, dir);
+  yield* ask(at, "push-start", "agent");
+  if (!s) return yield* Effect.fail(syncRefused(NOT_LINKED));
+  const a = api(s.host, yield* tokenFor(s, o), o.http);
   const files: string[] = [];
 
   for (let attempt = 0; ; attempt++) {
-    const changes = localChanges(dir, s);
-    if (!changes.length) return { point: s.point ?? "", pushed: [], files, retries: attempt };
+    const linked: SyncState = s;
+    const changes = yield* localChanges(dir, linked);
+    if (!changes.length) return { point: linked.point ?? "", pushed: [], files, retries: attempt };
 
     // The files those records point at, by hash: the host takes the bytes before the records that name them.
-    const hashes = [...new Set(changes.flatMap((c) => fileHashes(c.content)))].filter((h) => hasBlob(dir, h));
-    for (const h of await a.missingFiles(hashes)) {
-      const bytes = readBlob(dir, h);
+    const hashes: string[] = [];
+    for (const h of new Set(changes.flatMap((c) => fileHashes(c.content)))) if (yield* hasBlobEffect(dir, h)) hashes.push(h);
+    for (const h of yield* a.missingFiles(hashes)) {
+      const bytes = yield* Effect.catchTags(readBlobEffect(dir, h), { NotFound: () => Effect.succeed(null), ParseError: () => Effect.succeed(null) });
       if (!bytes) continue;
-      await a.putFile(h, bytes);
+      yield* a.putFile(h, bytes);
       files.push(h);
     }
 
-    const provenance = provenanceToSend(dir, s.provenance_pushed);
-    const reply = await a.push({ working_copy: s.working_copy, changes, provenance });
+    const provenance = provenanceAfter(yield* entriesEffect(dir), linked.provenance_pushed);
+    const reply = yield* a.push({ working_copy: linked.working_copy, changes, provenance });
+    const open = (yield* openConflicts(dir)).length;
     if (reply.status === "accepted") {
-      const bases = { ...s.bases };
+      const bases = { ...linked.bases };
       for (const acc of reply.accepted) {
         const sent = changes.find((c) => c.path === acc.path);
         if (!sent) continue;
         if (sent.content === null) Reflect.deleteProperty(bases, acc.path);
-        else bases[acc.path] = { version: acc.version, sha256: writeBlob(dir, bytesOf(sent.content)) };
+        else bases[acc.path] = { version: acc.version, sha256: yield* writeBlobEffect(dir, bytesOf(sent.content)) };
       }
-      // The point stays where the last pull left it. The host's point is its head before this push, which may sit
-      // above a write another copy pushed since this copy's last pull; taking it would make the next pull skip that
-      // write for good (the shortest bug path of the sync model, docs/design/OFFLINE_SYNC_2026-11-25.md). The next
-      // pull brings this push's own records back, and they merge to nothing.
-      writeState(dir, { ...s, bases, provenance_pushed: provenance.at(-1)?.hash ?? s.provenance_pushed });
-      return { point: s.point ?? "", pushed: reply.accepted, files, retries: attempt };
+      // The point the kind leaves is the one this copy writes. The host's point is its head before this push, which
+      // may sit above a write another copy pushed since this copy's last pull; taking it would make the next pull
+      // skip that write for good (the shortest bug path of the sync model, docs/design/OFFLINE_SYNC_2026-11-25.md),
+      // and the kind refuses that move. The next pull brings this push's own records back, and they merge to nothing.
+      const kept = yield* ask({ s: "pushing", point: linked.point }, "push-accepted", "sync", { before: linked.point, after: linked.point, conflicts: open });
+      yield* writeState(dir, { ...linked, bases, point: kept.point, provenance_pushed: provenance.at(-1)?.hash ?? linked.provenance_pushed });
+      return { point: kept.point ?? "", pushed: reply.accepted, files, retries: attempt };
     }
 
-    if (attempt >= 2) {
-      throw new SyncError(`the store moved again while pushing (${reply.stale.map((x) => x.path).join(", ")}): pull, look at the conflicts, and push again`, 409);
+    const stale = reply.stale.map((x) => x.path).join(", ");
+    const back = transition({ s: "pushing", point: linked.point }, "push-stale", "sync", { retries: attempt });
+    if (back.refused) {
+      yield* ask({ s: "pushing", point: linked.point }, "push-failed", "sync", { before: linked.point, after: linked.point, conflicts: open });
+      return yield* Effect.fail(syncRefused(`the store moved again while pushing (${stale}): pull, look at the conflicts, and push again`, 409));
     }
-    log(`  the store moved (${reply.stale.map((x) => x.path).join(", ")}), pulling and trying again`);
-    const pulled = await pull(dir, o);
-    if (pulled.conflicts.length) log(`  ${pulled.conflicts.length} conflict(s) are open decisions for a person; the store's value stands in the record`);
-    s = requireState(dir);
+    log(`  the store moved (${stale}), pulling and trying again`);
+    const again = yield* pulled(dir, o, linked, a);
+    if (again.conflicts.length) log(`  ${again.conflicts.length} conflict(s) are open decisions for a person; the store's value stands in the record`);
+    s = yield* readState(dir);
+    at = yield* standing(s, dir);
+    yield* ask(at, "push-start", "agent");
+    if (!s) return yield* Effect.fail(syncRefused(NOT_LINKED));
   }
-}
+});
 
 // ---------------------------------------------------------------------------------------------------------------
 // Link: the device sign-in.
@@ -548,24 +647,28 @@ const wait = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
 /**
  * Signs this working copy in to a business store with the device authorization grant (RFC 8628): the host gives a
  * short code, the person approves it in their browser, and the token that comes back goes into the keychain, never
- * into the business folder. `business` null lets the person pick in the browser.
+ * into the business folder. `business` null lets the person pick in the browser. The sync-copy kind's `link` gives
+ * the point the state keeps: none for a new link, the one it had for a link again.
  */
-export async function link(dir: string, business: string | null, o: LinkOptions = {}): Promise<LinkResult> {
-  refuseHosted("link");
+export const link = Effect.fnUntraced(function* (dir: string, business: string | null, o: LinkOptions = {}): Effect.fn.Return<LinkResult, SyncFailure, "naive/VentureFs"> {
+  yield* hostedRefusal("link");
   const host = configuredHost(dir, o.host);
-  if (!host) throw new SyncError(`no host: pass --host <url>, or set sync.host in naive.config.json. Naive ships no host of its own`);
+  if (!host) return yield* Effect.fail(syncRefused(`no host: pass --host <url>, or set sync.host in naive.config.json. Naive ships no host of its own`));
   const http = o.http ?? httpFetch;
   const log = o.log ?? quiet;
   const sleep = o.sleep ?? wait;
   const now = o.now ?? (() => nowMs());
-  const post = async (path: string, body: unknown): Promise<HttpReply> =>
-    await http({ method: "POST", url: `${base(host)}/api/naive/device/${path}`, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const post = (path: string, body: unknown): Effect.Effect<HttpReply, Refused> => Effect.tryPromise({
+    try: () => http({ method: "POST", url: `${base(host)}/api/naive/device/${path}`, headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+    catch: (cause) => syncRefused(`could not reach ${host}: ${cause instanceof Error ? cause.message : String(cause)}`),
+  });
+  const pause = (ms: number): Effect.Effect<void, Refused> => Effect.tryPromise({ try: () => sleep(ms), catch: () => syncRefused(`the wait for the sign-in stopped`) });
 
-  const started = await post("code", { business, client: "naive-cli" });
-  if (started.status < 200 || started.status >= 300) throw new SyncError(`${host} refused a device code (${started.status}): ${errorOf(started.body)}`, started.status);
+  const started = yield* post("code", { business, client: "naive-cli" });
+  if (started.status < 200 || started.status >= 300) return yield* Effect.fail(syncRefused(`${host} refused a device code (${started.status}): ${errorOf(started.body)}`, started.status));
   const code = json(started.body);
   if (!isObj(code) || typeof code.device_code !== "string" || typeof code.user_code !== "string" || typeof code.verification_uri !== "string") {
-    throw new SyncError(`${host} answered no device code`);
+    return yield* Effect.fail(syncRefused(`${host} answered no device code`));
   }
   const device = code as unknown as DeviceCode;
   log(`Open ${device.verification_uri_complete ?? device.verification_uri} and enter the code ${device.user_code}`);
@@ -574,19 +677,21 @@ export async function link(dir: string, business: string | null, o: LinkOptions 
   let interval = Math.max(1, device.interval || 5) * 1000;
   const until = now() + Math.max(1, device.expires_in || 900) * 1000;
   for (;;) {
-    await sleep(interval);
-    const r = await post("token", { device_code: device.device_code });
+    yield* pause(interval);
+    const r = yield* post("token", { device_code: device.device_code });
     const b = json(r.body);
     if (r.status >= 200 && r.status < 300 && isObj(b) && typeof b.access_token === "string") {
+      const token = b.access_token;
       const id = typeof b.business === "string" ? b.business : business;
-      if (!id) throw new SyncError(`${host} returned a token for no business`);
-      const stored = saveToken(host, id, b.access_token);
-      const was = readState(dir);
-      const keep = was && was.host === host && was.business === id;
-      writeState(dir, keep
-        ? { ...was, host, business: id }
-        : { host, business: id, working_copy: newWorkingCopy(), point: null, bases: {} });
-      const s = requireState(dir);
+      if (!id) return yield* Effect.fail(syncRefused(`${host} returned a token for no business`));
+      const stored = yield* credential("keep the sign-in token", () => saveToken(host, id, token));
+      const was = yield* readState(dir);
+      const keep = was && was.host === host && was.business === id ? was : null;
+      const linked = yield* ask(yield* standing(keep, dir), "link", "agent");
+      const s: SyncState = keep
+        ? { ...keep, host, business: id, point: linked.point }
+        : { host, business: id, working_copy: newWorkingCopy(), point: linked.point, bases: {} };
+      yield* writeState(dir, s);
       log(`Linked to ${id} at ${host}. The token is in the ${stored.kind === "keychain" ? "operating system keychain" : `file ${stored.where} (mode 0600)`}, never in this folder.`);
       log(keep ? `Working copy ${s.working_copy}, sync point ${s.point ?? "none yet"}. Run naive sync pull.` : `Working copy ${s.working_copy}. Run naive sync pull.`);
       return { host, business: id, working_copy: s.working_copy, stored };
@@ -595,15 +700,15 @@ export async function link(dir: string, business: string | null, o: LinkOptions 
     // Pending and slow_down both mean keep waiting, and both stop at the host's own expiry, so a host that
     // only ever says slow_down cannot hold the loop open.
     if (why === "authorization_pending" || why === "slow_down") {
-      if (now() > until) throw new SyncError(`the code expired before it was approved: run naive sync link again`);
+      if (now() > until) return yield* Effect.fail(syncRefused(`the code expired before it was approved: run naive sync link again`));
       if (why === "slow_down") interval += 5000;
       continue;
     }
-    if (why === "expired_token") throw new SyncError(`the code expired before it was approved: run naive sync link again`);
-    if (why === "access_denied") throw new SyncError(`the sign-in was declined at ${host}`);
-    throw new SyncError(`${host} refused the sign-in: ${why}`, r.status);
+    if (why === "expired_token") return yield* Effect.fail(syncRefused(`the code expired before it was approved: run naive sync link again`));
+    if (why === "access_denied") return yield* Effect.fail(syncRefused(`the sign-in was declined at ${host}`));
+    return yield* Effect.fail(syncRefused(`${host} refused the sign-in: ${why}`, r.status));
   }
-}
+});
 
 // ---------------------------------------------------------------------------------------------------------------
 // Status.
@@ -611,6 +716,8 @@ export async function link(dir: string, business: string | null, o: LinkOptions 
 
 export type Status = {
   linked: boolean;
+  /** The copy's state on the sync-copy kind's machine: unlinked, linked or conflicted, since no pull or push runs here. */
+  state: Phase;
   host?: string;
   business?: string;
   working_copy?: string;
@@ -622,25 +729,23 @@ export type Status = {
 };
 
 /** Where this working copy stands. Reads nothing from the host, so it works with no network. */
-export function status(dir: string, o: Options = {}): Status {
-  refuseHosted("status");
-  const s = readState(dir);
-  if (!s) return { linked: false };
-  const open = logicalFiles(dir)
-    .filter((p) => /(^|\/)decisions\/sync-conflict-[0-9a-f]+\.decision\.json$/.test(p))
-    .filter((p) => { const d = readRecord(dir, p); return isObj(d) && d.status === "open"; })
-    .sort();
+export const status = Effect.fnUntraced(function* (dir: string, o: Options = {}): Effect.fn.Return<Status, SyncFailure, "naive/VentureFs"> {
+  yield* hostedRefusal("status");
+  const s = yield* readState(dir);
+  const at = yield* standing(s, dir);
+  if (!s) return { linked: false, state: at.s };
+  const token = o.token ?? (yield* credential("read the sign-in token", () => readToken(s.host, s.business)));
   return {
-    linked: true, host: s.host, business: s.business, working_copy: s.working_copy, point: s.point,
-    signed_in: Boolean(o.token ?? readToken(s.host, s.business)),
-    records: syncablePaths(dir).length,
-    changed: localChanges(dir, s),
-    conflicts: open,
+    linked: true, state: at.s, host: s.host, business: s.business, working_copy: s.working_copy, point: s.point,
+    signed_in: Boolean(token),
+    records: (yield* syncablePaths(dir)).length,
+    changed: yield* localChanges(dir, s),
+    conflicts: yield* openConflicts(dir),
   };
-}
+});
 
 // ---------------------------------------------------------------------------------------------------------------
-// The command line, behind `naive sync`.
+// The command line, behind `naive sync`. The one place here that runs an Effect.
 // ---------------------------------------------------------------------------------------------------------------
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -652,10 +757,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   try {
     if (sub === "link") {
       const named = rest.find((a, i) => !a.startsWith("--") && rest[i - 1] !== "--host") ?? null;
-      const r = await link(dir, named, { host: opt("host"), log: say });
+      const r = await runPromise(link(dir, named, { host: opt("host"), log: say }));
       if (asJson) console.log(JSON.stringify({ ...r, stored: r.stored.kind }, null, 2));
     } else if (sub === "pull") {
-      const r = await pull(dir, { log: say });
+      const r = await runPromise(pull(dir, { log: say }));
       if (asJson) console.log(JSON.stringify(r, null, 2));
       else {
         for (const w of r.written) say(`  ${w.how === "merged" ? "merged " : w.how === "removed" ? "removed" : "updated"}  ${w.path}`);
@@ -666,13 +771,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         say(`${r.written.length} record(s) written, ${r.unchanged.length} already current, ${r.conflicts.length} conflict(s) for a person, ${r.files.length} file(s) copied down. Sync point ${r.point}.`);
       }
     } else if (sub === "push") {
-      const r = await push(dir, { log: say });
+      const r = await runPromise(push(dir, { log: say }));
       if (asJson) console.log(JSON.stringify(r, null, 2));
       else say(r.pushed.length
         ? `${r.pushed.length} record(s) accepted, ${r.files.length} file(s) sent${r.retries ? `, after ${r.retries} retry(s)` : ""}. Sync point ${r.point}.`
         : `nothing to push: every record matches its base version in the store.`);
     } else if (sub === "status") {
-      const r = status(dir);
+      const r = await runPromise(status(dir));
       if (asJson) console.log(JSON.stringify(r, null, 2));
       else if (!r.linked) say(`not linked: run naive sync link <business> --host <url>`);
       else {

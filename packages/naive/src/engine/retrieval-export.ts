@@ -121,14 +121,14 @@ function citationsOf(lines: readonly Entry[]): Map<string, { sha256: string; at:
 }
 
 function ventureId(dir: string): string {
-  const body = readRecord(dir, "venture.json");
+  const body = runSync(readRecord(dir, "venture.json"));
   if (isObj(body) && typeof body.id === "string" && body.id.length > 0) return body.id;
   return dir.split(sep).at(-1) ?? dir;
 }
 
 /** The documents, and how many of those records had no provenance citation. */
 export function documentsIn(dir: string): { documents: RetrievalDocument[]; omitted: number } {
-  const allowed = new Set(syncablePaths(dir).map(norm));
+  const allowed = new Set(runSync(syncablePaths(dir)).map(norm));
   const cites = citationsOf(runSync(entriesEffect(dir)));
   const owners = new Map(readDataModel().records.map((row) => [row.id, row.function]));
   const id = ventureId(dir);
@@ -138,7 +138,7 @@ export function documentsIn(dir: string): { documents: RetrievalDocument[]; omit
   for (const file of recordFiles(dir)) {
     const path = norm(file.path);
     if (!allowed.has(path) || seen.has(path)) continue;
-    const body = readRecord(dir, path);
+    const body = runSync(readRecord(dir, path));
     if (body === undefined || !syncable(path, body)) continue;
     seen.add(path);
     const citation = cites.get(path);

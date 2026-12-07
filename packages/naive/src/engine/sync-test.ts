@@ -28,10 +28,19 @@ import { pathKind } from "../records/index.ts";
 import { entries } from "../core/provenance.ts";
 import { HostedRefusal } from "../core/runtime.ts";
 import type { Json } from "../platform/merge.ts";
-import {
-  link, localChanges, provenanceToSend, pull, push, readState, status, syncable, syncablePaths,
-  type Http, type PushBody, type SyncState,
-} from "./sync.ts";
+import { runPromise, runSync } from "../core/effect/run.ts";
+import * as sync from "./sync.ts";
+import { syncable, type Http, type PushBody, type SyncState } from "./sync.ts";
+
+// The test is an entry point, so it runs the sync Effects here, as the command line does.
+const link = (...a: Parameters<typeof sync.link>) => runPromise(sync.link(...a));
+const pull = (...a: Parameters<typeof sync.pull>) => runPromise(sync.pull(...a));
+const push = (...a: Parameters<typeof sync.push>) => runPromise(sync.push(...a));
+const status = (...a: Parameters<typeof sync.status>) => runSync(sync.status(...a));
+const readState = (dir: string) => runSync(sync.readState(dir));
+const syncablePaths = (dir: string) => runSync(sync.syncablePaths(dir));
+const localChanges = (dir: string, s: SyncState) => runSync(sync.localChanges(dir, s));
+const provenanceToSend = (dir: string, after?: string) => runSync(sync.provenanceToSend(dir, after));
 import { accountFor, credentialsFile, keychainCli, SERVICE } from "../platform/sync-credentials.ts";
 import { glob as routeGlob, routes, type RecordRoute } from "../records/routes/routes.ts";
 
