@@ -2,9 +2,11 @@
   "says": "What is on the venture graph and what is not yet, read by checks/check-graph-coverage.ts (EE-305). covered maps a stateful thing to the node kind that drives it. exceptions maps each thing that is not a node kind yet to the reason, whose first word is its class. The exceptions only shrink: a change that builds a kind moves its keys to covered in the same change, and a new status field or element graph node kind lands as a kind, not as a new exception, unless it is an event, a payload, a reference, a grade or a classification. The audit ranks are in the stateful graph audit of 2026-12-06.",
   "covered": {
     "graph:document": "document",
+    "graph:role": "role",
     "graph:route": "route",
     "graph:worker": "worker",
     "schema:decision-record.schema.json#status": "decision",
+    "schema:role.schema.json#status": "role",
     "schema:worker.schema.json#status": "worker"
   },
   "exceptions": {
@@ -14,7 +16,6 @@
     "graph:measure": "not-built: a definition Naive ships; the definition kind and its ledger are not built (audit rank 12)",
     "graph:practice": "not-built: a definition Naive ships; the definition kind and its ledger are not built (audit rank 12)",
     "graph:record": "not-built: live and held live in the gate (engine/gate.ts); a record with no status of its own needs the generic record kind (audit rank 11)",
-    "graph:role": "not-built: role.json status has no table, and function agents are derived by functionAgent (audit rank 7)",
     "graph:skill": "not-built: a definition Naive ships; the definition kind and its ledger are not built (audit rank 12)",
     "graph:tool": "not-built: a definition Naive ships; the definition kind and its ledger are not built (audit rank 12)",
     "graph:workflow": "not-built: due and blocked are worked out per call in engine/due.ts and engine/prerequisites.ts, and runs are log lines (audit rank 8)",
@@ -73,7 +74,6 @@
     "schema:raise.schema.json#targets[].status": "not-built: a record status any write may set to any value; it needs a transitions block and a generated kind (audit rank 11)",
     "schema:requirement.schema.json#status": "not-built: a record status any write may set to any value; it needs a transitions block and a generated kind (audit rank 11)",
     "schema:risk.schema.json#status": "not-built: a record status any write may set to any value; it needs a transitions block and a generated kind (audit rank 11)",
-    "schema:role.schema.json#status": "not-built: role status has no table (audit rank 7)",
     "schema:service-offer.schema.json#status": "not-built: a record status any write may set to any value; it needs a transitions block and a generated kind (audit rank 11)",
     "schema:spend-register.schema.json#status": "not-built: a record status any write may set to any value; it needs a transitions block and a generated kind (audit rank 11)",
     "schema:stakeholder-update.schema.json#status": "not-built: a record status any write may set to any value; it needs a transitions block and a generated kind (audit rank 11)",

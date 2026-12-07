@@ -7,9 +7,9 @@
 //   admitWrite(record, …)   the router's entry: who is acting, then admitRecord
 //
 // The four refuse rules are door-elsewhere, person-originates, grants-reach and wrong-party. A kind names one
-// on every event it refuses. No kind this door admits names person-originates yet: the document rung's publish
-// declares it (engine/kinds/document.ts), and the door does not admit an artifact write (not built: the goal,
-// the bet and the pre-registration move in the next rows).
+// on every event it refuses. The role's retire and drop are the shipped person-originates rows. The document
+// rung's publish declares it too (engine/kinds/document.ts), but this door does not admit an artifact write
+// yet, and the goal, the bet and the pre-registration are not built.
 //
 // Field rules and the worker's own-name rule are judged here too. They are not events of the table yet:
 // stored.intents, which would decode a write into events, is a later row and is not built. The kind says which
