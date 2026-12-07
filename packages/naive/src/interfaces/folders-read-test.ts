@@ -14,8 +14,10 @@ import { Effect } from "effect";
 import { runPromise } from "../core/effect/run.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { passagesFrom } from "../engine/documents.ts";
-import { renderFolders } from "./folders.ts";
-import { planPageEdits, readPagesBack } from "./folders-read.ts";
+import { call } from "../router/router.ts";
+import { located } from "./harness/obsidian-read.ts";
+import { MARKER, renderFolders } from "./folders.ts";
+import { planPageEdits, readPagesBack, report } from "./folders-read.ts";
 
 const repo = new URL("../../../..", import.meta.url).pathname;
 let failed = 0;
@@ -91,6 +93,36 @@ try {
   expect("a second read writes nothing, so no page writes its old words back over the edit",
     (await readPagesBack(dir, { dryRun: true })).read.length === 0);
 
+  // A record written outside the folder leaves every page that reads it behind. Such a page and the records
+  // disagree exactly as an edited page does, and reading it back would write its old words over the newer record,
+  // so what the marker says the render left on each page is the one thing that tells them apart.
+  const offer = record("service-delivery/offers/monthly-coaching.json");
+  const wrote = await call({ ...located(dir), route: "service-delivery/offers/monthly-coaching", action: "write", input: { ...offer, price: 209 }, actor: "person" }) as { ok: boolean; error?: string };
+  expect("the record is written through the router, and the pages are not rendered again",
+    wrote.ok && record("service-delivery/offers/monthly-coaching.json").price === 209
+    && readFileSync(join(dir, "Marketing and sales/Price sheet.md"), "utf8").includes("| 199 |"), wrote.error ?? "");
+  const stale = await readPagesBack(dir, { dryRun: true });
+  expect("a page nobody edited is not read back, so its old words never go back over the newer record",
+    stale.read.length === 0 && stale.questions.length === 0, JSON.stringify(stale.read.map((r) => r.document)));
+  await runPromise(renderFolders(dir));
+  expect("a render brings those pages up to the record", readFileSync(join(dir, "Marketing and sales/Price sheet.md"), "utf8").includes("| 209 |"));
+
+  // A page the marker names with no recorded version is not read back either: nothing says what the render left.
+  const marked = JSON.parse(readFileSync(join(dir, MARKER), "utf8")) as { wrote: string[]; pages: Record<string, string> };
+  expect("the marker records the words the render left on every page it wrote",
+    marked.wrote.length > 40 && marked.wrote.every((p) => /^[0-9a-f]{64}$/.test(marked.pages[p] ?? "")),
+    `${marked.wrote.length} pages, ${Object.keys(marked.pages).length} recorded`);
+  writeFileSync(join(dir, MARKER), `${JSON.stringify({ ...marked, pages: {} }, null, 2)}\n`);
+  writeFileSync(page, readFileSync(page, "utf8").replace("After the kids I stopped training,", "Since the kids I have not trained,"));
+  const unrecorded = await readPagesBack(dir, { dryRun: true });
+  expect("with no recorded version nothing is read back, and the report says to render the folder first",
+    !unrecorded.read.length && unrecorded.unrecorded.length === marked.wrote.length
+    && report(unrecorded, { dryRun: true }).some((l) => /no recorded version/.test(l) && /naive render folders/.test(l)),
+    report(unrecorded, { dryRun: true }).join(" / "));
+  writeFileSync(join(dir, MARKER), `${JSON.stringify(marked, null, 2)}\n`);
+  expect("with the marker back, the edit is the person's again", (await readPagesBack(dir, { dryRun: true })).read.length === 1);
+  writeFileSync(page, readFileSync(page, "utf8").replace("Since the kids I have not trained,", "After the kids I stopped training,"));
+
   // An edit the read-back cannot place: a row is a record, so adding one on the page has no record to go to.
   writeFileSync(page, readFileSync(page, "utf8").replace(/\n(\| Twelve-Week Reset \|[^\n]*\|)\n/, "\n$1\n| Extra | A new offer | 10 | USD | one-time | offered |\n"));
   const added = await readPagesBack(dir, { dryRun: true });
@@ -137,6 +169,27 @@ try {
   expect("a page's words are not in what the command prints", !cli.stdout.includes("Still to prepare"));
   expect("the folder is still the renderer's: the page it read is rendered again", (said.rendered ?? []).includes("Finance/Budget.md") && existsSync(join(dir, "Strategy/Business plan.md")),
     (said.rendered ?? []).join(", "));
+
+  // The read-back runs before naive watch and before naive sync push (section 4.2): an edit is a write in the
+  // person's name before anything counts the records as changed by nobody, or sends them to the store.
+  writeFileSync(budget, readFileSync(budget, "utf8").replace("so the budget starts in April.", "so the budget starts in April. Maya reads it on a Monday."));
+  const listed = naive("watch", "--list", "--venture", dir);
+  // naive watch exits 1 when it finds a record nothing explains, which the example has of its own, so its exit code
+  // says nothing about the read-back.
+  expect("naive watch --list reads the pages first and writes nothing, because --list writes nothing",
+    /naive render folders --read:.*1 record to write/.test(listed.stdout)
+    && !String(record("finance/budget/fy2026-base.json").note).includes("on a Monday"), listed.stdout.split("\n")[0]);
+  const watched = naive("watch", "--once", "--venture", dir);
+  expect("naive watch reads the pages back, so the edit is a write in the person's name and not a change nobody explains",
+    String(record("finance/budget/fy2026-base.json").note).includes("on a Monday")
+    && !/unattributed-finance-budget/.test(watched.stdout), watched.stdout.split("\n").slice(0, 2).join(" / "));
+  writeFileSync(budget, readFileSync(budget, "utf8").replace("Maya reads it on a Monday.", "Maya reads it on a Friday."));
+  const pushed = naive("sync", "push", "--venture", dir);
+  expect("naive sync push reads the pages back first, so the push carries the records and not a stale page",
+    String(record("finance/budget/fy2026-base.json").note).includes("on a Friday")
+    && /naive render folders --read:/.test(pushed.stdout), pushed.stdout.split("\n").slice(0, 2).join(" / "));
+  const status = naive("sync", "status", "--venture", dir);
+  expect("naive sync status reads nothing back: it is a read of where this copy stands", !/naive render folders --read:/.test(status.stdout), status.stdout.split("\n")[0]);
 } finally {
   rmSync(base, { recursive: true, force: true });
 }

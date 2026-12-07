@@ -14,7 +14,9 @@
 //   <Function>/Decisions/<Name>.md   one page per open decision that function owns: the question, what it settles and
 //                                    every option and candidate, so a person can answer it. A decision has no
 //                                    document kind, so this is a plain record page.
-//   .naive/folders.json              the list of files the last run wrote, hidden with the rest of the store.
+//   .naive/folders.json              the files the last run wrote, each with the sha256 of the words left on it, so
+//                                    the read-back below can tell a page a person edited from one the records have
+//                                    moved past. Hidden with the rest of the store.
 //
 // The folder is derived, and nothing in it is a place a record sits. The records stay in the hidden store under
 // .naive/ (packages/naive/src/core/venture-paths.ts), one writer still owns each fact, and every change still goes
@@ -36,6 +38,7 @@
 // planFolders) reads nothing and writes nothing; readFolders reads the business and renderFolders writes the folder.
 
 import { Effect } from "effect";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { runMain } from "../core/effect/run.ts";
@@ -57,7 +60,7 @@ export const DECISIONS = "Decisions";
 /** The list of files the last run wrote, inside the hidden store so the folder a person opens stays plain. */
 export const MARKER = `${HIDDEN}/folders.json`;
 /** What the marker says about itself, so a person who opens it knows what wrote it. */
-export const MARKER_SAYS = "The files naive render folders wrote. It rewrites only these, and removes one it no longer renders.";
+export const MARKER_SAYS = "The files naive render folders wrote, with the sha256 of the words it left on each. It rewrites only these, removes one it no longer renders, and reads back a page whose words are no longer the ones it wrote.";
 
 const SHORT: Readonly<Record<string, string>> = { it: "IT" };
 
@@ -242,6 +245,23 @@ export const lastRun = (dir: string) => Effect.gen(function* () {
   return Array.isArray(wrote) ? wrote.filter((p): p is string => typeof p === "string") : [];
 });
 
+/** The sha256 of a page's words, which is how the marker says what the renderer left on disk. */
+export const pageSha = (text: string): string => createHash("sha256").update(text).digest("hex");
+
+/**
+ * What the last run left on each page, from the marker: the sha256 of the words it wrote there. It is how the
+ * read-back tells a page a person edited from a page the records have moved past, which no comparison with the
+ * records can tell apart: either way the page and the records disagree. A page the marker names with no sha was
+ * claimed by a run that did not finish writing it, and has none until the next render.
+ */
+export const lastPages = (dir: string) => Effect.gen(function* () {
+  const fs = yield* VentureFs;
+  if (!(yield* fs.exists(marker(dir)))) return new Map<string, string>();
+  const body = yield* Effect.orElseSucceed(readJson(marker(dir)), () => null);
+  const pages = isObj(body) && isObj(body.pages) ? body.pages : {};
+  return new Map(Object.entries(pages).filter((e): e is [string, string] => typeof e[1] === "string"));
+});
+
 /** Reads the business and works out every page of its folder. */
 export const readFolders = (dir: string, { at = nowIso() }: { at?: string } = {}) => Effect.gen(function* () {
   const fs = yield* VentureFs;
@@ -298,9 +318,12 @@ const readSection = (dir: string, from: string) => Effect.gen(function* () {
   return out;
 });
 
-const writeMarker = (dir: string, wrote: readonly string[], at: string) => Effect.gen(function* () {
+/** The marker: the files this run owns, and, once they are written, the sha256 of the words left on each. */
+const writeMarker = (dir: string, wrote: readonly string[], at: string, pages: ReadonlyMap<string, string> = new Map()) => Effect.gen(function* () {
   const fs = yield* VentureFs;
-  yield* fs.writeText(marker(dir), `${JSON.stringify({ says: MARKER_SAYS, at, wrote: [...wrote].sort() }, null, 2)}\n`);
+  const paths = [...wrote].sort();
+  const left = Object.fromEntries(paths.filter((p) => pages.has(p)).map((p) => [p, pages.get(p) as string]));
+  yield* fs.writeText(marker(dir), `${JSON.stringify({ says: MARKER_SAYS, at, wrote: paths, pages: left }, null, 2)}\n`);
 });
 
 /**
@@ -358,7 +381,7 @@ export const renderFolders = (dir: string, { at = nowIso() }: { at?: string } = 
       folder = folder.includes("/") ? folder.replace(/\/[^/]*$/, "") : "";
     }
   }
-  yield* writeMarker(dir, [...keep], at);
+  yield* writeMarker(dir, [...keep], at, new Map(planned.map((p) => [p.path, pageSha(p.text)])));
   return { folder: dir, pages, waiting, wrote, unchanged, removed, refused } satisfies Rendered;
 });
 
