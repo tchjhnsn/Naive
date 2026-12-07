@@ -5,6 +5,7 @@
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { check, findings } from "./check-authority.ts";
+import { runPromise } from "../core/effect/run.ts";
 
 let failed = 0;
 const expect = (name: string, ok: boolean, detail: unknown = ""): void => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${JSON.stringify(detail).slice(0, 500)}`}`); if (!ok) failed++; };
@@ -17,7 +18,7 @@ expect("a comment is not a decision", findings(sample, "// actor.kind === \"pers
 expect("the door itself is not a finding", findings("packages/naive/src/platform/graph/admit.ts", "return actor.kind === \"person\";\n").length === 0);
 
 const root = join(fileURLToPath(new URL(".", import.meta.url)), "../../../..");
-const found = check(root);
+const found = await runPromise(check(root));
 expect("the repository decides who may act only in admit, outside the allow list", found.length === 0, found);
 
 console.log(failed ? `\n${failed} failing` : "\ncheck-authority: all passing");
