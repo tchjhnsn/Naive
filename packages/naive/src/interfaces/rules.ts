@@ -38,7 +38,7 @@ import { createHash } from "node:crypto";
 import { Effect } from "effect";
 import { join, resolve } from "node:path";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
-import { runMainIn } from "../core/effect/run.ts";
+import { runVenture } from "../core/effect/run.ts";
 import { IoError, NotFound, ParseError, Refused } from "../core/effect/errors.ts";
 import { CODE_OVER_DOCS } from "../core/code-over-docs.ts";
 import { HIDDEN, layoutOf, ventureFile } from "../core/venture-paths.ts";
@@ -366,7 +366,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(2);
   }
   // On this business's own runtime, so the work's spans go to its trace files (EE-121).
-  await runMainIn(dir, Effect.map(installRules(dir), (r) => {
+  await runVenture(dir, Effect.map(installRules(dir), (r) => {
     // The files themselves are on disk, so --json lists where each one went and leaves its words out.
     if (args.includes("--json")) console.log(JSON.stringify({ ...r, files: r.files.map((f) => ({ path: f.path, why: f.why })) }, null, 2));
     else for (const line of rulesReport(r)) console.log(line);
