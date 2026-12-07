@@ -3078,15 +3078,15 @@ export type FreshnessProfilesProfile = {
   note?: string;
 };
 
-/** One function's decision matrix, at packages/naive/src/functions/<id>/decisions.json: for each decision class (packages/naive/template/governance/decision-rights.json) the function's work raises, whether its agent decides, recommends for an approver, or escalates to a person. It is the RACI/DACI view of the venture-wide decision rights for one function, and never loosens them: a class in delegation.json one_way_doors or never_redelegated is always escalate (packages/naive/src/checks/check-functions.ts). A venture tightens a row in its own governance, never here. */
+/** One function's decision matrix, at packages/naive/src/functions/<id>/decisions.json: each decision class (packages/naive/template/governance/decision-rights.json) the function's work raises, with the examples a founder would recognize, and the framework's default right over it for that function's agent, whether it decides, recommends for an approver, or escalates to a person. It is the RACI/DACI view of the venture-wide decision rights for one function, and never loosens them: a class in delegation.json one_way_doors or never_redelegated is always escalate (packages/naive/src/checks/check-functions.ts). Decision rights are configuration, so a business never writes its own here (EE-309): it writes them in that role's permission record, it/permissions/<role>.json, and rightsOf in packages/naive/src/engine/permissions.ts is the one reader, taking an active record's rights when it names them and these rows otherwise. Each row is held to the same rule a record's rights are (rightErrors there), so a default and a business's configuration cannot drift apart. */
 export type FunctionDecisions = {
   function: string;
   rows: {
-    /** A decision-rights.json class id. */
+    /** A decision-rights.json class id. This is the part of the row that says what the function's work raises; a step may raise no class the matrix has no row for. */
     class: string;
-    /** decide: the agent decides and records it. recommend: the agent proposes, the approver decides. escalate: a person decides; the agent prepares the decision with evidence. */
+    /** The framework's default right for this function's agent, which a business replaces in that role's permission record (EE-309). decide: the agent decides and records it. recommend: the agent proposes, the approver decides, which is the permission record's recommend-approve. escalate: a person decides; the agent prepares the decision with evidence. */
     level: "decide" | "recommend" | "escalate";
-    /** For recommend: the role that decides (a lead id, chief-of-staff or founder). */
+    /** For recommend: the role that decides by default (a lead id, chief-of-staff or founder). It holds a live grant of the class reaching the root, which check-functions.ts enforces. */
     approver?: string;
     /** Concrete decisions of this class in this function, as the founder would say them. */
     examples: string[];
@@ -6215,7 +6215,7 @@ export type People = {
   updated?: string;
 };
 
-/** One role's permission configuration (EE-308): what that role may write, which decision classes it holds, which decisions it may take and which tools it needs, in one record at it/permissions/<role>.json (route it/permissions/[id]). Permissions are configuration, not decisions: a decision record keeps questions and answers and never holds who may decide. The it function owns the record, because APQC 8.0 puts identity and access management under IT. The founder's delegation (governance/delegation.json) and the role's own derived reach are the ceiling, and no record passes either: packages/naive/src/checks/check-delegation.ts refuses one that does, and the door refuses the write. Tightening is a plain write. Widening is not: the record moves to widening with the security-loosening decision it waits on, and only a person's answer puts the wider reach in place. Its status follows the permission kind's table in packages/naive/src/engine/kinds/permission.ts, run by the one machine in packages/naive/src/platform/graph/machine.ts, after the TLC-checked model Permission.tla of the plugin setup design: drafted, active once a person activates it, widening while a person is asked, and superseded when a new version replaces it. A role with no active record keeps the reach packages/naive/src/engine/agents/reach.ts derives for it, so a business that writes none of these behaves as it did. */
+/** One role's permission configuration (EE-308): what that role may write, which decision classes it holds, which decisions it may take and which tools it needs, in one record at it/permissions/<role>.json (route it/permissions/[id]). Permissions are configuration, not decisions: a decision record keeps questions and answers and never holds who may decide. The it function owns the record, because APQC 8.0 puts identity and access management under IT. The founder's delegation (governance/delegation.json) and the role's own derived reach are the ceiling, and no record passes either: packages/naive/src/checks/check-delegation.ts refuses one that does, and the door refuses the write. Tightening is a plain write. Widening is not: the record moves to widening with the security-loosening decision it waits on, and only a person's answer puts the wider reach in place. Its status follows the permission kind's table in packages/naive/src/engine/kinds/permission.ts, run by the one machine in packages/naive/src/platform/graph/machine.ts, after the TLC-checked model Permission.tla of the plugin setup design: drafted, active once a person activates it, widening while a person is asked, and superseded when a new version replaces it. A role with no active record keeps the reach packages/naive/src/engine/agents/reach.ts derives for it and the decision rights the framework defaults to for it, so a business that writes none of these behaves as it did. */
 export type Permission = {
   /** The role this configuration governs, and the file name without .json. One record per role */
   id: string;
@@ -6239,7 +6239,7 @@ export type Permission = {
     /** The id of the grant in governance/delegation.json this rests on, when it names one */
     grant?: string;
   }[];
-  /** What the role may decide. The decision matrices in packages/naive/src/functions/<id>/decisions.json are still the source of truth; moving them here is K5 of the plugin setup build plan and is not built, so a record that names none changes nothing */
+  /** What the role may decide (EE-309). While this record is active these are the rights in force, which rightsOf in packages/naive/src/engine/permissions.ts gives every reader; a record that leaves the field out keeps the framework's default, which for <function>-agent is the rows of packages/naive/src/functions/<function>/decisions.json, and an empty list is a role configured to decide nothing. Held to the delegation by packages/naive/src/checks/check-delegation.ts: a one-way door or never-redelegated class is always escalate, a recommend-approve right names its approver, and that approver holds a live grant of the class reaching the root. Raising a level in place is a widening, so it goes through the widening status and a person as a wider glob does, while taking a right away, lowering it, or naming a class at escalate, which grants nothing, is a plain write */
   decision_rights?: {
     /** A decision class id */
     class: string;
