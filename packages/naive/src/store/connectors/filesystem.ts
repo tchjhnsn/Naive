@@ -68,7 +68,7 @@ export const connectEffects = ({ id = "venture", root, writes = "direct", ventur
   if (writes === "pull-request") return Effect.fail(new Refused({ rule: "filesystem-options", message: "the filesystem connector writes direct or none" }));
   const top = root;
 
-  const walk = Effect.fnUntraced(function* (d: string, rel = ""): Effect.fn.Return<string[], NaiveError, "naive/VentureFs"> {
+  const walk = Effect.fnUntraced(function* (d: string, rel: string = ""): Effect.fn.Return<string[], NaiveError, "naive/VentureFs"> {
     const fs = yield* VentureFs;
     if (!(yield* fs.exists(d))) return [];
     const out: string[] = [];

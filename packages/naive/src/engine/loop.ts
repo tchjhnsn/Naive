@@ -157,7 +157,7 @@ const askedFor = (dir: string, entries: readonly DueEntry[]): Effect.Effect<Map<
 });
 
 /** What a tick would do at `now`. Writes nothing. */
-export const planFor = Effect.fnUntraced(function* (dir: string, now: string, canStart = envCommand("NAIVE_AGENT_CMD") !== undefined): Effect.fn.Return<LoopStep[], NaiveError, "naive/VentureFs"> {
+export const planFor = Effect.fnUntraced(function* (dir: string, now: string, canStart: boolean = envCommand("NAIVE_AGENT_CMD") !== undefined): Effect.fn.Return<LoopStep[], NaiveError, "naive/VentureFs"> {
   const entries = yield* dueFor(dir, now);
   return plan(entries, yield* loopConfig(dir), yield* askedFor(dir, entries), canStart);
 });

@@ -255,7 +255,7 @@ const sectionSchemasFor = Effect.fnUntraced(function* (c: DocumentCatalog, model
  * part it names, so schemaHasPath can follow a field into it. A reference inside the part it pulls in is resolved
  * against that file. Local references (`#/$defs/x`) are left for schemaHasPath; depth is bounded.
  */
-const inlineRefs = Effect.fnUntraced(function* (schema: unknown, file: string, depth = 0): Effect.fn.Return<unknown, CannotRun, "naive/VentureFs"> {
+const inlineRefs = Effect.fnUntraced(function* (schema: unknown, file: string, depth: number = 0): Effect.fn.Return<unknown, CannotRun, "naive/VentureFs"> {
   if (depth > 6 || schema === null || typeof schema !== "object") return schema;
   if (Array.isArray(schema)) {
     const out: unknown[] = [];
