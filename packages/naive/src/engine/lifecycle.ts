@@ -178,7 +178,7 @@ export function advance(dir: string, to: string, { reason, override, by, now }: 
   if (target > from + 1 && !override) return { ok: false, error: `${to} skips ${PHASES.slice(from + 1, target).map((p) => p.id).join(", ")}; pass --override "<why>" to skip` };
   if (!l.ready && !override) return { ok: false, error: `the ${l.current?.gate} gate is not passed: ${l.blocking.join("; ")}. Meet them with naive phase --meet <id>, or pass --override "<why>"`, result: l };
   const why = [reason, override && `gate overridden: ${override}`].filter(Boolean).join("; ");
-  const r = changePhase(dir, to, { reason: why || `${l.current?.gate} passed`, by: agent, now });
+  const r = changePhase(dir, to, { reason: why || `${l.current?.gate} passed`, by: agent, now, from: l.phase });
   if (!r.ok || !r.result) return r;
   return { ...r, result: { ...r.result, gate: { phase: l.phase, gate: l.current?.gate, passed: l.ready, overridden: override ?? null, strength: l.phase_gate.strictness ? { preset: l.phase_gate.preset, enforced: l.phase_gate.enforce, ready: l.phase_gate.ready, passed: l.phase_gate.passed, risks: l.phase_gate.risks } : null } } };
 }
@@ -241,7 +241,7 @@ export function recycle(dir: string, to: string, { why, items, by, now }: { why?
   const decided = approve(dir, id, { by: name, answer: `recycle to ${to}`, reasons: [{ claim: why, kind: "for" }],
     note: `${name} moved ${l.venture} back from ${l.phase} to ${to}: ${why}`, via: "cli" });
   if (!decided.ok) return { ok: false, error: decided.error };
-  const r = changePhase(dir, to, { reason: `recycled to ${to}: ${why} (decision ${id})`, by: agent, now });
+  const r = changePhase(dir, to, { reason: `recycled to ${to}: ${why} (decision ${id})`, by: agent, now, from: l.phase });
   // The decision stands even when the move itself fails: it says what the person decided, which is true.
   if (!r.ok || !r.result) return { ok: false, error: `${r.error}. Decision ${id} is recorded; ${l.venture} is still in ${l.phase}` };
   return { ...r, result: { ...r.result, recycle: { decision: id, from: l.phase, to, why, gate_items: items ?? [], gate: l.current?.gate ?? null, class: RECYCLE_CLASS } } };

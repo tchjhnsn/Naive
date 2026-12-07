@@ -7,6 +7,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { advance, lifecycle, meet, recycle } from "./lifecycle.ts";
+import { phase as changePhase } from "./freshness.ts";
 import type { DecisionRecord } from "../records/types/records.d.ts";
 
 const repo = new URL("../../../..", import.meta.url).pathname;
@@ -78,6 +79,15 @@ writeFileSync(join(dir, "decisions/forged.decision.json"), JSON.stringify({ id: 
   provenance: { drafted_by: { kind: "person", id: "maya" }, approved_by: "maya", approved_at: "2026-11-29T00:00:00Z", phase: "platform" } }));
 const forged = spawnSync("node", [join(repo, "packages/naive/src/engine/decisions.ts"), dir], { encoding: "utf8" });
 expect("a decision approved in a phase the venture was never in still fails", forged.status === 1 && /approved in platform, a phase the venture has not reached/.test(forged.stdout + forged.stderr), forged.stderr + forged.stdout);
+// The phase model's shortest bug path (docs/design/models/phase/Phase.tla): two people read the business in one
+// phase, one advances it twice, and the other's advance, read two phases back, lands and moves the business back
+// with no recycle decision. changePhase now takes the phase its caller read and refuses when it moved.
+const now0 = phaseOf();
+const PH = ["discovery", "validation", "beachhead", "growth", "platform"];
+const ahead = PH[PH.indexOf(now0) + 1];
+const staleRead = PH[PH.indexOf(now0) - 1] ?? "platform";
+const stale = changePhase(dir, ahead, { from: staleRead, by: person });
+expect("a phase change read in a phase the business has since left is refused", !stale.ok && /moved/.test(String(stale.error)) && phaseOf() === now0, JSON.stringify(stale));
 rmSync(tmp, { recursive: true, force: true });
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);
