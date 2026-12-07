@@ -24,6 +24,8 @@
 // Exit 1 on a duplicate id, an unknown parent, a cycle, or an id that takes a reserved root name.
 
 import { transition } from "./kinds/decision.ts";
+// The router reaches the decision kind through this module, so layer A gains no new edge into the kinds.
+export { decisionAdmission } from "./kinds/decision.ts";
 import { pathText } from "../platform/merge.ts";
 import { brief, type Candidate, type CandidateBrief, candidateFor, liveCandidates, optionsOf, proposesOf, withdrawnCandidate, writeOf } from "./decision-candidates.ts";
 import { applySyncConflict, chosenValue, type SyncConflict } from "../platform/sync-apply.ts";

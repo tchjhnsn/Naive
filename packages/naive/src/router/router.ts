@@ -52,8 +52,8 @@ import { actingAgent, agentFromEnv, entries as provEntries } from "../core/prove
 import { readItem, schemaFailureEffect, writeItem } from "./write-effects.ts";
 import type { Entry } from "../core/provenance.ts";
 import { address } from "../store/connectors/contract.ts";
-import { decisionFile, holding, locked, oneWayDoors, undecidedFor } from "../engine/decisions.ts";
-import { decisionAdmission } from "../engine/kinds/decision.ts";
+import { decisionAdmission, decisionFile, holding, locked, oneWayDoors, undecidedFor } from "../engine/decisions.ts";
+
 // Goal ledger hook (EE-210): a goal's lifecycle is a person's (packages/naive/src/engine/goals.ts).
 import { goalSettles, goalWriteRefusal } from "../engine/goals.ts";
 // Version scope hook (EE-264): only a person commits what a version ships (packages/naive/src/engine/version-scopes.ts).
