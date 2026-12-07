@@ -15,7 +15,7 @@ import { workflowsOf } from "./due.ts";
 import { propose } from "./decisions.ts";
 import { reviewFlags, reviewRun, verifyStep, type ProofFacts, type Step, type StepCheck } from "./run-proof.ts";
 import { feedCall, NONE } from "./step-judge.ts";
-import { runWorkflow } from "./workflow-run.ts";
+import { finished, runWorkflow } from "./workflow-run.ts";
 
 const repo = new URL("../../../../", import.meta.url).pathname;
 let failed = 0;
@@ -86,7 +86,7 @@ const CONSENT = { judge: { send: true, set_by: { person: "Ana", at: "2026-11-28T
 const config = (c: unknown) => writeFileSync(join(dir, "naive.config.json"), JSON.stringify(c));
 const run = async () => {
   const out: string[] = [];
-  const r = await runWorkflow(dir, "strategy/competitor-review", { harness: `${process.execPath} ${harness}`, log: (l) => out.push(l) });
+  const r = finished(await runWorkflow(dir, "strategy/competitor-review", { harness: `${process.execPath} ${harness}`, log: (l) => out.push(l) }));
   const by = new Map((r.run.results ?? []).map((x) => [x.step, x]));
   const v = new Map(r.check.steps.map((s) => [s.step, s]));
   return { r, by, v, out, handed: handed(r.run.run as string) };

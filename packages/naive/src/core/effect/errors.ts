@@ -39,3 +39,12 @@ export class VersionConflict extends Data.TaggedError("VersionConflict")<{ path:
 }
 
 export type NaiveError = IoError | ParseError | NotFound | SchemaInvalid | Refused | CannotRun | VersionConflict;
+
+const TAGS: ReadonlySet<string> = new Set<NaiveError["_tag"]>(["IoError", "ParseError", "NotFound", "SchemaInvalid", "Refused", "CannotRun", "VersionConflict"]);
+
+/**
+ * Whether a thrown value is one of Naive's tagged errors. An edge that lifts a Promise back into an Effect reads it,
+ * so a rejection that came from a Naive Effect becomes a failure again and anything else stays a defect.
+ */
+export const isNaiveError = (e: unknown): e is NaiveError =>
+  typeof e === "object" && e !== null && "_tag" in e && typeof (e as { _tag: unknown })._tag === "string" && TAGS.has((e as { _tag: string })._tag);

@@ -11,17 +11,25 @@
 //
 // A line that names a retired noun on purpose (to say what replaced it) carries "(was"
 // or "retired" and is skipped.
+//
+// The ontology, the checked files and every layer's references are read through VentureFs (EE-125), which lists a
+// folder in name order, and the CLI runs one Effect at the edge. The membership gate itself is still
+// packages/naive/src/terms/ontology-gate.ts.
 
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { Effect } from "effect";
 import { join, resolve } from "node:path";
+import { CannotRun } from "../core/effect/errors.ts";
+import { readJson, VentureFs } from "../core/effect/fs.ts";
+import { describe, runMain } from "../core/effect/run.ts";
 import { checkOntology, decidePackage } from "../terms/ontology-gate.ts";
 import type { OntologyMetamodelNoun, OntologyMetamodelOntology, Reference } from "../records/types/records.d.ts";
 
 // EE_ROOT points the check at another copy of the repository (used by packages/naive/src/checks/test.ts).
 const root = process.env.EE_ROOT?.replace(/\/?$/, "/") ?? new URL("../../../..", import.meta.url).pathname;
-const { check, nouns } = JSON.parse(readFileSync(join(root, "packages/naive/src/terms/ontology.json"), "utf8")) as OntologyMetamodelOntology;
+const LAYERS = "packages/naive/src/records/layers", FUNCTIONS = "packages/naive/src/functions";
 
-if (process.argv.includes("--md")) {
+/** The glossary as Markdown, one table per level and one for the retired nouns. Pure. */
+export function glossary(nouns: readonly OntologyMetamodelNoun[]): string {
   const caps = (n: OntologyMetamodelNoun) => n.level === "function" && n.capabilities?.length ? ` Capabilities: ${n.capabilities.join(", ")}.` : "";
   const row = (n: OntologyMetamodelNoun) => `| ${n.noun} | ${n.meaning}${caps(n)} | ${n.standard} | ${(n.references ?? []).join(", ")} | ${n.function ?? ""} | ${n.handoff_type ? "yes" : ""} |`;
   const lines: string[] = [];
@@ -31,56 +39,107 @@ if (process.argv.includes("--md")) {
   }
   lines.push(`\n### Retired\n\n| Noun | Status |\n| --- | --- |`);
   nouns.filter((n) => n.status === "retired").forEach((n) => lines.push(`| ${n.noun} | retired; use ${n.replaced_by} |`));
-  // Stdout to a pipe is asynchronous, so process.exit right after console.log drops what the reader has not taken
-  // yet: test.mjs then compared a cut render with ontology.md and failed at random. Exit only once it is written.
-  await new Promise((done) => process.stdout.write(`${lines.join("\n")}\n`, done));
-  process.exit(0);
+  return `${lines.join("\n")}\n`;
 }
 
-const packageAt = process.argv.indexOf("--package");
-if (packageAt !== -1) {
-  const file = process.argv[packageAt + 1];
-  const functionAt = process.argv.indexOf("--function");
-  const functionId = functionAt === -1 ? "" : process.argv[functionAt + 1];
-  if (!file || !functionId) {
-    console.error("usage: node packages/naive/src/checks/check-nouns.ts --package <file> --function <id> [--record]");
-    process.exit(2);
-  }
-  const problems = checkOntology(root);
-  if (problems.length) { console.error(problems.join("\n")); process.exit(1); }
-  try {
-    const verdict = decidePackage(resolve(file), functionId, { root, record: process.argv.includes("--record") });
-    console.log(JSON.stringify(verdict, null, 2));
-    process.exit(verdict.verdict === "admit" ? 0 : 1);
-  } catch (e) {
-    console.error(e instanceof Error ? e.message : String(e));
-    process.exit(2);
-  }
-}
+/** The ontology, read from the copy of the repository at dir. */
+export const ontologyAt = Effect.fn("readOntology")(function* (dir: string): Effect.fn.Return<OntologyMetamodelOntology, CannotRun, "naive/VentureFs"> {
+  const file = join(dir, "packages/naive/src/terms/ontology.json");
+  return (yield* readJson(file).pipe(Effect.mapError((e) => new CannotRun({ message: describe(e), cause: e })))) as OntologyMetamodelOntology;
+});
 
-const walk = (p: string): string[] => statSync(p).isDirectory()
-  ? readdirSync(p).flatMap((e) => walk(join(p, e)))
-  : /\.(mdx?|json|mjs)$/.test(p) ? [p] : [];
-const files = check.map((c) => join(root, c)).filter(existsSync).flatMap(walk)
-  .filter((f) => !f.endsWith("packages/naive/src/terms/ontology.json") && !f.endsWith("check-nouns.ts"));
-const errors: string[] = [];
-for (const n of nouns) {
-  if (!n.retired_pattern) continue;
-  const re = new RegExp(n.retired_pattern, "i");
-  for (const f of files) readFileSync(f, "utf8").split("\n").forEach((line, i) => {
-    if (re.test(line) && !/\(was|retired/i.test(line)) errors.push(`${f.slice(root.length)}:${i + 1}: retired noun "${n.noun}" (use ${n.replaced_by})`);
+/** Every file the ontology's `check` list covers: a folder is walked, a file is taken as it is. */
+const checkedFiles = Effect.fnUntraced(function* (dir: string, check: readonly string[]): Effect.fn.Return<string[], never, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const walk = Effect.fnUntraced(function* (p: string): Effect.fn.Return<string[], never, "naive/VentureFs"> {
+    if (yield* fs.isDirectory(p)) {
+      const out: string[] = [];
+      for (const e of yield* fs.list(p).pipe(Effect.orElseSucceed((): string[] => []))) out.push(...(yield* walk(join(p, e))));
+      return out;
+    }
+    return /\.(mdx?|json|mjs)$/.test(p) ? [p] : [];
   });
-}
-// Layer references (packages/naive/src/records/layers/<layer>/references), and those of any kit inside a function module
-// (packages/naive/src/functions/<function>/kits/<kit>/references).
-const sub = (d: string) => existsSync(join(root, d)) ? readdirSync(join(root, d)) : [];
-const LAYERS = "packages/naive/src/records/layers", FUNCTIONS = "packages/naive/src/functions";
-const refFiles = [...sub(LAYERS).map((l) => join(LAYERS, l, "references/references.json")),
-  ...sub(FUNCTIONS).flatMap((f) => sub(join(FUNCTIONS, f, "kits")).map((k) => join(FUNCTIONS, f, "kits", k, "references/references.json")))];
-const known = new Set(refFiles.filter((f) => existsSync(join(root, f)))
-  .flatMap((f) => (JSON.parse(readFileSync(join(root, f), "utf8")) as Reference).references.map((r) => r.id)));
-for (const n of nouns) for (const r of n.references ?? []) if (!known.has(r)) errors.push(`packages/naive/src/terms/ontology.json: ${n.noun} cites unknown reference ${r}`);
-errors.push(...checkOntology(root));
+  const out: string[] = [];
+  for (const c of check) {
+    const at = join(dir, c);
+    if (!(yield* fs.exists(at))) continue;
+    out.push(...(yield* walk(at)));
+  }
+  return out;
+});
 
-if (errors.length) { console.error(errors.join("\n")); process.exit(1); }
-console.log(`${nouns.length} nouns (${nouns.filter((n) => n.status === "retired").length} retired), ${files.length} files checked: no retired noun in use, every reference resolves.`);
+/** Every reference id the layers and the function kits hold. */
+const knownReferences = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<Set<string>, CannotRun, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const sub = (d: string) => fs.list(join(dir, d)).pipe(Effect.orElseSucceed((): string[] => []));
+  const refFiles = [...(yield* sub(LAYERS)).map((l) => join(LAYERS, l, "references/references.json"))];
+  for (const f of yield* sub(FUNCTIONS)) for (const k of yield* sub(join(FUNCTIONS, f, "kits"))) refFiles.push(join(FUNCTIONS, f, "kits", k, "references/references.json"));
+  const known = new Set<string>();
+  for (const f of refFiles) {
+    if (!(yield* fs.exists(join(dir, f)))) continue;
+    const body = (yield* readJson(join(dir, f)).pipe(Effect.mapError((e) => new CannotRun({ message: describe(e), cause: e })))) as Reference;
+    for (const r of body.references) known.add(r.id);
+  }
+  return known;
+});
+
+/** Every retired noun in use, every unknown reference a noun cites, and the membership rules. */
+export const checkNouns = Effect.fn("checkNouns")(function* (dir: string): Effect.fn.Return<{ errors: string[], files: number, nouns: readonly OntologyMetamodelNoun[] }, CannotRun, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const { check, nouns } = yield* ontologyAt(dir);
+  const files = (yield* checkedFiles(dir, check))
+    .filter((f) => !f.endsWith("packages/naive/src/terms/ontology.json") && !f.endsWith("check-nouns.ts"));
+  const errors: string[] = [];
+  // Every checked file is read once, and then each retired noun reads them all, so the findings come noun by noun.
+  const texts: { file: string, lines: string[] }[] = [];
+  for (const f of files) {
+    const text = yield* fs.readText(f).pipe(Effect.mapError((e) => new CannotRun({ message: describe(e), cause: e })));
+    texts.push({ file: f, lines: text.split("\n") });
+  }
+  for (const n of nouns) {
+    if (!n.retired_pattern) continue;
+    const re = new RegExp(n.retired_pattern, "i");
+    for (const { file, lines } of texts) lines.forEach((line, i) => {
+      if (re.test(line) && !/\(was|retired/i.test(line)) errors.push(`${file.slice(dir.length)}:${i + 1}: retired noun "${n.noun}" (use ${n.replaced_by})`);
+    });
+  }
+  const known = yield* knownReferences(dir);
+  for (const n of nouns) for (const r of n.references ?? []) if (!known.has(r)) errors.push(`packages/naive/src/terms/ontology.json: ${n.noun} cites unknown reference ${r}`);
+  errors.push(...checkOntology(dir));
+  return { errors, files: files.length, nouns };
+});
+
+const program: Effect.Effect<void, CannotRun, "naive/VentureFs"> = Effect.gen(function* () {
+  if (process.argv.includes("--md")) {
+    const { nouns } = yield* ontologyAt(root);
+    // Stdout to a pipe is asynchronous, so process.exit right after console.log drops what the reader has not taken
+    // yet: test.mjs then compared a cut render with ontology.md and failed at random. Exit only once it is written.
+    yield* Effect.promise(() => new Promise((done) => process.stdout.write(glossary(nouns), done)));
+    return;
+  }
+  const packageAt = process.argv.indexOf("--package");
+  if (packageAt !== -1) {
+    const file = process.argv[packageAt + 1];
+    const functionAt = process.argv.indexOf("--function");
+    const functionId = functionAt === -1 ? "" : process.argv[functionAt + 1];
+    if (!file || !functionId) {
+      console.error("usage: node packages/naive/src/checks/check-nouns.ts --package <file> --function <id> [--record]");
+      process.exitCode = 2;
+      return;
+    }
+    const problems = checkOntology(root);
+    if (problems.length) { console.error(problems.join("\n")); process.exitCode = 1; return; }
+    const verdict = yield* Effect.try({
+      try: () => decidePackage(resolve(file), functionId, { root, record: process.argv.includes("--record") }),
+      catch: (e) => new CannotRun({ message: e instanceof Error ? e.message : String(e), cause: e }),
+    });
+    console.log(JSON.stringify(verdict, null, 2));
+    process.exitCode = verdict.verdict === "admit" ? 0 : 1;
+    return;
+  }
+  const { errors, files, nouns } = yield* checkNouns(root);
+  if (errors.length) { console.error(errors.join("\n")); process.exitCode = 1; return; }
+  console.log(`${nouns.length} nouns (${nouns.filter((n) => n.status === "retired").length} retired), ${files} files checked: no retired noun in use, every reference resolves.`);
+});
+
+await runMain(program.pipe(Effect.catchTag("CannotRun", (e) => Effect.sync(() => { console.error(e.message); process.exitCode = 2; }))));
