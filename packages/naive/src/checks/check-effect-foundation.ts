@@ -65,7 +65,7 @@ const RUNNERS = new Set(["runSync", "runPromise", "runFork", "runSyncExit", "run
 const PRINTS = new Set(["log", "error", "warn"]);
 
 export type PatternId = "fs-sync" | "throw-error" | "run-effect" | "async-fn" | "spawn-sync" | "console" | "gen-wrapper";
-export type Pattern = { readonly id: PatternId; readonly says: string; readonly atEdge: boolean };
+export type Pattern = { readonly id: PatternId; readonly says: string; readonly everywhere: boolean };
 export type Counts = Readonly<Partial<Record<PatternId, number>>>;
 export type Found = Readonly<Record<string, Counts>>;
 export interface Baseline {
@@ -73,19 +73,19 @@ export interface Baseline {
   readonly files: Readonly<Record<string, Counts>>;
 }
 
-/** The patterns, in report order. `atEdge` false means an entry point may hold it and is not counted. */
+/** The patterns, in report order. `everywhere` false means an entry point may hold it and is not counted there. */
 export const PATTERNS: readonly Pattern[] = [
-  { id: "fs-sync", says: "a synchronous node:fs call; reach files through VentureFs (core/effect/fs.ts)", atEdge: true },
-  { id: "throw-error", says: "`throw new Error`; fail with a tagged error from core/effect/errors.ts", atEdge: true },
-  { id: "run-effect", says: "runSync, runPromise or Effect.run* away from an entry point; run an effect at the edge", atEdge: false },
-  { id: "async-fn", says: "an async function; return an Effect and let the edge run it", atEdge: true },
-  { id: "spawn-sync", says: "spawnSync, execSync or execFileSync; start a process through the host's hooks", atEdge: true },
-  { id: "console", says: "console.log, .error or .warn away from an entry point; only the edge prints", atEdge: false },
-  { id: "gen-wrapper", says: "a function whose body is only `return Effect.gen(...)`; use Effect.fn or Effect.fnUntraced", atEdge: true },
+  { id: "fs-sync", says: "a synchronous node:fs call; reach files through VentureFs (core/effect/fs.ts)", everywhere: true },
+  { id: "throw-error", says: "`throw new Error`; fail with a tagged error from core/effect/errors.ts", everywhere: true },
+  { id: "run-effect", says: "runSync, runPromise or Effect.run* away from an entry point; run an effect at the edge", everywhere: false },
+  { id: "async-fn", says: "an async function; return an Effect and let the edge run it", everywhere: true },
+  { id: "spawn-sync", says: "spawnSync, execSync or execFileSync; start a process through the host's hooks", everywhere: true },
+  { id: "console", says: "console.log, .error or .warn away from an entry point; only the edge prints", everywhere: false },
+  { id: "gen-wrapper", says: "a function whose body is only `return Effect.gen(...)`; use Effect.fn or Effect.fnUntraced", everywhere: true },
 ];
 
 const IDS: readonly PatternId[] = PATTERNS.map((p) => p.id);
-const EVERYWHERE = new Set(PATTERNS.filter((p) => p.atEdge).map((p) => p.id));
+const EVERYWHERE = new Set(PATTERNS.filter((p) => p.everywhere).map((p) => p.id));
 const under = (file: string, folder: string): boolean => file === folder || file.startsWith(`${folder}/`);
 
 /** True when the file is an entry point: a program's own beginning, named in ENTRY_POINTS. */
