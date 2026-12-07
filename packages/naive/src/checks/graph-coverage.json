@@ -5,6 +5,7 @@
     "graph:role": "role",
     "graph:route": "route",
     "graph:worker": "worker",
+    "schema:connection.schema.json#status": "connection",
     "schema:decision-record.schema.json#status": "decision",
     "schema:role.schema.json#status": "role",
     "schema:worker.schema.json#status": "worker"
@@ -24,7 +25,6 @@
     "schema:bet.schema.json#resolution.outcome": "payload: what a person's act on another node carries, not a state of its own",
     "schema:bet.schema.json#status": "not-built: its table is the hand-written LIFECYCLE in engine/bets.ts (audit rank 5)",
     "schema:bug.schema.json#status": "not-built: a record status any write may set to any value; it needs a transitions block and a generated kind (audit rank 11)",
-    "schema:connection.schema.json#status": "not-built: a record status any write may set to any value; it needs a transitions block and a generated kind (audit rank 11)",
     "schema:deal.schema.json#status": "not-built: a record status any write may set to any value; it needs a transitions block and a generated kind (audit rank 11)",
     "schema:decision-record.schema.json#provenance.phase": "reference: names a phase of the business, so it becomes an edge to the business node",
     "schema:decision-record.schema.json#reopened[].phase": "reference: names a phase of the business, so it becomes an edge to the business node",
