@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { PACKAGE_FUNCTION } from "../core/venture-paths.ts";
 import { routes } from "../records/routes/routes.ts";
+import { connectionErrors } from "./check-connections.ts";
 import type { CapabilityCluster, Connection } from "../records/types/records.d.ts";
 
 const repo = new URL("../../../../", import.meta.url).pathname;
@@ -27,7 +28,7 @@ const run = (args: string[], env: Record<string, string> = {}) => {
 
 /** A connection that keeps every rule: a send, a payment and a signature with their classes, authority over one field the source map gives to its source. */
 const good = (): Connection => ({
-  id: "mailer", title: "Product email", cluster: "messaging-delivery", system: "the venture's email provider", integration: "filesystem", source: "mail-sync", status: "planned",
+  id: "mailer", title: "Product email", cluster: "messaging-delivery", system: "the venture's email provider", integration: "filesystem", source: "mail-sync", status: "declared",
   authoritative_for: [{ record: "customer", attribute: "email" }],
   sync: { direction: "tool-to-repo", references_only: true },
   access: { reads: [{ what: "delivery status", scope: "messages:read" }], writes: [{ what: "send a message", scope: "messages:send" }] },
@@ -61,10 +62,22 @@ function venture(change: (_c: Connection) => void = () => {}, map: unknown = sou
   return v;
 }
 const fails = (name: string, v: string, re: RegExp) => { const r = run([v]); t(name, r.status === 1 && re.test(r.out), r); };
+/** connectionErrors is exported and pure, so a record the schema never saw reaches its status rule (EE-307). */
+const statusFinding = connectionErrors({ ...good(), status: "planned" as Connection["status"] }, sourceMap(), new Set(["public-commitment", "spend-money", "legal-or-terms"]));
 
 try {
   const clean = run([venture()]);
-  t("a connection that keeps every rule passes", clean.status === 0 && /1 connections in 1 ventures/.test(clean.out), clean);
+  t("a connection that keeps every rule passes", clean.status === 0 && /1 connections in 1 ventures, 0 connected/.test(clean.out), clean);
+  const live = run([venture((c) => { c.status = "connected"; })]);
+  t("the summary counts the connected connections, the only ones a sandbox policy may name (EE-307)", live.status === 0 && /1 connections in 1 ventures, 1 connected/.test(live.out), live);
+
+  // The states are the connection kind's (EE-307), and a word from before it names naive upgrade.
+  for (const status of ["declared", "connected", "failing", "revoked"] as const) {
+    t(`status ${status} passes`, run([venture((c) => { c.status = status; })]).status === 0);
+  }
+  fails("the status word from before EE-307 fails the schema", venture((c) => { (c as { status: string }).status = "planned"; }), /is not one of/);
+  t("connectionErrors names a status the connection kind does not know, for a caller that passed no schema check",
+    statusFinding.some((e) => /is not one of declared, connected, failing, revoked, the states of the connection kind: run naive upgrade/.test(e)), statusFinding);
   const here = run([join(repo, "packages/naive/src/records/examples")]);
   t("the repository's catalog and example ventures pass", here.status === 0 && /6 capability clusters/.test(here.out), here);
 

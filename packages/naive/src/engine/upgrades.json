@@ -96,6 +96,14 @@
       "decision": "EE-235"
     },
     {
+      "id": "connection-states",
+      "module": "packages/naive/src/engine/migrations/connection-states.ts",
+      "package": "it",
+      "from": "0.1.0",
+      "to": "0.2.0",
+      "decision": "EE-307"
+    },
+    {
       "id": "stakeholder-audiences",
       "module": "packages/naive/src/engine/migrations/stakeholder-audiences.ts",
       "package": "investors",
@@ -162,7 +170,7 @@
       "channel": "stable"
     },
     "it": {
-      "version": "0.1.0",
+      "version": "0.2.0",
       "channel": "stable"
     },
     "sales": {
