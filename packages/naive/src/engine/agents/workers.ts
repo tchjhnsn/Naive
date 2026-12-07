@@ -70,6 +70,7 @@ import { TEAMS, readTeam, vacantSeat } from "./teams.ts";
 import { eventBetween, fieldRules, transition, worker, REGISTERED as WORKER_KIND } from "../kinds/worker.ts";
 import type { Actor, Phase, WorkerEvent } from "../kinds/worker.ts";
 import { targetAdmission } from "../kinds/target-part.ts";
+import { connectionAdmission } from "../kinds/connection.ts";
 import { roleAdmission } from "../kinds/role.ts";
 import { permissionAdmission } from "../kinds/permission.ts";
 import { reachCheck } from "../permissions.ts";
@@ -834,7 +835,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 export const defaultSponsor = (dir: string): string => founderName(dir);
 
 /**
- * Loads every node kind into the door's registry (engine/kinds/index.ts) and the worker's, the target part's, the role's and the permission configuration's decoders. The router already imports this module, so a
+ * Loads every node kind into the door's registry (engine/kinds/index.ts) and the decoders of the worker, the target
+ * part, the connection, the role and the permission configuration. The router already imports this module, so a
  * write finds the decoders without a new import from the router into the kinds. Called once.
  *
  * The permission decoder measures the ceiling against the business the write lands in, which the door hands it as
@@ -844,6 +846,7 @@ export function loadAuthority(): void {
   registerKinds();
   registerDecoder("worker", (before, after, actor) => workerAdmission(before as Worker | null, after as Worker, actor));
   registerDecoder("target-architecture", (before, after, actor) => targetAdmission(before, after, actor));
+  registerDecoder("connection", (before, after, actor) => connectionAdmission(before, after, actor));
   registerDecoder("role", (before, after, actor) => roleAdmission(before, after, actor));
   // The agents know what a role derives, so the derivation is handed to the framework's measurement here (EE-308).
   registerDecoder("permission", (before, after, actor, where) =>

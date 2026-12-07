@@ -10,6 +10,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { REGISTERED as CONNECTION } from "./kinds/connection.ts";
 import { REGISTERED as DECISION } from "./kinds/decision.ts";
 import { REGISTERED as PERMISSION } from "./kinds/permission.ts";
 import { REGISTERED as ROLE } from "./kinds/role.ts";
@@ -21,8 +22,8 @@ import type { KindId, RegisteredKind } from "../platform/graph/machine.ts";
 
 export const PAGE = "docs/reference/AUTHORITY.md";
 
-/** The kinds a venture's door admits today: the decision, the role, the permission configuration, the worker and the target part. */
-export const KINDS: readonly RegisteredKind[] = [...DECISION, ...ROLE, ...PERMISSION, ...WORKER, ...TARGET].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+/** The kinds a venture's door admits today: the connection, the decision, the role, the permission configuration, the worker and the target part. */
+export const KINDS: readonly RegisteredKind[] = [...CONNECTION, ...DECISION, ...ROLE, ...PERMISSION, ...WORKER, ...TARGET].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
 const byText = (by: Authority): string => (by.who === "system" ? `system ${by.id}` : by.who === "party" ? `party ${by.field}` : by.who);
 const cell = (s: string): string => s.replace(/\|/g, "\\|").replace(/\n/g, " ");

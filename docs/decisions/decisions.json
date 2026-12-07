@@ -6394,6 +6394,44 @@
       ]
     },
     {
+      "id": "EE-310",
+      "date": "2026-12-07",
+      "decision": "A connection is a node kind of the venture graph, `connection`, with four states and an absent one: declared, connected, failing and revoked, which is absorbing. Only a person connects a tool for a connection or revokes one, and an agent is refused rather than held, because connecting grants reach to an outside system; calls failing and succeeding again are observations the system that called it fires. The record's status holds those four words, so `planned` becomes `declared` and `disconnected` becomes `revoked` (migration connection-states, it 0.2.0). Every write of `it/connections/<id>.json` is admitted at the one door, which decodes it into the one event between the two statuses. `providerProfiles` is joined into `policyFor`, so a worker's sandbox policy names only the connections its function owns that are connected: names and hosts, never a credential.",
+      "why": "K7 of the plugin setup build plan (docs/design/PLUGIN_SETUP_BUILD_PLAN_2026-12-06.md) and section 3.3.1 of its spec: a connection had no lifecycle, so nothing said when a tool could be used, and the provider profiles EE-304 added were not wired into the sandbox policy. The states and who may fire each event are the statechart TLC checked in docs/design/models/plugin-setup/connection/Connection.tla, whose rule UsedOnlyWhenConnected is what the policy join enforces.",
+      "status": "in-force",
+      "related": [
+        "EE-300",
+        "EE-304",
+        "EE-305"
+      ],
+      "affects": [
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/kinds/connection.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/migrations/connection-states.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/runtime-policy.ts",
+          "root": "repo",
+          "expect": "exists"
+        },
+        {
+          "kind": "path",
+          "target": "packages/naive/src/engine/runtime-providers.ts",
+          "root": "repo",
+          "expect": "exists"
+        }
+      ]
+    },
+    {
       "id": "EE-312",
       "date": "2026-12-07",
       "decision": "A document rung is a node kind of the venture graph, `document` (packages/naive/src/engine/kinds/document.ts): one node per ladder rung of one document kind, with five states, missing, drafted, approved, stale and published. Anyone drafts a rung from the business's records once the rung below it is approved; only a person approves one, by writing approved_by on its artifact record, and an agent's attempt is held as a draft; publishing is a public commitment a person makes and only once a public-commitment decision is decided, so an agent is refused with person-originates, the first shipped row of that refuse rule. A section of a document kind binds the records it reads, resolved through packages/naive/src/engine/document-sources.ts, and the element graph carries a binds edge from each document node to each record type its sections read, beside the reads edge the anatomy's document-kinds part already reads. A bound record whose bytes moved since the rung was built marks that rung stale, and every rung above it with it, which is what keeps the ladder's invariant that a rung above an unapproved rung cannot stand. A section may also carry a `requires`, the EE-217 shape with one key that shape cannot say, `status`: the statuses the records the section binds must hold. The product roadmap's four sections that bind a version scope require it committed or shipped.",
