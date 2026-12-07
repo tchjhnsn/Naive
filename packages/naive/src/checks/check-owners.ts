@@ -15,11 +15,12 @@
 // A person named by name is not checked against a register: Naive keeps none of people by name.
 //
 // Findings exit 1; a venture whose files cannot be read exits 2. --json prints { ok, errors, owned }.
+//
+// It reads the owners record through VentureFs (EE-125), and the CLI runs that one Effect at the edge.
 
-import { existsSync } from "node:fs";
 import { Effect } from "effect";
 import { CannotRun } from "../core/effect/errors.ts";
-import { readJson } from "../core/effect/fs.ts";
+import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { describe, runMain } from "../core/effect/run.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { validateValue } from "../records/validate.ts";
@@ -27,8 +28,9 @@ import { OWNERS, ownerInputs, ownerProblems, resolveOwners } from "../engine/ele
 
 /** The findings for one venture, and how many of its elements are owned. */
 export const checkOwners = Effect.fn("checkOwners")(function* (dir: string) {
+  const fs = yield* VentureFs;
   const file = ventureFile(dir, OWNERS);
-  const record = existsSync(file) ? yield* readJson(file).pipe(Effect.mapError((e) => new CannotRun({ message: `${OWNERS}: ${describe(e)}`, cause: e }))) : null;
+  const record = (yield* fs.exists(file)) ? yield* readJson(file).pipe(Effect.mapError((e) => new CannotRun({ message: `${OWNERS}: ${describe(e)}`, cause: e }))) : null;
   const schema = record === null ? { status: 0, stdout: "", stderr: "" } : validateValue("element-owners.schema.json", record);
   if (schema.status !== 0) return { errors: `${schema.stdout}${schema.stderr}`.trim().split("\n").map((e) => `${OWNERS}: ${e}`), owned: 0 };
   const inputs = yield* ownerInputs(dir);

@@ -75,7 +75,7 @@ export interface LoopStep {
   readonly due: string,
 }
 /** A step and what the tick did with it. */
-export interface LoopResult extends LoopStep { readonly did: "started-done" | "started-failed" | "asked" | "skipped" | "nothing" }
+export interface LoopResult extends LoopStep { readonly did: "started-done" | "started-failed" | "started-waiting" | "asked" | "skipped" | "nothing" }
 /** Starts one due workflow and returns its exit code. */
 /**
  * Starts one due workflow and returns its exit code. A starter whose `records` is true records the run itself (the
@@ -165,6 +165,8 @@ export const planFor = Effect.fnUntraced(function* (dir: string, now: string, ca
 /**
  * Starts the workflow as its function agent through the observed runner (EE-256), in its own process, which records the
  * run with its proof. Exit 0 when the run verifies, 1 when it failed or does not verify, 3 when it did not start.
+ * It passes no --wait, so a person's step is skipped for a person and this starter never reports a waiting run; a
+ * starter of a caller's own that passes it is reported as started-waiting, and no run is recorded for it.
  */
 export const startAgent: Starter = Object.assign((dir: string, step: LoopStep) => {
   const p = spawnSync(process.execPath, [fileURLToPath(new URL("./workflow-run.ts", import.meta.url)), dir, step.workflow, "--as", step.role], { stdio: ["ignore", "inherit", "inherit"] });
@@ -199,9 +201,10 @@ export const tick = Effect.fn("tick")(function* (dir: string, now: string, opts:
         started++;
         const code = yield* Effect.try({ try: () => start(dir, s), catch: (cause) => cause }).pipe(Effect.orElseSucceed(() => 3));
         // The run is recorded when it ends, so the agent's own writes do not make its event workflow due again. The
-        // observed runner records its own run; a start that did not run is recorded here as failed.
-        if (!start.records || code === 3) yield* recordRun(dir, { workflow: s.workflow, at: clock(), outcome: code === 0 ? "done" : "failed", by: s.role });
-        out.push({ ...s, did: code === 0 ? "started-done" : "started-failed" });
+        // observed runner records its own run; a start that did not run is recorded here as failed. A run that waits
+        // on a person (exit 4) recorded nothing and is still open, so nothing is recorded for it either.
+        if ((!start.records && code !== 4) || code === 3) yield* recordRun(dir, { workflow: s.workflow, at: clock(), outcome: code === 0 ? "done" : "failed", by: s.role });
+        out.push({ ...s, did: code === 0 ? "started-done" : code === 4 ? "started-waiting" : "started-failed" });
       } else out.push({ ...s, did: "nothing" });
     }
     return out;
