@@ -838,7 +838,7 @@ else if (cmd === "build" || cmd === "start") {
   // Offline sync with the business store (EE-178, packages/naive/src/engine/sync.ts). Refused in hosted mode.
   const args = rest.filter((a, i) => !(a === "--venture" || rest[i - 1] === "--venture"));
   const [what = "status", ...more] = args;
-  if (!["link", "pull", "push", "status"].includes(what)) { console.error("usage: naive sync link <business> [--host <url>] | pull | push | status [--json] [--venture <dir>]"); process.exit(2); }
+  if (!["link", "pull", "push", "reset", "status"].includes(what)) { console.error("usage: naive sync link <business> [--host <url>] | pull | push | reset --by <person> | status [--json] [--venture <dir>]"); process.exit(2); }
   process.exit(run("packages/naive/src/engine/sync.ts", [here(), what, ...more]));
 } else if (cmd === "lint") {
   const [what, ...args] = rest.filter((a, i) => !(a === "--venture" || rest[i - 1] === "--venture"));

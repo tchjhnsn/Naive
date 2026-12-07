@@ -3,7 +3,7 @@
 // file is the one table it asks now, at the start and the end of every pull and push.
 //
 //   transition({ s: "linked", point: "4" }, "pull-start", "agent")                                          // { to: "pulling" }
-//   transition({ s: "pulling", point: "4" }, "pull-done", "sync", { wrote: true, before: "4", after: "7", conflicts: 0 })   // { to: "linked", point: "7" }
+//   transition({ s: "pulling", point: "4" }, "pull-done", "sync", { before: "4", after: "7", conflicts: 0 })   // { to: "linked", point: "7" }
 //   transition({ s: "pushing", point: "4" }, "push-accepted", "sync", { before: "4", after: "6", conflicts: 0 })  // { to: "linked", point: "4" }: a push keeps the point
 //   transition({ s: "linked", point: "9" }, "reset", "person")                                              // { to: "linked", point: null }
 //
@@ -18,10 +18,10 @@
 // reset, is a person's alone: it clears the point after the host's own point went back (a store restored from a
 // backup), so the next pull reads the store from the start; an agent's reset is refused (`person-originates`).
 // Everything that ends a pull or a push is an observation the sync client itself fires (`system` `sync`), because it already happened at the
-// host; a person or an agent claiming it is refused (`wrong-party`). The guards are the sync point's rule:
+// host; a person or an agent claiming it is refused (`wrong-party`). The client fires `pull-done` only after its
+// loop over the store's answer ends, so a pull that stopped halfway fails before it and keeps its point; that
+// order is the client's, not a guard here. The guards are the sync point's rule:
 //
-//   - `writes-landed`: a pull moves the point only once every record it brought is written, conflicted or held,
-//     so a pull that stopped halfway runs again from where it was;
 //   - `point-forward`: the point never moves backward. A point is the host's opaque text; two points that are
 //     both decimal counts compare as numbers, and any other point is taken as the host gives it;
 //   - `point-kept`: a failed push and a failed pull leave the point where it was. An accepted push carries the
@@ -34,14 +34,15 @@
 // copy and three actions. Pull is pull-start then pull-done, which sets the point to the head; PushAccepted with
 // PointRule "keep" is push-accepted, whose reduce keeps the point; a refused push is push-stale, after which the model's own
 // note says the client pulls and pushes again. The table adds what the model leaves out: linking, a failure, the
-// retry bound and the conflicts a pull files, none of which moves the point. Sync.tla, with PointRule
+// retry bound and the conflicts a pull files, none of which moves the point, and a person's reset, which clears
+// the point after the host's own point went back. Sync.tla, with PointRule
 // "head-before-push", is the bug TLC found; that path cannot happen here, because no row of push-accepted moves the point.
 //
-// Not built: replay of a copy from the timeline, since a sync writes no events of its own yet, and `stored.intents`,
-// because `.naive/sync.json` is a derived file the data model names and no route writes, so the door never admits
-// a write of it.
+// Not built: replay of a copy from the timeline, since a sync writes no events of its own yet, and a `stored`
+// record, because `.naive/sync.json` is no record type of the data model and no route writes it, so the door never
+// admits a write of it; `phaseOf` reads the file's host and business directly, as the gap kind reads its evidence.
 
-import type { Actor, EventSpec, Instant, KindId, NodeKind, NodeState, Parsed, RegisteredKind, StepCtx } from "../../platform/graph/machine.ts";
+import type { Actor, EventSpec, Instant, KindId, NodeKind, Parsed, RegisteredKind, StepCtx } from "../../platform/graph/machine.ts";
 import { describe } from "../../platform/graph/machine.ts";
 
 export type Phase = "unlinked" | "linked" | "pulling" | "pushing" | "conflicted";
@@ -50,9 +51,8 @@ export const PHASES: readonly Phase[] = ["unlinked", "linked", "pulling", "pushi
 /** What the kind keeps: the sync point, the host's head as of the last pull that landed, or null before one. */
 export interface SyncCopyData { readonly point: string | null }
 
-/** What ends a pull or a push: whether every record landed, the point before and the one offered, and the open conflicts. */
+/** What ends a pull or a push: the point before and the one the host offered, the open conflicts, and the retries spent. */
 export interface Landing {
-  readonly wrote?: boolean;
   readonly before?: string | null;
   readonly after?: string | null;
   readonly conflicts?: number;
@@ -111,7 +111,7 @@ export const syncCopy: NodeKind<Phase, SyncCopyData, SyncCopyEvents> = {
   events: {
     link: anyone("anyone runs naive sync link; a signed-in member approves the code at the host"),
     "pull-start": anyone("anyone runs naive sync pull on a linked copy"),
-    "pull-done": seen("the sync client ends a pull once every record it brought has landed"),
+    "pull-done": seen("the sync client ends a pull once its loop over the store's answer has ended"),
     "pull-failed": seen("the sync client ends a pull that stopped, leaving the point where it was"),
     "push-start": anyone("anyone runs naive sync push on a linked copy"),
     "push-accepted": seen("the sync client records a push the host accepted"),
@@ -123,8 +123,8 @@ export const syncCopy: NodeKind<Phase, SyncCopyData, SyncCopyEvents> = {
   moves: [
     { from: "unlinked", on: "link", to: "linked" },
     { from: ["linked", "conflicted"], on: "pull-start", to: "pulling" },
-    { from: "pulling", on: "pull-done", to: "linked", when: ["writes-landed", "point-forward", "no-conflicts"] },
-    { from: "pulling", on: "pull-done", to: "conflicted", when: ["writes-landed", "point-forward", "conflicts-open"] },
+    { from: "pulling", on: "pull-done", to: "linked", when: ["point-forward", "no-conflicts"] },
+    { from: "pulling", on: "pull-done", to: "conflicted", when: ["point-forward", "conflicts-open"] },
     { from: "pulling", on: "pull-failed", to: "linked", when: ["point-kept", "no-conflicts"] },
     { from: "pulling", on: "pull-failed", to: "conflicted", when: ["point-kept", "conflicts-open"] },
     { from: ["linked", "conflicted"], on: "push-start", to: "pushing" },
@@ -137,26 +137,15 @@ export const syncCopy: NodeKind<Phase, SyncCopyData, SyncCopyEvents> = {
     { from: ["linked", "conflicted"], on: "reset", to: "same" },
   ],
   guards: {
-    "writes-landed": ({ payload }) => (landing(payload).wrote === true ? null : "the sync point moves only after every record the pull brought has landed"),
     "point-forward": ({ payload }) => (forward(landing(payload).before, landing(payload).after) ? null : "the sync point only moves forward"),
     "point-kept": ({ payload }) => ((landing(payload).after ?? null) === (landing(payload).before ?? null) ? null : "a failed pull or push leaves the point where it was"),
     "conflicts-open": ({ payload }) => (open(payload) > 0 ? null : "no conflict decision is open"),
     "no-conflicts": ({ payload }) => (open(payload) === 0 ? null : "a conflict decision is still open for a person"),
     "retries-left": ({ payload }) => ((landing(payload).retries ?? 0) < MAX_RETRIES ? null : `the store moved again after ${MAX_RETRIES} retries`),
   },
-  // Only a pull that landed moves the point, to what the host offered, and only a person's reset clears it. Every
+  // Only a pull that ended moves the point, to what the host offered, and only a person's reset clears it. Every
   // other event keeps it, an accepted push included, whatever point the host answered.
   reduce: (data, event): SyncCopyData => (event.kind === "pull-done" ? { point: event.payload.after ?? null } : event.kind === "reset" ? { point: null } : data),
-  stored: {
-    record: "sync-state",
-    read: (record: unknown): { s: Phase; data: SyncCopyData } | null => {
-      if (record === null || typeof record !== "object" || Array.isArray(record)) return null;
-      const r = record as Record<string, unknown>;
-      if (typeof r["host"] !== "string" || typeof r["business"] !== "string") return null;
-      return { s: "linked", data: { point: typeof r["point"] === "string" ? r["point"] : null } };
-    },
-    write: (state: NodeState<Phase, SyncCopyData>): Readonly<Record<string, unknown>> => ({ point: state.data.point }),
-  },
 };
 
 /** The events that move the point, read off the table: the ones whose reduce sets it. */
@@ -172,8 +161,9 @@ const actorOf = (by: By): Actor => (by === "person" ? { kind: "person", id: "a p
 
 /** The state a working copy's sync file and its open conflict decisions claim. `state` is the parsed sync file, or null. */
 export function phaseOf(state: unknown, openConflicts: number): Phase {
-  const read = syncCopy.stored?.read(state) ?? null;
-  if (!read) return "unlinked";
+  if (state === null || typeof state !== "object" || Array.isArray(state)) return "unlinked";
+  const r = state as Record<string, unknown>;
+  if (typeof r["host"] !== "string" || typeof r["business"] !== "string") return "unlinked";
   return openConflicts > 0 ? "conflicted" : "linked";
 }
 

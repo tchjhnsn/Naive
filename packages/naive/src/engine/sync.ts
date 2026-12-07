@@ -41,7 +41,7 @@ import { blobHash, hasBlobEffect, readBlobEffect, writeBlobEffect } from "../cor
 import { IoError, NotFound, ParseError, Refused, SchemaInvalid } from "../core/effect/errors.ts";
 import { VentureFs } from "../core/effect/fs.ts";
 import { runPromise } from "../core/effect/run.ts";
-import { entriesEffect, recordEffect, type Entry } from "../core/provenance.ts";
+import { actingAgent, entriesEffect, recordEffect, type Entry } from "../core/provenance.ts";
 import { HostedRefusal, isHosted } from "../core/runtime.ts";
 import { logicalFiles, ventureFile } from "../core/venture-paths.ts";
 import { globRegExp, pathKind, schemaNameOf, VENTURE_PREFIX, venturePaths, readDataModel } from "../records/index.ts";
@@ -141,6 +141,8 @@ export function api(host: string, token: string, http: Http = httpFetch): Api {
       const r = yield* sent({ method: "GET", url: at(`/changes${since ? `?since=${encodeURIComponent(since)}` : ""}`), headers }, "reading what changed");
       const b = json(r.body);
       if (!isObj(b) || typeof b.point !== "string" || !Array.isArray(b.records)) return yield* Effect.fail(syncRefused("the host's changes answer has no point and records"));
+      const bad = b.records.findIndex((row) => !isObj(row) || typeof row.path !== "string" || !row.path || !("content" in row));
+      if (bad >= 0) return yield* Effect.fail(syncRefused(`the host's changes answer has a row with no path or no content (row ${bad + 1}), so this pull wrote nothing`));
       return b as unknown as ChangesReply;
     }),
     push: Effect.fnUntraced(function* (body: PushBody): Effect.fn.Return<PushReply, Refused> {
@@ -431,11 +433,9 @@ const pulled = Effect.fnUntraced(function* (dir: string, o: Options, s: SyncStat
   const out: PullResult = { point: got.point, written: [], unchanged: [], skipped: [], conflicts: [], files: [] };
   const bases = { ...s.bases };
   const provenanceLog = yield* entriesEffect(dir);
-  /** Every record of the answer that has landed: written, already current, skipped or held back. */
-  let landed = 0;
 
   for (const r of got.records) {
-    if (!syncable(r.path, r.content)) { out.skipped.push({ path: r.path, why: "not a record this working copy syncs" }); landed++; continue; }
+    if (!syncable(r.path, r.content)) { out.skipped.push({ path: r.path, why: "not a record this working copy syncs" }); continue; }
     const file = ventureFile(dir, r.path);
     const had = bases[r.path];
     const baseCopy = had ? yield* baseContent(dir, had) : undefined;
@@ -457,7 +457,6 @@ const pulled = Effect.fnUntraced(function* (dir: string, o: Options, s: SyncStat
       (out.quarantined ??= []).push({ path: r.path, why: quarantineWhy(screen), ...(filed[0] ? { decision: filed[0].id } : {}) });
       log(`  ${r.path}: ${quarantineWhy(screen)}, so the local copy stands and a decision holds the store's`);
       if (store !== undefined) bases[r.path] = { version: r.version, sha256: yield* writeBlobEffect(dir, bytesOf(store)) };
-      landed++;
       continue;
     }
 
@@ -499,7 +498,6 @@ const pulled = Effect.fnUntraced(function* (dir: string, o: Options, s: SyncStat
       }
       out.written.push({ path: r.path, how });
     }
-    landed++;
 
     // The base is the store's copy at the version just seen, whatever the file now holds.
     if (store === undefined) Reflect.deleteProperty(bases, r.path);
@@ -516,10 +514,11 @@ const pulled = Effect.fnUntraced(function* (dir: string, o: Options, s: SyncStat
     }
   }
 
-  // The kind moves the point: forward only, and only once every record of the answer has landed. The state after it
-  // is linked, or conflicted while a conflict decision is still open.
+  // The loop has ended, so every record of the answer was written, already current, skipped or held back: a record
+  // that could not be handled failed the pull above, before this line, and kept the point. The kind moves the point
+  // forward only. The state after it is linked, or conflicted while a conflict decision is still open.
   const open = (yield* openConflicts(dir)).length;
-  const done = yield* ask({ s: "pulling", point: s.point }, "pull-done", "sync", { wrote: landed === got.records.length, before: s.point, after: got.point, conflicts: open });
+  const done = yield* ask({ s: "pulling", point: s.point }, "pull-done", "sync", { before: s.point, after: got.point, conflicts: open });
   yield* writeState(dir, { ...s, bases, point: done.point });
   return { ...out, point: done.point ?? got.point };
 });
@@ -659,8 +658,10 @@ export type ResetResult = { business: string; was: string | null; point: null };
 export const reset = Effect.fnUntraced(function* (dir: string, by: string): Effect.fn.Return<ResetResult, SyncFailure, "naive/VentureFs"> {
   yield* hostedRefusal("reset");
   if (!by.trim()) return yield* Effect.fail(syncRefused(`only a person resets the sync point: pass --by <your name>`));
+  // Who is acting: a process that says an agent is acting fires the kind's reset as an agent, and the kind refuses it.
+  const acting = yield* Effect.sync(() => actingAgent(by));
   const s = yield* readState(dir);
-  const moved = yield* ask(yield* standing(s, dir), "reset", "person");
+  const moved = yield* ask(yield* standing(s, dir), "reset", acting ? "agent" : "person");
   if (!s) return yield* Effect.fail(syncRefused(NOT_LINKED));
   yield* writeState(dir, { ...s, point: moved.point });
   return { business: s.business, was: s.point, point: null };

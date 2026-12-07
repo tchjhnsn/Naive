@@ -1,7 +1,7 @@
 // Tests the sync-copy kind (EE-178, EE-300, sync-copy.ts) over every state, event and actor, against the checked
-// model docs/design/models/sync/SyncFixed.tla: the sync point moves only at the end of a pull, only forward and only
-// once the pull's writes have landed, and an accepted push leaves it where the last pull put it (SeenUpToPoint). The
-// model's shortest bug path, a push that takes the host's head as the point, is a refusal now.
+// model docs/design/models/sync/SyncFixed.tla: the sync point moves only at the end of a pull and only forward, an
+// accepted push leaves it where the last pull put it whatever point the host answers (SeenUpToPoint), and only a
+// person resets it. The model's shortest bug path, a push that takes the host's head as the point, cannot happen.
 //
 //   node packages/naive/src/engine/kinds/sync-copy-test.ts
 
@@ -11,7 +11,7 @@ import { ACTORS, EVENTS, MAX_RETRIES, PHASES, REGISTERED, phaseOf, pointMoves, s
 let failed = 0;
 const expect = (name: string, ok: boolean, detail: unknown = ""): void => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${JSON.stringify(detail)}`}`); if (!ok) failed++; };
 
-const landed = { wrote: true, before: "4", after: "7", conflicts: 0 };
+const landed = { before: "4", after: "7", conflicts: 0 };
 const all = PHASES.flatMap((p) => EVENTS.flatMap((e) => ACTORS.map((a) => ({ p, e, a, r: transition({ s: p, point: "4" }, e, a, landed) }))));
 
 expect("the table breaks no rule every kind is held to", kindProblems(new Map(REGISTERED.map((k) => [k.id, k]))).length === 0, kindProblems(new Map(REGISTERED.map((k) => [k.id, k]))));
@@ -31,8 +31,6 @@ expect("an unlinked copy cannot pull or push", unlinkedPull.refused?.rule === "n
 const done = transition({ s: "pulling", point: "4" }, "pull-done", "sync", landed);
 expect("a pull that landed every record moves the point to the host's", done.to === "linked" && done.point === "7", done);
 expect("a first pull moves the point from none", transition({ s: "pulling", point: null }, "pull-done", "sync", { ...landed, before: null }).point === "7");
-const early = transition({ s: "pulling", point: "4" }, "pull-done", "sync", { ...landed, wrote: false });
-expect("the point never moves before the pull's writes have landed", early.refused?.rule === "guard" && early.point === "4" && /has landed/.test(early.refused.why), early);
 const back = transition({ s: "pulling", point: "7" }, "pull-done", "sync", { ...landed, before: "7", after: "4" });
 expect("the point never moves backward", back.refused?.rule === "guard" && back.point === "7" && /forward/.test(back.refused.why), back);
 expect("a pull that brought nothing new keeps the point", transition({ s: "pulling", point: "7" }, "pull-done", "sync", { ...landed, before: "7", after: "7" }).point === "7");
@@ -71,8 +69,8 @@ expect("a conflicted copy settles once no conflict decision is open, and not bef
   && transition({ s: "conflicted", point: "4" }, "conflicts-settled", "sync", { conflicts: 2 }).refused?.rule === "guard");
 const phase = (s: Parameters<typeof phaseOf>[0], n: number): Phase => phaseOf(s, n);
 expect("the state a sync file and its open conflict decisions claim", phase(null, 0) === "unlinked" && phase({ host: "h", business: "b", point: "3" }, 0) === "linked" && phase({ host: "h", business: "b", point: "3" }, 1) === "conflicted" && phase({ business: "b" }, 0) === "unlinked");
-expect("the record's bytes say which state and point they claim, and anything else claims none",
-  JSON.stringify(syncCopy.stored?.read({ host: "h", business: "b", point: "9" })) === JSON.stringify({ s: "linked", data: { point: "9" } }) && syncCopy.stored?.read({ point: "9" }) === null && syncCopy.stored?.read("x") === null);
+expect("a sync file with no host and business, or no sync file, claims no link", phase({ point: "9" }, 0) === "unlinked" && phase("x", 0) === "unlinked" && phase([], 0) === "unlinked");
+expect("the kind names no stored record: the sync file is no record type", syncCopy.stored === undefined);
 
 if (failed) { console.error(`\n${failed} failed`); process.exit(1); }
 console.log("\nsync-copy kind: all passed");

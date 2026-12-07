@@ -386,13 +386,14 @@ try {
 
   // The CLI runs in another process and talks to the server in this one, so it is never waited for with
   // spawnSync: that would block this process's event loop and the server could not answer.
-  const run = (script: string, ...a: string[]): Promise<{ status: number; stdout: string; stderr: string }> => new Promise((ok) => {
-    const child = spawn(process.execPath, [join(repo, script), ...a], { env: process.env, stdio: ["ignore", "pipe", "pipe"] });
+  const runAs = (env: NodeJS.ProcessEnv, script: string, ...a: string[]): Promise<{ status: number; stdout: string; stderr: string }> => new Promise((ok) => {
+    const child = spawn(process.execPath, [join(repo, script), ...a], { env, stdio: ["ignore", "pipe", "pipe"] });
     let stdout = "", stderr = "";
     child.stdout.on("data", (c: Buffer) => { stdout += c.toString("utf8"); });
     child.stderr.on("data", (c: Buffer) => { stderr += c.toString("utf8"); });
     child.on("close", (code) => ok({ status: code ?? 1, stdout, stderr }));
   });
+  const run = (script: string, ...a: string[]) => runAs(process.env, script, ...a);
   const cli = (dir: string, ...a: string[]) => run("packages/naive/src/interfaces/cli/naive.ts", "sync", ...a, "--venture", dir);
   const ran = await cli(laptop, "status");
   expect("naive sync status runs the engine behind the CLI", ran.status === 0 && ran.stdout.includes("lumen") && ran.stdout.includes(origin), (ran.stdout + ran.stderr).trim());
@@ -400,6 +401,19 @@ try {
   expect("naive sync with no such command says what there is", badCommand.status === 2 && /link <business>/.test(badCommand.stderr), badCommand.stderr.trim());
   const json = await cli(laptop, "pull", "--json");
   expect("naive sync pull --json answers one JSON object", json.status === 0 && Array.isArray(JSON.parse(json.stdout).written), (json.stdout + json.stderr).slice(0, 300));
+
+  // naive sync reset is a person's: an agent the environment names is refused by the kind, and a person's reset clears the point.
+  const west = workingCopy("west");
+  await link(west, "lumen", { host: origin, log: () => {}, sleep: async () => {} });
+  await pull(west, {});
+  const westPoint = readState(west)?.point ?? null;
+  const asAgent = await runAs({ ...process.env, MENTURA_ACTOR_ID: "strategy-agent" }, "packages/naive/src/interfaces/cli/naive.ts", "sync", "reset", "--by", "Torian", "--venture", west);
+  expect("naive sync reset by an acting agent is refused and the point stays", asAgent.status === 1 && /only a person moves the sync point back/.test(asAgent.stderr)
+    && westPoint !== null && readState(west)?.point === westPoint, { status: asAgent.status, stderr: asAgent.stderr.trim(), point: readState(west)?.point });
+  const unnamed = await cli(west, "reset");
+  expect("naive sync reset with no person named is refused", unnamed.status === 1 && /--by/.test(unnamed.stderr) && readState(west)?.point === westPoint, unnamed.stderr.trim());
+  const byPerson = await cli(west, "reset", "--by", "Torian");
+  expect("naive sync reset --by a person clears the point and says to pull", byPerson.status === 0 && /naive sync pull/.test(byPerson.stdout) && readState(west)?.point === null, (byPerson.stdout + byPerson.stderr).trim());
 
   // Every write a sync made is an ordinary line in the working copy's log, so the log still holds.
   const chain = await run("packages/naive/src/platform/check-provenance.ts", laptop);
