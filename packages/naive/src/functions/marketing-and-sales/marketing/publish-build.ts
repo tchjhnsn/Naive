@@ -35,6 +35,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join, relative, resolve } from "node:path";
 import { check, CONTENT, frontmatter } from "../../../engine/check-public.ts";
 import { gate as copyGate } from "./copy.ts";
+import { runSync } from "../../../core/effect/run.ts";
 import { leaks } from "../../../engine/check-leaks.ts";
 import { visibilityOf } from "../../../engine/visibility.ts";
 import { ventureFile } from "../../../core/venture-paths.ts";
@@ -128,7 +129,7 @@ export function build(channel: string, dir: string, opts: { out?: string, channe
   }
   // 0. copy: text before design (EE-216). A page is built only from words a person stands behind, unless that
   // person chose the one-shot path themselves, which the build record then carries.
-  const copy = copyGate(dir);
+  const copy = runSync(copyGate(dir));
   if (!copy.ok) return { ok: false, channel, stage: "copy", errors: copy.errors };
   // 1. gate
   const gate = check(dir);
@@ -153,7 +154,7 @@ export function build(channel: string, dir: string, opts: { out?: string, channe
   if (errors.length) return { ok: false, channel, stage: "verify", errors };
   // The copy gate again (docs/design/models/copy/Copy.tla): a section planned, or the one-shot choice taken
   // back, while the builders ran would otherwise leave a record that says what stage 0 saw and no longer holds.
-  const after = copyGate(dir);
+  const after = runSync(copyGate(dir));
   if (!after.ok || after.mode !== copy.mode || after.unapproved.join() !== copy.unapproved.join()) {
     return { ok: false, channel, stage: "copy", errors: [`the text changed while the pages were built (${copy.mode}, unapproved: ${copy.unapproved.join(", ") || "none"}; now ${after.mode}, unapproved: ${after.unapproved.join(", ") || "none"}): build again`, ...after.errors] };
   }

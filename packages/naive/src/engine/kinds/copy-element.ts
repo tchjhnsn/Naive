@@ -191,25 +191,43 @@ export interface ElementFacts {
 type Fired = { readonly event: EventOf<CopyEvents>; readonly actor: Actor };
 
 /**
- * What the business folder says happened to one element, in order: each decision filed (the second and later only
- * because the element was named), then what a person did on it, then the merge; then the record as it stands, or a
- * held draft of it. Pure.
+ * What the business folder says happened to one element, in order. First the questions a person closed: each one
+ * filed (the second and later only because the element was named), withdrawn questions before decided ones, then
+ * what the person did and the merge. Then the record as it stands, or its removal after a merge. Then each question
+ * still asked, and last a held draft. A question still open comes after everything closed, whatever its id or its
+ * place in the folder, so a decision of any id open over the record reads undecided and the gate never asks for a
+ * second one. Pure.
  */
 export function elementEvents(f: ElementFacts): readonly Fired[] {
   const out: Fired[] = [];
   let merged = false;
-  for (const [i, d] of f.decisions.entries()) {
-    out.push({ event: { kind: "draft", payload: { named: i > 0 } }, actor: AGENT });
-    if (d.status === "decided") {
-      out.push({ event: { kind: "decided", payload: {} }, actor: PROJECTOR });
-      if (!d.unmerged) { out.push({ event: { kind: "merge", payload: {} }, actor: PERSON }); merged = true; }
-    }
-    if (d.status === "withdrawn") out.push({ event: { kind: "withdrawn", payload: {} }, actor: PROJECTOR });
+  let filed = 0;
+  const file = (): void => { out.push({ event: { kind: "draft", payload: { named: filed > 0 } }, actor: AGENT }); filed++; };
+  for (const d of [...f.decisions.filter((x) => x.status === "withdrawn"), ...f.decisions.filter((x) => x.status === "decided")]) {
+    file();
+    if (d.status === "withdrawn") { out.push({ event: { kind: "withdrawn", payload: {} }, actor: PROJECTOR }); continue; }
+    out.push({ event: { kind: "decided", payload: {} }, actor: PROJECTOR });
+    if (!d.unmerged) { out.push({ event: { kind: "merge", payload: {} }, actor: PERSON }); merged = true; }
   }
   if (f.record) out.push({ event: { kind: "written", payload: {} }, actor: PROJECTOR });
   else if (merged) out.push({ event: { kind: "removed", payload: {} }, actor: PROJECTOR });
+  const asking = f.decisions.filter((x) => x.status !== "withdrawn" && x.status !== "decided").length;
+  for (let i = 0; i < asking; i++) file();
   if (!f.record && f.held) out.push({ event: { kind: "held", payload: {} }, actor: PROJECTOR });
   return out;
+}
+
+/**
+ * The decision an element's status is about, so the gate and a refused draft name the decision the kind read: a
+ * decided one not merged when the status is decided, the one still asking when it is undecided, the last withdrawn
+ * one when it is withdrawn, else the last one. Pure.
+ */
+export function decisionFor<D extends ElementDecision>(status: CopyStatus, decisions: readonly D[]): D | undefined {
+  const last = (p: (d: D) => boolean): D | undefined => decisions.filter(p).at(-1);
+  if (status === "decided") return last((d) => d.status === "decided" && d.unmerged);
+  if (status === "undecided") return decisions.find((d) => d.status === "open" || d.status === "deferred");
+  if (status === "withdrawn") return last((d) => d.status === "withdrawn");
+  return decisions.at(-1);
 }
 
 /** An element's state now: its events read from the business folder, stepped through the table in order. Pure. */

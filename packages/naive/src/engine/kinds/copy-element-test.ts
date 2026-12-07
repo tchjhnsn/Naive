@@ -8,7 +8,7 @@
 
 import { kindProblems } from "../../platform/graph/machine.ts";
 import {
-  EVENTS, NEXT, REGISTERED, STATUSES, blocks, copyElement, elementNode, elementStatus, transition, unapproved,
+  EVENTS, NEXT, REGISTERED, STATUSES, blocks, copyElement, decisionFor, elementNode, elementStatus, transition, unapproved,
   type ElementFacts,
 } from "./copy-element.ts";
 
@@ -76,6 +76,17 @@ expect("a withdrawn decision with nothing after it is withdrawn", elementStatus(
 expect("a withdrawn decision refiled as copy-a-2 is undecided", elementStatus(facts({ decisions: [{ id: "copy-a", status: "withdrawn", unmerged: false }, { id: "copy-a-2", status: "open", unmerged: false }] })) === "undecided");
 expect("a draft an agent wrote and the gate holds is held, over an open decision too", elementStatus(facts({ held: true, decisions: [{ id: "copy-a", status: "open", unmerged: false }] })) === "held");
 expect("a record a person wrote is live, an open decision over it or not", elementStatus(facts({ record: true })) === "live" && elementStatus(facts({ record: true, decisions: [{ id: "copy-a", status: "open", unmerged: false }] })) === "live");
+// A question still asked is read after every closed one, whatever its id or its place in the folder.
+const D = (id: string, status: string, unmerged = false) => ({ id, status, unmerged });
+expect("an open question of any id listed before a withdrawn one is still undecided",
+  elementStatus(facts({ decisions: [D("headline-words", "open"), D("copy-a", "withdrawn")] })) === "undecided");
+expect("an open question after a merged one whose record is gone is undecided, not missing",
+  elementStatus(facts({ decisions: [D("copy-a", "decided"), D("headline-words", "open")] })) === "undecided");
+expect("decisionFor names the decision the status is about",
+  decisionFor("undecided", [D("copy-a", "withdrawn"), D("headline-words", "open")])?.id === "headline-words"
+  && decisionFor("decided", [D("copy-a", "decided"), D("copy-a-2", "decided", true)])?.id === "copy-a-2"
+  && decisionFor("withdrawn", [D("copy-a", "withdrawn"), D("copy-a-2", "withdrawn")])?.id === "copy-a-2"
+  && decisionFor("missing", []) === undefined);
 expect("the kind owns no record field: the element is a message record and its decision, read together", copyElement.stored === undefined);
 
 if (failed) { console.error(`\n${failed} failed`); process.exit(1); }
