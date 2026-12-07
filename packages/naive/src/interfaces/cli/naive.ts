@@ -280,6 +280,10 @@
 //                                                   the records it cites. Markdown is rendered here; a heavier format
 //                                                   is the harness's, and a rung above the reading copy is refused
 //                                                   until a person approved the one below (EE-218)
+//   naive render folders [--json]                   the business folder a person sees: one plain-named folder per
+//                                                   function the business runs, its pages rendered from the records
+//                                                   and its open questions under the function that owns them. A
+//                                                   rerun rewrites only what it wrote (hidden layout only)
 //   naive lint premises [<route>] [--drafts] [--json] [--propose]
 //                                                   attack the premises of the venture's goals, requirements, exit criteria,
 //                                                   constraints and decisions; --propose writes findings as open decisions
@@ -300,7 +304,7 @@ import type { AddressInfo } from "node:net";
 import { basename, join, relative, resolve } from "node:path";
 import { CODE_OVER_DOCS } from "../../core/code-over-docs.ts";
 import { asRouted, findVenture } from "./find-venture.ts";
-import { logical } from "../../core/venture-paths.ts";
+import { isVentureDir, logical } from "../../core/venture-paths.ts";
 import { ventureFile } from "../../core/venture-paths.ts";
 import { checkWorkspace, ensureWorkspace, findWorkspace } from "../../engine/workspace.ts";
 import { checkCopies } from "../../platform/effect-pin.ts";
@@ -322,9 +326,9 @@ const version = () => JSON.parse(readFileSync(join(repo, "package.json"), "utf8"
 // The venture: --venture <dir>, else the one this command runs inside.
 function here() {
   const named = opt("venture");
-  const dir = named ? (existsSync(join(resolve(named), "venture.json")) ? resolve(named) : null) : findVenture();
+  const dir = named ? (isVentureDir(resolve(named)) ? resolve(named) : null) : findVenture();
   if (!dir) {
-    console.error(named ? `${named} has no venture.json` : `no venture here: run naive ${cmd} inside a venture (a directory with venture.json), or pass --venture <dir>`);
+    console.error(named ? `${named} has no venture record: no venture.json, and no .naive/business.json` : `no venture here: run naive ${cmd} inside a venture (a directory with venture.json, or .naive/business.json on the hidden layout), or pass --venture <dir>`);
     process.exit(1);
   }
   return dir;
@@ -760,8 +764,11 @@ else if (cmd === "build" || cmd === "start") {
   // A document's reading copy from the records the catalog says it is made of (packages/naive/src/engine/render-document.ts,
   // EE-218). With no kind it prints the catalog. --format and --json pass through; a rung above the reading copy is
   // refused until a person approved the one below, and the heavier formats are the harness's, not Naive's.
+  // naive render folders writes the whole business folder instead: every function's pages and its open questions
+  // (packages/naive/src/interfaces/folders.ts). "folders" is no document kind, so the two never collide.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
-  process.exit(run("packages/naive/src/engine/render-document.ts", [here(), ...args]));
+  const script = args[0] === "folders" ? "packages/naive/src/interfaces/folders.ts" : "packages/naive/src/engine/render-document.ts";
+  process.exit(run(script, [here(), ...(args[0] === "folders" ? args.slice(1) : args)]));
 } else if (cmd === "problems") {
   // The customer problem tree and its ranking (packages/naive/src/engine/problems.ts, EE-219). The subcommand, tree or
   // rank, and --json pass through. It reads only.

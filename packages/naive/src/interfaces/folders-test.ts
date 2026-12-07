@@ -173,6 +173,14 @@ expect("a page the renderer no longer renders is removed", dropped.removed.inclu
 expect("the folder it emptied is removed with it, and every other folder stays",
   !existsSync(join(dir, "Supply chain")) && existsSync(join(dir, "Finance")) && existsSync(join(dir, "Strategy")));
 
+// The command, inside the business folder a person opens: it finds the business by its hidden venture record.
+const cli = spawnSync(process.execPath, [join(repo, "packages/naive/src/interfaces/cli/naive.ts"), "render", "folders", "--json"], { cwd: dir, encoding: "utf8" });
+const said = JSON.parse(cli.stdout || "{}") as { pages?: { path: string }[]; wrote?: string[] };
+expect("naive render folders runs inside the business folder and writes nothing a second time",
+  cli.status === 0 && (said.pages ?? []).length === dropped.pages.length && (said.wrote ?? []).length === 0,
+  (cli.stdout + cli.stderr).trim().split("\n").slice(-3).join("\n      "));
+expect("a page's words are not in what the command prints", !cli.stdout.includes("Still to prepare"));
+
 rmSync(base, { recursive: true, force: true });
 console.log(failed ? `\n${failed} failing` : "\nall passing");
 process.exit(failed ? 1 : 0);
