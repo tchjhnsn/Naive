@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { Effect } from "effect";
 import { runSync } from "../core/effect/run.ts";
 import { entriesEffect, type Entry } from "../core/provenance.ts";
+import type { Json } from "../platform/merge.ts";
 import { readDataModel } from "../records/index.ts";
 import { recordFiles } from "./freshness.ts";
 import { readRecord, syncable, syncablePaths } from "./sync.ts";
@@ -131,7 +132,7 @@ const gather = Effect.fnUntraced(function* (dir: string, paths: readonly string[
   const venture = yield* readRecord(dir, "venture.json");
   const allowed = new Set((yield* syncablePaths(dir)).map(norm));
   const lines = yield* entriesEffect(dir);
-  const bodies = new Map<string, unknown>();
+  const bodies = new Map<string, Json | undefined>();
   for (const path of paths) if (allowed.has(path) && !bodies.has(path)) bodies.set(path, yield* readRecord(dir, path));
   return { venture, bodies, lines };
 });
