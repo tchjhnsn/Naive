@@ -3,7 +3,9 @@
 // workflow is one activity of an Effect workflow (effect/workflow), keyed by the venture, the workflow and the run, and
 // goes to its engine (EE-254, EE-256): a judge step through the judge seam (packages/naive/src/engine/step-judge.ts),
 // which hands its call to the step named <id>-write; a person's step to no agent, skipped for a person so it stays on
-// the skipped ledger; a code step to the agent, because a code step's runner is not built; and a generate step, or a
+// the skipped ledger; a step the workflow's TypeScript module settles by rule (packages/naive/src/engine/workflow-module.ts:
+// a code step's body, or the test that says whether a step to consider's `when` holds) to no agent and no judge; a
+// code step whose workflow holds no body for it to the agent; and a generate step, or a
 // judge step the judge cannot answer (no judge, no consent, a site the runner builds no state for), to the agent,
 // each result saying what ran it and why. For a step the agent runs, the runner starts the agent harness
 // (NAIVE_AGENT_CMD) on that one step under the session `run:<run>/<step>`,
@@ -34,7 +36,9 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { activityStep, closeRun, engineLayer, openRun, runDurable, type DurableEngine } from "../core/effect/durable.ts";
-import { runSync } from "../core/effect/run.ts";
+import { Effect } from "effect";
+import { CannotRun } from "../core/effect/errors.ts";
+import { runPromise, runSync } from "../core/effect/run.ts";
 import { entriesEffect } from "../core/provenance.ts";
 import { envCommand } from "../core/runtime.ts";
 import { agentBrief } from "./agents/brief.ts";
@@ -43,6 +47,7 @@ import { recordRun, workflowsOf, type DueWorkflow, type WorkflowRun } from "./du
 import { prerequisitesOf } from "./prerequisites.ts";
 import { judgeStep, type Handoff } from "./step-judge.ts";
 import { subjectKey, subjectLine, subjectRefusal, subjectsOf } from "./workflow-subject.ts";
+import { moduleOf, ruledStep, type WorkflowModule } from "./workflow-module.ts";
 import { evidenceFor, runText, sessionOf, verifyRunById, type RunCheck, type Step, type StepResult } from "./run-proof.ts";
 import { now } from "../platform/clock.ts";
 
@@ -116,52 +121,58 @@ function settle(dir: string, id: string, session: string, said: Said | null, sta
 }
 
 /**
- * The sentence every step of this run carries, naming what the run is about (workflow-subject.ts), or null for a
- * workflow that runs once for the venture. It throws the refusal when no subject is named for a workflow that takes
- * one, when one is named for a workflow that takes none, or when the list does not hold it, so a run about nothing,
- * or about a subject that does not exist, never starts.
+ * What a run of one workflow needs before it starts: the workflow, the sentence every step carries naming what the
+ * run is about (workflow-subject.ts, null for a workflow that runs once for the venture) and the workflow's TypeScript
+ * module, or null when it is JSON alone. It fails with the refusal when the venture lists no such workflow, when no
+ * subject is named for a workflow that takes one, when one is named for a workflow that takes none, or when the list
+ * does not hold it, so a run about nothing, or about a subject that does not exist, never starts.
  */
-export function subjectAbout(flow: DueWorkflow, key: string, given?: string): string | null {
-  const subject = flow.subject;
-  const items = subject ? runSync(subjectsOf(subject)) : [];
-  const refusal = subjectRefusal(key, subject, given, items);
-  if (refusal) throw new Error(refusal);
+export const planRun = Effect.fn("planRun")(function* (dir: string, key: string, given?: string) {
+  const flow = (yield* workflowsOf(dir)).find((w) => `${w.function}/${w.id}` === key);
+  if (!flow) return yield* new CannotRun({ message: `${key} is not a workflow of a function this venture lists` });
+  const items = flow.subject ? yield* subjectsOf(flow.subject) : [];
+  const refusal = subjectRefusal(key, flow.subject, given, items);
+  if (refusal) return yield* new CannotRun({ message: refusal });
   const item = items.find((i) => i.id === given);
-  return subject && item ? subjectLine(subject, item) : null;
-}
+  return { flow, about: flow.subject && item ? subjectLine(flow.subject, item) : null, module: yield* moduleOf(flow.function, flow.id) };
+});
 
 /** One step's outcome in a run: its result, why the run must stop, and the call a judge step hands on. */
 export type StepOutcome = StepResult & { failed?: string; handoff?: Handoff };
 
 /**
  * One step by its engine (EE-254, EE-256). judge: through the judge seam (step-judge.ts), else the agent, saying why.
- * person: no agent runs it; it is skipped for a person, so it stays on the skipped ledger. code: the agent, because a
- * code step's runner is not built. generate: the agent, told the judge's call when it takes a judge step's call. A
+ * person: no agent runs it; it is skipped for a person, so it stays on the skipped ledger. code: the agent, when the
+ * workflow's module holds no body for it. generate: the agent, told the judge's call when it takes a judge step's call. A
  * call of none settles the step that takes it as nothing to record and starts no agent; a screen's none settles every
- * later step (EE-263). `prior` is the latest handoff that may still apply.
+ * later step (EE-263). `prior` is the latest handoff that may still apply. Before any of that, a step the workflow's
+ * module holds a rule for is settled by it (`ruledStep`): a test that does not hold makes it not needed, and a code
+ * body makes it nothing to record or fails it, with no agent and no judge.
  */
-export async function runEngineStep(dir: string, flow: DueWorkflow, step: Step, run: string, role: string, harness: string, prior: Handoff | null, about?: string | null, subject?: string, began?: string): Promise<StepOutcome> {
+export async function runEngineStep(dir: string, flow: DueWorkflow, step: Step, run: string, role: string, harness: string, prior: Handoff | null, about?: string | null, subject?: string, began?: string, rules?: WorkflowModule | null): Promise<StepOutcome> {
   const session = sessionOf(run, step.id);
   const engine = step.engine ?? "generate";
   const takes = prior && (prior.rest || step.id === prior.to) ? prior : null;
   const cite = takes?.line ? `, answer line ${takes.line.slice(0, 12)}` : "";
   if (takes?.call === "none") return { step: step.id, status: "nothing-to-record", why: `${takes.why} (judge step ${takes.from}${cite}), so there is nothing to ${takes.rest ? "do" : "attach"} and no agent was started`, session, engine: { declared: engine, by: "rule" }, ...(takes.line ? { judged: { site: takes.site, line: takes.line, call: "none" } } : {}) };
+  if (rules && (rules.tests.has(step.id) || rules.bodies.has(step.id))) {
+    const ruled = await runPromise(ruledStep(rules, { dir, workflow: `${flow.function}/${flow.id}`, run, step: step.id }, session));
+    if (ruled) return ruled;
+  }
   if (engine === "person") return { step: step.id, status: "skipped", why: `a person's step (engine person): no agent runs it, so it waits for a person on naive skipped${takes ? `. ${takes.task || takes.why} (judge step ${takes.from}${cite})` : ""}`, session, engine: { declared: "person", by: "person" } };
   if (engine === "judge") {
     const o = await judgeStep(dir, step, run, session, flow);
     if (o.kind === "judged") return { ...o.result, handoff: o.handoff };
     return { ...runStep(dir, flow, step, run, role, harness, undefined, about, subject, began), engine: { declared: "judge", by: "agent", why: `the agent ran this judge step because ${o.why}` } };
   }
-  if (engine === "code") return { ...runStep(dir, flow, step, run, role, harness, undefined, about, subject, began), engine: { declared: "code", by: "agent", why: "a code step's runner is not built, so the agent ran it" } };
+  if (engine === "code") return { ...runStep(dir, flow, step, run, role, harness, undefined, about, subject, began), engine: { declared: "code", by: "agent", why: "the workflow's module holds no body for this code step, so the agent ran it" } };
   return { ...runStep(dir, flow, step, run, role, harness, takes?.task || undefined, about, subject, began), engine: { declared: engine, by: "agent" } };
 }
 
 /** Runs one workflow of the venture step by step through the harness, records the run with its package, and checks it. */
 export async function runWorkflow(dir: string, key: string, { role, harness = envCommand("NAIVE_AGENT_CMD"), engine, log = console.log, for: given }: WorkflowRunOptions = {}): Promise<WorkflowRunResult> {
   dir = resolve(dir);
-  const flow = runSync(workflowsOf(dir)).find((w) => `${w.function}/${w.id}` === key);
-  if (!flow) throw new Error(`${key} is not a workflow of a function this venture lists`);
-  const about = subjectAbout(flow, key, given);
+  const { flow, about, module: rules } = await runPromise(planRun(dir, key, given));
   const prereq = prerequisitesOf(dir, key);
   if (!prereq.met) throw new Error(`${key} is blocked, so it was not run: ${prereq.missing.map((m) => m.why).join("; ")}. Run naive blocked to see what unblocks it first.`);
   if (!harness) throw new Error("no NAIVE_AGENT_CMD is set, so no agent can run the steps: set it (for example \"claude -p\"), or pass --print to see each step's prompt");
@@ -189,7 +200,7 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
         // The step's start is an activity of its own, so a step run again after a crash keeps its first start and its
         // first attempt's writes count as its evidence (docs/design/models/workflow-run/WorkflowRun.tla).
         const began = await step(`began/${s.id}`, async () => now().toISOString());
-        const r = await step(`step/${s.id}`, async () => runEngineStep(dir, flow, s, run, actor, harness, prior, about, given, began));
+        const r = await step(`step/${s.id}`, async () => runEngineStep(dir, flow, s, run, actor, harness, prior, about, given, began, rules));
         const { failed: why, handoff, ...result } = r;
         // A call holds until the step that takes it has run; a screen's none holds to the end of the run.
         prior = handoff ?? (prior && (prior.rest || prior.to !== s.id) ? prior : null);
@@ -215,9 +226,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!dir || !key || !key.includes("/")) { console.error("usage: node packages/naive/src/engine/workflow-run.ts <venture dir> <function>/<workflow> [--for <subject>] [--as <role>] [--print] [--json]"); process.exit(2); }
   try {
     if (args.includes("--print")) {
-      const flow = runSync(workflowsOf(resolve(dir))).find((w) => `${w.function}/${w.id}` === key);
-      if (!flow) throw new Error(`${key} is not a workflow of a function this venture lists`);
-      const about = subjectAbout(flow, key, flag("--for"));
+      const { flow, about } = await runPromise(planRun(resolve(dir), key, flag("--for")));
       for (const s of flow.steps ?? []) console.log(`--- ${s.id}\n${stepTask(flow, s, sessionOf("<run>", s.id), undefined, about)}\n`);
       process.exit(0);
     }
