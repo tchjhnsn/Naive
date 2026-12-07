@@ -63,7 +63,7 @@ import { writeRecordEffect } from "../../store/record-write.ts";
 import { catalog } from "../departments.ts";
 import { approve, decisionFile, founderName, merge, notVenturePerson, propose, refusedPerson } from "../decisions.ts";
 import { functionAgent, naivePath } from "./function-spec.ts";
-import { WORKERS, deployerReach, functionOfAgent, narrowWrites, portfolioOf, readWorker, roleReach, workerOfAgent, workerReach } from "./reach.ts";
+import { WORKERS, derivedReach, deployerReach, functionOfAgent, narrowWrites, portfolioOf, readWorker, roleReach, workerOfAgent, workerReach } from "./reach.ts";
 import { parseEndpoint, sandboxOf, syncProposals, syncSandboxes } from "./openshell-bridge.ts";
 import { VENTURE_ROLES, isPersonRole, loadRoles } from "../../roles/roles.ts";
 import { TEAMS, readTeam, vacantSeat } from "./teams.ts";
@@ -845,6 +845,8 @@ export function loadAuthority(): void {
   registerDecoder("worker", (before, after, actor) => workerAdmission(before as Worker | null, after as Worker, actor));
   registerDecoder("target-architecture", (before, after, actor) => targetAdmission(before, after, actor));
   registerDecoder("role", (before, after, actor) => roleAdmission(before, after, actor));
-  registerDecoder("permission", (before, after, actor, where) => permissionAdmission(before, after, actor, reachCheck(where.dir, before, after)));
+  // The agents know what a role derives, so the derivation is handed to the framework's measurement here (EE-306).
+  registerDecoder("permission", (before, after, actor, where) =>
+    permissionAdmission(before, after, actor, reachCheck(where.dir, before, after, (role) => derivedReach(role, where.dir))));
 }
 loadAuthority();

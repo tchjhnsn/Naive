@@ -38,14 +38,15 @@ import { existsSync, readFileSync } from "node:fs";
 import { runSync } from "../../core/effect/run.ts";
 import { readDataModel } from "../../records/index.ts";
 import { routes } from "../../records/routes/routes.ts";
-import { PLANS, routeGlob } from "../../platform/access.ts";
+import { PLANS, narrowWrites, routeGlob, within } from "../../platform/access.ts";
 import { catalog } from "../departments.ts";
 import { ventureFile } from "../../core/venture-paths.ts";
 import { elementWork, shippedGraph } from "../element-graph.ts";
 import { reachOf } from "../kinds/worker.ts";
 import { reachOf as permissionReach } from "../kinds/permission.ts";
+import { PERMISSIONS, readPermission } from "../permissions.ts";
 import { isPersonRole, loadRoles } from "../../roles/roles.ts";
-import type { DataModel, Permission, Worker } from "../../records/types/records.d.ts";
+import type { DataModel, Worker } from "../../records/types/records.d.ts";
 import { nowIso } from "../../platform/clock.ts";
 
 const cache = new Map<string, string[]>();
@@ -87,19 +88,9 @@ export function functionWrites(fn: string, dir?: string | null): string[] {
 /** Where a venture keeps its digital workers (EE-235). */
 export const WORKERS = "operations/workers";
 
-/** Where a business keeps one permission configuration per role (EE-306). */
-export const PERMISSIONS = "it/permissions";
-
-/** One business's permission record for a role, or null when it has none or the file does not parse. Read fresh. */
-export function readPermission(dir: string | null | undefined, role: string): Permission | null {
-  if (!dir || !/^[a-z0-9][a-z0-9-]*$/.test(role)) return null;
-  const file = ventureFile(dir, `${PERMISSIONS}/${role}.json`);
-  if (!existsSync(file)) return null;
-  try {
-    const rec: Permission = JSON.parse(readFileSync(file, "utf8"));
-    return rec.role === role || rec.id === role ? rec : null;
-  } catch { return null; }
-}
+// Where a business keeps its permission configurations, and how one is read, belong to the framework's own module
+// for them (../permissions.ts, EE-306), so the ceiling can be measured without reaching into the agents.
+export { PERMISSIONS, readPermission };
 
 /**
  * The globs a role's permission configuration gives it, or null when the business has none for that role. Only an
@@ -132,18 +123,9 @@ export function workerOfAgent(role: string | undefined | null): { stem: string; 
   return { stem, slug, function: catalog().some((d) => d.id === stem) ? stem : null };
 }
 
-/**
- * Whether one write glob sits inside another: every route the child matches, the parent matches too. A `*` stands
- * for one segment, so instantiating the child's wildcards and testing the parent decides it.
- */
-export const within = (child: string, parent: string): boolean => routeGlob(parent).test(child.replace(/\*/g, "x"));
-
-/** The globs of `child` that `parent` covers, and the ones it does not. Pure. */
-export function narrowWrites(child: readonly string[], parent: readonly string[]): { writes: string[]; wider: string[] } {
-  const writes: string[] = [], wider: string[] = [];
-  for (const g of child) (parent.some((p) => within(g, p)) ? writes : wider).push(g);
-  return { writes, wider };
-}
+// Glob containment is route arithmetic, so it sits beside routeGlob in packages/naive/src/platform/access.ts, where
+// the framework can read it without reaching into the agents. Re-exported here for the callers that always had it.
+export { narrowWrites, within };
 
 /**
  * The globs both lists match, keeping the narrower of each pair one contains. A glob neither contains is left out.

@@ -14,9 +14,11 @@
 //     the root without a cycle.
 //   extends: the template's never_redelegated and one_way_doors bind too; one it cannot read fails.
 //   permissions (EE-306): each it/permissions/<role>.json a business keeps names the role its file name does, a
-//     status the permission kind knows, write globs inside the reach that role derives, and decision classes
-//     backed by a live grant to it in this delegation; a widening record names its decision. The delegation is the
-//     ceiling, so a record that passes it fails here as well as at the router.
+//     status the permission kind knows, and decision classes backed by a live grant to that role in this
+//     delegation, in a scope at least as wide, ending no later and never a one-way door; a widening record names
+//     its decision. The delegation is the ceiling, so a record that asks past it is a defect at rest, drafted or
+//     not. Its write globs are measured against the reach the role derives at the router, where the door has that
+//     derivation (reachCheck in ../engine/permissions.ts).
 //
 //   node packages/naive/src/checks/check-delegation.ts [venture dir | delegation.json] [--today YYYY-MM-DD]
 //

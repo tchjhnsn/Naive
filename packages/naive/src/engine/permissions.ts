@@ -2,13 +2,16 @@
 // itself (packages/naive/src/engine/kinds/permission.ts) holds the table and judges authority; this module measures
 // one write against the business's delegation and the role's own derived reach, and hands the measurement to it.
 //
-//   reachCheck(dir, stored, input)   // { wider, beyond, added, unknown, why }, what the ceiling leaves out
-//   ceilingErrors(dir, record)       // the sentences check-delegation.ts prints for a record at rest
-//   readPermissions(dir)             // every permission record a business keeps
+//   reachCheck(dir, stored, input, reachOf)  // { wider, beyond, added, unknown, why }, what the ceiling leaves out
+//   ceilingErrors(dir, record)               // the sentences check-delegation.ts prints for a record at rest
+//   readPermission(dir, role)                // one role's permission record, read fresh
+//   readPermissions(dir)                     // every permission record a business keeps
 //
 // The router does not call this module: the door in packages/naive/src/platform/graph/admit.ts hands the business
 // folder to the decoder that packages/naive/src/engine/agents/workers.ts registers, and that decoder calls
 // `reachCheck` and then the kind. So a write is admitted in one place and the layers stay the right way round.
+// This module is the framework (layer B) and the role's own derivation is the agents (layer D), so the derivation
+// arrives as `reachOf` from the caller rather than by an import, the way runtime-policy.ts takes a role's reach.
 //
 // Two ceilings, both the founder's. The write globs may not pass the reach the role derives with no permission
 // record (`derivedReach` in agents/reach.ts), so a record never hands a role a route its function does not own. The
@@ -24,12 +27,31 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { liveGrant, readDelegation, scopeWithin, ventureFile } from "../core/venture-paths.ts";
+import { narrowWrites } from "../platform/access.ts";
 import { now } from "../platform/clock.ts";
-import { PERMISSIONS, derivedReach, narrowWrites } from "./agents/reach.ts";
 import { statusOf, type ReachCheck } from "./kinds/permission.ts";
 import type { Delegation, Permission } from "../records/types/records.d.ts";
 
-export { PERMISSIONS, readPermission } from "./agents/reach.ts";
+/** Where a business keeps one permission configuration per role (EE-306). */
+export const PERMISSIONS = "it/permissions";
+
+/** One business's permission record for a role, or null when it has none or the file does not parse. Read fresh. */
+export function readPermission(dir: string | null | undefined, role: string): Permission | null {
+  if (!dir || !/^[a-z0-9][a-z0-9-]*$/.test(role)) return null;
+  const file = ventureFile(dir, `${PERMISSIONS}/${role}.json`);
+  if (!existsSync(file)) return null;
+  try {
+    const rec: Permission = JSON.parse(readFileSync(file, "utf8"));
+    return rec.role === role || rec.id === role ? rec : null;
+  } catch { return null; }
+}
+
+/**
+ * The reach a role has with no permission configuration, which is the ceiling a configuration narrows. It is
+ * `derivedReach` in packages/naive/src/engine/agents/reach.ts, passed in rather than imported, because that module
+ * is the agents (layer D) and this one is the framework (layer B). Null says the role derives no reach at all.
+ */
+export type ReachOf = (role: string) => string[] | null;
 
 /** The globs a record asks for, read from untrusted bytes. */
 const globs = (record: unknown): string[] => {
@@ -68,14 +90,14 @@ export function grantError(d: Delegation | null, role: string, grant: NonNullabl
 
 /**
  * What one write of a permission record asks for that its ceiling does not cover. `wider` is the globs outside the
- * role's derived reach, `beyond` is one sentence per grant the delegation does not back, `added` is the globs this
- * write adds to the ones the stored record already covered, measured with the same glob containment the router
- * uses, and `unknown` says the role derives no reach at all, which fails closed.
+ * reach `reachOf` gives the role, `beyond` is one sentence per grant the delegation does not back, `added` is the
+ * globs this write adds to the ones the stored record already covered, measured with the same glob containment the
+ * router uses, and `unknown` says the role derives no reach at all, which fails closed.
  */
-export function reachCheck(dir: string | null | undefined, stored: unknown, input: unknown): ReachCheck {
+export function reachCheck(dir: string | null | undefined, stored: unknown, input: unknown, reachOf: ReachOf): ReachCheck {
   const role = roleOf(input) || roleOf(stored);
   if (!role) return { wider: [], added: [], unknown: true, why: "a permission configuration names the role it governs" };
-  const ceiling = derivedReach(role, dir);
+  const ceiling = reachOf(role);
   if (ceiling === null) {
     return { wider: [], added: [], unknown: true, why: `${role} is not a role anything is deployed as, so it has no reach a permission configuration could narrow` };
   }
@@ -93,16 +115,24 @@ export function reachCheck(dir: string | null | undefined, stored: unknown, inpu
 /**
  * Every sentence a permission record at rest is wrong about, for check-delegation.ts. It reads the record as it
  * stands, so a drafted one is checked too: a record nobody could activate is a defect, not a draft.
+ *
+ * This is the delegation half of the ceiling, and the structure: a class the founder did not grant the role, a one-
+ * way door, a scope or an expiry wider than the grant, an id that is not the role, a status the kind does not know,
+ * and a widening record that names no decision. The write globs are measured against the role's derived reach at
+ * the door, where `reachCheck` is called with that derivation (packages/naive/src/engine/agents/workers.ts), so a
+ * record wider than the role's own reach is never activated.
  */
 export function ceilingErrors(dir: string, record: Permission): string[] {
   const out: string[] = [];
   const at = `${PERMISSIONS}/${record.id}`;
   if (record.role !== record.id) out.push(`${at}: governs ${record.role}, so its id and file name are ${record.role}`);
   if (statusOf(record) === null) out.push(`${at}: names a status the permission kind does not know`);
-  const check = reachCheck(dir, null, record);
-  if (check.unknown && check.why) out.push(`${at}: ${check.why}`);
-  for (const w of check.wider) out.push(`${at}: ${w} is outside the reach ${record.role} derives, and the delegation is the ceiling`);
-  for (const b of check.beyond ?? []) out.push(`${at}: ${b}`);
+  const today = now().toISOString().slice(0, 10);
+  const d = readVentureDelegation(dir);
+  for (const g of record.grants ?? []) {
+    const why = grantError(d, record.role, g, today);
+    if (why) out.push(`${at}: ${why}`);
+  }
   if (record.status === "widening" && !record.widening) out.push(`${at}: is widening and names no security-loosening decision`);
   return out;
 }
