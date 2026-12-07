@@ -735,7 +735,10 @@ The agents acting in the graph, the teams they sit on and the work they hand eac
   A laptop with no hook keeps `NAIVE_AGENT_CMD`.
   Hosted, with no `agent` hook registered, sync refuses with `missingHook`.
   The `naive-api` provider's credential is the worker token a person issues.
-  The bridge never issues one, and suspend and end already revoke tokens.
+  The bridge never issues one.
+  Ending a worker revokes its tokens, and a suspended worker's tokens do not answer until it resumes.
+  Resume deletes the stopped sandbox before it creates the next generation, and a create that fails after its sandbox exists deletes that sandbox, so neither path leaves a sandbox behind once sync has run (the TLA+ model in `docs/design/models/hosted-worker/`).
+  The bridge runs only when `naive workers sandbox sync` runs, so until then a sandbox keeps the state it had; running it on every status change is not built.
   `naive workers sandbox proposals [--api <host:port>] [--json]` reads each running sandbox's pending rules and files one open decision per rule, `sandbox-<worker>-<hash>`, drafted by the framework, with options allow and deny.
   A rerun files nothing already filed, in any status.
   The class comes from the target: a payment host or payment action is `spend-money`, a send, post or publish is `public-commitment`, a signature or terms acceptance is `legal-or-terms`, and anything else is `security-loosening`, the class decision rights use for widening permissions.
