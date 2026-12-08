@@ -42,7 +42,7 @@
       "routes": [],
       "workflows": ["marketing-and-sales/site-documents"],
       "requires": { "records": ["marketing/message"] },
-      "note": "No route is locked: `naive publish` and the publish build write outside the router (packages/naive/src/platform/direct-writes.json), so the route lock does not reach them (not built). Publishing stays a public-commitment decision a person approves (EE-025), and the offer statement above is what this capability adds to the checkpoint."
+      "note": "No route is locked: `naive publish` and the publish build write outside the router (packages/naive/src/platform/direct-writes.json), so the route lock does not reach them. `naive publish` asks this capability itself (PublishLock in packages/naive/src/engine/publish.ts) and refuses a site channel while it is locked; a route lock on the publish build is not built. Publishing stays a public-commitment decision a person approves (EE-025), and the offer statement above is what this capability adds to the checkpoint."
     },
     {
       "id": "booking",

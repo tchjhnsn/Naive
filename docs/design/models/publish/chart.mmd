@@ -1,0 +1,20 @@
+---
+title: "A publication on one channel"
+---
+stateDiagram-v2
+  s0: Not published
+  s1: Waiting on a person's decision
+  s2: Deploying
+  s3: Deploy failed
+  s4: Live
+  s5: Live, but out of date
+  [*] --> s0
+  s0 --> s1: a person asks to publish
+  s1 --> s0: an agent rebuilds from changed records
+  s1 --> s2: the deploy starts
+  s2 --> s3: the check finds the host serving other bytes
+  s3 --> s1: a person asks to publish
+  s2 --> s4: the check finds the host serving those bytes
+  s4 --> s5: an agent rebuilds from changed records
+  s5 --> s1: a person asks to publish
+  s4 --> s1: a person rolls back to the previous version
