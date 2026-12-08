@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "decision-queue-order.schema.json",
+  "title": "Decision queue order",
+  "description": "A person's own order of the decision queue and their notes on its items (EE-127), at operations/decision-queue.json (route operations/decision-queue). The queue ranks the open decisions by score (packages/naive/src/engine/decision-queue.ts); this record never changes a score. It puts the themes holding the decisions in `order` first, in that order, ahead of the rest in score order, and shows each note beside its decision. An id that names no open decision is reported as stale and moves nothing. Only a person writes it (writer person), because the order of a person's own work is theirs.",
+  "type": "object",
+  "required": ["set_by"],
+  "anyOf": [{ "required": ["order"] }, { "required": ["notes"] }],
+  "additionalProperties": false,
+  "properties": {
+    "order": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+      "description": "Decision ids, first first. A theme takes the place of the first of its decisions named here"
+    },
+    "notes": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z0-9][a-z0-9-]*$" },
+      "additionalProperties": { "type": "string", "minLength": 1 },
+      "description": "A note per decision id, shown with the queue item that holds the decision"
+    },
+    "set_by": {
+      "type": "object",
+      "required": ["person", "at"],
+      "additionalProperties": false,
+      "properties": { "person": { "type": "string", "minLength": 1 }, "at": { "type": "string", "format": "date-time" } },
+      "description": "The person who set the order and notes, and when"
+    }
+  }
+}

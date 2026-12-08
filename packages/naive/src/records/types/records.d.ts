@@ -2409,6 +2409,32 @@ export type DecisionImpact = {
   built_at: string;
 };
 
+/** A person's own order of the decision queue and their notes on its items (EE-127), at operations/decision-queue.json (route operations/decision-queue). The queue ranks the open decisions by score (packages/naive/src/engine/decision-queue.ts); this record never changes a score. It puts the themes holding the decisions in `order` first, in that order, ahead of the rest in score order, and shows each note beside its decision. An id that names no open decision is reported as stale and moves nothing. Only a person writes it (writer person), because the order of a person's own work is theirs. */
+export type DecisionQueueOrder = {
+  /** Decision ids, first first. A theme takes the place of the first of its decisions named here */
+  order?: string[];
+  /** A note per decision id, shown with the queue item that holds the decision */
+  notes?: {
+    [key: string]: string;
+  };
+  /** The person who set the order and notes, and when */
+  set_by: {
+    person: string;
+    /**
+     * @format date-time
+     */
+    at: string;
+  };
+} & ({
+  /** Decision ids, first first. A theme takes the place of the first of its decisions named here */
+  order: string[];
+} | {
+  /** A note per decision id, shown with the queue item that holds the decision */
+  notes: {
+    [key: string]: string;
+  };
+});
+
 /** One decision a venture has to make, in a decisions/ folder beside the record it decides (EE-054), like a Next.js file beside its route: decisions/<record>[.<topic>].decision.json decides <record>.json in the folder that holds decisions/. The decision log (decision.schema.json) stays the append-only history; this is the live decision. node packages/naive/src/engine/decisions.ts gathers them into the decision matrix. */
 export type DecisionRecord = {
   /** Unique within the venture. The roots venture and foundation are reserved. */
@@ -9262,10 +9288,10 @@ export type PhaseGatePolicies = {
         /** The record type that proves it, or null when a person's act proves it */
         record: string | null;
         measure: {
-          /** count: counted evidence mapped by count_levels; grade: the GRADE level of the record's cited evidence; coverage: share of open items a plan names; authority: a person's act; ambiguity: the premise lint's ambiguity rate per record type against the lines the venture sets under phase_gates.ambiguity in naive.config.json, high when every lined record type is at or below its line and not set when the venture has set none (EE-264) */
-          kind: "count" | "grade" | "coverage" | "authority" | "ambiguity";
-          /** What is counted, for kind count */
-          of?: string;
+          /** count: counted evidence mapped by count_levels; present: high once the record is written with the fields it requires, very low otherwise, for a record type that cites no evidence of its own; grade: the GRADE level of the record's cited evidence; coverage: share of open items a plan names; authority: a person's act; ambiguity: the premise lint's ambiguity rate per record type against the lines the venture sets under phase_gates.ambiguity in naive.config.json, high when every lined record type is at or below its line and not set when the venture has set none (EE-264) */
+          kind: "count" | "grade" | "coverage" | "authority" | "ambiguity" | "present";
+          /** What is counted, for kind count: consenting interviews with the primary ICP or that record current solutions, active customer or client accounts, active processes, connected connections, or stakeholder updates sent (COUNTED in packages/naive/src/engine/phase-gate.ts) */
+          of?: "interviews-with-primary-icp" | "interviews-with-current-solutions" | "accounts-won" | "processes-in-use" | "connections-connected" | "updates-sent";
         };
         /** Fields the record must fill before its evidence is scored */
         requires: string[];

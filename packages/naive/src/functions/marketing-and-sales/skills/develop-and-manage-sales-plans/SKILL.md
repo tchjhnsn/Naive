@@ -48,7 +48,7 @@ Runs `workflows/3-5-3-develop-and-manage-sales-proposals-bids-and-quotes.json`.
 
 The first real decision is whether to answer at all. Judge what it would take to prepare, whether the venture can actually deliver it, and whether the buyer has budget and a date, and recommend bidding or declining with the reason. A bid prepared for a request the venture cannot win costs the deals it was not working on.
 
-Then the buyer's requirements in their own words, with the ambiguous and missing ones marked and turned into questions for the founder to ask back before anything is priced. Map each requirement to a product capability or an offer that already exists, and open a handoff for anything the proposal would promise that is not built: a promise made in a proposal binds whoever has to deliver it.
+Then the buyer's requirements in their own words, with the ambiguous and missing ones marked and turned into questions for the founder to ask back before anything is priced. Map each requirement to a product capability or an offer that already exists, and open a handoff for anything the proposal would promise that the business does not yet deliver: a promise made in a proposal binds whoever has to deliver it.
 
 Price from the per unit costs and the approved price points, show the margin and what it falls to if the work takes half again as long, and say plainly when the work loses money at the price the buyer will pay. The founder approves the price, the terms and the commitments before anything leaves, and the founder sends or presents it. A revision is priced beside the previous version, and any discount or non-standard term goes back to the founder as `legal-or-terms`.
 

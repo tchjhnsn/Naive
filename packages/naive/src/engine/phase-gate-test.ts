@@ -42,7 +42,7 @@ const put = (dir: string, rel: string, value: unknown): void => {
   writeFileSync(f, JSON.stringify(value, null, 2) + "\n");
 };
 
-type Policies = { count_levels: Record<string, number>, phases: Record<string, { items: { id: string, label: string, record: string | null, measure: { kind: "grade" | "count" | "coverage" | "authority" | "ambiguity", of?: string }, requires: string[] }[], presets: Record<string, Record<string, { min: "very low" | "low" | "moderate" | "high", boundary: "fail-open" | "fail-closed" }>> }> };
+type Policies = { count_levels: Record<string, number>, phases: Record<string, { items: { id: string, label: string, record: string | null, measure: { kind: "grade" | "count" | "coverage" | "authority" | "ambiguity" | "present", of?: "interviews-with-primary-icp" | "interviews-with-current-solutions" | "accounts-won" | "processes-in-use" | "connections-connected" | "updates-sent" }, requires: string[] }[], presets: Record<string, Record<string, { min: "very low" | "low" | "moderate" | "high", boundary: "fail-open" | "fail-closed" }>> }> };
 const policies = JSON.parse(readFileSync(join(repo, "packages/naive/src/phases/gate-policies.json"), "utf8")) as Policies;
 const discovery = policies.phases.discovery;
 const item = (id: string) => {
@@ -128,7 +128,26 @@ expect("each preset's label is its own name", ["lenient", "standard", "strict"].
 const over = policyFor(policies as never, "discovery", { phase_gates: { preset: "standard", items: { discovery: { "solution-fit": { boundary: "fail-closed" } } } } });
 expect("an override changes one item's boundary and keeps its minimum", over?.items["solution-fit"].boundary === "fail-closed" && over?.items["solution-fit"].min === "low" && over?.items["solution-fit"].overridden === true, over?.items["solution-fit"]);
 expect("an override raises strictness", strictness(over as never).score > score("standard"));
-expect("a phase with no gate policy has no policy", policyFor(policies as never, "platform") === null);
+expect("a phase with no gate policy has no policy", policyFor(policies as never, "no-such-phase") === null);
+
+// ---- The phases after discovery: items drafted from each phase module's gate ----
+const later = ["validation", "beachhead", "scale", "platform"];
+expect("every phase after discovery has gate items, a person's decision among them", later.every((ph) => policies.phases[ph]?.items.some((i) => i.measure.kind === "authority")), later.filter((ph) => !policies.phases[ph]));
+const evidenceOf = (ph: string): string[] => (JSON.parse(readFileSync(join(repo, `packages/naive/src/phases/${ph}/phase.json`), "utf8")) as { gate: { evidence: { source: string }[] } }).gate.evidence.map((e) => e.source);
+expect("each later phase's items read exactly the record types its gate names as exit evidence", later.every((ph) => { const read = new Set(policies.phases[ph].items.map((i) => i.record).filter((r) => r !== null)); const ev = evidenceOf(ph); return ev.every((t) => read.has(t)) && [...read].every((t) => ev.includes(t as string) || t === "validation-plan"); }), later.map((ph) => [ph, evidenceOf(ph)]));
+const ranks = (ph: string) => ["lenient", "standard", "strict"].map((p) => strictness({ items: policies.phases[ph].presets[p] }, policies.phases[ph].presets).score);
+expect("in every later phase the presets rank lenient < standard < strict", later.every((ph) => { const [l, m, h] = ranks(ph); return l < m && m < h; }), later.map((ph) => [ph, ranks(ph)]));
+const itemOf = (ph: string, id: string) => { const i = policies.phases[ph].items.find((x) => x.id === id); if (!i) throw new Error(`no item ${ph}/${id}`); return i; };
+const margins = itemOf("scale", "margins");
+const noMoney = itemStrength(margins, ctxWith({ "money-summary": null }));
+const halfMoney = itemStrength(margins, ctxWith({ "money-summary": { source: "records", as_of: "2026-11-01", cash: 10, monthly_inflow: 5 } }));
+const money = itemStrength(margins, ctxWith({ "money-summary": { source: "records", as_of: "2026-11-01", cash: 10, monthly_inflow: 5, monthly_outflow: 4, monthly_net: 1 } }));
+expect("a present item is very low while its record is missing or short of a field, and high once written", noMoney.level === "very low" && halfMoney.level === "very low" && halfMoney.missing.join() === "monthly_outflow,monthly_net" && money.level === "high" && money.next === null, { noMoney, halfMoney, money });
+const accounts = itemOf("beachhead", "accounts");
+const acct = (id: string, status: string, relationship = "customer") => ({ id, name: id, relationship, status });
+const won = itemStrength(accounts, ctxWith({ account: acct("a", "prospect") }, { lists: { account: [acct("a", "prospect"), acct("b", "active"), acct("c", "active", "client"), acct("d", "active", "partner"), acct("e", "closed")] } }));
+expect("accounts won counts only active customer and client accounts", won.count === 2 && won.level === "low", won);
+expect("a count of records that cite no evidence names no grade in its hint", /^moderate: 3 more active customer or client accounts$/.test(won.next ?? ""), won.next);
 
 // ---- A fresh venture ----
 const fresh = make("fresh");
@@ -164,6 +183,16 @@ const lr = lifecycle(reported);
 expect("report-only: the gate is reported but does not block", lr.blocking.every((b: string) => b.startsWith("proof:")) && lr.phase_gate.items.length === 9 && !lr.phase_gate.ready && !lr.blocking.some((b: string) => b.startsWith("gate strength")), lr.blocking);
 const moved = attempt(advance(reported, "validation", { by: person, override: "the proof of work is tested elsewhere" }));
 expect("report-only: advance goes on, with the gate's risks in the result", moved.ok && gateOf(moved)?.strength?.ready === false, moved.error);
+
+// ---- A venture in a later phase: accounts are read one folder each ----
+const beach = make("beach");
+const vj = JSON.parse(readFileSync(join(beach, "venture.json"), "utf8")) as Record<string, unknown>;
+writeFileSync(join(beach, "venture.json"), JSON.stringify({ ...vj, phase: "beachhead" }, null, 2) + "\n");
+for (const [id, status] of [["acme", "active"], ["bolt", "active"], ["cove", "prospect"]]) put(beach, `accounts/${id}/account.json`, acct(id, status));
+const bg = phaseGate(beach);
+const bAcc = bg.items.find((r) => r.id === "accounts");
+expect("a beachhead venture is scored on beachhead's items, and accounts in their own folders are counted", bg.phase === "beachhead" && bg.preset === "standard" && bg.items.map((r) => r.id).join() === "motion,accounts,processes,unambiguous,decision" && /^2 active customer or client accounts/.test(bAcc?.why[0] ?? ""), bg.items);
+expect("its fail-closed shortfalls block under standard", !bg.ready && bg.blocking.some((b: string) => b.startsWith("accounts ")) && bg.blocking.some((b: string) => b.startsWith("motion ")), bg.blocking);
 
 // ---- The CLI and the route ----
 const cli = node(["packages/naive/src/engine/phase-gate.ts", fresh, "--preset", "standard"]);

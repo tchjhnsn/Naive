@@ -273,13 +273,17 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const brief = { venture: idx.venture, phase: idx.phase, updated_at: idx.updated_at, last_update: { mode: idx.last_update.mode, events: idx.last_update.events, touched: idx.last_update.touched.length },
     flagged: idx.entries.filter((e) => e.flags.length).map((e) => ({ id: e.id, flags: e.flags.map((f) => f.why) })),
     entries: idx.entries.map((e) => ({ rank: e.rank, id: e.id, score: e.score, weight: e.weight.total, render: e.render, functions: e.impact.functions, why: e.why })),
-    by_function: idx.by_function ?? {}, themes: idx.themes ?? [], queue: idx.queue ?? [] };
+    by_function: idx.by_function ?? {}, themes: idx.themes ?? [], queue: idx.queue ?? [], ...(idx.order ? { order: idx.order } : {}) };
   if (argv.includes("--json")) console.log(JSON.stringify(brief, null, 2));
   else {
     console.log(`${idx.venture} (${idx.phase}): ${idx.last_update.mode}, ${idx.last_update.events} events, ${idx.last_update.touched.length} re-scored`);
     for (const e of brief.entries) console.log(`${String(e.rank).padStart(3)}. ${e.id.padEnd(40)} ${String(e.score).padStart(5)}  x${e.weight}  ${e.why.join("; ")}`);
     for (const f of brief.flagged) console.log(`flagged ${f.id}: ${f.flags.join("; ")}`);
     if (brief.queue.length) console.log("queue:");
-    for (const q of brief.queue) console.log(`${String(q.rank).padStart(3)}. ${q.id.padEnd(40)} ${String(q.score).padStart(7)}  ${q.function}${q.lead ? ` (${q.lead})` : ""}${q.members.length > 1 ? `, theme of ${q.members.length}` : ""}`);
+    for (const q of brief.queue) {
+      console.log(`${String(q.rank).padStart(3)}. ${q.id.padEnd(40)} ${String(q.score).padStart(7)}  ${q.function}${q.lead ? ` (${q.lead})` : ""}${q.members.length > 1 ? `, theme of ${q.members.length}` : ""}${q.placed ? `, placed ${q.placed} by ${idx.order?.by}` : ""}`);
+      for (const [id, note] of Object.entries(q.notes ?? {})) console.log(`       note on ${id}: ${note}`);
+    }
+    if (idx.order?.stale.length) console.log(`${idx.order.by}'s order names no open decision ${idx.order.stale.join(", ")}`);
   }
 }

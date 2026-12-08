@@ -1,9 +1,9 @@
 {
   "version": "0.1.0",
-  "note": "How strict each phase gate is (EE-156). Each gate item names what proves it and how its strength is measured on the evidence levels (adapted from GRADE: very low, low, moderate, high). A policy sets, per item, the minimum level and the boundary: fail-closed refuses the phase change, fail-open lets it pass and names the shortfall as an open risk. Three presets rank from lenient to strict; a venture picks one, and may tune items, under phase_gates in naive.config.json. Every threshold here is an unvalidated prior, ours. The unambiguous item is the one exception: Naive ships no line for it, and the item is reported as not set until the venture sets one under phase_gates.ambiguity in naive.config.json (EE-264). An item whose measure is ambiguity reads high or very low, so its minimum is high in every preset and only its boundary says what a shortfall does.",
+  "note": "How strict each phase gate is (EE-156). Each gate item names what proves it and how its strength is measured on the evidence levels (adapted from GRADE: very low, low, moderate, high). A policy sets, per item, the minimum level and the boundary: fail-closed refuses the phase change, fail-open lets it pass and names the shortfall as an open risk. Three presets rank from lenient to strict; a venture picks one, and may tune items, under phase_gates in naive.config.json. Every threshold here is an unvalidated prior, ours, and so is every item of the phases after discovery: each is drafted from its phase module's gate asks and exit evidence (packages/naive/src/phases/<id>/phase.json). An item whose measure is present reads high once its record is written with the fields it requires and very low otherwise, for a record type that cites no evidence of its own. The unambiguous item is the one exception: Naive ships no line for it, and the item is reported as not set until the venture sets one under phase_gates.ambiguity in naive.config.json (EE-264). An item whose measure is ambiguity reads high or very low, so its minimum is high in every preset and only its boundary says what a shortfall does.",
   "levels": ["very low", "low", "moderate", "high"],
   "count_levels": { "low": 1, "moderate": 5, "high": 10 },
-  "count_note": "Counted evidence (interviews) maps to a level by these minimum counts: about ten interviews is Blank's customer discovery guidance; five is the grader's minimum sample.",
+  "count_note": "Counted evidence maps to a level by these minimum counts: about ten interviews is Blank's customer discovery guidance; five is the grader's minimum sample. The later phases count accounts won, processes in use, connections connected and updates sent on the same counts, an unvalidated prior.",
   "phases": {
     "discovery": {
       "items": [
@@ -48,6 +48,138 @@
           "channel": { "min": "moderate", "boundary": "fail-closed" },
           "economic-signal": { "min": "moderate", "boundary": "fail-closed" },
           "validation-plan": { "min": "high", "boundary": "fail-closed" },
+          "unambiguous": { "min": "high", "boundary": "fail-closed" },
+          "decision": { "min": "high", "boundary": "fail-closed" }
+        }
+      }
+    },
+    "validation": {
+      "items": [
+        { "id": "adoption", "label": "Adoption without a push", "ask": "Do people in the niche take up the solution without being pushed?", "record": "validation-solution", "measure": { "kind": "grade" }, "requires": ["statement", "alternatives"] },
+        { "id": "retention", "label": "Retention holds", "ask": "Do the people who start using it keep using it?", "record": "validation-product-market-fit", "measure": { "kind": "grade" }, "requires": ["product", "segment", "retention"] },
+        { "id": "payment", "label": "A cost they pay", "ask": "Will they pay, or show another cost that proves they want it?", "record": "validation-pricing", "measure": { "kind": "grade" }, "requires": ["model", "buyer"] },
+        { "id": "validation-plan", "label": "A validation plan", "ask": "Which assumptions are still open, and how will each be tested?", "record": "validation-plan", "measure": { "kind": "coverage" }, "requires": ["assumptions"] },
+        { "id": "unambiguous", "label": "Statements that read one way", "ask": "Does every statement read one way, or does a word with no threshold or an id two goals share leave two readings?", "record": null, "measure": { "kind": "ambiguity" }, "requires": [] },
+        { "id": "decision", "label": "A decision", "ask": "Has a person weighed the evidence and decided the niche has product-market fit?", "record": null, "measure": { "kind": "authority" }, "requires": [] }
+      ],
+      "presets": {
+        "lenient": {
+          "adoption": { "min": "low", "boundary": "fail-closed" },
+          "retention": { "min": "low", "boundary": "fail-closed" },
+          "payment": { "min": "very low", "boundary": "fail-open" },
+          "validation-plan": { "min": "very low", "boundary": "fail-open" },
+          "unambiguous": { "min": "high", "boundary": "fail-open" },
+          "decision": { "min": "high", "boundary": "fail-closed" }
+        },
+        "standard": {
+          "adoption": { "min": "moderate", "boundary": "fail-closed" },
+          "retention": { "min": "moderate", "boundary": "fail-closed" },
+          "payment": { "min": "moderate", "boundary": "fail-closed" },
+          "validation-plan": { "min": "low", "boundary": "fail-open" },
+          "unambiguous": { "min": "high", "boundary": "fail-open" },
+          "decision": { "min": "high", "boundary": "fail-closed" }
+        },
+        "strict": {
+          "adoption": { "min": "high", "boundary": "fail-closed" },
+          "retention": { "min": "high", "boundary": "fail-closed" },
+          "payment": { "min": "high", "boundary": "fail-closed" },
+          "validation-plan": { "min": "moderate", "boundary": "fail-closed" },
+          "unambiguous": { "min": "high", "boundary": "fail-closed" },
+          "decision": { "min": "high", "boundary": "fail-closed" }
+        }
+      }
+    },
+    "beachhead": {
+      "items": [
+        { "id": "motion", "label": "One go-to-market motion", "ask": "Can the venture win accounts in one segment the same way, again and again?", "record": "validation-go-to-market", "measure": { "kind": "grade" }, "requires": ["path", "channels"] },
+        { "id": "accounts", "label": "Accounts won", "ask": "How many accounts has that motion won and kept active?", "record": "account", "measure": { "kind": "count", "of": "accounts-won" }, "requires": [] },
+        { "id": "processes", "label": "The motion written down", "ask": "Can people other than the founder run the motion from processes in use?", "record": "process", "measure": { "kind": "count", "of": "processes-in-use" }, "requires": [] },
+        { "id": "unambiguous", "label": "Statements that read one way", "ask": "Does every statement read one way, or does a word with no threshold or an id two goals share leave two readings?", "record": null, "measure": { "kind": "ambiguity" }, "requires": [] },
+        { "id": "decision", "label": "A decision", "ask": "Has a person weighed the evidence and decided the motion repeats?", "record": null, "measure": { "kind": "authority" }, "requires": [] }
+      ],
+      "presets": {
+        "lenient": {
+          "motion": { "min": "low", "boundary": "fail-closed" },
+          "accounts": { "min": "low", "boundary": "fail-closed" },
+          "processes": { "min": "very low", "boundary": "fail-open" },
+          "unambiguous": { "min": "high", "boundary": "fail-open" },
+          "decision": { "min": "high", "boundary": "fail-closed" }
+        },
+        "standard": {
+          "motion": { "min": "moderate", "boundary": "fail-closed" },
+          "accounts": { "min": "moderate", "boundary": "fail-closed" },
+          "processes": { "min": "low", "boundary": "fail-closed" },
+          "unambiguous": { "min": "high", "boundary": "fail-open" },
+          "decision": { "min": "high", "boundary": "fail-closed" }
+        },
+        "strict": {
+          "motion": { "min": "high", "boundary": "fail-closed" },
+          "accounts": { "min": "high", "boundary": "fail-closed" },
+          "processes": { "min": "moderate", "boundary": "fail-closed" },
+          "unambiguous": { "min": "high", "boundary": "fail-closed" },
+          "decision": { "min": "high", "boundary": "fail-closed" }
+        }
+      }
+    },
+    "scale": {
+      "items": [
+        { "id": "margins", "label": "Revenue and margin known", "ask": "Do margins hold as it grows, with monthly inflow, outflow and net on record?", "record": "money-summary", "measure": { "kind": "present" }, "requires": ["monthly_inflow", "monthly_outflow", "monthly_net"] },
+        { "id": "budget", "label": "A budget it runs to", "ask": "Is there a budget the venture runs to, with its lines?", "record": "budget", "measure": { "kind": "present" }, "requires": ["lines"] },
+        { "id": "operations", "label": "Quality at volume", "ask": "Do operations hold quality at volume?", "record": "validation-operations-readiness", "measure": { "kind": "grade" }, "requires": ["tiers"] },
+        { "id": "unambiguous", "label": "Statements that read one way", "ask": "Does every statement read one way, or does a word with no threshold or an id two goals share leave two readings?", "record": null, "measure": { "kind": "ambiguity" }, "requires": [] },
+        { "id": "decision", "label": "A decision", "ask": "Has a person weighed the evidence and decided on leadership and margin?", "record": null, "measure": { "kind": "authority" }, "requires": [] }
+      ],
+      "presets": {
+        "lenient": {
+          "margins": { "min": "high", "boundary": "fail-open" },
+          "budget": { "min": "high", "boundary": "fail-open" },
+          "operations": { "min": "low", "boundary": "fail-closed" },
+          "unambiguous": { "min": "high", "boundary": "fail-open" },
+          "decision": { "min": "high", "boundary": "fail-closed" }
+        },
+        "standard": {
+          "margins": { "min": "high", "boundary": "fail-closed" },
+          "budget": { "min": "high", "boundary": "fail-open" },
+          "operations": { "min": "moderate", "boundary": "fail-closed" },
+          "unambiguous": { "min": "high", "boundary": "fail-open" },
+          "decision": { "min": "high", "boundary": "fail-closed" }
+        },
+        "strict": {
+          "margins": { "min": "high", "boundary": "fail-closed" },
+          "budget": { "min": "high", "boundary": "fail-closed" },
+          "operations": { "min": "high", "boundary": "fail-closed" },
+          "unambiguous": { "min": "high", "boundary": "fail-closed" },
+          "decision": { "min": "high", "boundary": "fail-closed" }
+        }
+      }
+    },
+    "platform": {
+      "items": [
+        { "id": "builders", "label": "Others build on it", "ask": "Do others build on what the venture offers, through connections that are connected?", "record": "connection", "measure": { "kind": "count", "of": "connections-connected" }, "requires": [] },
+        { "id": "partners", "label": "Partners kept informed", "ask": "Would they lose something if the venture went away, and have the partners who depend on it been sent updates?", "record": "stakeholder-update", "measure": { "kind": "count", "of": "updates-sent" }, "requires": [] },
+        { "id": "risks", "label": "Dependency risks registered", "ask": "Does a risk register cover what others depend on, each risk with an owner and a treatment?", "record": "risk", "measure": { "kind": "present" }, "requires": ["owner", "treatment"] },
+        { "id": "unambiguous", "label": "Statements that read one way", "ask": "Does every statement read one way, or does a word with no threshold or an id two goals share leave two readings?", "record": null, "measure": { "kind": "ambiguity" }, "requires": [] },
+        { "id": "decision", "label": "A decision", "ask": "Has a person weighed the evidence and decided others really build on it?", "record": null, "measure": { "kind": "authority" }, "requires": [] }
+      ],
+      "presets": {
+        "lenient": {
+          "builders": { "min": "low", "boundary": "fail-closed" },
+          "partners": { "min": "very low", "boundary": "fail-open" },
+          "risks": { "min": "high", "boundary": "fail-open" },
+          "unambiguous": { "min": "high", "boundary": "fail-open" },
+          "decision": { "min": "high", "boundary": "fail-closed" }
+        },
+        "standard": {
+          "builders": { "min": "moderate", "boundary": "fail-closed" },
+          "partners": { "min": "low", "boundary": "fail-open" },
+          "risks": { "min": "high", "boundary": "fail-closed" },
+          "unambiguous": { "min": "high", "boundary": "fail-open" },
+          "decision": { "min": "high", "boundary": "fail-closed" }
+        },
+        "strict": {
+          "builders": { "min": "high", "boundary": "fail-closed" },
+          "partners": { "min": "moderate", "boundary": "fail-closed" },
+          "risks": { "min": "high", "boundary": "fail-closed" },
           "unambiguous": { "min": "high", "boundary": "fail-closed" },
           "decision": { "min": "high", "boundary": "fail-closed" }
         }

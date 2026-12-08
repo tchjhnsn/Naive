@@ -1,12 +1,13 @@
-// Tests for the decision queue (EE-127): the owning-function rule, the cross-function score, themes, the context read
-// through VentureFs, and the queue decision-index.ts adds to its output with its old fields unchanged.
+// Tests for the decision queue (EE-127): the owning-function rule, the cross-function score, themes, a person's own
+// order and notes, the context read through VentureFs, and the queue decision-index.ts adds to its output with its old
+// fields unchanged.
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runSync } from "../core/effect/run.ts";
-import { byCross, crossScore, GATE_LIFT, MEASURE_LIFT, measuresOf, ownerOf, rankingContextEffect, rankItems, themesOf, VENTURE } from "./decision-queue.ts";
+import { byCross, crossScore, GATE_LIFT, MEASURE_LIFT, measuresOf, ownerOf, placeThemes, rankingContextEffect, rankItems, themesOf, VENTURE } from "./decision-queue.ts";
 import type { Item, RankingContext } from "./decision-queue.ts";
 import { rebuild } from "./decision-index.ts";
 import { propose } from "./decisions.ts";
@@ -55,6 +56,12 @@ const th = themesOf([
 expect("two decisions on the same record become one theme, and a shared handoff joins a third", th.length === 3 && th[0].id === "d1" && th[0].members.join() === "d1,d3,d4" && th[0].keys.join() === "handoff:h1,record:product/shop.json", th);
 expect("a decision sharing nothing is its own theme", th[1].members.join() === "d2" && th[1].keys.length === 0 && th[2].id === "d5", th);
 
+// ---- a person's own order and notes ----
+const placedTh = placeThemes(th, { order: ["d5", "d3", "gone"], notes: { d4: "waits on the lawyer", old: "x" } });
+expect("a person's order puts the themes it names first, a theme at the place of its first member named", placedTh.themes.map((t) => t.id).join() === "d5,d1,d2" && placedTh.placed.get("d5") === 1 && placedTh.placed.get("d1") === 2 && !placedTh.placed.has("d2"), placedTh);
+expect("ids in the order or the notes that name no decision are stale", placedTh.stale.join() === "gone,old", placedTh.stale);
+expect("an empty order leaves the themes as scored", placeThemes(th, { order: [], notes: {} }).themes.map((t) => t.id).join() === th.map((t) => t.id).join());
+
 // ---- the context, read through VentureFs from a venture folder, and the queue over real phase weights ----
 const ws = mkdtempSync(join(tmpdir(), "dqueue-"));
 const dir = join(ws, "q");
@@ -83,6 +90,10 @@ try {
   const r = rankItems(items, disc);
   expect("the queue names the function, its lead and the score parts", r.queue[1].function === "marketing-and-sales" && r.queue[1].lead === "growth-lead" && r.queue[1].parts.multiplier === 1.95 && r.queue[0].lead === "product-lead", r.queue);
   expect("the per-function index ranks within each function", r.by_function.products?.[0]?.id === "price" && r.by_function["marketing-and-sales"]?.[0]?.id === "pitch", r.by_function);
+  const mine = rankItems(items, { ...disc, person: { order: ["pitch"], notes: { price: "after the pricing call" }, by: "maya", at: "2026-12-08T00:00:00Z" } });
+  expect("with a person's order the queue follows it and no score changes", mine.queue.map((x) => x.id).join() === "pitch,price" && mine.queue[0].score === r.queue[1].score && mine.queue[1].score === r.queue[0].score && mine.queue[0].placed === 1 && /placed 1 by maya's own order/.test(mine.queue[0].why[0]), mine.queue);
+  expect("a note shows beside its decision, and the order names who set it", mine.queue[1].notes?.price === "after the pricing call" && mine.queue[0].notes === undefined && mine.order?.by === "maya" && mine.order.stale.length === 0, mine);
+  expect("the per-function index keeps the score order", JSON.stringify(mine.by_function) === JSON.stringify(r.by_function));
 
   // ---- end to end: decision-index adds by_function, themes and queue and keeps its old fields ----
   propose(dir, { at: "product", id: "dq-a", question: "What does Shop cost?", applies_to: [{ file: "product/shop.json", field: "price" }] }, { agentId: "cos" });
@@ -102,6 +113,18 @@ try {
   const cli = spawnSync(process.execPath, ["packages/naive/src/engine/decision-index.ts", dir, "read", "--json"], { encoding: "utf8", cwd: new URL("../../../..", import.meta.url).pathname });
   const brief = cli.status === 0 ? JSON.parse(cli.stdout) as Record<string, unknown> : {};
   expect("--json keeps its keys and adds by_function, themes and queue", Object.keys(brief).join() === "venture,phase,updated_at,last_update,flagged,entries,by_function,themes,queue", cli.stderr || Object.keys(brief));
+
+  // ---- a person's order, written through the router: a person's alone ----
+  const repo = new URL("../../../..", import.meta.url).pathname;
+  const order = { order: ["dq-c", "dq-b"], notes: { "dq-a": "ask the accountant first" }, set_by: { person: "maya", at: "2026-12-08T09:00:00Z" } };
+  writeFileSync(join(ws, "order.json"), JSON.stringify(order));
+  const write = (env: Record<string, string>, as: string[] = []) => spawnSync(process.execPath, ["packages/naive/src/interfaces/cli/mentura.ts", "operations/decision-queue", "write", "--venture", "q", "--input", join(ws, "order.json"), ...as], { encoding: "utf8", cwd: repo, env: { ...process.env, MENTURA_WORKSPACE: ws, ...env } });
+  const byAgent = write({ MENTURA_ACTOR_ID: "strategy-agent" });
+  expect("an agent's write of the queue order is refused", byAgent.status !== 0 && /person/.test(byAgent.stdout + byAgent.stderr), byAgent.stdout + byAgent.stderr);
+  const byPerson = write({}, ["--as", "person"]);
+  expect("a person writes the queue order through the router", byPerson.status === 0, byPerson.stdout + byPerson.stderr);
+  const ordered = rebuild(dir) as { queue: { id: string, members: string[], placed?: number, notes?: Record<string, string> }[], order?: { by: string, stale: string[] } };
+  expect("the index puts the person's decisions first and shows the note on the theme that holds it", ordered.queue[0]?.id === "dq-c" && ordered.queue[0]?.placed === 1 && ordered.queue[1]?.placed === 2 && ordered.queue.find((x) => x.members.includes("dq-a"))?.notes?.["dq-a"] === "ask the accountant first" && ordered.order?.by === "maya", ordered.queue);
 
   venture("beachhead");
   const later = rebuild(dir) as { phase: string, queue: { parts: { function_weight: number }, function: string }[] };
