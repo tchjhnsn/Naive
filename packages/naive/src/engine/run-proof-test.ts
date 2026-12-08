@@ -14,7 +14,7 @@ import { entriesEffect, type Entry } from "../core/provenance.ts";
 import type { DueWorkflow, WorkflowRun } from "./due.ts";
 import { chainBreak, sessionOf, verifyRun, verifyRuns, verifyStep, type ProofFacts, type Step } from "./run-proof.ts";
 import { skippedFor } from "./skipped.ts";
-import { runWorkflow } from "./workflow-run.ts";
+import { finished, runWorkflow } from "./workflow-run.ts";
 
 const repo = new URL("../../../../", import.meta.url).pathname;
 /** How many steps the shipped strategy intake has, so a run records one result per step. */
@@ -109,7 +109,7 @@ try {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "venture.json"), JSON.stringify({ id: "v", name: "V", type: "software-startup", parent: null, owner: "self", status: "active", layers: {}, phase: "discovery", departments: ["strategy"] }));
   const lines: string[] = [];
-  const r = await runWorkflow(dir, "strategy/intake", { harness: `${process.execPath} ${harness}`, log: (l) => lines.push(l) });
+  const r = finished(await runWorkflow(dir, "strategy/intake", { harness: `${process.execPath} ${harness}`, log: (l) => lines.push(l) }));
   const v = new Map(r.check.steps.map((s) => [s.step, s]));
   const ran = existsSync(count) ? JSON.parse(readFileSync(count, "utf8")) as Record<string, number> : {};
   const byResult = new Map((r.run.results ?? []).map((x) => [x.step, x]));

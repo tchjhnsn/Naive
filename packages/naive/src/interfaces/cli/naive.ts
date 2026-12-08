@@ -29,7 +29,8 @@
 //   naive upgrade [<venture dir>] [--framework]     move a venture onto the next Naive layout; --framework first
 //   naive upgrade --layout src [--check]          move a venture onto the src layout: src/<function>/<package>/ (EE-118 step 8)
 //   naive upgrade --layout structured [--check]   move a flat venture onto the structured layout: k-base/, meta/ (EE-086)
-//   naive upgrade --layout hidden [--check]       move a venture onto the hidden layout: the whole store under .naive/
+//   naive upgrade --layout hidden [--check]       move a venture onto the hidden layout: the whole store under .naive/,
+//                                                 and the rules its agents read: AGENTS.md, .claude/ and .cursor/rules/
 //                                                   updates the installed framework with the venture's package manager (I-29)
 //   naive phase [<next phase>] [--meet <criterion> --evidence <text>] [--reason] [--override <why>]
 //                                                   the venture development lifecycle: where the venture is, its gate's exit
@@ -286,8 +287,9 @@
 //                                                   until a person approved the one below (EE-218)
 //   naive render folders [--json]                   the business folder a person sees: one plain-named folder per
 //                                                   function the business runs, its pages rendered from the records
-//                                                   and its open questions under the function that owns them. A
-//                                                   rerun rewrites only what it wrote (hidden layout only)
+//                                                   and its open questions under the function that owns them. It
+//                                                   installs the rules its agents read first. A rerun rewrites only
+//                                                   what it wrote (hidden layout only)
 //   naive render folders --read [--dry-run] [--json]
 //                                                   the other way: a person's edit to a page becomes a write
 //                                                   through the router in their name. An edit it cannot place is
@@ -546,6 +548,18 @@ else if (cmd === "build" || cmd === "start") {
       const { agentFromEnv, record } = await import("../../core/provenance.ts");
       record(dir, { entity: "venture.json", activity: "write", agent: agentFromEnv("person", "cli"), note: `moved onto the ${layout} layout: ${LAYOUTS[layout][1]}` });
     }
+    // On the hidden layout the business folder gets the rules its agents read and the settings that back them
+    // (packages/naive/src/interfaces/rules.ts, the business folder section 5). The install is idempotent, so a
+    // venture already on the layout is brought up to date and a file a person changed is kept.
+    if (!dry && layout === "hidden") {
+      const { installRules, rulesReport } = await import("../rules.ts");
+      const { runVenture } = await import("../../core/effect/run.ts");
+      // On this business's own runtime, so the install's span is written to its trace files (EE-121) instead of
+      // being lost to the process runtime, which is pinned to ".".
+      const installed = await runVenture(dir, installRules(dir));
+      if (!installed) process.exit(1);
+      for (const line of rulesReport(installed)) console.log(line);
+    }
     process.exit(0);
   }
   // Flags (--check, --guide, --adopt, --canary, --agent, --accept, --confirm) pass through to upgrade-venture.ts; --framework and --venture are handled here.
@@ -675,10 +689,14 @@ else if (cmd === "build" || cmd === "start") {
 } else if (cmd === "workflow") {
   // Running a workflow step by step, observed (packages/naive/src/engine/workflow-run.ts, EE-227): each step an Effect
   // workflow activity, its evidence gathered from the provenance log by session. A workflow that runs once per thing
-  // is run about one subject (--for). --for, --as, --print and --json pass through.
+  // is run about one subject (--for). With --wait a person's step suspends the run on a durable wait point until
+  // they answer its decision, and resume picks that run up from the step they answered (exit 4 while it waits).
+  // --for, --as, --by, --wait, --print and --json pass through.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   const [what, ...more] = args;
-  if (what !== "run" || !more.length) { console.error("usage: naive workflow run <function>/<workflow> [--for <subject>] [--as <role>] [--print] [--json] [--venture <dir>]"); process.exit(2); }
+  const usage = "usage: naive workflow run <function>/<workflow> [--wait] [--for <subject>] [--as <role>] [--print] [--json] [--venture <dir>] | naive workflow resume [<run>] [--by <person>]";
+  if (what === "resume") process.exit(run("packages/naive/src/engine/workflow-run.ts", [here(), "resume", ...more]));
+  if (what !== "run" || !more.length) { console.error(usage); process.exit(2); }
   process.exit(run("packages/naive/src/engine/workflow-run.ts", [here(), ...more]));
 } else if (cmd === "position") {
   // Where the business is (packages/naive/src/engine/position.ts, P2 of the subphases build plan): the phase, the
