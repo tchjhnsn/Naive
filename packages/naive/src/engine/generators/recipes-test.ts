@@ -111,7 +111,8 @@ t("settles: abs-scaled without a scale fails", !settling({ ...cs.settles, loss: 
 t("settles: a loss outside the catalog fails", !settling({ ...cs.settles, loss: { first_seen: { fn: "squared" } } }));
 t("settles: a scale on exact fails", !settling({ ...cs.settles, loss: { first_seen: { fn: "exact", scale: 2 } } }));
 t("settles: a forecast with no resolver fails", !settling({ ...cs.settles, forecasts: { p_raise_90d: { window: "90d" } } }));
-t("settles: a forecast resolved by a person's decision passes", settling({ ...cs.settles, forecasts: { p_raise_90d: { resolved_by: { decision: "decided-or-dismissed" }, window: "30d" } } }));
+t("settles: a forecast resolved by a person's decision on a named proposal passes", settling({ ...cs.settles, forecasts: { p_raise_90d: { resolved_by: { decision: "decided-or-dismissed", proposal: "act" }, window: "30d" } } }));
+t("settles: a decision forecast that names no proposal fails, since nothing says which decision resolves it", !settling({ ...cs.settles, forecasts: { p_raise_90d: { resolved_by: { decision: "decided-or-dismissed" }, window: "30d" } } }));
 const KINDS: [string, string][] = [
   ["competitors/[id]/signals.recipe.ts", "record"], ["competitors/[id]/signals.plan.json", "record"], ["competitors/[id]/signals.experiments.jsonl", "log"],
   ["competitors/acme/signals.reception.json", "record"], ["programs/strategy.md", "record"], [`competitors/[id]/_eval/${plan.sha}/index.json`, "record"],

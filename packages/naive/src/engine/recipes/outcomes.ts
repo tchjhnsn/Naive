@@ -16,9 +16,15 @@
 //   baselineRecord(known, types, pattern, subject, t)   the plain fold of every signal observed by t: the baseline
 //   recipeInput(known, ranges, pattern, subject, t, facts)   what a recipe is given: the heard signals observed by t,
 //                                            in (time, id) order, with withdrawn as known at t
+//   personDecisions(lines, contentOf, until) every time a person decided a decision, from provenance lines and the
+//                                            bytes they name: what a plan freezes beside the signal index
+//   decisionOutcome(decided, id, t, window, horizon)   1 when a person decided the decision in (t, t + window], else 0
+//   forecastOutcomes(settles, known, decided, types, subject, t)   each forecast field's outcome at one row
 import { canonicalJson } from "../../core/signal-id.ts";
 import { fill, render, resolveType, satisfies, splitRange, timeThenId, withdraw } from "../signals.ts";
 import type { Listener, Signal, SignalType } from "../../records/types/records.d.ts";
+import { durationMs } from "./scoring.ts";
+import type { Outcomes, Settles } from "./scoring.ts";
 
 export type Author = "person" | "producer" | "other";
 /** A signal in the frozen index: its library (`local` for the venture's own raw/signals/) and who stands behind it. */
@@ -123,4 +129,56 @@ export function recipeInput(known: readonly Pick<Known, "signal" | "library">[],
     id: s.id, type: s.type, producer: s.producer, subject: s.subject, time: timeMs(s.time), observed: timeMs(s.observed), rating: s.rating, props: s.props as Obj, withdrawn: withdrawn.has(s.id),
   }));
   return { route: pattern, id: subject, asOf: t, signals, facts };
+}
+
+/** A time a person decided a decision: the decision's own decided_at (the provenance line's time when it has none)
+ *  and when the line that wrote it was logged, which is when the venture knew. */
+export type Decided = { readonly id: string; readonly decided_at: string; readonly known: string };
+/** A provenance line, as far as reading who decided needs it. */
+export type DecisionLine = { readonly entity: string; readonly at: string; readonly activity: string; readonly sha256?: string; readonly agent?: { readonly kind?: string } };
+
+/**
+ * Every time a person decided a decision, read from the provenance log and the bytes each line names: a line for a
+ * decision record (a .decision.json file) that a person wrote, logged at or before until, whose record says decided
+ * (EE-058: only a person decides). A draft line is skipped (an agent's attempt is held as one until a person accepts
+ * it), and so is a line an agent wrote, a line whose bytes are not in the blob store, and a decision withdrawn or
+ * still open. A decision decided, reopened and decided again has both times.
+ */
+export function personDecisions(lines: readonly DecisionLine[], contentOf: (_sha256: string) => string | null, until = Number.POSITIVE_INFINITY): Decided[] {
+  const out = new Map<string, Decided>();
+  for (const l of lines) {
+    if (!l.entity.endsWith(".decision.json") || l.activity === "draft" || l.agent?.kind !== "person" || !l.sha256 || Date.parse(l.at) > until) continue;
+    const text = contentOf(l.sha256);
+    let rec: unknown = null;
+    try { rec = text === null ? null : JSON.parse(text); } catch { rec = null; }
+    if (rec === null || typeof rec !== "object" || Array.isArray(rec)) continue;
+    const { id, status, decided_at } = rec as { id?: unknown; status?: unknown; decided_at?: unknown };
+    if (typeof id !== "string" || status !== "decided") continue;
+    const at = typeof decided_at === "string" && Number.isFinite(Date.parse(decided_at)) ? decided_at : l.at;
+    const key = `${id}\n${at}`;
+    const seen = out.get(key);
+    if (!seen || Date.parse(l.at) < Date.parse(seen.known)) out.set(key, { id, decided_at: at, known: l.at });
+  }
+  return [...out.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : Date.parse(a.decided_at) - Date.parse(b.decided_at)));
+}
+
+/** 1 when a person decided the decision with a decided time in (t, t + window] that the venture knew by t plus the
+ *  longer of the window and the horizon; else 0. Dismissed (withdrawn), decided later or never decided is 0. */
+export function decisionOutcome(decided: readonly Decided[], id: string, t: number, window: number, horizon: number): 0 | 1 {
+  const cut = t + Math.max(window, horizon);
+  return decided.some((d) => d.id === id && Date.parse(d.decided_at) > t && Date.parse(d.decided_at) <= t + window && Date.parse(d.known) <= cut) ? 1 : 0;
+}
+
+/** Each forecast field's outcome for one subject at point t: by the settled signals of its resolving types, or by a
+ *  person deciding the decision <proposal>-<subject>. A forecast neither can resolve is null and left out. */
+export function forecastOutcomes(settles: Settles, known: readonly Known[], decided: readonly Decided[], types: readonly SignalType[], subject: string, t: number): Outcomes {
+  const h = durationMs(settles.horizon);
+  const out: Record<string, 0 | 1 | null> = {};
+  for (const [f, spec] of Object.entries(settles.forecasts ?? {})) {
+    const by = spec.resolved_by, w = durationMs(spec.window);
+    out[f] = by.signals?.length ? forecastOutcome(known, types, by.signals, subject, t, w, h)
+      : by.decision === "decided-or-dismissed" && by.proposal ? decisionOutcome(decided, `${by.proposal}-${subject}`, t, w, h)
+      : null;
+  }
+  return out;
 }

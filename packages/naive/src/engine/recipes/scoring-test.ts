@@ -5,7 +5,8 @@
 
 import { readFileSync } from "node:fs";
 import { signalId } from "../../core/signal-id.ts";
-import { baselineRecord, forecastOutcome, recipeInput, settledRecord, settledSignals } from "./outcomes.ts";
+import { baselineRecord, decisionOutcome, forecastOutcome, forecastOutcomes, personDecisions, recipeInput, settledRecord, settledSignals } from "./outcomes.ts";
+import type { DecisionLine } from "./outcomes.ts";
 import type { Known } from "./outcomes.ts";
 import { blockBootstrap, brier, fieldLoss, rowLoss, seeded, settledLoss, verdict } from "./scoring.ts";
 import type { RowScore, Settles } from "./scoring.ts";
@@ -84,6 +85,40 @@ expect("forecastOutcome: an agent's claim resolves no forecast; a person's does"
 expect("baselineRecord: the plain fold of everything observed by t, whoever wrote it", (baselineRecord([seedA, agentSeries], types, "competitors/[id]/signals", "acme", t)?.funding as unknown[]).length === 2);
 const inp = recipeInput([seedB, seedA, rumorA], ["competitor-funding@^1"], "competitors/[id]/signals", "acme", at("2025-01-20"));
 expect("recipeInput: only signals observed by t, in (time, id) order", inp.signals.length === 1 && inp.signals[0].id === seedA.signal.id && inp.asOf === at("2025-01-20"), inp);
+
+// ---- Forecasts resolved by a person's decision ----
+// A decision proposed about acme, decided by a person on 2025-03-10; an agent's attempt held as a draft on
+// 2025-02-20; a person's write on 2025-02-25 that left it open; a second decision a person withdrew.
+const blobs: Record<string, string> = {
+  open: JSON.stringify({ id: "act-acme", status: "open" }),
+  agentDecided: JSON.stringify({ id: "act-acme", status: "decided", decided_at: "2025-02-20T00:00:00Z" }),
+  decided: JSON.stringify({ id: "act-acme", status: "decided", decided_at: "2025-03-10T00:00:00Z" }),
+  withdrawn: JSON.stringify({ id: "act-globex", status: "withdrawn" }),
+  unsigned: JSON.stringify({ id: "act-initech", status: "decided", decided_at: "2025-03-01T00:00:00Z" }),
+};
+const lines: DecisionLine[] = [
+  { entity: "decisions/act-acme.decision.json", at: "2025-02-01T00:00:00Z", activity: "draft", sha256: "open", agent: { kind: "agent" } },
+  { entity: "decisions/act-acme.decision.json", at: "2025-02-20T00:00:00Z", activity: "draft", sha256: "agentDecided", agent: { kind: "agent" } },
+  { entity: "decisions/act-acme.decision.json", at: "2025-02-25T00:00:00Z", activity: "write", sha256: "open", agent: { kind: "person" } },
+  { entity: "decisions/act-acme.decision.json", at: "2025-03-10T00:00:00Z", activity: "accept", sha256: "decided", agent: { kind: "person" } },
+  { entity: "decisions/act-globex.decision.json", at: "2025-03-05T00:00:00Z", activity: "write", sha256: "withdrawn", agent: { kind: "person" } },
+  { entity: "decisions/act-initech.decision.json", at: "2025-03-01T00:00:00Z", activity: "write", sha256: "unsigned", agent: { kind: "agent" } },
+  { entity: "decisions/act-hooli.decision.json", at: "2025-03-01T00:00:00Z", activity: "accept", sha256: "missing", agent: { kind: "person" } },
+];
+const decided = personDecisions(lines, (sha) => blobs[sha] ?? null);
+expect("personDecisions: only a person's line whose record says decided counts, at the decision's own decided time",
+  decided.length === 1 && decided[0].id === "act-acme" && decided[0].decided_at === "2025-03-10T00:00:00Z", decided);
+expect("personDecisions: a cut before the person decided leaves nothing, so a plan made then freezes no outcome", personDecisions(lines, (sha) => blobs[sha] ?? null, at("2025-03-09")).length === 0);
+const W = 30 * DAY;
+expect("decisionOutcome: decided inside (t, t + window] is 1", decisionOutcome(decided, "act-acme", at("2025-02-15"), W, H) === 1);
+expect("decisionOutcome: decided after t + window is 0", decisionOutcome(decided, "act-acme", at("2025-01-15"), W, H) === 0);
+expect("decisionOutcome: decided before t is 0 (it was not acted on in the window)", decisionOutcome(decided, "act-acme", at("2025-03-15"), W, H) === 0);
+expect("decisionOutcome: dismissed, or never decided, is 0", decisionOutcome(decided, "act-globex", at("2025-02-15"), W, H) === 0 && decisionOutcome(decided, "act-initech", at("2025-02-15"), W, H) === 0);
+expect("decisionOutcome: a decision the venture learned of past the horizon does not count", decisionOutcome([{ id: "act-acme", decided_at: "2025-03-10T00:00:00Z", known: "2026-01-01T00:00:00Z" }], "act-acme", at("2025-02-15"), W, H) === 0);
+const bothForecasts: Settles = { ...settles, forecasts: { p: { resolved_by: { signals: ["competitor-funding@^1"] }, window: "90d" }, acts: { resolved_by: { decision: "decided-or-dismissed", proposal: "act" }, window: "30d" }, loose: { resolved_by: { decision: "decided-or-dismissed" }, window: "30d" } } };
+const oc = forecastOutcomes(bothForecasts, [personSeries], decided, types, "acme", at("2025-02-15"));
+expect("forecastOutcomes: a signal forecast by its signals, a decision forecast by <proposal>-<subject>, one with no proposal left out", oc.p === 1 && oc.acts === 1 && oc.loose === null, oc);
+expect("forecastOutcomes: another subject's decision resolves nothing", forecastOutcomes(bothForecasts, [], decided, types, "globex", at("2025-02-15")).acts === 0);
 
 console.log(failed === 0 ? "\nall passed" : `\n${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);
