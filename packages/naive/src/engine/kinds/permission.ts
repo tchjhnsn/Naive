@@ -36,10 +36,17 @@
 // table's: they are data this kind carries from one status to the next, and only an active record's are in force,
 // which is the same rule `reachOf` below applies to the write globs.
 //
+// The tooling the record carries is reach too (EE-311): `tooling.connections` names which of the business's
+// connections the role may use, and it is in the same `never_widens`, so one more tool goes through a person as one
+// more glob does. Its cap, that a connection fills a cluster the role's own tools name, is measured by the caller
+// like the write ceiling and arrives in `tooling`, and it is refused in every status, a widening included: the
+// ceiling is the role's own declaration, so a business narrows what a role reaches and never hands it a tool the
+// role never said it needed, and no person's answer makes one admissible.
+//
 // Not built: `stored.intents`, so a write is decoded into one event by the statuses and the writes and not by the
-// table (the tenth unit of the venture graph owns it); the tooling the record carries, which K7 of the plugin setup
-// build plan owns; a widening that asks for decision rights rather than write globs, since `never_widens` holds the
-// writes alone; and a command that drafts, activates or widens one, so a write a person makes does it.
+// table (the tenth unit of the venture graph owns it); a widening that asks for decision rights or tooling rather
+// than write globs through its own block, since `widening.writes` is what the reach the record keeps is compared
+// with; and a command that drafts, activates or widens one, so a write a person makes does it.
 
 import type {
   Actor as GraphActor, EventOf, EventSpec, FieldPath, Instant, KindId, Move, NodeKind, NodeState, Parsed, Principal,
@@ -87,8 +94,9 @@ const activateWhy = "only a person activates a permission configuration ({role})
 const allowWhy = "only a person allows a role more than it has: answer the security-loosening decision {decision}, and mentura merge writes the wider reach";
 const denyWhy = "only a person answers the security-loosening decision {decision} for {role}";
 
-/** The fields a permission record may never widen while it is active: the write reach, and the decision rights (EE-309). */
-const ACTIVE_FIELDS = { never_widens: [f("writes"), f("decision_rights")] };
+/** The fields a permission record may never widen while it is active: the write reach, the decision rights (EE-309)
+ *  and the tooling it may reach (EE-311). Each of the three is reach, so each goes through a person to widen. */
+const ACTIVE_FIELDS = { never_widens: [f("writes"), f("decision_rights"), f("tooling.connections")] };
 
 export const permission: NodeKind<Phase, PermissionData, PermissionEvents> = {
   id: id("permission"),
@@ -243,6 +251,29 @@ export const sameRights = (before: unknown, after: unknown): boolean => {
   return a.length === b.length && a.join("\u0001") === b.join("\u0001");
 };
 
+const connections = (record: unknown): readonly string[] => {
+  const t = record !== null && typeof record === "object" ? (record as Record<string, unknown>)["tooling"] : null;
+  const c = t !== null && typeof t === "object" ? (t as Record<string, unknown>)["connections"] : null;
+  return Array.isArray(c) ? c.filter((x): x is string => typeof x === "string") : [];
+};
+/**
+ * The connections this write lets the role reach that the stored record did not (EE-311). A record that named no
+ * tooling at all reached every connected connection its function owned, so a write that starts naming them narrows
+ * rather than widens and adds nothing; from then on each new id is one more tool and goes through a person.
+ */
+export const toolingAdded = (before: unknown, after: unknown): string[] => {
+  const t = before !== null && typeof before === "object" ? (before as Record<string, unknown>)["tooling"] : null;
+  const named = t !== null && typeof t === "object" && Array.isArray((t as Record<string, unknown>)["connections"]);
+  if (!named) return [];
+  const was = new Set(connections(before));
+  return connections(after).filter((id) => !was.has(id));
+};
+/** Whether two records let the role reach the same connections, a record that names none included. */
+export const sameTooling = (before: unknown, after: unknown): boolean => {
+  const a = [...connections(before)].sort(), b = [...connections(after)].sort();
+  return a.length === b.length && a.join("\u0000") === b.join("\u0000");
+};
+
 /**
  * The events one write of a permission record is. The statuses give the row, except for the one pair two acts
  * carry: a person's answer to a widening is `allow` when the write lists a glob or a decision right the stored
@@ -267,11 +298,12 @@ export function storedIntents(before: unknown, after: unknown, named: readonly s
     const pair: readonly PermissionEvent[] = ["allow", "deny"];
     const name = named.find((n) => (pair as readonly string[]).includes(n)) as PermissionEvent | undefined;
     if (named.length && !name) return { refuse: `a write that leaves widening is ${pair.join(" or ")}, not ${named.join(", ")}` };
-    const asks = globs(after).some((g) => !globs(before).includes(g)) || rightsAdded(before, after).length > 0;
+    const asks = globs(after).some((g) => !globs(before).includes(g)) || rightsAdded(before, after).length > 0
+      || toolingAdded(before, after).length > 0;
     return [fire(name ?? (asks ? "allow" : "deny"), payload)];
   }
   if (from === to) {
-    if (from !== "active" || (sameGlobs(globs(before), globs(after)) && sameRights(before, after))) return [];
+    if (from !== "active" || (sameGlobs(globs(before), globs(after)) && sameRights(before, after) && sameTooling(before, after))) return [];
     return [fire("tighten", payload)];
   }
   const event = eventBetween(from, to);
@@ -289,6 +321,8 @@ export const fieldRules = (phase: Phase): NonNullable<NodeKind<Phase, Permission
 export const holdsReach = (phase: Phase): boolean => (fieldRules(phase)?.never_widens ?? []).includes(f("writes"));
 /** Whether the decision rights may not widen in place in this status (EE-309), so more authority goes through a person too. */
 export const holdsRights = (phase: Phase): boolean => (fieldRules(phase)?.never_widens ?? []).includes(f("decision_rights"));
+/** Whether the tooling may not widen in place in this status (EE-311), so one more tool goes through a person too. */
+export const holdsTooling = (phase: Phase): boolean => (fieldRules(phase)?.never_widens ?? []).includes(f("tooling.connections"));
 
 /**
  * What a caller measured about one write of a permission record. `wider` is what the role's own reach and the
@@ -301,11 +335,13 @@ export interface ReachCheck {
   readonly added: readonly string[];
   /** Whatever else the delegation does not back, each already a sentence: a decision class, an expiry, a scope. */
   readonly beyond?: readonly string[];
+  /** What the role's own tools do not cover (EE-311), each already a sentence. Refused in every status. */
+  readonly tooling?: readonly string[];
   readonly unknown: boolean;
   readonly why: string | null;
 }
 /** A write that adds nothing and sits inside its ceiling, for a caller with nothing to measure. */
-export const WITHIN: ReachCheck = { wider: [], added: [], beyond: [], unknown: false, why: null };
+export const WITHIN: ReachCheck = { wider: [], added: [], beyond: [], tooling: [], unknown: false, why: null };
 
 const refuse = (rule: string, why: string): Admission => ({ then: "refuse", rule, why, run: null });
 
@@ -315,21 +351,30 @@ const refuse = (rule: string, why: string): Admission => ({ then: "refuse", rule
  * payload, where the `within-ceiling` guard reads it. A write that keeps the status, the globs and the decision
  * rights is no event and passes; one that narrows either while the record is active is `tighten`; one that adds to
  * either in place is refused, naming the way on, which is to ask. The decision rights are measured here, because
- * what counts as more authority is the kind's own rule and needs no file (EE-309).
+ * what counts as more authority is the kind's own rule and needs no file (EE-309). A tool outside the role's own
+ * declaration is refused first, in every status, because that ceiling is not a business's to loosen (EE-311).
  */
 export function permissionAdmission(stored: unknown, input: unknown, actor: GraphActor, reach: ReachCheck = WITHIN): Admission {
   const from: Phase | null = stored === null || stored === undefined ? "absent" : statusOf(stored);
   const role = (input !== null && typeof input === "object" && typeof (input as Record<string, unknown>)["role"] === "string"
     ? (input as { role: string }).role : "") || "the role";
   if (from === "superseded") return refuse("no-row", `${role}'s permission configuration is superseded and stays superseded: write the record that replaced it`);
-  // The reach never widens in place: an active record that is handed more globs is refused whoever writes it, and
-  // the way on is to ask. The rule is the kind's own `never_widens`, read from the table and not restated here.
+  // The tooling cap (EE-311), before anything else: the role's own tools are the ceiling, so a connection outside
+  // them is refused in every status and by a person too, and asking does not make it admissible.
+  if (reach.tooling?.length) return refuse("beyond-ceiling", `${role}: ${reach.tooling.join("; ")}`);
+  // The reach never widens in place: an active record that is handed more globs, more authority or one more tool is
+  // refused whoever writes it, and the way on is to ask. The rule is the kind's own `never_widens`, read from the
+  // table and not restated here.
   if (from === "active" && statusOf(input) === "active" && reach.added.length && holdsReach(from)) {
     return refuse("never-widens", `${role}'s reach never widens in place: ${reach.added.join(", ")} is new, so write the record with status widening and the security-loosening decision that asks for it, and a person allows it`);
   }
   const moreRights = from === "active" && statusOf(input) === "active" && holdsRights(from) ? rightsAdded(stored, input) : [];
   if (moreRights.length) {
     return refuse("never-widens", `${role}'s decision rights never widen in place: ${moreRights.join(", ")} is new, so write the record with status widening and the security-loosening decision that asks for it, and a person allows it`);
+  }
+  const moreTools = from === "active" && statusOf(input) === "active" && holdsTooling(from) ? toolingAdded(stored, input) : [];
+  if (moreTools.length) {
+    return refuse("never-widens", `${role}'s tooling never widens in place: connection ${moreTools.join(", ")} is new, so write the record with status widening and the security-loosening decision that asks for it, and a person allows it`);
   }
   const decoded = storedIntents(stored, input);
   if ("refuse" in decoded) return refuse("no-row", decoded.refuse);

@@ -1,6 +1,7 @@
 // Tests providerProfiles (EE-304) on small connections. The expected rules are the ones the design names:
 // GET when access has no writes, read-write methods otherwise, and no rule for an action that names an approval class.
-// Only a connection in state connected is profiled (EE-310), which is the checked model's UsedOnlyWhenConnected.
+// Only a connection in state connected is profiled (EE-310), which is the checked model's UsedOnlyWhenConnected,
+// and only one the role's permission record names, where it names any (EE-311).
 //
 //   node packages/naive/src/engine/runtime-providers-test.ts
 
@@ -72,6 +73,21 @@ t("only the connected connections are profiled", providerProfiles([
   mailer({ id: "live" }),
   mailer({ id: "gone", status: "revoked" }),
 ], "marketing-and-sales").map((p) => p.connection).join(",") === "live");
+
+// The role's own permission (EE-311): the connection ids its permission record names narrow the profiles.
+const three = [mailer({ id: "first" }), mailer({ id: "second" }), mailer({ id: "third" })];
+const allowed = (ids: readonly string[] | null | undefined): string =>
+  providerProfiles(three, "marketing-and-sales", { allowed: ids }).map((p) => p.connection).join(",");
+t("the ids a permission record names are the only ones profiled", allowed(["first", "third"]) === "first,third", allowed(["first", "third"]));
+t("an empty list is a role configured to reach no tool", allowed([]) === "", allowed([]));
+t("null narrows nothing, and so does leaving it out", allowed(null) === "first,second,third" && allowed(undefined) === "first,second,third");
+t("no filter at all narrows nothing", providerProfiles(three, "marketing-and-sales").length === 3);
+t("an id this business has no connection for admits nothing", allowed(["nowhere"]) === "", allowed(["nowhere"]));
+t("a connection the role names but that is not connected is still left out",
+  providerProfiles([mailer({ id: "down", status: "failing" }), mailer({ id: "live" })], "marketing-and-sales", { allowed: ["down", "live"] })
+    .map((p) => p.connection).join(",") === "live");
+t("a connection the role names but whose cluster the function does not own is still left out",
+  providerProfiles([mailer({ id: "books", cluster: "money-and-books" })], "marketing-and-sales", { allowed: ["books"] }).length === 0);
 
 if (failed) { console.error(`${failed} failed`); process.exit(1); }
 console.log("provider profiles hold.");

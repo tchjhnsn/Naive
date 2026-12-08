@@ -61,7 +61,7 @@ import { versionScopeCommits } from "../engine/version-scopes.ts";
 // Loading the workers module registers the worker and the target part with the door (EE-300). The
 // router already imported it, so the kinds load with no new edge from this file into the kinds.
 import "../engine/agents/workers.ts";
-import { admitWrite } from "../platform/graph/admit.ts";
+import { admitWrite, readerFor } from "../platform/graph/admit.ts";
 import { timeBoxSpan } from "../engine/time-box-span.ts";
 import { configOf, hold } from "../engine/gate.ts";
 // Freshness (Revalidating, V-1 to V-8): stale flags on reads, and the freshness and revalidate commands.
@@ -655,7 +655,12 @@ export const writeRecordEffect = Effect.fnUntraced(function* ({ dir, r, route, r
     // delegation that does not bind refuses the write rather than reading as no delegation (rule delegation-unreadable).
     const ceiling = yield* Effect.result(readVentureDelegation(dir));
     if (ceiling._tag === "Failure") return { ok: false, error: ceiling.failure.message, gate_rule: "permission-lifecycle", refused_by: "permission configuration", ...deprecated };
-    const admission = admitWrite("permission", storedPermission, inp, { actor, acting: !!actingAgent(provenance.agent?.id), id: actor_id ?? provenance.agent?.id ?? null, dir, delegation: ceiling.success });
+    // What else the rule is measured against (the role's declared tools and the business's connections, EE-311) is
+    // read by the reader the kind registered, here, so the door does no I/O; one that does not read refuses.
+    const reader = readerFor("permission");
+    const facts = reader ? yield* Effect.result(reader(dir, storedPermission, inp)) : null;
+    if (facts?._tag === "Failure") return { ok: false, error: facts.failure.message, gate_rule: "permission-lifecycle", refused_by: "permission configuration", ...deprecated };
+    const admission = admitWrite("permission", storedPermission, inp, { actor, acting: !!actingAgent(provenance.agent?.id), id: actor_id ?? provenance.agent?.id ?? null, dir, delegation: ceiling.success, facts: facts?.success ?? null });
     if (!admission) return { ok: false, error: "the permission kind is not loaded, so a permission write is refused", gate_rule: "permission-lifecycle", refused_by: "permission configuration", ...deprecated };
     if (admission.then !== "pass") return { ok: false, error: admission.why, gate_rule: "permission-lifecycle", refused_by: "permission configuration", ...deprecated };
   }

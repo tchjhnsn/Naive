@@ -47,6 +47,7 @@ import { type AgentHook, type CommandResult, HostedRefusal, hostHook, isHosted, 
 import { ventureFile } from "../../core/venture-paths.ts";
 import { nowIso } from "../../platform/clock.ts";
 import { decisionFile, propose } from "../decisions.ts";
+import { toolingOf } from "../permissions.ts";
 import { policyFor, policyYaml } from "../runtime-policy.ts";
 import type { Provider } from "../runtime-policy.ts";
 import type { ProfileConnection } from "../runtime-providers.ts";
@@ -548,6 +549,7 @@ export const syncSandboxes = Effect.fn("syncSandboxes")(function* (dir: string, 
         worker: { id: record.id, status: "active", role: record.role, writes: record.writes },
         roleWrites, venture: venture.id, api: opts.api, ...(opts.model ? { model: opts.model } : {}),
         connections: functionId ? yield* profileConnections(dir) : [], functionId,
+        tooling: (yield* toolingOf(dir, record.role)).connections,
       });
       if (!mapped.ok) {
         blocked.add(transition.worker);

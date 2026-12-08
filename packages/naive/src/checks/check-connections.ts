@@ -25,6 +25,14 @@
 //     its own, and the summary counts the connected ones, the only ones a worker's sandbox policy may name.
 // It does not connect to anything: the app's connectors act, and a connector being present is not permission to act.
 //
+// It also reports the tools a business is missing (EE-311), and never fails on one: for each role acting in the
+// business, every tool its role.json requires (or its function's clusters derive) that no connection it may reach
+// answers. The roles are the `<function>-agent` of each function venture.json departments lists, each role the
+// business keeps a permission record for, and the role of each of its digital workers, so a role that does no work
+// here is not reported. The sentences are `toolGaps` in packages/naive/src/engine/role-tools.ts, the same ones an
+// agent's brief carries. They are a report because a business works in records until it connects a tool: the gate
+// that refuses the work is the capability registry and the prerequisites lock, not this check.
+//
 // It reads files through VentureFs (EE-125). Findings exit 1; a folder that does not exist, or a departments.json that
 // cannot be read, exits 2.
 
@@ -40,6 +48,8 @@ import { LOCAL, MAP } from "../store/connectors/index.ts";
 import { resolve } from "../store/connectors/resolve.ts";
 import { APPROVAL_CLASS } from "../engine/generators/connection.ts";
 import { STATUSES, isConnected, statusOf } from "../engine/kinds/connection.ts";
+import { toolingOf } from "../engine/permissions.ts";
+import { readConnections, toolFills, toolGaps, toolReach, toolsOf } from "../engine/role-tools.ts";
 
 // EE_ROOT points the catalog checks at another copy of the repository (used by check-connections-test.ts).
 const root = process.env.EE_ROOT?.replace(/\/?$/, "/") ?? new URL("../../../..", import.meta.url).pathname;
@@ -163,6 +173,49 @@ export function connectionErrors(c: Connection, map: unknown, classes: Set<strin
   return out;
 }
 
+/** One tool a role acting in a business requires that nothing it may reach answers (EE-311). */
+export type ToolGap = { venture: string; role: string; why: string };
+
+/** The names of the JSON files in a folder, or none when it is not there. */
+const jsonFiles = Effect.fnUntraced(function* (folder: string) {
+  const fs = yield* VentureFs;
+  if (!(yield* fs.exists(folder))) return [] as string[];
+  return (yield* fs.list(folder)).filter((f) => f.endsWith(".json"));
+});
+
+/** The roles acting in one business, in a fixed order: its functions' agents, then the roles it configures, then its workers' roles. */
+const rolesActingIn = Effect.fnUntraced(function* (v: string, departments: readonly string[]) {
+  const out: string[] = [];
+  const add = (role: string | null): void => { if (role && !out.includes(role)) out.push(role); };
+  for (const f of departments) add(`${f}-agent`);
+  const permissions = ventureFile(v, "it/permissions");
+  for (const name of yield* jsonFiles(permissions)) add(name.replace(/\.json$/, ""));
+  const workers = ventureFile(v, "operations/workers");
+  for (const name of yield* jsonFiles(workers)) {
+    const raw = yield* readJson(join(workers, name)).pipe(Effect.orElseSucceed((): unknown => null));
+    add(isObject(raw) && typeof raw.role === "string" ? raw.role : null);
+  }
+  return out;
+});
+
+/** The functions a business lists in venture.json `departments`, which are plain function ids. */
+const departmentsOf = (v: unknown): string[] => {
+  const d = isObject(v) ? v["departments"] : null;
+  return Array.isArray(d) ? d.filter((x): x is string => typeof x === "string") : [];
+};
+
+/** Every tool the roles acting in one business require that nothing they may reach answers. Reports, never fails. */
+export const toolGapsIn = Effect.fnUntraced(function* (v: string, id: string) {
+  const departments = departmentsOf(yield* readJson(join(v, "venture.json")).pipe(Effect.orElseSucceed((): unknown => null)));
+  const connections = yield* readConnections(v);
+  const out: ToolGap[] = [];
+  for (const role of yield* rolesActingIn(v, departments)) {
+    const reach = toolReach(toolFills(yield* toolsOf(role, v), connections), (yield* toolingOf(v, role)).connections);
+    for (const why of toolGaps(role, reach)) out.push({ venture: id, role, why });
+  }
+  return out;
+});
+
 /** Every venture folder at or under d (a folder with a venture.json), skipping node_modules and dot folders. */
 const walk = Effect.fnUntraced(function* (d: string): Effect.fn.Return<string[], never, "naive/VentureFs"> {
   const fs = yield* VentureFs;
@@ -180,14 +233,16 @@ export const checkConnections = Effect.fn("checkConnections")(function* (dir: st
   const fs = yield* VentureFs;
   const { errors, known } = yield* readCatalog;
   let ventures = 0, connections = 0, connected = 0;
+  const gaps: ToolGap[] = [];
   if (dir) {
     if (!(yield* fs.exists(dir))) return yield* Effect.fail(new CannotRun({ message: `no such folder: ${dir}` }));
     for (const v of yield* walk(dir)) {
       ventures++;
-      const folder = ventureFile(v, CONNECTIONS);
-      if (!(yield* fs.exists(folder))) continue;
       const j = yield* readJson(join(v, "venture.json")).pipe(Effect.orElseSucceed((): unknown => null));
       const id = isObject(j) && typeof j.id === "string" ? j.id : v;
+      gaps.push(...(yield* toolGapsIn(v, id)));
+      const folder = ventureFile(v, CONNECTIONS);
+      if (!(yield* fs.exists(folder))) continue;
       const mapFile = ventureFile(v, MAP);
       const map = (yield* fs.exists(mapFile)) ? yield* readJson(mapFile) : { sources: [], records: {} };
       const classes = yield* classesOf(v);
@@ -205,13 +260,14 @@ export const checkConnections = Effect.fn("checkConnections")(function* (dir: st
       }
     }
   }
-  return { errors, clusters: known.clusters.size, ventures, connections, connected };
+  return { errors, clusters: known.clusters.size, ventures, connections, connected, gaps };
 });
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.argv[2];
-  await runMain(Effect.map(checkConnections(dir), ({ errors, clusters, ventures, connections, connected }) => {
+  await runMain(Effect.map(checkConnections(dir), ({ errors, clusters, ventures, connections, connected, gaps }) => {
     if (errors.length) { for (const e of errors) console.error(`FAIL  ${e}`); process.exitCode = 1; return; }
-    console.log(`${clusters} capability clusters${dir ? `, ${connections} connections in ${ventures} ventures, ${connected} connected` : ""}: every action that sends, pays or signs names its approval class, and no connection claims a field another source owns.`);
+    for (const g of gaps) console.log(`TOOL  ${g.venture}: ${g.why}`);
+    console.log(`${clusters} capability clusters${dir ? `, ${connections} connections in ${ventures} ventures, ${connected} connected` : ""}: every action that sends, pays or signs names its approval class, and no connection claims a field another source owns.${gaps.length ? ` ${gaps.length} required tool${gaps.length === 1 ? "" : "s"} nothing answers yet, listed above: a report, not a failure.` : ""}`);
   }));
 }

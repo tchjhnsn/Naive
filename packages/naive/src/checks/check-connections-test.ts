@@ -1,7 +1,8 @@
 // Breaks check-connections on copies (lead agents design, build plan item 7). Each case writes a small venture with one
 // connection into a temporary folder, breaks one rule, and expects the check to name it; the catalog cases break a copy
 // of the catalog in a small EE_ROOT. The clean venture and the repository pass. It also shows that the it package gives
-// the it function its first write route, it/connections/[id].
+// the it function its first write route, it/connections/[id], and that the check reports the tools a business's roles
+// require that nothing they may reach answers (EE-311), always as a report and never as a failure.
 //
 //   node packages/naive/src/checks/check-connections-test.ts
 
@@ -123,6 +124,44 @@ try {
   fails("http to anything but localhost is refused", venture((c) => { c.endpoints = [host("api.example.com", 80, "http")]; }), /http api\.example\.com:80: http is only for localhost/);
   fails("a port of 0 fails the schema", venture((c) => { c.endpoints = [host("api.example.com", 0)]; }), /minimum/);
   fails("an unknown protocol fails the schema", venture((c) => { c.endpoints = [{ host: "api.example.com", port: 443, protocol: "tcp" as "https" }]; }), /is not one of/);
+
+  // The tools a business is missing (EE-311): a report, so the exit code stays 0, for the roles acting in it alone.
+  const staffed = (change: (_c: Connection) => void = () => {}, departments = ["finance"]): string => {
+    const v = venture(change);
+    put(join(v, "venture.json"), { id: `v-${n}`, departments });
+    return v;
+  };
+  const quiet = run([venture()]);
+  t("a business that lists no functions has no role acting in it, so nothing is reported",
+    quiet.status === 0 && !/TOOL /.test(quiet.out), quiet);
+  const missing = run([staffed()]);
+  t("a required tool with no connection of its cluster is reported, and the check still passes",
+    missing.status === 0
+    && /TOOL {2}v-\d+: finance-agent requires capability cluster money-and-books, and this business has no connection of it/.test(missing.out)
+    && /TOOL {2}v-\d+: finance-agent requires capability cluster signatures-and-privileged-records/.test(missing.out)
+    && /2 required tools nothing answers yet, listed above: a report, not a failure\./.test(missing.out), missing);
+  const declared = run([staffed((c) => { c.cluster = "money-and-books"; c.status = "declared"; })]);
+  t("a connection of the right cluster that is not connected is reported as one a person connects",
+    declared.status === 0 && /finance-agent requires capability cluster money-and-books, and its connection mailer is not connected: a person connects one/.test(declared.out), declared);
+  const answered = staffed((c) => { c.cluster = "money-and-books"; c.status = "connected"; });
+  const filled = run([answered]);
+  t("a connected connection of that cluster answers the tool, so only the other required one is reported",
+    filled.status === 0 && !/cluster money-and-books/.test(filled.out) && /cluster signatures-and-privileged-records/.test(filled.out), filled);
+  const narrowed = staffed((c) => { c.cluster = "money-and-books"; c.status = "connected"; });
+  put(join(narrowed, "it/permissions/finance-agent.json"), {
+    id: "finance-agent", role: "finance-agent", status: "active", activated_by: "Maya", activated_at: "2026-12-07",
+    writes: ["finance/budget/*"], tooling: { connections: [] },
+  });
+  const capped = run([narrowed]);
+  t("a connected connection the role's permission record leaves out does not answer its tool",
+    capped.status === 0 && /finance-agent requires capability cluster money-and-books, and its connected connection mailer is not in its permission record's tooling/.test(capped.out), capped);
+  const workerOnly = venture((c) => { c.cluster = "money-and-books"; c.status = "connected"; });
+  put(join(workerOnly, "operations/workers/finance-worker-books.json"), {
+    id: "finance-worker-books", role: "finance-agent", mode: "durable", status: "active", writes: ["finance/budget/*"],
+  });
+  const deployed = run([workerOnly]);
+  t("a business that lists no functions but has a worker deployed is checked for that worker's role",
+    deployed.status === 0 && /finance-agent requires capability cluster signatures-and-privileged-records/.test(deployed.out), deployed);
 
   // The catalog, broken in a small EE_ROOT copy.
   const catalogCopy = (change: (_c: CapabilityCluster & Record<string, unknown>) => void) => {
