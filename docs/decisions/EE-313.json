@@ -1,0 +1,51 @@
+{
+  "id": "EE-313",
+  "date": "2026-12-08",
+  "decision": "Signed identity: once a business has an active person key, a person's act is a signature and not a typed name. A person or a digital worker holds Ed25519 signing keys; the business keeps each public key as a record, record type `signing-key` at governance/keys/<id>.json, whose status is the node kind `signing-key` (packages/naive/src/engine/kinds/signing-key.ts: proposed, active, revoked absorbing). The caller signs the act (business, route, action, input digest, holder, time, nonce), the router judges it before the action runs (packages/naive/src/router/identity.ts), and every provenance line the action writes for its holder keeps it as `signature`, inside the line's hash. Only the delegation root bootstraps the first person key, signing with it; the last active person key is never revoked; key writes are admitted under .naive/identity.lock. Private keys live only in the holder's key store outside the business folder, or with a host's `signer` hook.",
+  "why": "Torian approved the whole debt program on 2026-12-08, and F-identity is its item: 'Only a person' was a declared role and session, not a signature (AGENTS.md said signed identity is not built). Signing the act rather than the line works on every interface (CLI, MCP, HTTP API) because the door verifies before anything runs, and a line keeps the act so check-signatures can judge it again at rest. TLC on docs/design/models/identity/SigningKey.tla found a bug path for each guard left out: any person bootstrapping, revoking the last key, and two concurrent revokes without the lock.",
+  "status": "in-force",
+  "affects": [
+    {
+      "kind": "path",
+      "target": "packages/naive/src/engine/kinds/signing-key.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/core/signing.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/core/identity.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/router/identity.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/platform/check-signatures.ts",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "packages/naive/src/records/signing-key.schema.json",
+      "root": "repo",
+      "expect": "exists"
+    },
+    {
+      "kind": "path",
+      "target": "docs/design/SIGNED_IDENTITY_2026-12-08.md",
+      "root": "repo",
+      "expect": "exists"
+    }
+  ]
+}

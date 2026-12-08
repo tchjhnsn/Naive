@@ -15,6 +15,7 @@
     "schema:publications.schema.json#entries[].deployment.state": "publication",
     "schema:risk.schema.json#status": "risk",
     "schema:role.schema.json#status": "role",
+    "schema:signing-key.schema.json#status": "signing-key",
     "schema:support-case.schema.json#status": "support-case",
     "schema:venture.schema.json#phase": "phase",
     "schema:worker.schema.json#status": "worker"

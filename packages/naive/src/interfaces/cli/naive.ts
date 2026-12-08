@@ -425,7 +425,7 @@ async function dev(dir: string): Promise<void> {
 // are honoured, by the checker's path in Naive (packages/naive/src/checks/check-telos.ts), as the router's check action honours them.
 const CHECKS = ["check-ventures", "check-venture-mode", "check-config", "check-people", "check-owners", "check-departments", "check-team", "check-roles", "check-delegation", "check-governance",
   "check-provenance", "check-traces", "check-sources", "check-records", "check-data-packages", "check-where-used", "check-private", "check-connections", "check-signals",
-  "check-telos", "check-goals", "check-derivation", "check-runs", "check-timeline", "check-problems", "check-validation", "check-pre-registration", "check-execution", "check-detectors", "check-documents", "check-audience",
+  "check-telos", "check-goals", "check-derivation", "check-runs", "check-timeline", "check-signatures", "check-problems", "check-validation", "check-pre-registration", "check-execution", "check-detectors", "check-documents", "check-audience",
   "check-bets", "check-target", "check-reasons", "check-validation-study", "check-recipes", "check-assets", "check-brand", "check-publication", "check-citations", "check-anatomy", "check-graph-coverage", "check-authorship", "check-observed",
   "lint-investors", "lint-product", "lint-money", "lint-customers", "lint-validation", "lint-finance", "lint-legal", "lint-people", "lint-foundation"];
 function check(dir: string): number {
@@ -855,6 +855,12 @@ else if (cmd === "build" || cmd === "start") {
   // packages/naive/src/router/orchestration/pre-registration.ts). register is a person's.
   const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
   process.exit(run("packages/naive/src/router/orchestration/pre-registration.ts", [here(), ...(args.length ? args : ["show"])]));
+} else if (cmd === "keys") {
+  // Signing keys (docs/design/SIGNED_IDENTITY_2026-12-08.md, packages/naive/src/router/orchestration/keys.ts): list,
+  // propose a key with its private half filed in this laptop's key store, bootstrap the first person key, activate
+  // and revoke, each a person's signed act.
+  const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
+  process.exit(run("packages/naive/src/router/orchestration/keys.ts", [here(), ...(args.length ? args : ["list"])]));
 } else if (cmd === "workers") {
   // Digital workers (EE-235, packages/naive/src/engine/agents/workers.ts): the live workers, the count by role,
   // function and mode, their history, and deploying, activating, suspending, resuming and ending one. Activate and

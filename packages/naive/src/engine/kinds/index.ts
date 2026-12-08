@@ -22,6 +22,7 @@ import { publication } from "./publication.ts";
 import { kindFrom } from "./record-kind.ts";
 import { role } from "./role.ts";
 import { route } from "./route.ts";
+import { signingKey } from "./signing-key.ts";
 import { start } from "./start.ts";
 import { syncCopy } from "./sync-copy.ts";
 import { targetPart } from "./target-part.ts";
@@ -29,7 +30,7 @@ import { worker } from "./worker.ts";
 import { workflowRun } from "./workflow-run.ts";
 
 /** The kinds written by hand, each in its own module, in id order. */
-const HAND = [connection, copyElement, decision, document, gap, loopOccurrence, permission, phase, publication, role, route, start, syncCopy, targetPart, worker, workflowRun] as const;
+const HAND = [connection, copyElement, decision, document, gap, loopOccurrence, permission, phase, publication, role, route, signingKey, start, syncCopy, targetPart, worker, workflowRun] as const;
 
 /** The kinds generated from the record schemas' transitions blocks, in id order. */
 export const BLOCK_KINDS = BLOCKS.map(kindFrom);
