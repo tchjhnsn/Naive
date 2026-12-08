@@ -74,7 +74,10 @@ Judge sites (EE-253): every judge site has a detector here, and its question fil
 
 Model steps have no detector here: each step's line is its own `threshold` in the step record, and a step's question is its own, so one detector cannot stand for them.
 
+## How a venture reads these defaults
+
+`node packages/naive/src/engine/init-venture.ts` copies no file from this folder, and that is the rule rather than a gap: every default here is read from this folder where it is used, and a venture's own file in its `governance/` folder overlays it. A venture's `governance/decision-rights.json` is read first and this one is the fallback (`packages/naive/src/engine/decision-queue.ts`, `check-connections.ts`), a venture's `governance/detectors/<id>.json` comes before the default here (`packages/naive/src/engine/detectors.ts`), and a venture's delegation names this one in `extends` and only adds to its one-way doors (`delegationTemplate` in `packages/naive/src/core/venture-paths.ts`, `oneWayDoors` in `packages/naive/src/engine/decisions.ts`). A venture that has not written its own file follows Naive's default, including when a later Naive changes it, which a copy made at init would not. Init copies template files only on the src layout, and then only `packages/naive/template/src` and `packages/naive/template/public`.
+
 ## Not built
 
-- There is no variant of the company template per entity class. `index.md` assumes a default modern technology company; an open-source tool, a service company or a content company has no variant, and none is built.
-- `node packages/naive/src/engine/init-venture.ts` copies no file from this folder: it copies `packages/naive/template/src` and `packages/naive/template/public` alone. Every default here is read where it is used, not copied into a new venture.
+- The company documents have no variant per entity class. What a new venture starts with does vary by class: each venture type in `packages/naive/src/engine/venture-types.json` (a software startup, a services business, a creator or media venture, a nonprofit and five more) sets the departments, package folders and first decisions init writes for it, and the roles `create-venture` offers its founder. But `index.md` and `pillars/` are prose that assumes a default modern technology company, every venture's pillar stubs point at the same three guides (`pillars.guides` in `packages/naive/src/engine/scaffold/defaults.json`), and no prose variant for an open-source tool, a service company or a content company is built.
