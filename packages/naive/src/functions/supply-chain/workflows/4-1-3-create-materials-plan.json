@@ -4,9 +4,18 @@
   "process": "4.1.3",
   "title": "Create materials plan",
   "goal": "Every part each product needs has a quantity, a lead time and a source, the plan says what must be ordered in which week to build the forecast, and every part that cannot be got in time is named.",
-  "measures": ["cost_or_time_saved", "flow_and_lead_time"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["supply-chain/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "flow_and_lead_time"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "supply-chain/intake"
+    ]
+  },
   "reads": [
     "product",
     "supply-chain/suppliers",
@@ -28,24 +37,50 @@
       "engine": "generate",
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.3.2",
-      "writes": ["supply-chain/suppliers/[id]"],
-      "raises": ["public-commitment"]
+      "writes": [
+        "supply-chain/suppliers/[id]"
+      ],
+      "raises": [
+        "public-commitment"
+      ]
     },
     {
       "id": "identify-critical-materials-and-supplier-capacity",
       "do": "Mark every part the product cannot be built without, put each one in a Kraljic quadrant by profit impact and supply risk, and record for each critical part the supplier's stated capacity and whether it has a second source.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Mark every part the product cannot be built without, put each one in a Kraljic quadrant by profit impact and supply risk, and record for each critical part the supplier's stated capacity and whether it has a second source." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Mark every part the product cannot be built without, put each one in a Kraljic quadrant by profit impact and supply risk, and record for each critical part the supplier's stated capacity and whether it has a second source."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.3.3",
-      "writes": ["supply-chain/suppliers/[id]"],
-      "raises": ["domain-fact"]
+      "writes": [
+        "supply-chain/suppliers/[id]"
+      ],
+      "raises": [
+        "domain-fact"
+      ]
     },
     {
       "id": "monitor-material-specifications",
       "do": "Check each part still in the plan against the specification the product card names, and flag every part whose supplier has changed a datasheet, a revision or a material since the last order, since that is what silently breaks a build.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check each part still in the plan against the specification the product card names, and flag every part whose supplier has changed a datasheet, a revision or a material since the last order, since that is what silently breaks a build." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check each part still in the plan against the specification the product card names, and flag every part whose supplier has changed a datasheet, a revision or a material since the last order, since that is what silently breaks a build."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "plan-for-and-align-supply-chain-resources",
       "activity": "4.1.3.4"
     },
@@ -71,15 +106,25 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "For each part the constrained plan cannot get in time, add a decision with the options, pay to expedite, find a second source, redesign around it or build fewer units, each with its cost and the weeks it saves, and hand the order of that work to the product lead.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities", "spend-money"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities",
+        "spend-money"
+      ]
     }
   ],
   "done_criteria": [

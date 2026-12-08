@@ -39,13 +39,13 @@
       "id": "rank-and-hand",
       "do": "Rank the hazards by consequence first and hand the ranking to risk and compliance as a handoff with its evidence, naming the hazards support cannot do anything about on its own.",
       "engine": "generate",
+      "skill": "manage-product-recalls-and-regulatory-audits",
       "writes": [
         "operations/handoff/[id]"
       ],
       "raises": [
         "defer-or-route"
-      ],
-      "skill": "manage-product-recalls-and-regulatory-audits"
+      ]
     },
     {
       "id": "feed-decisions",

@@ -4,9 +4,18 @@
   "process": "8.6.2",
   "title": "Plan service and solution implementation",
   "goal": "This implementation has a dated plan: the order it goes out in, what has to be in place first, who tests it, what the people affected are told, and the roll-back that has been tried rather than written.",
-  "measures": ["cost_or_time_saved", "compliance_met"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["it/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "compliance_met"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "it/intake"
+    ]
+  },
   "reads": [
     "product",
     "product/capabilities",
@@ -23,7 +32,9 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.2.1",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "schedule-and-sequence",
@@ -31,7 +42,9 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.2.2",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "implementation-requirements",
@@ -39,8 +52,13 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.2.3",
-      "writes": ["operations/handoff/[id]"],
-      "raises": ["spend-money", "security-loosening"]
+      "writes": [
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "spend-money",
+        "security-loosening"
+      ]
     },
     {
       "id": "plan-user-testing",
@@ -48,7 +66,9 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.2.4",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "develop-training",
@@ -56,7 +76,9 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.2.5",
-      "writes": ["operations/handoff/[id]"],
+      "writes": [
+        "operations/handoff/[id]"
+      ],
       "consider": {
         "why": "A change that only its author can operate is a change the venture cannot hand over.",
         "when": "Someone other than the person who built it will use or operate the change."
@@ -68,7 +90,9 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.2.6",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "roll-back-procedure",
@@ -76,22 +100,35 @@
       "engine": "person",
       "skill": "deploy-services-solutions",
       "activity": "8.6.2.7",
-      "writes": ["operations/handoff/[id]"],
-      "raises": ["irreversible-data-change"]
+      "writes": [
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "irreversible-data-change"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Put the plan, the risks and the tried roll-back on the decision that authorises this implementation, and raise to the product lead anything missing that would delay the date.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

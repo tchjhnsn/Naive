@@ -36,14 +36,14 @@
       "do": "Read the public mentions, reviews and posts that name the venture, count them by whether they are favourable, unfavourable or neither, quote the two that matter most, and record each with its link and the date you read it; never reply to any of them.",
       "engine": "generate",
       "skill": "develop-marketing-strategy",
+      "activity": "3.2.2.1",
       "writes": [
         "operations/handoff/[id]"
       ],
       "consider": {
         "why": "What the public already says about the name is the only brand evidence the venture did not write itself.",
         "when": "The venture's name appears in public and at least one mention or review exists."
-      },
-      "activity": "3.2.2.1"
+      }
     },
     {
       "id": "conduct-brand-level-social-sentiment-analysis-check-citations",
@@ -53,13 +53,13 @@
         "questions": "packages/naive/src/engine/citation-check.questions.json",
         "detector": "citation-check"
       },
+      "writes": [
+        "decisions/*"
+      ],
       "consider": {
         "why": "What the public already says about the name is the only brand evidence the venture did not write itself.",
         "when": "The venture's name appears in public and at least one mention or review exists."
-      },
-      "writes": [
-        "decisions/*"
-      ]
+      }
     },
     {
       "id": "develop-marketing-strategy-for-new-and-existing-brands",
@@ -73,26 +73,26 @@
       "do": "Draft the brand record's name as customers see it, the one sentence saying what the brand should stand for, and the voice rules that keep every message in that sentence, and hand it to the founder to accept.",
       "engine": "generate",
       "skill": "develop-marketing-strategy",
+      "activity": "3.2.2.3",
       "writes": [
         "marketing/brand"
       ],
       "raises": [
         "public-commitment"
-      ],
-      "activity": "3.2.2.3"
+      ]
     },
     {
       "id": "assess-brand-performance-management",
       "do": "Run the brand lint and read the site presence score, list every published page or message that departs from the brand's voice rules, colors or marks with the page it sits on, and report to the growth lead which departure to fix first.",
       "engine": "generate",
       "skill": "develop-marketing-strategy",
+      "activity": "3.2.2.4",
       "writes": [
         "operations/handoff/[id]"
       ],
       "raises": [
         "set-priorities"
-      ],
-      "activity": "3.2.2.4"
+      ]
     },
     {
       "id": "feed-decisions",

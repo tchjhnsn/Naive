@@ -117,8 +117,8 @@
       "do": "Prepare what the founder needs for the bank, the account and service list, the fees paid, what the venture wants changed and the questions to ask, and leave the relationship and every instruction to the bank to them.",
       "engine": "person",
       "skill": "manage-treasury-operations",
-      "ask": true,
       "activity": "9.7.2.7",
+      "ask": true,
       "raises": [
         "legal-or-terms"
       ]

@@ -44,8 +44,8 @@
       "do": "Assemble each report a regulator, shareholder or lender is entitled to in the form it asks for, mark every unaudited figure as unaudited, and hand it to the founder, who sends and signs it.",
       "engine": "person",
       "skill": "manage-internal-controls",
-      "ask": true,
       "activity": "9.8.3.2",
+      "ask": true,
       "consider": {
         "why": "A report to a regulator or a shareholder is a statement the venture is held to.",
         "when": "The venture has outside shareholders, a lender or a regulator entitled to a report."

@@ -42,8 +42,8 @@
       "id": "ask-for-the-targets",
       "do": "Ask the founder for the target and the date on each measure, say what the current number is before asking, and record each answer with the date it was given.",
       "engine": "person",
-      "ask": true,
-      "skill": "develop-sales-strategy"
+      "skill": "develop-sales-strategy",
+      "ask": true
     },
     {
       "id": "feed-decisions",

@@ -4,10 +4,17 @@
   "process": "1.2.7",
   "title": "Formulate business unit strategies",
   "goal": "Each line the venture runs has its own written answer for whom it serves and what it is best at, every place two lines contradict each other is open as a decision, and a line that serves no venture goal is named.",
-  "measures": ["impact", "learning"],
-  "trigger": { "kind": "request" },
+  "measures": [
+    "impact",
+    "learning"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
   "requires": {
-    "meetings": ["strategy/intake"]
+    "meetings": [
+      "strategy/intake"
+    ]
   },
   "reads": [
     "venture",
@@ -50,7 +57,10 @@
       "engine": "person",
       "skill": "develop-business-strategy",
       "activity": "1.2.7.3",
-      "raises": ["strategy-or-constitution", "continue-or-stop"],
+      "raises": [
+        "strategy-or-constitution",
+        "continue-or-stop"
+      ],
       "consider": {
         "why": "Lines are best weighed against each other once rather than defended one at a time.",
         "when": "A line serves no live venture goal or two lines want the same customer."
@@ -60,15 +70,24 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Open one decision over the portfolio carrying each line with its strength, its goal and its cost, say plainly which lines the records cannot describe, and recommend to the strategy lead which line to examine next.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

@@ -4,9 +4,18 @@
   "process": "13.3.4",
   "title": "Implement and maintain the enterprise quality management system (EQMS)",
   "goal": "The venture has one written account of how it keeps its work good: what quality means here, which processes carry the checks, the procedures and measures behind them, and a reading of how well the system is working.",
-  "measures": ["cost_or_time_saved", "flow_and_lead_time"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["capabilities/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "flow_and_lead_time"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "capabilities/intake"
+    ]
+  },
   "reads": [
     "capabilities/processes",
     "capabilities/postmortems",
@@ -23,7 +32,9 @@
       "skill": "manage-enterprise-quality",
       "activity": "13.3.4.1",
       "ask": true,
-      "writes": ["capabilities/processes/[id]"]
+      "writes": [
+        "capabilities/processes/[id]"
+      ]
     },
     {
       "id": "plan-and-deploy-eqms-scope",
@@ -31,7 +42,9 @@
       "engine": "generate",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.4.2",
-      "writes": ["capabilities/processes/[id]"],
+      "writes": [
+        "capabilities/processes/[id]"
+      ],
       "consider": {
         "why": "A quality system that claims to cover everything on day one covers nothing, so the scope is written down and widened on purpose.",
         "when": "The venture has more than three active processes with checks in them."
@@ -41,10 +54,21 @@
       "id": "identify-core-eqms-processes-controls-and-metrics",
       "do": "List the processes whose failure would be felt by a customer, the control point in each that catches it, and the one measure per process that says whether the control is working, and name any process on that list with no control at all.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "List the processes whose failure would be felt by a customer, the control point in each that catches it, and the one measure per process that says whether the control is working, and name any process on that list with no control at all." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "List the processes whose failure would be felt by a customer, the control point in each that catches it, and the one measure per process that says whether the control is working, and name any process on that list with no control at all."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "manage-enterprise-quality",
       "activity": "13.3.4.3",
-      "writes": ["capabilities/processes/[id]"]
+      "writes": [
+        "capabilities/processes/[id]"
+      ]
     },
     {
       "id": "document-eqms-policies-and-measures",
@@ -52,7 +76,9 @@
       "engine": "generate",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.4.4",
-      "writes": ["capabilities/processes/[id]"]
+      "writes": [
+        "capabilities/processes/[id]"
+      ]
     },
     {
       "id": "assess-the-eqms-performance",
@@ -60,8 +86,12 @@
       "engine": "generate",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.4.5",
-      "writes": ["operations/handoff/[id]"],
-      "raises": ["domain-fact"]
+      "writes": [
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "domain-fact"
+      ]
     },
     {
       "id": "create-environment-for-eqms-improvement",
@@ -69,7 +99,9 @@
       "engine": "generate",
       "skill": "manage-enterprise-quality",
       "activity": "13.3.4.6",
-      "writes": ["capabilities/processes/[id]"],
+      "writes": [
+        "capabilities/processes/[id]"
+      ],
       "consider": {
         "why": "A small team learns from its failures in one place and repeats them in another unless the lesson is carried across.",
         "when": "Two processes have failed in the same way, or the venture has more than one person doing the work."
@@ -79,19 +111,37 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Raise to the strategy lead which uncontrolled process to bring into the quality system next, with what its failure has already cost.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
-    { "id": "scope-honest", "kind": "review", "check": "Does the account say plainly which processes the quality system does not cover, and does every covered process name one control point and one measure?", "reviewer": "strategy-lead" }
+    {
+      "id": "records-valid",
+      "kind": "conformance",
+      "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\""
+    },
+    {
+      "id": "scope-honest",
+      "kind": "review",
+      "check": "Does the account say plainly which processes the quality system does not cover, and does every covered process name one control point and one measure?",
+      "reviewer": "strategy-lead"
+    }
   ]
 }

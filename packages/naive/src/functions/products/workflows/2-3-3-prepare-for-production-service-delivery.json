@@ -4,9 +4,18 @@
   "process": "2.3.3",
   "title": "Prepare for production/service delivery",
   "goal": "The way this product will be produced and delivered has been set up and run for real before launch: what it needs is in place or named as missing, each change to the existing way of working is requested and recorded, the first runs are watched, and the launch steps have been walked through with their rollback.",
-  "measures": ["flow_and_lead_time", "usage_or_adoption"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["products/intake"] },
+  "measures": [
+    "flow_and_lead_time",
+    "usage_or_adoption"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "products/intake"
+    ]
+  },
   "reads": [
     "product",
     "product/capabilities",
@@ -30,7 +39,9 @@
       "skill": "develop-products-and-services",
       "activity": "2.3.3.1",
       "ask": true,
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "identify-process-changes",
@@ -38,7 +49,9 @@
       "engine": "generate",
       "skill": "develop-products-and-services",
       "activity": "2.3.3.2",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "request-process-change",
@@ -46,7 +59,9 @@
       "engine": "generate",
       "skill": "develop-products-and-services",
       "activity": "2.3.3.3",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "install-and-validate-the-process",
@@ -54,7 +69,9 @@
       "engine": "generate",
       "skill": "develop-products-and-services",
       "activity": "2.3.3.4",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "validate-launch-procedures",
@@ -62,22 +79,35 @@
       "engine": "person",
       "skill": "develop-products-and-services",
       "activity": "2.3.3.5",
-      "writes": ["decisions/*"],
-      "raises": ["production-ship"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "production-ship"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "List what is still missing before this can be produced or delivered, most blocking first, attach each item to the decision or handoff it blocks, and give the product lead the order to clear them in.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

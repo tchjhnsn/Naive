@@ -4,10 +4,16 @@
   "process": "1.3.5",
   "title": "Execute strategic initiatives",
   "goal": "Every selected initiative is running as claimed handoffs with done criteria and evidence, and anything that has stopped moving is named with what is blocking it.",
-  "measures": ["impact"],
-  "trigger": { "kind": "request" },
+  "measures": [
+    "impact"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
   "requires": {
-    "meetings": ["strategy/intake"]
+    "meetings": [
+      "strategy/intake"
+    ]
   },
   "reads": [
     "foundation/goals",
@@ -23,21 +29,30 @@
       "do": "For each selected initiative open one handoff per function that must act, naming the goal it serves, the measure, the owner role, the date and the done criteria that would prove it finished, and leave each one for its own role to claim.",
       "engine": "generate",
       "skill": "develop-and-measure-strategic-initiatives",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "track-the-work",
       "do": "Read each initiative's handoffs and write on the ones addressed to you what has been finished and the evidence for it, quoting the result record, and report for the rest only what their own evidence says rather than what you expect.",
       "engine": "generate",
       "skill": "develop-and-measure-strategic-initiatives",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "track-the-work-check-citations",
       "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "name-what-is-blocked",
@@ -49,15 +64,25 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Open one decision for each block the founder must clear, attach the handoff and its evidence, and recommend to the strategy lead whether to wait, reroute the work or stop the initiative.",
       "engine": "person",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities", "continue-or-stop"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities",
+        "continue-or-stop"
+      ]
     }
   ],
   "done_criteria": [

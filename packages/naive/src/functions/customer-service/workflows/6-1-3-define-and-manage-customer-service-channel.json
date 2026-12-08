@@ -40,14 +40,14 @@
       "id": "ask-which-stay-open",
       "do": "Ask the founder which channels stay open, which close and what a closed one should say, and draft the answer into the support policy with hours and a first response target for each open channel.",
       "engine": "person",
+      "skill": "develop-customer-service-strategy",
       "ask": true,
       "writes": [
         "support/policy"
       ],
       "raises": [
         "public-commitment"
-      ],
-      "skill": "develop-customer-service-strategy"
+      ]
     },
     {
       "id": "feed-decisions",

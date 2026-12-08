@@ -4,9 +4,18 @@
   "process": "8.6.4",
   "title": "Implement technology solutions",
   "goal": "The approved release is in place and proved working in the live system, or it was rolled back, and either way the log says which step did what and what the checks returned.",
-  "measures": ["cost_or_time_saved", "compliance_met"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["it/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "compliance_met"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "it/intake"
+    ]
+  },
   "reads": [
     "product",
     "it/connections",
@@ -21,16 +30,29 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.4.1",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "confirm-availability",
       "do": "Check that every service the release depends on is reachable, inside its quota and its rate limit, that its credential is valid and not about to expire, and that a current backup of the records it touches exists.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check that every service the release depends on is reachable, inside its quota and its rate limit, that its credential is valid and not about to expire, and that a current backup of the records it touches exists." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check that every service the release depends on is reachable, inside its quota and its rate limit, that its credential is valid and not about to expire, and that a current backup of the records it touches exists."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "deploy-services-solutions",
       "activity": "8.6.4.2",
-      "writes": ["it/connections/[id]"]
+      "writes": [
+        "it/connections/[id]"
+      ]
     },
     {
       "id": "execute-plan",
@@ -38,16 +60,29 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.4.3",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "confirm-prerequisites-complete",
       "do": "Check off every prerequisite the plan listed as present, and stop before the release itself if any one is still missing, naming it and who can supply it.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check off every prerequisite the plan listed as present, and stop before the release itself if any one is still missing, naming it and who can supply it." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check off every prerequisite the plan listed as present, and stop before the release itself if any one is still missing, naming it and who can supply it."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "deploy-services-solutions",
       "activity": "8.6.4.4",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "implement-release",
@@ -55,7 +90,9 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.4.5",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "post-installation-testing",
@@ -63,7 +100,9 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.4.6",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "distribute-components",
@@ -71,7 +110,9 @@
       "engine": "generate",
       "skill": "deploy-services-solutions",
       "activity": "8.6.4.7",
-      "writes": ["operations/handoff/[id]"],
+      "writes": [
+        "operations/handoff/[id]"
+      ],
       "consider": {
         "why": "A change is only in place on the machines that actually received it, and a stale copy is a silent defect.",
         "when": "The venture runs software on more than one machine, device or region."
@@ -81,10 +122,21 @@
       "id": "verify-success",
       "do": "Compare what the live system now does with what the release was meant to change, in the records, the logs and whatever the customer sees, and say plainly whether the release succeeded, succeeded in part or failed.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Compare what the live system now does with what the release was meant to change, in the records, the logs and whatever the customer sees, and say plainly whether the release succeeded, succeeded in part or failed." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Compare what the live system now does with what the release was meant to change, in the records, the logs and whatever the customer sees, and say plainly whether the release succeeded, succeeded in part or failed."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "deploy-services-solutions",
       "activity": "8.6.4.8",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "execute-roll-back",
@@ -93,8 +145,12 @@
       "skill": "deploy-services-solutions",
       "activity": "8.6.4.9",
       "ask": true,
-      "writes": ["operations/handoff/[id]"],
-      "raises": ["irreversible-data-change"],
+      "writes": [
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "irreversible-data-change"
+      ],
       "consider": {
         "why": "A roll-back undoes a change customers may already have used, so it runs only when the release failed and only as far as a person allows.",
         "when": "A post-installation check failed or the verification says the release failed."
@@ -104,15 +160,24 @@
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Add the log, the check results and the verdict as evidence to the decision that approved the release, and raise to the product lead what must be fixed before the next attempt.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [

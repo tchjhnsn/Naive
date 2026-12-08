@@ -4,9 +4,18 @@
   "process": "13.5.1",
   "title": "Develop KM strategy",
   "goal": "The venture has one written rule for what it keeps, where it keeps it and who keeps it current, tied to the decisions that rule is meant to serve, with the measures that say whether anything can be found when it is needed.",
-  "measures": ["cost_or_time_saved", "flow_and_lead_time"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["capabilities/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "flow_and_lead_time"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "capabilities/intake"
+    ]
+  },
   "reads": [
     "knowledge/catalog",
     "knowledge/knowledge-sources",
@@ -23,7 +32,9 @@
       "engine": "generate",
       "skill": "develop-and-manage-enterprise-wide-knowledge",
       "activity": "13.5.1.1",
-      "writes": ["capabilities/processes/[id]"]
+      "writes": [
+        "capabilities/processes/[id]"
+      ]
     },
     {
       "id": "define-core-and-unit-roles",
@@ -31,7 +42,9 @@
       "engine": "generate",
       "skill": "develop-and-manage-enterprise-wide-knowledge",
       "activity": "13.5.1.2",
-      "writes": ["capabilities/processes/[id]"],
+      "writes": [
+        "capabilities/processes/[id]"
+      ],
       "consider": {
         "why": "The line between what is kept centrally and what a function keeps only matters once more than one function keeps records.",
         "when": "The venture runs three or more functions with records of their own."
@@ -55,7 +68,9 @@
       "engine": "generate",
       "skill": "develop-and-manage-enterprise-wide-knowledge",
       "activity": "13.5.1.4",
-      "writes": ["capabilities/processes/[id]"]
+      "writes": [
+        "capabilities/processes/[id]"
+      ]
     },
     {
       "id": "develop-core-km-methodologies",
@@ -63,14 +78,21 @@
       "engine": "generate",
       "skill": "develop-and-manage-enterprise-wide-knowledge",
       "activity": "13.5.1.5",
-      "writes": ["capabilities/processes/[id]"]
+      "writes": [
+        "capabilities/processes/[id]"
+      ]
     },
     {
       "id": "develop-core-km-methodologies-check-citations",
       "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "assess-km-it-needs",
@@ -78,7 +100,9 @@
       "engine": "generate",
       "skill": "develop-and-manage-enterprise-wide-knowledge",
       "activity": "13.5.1.6",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "develop-km-training-and-communication",
@@ -108,32 +132,57 @@
       "engine": "generate",
       "skill": "develop-and-manage-enterprise-wide-knowledge",
       "activity": "13.5.1.9",
-      "writes": ["capabilities/processes/[id]"]
+      "writes": [
+        "capabilities/processes/[id]"
+      ]
     },
     {
       "id": "develop-km-measures-check-citations",
       "do": "Check that each record the words before cite supports the sentence that cites it, and send back as an open decision any sentence a cited record contradicts or does not hold.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/citation-check.questions.json", "detector": "citation-check" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/citation-check.questions.json",
+        "detector": "citation-check"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Bring the founder the strategy as one page and raise which kind of knowledge to keep properly first, with what not having it has already cost in repeated work.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [
-    { "id": "records-valid", "kind": "conformance", "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\"" },
-    { "id": "serves-a-decision", "kind": "review", "check": "Does every kind of knowledge the strategy keeps name the live goal or decision it serves, and is each capture step placed inside a process the venture already runs?", "reviewer": "strategy-lead" }
+    {
+      "id": "records-valid",
+      "kind": "conformance",
+      "check": "node packages/naive/src/platform/check-records.ts \"$NAIVE_VENTURE\""
+    },
+    {
+      "id": "serves-a-decision",
+      "kind": "review",
+      "check": "Does every kind of knowledge the strategy keeps name the live goal or decision it serves, and is each capture step placed inside a process the venture already runs?",
+      "reviewer": "strategy-lead"
+    }
   ]
 }

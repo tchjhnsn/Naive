@@ -32,8 +32,8 @@
       "do": "Draft the rule for an account that has not paid, when the first reminder goes out, when work pauses, when the matter is handed on and the point at which the amount is written off, and bring it to the founder.",
       "engine": "person",
       "skill": "perform-revenue-accounting",
-      "ask": true,
       "activity": "9.2.4.1",
+      "ask": true,
       "raises": [
         "legal-or-terms"
       ]
@@ -68,8 +68,8 @@
       "do": "Prepare the write-off case for each amount you judge uncollectible, what is owed, what was tried and what it would cost to keep chasing, and leave forgiving the debt to the founder.",
       "engine": "person",
       "skill": "perform-revenue-accounting",
-      "ask": true,
       "activity": "9.2.4.5",
+      "ask": true,
       "raises": [
         "legal-or-terms"
       ]

@@ -4,10 +4,16 @@
   "process": "1.2.4",
   "title": "Coordinate and align cross-functional and process strategies",
   "goal": "Every function's plan is read against the venture's goals and against the other functions' plans, and each place where two plans pull against each other stands as one decision with the options named.",
-  "measures": ["impact"],
-  "trigger": { "kind": "request" },
+  "measures": [
+    "impact"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
   "requires": {
-    "meetings": ["strategy/intake"]
+    "meetings": [
+      "strategy/intake"
+    ]
   },
   "reads": [
     "venture",
@@ -39,22 +45,41 @@
       "id": "check-against-goals",
       "do": "Check each function's line against the live goals and the current phase gate, and name any work that serves no live goal and any goal no function is working on, quoting the goal id in both cases.",
       "engine": "judge",
-      "judge": { "questions": [{ "id": "meets", "type": "Noul", "criteria": "Check each function's line against the live goals and the current phase gate, and name any work that serves no live goal and any goal no function is working on, quoting the goal id in both cases." }], "detector": "step-criteria" },
+      "judge": {
+        "questions": [
+          {
+            "id": "meets",
+            "type": "Noul",
+            "criteria": "Check each function's line against the live goals and the current phase gate, and name any work that serves no live goal and any goal no function is working on, quoting the goal id in both cases."
+          }
+        ],
+        "detector": "step-criteria"
+      },
       "skill": "develop-business-strategy"
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Open one decision per conflict carrying both options with what each costs, attach the unserved goals and the unmoored work as evidence, and recommend to the strategy lead the order in which they are settled.",
       "engine": "person",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities", "contradicts-ledger"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities",
+        "contradicts-ledger"
+      ]
     }
   ],
   "done_criteria": [

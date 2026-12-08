@@ -30,24 +30,24 @@
       "id": "receive-contacts",
       "do": "Write one case per contact that arrived on any open channel, with the channel, the time it arrived, the helpdesk id and a one-sentence summary of what the customer needs, and no names, addresses or payment details.",
       "engine": "generate",
+      "skill": "plan-and-manage-customer-service-contacts",
       "activity": "6.2.2.1",
       "writes": [
         "support/cases/[id]"
-      ],
-      "skill": "plan-and-manage-customer-service-contacts"
+      ]
     },
     {
       "id": "analyze-contacts",
       "do": "Set each case's kind and reason from the policy's list, link the earlier case when the same customer wrote about the same issue inside seven days, and name the open bug or published article that already covers it.",
       "engine": "generate",
+      "skill": "plan-and-manage-customer-service-contacts",
       "activity": "6.2.2.2",
       "writes": [
         "support/cases/[id]"
       ],
       "raises": [
         "domain-fact"
-      ],
-      "skill": "plan-and-manage-customer-service-contacts"
+      ]
     },
     {
       "id": "resolve-contacts",
@@ -63,30 +63,31 @@
         ],
         "detector": "step-criteria"
       },
+      "skill": "plan-and-manage-customer-service-contacts",
       "activity": "6.2.2.3",
       "writes": [
         "support/cases/[id]",
         "operations/handoff/[id]"
-      ],
-      "skill": "plan-and-manage-customer-service-contacts"
+      ]
     },
     {
       "id": "respond-to-contacts",
       "do": "Draft the reply so it answers both the question asked and the next one the customer would ask, raise it for the founder to send, and record the first response time on the case once it has gone.",
       "engine": "generate",
+      "skill": "plan-and-manage-customer-service-contacts",
       "activity": "6.2.2.4",
       "writes": [
         "support/cases/[id]"
       ],
       "raises": [
         "public-commitment"
-      ],
-      "skill": "plan-and-manage-customer-service-contacts"
+      ]
     },
     {
       "id": "capture-opportunity",
       "do": "Note on a resolved case when a satisfied customer asked for something a larger plan or another offer already covers, quoting their own words, and never inside a complaint or a failure.",
       "engine": "generate",
+      "skill": "plan-and-manage-customer-service-contacts",
       "activity": "6.2.2.5",
       "writes": [
         "support/cases/[id]"
@@ -94,8 +95,7 @@
       "consider": {
         "why": "A customer who asks for more while they are happy is the cheapest sale the venture will get.",
         "when": "A case closed well and the customer named a need an existing offer covers."
-      },
-      "skill": "plan-and-manage-customer-service-contacts"
+      }
     },
     {
       "id": "capture-opportunity-check-citations",
@@ -105,18 +105,19 @@
         "questions": "packages/naive/src/engine/citation-check.questions.json",
         "detector": "citation-check"
       },
+      "writes": [
+        "decisions/*"
+      ],
       "consider": {
         "why": "A customer who asks for more while they are happy is the cheapest sale the venture will get.",
         "when": "A case closed well and the customer named a need an existing offer covers."
-      },
-      "writes": [
-        "decisions/*"
-      ]
+      }
     },
     {
       "id": "deliver-opportunity",
       "do": "Open a handoff to marketing and sales carrying the customer record, the case and the customer's own words, and link it from the case so the same interest is not passed on twice.",
       "engine": "generate",
+      "skill": "plan-and-manage-customer-service-contacts",
       "activity": "6.2.2.6",
       "writes": [
         "operations/handoff/[id]",
@@ -128,8 +129,7 @@
       "consider": {
         "why": "An interest noted on a case and never passed on is a sale the venture loses quietly.",
         "when": "A case carries a noted opportunity."
-      },
-      "skill": "plan-and-manage-customer-service-contacts"
+      }
     },
     {
       "id": "feed-decisions",

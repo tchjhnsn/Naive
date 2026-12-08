@@ -28,35 +28,35 @@
       "id": "test-the-exit",
       "do": "Lay out the exit test the recall was started with, how the counts stand against it and anything an obligation still requires, and ask the founder and counsel whether the recall may end.",
       "engine": "person",
+      "skill": "manage-product-recalls-and-regulatory-audits",
       "ask": true,
       "raises": [
         "legal-or-terms"
-      ],
-      "skill": "manage-product-recalls-and-regulatory-audits"
+      ]
     },
     {
       "id": "close-the-cases",
       "do": "Resolve every case the recall opened with its outcome, leave open the ones where a customer is still owed something, and record the recall's end date and its final counts.",
       "engine": "generate",
+      "skill": "manage-product-recalls-and-regulatory-audits",
       "writes": [
         "support/cases/[id]"
       ],
       "raises": [
         "domain-fact"
-      ],
-      "skill": "manage-product-recalls-and-regulatory-audits"
+      ]
     },
     {
       "id": "carry-the-lesson",
       "do": "Propose the one product, process or policy change that would stop this recall happening again, with the cases that justify it, and draft the policy part of it for the founder.",
       "engine": "generate",
+      "skill": "manage-product-recalls-and-regulatory-audits",
       "writes": [
         "support/policy"
       ],
       "raises": [
         "set-priorities"
-      ],
-      "skill": "manage-product-recalls-and-regulatory-audits"
+      ]
     },
     {
       "id": "feed-decisions",

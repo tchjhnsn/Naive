@@ -47,8 +47,8 @@
       "id": "record-what-happened",
       "do": "Ask the person what the buyer actually said and did, write it on the opportunity with the commitment made, the stage it now supports and a dated next step, and route to the owning function anything the buyer asked for.",
       "engine": "person",
-      "ask": true,
       "skill": "develop-and-manage-sales-plans",
+      "ask": true,
       "writes": [
         "sales/opportunities/[id]",
         "operations/handoff/[id]"

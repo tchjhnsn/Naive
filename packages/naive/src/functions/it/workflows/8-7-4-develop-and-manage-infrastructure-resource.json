@@ -4,9 +4,18 @@
   "process": "8.7.4",
   "title": "Develop and manage infrastructure resource planning",
   "goal": "The venture knows what it runs on, how much headroom each part has, what would have to change if use doubled, and what its licences and seats will cost over the next year.",
-  "measures": ["cost_or_time_saved", "compliance_met"],
-  "trigger": { "kind": "request" },
-  "requires": { "meetings": ["it/intake"] },
+  "measures": [
+    "cost_or_time_saved",
+    "compliance_met"
+  ],
+  "trigger": {
+    "kind": "request"
+  },
+  "requires": {
+    "meetings": [
+      "it/intake"
+    ]
+  },
   "reads": [
     "venture",
     "foundation/goals",
@@ -25,7 +34,9 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.4.1",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "infrastructure-objectives",
@@ -33,7 +44,9 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.4.2",
-      "writes": ["operations/handoff/[id]"]
+      "writes": [
+        "operations/handoff/[id]"
+      ]
     },
     {
       "id": "current-capabilities",
@@ -41,7 +54,9 @@
       "engine": "generate",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.4.3",
-      "writes": ["it/connections/[id]"]
+      "writes": [
+        "it/connections/[id]"
+      ]
     },
     {
       "id": "plan-infrastructure-change",
@@ -49,8 +64,13 @@
       "engine": "person",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.4.4",
-      "writes": ["operations/handoff/[id]"],
-      "raises": ["spend-money", "legal-or-terms"]
+      "writes": [
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "spend-money",
+        "legal-or-terms"
+      ]
     },
     {
       "id": "licence-volumes",
@@ -58,22 +78,36 @@
       "engine": "code",
       "skill": "create-and-manage-support-services-solutions",
       "activity": "8.7.4.5",
-      "writes": ["operations/handoff/[id]"],
-      "raises": ["cancel-or-downgrade", "spend-money"]
+      "writes": [
+        "operations/handoff/[id]"
+      ],
+      "raises": [
+        "cancel-or-downgrade",
+        "spend-money"
+      ]
     },
     {
       "id": "feed-decisions",
       "do": "Match each finding of this run to the open decision it bears on, and attach it as evidence where the match is sure.",
       "engine": "judge",
-      "judge": { "questions": "packages/naive/src/engine/feed-decisions.questions.json", "detector": "feed-decisions" },
-      "writes": ["decisions/*"]
+      "judge": {
+        "questions": "packages/naive/src/engine/feed-decisions.questions.json",
+        "detector": "feed-decisions"
+      },
+      "writes": [
+        "decisions/*"
+      ]
     },
     {
       "id": "feed-decisions-write",
       "do": "Add the headroom figures and the projected cost as evidence to the decision they bear on, and raise to the product lead which limit the venture will hit first and what to do about it.",
       "engine": "generate",
-      "writes": ["decisions/*"],
-      "raises": ["set-priorities"]
+      "writes": [
+        "decisions/*"
+      ],
+      "raises": [
+        "set-priorities"
+      ]
     }
   ],
   "done_criteria": [
