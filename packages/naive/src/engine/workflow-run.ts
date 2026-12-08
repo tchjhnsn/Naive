@@ -43,6 +43,15 @@
 // such steps of one group still take their turns; a code step the module holds a body for and a judge step do
 // overlap. Starting a harness without blocking is not built.
 //
+// A step may call another workflow (`calls` in the step's definition): `callChild` runs it as a child run of its
+// own, under the id this run and the step derive (`childRunId` in run-proof.ts, `<parent run>/<step>`), never minted
+// per attempt, so a step picked up again finds the child it already started. The parent waits on the child's end
+// state: a child that verified settles the step as nothing to record, because the evidence is the child's own run
+// line, and a child that failed fails the step and stops the run. The child's run line names its parent, and a
+// child is picked up with its parent and never named to `naive workflow resume`. A child that waits on a person
+// does not suspend the parent: the step is skipped naming the question to answer. Suspending a parent on a waiting
+// child is not built.
+//
 // A workflow that runs once per thing (`subject` in its definition, packages/naive/src/engine/workflow-subject.ts)
 // is run about one of them: --for names it by id, every step's task names it, the run is keyed by it, so several
 // subjects of one workflow run at once and never share a run, and the run log line carries it as `for`. A run with
@@ -79,7 +88,7 @@ import { judgeStepEffect, type Handoff } from "./step-judge.ts";
 import { subjectKey, subjectLine, subjectRefusal, subjectsOf } from "./workflow-subject.ts";
 import { moduleOf, ruledStep, type WorkflowModule } from "./workflow-module.ts";
 import { blocksOf } from "./workflow-group.ts";
-import { evidenceFor, runText, sessionOf, verifyRunById, type RunCheck, type Step, type StepResult } from "./run-proof.ts";
+import { childRunId, evidenceFor, runText, sessionOf, verifyRunById, type RunCheck, type Step, type StepResult } from "./run-proof.ts";
 import { answerFields, answerOf, answerStatus, askedState, askPerson, personSteps, waitDecisionId, waitName, type Answered, type Waiting } from "./workflow-wait.ts";
 import { now } from "../platform/clock.ts";
 
@@ -87,6 +96,12 @@ export type WorkflowRunOptions = {
   role?: string; harness?: string | null; engine?: DurableEngine; log?: (_line: string) => void; for?: string;
   /** Wait for a person's step instead of skipping it (--wait). The resume path always waits. */
   wait?: boolean;
+  /**
+   * For a child run: the parent run and the step that calls it. The child's id is then `<parent run>/<step>`
+   * (`childRunId`), derived and never minted, so a step picked up again finds the child it already started, and the
+   * child's run line names its parent.
+   */
+  child?: { run: string; step: string };
   /** Called once while the run waits on a person, for a caller that can answer without a new process. */
   onWait?: (_waiting: Waiting) => void;
 };
@@ -246,8 +261,41 @@ export const runEngineStep = Effect.fn("runEngineStep")(function* (dir: string, 
   return { ...runStep(dir, flow, step, run, role, harness, takes?.task || undefined, about, subject, began), engine: { declared: engine, by: "agent" } };
 });
 
+/**
+ * A step that calls another workflow (`calls`): the child is a run of its own, started under the id this run and
+ * this step derive (`childRunId`), so a step picked up again finds the child it already started rather than starting
+ * a second one. The parent waits here on the child's end state: a child that verified settles the step as nothing to
+ * record, because the work and its evidence are the child's own run line, and a child that failed fails the step and
+ * stops the run. A child that waits on a person does not suspend the parent: the step is skipped naming the question
+ * to answer, and suspending the parent on a waiting child is not built.
+ */
+export function callChild(dir: string, step: Step, run: string, opts: { role?: string; harness?: string | null; engine?: DurableEngine; log?: (_line: string) => void }): Promise<StepOutcome> {
+  const session = sessionOf(run, step.id);
+  const key = String(step.calls);
+  const child = childRunId(run, step.id);
+  const by = { declared: "code", by: "child" as const, why: `the child run ${child} of ${key} did this step's work` };
+  const settled = (r: WorkflowRunResult): StepOutcome => {
+    if (r.waiting) {
+      const why = `the child run ${child} of ${key} waits on a person for ${r.waiting.step}: answer ${r.waiting.decision}, pick the child up with naive workflow resume, and run this workflow again`;
+      return { step: step.id, status: "skipped", why, session, engine: by, failed: why };
+    }
+    const ok = r.check.verdict === "verified";
+    const why = ok
+      ? `the child run ${child} of ${key} finished and verified, so this step records nothing of its own and the child's run line holds its evidence`
+      : `the child run ${child} of ${key} ${r.run.outcome === "failed" ? "failed" : `did not verify: ${r.check.problems[0] ?? "no step was proven"}`}`;
+    return { step: step.id, status: "nothing-to-record", why, session, engine: by, child: { run: child, workflow: key, end: ok ? "finished" : "failed" }, ...(ok ? {} : { failed: why }) };
+  };
+  const missed = (e: unknown): StepOutcome => {
+    const why = e instanceof Error ? e.message : String(e);
+    return { step: step.id, status: "skipped", why: `the child run ${child} of ${key} did not start: ${why}`, session, engine: by, failed: why };
+  };
+  // The child is started as a promise and read in `settled`, with no async function of this file's own: the runner
+  // is Promise code at this seam until it is an Effect program throughout (EE-125, check-effect-foundation.ts).
+  return runWorkflow(dir, key, { ...opts, child: { run, step: step.id } }).then(settled, missed);
+}
+
 /** Runs one workflow of the venture step by step through the harness, records the run with its package, and checks it. */
-export async function runWorkflow(dir: string, key: string, { role, harness = envCommand("NAIVE_AGENT_CMD"), engine, log = console.log, for: given, wait = false, onWait }: WorkflowRunOptions = {}): Promise<WorkflowRunResult> {
+export async function runWorkflow(dir: string, key: string, { role, harness = envCommand("NAIVE_AGENT_CMD"), engine, log = console.log, for: given, wait = false, onWait, child: childOf }: WorkflowRunOptions = {}): Promise<WorkflowRunResult> {
   dir = resolve(dir);
   const { flow, about, module: rules } = await runPromise(planRun(dir, key, given));
   const prereq = prerequisitesOf(dir, key);
@@ -258,8 +306,10 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
   const Workflow = await import("effect/workflow/Workflow");
   const DurableDeferred = await import("effect/workflow/DurableDeferred");
   const toStep = await activityStep();
-  // The run is keyed by the subject too, so two subjects of one workflow are two runs and never share one.
-  const held = subjectKey(key, given);
+  // The run is keyed by the subject too, so two subjects of one workflow are two runs and never share one. A child
+  // run is keyed by the parent run and the step that calls it, and takes the id they derive, so the same step picked
+  // up again is the same child and two parents calling one workflow are two children.
+  const held = childOf ? `child:${childRunId(childOf.run, childOf.step)}` : subjectKey(key, given);
   // The run's id and the workflow's payload, set by the driver once it holds the run's claim and has opened the run,
   // before the workflow executes, so the body and the wait points read them only after they are set.
   let run = "";
@@ -290,6 +340,9 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
       // waited, keeps its first start and its first attempt's writes count as its evidence
       // (docs/design/models/workflow-run/WorkflowRun.tla).
       const began = yield* stepBegan(dir, "workflows", held, s.id, now().toISOString());
+      if (s.calls) {
+        return yield* Effect.promise(() => step(`step/${s.id}`, () => callChild(dir, s, run, { role: actor, harness, engine, log })));
+      }
       if (!waitsForPerson(s, takes, wait)) {
         return yield* Effect.promise(() => step(`step/${s.id}`, async () => runPromise(runEngineStep(dir, flow, s, run, actor, harness, takes, about, given, began, rules))));
       }
@@ -330,7 +383,7 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
       }
       if (failed !== null) break;
     }
-    const recorded = yield* Effect.promise(() => step("record", async () => runSync(recordRun(dir, { workflow: key, ...(given ? { for: given } : {}), at: now().toISOString(), outcome: failed ? "failed" : "done", by: actor, run, started, results, observed: true }))));
+    const recorded = yield* Effect.promise(() => step("record", async () => runSync(recordRun(dir, { workflow: key, ...(given ? { for: given } : {}), ...(childOf ? { parent: childOf } : {}), at: now().toISOString(), outcome: failed ? "failed" : "done", by: actor, run, started, results, observed: true }))));
     return JSON.stringify(recorded);
   }, Effect.orDie));
   // The body and the driver read the venture's decision records themselves (answer first), so the venture's file
@@ -378,7 +431,7 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
   // person or failed, so a second process on this workflow and subject is refused at once (rule one-run).
   return runDurable(layer, Effect.scoped(Effect.gen(function* () {
     yield* claimRun(dir, "workflows", held);
-    run = yield* openRunEffect(dir, "workflows", held);
+    run = yield* openRunEffect(dir, "workflows", held, childOf ? childRunId(childOf.run, childOf.step) : undefined);
     payload = { dir, workflow: held, run };
     const done: string | Waiting = yield* drive;
     if (typeof done !== "string") return { waiting: done };
@@ -402,7 +455,9 @@ export const resumeWorkflow = Effect.fnUntraced(function* (dir: string, which?: 
       hint: "a person answers the step's decision (naive decide <id> --answer done --by <person>), and any run after that carries it on",
     });
   }
-  const open = yield* openRuns(dir, "workflows");
+  // A child run is picked up with its parent, never on its own: its step starts it again under the id it already
+  // has, so it is left out of the runs a person may name here.
+  const open = (yield* openRuns(dir, "workflows")).filter((r) => !r.name.startsWith("child:"));
   let held: string | undefined;
   if (which?.includes("/")) held = subjectKey(which, opts.for);
   else if (which) held = open.find((r) => r.id === which)?.name;

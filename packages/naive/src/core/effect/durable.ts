@@ -116,12 +116,14 @@ export const claimRun = (dir: string, kind: string, name: string): Effect.Effect
  * closes, so a process that died resumes the same workflow and a later run starts a new one. The file keeps the
  * name the run is held by as well, because the file's own name is slugged and cannot be read back, and when each
  * step of the run first began (stepBegan). Take the run's claim (claimRun) first, or use claimedRun, which does both.
+ * A caller that derives the id rather than minting one passes it as `derived`, which is how a child run takes the
+ * id its parent run and step give it: the id is then the same on every attempt, whether or not the file survived.
  */
-export const openRunEffect = Effect.fnUntraced(function* (dir: string, kind: string, name: string): Effect.fn.Return<string, IoError, "naive/VentureFs"> {
+export const openRunEffect = Effect.fnUntraced(function* (dir: string, kind: string, name: string, derived?: string): Effect.fn.Return<string, IoError, "naive/VentureFs"> {
   const f = runFile(dir, kind, name);
   const open = (yield* readJson(f).pipe(Effect.orElseSucceed(() => null))) as { id?: unknown } | null;
   if (typeof open?.id === "string") return open.id;
-  const id = randomUUID();
+  const id = derived ?? randomUUID();
   const fs = yield* VentureFs;
   yield* fs.writeText(f, JSON.stringify({ id, name, opened: new Date().toISOString() }) + "\n");
   return id;

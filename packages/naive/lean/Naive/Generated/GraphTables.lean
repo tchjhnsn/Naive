@@ -2848,6 +2848,8 @@ def workflow_run : Table := {
     { kind := "step-done", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
     { kind := "await-person", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
     { kind := "step-fail", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
+    { kind := "child-started", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
+    { kind := "child-ended", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
     { kind := "answer", cls := .act, fire := .person, agent := .refuse, overridable := false },
     { kind := "finish", cls := .reaction, fire := .system "runner", agent := .refuse, overridable := false },
     { kind := "abandon", cls := .act, fire := .person, agent := .refuse, overridable := false }
@@ -2862,9 +2864,13 @@ def workflow_run : Table := {
     { src := "waiting", event := "await-person", to := some "waiting", guards := [] },
     { src := "running", event := "step-fail", to := some "failed", guards := [] },
     { src := "waiting", event := "step-fail", to := some "failed", guards := [] },
+    { src := "running", event := "child-started", to := none, guards := ["one-child-per-step"] },
+    { src := "waiting", event := "child-started", to := none, guards := ["one-child-per-step"] },
+    { src := "running", event := "child-ended", to := none, guards := ["child-running"] },
+    { src := "waiting", event := "child-ended", to := none, guards := ["child-running"] },
     { src := "waiting", event := "answer", to := some "running", guards := ["answers-the-last"] },
     { src := "waiting", event := "answer", to := none, guards := ["answers-one-waiting"] },
-    { src := "running", event := "finish", to := some "finished", guards := ["every-step-settled"] },
+    { src := "running", event := "finish", to := some "finished", guards := ["every-step-settled", "children-finished"] },
     { src := "running", event := "abandon", to := some "abandoned", guards := ["has-reason"] },
     { src := "waiting", event := "abandon", to := some "abandoned", guards := ["has-reason"] }
   ]

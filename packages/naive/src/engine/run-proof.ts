@@ -87,9 +87,12 @@ export type StepResult = {
   evidence?: string[];
   /**
    * What the step's engine was (EE-254) and what ran it (EE-256): the judge, the agent harness, a person (nothing ran;
-   * the step waits for one), or a rule in code. Left out by a run recorded before EE-256 or by hand.
+   * the step waits for one), a rule in code, or a child run (a `calls` step, whose work is the child's). Left out by a
+   * run recorded before EE-256 or by hand.
    */
-  engine?: { declared: string; by: "judge" | "agent" | "person" | "rule"; why?: string };
+  engine?: { declared: string; by: "judge" | "agent" | "person" | "rule" | "child"; why?: string };
+  /** For a step that calls another workflow: the child run it started, by its derived id, and how the child ended. */
+  child?: { run: string; workflow: string; end: "finished" | "failed" | "abandoned" };
   /** For a judge step the judge answered, or a step its none settled: its site, the sha256 of its line in .naive/judge-answers.jsonl, and the call. */
   judged?: { site: string; line: string; call: string };
 };
@@ -110,6 +113,8 @@ export type RunCheck = {
   for?: string;
   /** The working copy that ran it, for a run whose verdict is `elsewhere`. */
   from?: string;
+  /** For a child run: the parent run and the step that called it, as the run line names them. */
+  parent?: { run: string; step: string };
   steps: StepCheck[]; problems: string[];
   counts: Record<StepVerdict, number>;
   /** Steps the judge's review doubts (EE-261), beside the verdict, which they never change. Present once reviewed. */
@@ -134,6 +139,13 @@ export type ProofFacts = {
 
 /** The session a run's step writes under. */
 export const sessionOf = (run: string, step: string): string => `run:${run}/${step}`;
+
+/**
+ * The run id of the child a step calls: derived from the parent run and the step, never minted per attempt, so a
+ * step picked up again finds the child it already started rather than starting a second one (the model's
+ * OneChildPerStep, docs/design/models/workflows-as-effect/RunPlus.tla).
+ */
+export const childRunId = (run: string, step: string): string => `${run}/${step}`;
 /** The provenance activities that put work down: a held draft counts as work done, marked held. */
 export const WORK = new Set(["write", "draft", "accept", "merge", "rollback", "confirm"]);
 const OK: ReadonlySet<StepVerdict> = new Set(["proven", "considered", "reasoned"]);
@@ -176,7 +188,12 @@ export function verifyStep(step: Step, result: StepResult | undefined, run: { ru
     // says engine.by rule: nothing needed judging) is reasoned on its reason.
     const judged = result.judged;
     if (judged && !facts.answers?.has(judged.line)) return out("unproven", [`${step.id} cites the judge answer line ${judged.line.slice(0, 12)}, which .naive/judge-answers.jsonl does not hold`]);
-    if (!decisionStep(step) && !judged && result.engine?.by !== "rule") return out("not-allowed", [`${step.id} does not only feed decisions, so it must leave evidence: nothing-to-record is for a step whose writes are all decisions/*, a step whose judge answer line is logged, or a step a rule in code settled`]);
+    // A step that calls another workflow records nothing of its own: the work is the child run's, proven in the
+    // child's own run line. It must name the child this run and this step derive, or it names someone else's run.
+    const called = step.calls && result.engine?.by === "child" ? result.child ?? null : null;
+    if (called && called.run !== childRunId(run.run, step.id)) return out("not-allowed", [`${step.id} names the child run ${called.run}, and a child's id is derived from its parent run and step (${childRunId(run.run, step.id)})`]);
+    if (called && called.end !== "finished") return out("unproven", [`the child run ${called.run} of ${called.workflow} ${called.end}, so ${step.id} did not get its work done`]);
+    if (!decisionStep(step) && !judged && !called && result.engine?.by !== "rule") return out("not-allowed", [`${step.id} does not only feed decisions, so it must leave evidence: nothing-to-record is for a step whose writes are all decisions/*, a step whose judge answer line is logged, a step a rule in code settled, or a step whose child run did the work`]);
     return why.length >= 12 ? out("reasoned") : out("not-allowed", ["nothing-to-record must say why no decision was needed"]);
   }
   const session = result.session ?? sessionOf(run.run, step.id);
@@ -226,13 +243,15 @@ export function verifyRun(run: WorkflowRun, workflow: DueWorkflow | undefined, f
   // A step after a parallel group names the group's steps, which the kind's `group-joined` guard holds it to.
   const joins = joinsOf(workflow?.steps ?? []);
   const seen = runSeen(run, check.steps);
-  const st = runStateOf({ ...seen, steps: seen.steps.map((s) => ({ ...s, after: joins.get(s.step) ?? [] })) });
+  // A step that called another workflow names its child, which the kind reads as one child started and ended.
+  const children = new Map((run.results ?? []).flatMap((r) => (r.child ? [[r.step, { run: r.child.run, end: r.child.end }] as const] : [])));
+  const st = runStateOf({ ...seen, steps: seen.steps.map((s) => ({ ...s, after: joins.get(s.step) ?? [], ...(children.has(s.step) ? { child: children.get(s.step) } : {}) })) });
   return { ...check, state: { s: st.s, waiting: st.data.waiting, failed: st.data.failed } };
 }
 
 function verifyRunChecks(run: WorkflowRun, workflow: DueWorkflow | undefined, facts: ProofFacts): Omit<RunCheck, "state"> {
   const id = run.run ?? `${run.workflow}${run.for ? `#${run.for}` : ""}@${run.at}`;
-  const base = { run: id, workflow: run.workflow, ...(run.for ? { for: run.for } : {}), at: run.at, by: run.by, observed: run.observed === true };
+  const base = { run: id, workflow: run.workflow, ...(run.for ? { for: run.for } : {}), ...(run.parent ? { parent: run.parent } : {}), at: run.at, by: run.by, observed: run.observed === true };
   if (run.outcome !== "done") return { ...base, verdict: "not-finished", steps: [], problems: [`the run ${run.outcome === "failed" ? "failed" : "was skipped by a person"}, so it claims no step`], counts: zero() };
   if (run.rechained_from) return { ...base, from: run.rechained_from.working_copy, verdict: "elsewhere", steps: [], problems: [], counts: zero() };
   if (!workflow) return { ...base, verdict: "unverified", steps: [], problems: [`${run.workflow} is not a workflow of this venture's functions`], counts: zero() };

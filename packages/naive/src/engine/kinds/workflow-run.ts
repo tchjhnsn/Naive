@@ -4,7 +4,7 @@
 // packages/naive/src/engine/run-proof.ts, which reads a run's state from here.
 //
 //   runStateOf({ outcome: "done", steps: [{ step: "a", verdict: "proven", person: false }], at })
-//     // { s: "finished", data: { settled: ["a"], waiting: [], failed: null, reason: null } }
+//     // { s: "finished", data: { settled: ["a"], waiting: [], failed: null, reason: null, children: [] } }
 //   runStateOf({ outcome: "done", steps: [{ step: "ask", verdict: "skipped", person: true }], at })
 //     // { s: "waiting", data: { waiting: ["ask"], ... } }
 //
@@ -17,6 +17,13 @@
 // packages/naive/src/engine/workflow-group.ts): the steps of one group run side by side, and the step after them
 // starts only when every one of them has settled, which is the `group-joined` guard on `step-start`. That guard is
 // the join, and the model's JoinHolds (docs/design/models/workflows-as-effect/RunPlus.tla).
+//
+// A step may call another workflow (`calls` in function-workflow.schema.json): the child is a run node of its own,
+// and the parent waits on its end state. `child-started` and `child-ended` are the runner's, one child to a step
+// (`one-child-per-step`), because the child's id is derived from the parent run and the step and never minted per
+// attempt, so a step picked up again finds the child it already started. A parent that ends leaves no child running:
+// a run abandoned or failed abandons its running children, and `finish` holds only when every child finished
+// (`children-finished`), which is the model's NoOrphanChild and FinishedMeansChildFinished.
 //
 // A step settles when run-proof gives it proven, considered or reasoned. A person's step the runner reached is
 // skipped for a person, which moves the run to waiting; the later steps go on while it waits, because nothing in them
@@ -46,12 +53,21 @@ import { describe, step } from "../../platform/graph/machine.ts";
 /** The six states of a run. */
 export type RunState = "absent" | "running" | "waiting" | "finished" | "failed" | "abandoned";
 export const RUN_STATES: readonly RunState[] = ["absent", "running", "waiting", "finished", "failed", "abandoned"];
-/** What a run's own events leave behind: the steps settled, the person's steps waiting, the step it failed on and why it was abandoned. */
+/** How a child run of one step stands: running until the parent read its end. */
+export type ChildEnd = "running" | "finished" | "failed" | "abandoned";
+/** One child run a step started: the step, the child's derived id, and where it stands. */
+export interface ChildSeen {
+  readonly step: string;
+  readonly child: string;
+  readonly end: ChildEnd;
+}
+/** What a run's own events leave behind: the steps settled, the person's steps waiting, the step it failed on, why it was abandoned, and the children its steps started. */
 export interface RunData {
   readonly settled: readonly string[];
   readonly waiting: readonly string[];
   readonly failed: string | null;
   readonly reason: string | null;
+  readonly children: readonly ChildSeen[];
 }
 export type RunEvents = {
   start: { readonly prerequisites: boolean };
@@ -59,6 +75,8 @@ export type RunEvents = {
   "step-done": { readonly step: string };
   "await-person": { readonly step: string };
   "step-fail": { readonly step: string; readonly why: string };
+  "child-started": { readonly step: string; readonly child: string };
+  "child-ended": { readonly step: string; readonly child: string; readonly end: ChildEnd };
   answer: { readonly step: string };
   finish: { readonly steps: readonly string[] };
   abandon: { readonly reason: string };
@@ -87,13 +105,15 @@ export const workflowRun: NodeKind<RunState, RunData, RunEvents> = {
     failed: { stage: "gone", absorbing: true },
     abandoned: { stage: "gone", absorbing: true },
   },
-  initial: { s: "absent", data: { settled: [], waiting: [], failed: null, reason: null } },
+  initial: { s: "absent", data: { settled: [], waiting: [], failed: null, reason: null, children: [] } },
   events: {
     start: { class: "act", by: { who: "anyone" }, agent: "hold", refuse_rule: null, why: "a person or the function's agent starts a run once its prerequisites are met", parse: asIs() },
     "step-start": react("the runner reached a step, and every step of the group before it had settled"),
     "step-done": react("the step's verdict is proven, considered or reasoned"),
     "await-person": react("the runner reached a person's step, which no agent runs"),
     "step-fail": react("a step that is not a person's did not settle"),
+    "child-started": react("a step that calls another workflow started its child run, whose id is derived from this run and the step"),
+    "child-ended": react("the child run of a step reached an end state, which the parent read"),
     answer: persons("only a person answers a person's step, on its decision record"),
     finish: react("every step of the workflow settled"),
     abandon: persons("only a person abandons a run, with a reason"),
@@ -104,9 +124,11 @@ export const workflowRun: NodeKind<RunState, RunData, RunEvents> = {
     { from: ["running", "waiting"], on: "step-done", to: "same" },
     { from: ["running", "waiting"], on: "await-person", to: "waiting" },
     { from: ["running", "waiting"], on: "step-fail", to: "failed" },
+    { from: ["running", "waiting"], on: "child-started", to: "same", when: ["one-child-per-step"] },
+    { from: ["running", "waiting"], on: "child-ended", to: "same", when: ["child-running"] },
     { from: "waiting", on: "answer", to: "running", when: ["answers-the-last"] },
     { from: "waiting", on: "answer", to: "same", when: ["answers-one-waiting"] },
-    { from: "running", on: "finish", to: "finished", when: ["every-step-settled"] },
+    { from: "running", on: "finish", to: "finished", when: ["every-step-settled", "children-finished"] },
     { from: ["running", "waiting"], on: "abandon", to: "abandoned", when: ["has-reason"] },
   ],
   guards: {
@@ -115,6 +137,22 @@ export const workflowRun: NodeKind<RunState, RunData, RunEvents> = {
       const after = payloadOf(ctx.payload)["after"];
       const left = (Array.isArray(after) ? after.map(String) : []).filter((s) => !ctx.state.data.settled.includes(s));
       return left.length ? `the step after a parallel group starts only when every step of the group has settled, and ${left.join(", ")} has not` : null;
+    },
+    // One child to a step: the child's id is derived from this run and the step, so a step picked up again finds the
+    // child it already started rather than starting a second one (the model's OneChildPerStep).
+    "one-child-per-step": (ctx) => {
+      const named = String(payloadOf(ctx.payload)["step"]);
+      const had = ctx.state.data.children.find((c) => c.step === named);
+      return had ? `${named} already started the child run ${had.child}, and a step starts one child` : null;
+    },
+    "child-running": (ctx) => {
+      const named = String(payloadOf(ctx.payload)["step"]);
+      const had = ctx.state.data.children.find((c) => c.step === named);
+      return had?.end === "running" ? null : had ? `the child run of ${named} already ended as ${had.end}` : `${named} started no child run`;
+    },
+    "children-finished": (ctx) => {
+      const left = ctx.state.data.children.filter((c) => c.end !== "finished");
+      return left.length ? `a child run did not finish: ${left.map((c) => `${c.step} (${c.end})`).join(", ")}` : null;
     },
     "answers-one-waiting": (ctx) => (ctx.state.data.waiting.includes(String(payloadOf(ctx.payload)["step"])) ? null : "the answer names no step the run waits on"),
     "answers-the-last": (ctx) => {
@@ -132,12 +170,17 @@ export const workflowRun: NodeKind<RunState, RunData, RunEvents> = {
     },
   },
   reduce: (data, event): RunData => {
+    // A run that ends while a child is still running abandons it with the parent, so no child is left running under
+    // an ended parent (the model's NoOrphanChild).
+    const orphansAbandoned = () => data.children.map((c) => (c.end === "running" ? { ...c, end: "abandoned" as const } : c));
     switch (event.kind) {
       case "step-done": return { ...data, settled: [...data.settled, event.payload.step] };
       case "await-person": return { ...data, waiting: [...data.waiting, event.payload.step] };
       case "answer": return { ...data, waiting: data.waiting.filter((s) => s !== event.payload.step), settled: [...data.settled, event.payload.step] };
-      case "step-fail": return { ...data, failed: event.payload.step };
-      case "abandon": return { ...data, reason: event.payload.reason };
+      case "step-fail": return { ...data, failed: event.payload.step, children: orphansAbandoned() };
+      case "child-started": return { ...data, children: [...data.children, { step: event.payload.step, child: event.payload.child, end: "running" }] };
+      case "child-ended": return { ...data, children: data.children.map((c) => (c.step === event.payload.step ? { ...c, end: event.payload.end } : c)) };
+      case "abandon": return { ...data, reason: event.payload.reason, children: orphansAbandoned() };
       default: return data;
     }
   },
@@ -158,6 +201,8 @@ export interface StepSeen {
   readonly person: boolean;
   /** The steps of the parallel group before it, which must have settled before it starts (joinsOf in ../workflow-group.ts). */
   readonly after?: readonly string[];
+  /** The child run this step called, as its result names it: the derived id and how the child ended. */
+  readonly child?: { readonly run: string; readonly end: Exclude<ChildEnd, "running"> };
 }
 /** The verdicts that settle a step (OK in run-proof.ts). */
 const SETTLES = new Set(["proven", "considered", "reasoned"]);
@@ -188,6 +233,11 @@ export function runEvents(opts: RunSeen): readonly Fired[] {
   }
   for (const s of opts.steps) {
     out.push({ event: { kind: "step-start", payload: { step: s.step, after: s.after ?? [] } }, actor: RUNNER });
+    // A step that called another workflow started one child, whose id this run and the step derive, and read its end.
+    if (s.child) {
+      out.push({ event: { kind: "child-started", payload: { step: s.step, child: s.child.run } }, actor: RUNNER });
+      out.push({ event: { kind: "child-ended", payload: { step: s.step, child: s.child.run, end: s.child.end } }, actor: RUNNER });
+    }
     if (SETTLES.has(s.verdict)) out.push({ event: { kind: "step-done", payload: { step: s.step } }, actor: RUNNER });
     else if (s.person) out.push({ event: { kind: "await-person", payload: { step: s.step } }, actor: RUNNER });
     else { out.push({ event: { kind: "step-fail", payload: { step: s.step, why: s.verdict } }, actor: RUNNER }); return out; }

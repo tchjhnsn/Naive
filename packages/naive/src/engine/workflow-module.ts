@@ -29,7 +29,7 @@ export type CodeBody = (ctx: StepContext) => Effect.Effect<CodeResult, NaiveErro
 export type Test = (ctx: StepContext) => Effect.Effect<{ readonly holds: boolean; readonly why: string }, NaiveError, "naive/VentureFs">;
 /** One step as a builder makes it: its definition and, when it has them, its body and its test. */
 export type BuiltStep = { readonly definition: StepDefinition; readonly body?: CodeBody; readonly test?: Test };
-type Fields = Omit<StepDefinition, "id" | "engine" | "consider" | "group">;
+type Fields = Omit<StepDefinition, "id" | "engine" | "consider" | "group" | "calls">;
 
 /**
  * A deterministic step: the body decides it, no agent runs it. The body is optional, because a step's engine says
@@ -43,6 +43,14 @@ export const generate = (id: string, fields: Fields): BuiltStep => ({ definition
 export const judge = (id: string, fields: Fields): BuiltStep => ({ definition: made(id, "judge", fields) });
 /** A person's step: no agent runs it, so the run leaves it to a person. */
 export const person = (id: string, fields: Fields): BuiltStep => ({ definition: made(id, "person", fields) });
+
+/**
+ * A step that runs another workflow as a child run (`calls`, `<function>/<workflow>`). The child's id is derived
+ * from the parent run and this step, the parent waits on the child's end state, and the step itself writes nothing:
+ * the work and its evidence are the child's own run (packages/naive/src/engine/workflow-run.ts, `callChild`).
+ */
+export const calls = (id: string, fields: Fields, workflow: string): BuiltStep =>
+  ({ definition: { id, ...pick(fields), engine: "code", calls: workflow } });
 
 /**
  * A parallel step group: the steps run side by side, and the step after them starts only when every one of them has

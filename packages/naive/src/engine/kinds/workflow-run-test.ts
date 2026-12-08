@@ -1,7 +1,8 @@
 // Tests the workflow run kind (EE-227, EE-300, workflow-run.ts): the table breaks none of the machine's rules, the
 // three end states absorb, only a person answers or abandons, a run with a person's step unanswered never finishes,
-// the step after a parallel group starts only when every step of the group has settled, and a run line with its
-// verdicts folds to the state the design names.
+// the step after a parallel group starts only when every step of the group has settled, a step that calls another
+// workflow starts one child and no child is left running under an ended parent, and a run line with its verdicts
+// folds to the state the design names.
 //
 //   node packages/naive/src/engine/kinds/workflow-run-test.ts
 
@@ -82,6 +83,33 @@ expect("a step after no group names no join and starts whatever has settled", fi
 expect("a group's step considered or reasoned counts as settled, because settled is run proof's own verdict",
   runStateOf({ outcome: "done", steps: [{ step: "p", verdict: "considered", person: false }, { step: "q", verdict: "reasoned", person: false }, { step: "c", verdict: "proven", person: false, after: ["p", "q"] }], at }).s === "finished");
 expect("starting a step is the runner's: an agent firing it is refused as the wrong party", fire(state("running", { settled: ["p", "q"] }), joining, AGENT).refused !== null);
+
+// ---- Child runs: OneChildPerStep, NoOrphanChild and FinishedMeansChildFinished in RunPlus.tla.
+const started: EventOf<RunEvents> = { kind: "child-started", payload: { step: "c", child: "r1/c" } };
+const running = fire(state("running"), started, RUNNER);
+expect("a step that calls another workflow starts one child, named by the id its run and step derive",
+  running.moved && running.to.data.children.length === 1 && running.to.data.children[0]?.child === "r1/c" && running.to.data.children[0]?.end === "running", running.to.data.children);
+const twice = fire(running.to, { kind: "child-started", payload: { step: "c", child: "r1/c-again" } }, RUNNER);
+expect("a second child for one step is refused: the child's id is derived, so a step picked up again finds the one it started",
+  twice.refused?.rule === "guard" && /already started the child run r1\/c/.test(twice.refused?.why ?? ""), twice.refused);
+expect("a child-ended for a step that started none is refused", fire(state("running"), { kind: "child-ended", payload: { step: "c", child: "r1/c", end: "finished" } }, RUNNER).refused !== null);
+const ended = fire(running.to, { kind: "child-ended", payload: { step: "c", child: "r1/c", end: "finished" } }, RUNNER);
+expect("the parent reads the child's end state", ended.moved && ended.to.data.children[0]?.end === "finished");
+expect("the child's end is read once: a second reading is refused", fire(ended.to, { kind: "child-ended", payload: { step: "c", child: "r1/c", end: "failed" } }, RUNNER).refused !== null);
+expect("a run whose child is still running cannot finish, so no child is left running under a finished parent",
+  !fire({ ...running.to, data: { ...running.to.data, settled: ["c"] } }, { kind: "finish", payload: { steps: ["c"] } }, RUNNER).moved);
+expect("a run finishes once its child finished, which is what a finished parent claims",
+  fire({ ...ended.to, data: { ...ended.to.data, settled: ["c"] } }, { kind: "finish", payload: { steps: ["c"] } }, RUNNER).to.s === "finished");
+const abandonedParent = fire(running.to, { kind: "abandon", payload: { reason: "no longer needed" } }, PERSON);
+expect("abandoning a parent abandons its running child", abandonedParent.to.s === "abandoned" && abandonedParent.to.data.children[0]?.end === "abandoned", abandonedParent.to.data.children);
+const failedParent = fire(running.to, { kind: "step-fail", payload: { step: "x", why: "unproven" } }, RUNNER);
+expect("a parent that fails leaves no child running either", failedParent.to.s === "failed" && failedParent.to.data.children[0]?.end === "abandoned");
+expect("starting a child is the runner's: an agent firing it is refused", fire(state("running"), started, AGENT).refused !== null);
+const callRun = runStateOf({ outcome: "done", steps: [{ step: "c", verdict: "reasoned", person: false, child: { run: "r1/c", end: "finished" } }], at });
+expect("a run whose calling step's child finished folds to finished, with the child on the run's data",
+  callRun.s === "finished" && callRun.data.children.length === 1 && callRun.data.children[0]?.end === "finished", callRun);
+const failedChild = runStateOf({ outcome: "failed", steps: [{ step: "c", verdict: "unproven", person: false, child: { run: "r1/c", end: "failed" } }], at });
+expect("a run whose child failed fails on that step", failedChild.s === "failed" && failedChild.data.failed === "c", failedChild);
 
 console.log(failed ? `\n${failed} failed` : "\nworkflow run kind: all passed");
 process.exit(failed ? 1 : 0);
