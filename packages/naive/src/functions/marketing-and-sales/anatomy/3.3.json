@@ -1,0 +1,56 @@
+{
+  "element": "3.3",
+  "function": "marketing-and-sales",
+  "name": "Develop and manage marketing plans",
+  "purpose": "Turn the marketing strategy into the plan the venture runs: measures by channel and segment, a budget, live prices, promotions and the material a page uses.",
+  "outcome": "Each product has, for every channel and segment it sells through, one measure with its current number, a target and a date, and every number in the plan cites a record or is marked an assumption.",
+  "practices": [
+    {
+      "name": "Measures workflow",
+      "ref": "packages/naive/src/functions/marketing-and-sales/workflows/3-3-1-establish-goals-objectives-and-measures-for.json",
+      "note": "Start from the live goals, propose one measure per product, channel and segment pair, and ask the founder for each target."
+    }
+  ],
+  "service_offered": "A plan with traceable numbers that the founder can review, fund and judge a campaign against.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "11-2011.00",
+      "name": "Advertising and Promotions Managers"
+    }
+  ],
+  "skills": [
+    {
+      "id": "develop-and-manage-marketing-plans",
+      "fact": "The SKILL.md names process_group 3.3, which is the membership. This record holds that the skill covers the whole group and not one process."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces the reach, gate, decision classes, one-writer rule and prerequisite lock of element 3.3. No other record says that for 3.3."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes to the records element 3.3 writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from element 3.3 is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}

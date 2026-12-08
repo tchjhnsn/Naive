@@ -1,0 +1,77 @@
+{
+  "element": "3.0",
+  "function": "marketing-and-sales",
+  "name": "Market and Sell Products and Services",
+  "purpose": "Find the people the venture is for, tell them plainly what it offers, and keep every potential sale written down until it is won or lost.",
+  "outcome": "Every word a public page shows is a message record a person approved, and every lead and opportunity is a record at the stage its evidence supports.",
+  "practices": [
+    {
+      "name": "Marketing site matrix",
+      "ref": "packages/naive/src/functions/marketing-and-sales/marketing/site/matrix.json",
+      "note": "The matrix names each section and the kind of words it takes, so the copy gate can refuse any element no person approved."
+    },
+    {
+      "name": "Pipeline review",
+      "ref": "packages/naive/src/functions/marketing-and-sales/skills/pipeline-review/SKILL.md",
+      "note": "MEDDIC qualification and evidence for each stage. A deal moves only when its record holds what the new stage needs."
+    }
+  ],
+  "service_offered": "Customers, a pipeline and approved public words that the products and finance functions read to see what is selling and why.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "11-2021.00",
+      "name": "Marketing Managers"
+    }
+  ],
+  "skills": [
+    {
+      "id": "understand-markets-customers-and-capabilities",
+      "fact": "Category 3.0 has no SKILL.md of its own. This skill is how process group 3.1 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "develop-marketing-strategy",
+      "fact": "Category 3.0 has no SKILL.md of its own. This skill is how process group 3.2 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "develop-and-manage-marketing-plans",
+      "fact": "Category 3.0 has no SKILL.md of its own. This skill is how process group 3.3 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "develop-sales-strategy",
+      "fact": "Category 3.0 has no SKILL.md of its own. This skill is how process group 3.4 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "develop-and-manage-sales-plans",
+      "fact": "Category 3.0 has no SKILL.md of its own. This skill is how process group 3.5 is done inside it, and no SKILL.md names the category."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces the reach, gate, decision classes, one-writer rule and prerequisite lock of element 3.0. No other record says that for 3.0."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes to the records element 3.0 writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from element 3.0 is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}

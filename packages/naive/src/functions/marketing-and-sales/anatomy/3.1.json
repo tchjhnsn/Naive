@@ -1,0 +1,56 @@
+{
+  "element": "3.1",
+  "function": "marketing-and-sales",
+  "name": "Understand markets, customers, and capabilities",
+  "purpose": "Find out who the venture's buyers are, how many it can reach, what the market is doing and what the venture can actually serve.",
+  "outcome": "The primary market record holds a cited value or an honest unknown for every cell the venture can answer, and each finding is attached to the decision it bears on.",
+  "practices": [
+    {
+      "name": "Market intelligence workflow",
+      "ref": "packages/naive/src/functions/marketing-and-sales/workflows/3-1-1-perform-customer-and-market-intelligence-analysis.json",
+      "note": "Research runs only for a waiting decision or live goal, and each finding about buyers, segments, trends and competitors is attached to that decision."
+    }
+  ],
+  "service_offered": "A market record with sources that the marketing strategy, the sales forecast and the strategy function read before choosing a segment.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "13-1161.00",
+      "name": "Market Research Analysts and Marketing Specialists"
+    }
+  ],
+  "skills": [
+    {
+      "id": "understand-markets-customers-and-capabilities",
+      "fact": "The SKILL.md names process_group 3.1, which is the membership. This record holds that the skill covers the whole group and not one process."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces the reach, gate, decision classes, one-writer rule and prerequisite lock of element 3.1. No other record says that for 3.1."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes to the records element 3.1 writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from element 3.1 is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}

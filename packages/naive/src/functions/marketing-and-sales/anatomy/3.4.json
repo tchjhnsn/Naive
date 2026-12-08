@@ -1,0 +1,56 @@
+{
+  "element": "3.4",
+  "function": "marketing-and-sales",
+  "name": "Develop sales strategy",
+  "purpose": "Decide how the venture will sell before it sells: the forecast, the partners it would sell through, the sales budget and the measures it judges selling by.",
+  "outcome": "The venture has one forecast for the period, built from its own closed and open opportunities, with the assumption behind each number and what would make it wrong.",
+  "practices": [
+    {
+      "name": "Sales forecast workflow",
+      "ref": "packages/naive/src/functions/marketing-and-sales/workflows/3-4-1-develop-sales-forecast.json",
+      "note": "Forecast from the weighted open pipeline and from the historic close rate, show both, and treat a gap between them as the finding."
+    }
+  ],
+  "service_offered": "A forecast and a sales budget that finance can plan cash against, each figure traced to the records it was counted from.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "11-2022.00",
+      "name": "Sales Managers"
+    }
+  ],
+  "skills": [
+    {
+      "id": "develop-sales-strategy",
+      "fact": "The SKILL.md names process_group 3.4, which is the membership. This record holds that the skill covers the whole group and not one process."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces the reach, gate, decision classes, one-writer rule and prerequisite lock of element 3.4. No other record says that for 3.4."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes to the records element 3.4 writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from element 3.4 is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}
