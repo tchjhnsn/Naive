@@ -1,0 +1,28 @@
+{
+  "id": "togaf",
+  "name": "The TOGAF Standard",
+  "issuer": "The Open Group",
+  "identifier": "TOGAF Standard, 10th Edition",
+  "version": "10th Edition (2022)",
+  "url": "https://www.opengroup.org/togaf",
+  "status": "adopted",
+  "checked": null,
+  "copyright": "restricted",
+  "uses": "Target architecture, baseline architecture, gap analysis, the architecture building block, the Architecture Repository's reference library and capability-based planning, under their TOGAF names.",
+  "used_by": {
+    "nouns": [
+      "target architecture",
+      "baseline architecture",
+      "gap",
+      "building block",
+      "pattern catalog",
+      "capability cluster"
+    ],
+    "record_types": [
+      "target-architecture",
+      "pattern-catalog"
+    ]
+  },
+  "gaps": [],
+  "note": "Added on 2026-12-08 when nouns' standards became catalog ids, from the citation in ontology.json and the url of reference togaf-10-standard. Nobody has yet read the standard at its url and confirmed this record against it."
+}

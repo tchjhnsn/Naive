@@ -2,12 +2,15 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "ontology-catalog.schema.json",
   "title": "Ontology catalog",
-  "description": "The catalog of ontologies (N-050): one file, packages/naive/src/terms/ontology-catalog.json, lists every name@function scope with its own version, owner, status and imports. Seeded with one scope per function (gate G5, Torian 2026-11-05). That each scope's suffix is a function id and its owner, that imports are acyclic and that every term a scope uses is defined in it or in a scope it imports is checked by node packages/naive/src/terms/catalog-test.ts, not here. mappings names the SKOS and OWL term for each class and field, or none.",
+  "description": "The catalog of ontologies (N-050): one file, packages/naive/src/terms/ontology-catalog.json, lists every name@function scope with its own version, owner, status and imports, and the standards the whole catalog imports. Seeded with one scope per function (gate G5, Torian 2026-11-05). That each scope's suffix is a function id and its owner, that imports are acyclic, that every term a scope uses is defined in it or in a scope it imports, and that the standards imported are exactly the adopted or mapped standards the nouns rest on is checked by node packages/naive/src/terms/catalog-test.ts, not here. mappings names the SKOS and OWL term for each class and field, or none.",
   "mappings": {
     "catalog": {
       "skos": "none",
       "owl": "none",
-      "note": "a list of concept schemes, not a scheme itself"
+      "note": "a list of concept schemes, not a scheme itself",
+      "fields": {
+        "imports": { "skos": "none", "owl": "owl:imports", "note": "the outside standards every scope sees" }
+      }
     },
     "scope": {
       "skos": "skos:ConceptScheme",
@@ -27,10 +30,16 @@
     "catalog": {
       "description": "The catalog document, packages/naive/src/terms/ontology-catalog.json.",
       "type": "object",
-      "required": ["note", "scopes"],
+      "required": ["note", "imports", "scopes"],
       "additionalProperties": false,
       "properties": {
         "note": { "type": "string", "minLength": 1 },
+        "imports": {
+          "description": "The standards (ids in packages/naive/src/terms/standards/, EE-150) the shared nouns (function null) and the top categories rest on, which every scope sees.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
+        },
         "scopes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/scope" } }
       }
     },
@@ -45,10 +54,10 @@
         "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
         "status": { "enum": ["proposed", "in-force", "retired"] },
         "imports": {
-          "description": "The scopes whose terms this scope may use.",
+          "description": "The scopes whose terms this scope may use (name@function), and the standards its own live nouns rest on (ids in packages/naive/src/terms/standards/, EE-150).",
           "type": "array",
           "uniqueItems": true,
-          "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*@[a-z][a-z0-9-]*$" }
+          "items": { "anyOf": [{ "type": "string", "pattern": "^[a-z][a-z0-9-]*@[a-z][a-z0-9-]*$" }, { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }] }
         }
       }
     }

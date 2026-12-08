@@ -22,7 +22,8 @@
         "noun": { "skos": "skos:prefLabel", "owl": "none", "note": "rdfs:label in OWL documents" },
         "level": { "skos": "none", "owl": "none" },
         "meaning": { "skos": "skos:definition", "owl": "none" },
-        "standard": { "skos": "none", "owl": "none", "note": "free text naming the established usage, not a link to another scheme" },
+        "standard": { "skos": "none", "owl": "none", "note": "an id in packages/naive/src/terms/standards/, or ours, established or none; dcterms:conformsTo is the nearest standard term" },
+        "usage": { "skos": "skos:scopeNote", "owl": "none", "note": "the established usage in words: which part of the standard, or the practice and books it follows" },
         "status": { "skos": "none", "owl": "owl:deprecated", "note": "owl:deprecated is true when status is retired" },
         "function": { "skos": "none", "owl": "none", "note": "the owning department id, or null for a shared word" },
         "handoff_type": { "skos": "none", "owl": "none" },
@@ -104,7 +105,12 @@
         },
         "level": { "type": "string", "minLength": 1 },
         "meaning": { "type": "string", "minLength": 1 },
-        "standard": { "description": "The established usage the noun follows, ours when coined, or none.", "type": "string", "minLength": 1 },
+        "standard": {
+          "description": "The standard the noun follows: the id of a standard in packages/naive/src/terms/standards/ (EE-150), or ours when the noun is coined, established when it follows an established usage that no standard in the catalog sets (common, industry or scholarly usage, named in usage), or none. That an id is a standard in the catalog, and that the standard lists a live noun under used_by.nouns, is checked by node packages/naive/src/checks/check-nouns.ts, not here.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "usage": { "description": "The established usage in words: which part of the standard the noun takes, or the practice and books it follows. Required when standard is established.", "type": "string", "minLength": 1 },
         "status": { "enum": ["new", "kept", "proposed", "retired"] },
         "function": {
           "description": "The owning department id, or null when the word is shared.",
@@ -123,8 +129,10 @@
         "broader": { "description": "What the noun is a kind of: other nouns or top categories (N-049).", "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
       },
       "dependentRequired": { "retired_pattern": ["replaced_by"] },
-      "if": { "required": ["replaced_by"] },
-      "then": { "properties": { "status": { "const": "retired" } } }
+      "allOf": [
+        { "if": { "required": ["replaced_by"] }, "then": { "properties": { "status": { "const": "retired" } } } },
+        { "if": { "properties": { "standard": { "const": "established" } }, "required": ["standard"] }, "then": { "required": ["usage"] } }
+      ]
     },
     "verb": {
       "description": "One of exactly three change verbs (EE-107 item 1).",

@@ -238,6 +238,7 @@
     },
     {
       "id": "naics-2022",
+      "standard": "naics",
       "title": "North American Industry Classification System 2022",
       "authors": [
         "Statistics Canada",
@@ -323,6 +324,7 @@
     },
     {
       "id": "gassmann-2014-business-model-navigator",
+      "standard": "st-gallen-business-model-navigator",
       "title": "The Business Model Navigator",
       "authors": [
         "Oliver Gassmann",
@@ -385,6 +387,7 @@
     },
     {
       "id": "iso-42010-2022-architecture-description",
+      "standard": "iso-iec-ieee-42010",
       "title": "ISO/IEC/IEEE 42010:2022 Software, systems and enterprise: Architecture description",
       "authors": [
         "ISO/IEC JTC 1/SC 7",
@@ -409,6 +412,7 @@
     },
     {
       "id": "togaf-10-standard",
+      "standard": "togaf",
       "title": "The TOGAF Standard, 10th Edition",
       "authors": [
         "The Open Group"
@@ -734,6 +738,7 @@
     },
     {
       "id": "iso-iec-ieee-29148-2018-requirements-engineering",
+      "standard": "iso-iec-ieee-29148",
       "title": "ISO/IEC/IEEE 29148:2018 Systems and software engineering: Life cycle processes, Requirements engineering",
       "authors": [
         "ISO/IEC JTC 1/SC 7",

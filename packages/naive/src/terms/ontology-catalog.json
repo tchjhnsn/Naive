@@ -1,26 +1,55 @@
 {
-  "note": "The catalog of ontologies (N-050, docs/design/ONTOLOGY_CORE_2026-11-04.md part 3). Seeded with one scope per function, the 13 in packages/naive/src/functions/departments.json (gate G5, Torian 2026-11-05). A scope's terms are the live nouns in packages/naive/src/terms/ontology.json whose function is its suffix; a shared noun (function null) and a top category are visible to every scope. Checked by node packages/naive/src/terms/catalog-test.ts.",
+  "note": "The catalog of ontologies (N-050, docs/design/ONTOLOGY_CORE_2026-11-04.md part 3). Seeded with one scope per function, the 13 in packages/naive/src/functions/departments.json (gate G5, Torian 2026-11-05). A scope's terms are the live nouns in packages/naive/src/terms/ontology.json whose function is its suffix; a shared noun (function null) and a top category are visible to every scope. Checked by node packages/naive/src/terms/catalog-test.ts. Imports name scopes (name@function) and standards (ids in packages/naive/src/terms/standards/, EE-150): a scope imports every standard its own live nouns rest on, and the catalog's own imports are the standards the shared nouns and the top categories rest on, which every scope sees.",
+  "imports": [
+    "bfo",
+    "cloudevents",
+    "dama-dmbok",
+    "grade",
+    "iso-iec-22123-1",
+    "json-schema",
+    "naics",
+    "nextjs-app-router",
+    "nvca-model-documents",
+    "prov-o",
+    "scrum-guide",
+    "st-gallen-business-model-navigator",
+    "stage-gate",
+    "team-topologies",
+    "togaf",
+    "whatwg-dom"
+  ],
   "scopes": [
     {
       "scope": "naive@strategy",
       "owner": "strategy",
       "version": "0.1.0",
       "status": "proposed",
-      "imports": []
+      "imports": [
+        "apqc-pcf",
+        "iso-iec-ieee-29148",
+        "iso-iec-ieee-42010",
+        "togaf"
+      ]
     },
     {
       "scope": "naive@products",
       "owner": "products",
       "version": "0.1.0",
       "status": "proposed",
-      "imports": []
+      "imports": [
+        "apqc-pcf",
+        "semver"
+      ]
     },
     {
       "scope": "naive@marketing-and-sales",
       "owner": "marketing-and-sales",
       "version": "0.1.0",
       "status": "proposed",
-      "imports": []
+      "imports": [
+        "apqc-pcf",
+        "schema-org"
+      ]
     },
     {
       "scope": "naive@supply-chain",
@@ -62,7 +91,10 @@
       "owner": "finance",
       "version": "0.1.0",
       "status": "proposed",
-      "imports": []
+      "imports": [
+        "apqc-pcf",
+        "fibo"
+      ]
     },
     {
       "scope": "naive@assets",

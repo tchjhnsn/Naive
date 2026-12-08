@@ -22,7 +22,7 @@ import { pcfCitation } from "../terms/terms.ts";
 type Element = { pcf: number; name: string };
 type Pcf = { version: string; elements: Element[] };
 type DepartmentFile = { departments: { id: string; apqc: { name: string; element: number } }[] };
-type Ontology = { nouns: { noun: string; standard: string }[] };
+type Ontology = { nouns: { noun: string; usage?: string }[] };
 export type Cited = { where: string; version: string; element: number; name: string };
 
 const repoOf = new URL("../../../..", import.meta.url).pathname;
@@ -38,12 +38,12 @@ export function factsOf(cited: Cited, pcf: Pcf): CitationFacts {
   };
 }
 
-/** One ontology standard that names APQC PCF, as one citation per element it names. */
-export function fromStandard(noun: string, standard: string): Cited[] {
-  if (!standard.includes("APQC PCF")) return [];
-  const version = /APQC PCF (\d+\.\d+)/.exec(standard)?.[1] ?? "";
+/** One noun's usage that names APQC PCF, as one citation per element it names. */
+export function fromUsage(noun: string, usage: string): Cited[] {
+  if (!usage.includes("APQC PCF")) return [];
+  const version = /APQC PCF (\d+\.\d+)/.exec(usage)?.[1] ?? "";
   const found: Cited[] = [];
-  for (const m of standard.matchAll(/element (\d+) ([^;]+)/g)) {
+  for (const m of usage.matchAll(/element (\d+) ([^;]+)/g)) {
     found.push({ where: `ontology.json ${noun}`, version, element: Number(m[1]), name: m[2].trim() });
   }
   if (!found.length) found.push({ where: `ontology.json ${noun}`, version, element: 0, name: "" });
@@ -79,7 +79,7 @@ export const load = Effect.fn("loadCitations")(function* (root: string): Effect.
   const ontology = (yield* read("packages/naive/src/terms/ontology.json")) as Ontology;
   const citations = [
     ...fromDepartments(departments, pcf.version),
-    ...ontology.nouns.flatMap((n) => fromStandard(n.noun, n.standard)),
+    ...ontology.nouns.flatMap((n) => fromUsage(n.noun, n.usage ?? "")),
   ];
   return { pcf, citations };
 });

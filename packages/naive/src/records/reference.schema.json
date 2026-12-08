@@ -78,6 +78,11 @@
             "format": "date",
             "description": "When the url last resolved"
           },
+          "standard": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "description": "The standard in packages/naive/src/terms/standards/ this source is, or is the text of (EE-150), when the catalog holds it. That the id is in the catalog is checked by node packages/naive/src/checks/check-nouns.ts"
+          },
           "informs": {
             "type": "array",
             "items": {

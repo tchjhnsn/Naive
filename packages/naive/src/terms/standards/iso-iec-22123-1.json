@@ -1,0 +1,22 @@
+{
+  "id": "iso-iec-22123-1",
+  "name": "Information technology, Cloud computing, Part 1: Vocabulary",
+  "issuer": "ISO/IEC JTC 1/SC 38",
+  "identifier": "ISO/IEC 22123-1:2023",
+  "version": "2023",
+  "url": "https://www.iso.org/standard/82758.html",
+  "status": "mapped",
+  "checked": null,
+  "copyright": "restricted",
+  "uses": "The tenant, which is what Naive's global scope level, the workspace, is.",
+  "used_by": {
+    "nouns": [
+      "scope level"
+    ],
+    "record_types": [
+      "workspace"
+    ]
+  },
+  "gaps": [],
+  "note": "Added on 2026-12-08 when nouns' standards became catalog ids, from the citation in ontology.json and the url of reference iso-iec-22123-1-2023-cloud-computing-vocabulary. Nobody has yet read the standard at its url and confirmed this record against it. ISO text is restricted: cite clause numbers and paraphrase."
+}

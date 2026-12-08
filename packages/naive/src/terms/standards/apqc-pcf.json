@@ -1,0 +1,26 @@
+{
+  "id": "apqc-pcf",
+  "name": "APQC Process Classification Framework (PCF)",
+  "issuer": "APQC",
+  "version": "8.0",
+  "url": "https://www.apqc.org/process-frameworks/industry-specific-process-frameworks",
+  "status": "adopted",
+  "checked": null,
+  "copyright": "restricted",
+  "uses": "The 13 functions and their elements down to tasks: each function is an APQC category, and nouns that name a function or a decision in one cite the element by hierarchy id and element id.",
+  "used_by": {
+    "nouns": [
+      "strategy",
+      "products",
+      "marketing-and-sales",
+      "finance",
+      "pricing decision",
+      "product decision"
+    ],
+    "record_types": [
+      "pcf"
+    ]
+  },
+  "gaps": [],
+  "note": "Added on 2026-12-08 when nouns' standards became catalog ids, from the citation in ontology.json and the url of reference apqc-pcf-cross-industry. Nobody has yet read the standard at its url and confirmed this record against it. APQC's licence asks for its attribution, which pcf.json carries."
+}

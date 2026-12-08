@@ -1,0 +1,21 @@
+{
+  "id": "dama-dmbok",
+  "name": "DAMA-DMBOK: Data Management Body of Knowledge",
+  "issuer": "DAMA International",
+  "identifier": "DAMA-DMBOK2",
+  "version": "2nd Edition (2017)",
+  "url": "https://www.dama.org/cpages/body-of-knowledge",
+  "status": "mapped",
+  "checked": null,
+  "copyright": "restricted",
+  "uses": "Master data management in its centralized style, and the data ownership matrix behind the access matrix.",
+  "used_by": {
+    "nouns": [
+      "central data management structure",
+      "access matrix"
+    ],
+    "record_types": []
+  },
+  "gaps": [],
+  "note": "Added on 2026-12-08 when nouns' standards became catalog ids, from the citation in ontology.json and the url of reference dama-dmbok-2017. Nobody has yet read the standard at its url and confirmed this record against it."
+}

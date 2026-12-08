@@ -1,0 +1,18 @@
+{
+  "id": "nvca-model-documents",
+  "name": "NVCA Model Legal Documents",
+  "issuer": "National Venture Capital Association",
+  "url": "https://nvca.org/model-legal-documents/",
+  "status": "mapped",
+  "checked": null,
+  "copyright": "open",
+  "uses": "The investor rights a financing grants, as the model investors' rights agreement names them.",
+  "used_by": {
+    "nouns": [
+      "investor right"
+    ],
+    "record_types": []
+  },
+  "gaps": [],
+  "note": "Added on 2026-12-08 when nouns' standards became catalog ids, from the citation in ontology.json, with a url that answered that day. Nobody has yet read the standard at its url and confirmed this record against it."
+}

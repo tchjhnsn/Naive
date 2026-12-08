@@ -1,0 +1,22 @@
+{
+  "id": "semver",
+  "name": "Semantic Versioning",
+  "issuer": "Tom Preston-Werner (semver.org)",
+  "identifier": "SemVer 2.0.0",
+  "version": "2.0.0",
+  "url": "https://semver.org/",
+  "status": "adopted",
+  "checked": null,
+  "copyright": "open",
+  "uses": "The version a version scope ships, held to the standard's own pattern.",
+  "used_by": {
+    "nouns": [
+      "version scope"
+    ],
+    "record_types": [
+      "version-scope"
+    ]
+  },
+  "gaps": [],
+  "note": "Added on 2026-12-08 when nouns' standards became catalog ids, from the citation in ontology.json, with a url that answered that day. Nobody has yet read the standard at its url and confirmed this record against it."
+}

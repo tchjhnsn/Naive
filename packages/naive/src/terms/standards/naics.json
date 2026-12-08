@@ -1,0 +1,22 @@
+{
+  "id": "naics",
+  "name": "North American Industry Classification System",
+  "issuer": "US Census Bureau, Statistics Canada and INEGI",
+  "identifier": "NAICS 2022",
+  "version": "2022",
+  "url": "https://www.statcan.gc.ca/en/subjects/standard/naics/2022/v1/introduction",
+  "status": "adopted",
+  "checked": null,
+  "copyright": "open",
+  "uses": "A venture's industry, as a NAICS code from two to six digits with its title as published.",
+  "used_by": {
+    "nouns": [
+      "industry"
+    ],
+    "record_types": [
+      "naics"
+    ]
+  },
+  "gaps": [],
+  "note": "Added on 2026-12-08 when nouns' standards became catalog ids, from the citation in ontology.json and the url of reference naics-2022. Nobody has yet read the standard at its url and confirmed this record against it. Reference census-naics-2022-codes is the US Census Bureau's code list that naics.json is imported from."
+}

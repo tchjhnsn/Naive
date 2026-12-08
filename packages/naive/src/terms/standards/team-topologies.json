@@ -1,0 +1,21 @@
+{
+  "id": "team-topologies",
+  "name": "Team Topologies",
+  "issuer": "Matthew Skelton and Manuel Pais (IT Revolution)",
+  "version": "2nd Edition (2025)",
+  "url": "https://itrevolution.com/product/team-topologies-second-edition/",
+  "status": "adopted",
+  "checked": null,
+  "copyright": "restricted",
+  "uses": "The four team types and the three interaction modes, which a team record holds as its topology and its interactions.",
+  "used_by": {
+    "nouns": [
+      "team"
+    ],
+    "record_types": [
+      "team"
+    ]
+  },
+  "gaps": [],
+  "note": "Added on 2026-12-08 when nouns' standards became catalog ids, from the citation in ontology.json and the url of reference skelton-pais-team-topologies. Nobody has yet read the standard at its url and confirmed this record against it. Published as a book; it is in this catalog because a record type and a noun rest on it, as Domain-Driven Design is."
+}

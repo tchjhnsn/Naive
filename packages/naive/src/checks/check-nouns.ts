@@ -2,8 +2,10 @@
 // reappears in the checked files, when a noun cites a reference id that no layer's
 // references/references.json holds, or when the ontology breaks the membership rules
 // (a noun with no standard, a function that is not a department, a capability a function
-// does not own). With --md, prints the glossary as Markdown instead. With --package,
-// prints one membership verdict for that handoff.
+// does not own). A noun's standard is an id in packages/naive/src/terms/standards/ (EE-150) or one of the
+// words in RESERVED_STANDARDS: a live noun naming an id is listed under that standard's used_by.nouns, and the
+// standard is adopted or mapped. A reference's standard is an id in that catalog. With --md, prints the
+// glossary as Markdown instead. With --package, prints one membership verdict for that handoff.
 //
 //   node packages/naive/src/checks/check-nouns.ts
 //   node packages/naive/src/checks/check-nouns.ts --md
@@ -22,16 +24,44 @@ import { CannotRun, IoError, NotFound } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { describe, runMain } from "../core/effect/run.ts";
 import { checkOntology, decidePackage } from "../terms/ontology-gate.ts";
-import type { OntologyMetamodelNoun, OntologyMetamodelOntology, Reference } from "../records/types/records.d.ts";
+import type { OntologyMetamodelNoun, OntologyMetamodelOntology, Reference, Standard } from "../records/types/records.d.ts";
 
 // EE_ROOT points the check at another copy of the repository (used by packages/naive/src/checks/test.ts).
 const root = process.env.EE_ROOT?.replace(/\/?$/, "/") ?? new URL("../../../..", import.meta.url).pathname;
-const LAYERS = "packages/naive/src/records/layers", FUNCTIONS = "packages/naive/src/functions";
+const LAYERS = "packages/naive/src/records/layers", FUNCTIONS = "packages/naive/src/functions", STANDARDS = "packages/naive/src/terms/standards";
+
+/** A noun's standard when no standard in the catalog fits: coined here, an established usage no catalog standard
+ * sets (named in the noun's usage), or none. */
+export const RESERVED_STANDARDS: readonly string[] = ["ours", "established", "none"];
+
+/** One reference, with the file that holds it. */
+type HeldReference = { file: string, id: string, standard?: string };
+
+/** Every noun whose standard is neither a catalog id nor a reserved word, every live noun its standard does not list,
+ * every noun resting on a standard that is only considered or rejected, and every reference naming a standard the
+ * catalog lacks. Pure. */
+export function standardProblems(nouns: readonly OntologyMetamodelNoun[], standards: readonly Standard[], references: readonly HeldReference[]): string[] {
+  const byId = new Map(standards.map((s) => [s.id, s]));
+  const out: string[] = [];
+  for (const n of nouns) {
+    const s = byId.get(n.standard);
+    if (!s) {
+      if (!RESERVED_STANDARDS.includes(n.standard)) out.push(`packages/naive/src/terms/ontology.json: ${n.noun}: standard ${JSON.stringify(n.standard)} is not a standard in ${STANDARDS} nor one of ${RESERVED_STANDARDS.join(", ")}`);
+      continue;
+    }
+    if (n.status === "retired") continue;
+    if (!s.used_by.nouns.includes(n.noun)) out.push(`packages/naive/src/terms/ontology.json: ${n.noun}: standard ${s.id} does not list it under used_by.nouns in ${STANDARDS}/${s.id}.json`);
+    if (s.status !== "adopted" && s.status !== "mapped") out.push(`packages/naive/src/terms/ontology.json: ${n.noun}: standard ${s.id} is ${s.status}, and a noun rests only on an adopted or mapped standard`);
+  }
+  for (const r of references) if (r.standard !== undefined && !byId.has(r.standard)) out.push(`${r.file}: reference ${r.id} names standard ${r.standard}, which is not in ${STANDARDS}`);
+  return out;
+}
 
 /** The glossary as Markdown, one table per level and one for the retired nouns. Pure. */
 export function glossary(nouns: readonly OntologyMetamodelNoun[]): string {
   const caps = (n: OntologyMetamodelNoun) => n.level === "function" && n.capabilities?.length ? ` Capabilities: ${n.capabilities.join(", ")}.` : "";
-  const row = (n: OntologyMetamodelNoun) => `| ${n.noun} | ${n.meaning}${caps(n)} | ${n.standard} | ${(n.references ?? []).join(", ")} | ${n.function ?? ""} | ${n.handoff_type ? "yes" : ""} |`;
+  const standard = (n: OntologyMetamodelNoun) => n.usage ? `${n.standard}: ${n.usage}` : n.standard;
+  const row = (n: OntologyMetamodelNoun) => `| ${n.noun} | ${n.meaning}${caps(n)} | ${standard(n)} | ${(n.references ?? []).join(", ")} | ${n.function ?? ""} | ${n.handoff_type ? "yes" : ""} |`;
   const lines: string[] = [];
   for (const level of [...new Set(nouns.filter((n) => n.status !== "retired").map((n) => n.level))]) {
     lines.push(`\n### ${level[0].toUpperCase() + level.slice(1)}\n\n| Noun | Meaning | Standard | References | Function | Handoff type |\n| --- | --- | --- | --- | --- | --- |`);
@@ -68,19 +98,28 @@ const checkedFiles = Effect.fnUntraced(function* (dir: string, check: readonly s
   return out;
 });
 
-/** Every reference id the layers and the function kits hold. */
-const knownReferences = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<Set<string>, CannotRun, "naive/VentureFs"> {
+/** Every reference the layers and the function kits hold, with the file it is in. */
+const knownReferences = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<HeldReference[], CannotRun, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const sub = (d: string) => fs.list(join(dir, d)).pipe(Effect.orElseSucceed((): string[] => []));
   const refFiles = [...(yield* sub(LAYERS)).map((l) => join(LAYERS, l, "references/references.json"))];
   for (const f of yield* sub(FUNCTIONS)) for (const k of yield* sub(join(FUNCTIONS, f, "kits"))) refFiles.push(join(FUNCTIONS, f, "kits", k, "references/references.json"));
-  const known = new Set<string>();
+  const known: HeldReference[] = [];
   for (const f of refFiles) {
     if (!(yield* fs.exists(join(dir, f)))) continue;
     const body = (yield* readJson(join(dir, f)).pipe(Effect.mapError((e) => new CannotRun({ message: describe(e), cause: e })))) as Reference;
-    for (const r of body.references) known.add(r.id);
+    for (const r of body.references) known.push({ file: f, id: r.id, standard: r.standard });
   }
   return known;
+});
+
+/** Every standard in the catalog of standards, in file name order. */
+const catalogStandards = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<Standard[], CannotRun, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const files = (yield* fs.list(join(dir, STANDARDS)).pipe(Effect.mapError((e) => new CannotRun({ message: describe(e), cause: e })))).filter((f) => f.endsWith(".json"));
+  const out: Standard[] = [];
+  for (const f of files) out.push((yield* readJson(join(dir, STANDARDS, f)).pipe(Effect.mapError((e) => new CannotRun({ message: describe(e), cause: e })))) as Standard);
+  return out;
 });
 
 /** Every retired noun in use, every unknown reference a noun cites, and the membership rules. */
@@ -103,8 +142,10 @@ export const checkNouns = Effect.fn("checkNouns")(function* (dir: string): Effec
       if (re.test(line) && !/\(was|retired/i.test(line)) errors.push(`${file.slice(dir.length)}:${i + 1}: retired noun "${n.noun}" (use ${n.replaced_by})`);
     });
   }
-  const known = yield* knownReferences(dir);
+  const references = yield* knownReferences(dir);
+  const known = new Set(references.map((r) => r.id));
   for (const n of nouns) for (const r of n.references ?? []) if (!known.has(r)) errors.push(`packages/naive/src/terms/ontology.json: ${n.noun} cites unknown reference ${r}`);
+  errors.push(...standardProblems(nouns, yield* catalogStandards(dir), references));
   errors.push(...(yield* checkOntology(dir)));
   return { errors, files: files.length, nouns };
 });
@@ -136,7 +177,7 @@ const program: Effect.Effect<void, CannotRun | IoError | NotFound, "naive/Ventur
   }
   const { errors, files, nouns } = yield* checkNouns(root);
   if (errors.length) { console.error(errors.join("\n")); process.exitCode = 1; return; }
-  console.log(`${nouns.length} nouns (${nouns.filter((n) => n.status === "retired").length} retired), ${files} files checked: no retired noun in use, every reference resolves.`);
+  console.log(`${nouns.length} nouns (${nouns.filter((n) => n.status === "retired").length} retired), ${files} files checked: no retired noun in use, every reference resolves, every standard is in the catalog.`);
 });
 
 await runMain(program.pipe(Effect.catchTag("CannotRun", (e) => Effect.sync(() => { console.error(e.message); process.exitCode = 2; }))));

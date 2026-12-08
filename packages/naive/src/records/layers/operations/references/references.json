@@ -24,6 +24,7 @@
     },
     {
       "id": "apqc-pcf-cross-industry",
+      "standard": "apqc-pcf",
       "title": "APQC Process Classification Framework (PCF), cross-industry and industry-specific versions",
       "authors": [
         "APQC"
@@ -115,6 +116,7 @@
     },
     {
       "id": "census-naics-2022-codes",
+      "standard": "naics",
       "title": "2022 NAICS: 2-6 digit codes",
       "authors": [
         "US Census Bureau"
@@ -301,6 +303,7 @@
     },
     {
       "id": "json-schema-2020-12",
+      "standard": "json-schema",
       "title": "JSON Schema specification, draft 2020-12",
       "authors": [
         "JSON Schema organization"
@@ -403,6 +406,7 @@
     },
     {
       "id": "skelton-pais-team-topologies",
+      "standard": "team-topologies",
       "title": "Team Topologies: Organizing Business and Technology for Fast Flow of Value, 2nd Edition",
       "authors": [
         "Matthew Skelton",
@@ -427,6 +431,7 @@
     },
     {
       "id": "evans-2003-domain-driven-design",
+      "standard": "ddd",
       "title": "Domain-Driven Design: Tackling Complexity in the Heart of Software",
       "authors": [
         "Eric Evans"
@@ -470,6 +475,7 @@
     },
     {
       "id": "dama-dmbok-2017",
+      "standard": "dama-dmbok",
       "title": "DAMA-DMBOK: Data Management Body of Knowledge, 2nd Edition",
       "authors": [
         "DAMA International"

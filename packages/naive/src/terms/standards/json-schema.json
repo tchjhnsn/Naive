@@ -1,0 +1,20 @@
+{
+  "id": "json-schema",
+  "name": "JSON Schema",
+  "issuer": "JSON Schema organization",
+  "identifier": "JSON Schema draft 2020-12",
+  "version": "2020-12",
+  "url": "https://json-schema.org/specification",
+  "status": "adopted",
+  "checked": null,
+  "copyright": "open",
+  "uses": "Every record type's schema, written in the 2020-12 dialect and validated in process.",
+  "used_by": {
+    "nouns": [
+      "schema"
+    ],
+    "record_types": []
+  },
+  "gaps": [],
+  "note": "Added on 2026-12-08 when nouns' standards became catalog ids, from the citation in ontology.json and the url of reference json-schema-2020-12. Nobody has yet read the standard at its url and confirmed this record against it."
+}
