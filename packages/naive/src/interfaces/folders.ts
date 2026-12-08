@@ -24,15 +24,17 @@
 // out from the records on every run. A rerun rewrites only the files its own marker names, leaves a page whose words
 // have not changed as it is, and refuses to touch a file a person put there.
 //
+// Each run installs the rules a person's agents read before it writes a page (packages/naive/src/interfaces/
+// rules.ts, L3): the root AGENTS.md, one in each function folder, and the hidden .claude/ and .cursor/rules/ with
+// the settings that make the harness itself refuse a direct edit to the store. That install keeps its own marker,
+// so a page and a rules file are never owned by the same list.
+//
 // A person may edit a page, and `naive render folders --read` turns each edit into a write through the router in
 // their name (packages/naive/src/interfaces/folders-read.ts, L4). That is why every page ends with one marker line
 // naming what it renders, and why a document page wraps each section in `<!-- naive:section <id> -->` and
 // `<!-- naive:end -->`: the read-back matches an edit to its field by those markers. It asks for
 // `markers: "sections"`, so the rows marker, one line of up to forty-six record paths that nothing reads, stays off
 // the page a person opens every day.
-//
-// Not built: the rules and harness settings a person's agents read (L3: AGENTS.md, .claude/ and .cursor/rules/,
-// which naive new will write), and the sandbox settings that deny a direct edit to the store.
 //
 // The pure half (functionFolder, documentPage, decisionFunction, decisionName, decisionPage, recordPage,
 // planFolders) reads nothing and writes nothing; readFolders reads the business and renderFolders writes the folder.
@@ -41,7 +43,7 @@ import { Effect } from "effect";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
-import { runMain } from "../core/effect/run.ts";
+import { runVenture } from "../core/effect/run.ts";
 import { IoError, Refused } from "../core/effect/errors.ts";
 import { entriesEffect } from "../core/provenance.ts";
 import { nowIso } from "../platform/clock.ts";
@@ -51,6 +53,7 @@ import { passagePath, readsOf } from "../engine/document-sources.ts";
 import { decisionFiles, recordOf } from "../engine/decisions.ts";
 import { ownerOf, rankingContextEffect, VENTURE, type OwnerContext } from "../engine/decision-queue.ts";
 import { bullets, cleanName, documentsFor, tableFor, type Json, type Obj } from "./harness/obsidian.ts";
+import { installRules, rulesReport, type Installed } from "./rules.ts";
 import type { DecisionRecord, DocumentCatalog } from "../records/types/records.d.ts";
 
 /** The function folder an open question goes in when no class and no record names one (section 4.2). */
@@ -90,6 +93,8 @@ export type Waiting = { function: string; title: string; why: string };
 export type Rendered = {
   folder: string; pages: Page[]; waiting: Waiting[];
   wrote: string[]; unchanged: string[]; removed: string[]; refused: { path: string; why: string }[];
+  /** What the rules install did first (packages/naive/src/interfaces/rules.ts), under its own marker. */
+  rules: Installed;
 };
 
 /**
@@ -358,6 +363,10 @@ export const renderFolders = Effect.fn("renderFolders")(function* (dir: string, 
     message: `${dir} is on the ${layout} layout, where the records are the folder a person opens`,
     hint: "Move it with naive upgrade --layout hidden, which puts the whole store under .naive/, and render the folders then.",
   }));
+  // The rules first (packages/naive/src/interfaces/rules.ts): a function folder gets its AGENTS.md before its pages,
+  // so a folder a dropped function leaves behind is empty by the time the pruning below reaches it. The install keeps
+  // its own marker, so neither run writes over what the other wrote.
+  const rules = yield* installRules(dir, { at });
   const { pages, waiting } = yield* readFolders(dir, { at });
   const ours = new Set(yield* lastRun(dir));
 
@@ -400,7 +409,7 @@ export const renderFolders = Effect.fn("renderFolders")(function* (dir: string, 
     }
   }
   yield* writeMarker(dir, [...keep], at, new Map(planned.map((p) => [p.path, pageSha(p.text)])));
-  return { folder: dir, pages, waiting, wrote, unchanged, removed, refused } satisfies Rendered;
+  return { folder: dir, pages, waiting, wrote, unchanged, removed, refused, rules } satisfies Rendered;
 });
 
 /** What one render did, as a person reads it: one line per function folder, then what is still waiting. */
@@ -417,6 +426,7 @@ export function report(r: Rendered): string[] {
   }
   if (r.waiting.length) out.push(`  Still waiting on records: ${r.waiting.map((w) => w.title).join(", ")}.`);
   for (const x of r.refused) out.push(`  not written, ${x.path}: ${x.why}`);
+  out.push(...rulesReport(r.rules));
   return out;
 }
 
@@ -427,9 +437,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.error("usage: node packages/naive/src/interfaces/folders.ts <venture dir> [--json]");
     process.exit(2);
   }
-  await runMain(Effect.map(renderFolders(dir), (r) => {
-    // The pages themselves are on disk, so --json lists where each one went and leaves its words out.
-    if (args.includes("--json")) console.log(JSON.stringify({ ...r, pages: r.pages.map((p) => ({ path: p.path, kind: p.kind, function: p.function, title: p.title })) }, null, 2));
+  // On this business's own runtime, so the work's spans go to its trace files (EE-121).
+  await runVenture(dir, Effect.map(renderFolders(dir), (r) => {
+    // The pages and the rules files are on disk, so --json lists where each one went and leaves its words out.
+    if (args.includes("--json")) console.log(JSON.stringify({
+      ...r,
+      pages: r.pages.map((p) => ({ path: p.path, kind: p.kind, function: p.function, title: p.title })),
+      rules: { ...r.rules, files: r.rules.files.map((f) => ({ path: f.path, why: f.why })) },
+    }, null, 2));
     else for (const line of report(r)) console.log(line);
   }));
 }

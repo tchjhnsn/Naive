@@ -5,7 +5,7 @@
 // test, with a venture on disk, is packages/naive/src/interfaces/tests/hidden-layout-test.ts.
 
 import type { Layout } from "./venture-paths.ts";
-import { BUSINESS, HIDDEN, HIDDEN_CONFIG, HISTORY, RECORDS, RESERVED, RULES, VISIBLE, hiddenLogical, hiddenPath, storeIgnore } from "./venture-paths.ts";
+import { BUSINESS, HIDDEN, HIDDEN_CONFIG, HISTORY, RECORDS, RESERVED, RULES, VISIBLE, hiddenLogical, hiddenPath, isAgentRules, storeIgnore } from "./venture-paths.ts";
 
 let failed = 0;
 const expect = (name: string, ok: unknown, detail = "") => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok || !detail ? "" : `\n      ${detail}`}`); if (!ok) failed++; };
@@ -30,7 +30,11 @@ const PLACES: [string, string][] = [
   ["AGENTS.md", "AGENTS.md"],
   [".claude/settings.json", ".claude/settings.json"],
   [".cursor/rules/naive.mdc", ".cursor/rules/naive.mdc"],
+  [".mcp.json", ".mcp.json"],
   ["repo/site/package.json", "repo/site/package.json"],
+  // An AGENTS.md at any depth stays in the folder it governs, because that is where the harness reads it.
+  ["Strategy/AGENTS.md", "Strategy/AGENTS.md"],
+  ["foundation/AGENTS.md", "foundation/AGENTS.md"],
   // An internal of the store is already where every layout keeps it.
   [".naive/blobs/ab/abc", ".naive/blobs/ab/abc"],
   [".naive/sync.json", ".naive/sync.json"],
@@ -63,6 +67,10 @@ expect("each internal stays where it is, under .naive/",
 expect("a folder the layout does not leave visible moves into the hidden store",
   ["foundation", "evidence", "raw", "ideas", "products"].every((f) => hiddenPath(`${f}/x.json`).startsWith(`${RECORDS}/`)));
 expect("the rules a harness reads are the visible ones", VISIBLE.has("AGENTS.md") && VISIBLE.has(".claude") && VISIBLE.has(".cursor") && !VISIBLE.has("foundation"));
+expect("an AGENTS.md is the rules of its folder wherever it sits, and no other file of that folder is",
+  isAgentRules("AGENTS.md") && isAgentRules("Marketing and sales/AGENTS.md") && !isAgentRules("Strategy/Business plan.md") && !isAgentRules("agents.md"));
+expect("the one AGENTS.md the store keeps is governance's, which is the rules folder a route reads and no harness does",
+  hiddenPath("governance/AGENTS.md") === `${RULES}/AGENTS.md` && hiddenLogical(`${RULES}/AGENTS.md`) === "governance/AGENTS.md");
 
 // C-17: the store's internals are ignored by git on every layout, and the records in it are not, on this one.
 const ignore = storeIgnore("hidden");
