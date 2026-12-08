@@ -1,0 +1,56 @@
+{
+  "element": "4.4",
+  "function": "supply-chain",
+  "name": "Manage logistics and warehousing",
+  "purpose": "Move and hold goods for a venture that ships physical products, so it knows how many units it can sell today and what one delivery costs.",
+  "outcome": "What the venture promises on delivery, who carries the goods, what each order costs to deliver and what happens to a return are written down, and stock counts match the records.",
+  "practices": [
+    {
+      "name": "Logistics governance workflow",
+      "ref": "packages/naive/src/functions/supply-chain/workflows/4-4-1-provide-logistics-governance.json",
+      "note": "Start from the customer's service requirement, then design the network, the delivery policy, the measures and the return path."
+    }
+  ],
+  "service_offered": "A delivery promise and stock figures that sales can quote from and finance can check freight bills against.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "13-1081.00",
+      "name": "Logisticians"
+    }
+  ],
+  "skills": [
+    {
+      "id": "manage-logistics-and-warehousing",
+      "fact": "The SKILL.md names process_group 4.4, which is the membership. This record holds that the skill covers the whole group and not one process."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces the reach, gate, decision classes, one-writer rule and prerequisite lock of element 4.4. No other record says that for 4.4."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes to the records element 4.4 writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from element 4.4 is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}

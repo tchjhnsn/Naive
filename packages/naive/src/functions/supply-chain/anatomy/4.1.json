@@ -1,0 +1,56 @@
+{
+  "element": "4.1",
+  "function": "supply-chain",
+  "name": "Plan for and align supply chain resources",
+  "purpose": "Turn the product and the sales picture into numbers the venture can order and build against: capacity, lead times, order dates, stock levels and an acceptance standard.",
+  "outcome": "The venture has written down how each product will be made or bought, the policies that choice rests on and the capacity it plans against, with every figure sourced or marked a guess.",
+  "practices": [
+    {
+      "name": "Production and materials strategy workflow",
+      "ref": "packages/naive/src/functions/supply-chain/workflows/4-1-1-develop-production-and-materials-strategies.json",
+      "note": "The make or buy choice, its policies and the capacity come first, because every later plan in the group takes them as input."
+    }
+  ],
+  "service_offered": "A supply plan that procurement orders against, production schedules against and sales can check a promised quantity against.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "11-3071.04",
+      "name": "Supply Chain Managers"
+    }
+  ],
+  "skills": [
+    {
+      "id": "plan-for-and-align-supply-chain-resources",
+      "fact": "The SKILL.md names process_group 4.1, which is the membership. This record holds that the skill covers the whole group and not one process."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces the reach, gate, decision classes, one-writer rule and prerequisite lock of element 4.1. No other record says that for 4.1."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes to the records element 4.1 writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from element 4.1 is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}
