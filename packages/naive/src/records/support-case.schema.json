@@ -6,6 +6,85 @@
   "type": "object",
   "required": ["id", "opened", "channel", "kind", "summary", "status"],
   "additionalProperties": false,
+  "transitions": [
+    {
+      "field": "status",
+      "says": "A case arrives, is worked, may wait on the customer, is resolved, and a person finally closes it",
+      "extends": "case",
+      "rename": {
+        "states": {
+          "open": "new",
+          "working": "open",
+          "dropped": "closed"
+        },
+        "events": {
+          "drop": "close"
+        }
+      },
+      "states": {
+        "waiting-on-customer": {
+          "stage": "open",
+          "says": "Answered, and waiting on the customer"
+        },
+        "closed": {
+          "stage": "done",
+          "absorbing": true,
+          "says": "Finally closed; a new contact is a new case"
+        }
+      },
+      "events": {
+        "wait": {
+          "by": "anyone",
+          "why": "anyone puts {id} on the customer"
+        },
+        "hear": {
+          "by": "anyone",
+          "why": "anyone records that the customer answered {id}"
+        },
+        "close": {
+          "by": "person",
+          "agent": "hold",
+          "why": "only a person finally closes {id}, because a closed case is never worked again"
+        }
+      },
+      "moves": [
+        {
+          "from": "open",
+          "on": "wait",
+          "to": "waiting-on-customer"
+        },
+        {
+          "from": "waiting-on-customer",
+          "on": "hear",
+          "to": "open"
+        },
+        {
+          "from": [
+            "new",
+            "open",
+            "waiting-on-customer"
+          ],
+          "on": "resolve",
+          "to": "resolved"
+        },
+        {
+          "from": "resolved",
+          "on": "reopen",
+          "to": "open"
+        },
+        {
+          "from": [
+            "new",
+            "open",
+            "waiting-on-customer",
+            "resolved"
+          ],
+          "on": "close",
+          "to": "closed"
+        }
+      ]
+    }
+  ],
   "properties": {
     "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "The case's id, the file name without .json" },
     "opened": { "type": "string", "format": "date-time", "description": "When the customer made contact" },

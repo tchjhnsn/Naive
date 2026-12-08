@@ -6,6 +6,27 @@
   "type": "object",
   "required": ["id", "title", "cause", "consequence", "category", "owner", "likelihood", "impact", "treatment", "status", "review_date"],
   "additionalProperties": false,
+  "transitions": [
+    {
+      "field": "status",
+      "says": "A risk is raised, treated and closed. Dropping one is not a move: a risk nobody treats stays open",
+      "extends": "case",
+      "rename": {
+        "states": {
+          "working": "treating",
+          "resolved": "closed"
+        }
+      },
+      "drop": {
+        "states": [
+          "dropped"
+        ],
+        "events": [
+          "drop"
+        ]
+      }
+    }
+  ],
   "properties": {
     "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The risk's id, the file name without .json" },
     "title": { "type": "string", "minLength": 1, "description": "The event, in a short sentence" },

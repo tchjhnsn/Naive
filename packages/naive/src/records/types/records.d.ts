@@ -4426,9 +4426,11 @@ export type LifecycleCatalogStateName = string;
 
 export type LifecycleCatalogEventName = string;
 
+/** Where the node is in its own life, the four words every surface reads (Stage in machine.ts, less `absent`, which is the generator's and is never written here). It is named once here, and a state refers to it, because this schema defines a machine and holds no state of its own */
+export type LifecycleCatalogStage = "proposed" | "open" | "done" | "gone";
+
 export type LifecycleCatalogState = {
-  /** Where the node is in its own life, the five words every surface reads (Stage in machine.ts). `absent` is the generator's and is never written here */
-  stage: "proposed" | "open" | "done" | "gone";
+  stage: LifecycleCatalogStage;
   /** Nothing leaves this state: no row may come from it, and no overridable event may reach it */
   absorbing?: true;
   says?: string;
