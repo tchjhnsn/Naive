@@ -20,6 +20,8 @@
 //           section 4, shape B): the whole store moves under .naive/, so the folder a person opens holds
 //           no machinery:
 //     AGENTS.md and the harness rule folders (.claude/, .cursor/)   at the top, where every harness looks (VISIBLE)
+//     an AGENTS.md in any folder (Strategy/AGENTS.md)                where it is, because a harness reads the rules
+//                                                                   of the folder it works in (isAgentRules)
 //     venture.json                                                 .naive/business.json
 //     naive.config.json                                            .naive/config.json
 //     provenance.jsonl                                             .naive/history/provenance.jsonl
@@ -131,7 +133,13 @@ export const HISTORY = `${HIDDEN}/history`;
 export const RESERVED = ["business.json", "config.json", "records", "rules", "history", "releases"] as const;
 /** What stays visible at the top of a venture on the hidden layout: the rules any harness reads (section 5.1) and
  *  the folders that hold no record. Everything else moves into the hidden store. */
-export const VISIBLE = new Set(["AGENTS.md", "README.md", ".gitignore", ".claude", ".cursor", ".git", "node_modules", "repo", CODEBASE]);
+export const VISIBLE = new Set(["AGENTS.md", "README.md", ".gitignore", ".claude", ".cursor", ".mcp.json", ".git", "node_modules", "repo", CODEBASE]);
+
+/** The rules for agents, which every harness reads at the top of the folder it works in (the business folder,
+ *  section 5.1). The hidden layout leaves an AGENTS.md where it is at any depth instead of filing it in the store,
+ *  because rules the harness cannot find are no rules: a function folder's AGENTS.md (Strategy/AGENTS.md) and a
+ *  record folder's (foundation/AGENTS.md) are both read on disk, never through a route. */
+export const isAgentRules = (r: string): boolean => r === "AGENTS.md" || r.endsWith("/AGENTS.md");
 
 /** The venture's knowledge-base folder: k-base/, or knowledge/ in a structured venture made before it was renamed. */
 export function kbaseOf(dir: string): string {
@@ -184,6 +192,8 @@ export function hiddenPath(r: string): string {
   if (r === ".release" || r.startsWith(".release/")) return `${HIDDEN}/releases` + r.slice(".release".length);
   // An internal of the store (.naive/blobs/, .naive/sync.json) is already where every layout keeps it.
   if (r === HIDDEN || r.startsWith(`${HIDDEN}/`)) return r;
+  // The rules of a folder stay in that folder, so the harness working there reads them.
+  if (isAgentRules(r)) return r;
   return VISIBLE.has(r.split("/")[0]) ? r : `${RECORDS}/${r}`;
 }
 

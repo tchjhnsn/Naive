@@ -247,6 +247,47 @@ def role : Table := {
     { src := "proposed", event := "drop", to := some "retired", guards := [] }
   ]
 }
+/-- The sync-copy kind's table, as describe in machine.ts gives it. -/
+def sync_copy : Table := {
+  states := [
+    { name := "unlinked", stage := .absent, absorbing := false },
+    { name := "linked", stage := .«open», absorbing := false },
+    { name := "pulling", stage := .«open», absorbing := false },
+    { name := "pushing", stage := .«open», absorbing := false },
+    { name := "conflicted", stage := .«open», absorbing := false }
+  ],
+  events := [
+    { kind := "link", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "pull-start", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "pull-done", cls := .observation, fire := .system "sync", agent := .refuse, overridable := false },
+    { kind := "pull-failed", cls := .observation, fire := .system "sync", agent := .refuse, overridable := false },
+    { kind := "push-start", cls := .act, fire := .anyone, agent := .hold, overridable := false },
+    { kind := "push-accepted", cls := .observation, fire := .system "sync", agent := .refuse, overridable := false },
+    { kind := "push-stale", cls := .observation, fire := .system "sync", agent := .refuse, overridable := false },
+    { kind := "push-failed", cls := .observation, fire := .system "sync", agent := .refuse, overridable := false },
+    { kind := "conflicts-settled", cls := .observation, fire := .system "sync", agent := .refuse, overridable := false },
+    { kind := "reset", cls := .act, fire := .person, agent := .refuse, overridable := false }
+  ],
+  moves := [
+    { src := "unlinked", event := "link", to := some "linked", guards := [] },
+    { src := "linked", event := "pull-start", to := some "pulling", guards := [] },
+    { src := "conflicted", event := "pull-start", to := some "pulling", guards := [] },
+    { src := "pulling", event := "pull-done", to := some "linked", guards := ["point-forward", "no-conflicts"] },
+    { src := "pulling", event := "pull-done", to := some "conflicted", guards := ["point-forward", "conflicts-open"] },
+    { src := "pulling", event := "pull-failed", to := some "linked", guards := ["point-kept", "no-conflicts"] },
+    { src := "pulling", event := "pull-failed", to := some "conflicted", guards := ["point-kept", "conflicts-open"] },
+    { src := "linked", event := "push-start", to := some "pushing", guards := [] },
+    { src := "conflicted", event := "push-start", to := some "pushing", guards := [] },
+    { src := "pushing", event := "push-accepted", to := some "linked", guards := ["no-conflicts"] },
+    { src := "pushing", event := "push-accepted", to := some "conflicted", guards := ["conflicts-open"] },
+    { src := "pushing", event := "push-stale", to := some "pulling", guards := ["retries-left"] },
+    { src := "pushing", event := "push-failed", to := some "linked", guards := ["point-kept", "no-conflicts"] },
+    { src := "pushing", event := "push-failed", to := some "conflicted", guards := ["point-kept", "conflicts-open"] },
+    { src := "conflicted", event := "conflicts-settled", to := some "linked", guards := ["no-conflicts"] },
+    { src := "linked", event := "reset", to := none, guards := [] },
+    { src := "conflicted", event := "reset", to := none, guards := [] }
+  ]
+}
 /-- The target-part kind's table, as describe in machine.ts gives it. -/
 def target_part : Table := {
   states := [

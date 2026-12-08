@@ -183,6 +183,16 @@ export function functionAgent(id: string): FunctionAgentSpec {
 }
 
 /**
+ * The function agent for one function id, or null when the installed Naive has no such function: the lookup a caller
+ * reads as an answer instead of catching, so nobody writes `try { functionAgent(id) } catch { null }`. A function
+ * departments.json does list whose library role breaks an invariant above still throws, because that is Naive's own
+ * data and not a question about this id.
+ */
+export function findFunctionAgent(id: string): FunctionAgentSpec | null {
+  return cache.has(id) || departments().some((d) => d.id === id) ? functionAgent(id) : null;
+}
+
+/**
  * The team-plan entry a person adds so the venture staffs this agent. The CLI prints it in its refusal when the role
  * is missing; the agent never writes the team plan itself, because reach is the venture's decision, a person's.
  */
