@@ -158,8 +158,10 @@ for (const [name, what] of Object.entries(structured ? {} : pillars.stubs)) {
 writeRecord(dir, "profile.md", `# ${id}\n\nWhat this venture is, in a few sentences. Its machine fields are in venture.json (EE-011).\n\n## Changelog\n`, { agent, note: `the profile of venture ${id}` });
 if (!structured) writeRecord(dir, "venture.json", venture, { agent, note: `created venture ${id}` });
 // The venture's root layout (EE-072, I-4): every route's layout chain starts here. Lines shaped
-// "key: value" are instructions the router hands an agent with the layout.
-writeFileSync(join(dir, "AGENTS.md"), `# AGENTS.md: ${id}
+// "key: value" are instructions the router hands an agent with the layout. On the hidden layout the rules
+// installer writes it instead, with the rules of the business folder a person sees, and owns it from then on
+// (packages/naive/src/interfaces/rules.ts, run at the end of this script).
+if (layout !== "hidden") writeFileSync(join(dir, "AGENTS.md"), `# AGENTS.md: ${id}
 
 The map of this venture for agents. Read it, then a route's layout, before writing anything here.
 
@@ -230,13 +232,31 @@ for (const [file, rec] of [["industries/primary.json", anatomy.industry], ["mark
   mkdirSync(dirname(ventureFile(dir, file)), { recursive: true });
   writeRecord(dir, file, rec, { agent, note: `the primary ${file.startsWith("markets/") ? "market" : "industry"}, every cell unknown` });
 }
-// The type's functions are imported like any department (EE-047): listed in venture.json, with their folders.
-// A venture with no type starts with strategy and products only (EE-270, scaffold/defaults.json departments); the
-// rest join when need-now suggests them and the maker adds them. In the structured layout the org chart is
-// venture.json's functions; the flat and src layouts import departments.
-if (!structured) for (const d of vtype ? vtype.departments : departments) {
-  const r = spawnSync("node", [join(here, "add-department.ts"), dir, d], { encoding: "utf8" });
-  if (r.status !== 0) { console.error((r.stderr || r.stdout).trim()); process.exit(1); }
+// The scripts init finishes with, each run as its own process through this one door, in order.
+//
+// The type's functions are imported like any department (EE-047): listed in venture.json, with their folders. A
+// venture with no type starts with strategy and products only (EE-270, scaffold/defaults.json departments); the rest
+// join when need-now suggests them and the maker adds them. In the structured layout the org chart is venture.json's
+// functions; the flat and src layouts import departments.
+//
+// Then the rules a person's agents read in the business folder, and the harness settings that back them (the business
+// folder, section 5): the root AGENTS.md, one in each function folder, .claude/ and .cursor/rules/. Only the hidden
+// layout has function folders to put them in, and the functions must be in the venture record first, so it goes
+// last. The installer is a harness file (layer C) and this script is the framework (layer B), so it is run and never
+// imported, which is why both steps are processes and one loop starts them: a step that failed, or a spawn that never
+// ran at all (r.error, which leaves r.status null and would otherwise pass the guard and skip the step without a
+// word), exits 1 while this run still holds the claim, so the undo above empties the half-made business.
+const steps: { script: string; args: string[]; say?: boolean }[] = [
+  ...(structured ? [] : (vtype ? vtype.departments : departments).map((d) => ({ script: "add-department.ts", args: [dir, d] }))),
+  ...(layout === "hidden" ? [{ script: "../interfaces/rules.ts", args: [dir], say: true }] : []),
+];
+for (const step of steps) {
+  const r = spawnSync("node", [join(here, step.script), ...step.args], { encoding: "utf8" });
+  if (r.error || r.status !== 0) {
+    console.error(r.error ? `${step.script} did not run in ${dir}: ${r.error.message}` : (r.stderr || r.stdout).trim());
+    process.exit(1);
+  }
+  if (step.say) process.stdout.write(r.stdout);
 }
 if (claim) release(claim);
 holding = false;

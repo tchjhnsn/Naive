@@ -84,6 +84,7 @@
     "packages/naive/src/interfaces/adapters": "harness",
     "packages/naive/src/interfaces/adapters.ts": "harness",
     "packages/naive/src/interfaces/mcp": "harness",
+    "packages/naive/src/interfaces/rules.ts": "harness",
     "packages/naive/src/interfaces/skills": "harness",
     "packages/naive/src/interfaces/harness/citation-hook.ts": "harness",
     "packages/naive/src/engine/agents/skill-suggest.ts": "harness",
