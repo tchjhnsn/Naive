@@ -4,9 +4,25 @@ import assert from "node:assert/strict";
 import { utimesSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
+import { createRequire } from "node:module";
 import { join, relative } from "node:path";
 import { diagnose, heuristicCandidates, humanText, isDue, reredactSources, sha256 } from "./diagnose-transcripts.ts";
 import { redact } from "../packages/naive/src/platform/redact.ts";
+
+// Every package the framework's runtime and peer dependencies install, their own dependencies included, read from this checkout's node_modules, so an offline install finds each one packed.
+const installs = (repo: string, names: string[]): string[] => {
+  const req = createRequire(import.meta.url);
+  const seen = new Set<string>();
+  const walk = (d: string): void => {
+    if (seen.has(d)) return;
+    let m: { dependencies?: Record<string, string> };
+    try { m = req(join(repo, "node_modules", d, "package.json")); } catch { return; }
+    seen.add(d);
+    for (const x of Object.keys(m.dependencies ?? {})) walk(x);
+  };
+  names.forEach(walk);
+  return [...seen];
+};
 
 const fixtures = new URL("./fixtures/transcripts", import.meta.url).pathname;
 const root = mkdtempSync(join(tmpdir(), "naive-diag-"));
@@ -281,7 +297,7 @@ const uuid = "e087c27d-08ac-4948-ad1a-b23d923db95e";
   writeFileSync(join(pack, "package.json"), "{}");
   // The framework's runtime and peer dependencies (effect, EE-125) come packed from this checkout's node_modules, so the install stays offline.
   const manifest = JSON.parse(readFileSync(join(repo, "package.json"), "utf8"));
-  const deps = Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies })
+  const deps = installs(repo, Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies }))
     .map((d) => join(pack, spawnSync("npm", ["pack", "--silent", "--pack-destination", pack], { cwd: join(repo, "node_modules", d), encoding: "utf8" }).stdout.trim()));
   const i = spawnSync("npm", ["install", "--offline", "--no-audit", "--no-fund", join(pack, p.stdout.trim()), ...deps], { cwd: pack, encoding: "utf8" });
   assert.equal(i.status, 0, i.stderr);
