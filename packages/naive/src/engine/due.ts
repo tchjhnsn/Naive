@@ -50,7 +50,7 @@ import { loadPhase } from "../phases/phases.ts";
 import { functionAgent } from "./agents/function-spec.ts";
 import { blockedForEffect } from "./prerequisites.ts";
 import type { Missing, Prerequisites } from "./prerequisites.ts";
-import { functionsOf } from "./research-programs.ts";
+import { functionsOfEffect } from "./research-programs.ts";
 import { boxState, readTimeBoxes } from "./time-box-exit.ts";
 import type { TimeBoxExit } from "./time-box-exit.ts";
 import type { FunctionWorkflow, TimeBox } from "../records/types/records.d.ts";
@@ -202,9 +202,9 @@ function dueOne(w: DueWorkflow, key: string, runs: readonly WorkflowRun[], writt
 }
 
 /** The workflows of the functions a venture lists, as its shipped function modules define them. */
-export const workflowsOf = Effect.fn("workflowsOf")(function* (dir: string, only?: string): Effect.fn.Return<DueWorkflow[], NaiveError, "naive/VentureFs"> {
+export const workflowsOf = Effect.fnUntraced(function* (dir: string, only?: string): Effect.fn.Return<DueWorkflow[], NaiveError, "naive/VentureFs"> {
   const out: DueWorkflow[] = [];
-  for (const f of functionsOf(dir).filter((x) => only === undefined || x === only)) {
+  for (const f of (yield* functionsOfEffect(dir)).filter((x) => only === undefined || x === only)) {
     const spec = functionAgent(f);
     for (const w of spec.workflows) out.push((yield* readJson(join(spec.module, "workflows", `${w}.json`))) as DueWorkflow);
   }
@@ -224,7 +224,7 @@ export const readRuns = Effect.fnUntraced(function* (dir: string): Effect.fn.Ret
  * Record that a workflow ran. Refused for a workflow the venture's functions do not have. The line is chained to the
  * one before it under the one timeline lock, and it takes the next `seq` from the same counter as provenance.
  */
-export const recordRun = Effect.fn("recordRun")(function* (dir: string, run: WorkflowRun): Effect.fn.Return<WorkflowRun, NaiveError, "naive/VentureFs"> {
+export const recordRun = Effect.fnUntraced(function* (dir: string, run: WorkflowRun): Effect.fn.Return<WorkflowRun, NaiveError, "naive/VentureFs"> {
   const known = (yield* workflowsOf(dir)).map((w) => `${w.function}/${w.id}`);
   if (!known.includes(run.workflow)) return yield* new Refused({ rule: "known-workflow", message: `${run.workflow} is not a workflow of a function this venture lists`, hint: `one of: ${known.join(", ") || "none"}` });
   const body: Record<string, unknown> = { ...run };
@@ -241,7 +241,7 @@ export const recordRun = Effect.fn("recordRun")(function* (dir: string, run: Wor
  * evidence gathered from the provenance log under its session `run:<run>/<step>`. A run id is required, because the
  * sessions name it; the start time bounds every step's window.
  */
-export const reportedPackage = Effect.fn("reportedPackage")(function* (dir: string, { file, run, started }: { file: string; run?: string; started?: string }): Effect.fn.Return<Pick<WorkflowRun, "run" | "started" | "results" | "observed"> | null, NaiveError, "naive/VentureFs"> {
+export const reportedPackage = Effect.fnUntraced(function* (dir: string, { file, run, started }: { file: string; run?: string; started?: string }): Effect.fn.Return<Pick<WorkflowRun, "run" | "started" | "results" | "observed"> | null, NaiveError, "naive/VentureFs"> {
   if (!run || !started || Number.isNaN(Date.parse(started))) return null;
   const raw = (yield* readJson(file)) as unknown;
   if (!Array.isArray(raw)) return yield* new Refused({ rule: "run-results", message: `${file} must hold an array of step results`, hint: '[{ "step": "<id>", "status": "done" }, { "step": "<id>", "status": "skipped", "why": "<why>" }]' });
@@ -257,7 +257,7 @@ export const reportedPackage = Effect.fn("reportedPackage")(function* (dir: stri
 
 /** What is due for a venture at `now`. */
 export const dueFor = Effect.fnUntraced(function* (dir: string, now: string, only?: string): Effect.fn.Return<DueEntry[], NaiveError, "naive/VentureFs"> {
-  const venture = (yield* readJson(join(dir, "venture.json"))) as { phase?: string };
+  const venture = (yield* readJson(ventureFile(dir, "venture.json"))) as { phase?: string };
   const active = venture.phase ? new Set((yield* loadPhase(venture.phase)).workflows) : new Set<string>();
   const written = (yield* entriesEffect(dir)).flatMap((e) => (e.route && e.at && LIVE.has(e.activity) ? [{ route: e.route, at: e.at }] : []));
   return due(yield* workflowsOf(dir, only), yield* readRuns(dir), written, now, active, yield* readTimeBoxes(dir), yield* blockedForEffect(dir));

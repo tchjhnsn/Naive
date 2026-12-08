@@ -172,6 +172,35 @@ t("structured layout: the org chart in venture.json names each function's owner,
   ok(r.status === 0, r.stdout);
 });
 
+// The business folder (docs/design/PLUGIN_SETUP_AND_BUSINESS_FOLDER_2026-12-06.md section 4): at the top only what a
+// person reads. Torian named `src/` and the config files as machinery a person should not have to see, so the
+// generator writes neither there, nor the editor settings whose only use is hand-editing a record the same setup
+// denies. The manifest stays, because npm and npx read a project's manifest and its installed bins only at the root.
+t("hidden layout: the top of the folder holds the function folders, the rules for agents and no starter machinery", () => {
+  const b = join(base, "steadfast");
+  ok(create(["steadfast", "--yes", "--layout", "hidden", "--skip-install", "--no-git"]).status === 0);
+  // Everything at the top is a function folder in plain words, or one of these: the rules a harness reads, the
+  // hidden store, the dotfile git reads only here, and the npm manifest.
+  const top = readdirSync(b).sort();
+  const machinery = top.filter((e) => !/^[A-Z]/.test(e) || e === "AGENTS.md").join(" ");
+  ok(machinery === ".claude .cursor .gitignore .mcp.json .naive AGENTS.md package.json", machinery);
+  ok(top.filter((e) => /^[A-Z]/.test(e) && e !== "AGENTS.md").includes("Strategy"), top.join(" "));
+  ok(!existsSync(join(b, "src")) && !existsSync(join(b, ".vscode")) && !existsSync(join(b, "venture.json")) && !existsSync(join(b, "decisions")),
+    "no src/, no .vscode/, no venture.json and no top-level decisions/");
+  ok(load(join(b, ".naive/business.json")).layout === "hidden" && load(join(b, "package.json")).scripts.dev === "naive dev",
+    "the business record is in the store and the manifest still names the four scripts");
+  // The store is the business on this layout, so .gitignore must leave it in git: git never descends into an
+  // excluded directory, so .naive/.gitignore could not re-include one record of it.
+  const ignore = readFileSync(join(b, ".gitignore"), "utf8").split("\n");
+  ok(!ignore.includes(".naive/") && ignore.includes("node_modules/"), readFileSync(join(b, ".gitignore"), "utf8"));
+  ok(readFileSync(join(b, ".naive/.gitignore"), "utf8").includes("!/records/"), "the store keeps its own internals out instead");
+  // What a person reads: each function folder holds the rules its agents follow, and no record; the pages come
+  // later, from naive render folders.
+  const functions = top.filter((e) => /^[A-Z]/.test(e) && e !== "AGENTS.md");
+  ok(functions.every((f) => readdirSync(join(b, f)).join() === "AGENTS.md"),
+    functions.map((f) => `${f}: ${readdirSync(join(b, f)).join()}`).join(" / "));
+});
+
 t("the team answer decides the founding-team question as the founder's own: solo, or cofounders on a team", () => {
   ok(create(["solo-shop", "--type", "software-startup", "--name", "Sam Lee", "--yes", "--skip-install", "--no-git"], base, { MENTURA_ACTOR: "person" }).status === 0);
   for (const [name, founder, answer] of [["solo-shop", "sam-lee", "Solo: I am founding it alone"], ["duo", "ana-ruiz", "Cofounders: we are founding it together"]]) {

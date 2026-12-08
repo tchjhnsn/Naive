@@ -27,6 +27,9 @@ expect("a workflow that is not due is not in the plan", plan([entry("w", { statu
 expect("with no mode set the loop leaves a due workflow to a person", one(entry("w"), undefined).action === "leave" && one(entry("w"), { mode: "manual" }).action === "leave");
 expect("auto starts it", one(entry("w"), { mode: "auto" }).action === "start" && one(entry("w"), { mode: "auto" }).decision === null);
 expect("ask files a question first", one(entry("w"), { mode: "ask" }).action === "ask" && one(entry("w"), { mode: "ask" }).decision === "run-f-w-first");
+expect("a decided skip wins over auto: switching to auto after a skip answer does not start it", one(entry("w"), { mode: "auto" }, new Map([["run-f-w-first", { status: "decided", answer: "skip" }]])).action === "skip");
+const later = (o: string) => [{ workflow: "f/w", outcome: o as "done" | "failed" | "skipped", at: "2026-06-15T05:00:00.000Z", by: "f-agent" }];
+expect("an occurrence the run log says the loop already started, failed or skipped is left, so its answer does not act again", (["done", "failed", "skipped"] as const).every((o) => plan([entry("w")], { mode: "ask" }, new Map([["run-f-w-first", { status: "decided", answer: "start" }]]), true, later(o), "2026-06-15T01:00:00.000Z")[0].action === "leave"));
 expect("and waits while the question is open", one(entry("w"), { mode: "ask" }, new Map([["run-f-w-first", { status: "open", answer: null }]])).action === "wait");
 expect("a person's start starts it and a person's skip skips it", one(entry("w"), { mode: "ask" }, new Map([["run-f-w-first", { status: "decided", answer: "start" }]])).action === "start" && one(entry("w"), { mode: "ask" }, new Map([["run-f-w-first", { status: "decided", answer: "skip" }]])).action === "skip");
 expect("any other answer waits", one(entry("w"), { mode: "ask" }, new Map([["run-f-w-first", { status: "decided", answer: "later" }]])).action === "wait");
@@ -108,7 +111,14 @@ try {
   const rq = retry["customer-service/intake"].decision ?? "";
   expect("the next tick does not start it again: it asks", retry["customer-service/intake"].did === "asked" && rq === "run-customer-service-intake-20260615t010000000" && !started.includes("customer-service/intake"), retry["customer-service/intake"]);
   const no = approve(dir, rq, { by: "Ada", answer: "skip" });
+  const skips = () => runSync(readRuns(dir)).filter((r) => r.workflow === "customer-service/intake" && r.outcome === "skipped").length;
+  // The model's TheLoopSkips: a tick at or before the last run (t2, its failure) records no skip, however often it runs.
+  const early = by(runSync(tick(dir, t2, { start: ok, clock: () => t2 })));
+  runSync(tick(dir, t2, { start: ok, clock: () => t2 }));
+  expect("a person's skip is not recorded by a tick at or before the last run, however many times it ticks", no.ok && early["customer-service/intake"].did === "nothing" && skips() === 0, early["customer-service/intake"]);
   const skipped = by(runSync(tick(dir, t4, { start: ok, clock: () => t4 })));
+  runSync(tick(dir, t4, { start: ok, clock: () => t4 }));
+  expect("after the last run a skip lands once: a second tick at the same time records no second skipped line", skips() === 1);
   expect("a person's skip is recorded as skipped and settles the occurrence", no.ok && skipped["customer-service/intake"].did === "skipped" && runSync(readRuns(dir)).some((r) => r.workflow === "customer-service/intake" && r.outcome === "skipped" && r.by === `decision ${rq}`) && !runSync(planFor(dir, "2026-06-15T04:00:00.000Z", true)).some((s) => s.workflow === "customer-service/intake"), { no, s: skipped["customer-service/intake"] });
 
   // Auto for the whole venture and for two workflows by name: each due one starts, at most max in one tick.

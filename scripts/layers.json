@@ -61,6 +61,7 @@
     "packages/naive/src/engine/agents/openshell-bridge.ts": "D",
     "packages/naive/src/engine/agents/openshell-proposals.ts": "B",
     "packages/naive/src/engine/kinds": "B",
+    "packages/naive/src/engine/kinds/sync-copy.ts": "A",
     "packages/naive/src/engine/agents/teams.ts": "B",
     "packages/naive/src/engine/retrieval-export.ts": "B",
     "packages/naive/src/engine/caching.ts": "A",
