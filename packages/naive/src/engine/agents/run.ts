@@ -33,7 +33,9 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { runSync } from "../../core/effect/run.ts";
+import { Effect } from "effect";
+import { CannotRun } from "../../core/effect/errors.ts";
+import { runPromise, runSync } from "../../core/effect/run.ts";
 import { envCommand } from "../../core/runtime.ts";
 import { prerequisitesOf } from "../prerequisites.ts";
 import type { AgentBrief } from "./brief.ts";
@@ -164,27 +166,33 @@ export async function runCli(rest: string[]): Promise<number> {
   return start(withSuggestedSkills(b, s), task, dir, rest);
 }
 
-/** naive agent route: who takes a task, labelled by the judge when no functions are given. Returns the exit code. */
-export async function routeCli(rest: string[]): Promise<number> {
+/**
+ * naive agent route: who takes a task, labelled by the judge when no functions are given. An Effect, because the judge
+ * site it asks is one (EE-252), and this module's own command line runs it. It gives the exit code.
+ */
+export const routeCli = Effect.fnUntraced(function* (rest: string[]) {
   const positional = rest.filter((a, i) => !a.startsWith("--") && !(i > 0 && VALUED.includes(rest[i - 1])));
   const dir = venture(rest);
   const task = positional.join(" ").trim();
   const measure = flag(rest, "--measure");
   const functions = list(rest, "--functions");
-  const { routeFor } = await import("./lead-spec.ts");
+  const { routeFor } = yield* Effect.promise(() => import("./lead-spec.ts"));
   let answer: Record<string, unknown> & { to: string; role: string | null; why: string };
   if (functions?.length) answer = routeFor({ functions, measure, classes: list(rest, "--classes") ?? [] }, dir);
   else {
-    if (!task) throw new Error('give a task: naive agent route "<task>", or name its functions with --functions a,b');
-    const { routeText } = await import("../classify-task.ts");
-    const { JudgeWithheld } = await import("../caching.ts");
-    try { answer = await routeText(task, dir, { measure, ...(rest.includes("--send") ? { send: true } : {}) }); }
-    catch (e) { if (e instanceof JudgeWithheld) throw new Error(`the task was not labelled: ${e.message}. Name its functions with --functions a,b, as without a judge`); throw e; }
+    if (!task) return yield* new CannotRun({ message: 'give a task: naive agent route "<task>", or name its functions with --functions a,b' });
+    const { routeTextEffect } = yield* Effect.promise(() => import("../classify-task.ts"));
+    const { JudgeWithheld } = yield* Effect.promise(() => import("../caching.ts"));
+    answer = yield* routeTextEffect(task, dir, { measure, ...(rest.includes("--send") ? { send: true } : {}) }).pipe(
+      Effect.catch((e) => Effect.fail(e instanceof JudgeWithheld
+        ? new CannotRun({ message: `the task was not labelled: ${e.message}. Name its functions with --functions a,b, as without a judge` })
+        : e)),
+    );
   }
   if (rest.includes("--json")) console.log(pretty(answer));
   else console.log(`${answer.to === "person" ? "a person" : answer.role}: ${answer.why}${answer.to === "person" ? "" : `\nnaive agent run ${answer.role} "${task || "<task>"}"`}`);
   return 0;
-}
+});
 
 /** The task a brief already carries: a temporary worker's is its deployment record's. */
 const taskOf = (b: AgentBrief): string => (typeof b.spec.task === "string" ? b.spec.task : "(none yet: a task is given with naive agent run)");
@@ -207,5 +215,6 @@ function start(b: AgentBrief, task: string, dir: string | null, rest: string[]):
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // exitCode, not process.exit: exiting at once cuts a long brief written to a pipe (--json passes 146 KB).
   const argv = process.argv.slice(2);
-  try { process.exitCode = argv[0] === "route" ? await routeCli(argv.slice(1)) : argv[0] === "run" ? await runCli(argv.slice(1)) : main(argv); } catch (e) { console.error((e as Error).message); process.exitCode = 1; }
+  // route is an Effect, so this command line is the one place it is run (EE-125).
+  try { process.exitCode = argv[0] === "route" ? await runPromise(routeCli(argv.slice(1))) : argv[0] === "run" ? await runCli(argv.slice(1)) : main(argv); } catch (e) { console.error((e as Error).message); process.exitCode = 1; }
 }
