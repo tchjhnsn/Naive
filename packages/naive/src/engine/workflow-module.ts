@@ -28,14 +28,18 @@ export type Test = (ctx: StepContext) => Effect.Effect<{ readonly holds: boolean
 export type BuiltStep = { readonly definition: StepDefinition; readonly body?: CodeBody; readonly test?: Test };
 type Fields = Omit<StepDefinition, "id" | "engine" | "consider">;
 
-/** A deterministic step: the body decides it, no agent runs it. */
-export const code = (id: string, fields: Fields, body: CodeBody): BuiltStep => ({ definition: { id, ...pick(fields), engine: "code" }, body });
+/**
+ * A deterministic step: the body decides it, no agent runs it. The body is optional, because a step's engine says
+ * what settles it and the rule in code is written later: a code step with no body goes to its engine, as every step
+ * did before its module was written.
+ */
+export const code = (id: string, fields: Fields, body?: CodeBody): BuiltStep => ({ definition: made(id, "code", fields), ...(body ? { body } : {}) });
 /** A step a model writes, run by the agent under the gate. */
-export const generate = (id: string, fields: Fields): BuiltStep => ({ definition: { id, ...pick(fields), engine: "generate" } });
+export const generate = (id: string, fields: Fields): BuiltStep => ({ definition: made(id, "generate", fields) });
 /** A step the judge answers through the judge seam (step-judge.ts). */
-export const judge = (id: string, fields: Fields): BuiltStep => ({ definition: { id, ...pick(fields), engine: "judge" } });
+export const judge = (id: string, fields: Fields): BuiltStep => ({ definition: made(id, "judge", fields) });
 /** A person's step: no agent runs it, so the run leaves it to a person. */
-export const person = (id: string, fields: Fields): BuiltStep => ({ definition: { id, ...pick(fields), engine: "person" } });
+export const person = (id: string, fields: Fields): BuiltStep => ({ definition: made(id, "person", fields) });
 
 /** A step to consider, not required (EE-181). With a test, the runner settles it as not needed when the test does not hold. */
 export const consider = (step: BuiltStep, c: { why: string; when?: string }, test?: Test): BuiltStep =>
@@ -51,7 +55,7 @@ export type WorkflowModule = {
 export const workflow = (def: Omit<FunctionWorkflow, "steps"> & { steps: readonly BuiltStep[] }): WorkflowModule => {
   const { steps, ...rest } = def;
   return {
-    definition: { ...rest, steps: steps.map((s) => s.definition) } as FunctionWorkflow,
+    definition: inOrder({ ...rest, steps: steps.map((s) => s.definition) }, WORKFLOW_FIELDS) as unknown as FunctionWorkflow,
     bodies: new Map(steps.flatMap((s) => (s.body ? [[s.definition.id, s.body] as const] : []))),
     tests: new Map(steps.flatMap((s) => (s.test ? [[s.definition.id, s.test] as const] : []))),
   };
@@ -97,10 +101,25 @@ export const moduleOf = Effect.fn("moduleOf")(function* (fn: string, id: string)
   return mod.default;
 });
 
-/** The definition fields in the order the shipped JSON keeps them, leaving out any that are not given. */
-function pick(f: Fields): Fields {
-  const order = ["do", "judge", "requires", "skill", "ask", "activity", "writes", "raises"] as const;
+/**
+ * The order the generated JSON keeps a workflow's own keys in, and a step's keys after `id`, `do` and `engine`.
+ * One order for every workflow, so the JSON a module writes does not depend on how its literal was written. It is
+ * the order the shipped files already held where they agreed: 398 of the 400 workflows and 2367 of the 2737 steps
+ * kept their own key order when the modules were written (scripts/workflow-module.ts).
+ */
+export const WORKFLOW_FIELDS = ["id", "function", "process", "title", "goal", "measures", "subject", "trigger", "requires", "reads", "steps", "done_criteria"] as const;
+export const STEP_FIELDS = ["judge", "requires", "skill", "activity", "ask", "writes", "raises"] as const;
+
+/** `v` with the named keys first, in that order, then any other key it holds. A key with no value is left out. Pure. */
+export function inOrder(v: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const k of order) if (f[k] !== undefined) out[k] = f[k];
-  return out as Fields;
+  for (const k of keys) if (v[k] !== undefined) out[k] = v[k];
+  for (const k of Object.keys(v)) if (!(k in out) && v[k] !== undefined) out[k] = v[k];
+  return out;
+}
+
+/** One step's definition: its id, its sentence and its engine, then its other fields in the order above. Pure. */
+function made(id: string, engine: StepDefinition["engine"], fields: Fields): StepDefinition {
+  const { do: sentence, ...rest } = fields;
+  return { id, do: sentence, engine, ...inOrder(rest as Record<string, unknown>, STEP_FIELDS) } as StepDefinition;
 }

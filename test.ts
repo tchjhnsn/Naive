@@ -386,6 +386,7 @@ export const steps: Step[] = [
   ["record types match the schemas (regenerate with node packages/naive/src/records/record-types.ts)", "node", ["packages/naive/src/records/record-types.ts", "--check"]],
   ["each function workflow's JSON matches the TypeScript module it is generated from (regenerate with node scripts/workflow-json.ts)", "node", ["scripts/workflow-json.ts", "--check"]],
   ["workflows as TypeScript modules: the builders, finding a module, and code bodies and tests settling steps by rule on an in-memory business", "node", ["packages/naive/src/engine/workflow-module-test.ts"]],
+  ["every workflow converts to a module: each builder call the converter writes, all 400 shipped workflows round tripped through the module they convert to, and a workflow that already has a module left alone", "node", ["scripts/workflow-module-test.ts"]],
   ["competitor review as a module: its JSON is the module's to the byte, and its code bodies and tests settle steps by rule on an in-memory business", "node", ["packages/naive/src/functions/strategy/workflows/competitor-review-test.ts"]],
   ["record types: the mapping, its refusals, the stale check and every record against its type", "node", ["packages/naive/src/records/record-types-test.ts"]],
   ["one clock: every module under packages/naive/src reads business time from platform/clock.ts, never the system clock directly (EE-281)", "node", ["packages/naive/src/checks/check-clock.ts"]],
