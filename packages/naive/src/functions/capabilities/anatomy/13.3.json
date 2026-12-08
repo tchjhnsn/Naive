@@ -1,0 +1,61 @@
+{
+  "element": "13.3",
+  "function": "capabilities",
+  "name": "Manage enterprise quality",
+  "purpose": "Set what good means for the venture and put checks where defects are made, proving each check before anyone relies on it.",
+  "outcome": "Each quality characteristic has a line and a check that caught a known bad case, and each failure has a blameless postmortem with owned actions.",
+  "practices": [
+    {
+      "name": "Establish quality requirements",
+      "ref": "packages/naive/src/functions/capabilities/workflows/13-3-1-establish-quality-requirements.json",
+      "note": "What the customer counts as good becomes characteristics with a line each, which the founder approves."
+    },
+    {
+      "name": "Blameless postmortem",
+      "ref": "packages/naive/src/functions/capabilities/workflows/postmortem.json",
+      "note": "Non-conformance is reviewed without blame, and the lesson is written into the process record it touches."
+    }
+  ],
+  "service_offered": "Checks and quality lines that other functions apply before work goes out.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "11-3051.01",
+      "name": "Quality Control Systems Managers"
+    }
+  ],
+  "skills": [
+    {
+      "id": "manage-enterprise-quality",
+      "fact": "The SKILL.md names process_group 13.3, which is the membership. This record holds that the skill covers the whole group and not one process, and that agent.md names it as the one skill for 13.3."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces this element's reach, gate, decision classes, one-writer rule and prerequisite lock. No other record says that for this element."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from the element is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}
