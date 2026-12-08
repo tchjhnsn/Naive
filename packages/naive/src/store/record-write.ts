@@ -60,7 +60,7 @@ export type WriteInput = Omit<RecordInput, "entity" | "content" | "sha256" | "ac
  * `base`, the blob sha of the bytes the caller read (null for a file it believes is new), it is compared under its own
  * record lock too, and a companion that moved fails the whole write with VersionConflict before anything is written.
  */
-export type Companion = { logical: string; text: string; input: Omit<WriteInput, "base" | "companions">; base?: string | null };
+export type Companion = { logical: string; text: string; input: Omit<WriteInput, "base" | "companions">; base?: string | null; remove?: boolean };
 
 /** The lock one record's compare-and-write holds, under .naive/ where no route serves it. */
 const recordLock = (dir: string, logical: string): string => ventureFile(dir, `.naive/locks/${createHash("sha256").update(logical).digest("hex").slice(0, 16)}.lock`);
@@ -140,8 +140,10 @@ const writeEffect = Effect.fnUntraced(function* (dir: string, logical: string, v
     for (const c of companions) if (c.base !== undefined) yield* compareEffect(dir, c.logical, c.text, c.base);
     for (const c of companions) {
       const { activity: did = "write", ...said } = c.input;
-      yield* fs.writeText(ventureFile(dir, c.logical), c.text);
-      yield* recordEffect(dir, { entity: c.logical, activity: did, content: c.text, ...said });
+      const at = ventureFile(dir, c.logical);
+      if (c.remove) yield* fs.remove(at);
+      else yield* fs.writeText(at, c.text);
+      yield* recordEffect(dir, { entity: c.logical, activity: did, content: c.remove ? "" : c.text, ...said });
     }
     yield* fs.writeText(file, text);
     return yield* recordEffect(dir, { entity: logical, activity, content: text, ...rest });

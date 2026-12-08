@@ -151,7 +151,7 @@ export function documentsIn(dir: string): { documents: RetrievalDocument[]; omit
     const path = norm(file.path);
     if (!bodies.has(path) || seen.has(path)) continue;
     const body = bodies.get(path);
-    if (body === undefined || !syncable(path, body)) continue;
+    if (body === undefined || !path.endsWith(".json") || !syncable(path, body)) continue;
     seen.add(path);
     const citation = cites.get(path);
     if (!citation) {

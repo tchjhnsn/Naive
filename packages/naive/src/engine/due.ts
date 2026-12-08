@@ -78,6 +78,8 @@ export type WorkflowRun = {
   for?: string;
   /** Its place in the run log's hash chain (packages/naive/src/platform/run-chain.ts), set by recordRun. */
   prev?: string; hash?: string;
+  /** Set on a run another working copy of this business finished and a sync pull brought down (core/log-sync.ts). */
+  rechained_from?: { hash: string; prev: string; working_copy: string; seq?: number; timeline_key?: string };
 };
 /** A write the provenance log holds: the route written and when. */
 export type Written = { route: string; at: string };

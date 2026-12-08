@@ -53,7 +53,12 @@ stateDiagram-v2
 
 - **Pull** (built, `packages/naive/src/engine/sync.ts`). Fetch every record newer than the sync point. For each, compare the base (from the blob store, `packages/naive/src/core/blobs.ts`, by the hash the last pull recorded), the local copy and the store copy, and merge with `mergeRecord`. Copy down missing file hashes. Move the sync point only after every record is written, so a stopped pull can run again.
 - **Conflict decisions** (built, `packages/naive/src/engine/sync-conflicts.ts`). Each conflict is filed once as an open decision proposed by the agent `sync`, holding `sync_conflict` in the decision record: the file, the path, the three values and who wrote each. A person approves `store`, `local` or a value of their own written as JSON, and merging the decision writes it at the path (`applySyncConflict` in `packages/naive/src/platform/sync-apply.ts`), checked against the record's schema and logged in provenance like any merge.
-- **Field merge** (built, `packages/naive/src/platform/merge.ts`). Objects merge key by key; arrays whose items are objects with unique string ids merge item by item; any other array is one value. A merged record must still pass its schema and the gate, or it becomes a conflict decision.
+- **Field merge** (built, `packages/naive/src/platform/merge.ts`). Objects merge key by key; arrays whose items are objects with unique string ids merge item by item; any other array is one value. A merged record must still pass its schema, or it becomes a conflict decision for the whole record.
+- **The gate on a merged record** (built, `mergeVerdict` in `sync.ts`). A merged value that is neither the store's nor the local copy is a write no one has seen, so it meets the venture's gate rules, pins and one-writer rules as the sync agent's write (`evaluate` in `packages/naive/src/engine/gate.ts`). A refusal keeps the store's value and files a whole-record conflict decision; a hold keeps the store's value and holds the merged record as a draft (`writeHeld` and `draftFile` in `packages/naive/src/engine/gate-drafts.ts`, the router's own draft path) for a person to accept with `mentura accept`. A record's decision class alone does not hold a merge: each side met its class when it was written, and fields only one side changed merge without asking, as decided on 2026-11-25.
+- **Text records** (built). A record a route writes that is not JSON (a document's passages, `documents/<kind>.md`) syncs as its own bytes. Text merges whole: changed on one side it lands, changed on both it keeps the store's text and files a whole-record conflict.
+- **Whole-record conflicts** (built, `wholeRecord` in `packages/naive/src/platform/sync-apply.ts`, `merge` in `packages/naive/src/engine/decisions.ts`). A decided conflict over a whole record writes the chosen record whole, writes a text record as its text, or removes the file when the chosen side removed it.
+- **The sync point as a position** (built, the client half; `positionProblem` in `sync.ts`, checked by `docs/design/models/sync/SyncPosition.tla`). Beside its point a copy keeps the anchor of the row there, and the position and anchor of the last row its own push wrote. Each pull asks the host for the anchors at those positions now, and stops before writing anything when one differs; each push carries the position, and the host refuses it whole (409 `diverged`) when it no longer holds it. A host that sends no anchors is read as a counter, as before.
+- **The run log** (built, the client half; `packages/naive/src/core/log-sync.ts`). A push sends this copy's own run lines after the last one the host took; the host re-chains them onto its run log with `rechainLines`, keeping `rechained_from: { hash, prev, working_copy, seq, timeline_key }`; a pull appends the lines of other copies through the timeline (`appendLine`, key `sync:<original hash>`) once each, never its own. A pulled run's verdict is `elsewhere` (`packages/naive/src/engine/run-proof.ts`): its evidence is the other copy's provenance, so it settles when a workflow is due and passes `check-runs.ts`, and a phase still needs runs proven in the copy that asks (`phase-proof.ts`). The provenance log goes up and is never pulled, and every other log is what one copy observed.
 - **Push** (built, same module). Upload missing file hashes, then send every change with its base version. The store accepts the batch only if every base still matches, and writes it through its router, so the gate, decision rights and provenance apply as for any write. A refused push pulls, merges and tries again, at most twice.
 - **Provenance** (built, `packages/naive/src/core/rechain.ts`, EE-177). On push each local provenance line is written again on top of the store's chain, as a rebase writes a commit again on top of another branch. `rechain(storeTip, localLines, workingCopy)` is pure: it returns the lines chained onto the store tip, oldest first, each keeping its time, entity, activity, agent and sha256, with only `prev` and `hash` from the store's chain and one block added, `rechained_from: { hash, prev, working_copy }`, naming the hash and prev it had in the working copy's log and the working copy it came from. Keeping the original prev makes the original hash checkable from the line alone, so `check-provenance.ts` accepts a re-chained line only when the block names an original hash, an original prev and a working copy and the original hash is that line as the working copy wrote it; a re-chained line's older time is not read as time going backwards. The lines a push sends are a subsequence of the working copy's log, because a push leaves out the lines about records it does not sync (a line's entity is a path, so a line about a private record would name it to the host even though its content never travels, EE-178), so each line is checked by its own hash over its own prev and never against the line sent before it. `rechain` refuses a line whose own hash does not hold and a line that was already re-chained.
 - **Sign-in** (the client half is built, `packages/naive/src/platform/sync-credentials.ts`). A device sign-in gives the CLI a token scoped to one business, kept in the operating system's keychain, never in the business folder. Naive names no vendor: the host's address comes from configuration.
@@ -85,7 +90,57 @@ stateDiagram-v2
 
 The fix: an accepted push leaves the point where the last pull put it. The next pull brings the push's own records back, and they merge to nothing. With that rule (`SyncFixed.cfg`) TLC checks 13,600 states and the rule holds. `packages/naive/src/engine/sync-test.ts` replays the four steps against the client and a stand-in host that answers as Mentura's does: it fails on the old rule and passes on the new one. Scenario 4 below is that path as a run.
 
-The state is now the node kind `sync-copy` on the venture graph's one machine (EE-300, `packages/naive/src/engine/kinds/sync-copy.ts`): unlinked, linked, pulling, pushing and conflicted. `link`, `pull` and `push` in `sync.ts` ask the kind's table before each move and write the point it returns, so the point moves only on `pull-done`, which the client fires once its loop over the store's answer has ended (a record it cannot handle fails the pull first), and only forward, and an accepted push keeps the point it had: the client tells the kind the host's answer as it came, and no row of `push-accepted` moves the point, so the head-before-push path cannot happen (`node packages/naive/src/engine/kinds/sync-copy-test.ts`). A host whose point is below the copy's has gone back, and the pull stops before it writes anything; only a person moves the point back, with `naive sync reset --by <person>`, the kind's `reset`, which clears the point and keeps every base, so the next pull reads the store from the start and merges it against those bases. Signing a linked copy in again changes only the token. The point is compared as a bare counter: a host restored from a backup that then writes past the copy's old head answers a point above the copy's, so the client cannot tell it went back and that pull goes ahead from the copy's point (not built: a store epoch that would detect it). Conflicted is read from the open sync-conflict decisions, so `.naive/sync.json` keeps its shape.
+The state is now the node kind `sync-copy` on the venture graph's one machine (EE-300, `packages/naive/src/engine/kinds/sync-copy.ts`): unlinked, linked, pulling, pushing and conflicted. `link`, `pull` and `push` in `sync.ts` ask the kind's table before each move and write the point it returns, so the point moves only on `pull-done`, which the client fires once its loop over the store's answer has ended (a record it cannot handle fails the pull first), and only forward, and an accepted push keeps the point it had: the client tells the kind the host's answer as it came, and no row of `push-accepted` moves the point, so the head-before-push path cannot happen (`node packages/naive/src/engine/kinds/sync-copy-test.ts`). A host whose point is below the copy's has gone back, and the pull stops before it writes anything; only a person moves the point back, with `naive sync reset --by <person>`, the kind's `reset`, which clears the point and keeps every base, so the next pull reads the store from the start and merges it against those bases. Signing a linked copy in again changes only the token. Conflicted is read from the open sync-conflict decisions.
+
+### The point as a position, and the run log
+
+A point that only moves forward is not enough. A store restored from a backup that then took other writes past the copy's old head answers a point at or above the copy's, with a different row there. `docs/design/models/sync/SyncPosition.tla` models it: a log of rows, a restore that cuts the log to a prefix once, a run log, and two rules for each. With `SyncPositionCounter.cfg` (the point as a bare counter) TLC breaks `SeenUpToPoint` in six steps:
+
+1. Copy a edits record x.
+2. Copy a pushes. The store's log holds a's row at position 1.
+3. Copy a pulls. Its point is 1.
+4. The store is restored to a backup taken before position 1. Its log is empty.
+5. Copy b edits record x.
+6. Copy b pushes. The store holds b's row at position 1. Copy a's point is 1, so its next pull asks for rows after 1 and never receives b's write.
+
+```mermaid
+stateDiagram-v2
+  s0: In sync, point 0
+  s1: a pushed, row 1 is a's
+  s2: a pulled, point 1
+  s3: store restored, log empty
+  s4: b pushed, row 1 is b's
+  [*] --> s0
+  s0 --> s1: Push(a)
+  s1 --> s2: Pull(a)
+  s2 --> s3: Restore
+  s3 --> s4: Edit(b, x), Push(b)
+  s4 --> [*]: a's next pull skips b's x
+```
+
+With `SyncPosition.cfg` (PointRule "position") a copy keeps the anchor at its point and at its last pushed row, `Holds(c)` guards Pull and Push, and a person's Reset clears both when it fails; TLC checks 2,520,048 distinct states (12,174,233 generated) and `SeenUpToPoint` and `NoDuplicateRun` hold. Tracking the pushed row is needed: a restore below a copy's own pushed row, while the row at its point still stands, loses that write otherwise, which the first version of the model showed. With `SyncPositionAppend.cfg` (each pulled run line appended as it comes) TLC finds a line imported twice, which is why a pull dedupes by the line's original hash.
+
+The kind carries the rule as the guard `position-held` on `pull-done`: the client fires it with `held: true` only after `positionProblem` found nothing, so the table refuses a landing on a store that went back (`node packages/naive/src/engine/kinds/sync-copy-test.ts`).
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> unlinked
+  unlinked --> linked: link
+  linked --> pulling: pull-start
+  conflicted --> pulling: pull-start
+  pulling --> linked: pull-done [point-forward, position-held, no-conflicts]
+  pulling --> conflicted: pull-done [point-forward, position-held, conflicts-open]
+  pulling --> linked: pull-failed [point-kept]
+  linked --> pushing: push-start
+  conflicted --> pushing: push-start
+  pushing --> linked: push-accepted (point kept)
+  pushing --> pulling: push-stale [retries-left]
+  pushing --> linked: push-failed [point-kept]
+  conflicted --> linked: conflicts-settled
+  linked --> linked: reset (a person)
+  conflicted --> conflicted: reset (a person)
+```
 
 ### 1. A founder links a laptop to the business
 
@@ -223,7 +278,8 @@ sequenceDiagram
 - Steps: every other field merges. The record keeps the store's value for that field, and an open decision, proposed by the agent `sync`, holds the base, the local and the store values and who wrote each. A merged record that would break its schema becomes a decision for the whole record the same way. Text the store brings that the guardrail screen quarantines is held as a decision too, and the local copy stands.
 - Authority: only a person decides: the store's value, the local value, or one of their own. `mentura merge` writes it at the path, checked against the schema and logged in provenance. Sync and agents never pick.
 - End state: nothing is lost. The local value lives on the decision until a person settles it, and the next push sends the settled value.
-- Built: all of it. Not built: a conflict over a whole record (removed on one side, edited on the other).
+- Whole record: a text record changed on both sides, a record removed on one side and edited on the other, a merge that breaks its schema and a merge the gate refuses each file one decision over the whole record (decision node `open`). `mentura merge` writes the chosen record whole, as its text, or removes the file. A merge the gate holds files no decision: the file keeps the store's value and the merged record waits in `_drafts/` for `mentura accept`.
+- Built: all of it.
 
 ```mermaid
 sequenceDiagram
@@ -248,6 +304,75 @@ sequenceDiagram
   end
 ```
 
+### 6. The store went back and took other writes (the failure path)
+
+This is the TLC bug path of `SyncPositionCounter.cfg` as a run, and what the position rule does with it.
+
+- Trigger: copy a pulls after the host was restored from a backup taken before a's last pulled row, and copy b pushed since.
+- Actors: copy a's client, the host's sync routes, a person.
+- Steps:
+  1. Copy a (sync-copy node `linked`, point 7, anchor of row 7) runs `naive sync pull`; the node moves to `pulling`.
+  2. The client asks `GET changes?since=7&anchors=7` (and its pushed position, when it keeps one). The host answers point 7 and, for position 7, the anchor of b's row.
+  3. `positionProblem` finds the anchor differs. The pull fails before anything is written, with rule `sync-diverged` and the reset command; the node stays at point 7 and no record route is written (each stays `open`, nothing held).
+  4. A push from copy a carries position `{ point: 7, anchor, pushed }`; the host answers 409 `diverged` and writes nothing; the node fires `push-failed` and stays `linked` at point 7.
+  5. A person runs `naive sync reset --by <name>`: the kind's `reset`, a person's act (an agent is refused), clears the point, its anchor and the pushed position, and keeps every base.
+  6. The next pull reads the store from the start and merges each record against its base. b's write lands. A record a changed that the restore wrote over is a same-field conflict: decision node `open`, the store's value in the file.
+- End state: copy a `linked` (or `conflicted` while a decision is open), with every store write at or below its point, and nothing it wrote lost.
+- Built: the client half and its test (`sync-test.ts`: a pull and a push refused after a restore past the head, then a reset that brings the skipped write and files the local edit as a decision). Mentura's host sending anchors and refusing a diverged push is its own pull request in tchjhnsn/mentura3.
+
+```mermaid
+sequenceDiagram
+  box Laptop
+    participant C as Copy a (sync-copy)
+    participant P as Person
+  end
+  box Hosted
+    participant A as Sync routes
+  end
+  C->>C: linked, point 7, anchor of row 7
+  C->>A: GET changes since 7, anchors for 7
+  A-->>C: point 7, anchor at 7 is another row
+  C-->>P: the store went back: run naive sync reset --by you
+  C->>A: push with position 7 and its anchor
+  A-->>C: 409 diverged, nothing written
+  P->>C: naive sync reset --by Torian
+  C->>C: point, anchor and pushed cleared, bases kept
+  C->>A: GET changes from the start
+  A-->>C: every record, b's write included
+  C->>C: merge against bases, a decision for each same-field change
+```
+
+### 7. A run recorded on one machine, seen on the other
+
+- Trigger: a workflow run finishes on the laptop (workflow-run node `finished`), and the founder later works on another copy.
+- Steps:
+  1. The laptop's `naive sync push` reads its run log, takes its own lines after `logs_pushed`, and sends them with the push, alone when no record changed.
+  2. The host re-chains each line onto its run log with `rechainLines`, which refuses a line whose hash does not hold or that was re-chained already, and keeps `rechained_from`.
+  3. The other copy's `naive sync pull` receives the host's run log and appends each line it does not hold, by original hash, through the timeline under the one lock, with key `sync:<hash>`. Its own lines are left out.
+  4. `naive due` there counts the run, so the workflow is not due again; `naive runs` shows the run as proven in the laptop's working copy (verdict `elsewhere`), and `check-runs.ts` checks its block.
+- Failure: a line edited after it was written fails `rechainLines` at the host (422) or `importableLines` at the pull (listed as refused, not appended).
+- End state: each copy's run log holds every run once; a phase gate still asks for runs proven in the copy that asks.
+- Built: the client half and its test (`sync-test.ts`, `packages/naive/src/core/log-sync-test.ts`); the host half is the mentura3 pull request.
+
+```mermaid
+sequenceDiagram
+  box Laptop
+    participant L as Laptop (sync-copy)
+  end
+  box Hosted
+    participant A as Sync routes
+  end
+  box Desk
+    participant D as Desk (sync-copy)
+  end
+  L->>A: push, logs: own run lines after logs_pushed
+  A->>A: rechainLines onto the hosted run log
+  A-->>L: accepted, pushed position
+  D->>A: GET changes
+  A-->>D: records, and the run log
+  D->>D: importableLines: append others' lines once, never its own
+```
+
 ## Not built
 
-In the order of the design's pull requests: resolving a conflict over a whole record (a record removed on one side and edited on the other) from a decision; removing a record over sync, which the host refuses whole today; files to the host's object storage; a production check. Calling `rechain` inside the host's push is built (Mentura's bridge, `syncPush`). Re-chaining a line that was already re-chained, so a working copy cloned from another working copy can push, is refused rather than built. A store proves each re-chained line's original hash, not the order the working copy wrote its lines in: that chain stays in the working copy. In the client: syncing a record that is not JSON (a README, a handoff brief), the append-only logs, a file a record does not name by its sha256, and the gate on a merged record, which the record's schema stands in for because both sides were gated when they were written. Out of scope for now: live sync on every write, merging inside one text field, syncing a code repository, and two-way sync with outside tools (a connector job under the source-of-truth matrix, EE-042).
+In the order of the design's pull requests: Mentura's host sending anchors, refusing a diverged push and keeping the run log (tchjhnsn/mentura3); removing a record over sync, which the host refuses whole today; files to the host's object storage; a production check. Calling `rechain` inside the host's push is built (Mentura's bridge, `syncPush`). Re-chaining a line that was already re-chained, so a working copy cloned from another working copy can push, is refused rather than built. A store proves each re-chained line's original hash, not the order the working copy wrote its lines in: that chain stays in the working copy. By rule and not a gap: a file that is no record a route writes, no synced log and named by no record's hash is not the business's data and stays in the working copy (git carries code and notes), and only the run log syncs among the logs. Out of scope for now: live sync on every write, merging inside one text field, syncing a code repository, and two-way sync with outside tools (a connector job under the source-of-truth matrix, EE-042).

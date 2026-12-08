@@ -27,6 +27,8 @@ type Verdict = { then: string; rule?: string | null; source?: string | null; own
 
 const sha = (s: string | Buffer) => createHash("sha256").update(s).digest("hex");
 const LETTERS = "abcdefghijklmnopqrstuvwxyz";
+/** Where a held write of a record's file waits: _drafts/<file with / as __>.draft. The router's and the sync's one rule. */
+export const draftFile = (file: string) => join("_drafts", `${file.replace(/\//g, "__")}.draft`);
 export const sidecarOf = (draft: string) => `${draft}.gate`;
 export const variantPath = (draft: string, v: string) => (v === "a" ? draft : `${draft}.${v}`);
 

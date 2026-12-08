@@ -23,12 +23,20 @@ const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !
 const itemId = (seg: string): string | null => { const m = /^\[id=(.*)\]$/.exec(seg); return m ? (m[1] as string) : null; };
 
 /**
+ * The whole record a decided whole-record conflict (an empty path) leaves: the chosen value as it is, which is a
+ * JSON record, the text of a text record, or `undefined` when the chosen side removed the record. Pure.
+ */
+export function wholeRecord(value: unknown): { remove: true; value?: undefined } | { remove: false; value: unknown } {
+  return value === undefined ? { remove: true } : { remove: false, value: structuredClone(value) };
+}
+
+/**
  * Writes `value` at `path` in a copy of `record` and returns it; `undefined` removes the key or item. A missing
- * object on the way is created; a missing item of an array by id is appended. The whole record (an empty path)
- * is refused, because removing or replacing a whole record from a decision is not built.
+ * object on the way is created; a missing item of an array by id is appended. The whole record (an empty path) is
+ * `wholeRecord`'s, because it may remove the file or be text, which no field path reaches.
  */
 export function applySyncConflict(record: unknown, path: string[], value: unknown): { ok: true; record: Obj; error?: undefined } | { ok: false; error: string; record?: undefined } {
-  if (path.length === 0) return { ok: false, error: "resolving a conflict over a whole record is not built; edit the record and sync again" };
+  if (path.length === 0) return { ok: false, error: "a conflict over a whole record is resolved with wholeRecord, not by a field path" };
   const root: unknown = structuredClone(isObj(record) ? record : {});
   let x: unknown = root;
   for (let i = 0; i < path.length; i++) {

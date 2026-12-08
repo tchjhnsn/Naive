@@ -6,6 +6,10 @@
 // considered or reasoned where the step allows it. An older run that does not verify is reported and does not fail,
 // because a later run has replaced it. A venture with no run log passes.
 //
+// A run another working copy finished, brought down by a sync pull (packages/naive/src/core/log-sync.ts), has the verdict
+// elsewhere: it passes here, because its evidence is that copy's provenance, and its line's rechained_from block must
+// still name the line it was there, or the check fails.
+//
 // It also checks the run log's hash chain (packages/naive/src/platform/run-chain.ts): a run line rewritten, removed or put
 // in between after it was written fails the check, wherever it sits. Lines written before the chain began are counted
 // and pass.
@@ -18,6 +22,7 @@ import { Effect } from "effect";
 import { runMain } from "../core/effect/run.ts";
 import { readRuns } from "../engine/due.ts";
 import { chainText, checkRunChain } from "../platform/run-chain.ts";
+import { lineOriginProblem, type LogLine } from "../core/log-sync.ts";
 import { runText, verifyRuns, type RunCheck } from "../engine/run-proof.ts";
 
 /**
@@ -38,17 +43,19 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!dir) { console.error("usage: node packages/naive/src/checks/check-runs.ts <venture dir> [--json]"); process.exit(2); }
   await runMain(Effect.map(Effect.all([verifyRuns(dir), readRuns(dir)]), ([all, lines]) => {
     const { latest, older } = latestRuns(all);
-    const failing = latest.filter((r) => r.verdict !== "verified");
+    const failing = latest.filter((r) => r.verdict !== "verified" && r.verdict !== "elsewhere");
     const chain = checkRunChain(lines);
-    if (args.includes("--json")) console.log(JSON.stringify({ ok: !failing.length && chain.ok, latest, older: older.map((r) => ({ run: r.run, workflow: r.workflow, ...(r.for ? { for: r.for } : {}), verdict: r.verdict })), chain }, null, 2));
+    const origins = lines.flatMap((l, i) => { const why = lineOriginProblem(l as LogLine); return why ? [{ line: i + 1, why }] : []; });
+    if (args.includes("--json")) console.log(JSON.stringify({ ok: !failing.length && chain.ok && !origins.length, latest, older: older.map((r) => ({ run: r.run, workflow: r.workflow, ...(r.for ? { for: r.for } : {}), verdict: r.verdict })), chain, origins }, null, 2));
     else {
       if (!chain.ok || chain.chained || chain.before_chain) console.log(chainText(chain));
+      for (const o of origins) console.log(`run log line ${o.line}: ${o.why}`);
       for (const r of failing) console.log(runText(r));
-      const stale = older.filter((r) => r.verdict !== "verified").length;
+      const stale = older.filter((r) => r.verdict !== "verified" && r.verdict !== "elsewhere").length;
       console.log(failing.length
         ? `${failing.length} of ${latest.length} latest runs do not prove what they claim`
         : `${latest.length} latest runs prove what they claim${stale ? ` (${stale} older runs do not, and later runs replaced them)` : ""}`);
     }
-    if (failing.length || !chain.ok) process.exitCode = 1;
+    if (failing.length || !chain.ok || origins.length) process.exitCode = 1;
   }));
 }

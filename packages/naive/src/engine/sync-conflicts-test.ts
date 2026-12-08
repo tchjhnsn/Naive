@@ -3,12 +3,12 @@
 // person approves store, local or their own value; and merging writes it at the path, items by id included.
 //
 //   node packages/naive/src/engine/sync-conflicts-test.ts
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { approve, merge } from "./decisions.ts";
 import { mergeRecord, type Json } from "../platform/merge.ts";
-import { applySyncConflict, chosenValue } from "../platform/sync-apply.ts";
+import { applySyncConflict, chosenValue, wholeRecord } from "../platform/sync-apply.ts";
 import { conflictDecision, fileConflicts } from "./sync-conflicts.ts";
 
 let failed = 0;
@@ -25,7 +25,11 @@ const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
   expect("apply removes an item when the chosen value is absent", del.ok && eq(del.record, { owners: [{ id: "o1" }] }), del);
   const add = applySyncConflict({}, ["owners", "[id=o3]"], { id: "o3", role: "x" });
   expect("apply creates the list and appends a missing item", add.ok && eq(add.record, { owners: [{ id: "o3", role: "x" }] }), add);
-  expect("the whole record is not resolved from a decision (not built)", !applySyncConflict({}, [], {}).ok);
+  expect("a field path never reaches the whole record: that is wholeRecord's", !applySyncConflict({}, [], {}).ok);
+  expect("a whole record chosen as removed removes it", wholeRecord(undefined).remove === true);
+  const kept = { a: { b: 1 } };
+  const w = wholeRecord(kept);
+  expect("a whole record chosen is a copy of the chosen value", !w.remove && eq(w.value, kept) && w.value !== kept);
   const before = { a: { b: 1 } };
   applySyncConflict(before, ["a", "b"], 2);
   expect("apply never changes the record it was given", before.a.b === 1);
@@ -80,6 +84,24 @@ try {
   expect("a rerun after a person decided leaves the decision as it is", third.every((f) => "kept" in f && f.kept) && json(price?.file as string).status === "decided", third);
   const prov = readFileSync(join(v, "provenance.jsonl"), "utf8");
   expect("the merge is logged in provenance against the decision", prov.includes(`"decision":"${id}"`), prov.slice(-400));
+
+  // A whole-record conflict: a text record changed on both sides, and a JSON record one side removed.
+  mkdirSync(join(v, "documents"), { recursive: true });
+  writeFileSync(join(v, "documents/one-pager.md"), "# One pager\n\nThe store's words.\n");
+  const [textConflict] = fileConflicts(v, "documents/one-pager.md", [{ path: [], base: "# One pager\n", local: "# One pager\n\nThe laptop's words.\n", store: "# One pager\n\nThe store's words.\n" }], meta);
+  approve(v, textConflict?.id as string, { by: "Founder", answer: "local" });
+  const tm = merge(v, textConflict?.id as string, { by: "Founder" });
+  expect("a whole text record chosen from a decision is written as its text", tm.ok && readFileSync(join(v, "documents/one-pager.md"), "utf8") === "# One pager\n\nThe laptop's words.\n", tm);
+  writeFileSync(join(v, "notes/old.json"), JSON.stringify({ title: "Old" }, null, 2));
+  const [gone] = fileConflicts(v, "notes/old.json", [{ path: [], base: { title: "Old" }, local: undefined, store: { title: "Old, edited" } }], meta);
+  approve(v, gone?.id as string, { by: "Founder", answer: "local" });
+  const gm = merge(v, gone?.id as string, { by: "Founder" });
+  expect("a whole record the chosen side removed is removed", gm.ok && !existsSync(join(v, "notes/old.json")), gm);
+  writeFileSync(join(v, "notes/kept.json"), JSON.stringify({ title: "Kept" }, null, 2));
+  const [whole] = fileConflicts(v, "notes/kept.json", [{ path: [], base: { title: "K" }, local: { title: "Kept, laptop" }, store: { title: "Kept" } }], meta);
+  approve(v, whole?.id as string, { by: "Founder", answer: "local" });
+  const wm = merge(v, whole?.id as string, { by: "Founder" });
+  expect("a whole JSON record chosen from a decision replaces the record", wm.ok && json("notes/kept.json").title === "Kept, laptop", wm.ok ? json("notes/kept.json") : wm);
 } finally {
   rmSync(v, { recursive: true, force: true });
 }
