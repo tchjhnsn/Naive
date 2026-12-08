@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "recall.schema.json",
+  "title": "Product recall",
+  "description": "One recall or corrective action on a product already in customers' hands: the hazard, the affected units, the remedy, who is notified and how many were reached. Starting and closing one is a person's decision. At <business>/support/recalls/<id>.json (ISO 10393:2013 consumer product recall).",
+  "type": "object",
+  "required": [
+    "id",
+    "product",
+    "hazard",
+    "remedy"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "venture": {
+      "type": "string",
+      "description": "The business this record belongs to"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "status": {
+      "enum": [
+        "open",
+        "in-progress",
+        "resolved",
+        "closed",
+        "withdrawn"
+      ],
+      "description": "Where it stands in the case lifecycle; it starts open and moves only along that lifecycle's rows"
+    },
+    "product": {
+      "type": "string",
+      "description": "The product id recalled"
+    },
+    "hazard": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What can go wrong, in plain words"
+    },
+    "severity": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "serious"
+      ],
+      "description": "The risk level of ISO 10377 risk assessment"
+    },
+    "affected": {
+      "type": "string",
+      "description": "Which units: lots, serial ranges or sale dates"
+    },
+    "units": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many units are affected"
+    },
+    "remedy": {
+      "enum": [
+        "repair",
+        "replace",
+        "refund",
+        "warning"
+      ]
+    },
+    "regulator": {
+      "type": "string",
+      "description": "The authority notified, when one is"
+    },
+    "decision": {
+      "type": "string",
+      "description": "The decision id a person took to start it"
+    },
+    "notified": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many holders were reached"
+    },
+    "remedied": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many units were remedied"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date",
+      "description": "When it last changed"
+    }
+  }
+}

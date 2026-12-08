@@ -48,7 +48,9 @@
     "container-catalog",
     "beta-capabilities",
     "saved-view",
-    "document-passages"
+    "document-passages",
+    "record-type-catalog",
+    "lifecycle-shapes"
   ],
   "reads": [
     "integration"

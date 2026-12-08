@@ -173,7 +173,7 @@ function buildRoutes(): Route[] {
     const template = found ? `${found[0]}/${found[1]}` : null;
     const checks = [...new Set((r.refs ?? []).map((x) => x.checked_by).filter((c): c is string => !!c && /^packages\/naive\/src\/[a-z]+\/check-[a-z-]+\.(mjs|ts)$/.test(c) && c !== "packages/naive/src/checks/check-data-model.ts"))];
     const legacy = [r.layer === "system" ? "system" : r.layer, sub, short].filter(Boolean).join("/");
-    const base = PACKAGE_ROUTE[r.id] ?? legacy;
+    const base = r.route ?? PACKAGE_ROUTE[r.id] ?? legacy;
     const form = r.form ?? "json";
     const groups = PHASES.map((p) => p.id).filter((p) => (N.records[r.id]?.base?.[p] ?? 0) >= N.suggest).map((p) => `(${p})`);
     const common = { kind: "record" as const, record: r.id, layer: r.layer, kit: k?.name ?? null, package: k?.path?.startsWith("packages/naive/library/packages/") ? k.name : null, kit_path: k?.path ?? null, schema: r.schema, form, checks, template,

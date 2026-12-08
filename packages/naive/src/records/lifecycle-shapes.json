@@ -1,0 +1,315 @@
+{
+  "note": "The lifecycle shapes catalog record types share (F-record-types), each model-checked once under TLC. A row's who is person (only a person fires it; an agent's attempt is held), anyone, or system (an observation the system reports).",
+  "shapes": {
+    "document": {
+      "start": "draft",
+      "absorbing": [
+        "superseded",
+        "retired"
+      ],
+      "rows": [
+        {
+          "event": "submit",
+          "from": "draft",
+          "to": "in-review",
+          "who": "anyone"
+        },
+        {
+          "event": "revise",
+          "from": "in-review",
+          "to": "draft",
+          "who": "anyone"
+        },
+        {
+          "event": "approve",
+          "from": "in-review",
+          "to": "approved",
+          "who": "person"
+        },
+        {
+          "event": "supersede",
+          "from": "approved",
+          "to": "superseded",
+          "who": "person"
+        },
+        {
+          "event": "retire",
+          "from": "approved",
+          "to": "retired",
+          "who": "person"
+        },
+        {
+          "event": "retire",
+          "from": "draft",
+          "to": "retired",
+          "who": "person"
+        }
+      ]
+    },
+    "case": {
+      "start": "open",
+      "absorbing": [
+        "closed",
+        "withdrawn"
+      ],
+      "rows": [
+        {
+          "event": "start",
+          "from": "open",
+          "to": "in-progress",
+          "who": "anyone"
+        },
+        {
+          "event": "resolve",
+          "from": "in-progress",
+          "to": "resolved",
+          "who": "anyone"
+        },
+        {
+          "event": "reopen",
+          "from": "resolved",
+          "to": "in-progress",
+          "who": "anyone"
+        },
+        {
+          "event": "close",
+          "from": "resolved",
+          "to": "closed",
+          "who": "person"
+        },
+        {
+          "event": "withdraw",
+          "from": "open",
+          "to": "withdrawn",
+          "who": "person"
+        },
+        {
+          "event": "withdraw",
+          "from": "in-progress",
+          "to": "withdrawn",
+          "who": "person"
+        }
+      ]
+    },
+    "request": {
+      "start": "draft",
+      "absorbing": [
+        "rejected",
+        "fulfilled",
+        "cancelled"
+      ],
+      "rows": [
+        {
+          "event": "submit",
+          "from": "draft",
+          "to": "submitted",
+          "who": "anyone"
+        },
+        {
+          "event": "approve",
+          "from": "submitted",
+          "to": "approved",
+          "who": "person"
+        },
+        {
+          "event": "reject",
+          "from": "submitted",
+          "to": "rejected",
+          "who": "person"
+        },
+        {
+          "event": "fulfil",
+          "from": "approved",
+          "to": "fulfilled",
+          "who": "anyone"
+        },
+        {
+          "event": "cancel",
+          "from": "approved",
+          "to": "cancelled",
+          "who": "person"
+        },
+        {
+          "event": "cancel",
+          "from": "draft",
+          "to": "cancelled",
+          "who": "anyone"
+        }
+      ]
+    },
+    "commitment": {
+      "start": "draft",
+      "absorbing": [
+        "settled",
+        "void"
+      ],
+      "rows": [
+        {
+          "event": "issue",
+          "from": "draft",
+          "to": "issued",
+          "who": "person"
+        },
+        {
+          "event": "settle",
+          "from": "issued",
+          "to": "settled",
+          "who": "system"
+        },
+        {
+          "event": "dispute",
+          "from": "issued",
+          "to": "disputed",
+          "who": "anyone"
+        },
+        {
+          "event": "settle",
+          "from": "disputed",
+          "to": "settled",
+          "who": "system"
+        },
+        {
+          "event": "void",
+          "from": "issued",
+          "to": "void",
+          "who": "person"
+        },
+        {
+          "event": "void",
+          "from": "disputed",
+          "to": "void",
+          "who": "person"
+        },
+        {
+          "event": "void",
+          "from": "draft",
+          "to": "void",
+          "who": "anyone"
+        }
+      ]
+    },
+    "program": {
+      "start": "proposed",
+      "absorbing": [
+        "completed",
+        "cancelled"
+      ],
+      "rows": [
+        {
+          "event": "activate",
+          "from": "proposed",
+          "to": "active",
+          "who": "person"
+        },
+        {
+          "event": "pause",
+          "from": "active",
+          "to": "on-hold",
+          "who": "anyone"
+        },
+        {
+          "event": "resume",
+          "from": "on-hold",
+          "to": "active",
+          "who": "person"
+        },
+        {
+          "event": "complete",
+          "from": "active",
+          "to": "completed",
+          "who": "anyone"
+        },
+        {
+          "event": "cancel",
+          "from": "proposed",
+          "to": "cancelled",
+          "who": "person"
+        },
+        {
+          "event": "cancel",
+          "from": "active",
+          "to": "cancelled",
+          "who": "person"
+        },
+        {
+          "event": "cancel",
+          "from": "on-hold",
+          "to": "cancelled",
+          "who": "person"
+        }
+      ]
+    },
+    "register": {
+      "start": "proposed",
+      "absorbing": [
+        "retired"
+      ],
+      "rows": [
+        {
+          "event": "activate",
+          "from": "proposed",
+          "to": "active",
+          "who": "person"
+        },
+        {
+          "event": "retire",
+          "from": "active",
+          "to": "retired",
+          "who": "person"
+        },
+        {
+          "event": "retire",
+          "from": "proposed",
+          "to": "retired",
+          "who": "anyone"
+        }
+      ]
+    },
+    "run": {
+      "start": "planned",
+      "absorbing": [
+        "completed",
+        "failed",
+        "cancelled"
+      ],
+      "rows": [
+        {
+          "event": "approve",
+          "from": "planned",
+          "to": "approved",
+          "who": "person"
+        },
+        {
+          "event": "start",
+          "from": "approved",
+          "to": "running",
+          "who": "anyone"
+        },
+        {
+          "event": "finish",
+          "from": "running",
+          "to": "completed",
+          "who": "system"
+        },
+        {
+          "event": "fail",
+          "from": "running",
+          "to": "failed",
+          "who": "system"
+        },
+        {
+          "event": "cancel",
+          "from": "planned",
+          "to": "cancelled",
+          "who": "person"
+        },
+        {
+          "event": "cancel",
+          "from": "approved",
+          "to": "cancelled",
+          "who": "person"
+        }
+      ]
+    }
+  }
+}

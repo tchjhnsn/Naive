@@ -1064,8 +1064,16 @@
         "packages/naive/src/records/examples/**/markets/*.json"
       ],
       "refs": [
-        { "field": "industry", "to": "industry-anatomy", "checked_by": "packages/naive/src/engine/venture-anatomy.ts" },
-        { "field": "icp", "to": "icp", "checked_by": "packages/naive/src/engine/venture-anatomy.ts" }
+        {
+          "field": "industry",
+          "to": "industry-anatomy",
+          "checked_by": "packages/naive/src/engine/venture-anatomy.ts"
+        },
+        {
+          "field": "icp",
+          "to": "icp",
+          "checked_by": "packages/naive/src/engine/venture-anatomy.ts"
+        }
       ],
       "note": "The Venture Anatomy Matrix's market sub-matrix (EE-157): one market a venture sells into, on standard dimensions (reachable buyers, deal size, sales cycle, buying roles and the rest), each cell known, estimated or unknown with its evidence and application time. Init writes markets/primary.json with every cell unknown"
     },
@@ -1467,7 +1475,11 @@
         "packages/naive/src/functions/pcf.json"
       ],
       "refs": [
-        { "field": "source", "to": "reference", "checked_by": "packages/naive/src/checks/check-pcf.ts" }
+        {
+          "field": "source",
+          "to": "reference",
+          "checked_by": "packages/naive/src/checks/check-pcf.ts"
+        }
       ],
       "note": "APQC's Process Classification Framework 8.0, cross-industry, levels 1 to 5 (EE-165): each element's hierarchy id, name verbatim from APQC and element id, with the attribution APQC's licence requires. Written by scripts/import-pcf.ts"
     },
@@ -1482,7 +1494,11 @@
         "packages/naive/src/functions/onet.json"
       ],
       "refs": [
-        { "field": "source", "to": "reference", "checked_by": "packages/naive/src/checks/check-roles.ts" }
+        {
+          "field": "source",
+          "to": "reference",
+          "checked_by": "packages/naive/src/checks/check-roles.ts"
+        }
       ],
       "note": "A compact O*NET reference (EE-232): one release's occupations by code and title, its detailed work activities and each occupation's activity links, with the attribution O*NET's CC BY 4.0 licence asks for. Written by scripts/import-onet.ts; check-roles.ts --complete reads it to suggest occupations for a PCF element no role answers for"
     },
@@ -1497,7 +1513,11 @@
         "packages/naive/src/functions/naics.json"
       ],
       "refs": [
-        { "field": "source", "to": "reference", "checked_by": "packages/naive/src/checks/check-naics.ts" }
+        {
+          "field": "source",
+          "to": "reference",
+          "checked_by": "packages/naive/src/checks/check-naics.ts"
+        }
       ],
       "note": "NAICS 2022 as the US Census Bureau publishes it, levels 2 to 6 (EE-278): each code and its title verbatim from Census, with the three ranged sectors (31-33, 44-45, 48-49) as one code each. Written by scripts/import-naics.ts from the Census file as published and checked by check-naics.ts"
     },
@@ -1512,7 +1532,11 @@
         "packages/naive/src/functions/spdx-licenses.json"
       ],
       "refs": [
-        { "field": "source", "to": "reference", "checked_by": "packages/naive/src/checks/check-authorship.ts" }
+        {
+          "field": "source",
+          "to": "reference",
+          "checked_by": "packages/naive/src/checks/check-authorship.ts"
+        }
       ],
       "note": "The identifiers of one SPDX License List release (EE-264): the license identifiers, the deprecated ones and the license exception identifiers, and no license text. Written by scripts/import-spdx.ts; packages/naive/src/engine/spdx.ts parses a product's or an artifact's license expression against it"
     },
@@ -1527,8 +1551,16 @@
         "packages/naive/src/functions/pcf-roles.json"
       ],
       "refs": [
-        { "field": "elements[].id", "to": "pcf", "checked_by": "packages/naive/src/engine/generators/pcf-roles.ts" },
-        { "field": "elements[].roles[].role", "to": "role", "checked_by": "packages/naive/src/engine/generators/pcf-roles.ts" }
+        {
+          "field": "elements[].id",
+          "to": "pcf",
+          "checked_by": "packages/naive/src/engine/generators/pcf-roles.ts"
+        },
+        {
+          "field": "elements[].roles[].role",
+          "to": "role",
+          "checked_by": "packages/naive/src/engine/generators/pcf-roles.ts"
+        }
       ],
       "note": "The PCF side of the link between roles and APQC's framework (EE-232): for each element some library role names in its pcf field, those roles with their RACI part. Generated from the role library by packages/naive/src/engine/generators/pcf-roles.ts, never written by hand, so the link is held both ways and cannot drift; --check fails when it is stale"
     },
@@ -1585,10 +1617,26 @@
         "packages/naive/src/functions/activities.json"
       ],
       "refs": [
-        { "field": "activities[].process_group", "to": "tool-catalog", "checked_by": "packages/naive/src/checks/check-activities.ts" },
-        { "field": "activities[].process", "to": "pcf", "checked_by": "packages/naive/src/checks/check-activities.ts" },
-        { "field": "activities[].source.ref", "to": "reference", "checked_by": "packages/naive/src/checks/check-activities.ts" },
-        { "field": "scales[].source", "to": "reference", "checked_by": "packages/naive/src/checks/check-activities.ts" }
+        {
+          "field": "activities[].process_group",
+          "to": "tool-catalog",
+          "checked_by": "packages/naive/src/checks/check-activities.ts"
+        },
+        {
+          "field": "activities[].process",
+          "to": "pcf",
+          "checked_by": "packages/naive/src/checks/check-activities.ts"
+        },
+        {
+          "field": "activities[].source.ref",
+          "to": "reference",
+          "checked_by": "packages/naive/src/checks/check-activities.ts"
+        },
+        {
+          "field": "scales[].source",
+          "to": "reference",
+          "checked_by": "packages/naive/src/checks/check-activities.ts"
+        }
       ],
       "note": "The activities a business performs (EE-164): units of work in O*NET task statement form, each under an APQC level 2 process group from the tool catalog, cross-industry or for one NAICS industry, optionally scored on published scales with who rated it. Scores are one rater's judgment and decide nothing"
     },
@@ -1603,8 +1651,16 @@
         "packages/naive/src/functions/tools.json"
       ],
       "refs": [
-        { "field": "tools[].function", "to": "department-catalog", "checked_by": "packages/naive/src/checks/check-tools.ts" },
-        { "field": "tools[].cluster", "to": "capability-cluster", "checked_by": "packages/naive/src/checks/check-tools.ts" }
+        {
+          "field": "tools[].function",
+          "to": "department-catalog",
+          "checked_by": "packages/naive/src/checks/check-tools.ts"
+        },
+        {
+          "field": "tools[].cluster",
+          "to": "capability-cluster",
+          "checked_by": "packages/naive/src/checks/check-tools.ts"
+        }
       ],
       "note": "The tools a business needs: each function's APQC level 2 process groups, and each tool's function, process groups and the record types it reads, writes or proposes. A tool with no function is universal. Consoles build their navigation from it (venture console spec, phase 3)"
     },
@@ -1720,8 +1776,16 @@
         "packages/naive/src/functions/audiences.json"
       ],
       "refs": [
-        { "field": "audiences[].function", "to": "department-catalog", "checked_by": "packages/naive/src/checks/check-audience.ts" },
-        { "field": "audiences[].sources", "to": "reference", "checked_by": "packages/naive/src/checks/check-audience.ts" }
+        {
+          "field": "audiences[].function",
+          "to": "department-catalog",
+          "checked_by": "packages/naive/src/checks/check-audience.ts"
+        },
+        {
+          "field": "audiences[].sources",
+          "to": "reference",
+          "checked_by": "packages/naive/src/checks/check-audience.ts"
+        }
       ],
       "note": "The one audience vocabulary (EE-303): who a document is written for, what that reader needs, and how far its words may travel. The catalog and audience.schema.json agree both ways. A route that serves the catalog is not built."
     },
@@ -1736,8 +1800,16 @@
         "packages/naive/src/functions/documents.json"
       ],
       "refs": [
-        { "field": "kinds[].function", "to": "department-catalog", "checked_by": "packages/naive/src/checks/check-documents.ts" },
-        { "field": "ladder.rungs[].requires.decisions", "to": "function-decisions", "checked_by": "packages/naive/src/checks/check-documents.ts" }
+        {
+          "field": "kinds[].function",
+          "to": "department-catalog",
+          "checked_by": "packages/naive/src/checks/check-documents.ts"
+        },
+        {
+          "field": "ladder.rungs[].requires.decisions",
+          "to": "function-decisions",
+          "checked_by": "packages/naive/src/checks/check-documents.ts"
+        }
       ],
       "note": "Which documents a venture makes, in which format, from which records, and in what order (EE-218): the formats and what each is for, the rules for choosing one (slides for a live talk, a printed document for reading), the ladder a document climbs (a reading copy a person approved, then an interactive page, then the live site) and each kind's sections, so every claim in a rendered document cites a record. packages/naive/src/engine/render-document.ts writes the reading copy; the heavier formats are the harness's"
     },
@@ -1961,13 +2033,40 @@
       "note": "The shared lifecycles a record schema's transitions block extends (EE-300, EE-305): document, case, request, transaction, plan and register entry. Its schema also holds $defs.block, the shape of one transitions block, which packages/naive/src/engine/kinds/record-kind.ts turns into a node kind on the venture graph's one machine"
     },
     {
+      "id": "record-type-catalog",
+      "layer": "interface",
+      "function": null,
+      "level": "method",
+      "data": "reference",
+      "schema": "packages/naive/src/records/record-type-catalog.schema.json",
+      "paths": [
+        "packages/naive/src/functions/*/record-types.json"
+      ],
+      "note": "The record types one function module owns as data (F-record-types); scripts/record-catalog.ts generates each type's schema, data-model entry, route, need-now priors, package entry and generator from it",
+      "generator": "packages/naive/src/engine/generators/record-type-catalog.ts"
+    },
+    {
+      "id": "lifecycle-shapes",
+      "layer": "interface",
+      "function": null,
+      "level": "method",
+      "data": "reference",
+      "schema": "packages/naive/src/records/lifecycle-shapes.schema.json",
+      "paths": [
+        "packages/naive/src/records/lifecycle-shapes.json"
+      ],
+      "note": "The lifecycle shapes catalog record types share, each model-checked once under TLC (F-record-types)",
+      "generator": "packages/naive/src/engine/generators/lifecycle-shapes.ts"
+    },
+    {
       "id": "kit-manifest",
       "layer": "system",
       "function": null,
       "level": "method",
       "schema": "packages/naive/src/records/layer.schema.json",
       "paths": [
-        "packages/naive/src/records/layers/*/layer.json", "packages/naive/src/records/layer.json"
+        "packages/naive/src/records/layers/*/layer.json",
+        "packages/naive/src/records/layer.json"
       ],
       "refs": [
         {
@@ -3084,7 +3183,11 @@
         "packages/naive/src/functions/strategy/venture-anatomy.json"
       ],
       "refs": [
-        { "field": "submatrices.record", "to": "(record types)", "checked_by": "packages/naive/src/engine/venture-anatomy.ts" }
+        {
+          "field": "submatrices.record",
+          "to": "(record types)",
+          "checked_by": "packages/naive/src/engine/venture-anatomy.ts"
+        }
       ],
       "note": "The Venture Anatomy Matrix (EE-157), the venture's architecture description after ISO/IEC/IEEE 42010:2022: eleven sub-matrices (models), each naming its record types, owning function, the Regulation S-K items it covers, the phase it is expected from and how it nests, and the viewpoints (Lean Canvas, Business Model Canvas, S-1 outline) that select views over them"
     },
@@ -3744,7 +3847,11 @@
         "packages/naive/src/functions/it/language-rubric.json"
       ],
       "refs": [
-        { "field": "criteria[].sources", "to": "reference", "checked_by": "packages/naive/src/checks/check-language-rubric.ts" }
+        {
+          "field": "criteria[].sources",
+          "to": "reference",
+          "checked_by": "packages/naive/src/checks/check-language-rubric.ts"
+        }
       ],
       "note": "The rubric for judging which programming language fits a system (EE-189): criteria with a question, why, a 0 to 4 scale and a default weight that is an unvalidated prior, gates that rule a candidate out, and Naive's own choices as worked examples. packages/naive/src/engine/language-rubric.ts ranks candidates; a person decides"
     },
@@ -3759,7 +3866,11 @@
         "packages/naive/src/functions/it/visibility-rubric.json"
       ],
       "refs": [
-        { "field": "criteria[].sources", "to": "reference", "checked_by": "packages/naive/src/checks/check-visibility-rubric.ts" }
+        {
+          "field": "criteria[].sources",
+          "to": "reference",
+          "checked_by": "packages/naive/src/checks/check-visibility-rubric.ts"
+        }
       ],
       "note": "The rubric for judging how far a tool gives the system visibility of an activity and how far the venture owns the record (EE-222): criteria with a question, why, a 0 to 4 scale and a default weight that is an unvalidated prior, a gate on consent and retention, a blind spot where nothing is recorded, the channels an activity is performed on and the tool kinds that capture each, named as kinds and never as vendors. packages/naive/src/engine/visibility-rubric.ts ranks candidates and packages/naive/src/engine/tool-recommendations.ts reads a goal; a person decides"
     },
@@ -3774,9 +3885,21 @@
         "packages/naive/src/functions/*/function.json"
       ],
       "refs": [
-        { "field": "id", "to": "department-catalog", "checked_by": "packages/naive/src/checks/check-functions.ts" },
-        { "field": "clusters", "to": "capability-cluster", "checked_by": "packages/naive/src/checks/check-functions.ts" },
-        { "field": "intake", "to": "function-workflow", "checked_by": "packages/naive/src/checks/check-functions.ts" }
+        {
+          "field": "id",
+          "to": "department-catalog",
+          "checked_by": "packages/naive/src/checks/check-functions.ts"
+        },
+        {
+          "field": "clusters",
+          "to": "capability-cluster",
+          "checked_by": "packages/naive/src/checks/check-functions.ts"
+        },
+        {
+          "field": "intake",
+          "to": "function-workflow",
+          "checked_by": "packages/naive/src/checks/check-functions.ts"
+        }
       ],
       "note": "A function module's manifest: its purpose, intake workflow, the telos measure kinds it moves and the capability clusters it relies on. Records owned, lead and write reach are derived, not held here"
     },
@@ -3791,11 +3914,31 @@
         "packages/naive/src/phases/*/phase.json"
       ],
       "refs": [
-        { "field": "workflows", "to": "function-workflow", "checked_by": "packages/naive/src/checks/check-phases.ts" },
-        { "field": "weights.functions", "to": "department-catalog", "checked_by": "packages/naive/src/checks/check-phases.ts" },
-        { "field": "gate.evidence[].source", "to": "data-model", "checked_by": "packages/naive/src/checks/check-phases.ts" },
-        { "field": "subphases[].entry.requires.meetings", "to": "function-workflow", "checked_by": "packages/naive/src/checks/check-phases.ts" },
-        { "field": "subphases[].exit.requires.meetings", "to": "function-workflow", "checked_by": "packages/naive/src/checks/check-phases.ts" }
+        {
+          "field": "workflows",
+          "to": "function-workflow",
+          "checked_by": "packages/naive/src/checks/check-phases.ts"
+        },
+        {
+          "field": "weights.functions",
+          "to": "department-catalog",
+          "checked_by": "packages/naive/src/checks/check-phases.ts"
+        },
+        {
+          "field": "gate.evidence[].source",
+          "to": "data-model",
+          "checked_by": "packages/naive/src/checks/check-phases.ts"
+        },
+        {
+          "field": "subphases[].entry.requires.meetings",
+          "to": "function-workflow",
+          "checked_by": "packages/naive/src/checks/check-phases.ts"
+        },
+        {
+          "field": "subphases[].exit.requires.meetings",
+          "to": "function-workflow",
+          "checked_by": "packages/naive/src/checks/check-phases.ts"
+        }
       ],
       "note": "A lifecycle phase as a module (EE-126): its question, its subphases with their entry and exit checkpoints, its stage gate and exit evidence, the function workflows active in it and the weights that rank decisions across functions. A checkpoint's requires names record routes and function workflows in the shape the EE-217 prerequisites lock reads. No agent and no records owned; need-now priors are derived from need-now.json and departments.json"
     },
@@ -3810,10 +3953,26 @@
         "packages/naive/src/engine/capabilities.json"
       ],
       "refs": [
-        { "field": "capabilities[].id", "to": "phase-module", "checked_by": "packages/naive/src/checks/check-capabilities.ts" },
-        { "field": "capabilities[].routes", "to": "(route table)", "checked_by": "packages/naive/src/checks/check-capabilities.ts" },
-        { "field": "capabilities[].workflows", "to": "function-workflow", "checked_by": "packages/naive/src/checks/check-capabilities.ts" },
-        { "field": "capabilities[].requires.records", "to": "(route table)", "checked_by": "packages/naive/src/checks/check-capabilities.ts" }
+        {
+          "field": "capabilities[].id",
+          "to": "phase-module",
+          "checked_by": "packages/naive/src/checks/check-capabilities.ts"
+        },
+        {
+          "field": "capabilities[].routes",
+          "to": "(route table)",
+          "checked_by": "packages/naive/src/checks/check-capabilities.ts"
+        },
+        {
+          "field": "capabilities[].workflows",
+          "to": "function-workflow",
+          "checked_by": "packages/naive/src/checks/check-capabilities.ts"
+        },
+        {
+          "field": "capabilities[].requires.records",
+          "to": "(route table)",
+          "checked_by": "packages/naive/src/checks/check-capabilities.ts"
+        }
       ],
       "note": "What each capability a subphase unlocks covers: the routes and the function workflows, and what it requires beyond its checkpoint. Which checkpoint unlocks one stays in the phase module's `unlocks`, and check-capabilities.ts holds the two sets to each other both ways. packages/naive/src/engine/capabilities.ts refuses an action on a covered route while the capability is locked, through the router's route lock"
     },
@@ -3840,7 +3999,11 @@
         "packages/naive/src/phases/gate-policies.json"
       ],
       "refs": [
-        { "field": "phases.items.record", "to": "(record types)", "checked_by": "packages/naive/src/engine/generators/phase-gate-policies.ts" }
+        {
+          "field": "phases.items.record",
+          "to": "(record types)",
+          "checked_by": "packages/naive/src/engine/generators/phase-gate-policies.ts"
+        }
       ],
       "note": "How strict each phase gate is (EE-156): per item, what proves it and its evidence ladder (very low to high), and the lenient, standard and strict presets giving each item's minimum level and whether it fails closed or open. Thresholds are unvalidated priors"
     },
@@ -3855,7 +4018,11 @@
         "packages/naive/src/phases/spec-gates.json"
       ],
       "refs": [
-        { "field": "gates.questions.answers.record", "to": "(record types)", "checked_by": "packages/naive/src/engine/generators/spec-gates.ts" }
+        {
+          "field": "gates.questions.answers.record",
+          "to": "(record types)",
+          "checked_by": "packages/naive/src/engine/generators/spec-gates.ts"
+        }
       ],
       "note": "The specification gates and the staffing gate (EE-236): SAD's gate questions for 0A to 1B asked of Naive's own records, each answer naming the record type and field it is read from and each question no record type answers named as a hole, then the staffing plan a lead drafts as one decision once 1B is reached. Read by packages/naive/src/engine/spec-gates.ts and packages/naive/src/engine/staffing.ts"
     },
@@ -3870,7 +4037,11 @@
         "packages/naive/src/functions/*/decisions.json"
       ],
       "refs": [
-        { "field": "rows[].class", "to": "decision-rights", "checked_by": "packages/naive/src/checks/check-functions.ts" }
+        {
+          "field": "rows[].class",
+          "to": "decision-rights",
+          "checked_by": "packages/naive/src/checks/check-functions.ts"
+        }
       ],
       "note": "A function's decision matrix: decide, recommend or escalate for each decision class its work raises. Never loosens a one-way door or a never-redelegated class"
     },
@@ -3885,7 +4056,11 @@
         "packages/naive/src/functions/*/workflows/*.json"
       ],
       "refs": [
-        { "field": "steps[].raises", "to": "function-decisions", "checked_by": "packages/naive/src/checks/check-functions.ts" }
+        {
+          "field": "steps[].raises",
+          "to": "function-decisions",
+          "checked_by": "packages/naive/src/checks/check-functions.ts"
+        }
       ],
       "note": "One recurring piece of a function's work: trigger, steps, the routes each writes, the decision classes it raises, and done criteria in the handoff's form"
     },
@@ -4549,6 +4724,114 @@
         }
       ],
       "note": "Every signal a recipe heard for one record, <record>.reception.json beside it: salient or noise, the reasons a noise reception failed, the signal's valid, transaction and withdrawal times, the engine's bitemporal factors and later a hindsight label (helpful, inert or harmful, with the recipe's sha). Only the projector writes it"
+    },
+    {
+      "id": "survey",
+      "layer": "operations",
+      "function": "customer-service",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/survey.schema.json",
+      "generator": "packages/naive/src/engine/generators/survey.ts",
+      "route": "support/surveys",
+      "catalog": "packages/naive/src/functions/customer-service/record-types.json",
+      "paths": [
+        "instance/**/support/surveys/*.json",
+        "packages/naive/src/records/examples/**/support/surveys/*.json"
+      ],
+      "refs": [],
+      "note": "One survey the business runs among its customers: what it asks, who it goes to, when it is open and the score it reports."
+    },
+    {
+      "id": "survey-response",
+      "layer": "operations",
+      "function": "customer-service",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/survey-response.schema.json",
+      "generator": "packages/naive/src/engine/generators/survey-response.ts",
+      "route": "support/survey-responses",
+      "catalog": "packages/naive/src/functions/customer-service/record-types.json",
+      "paths": [
+        "instance/**/support/survey-responses/*.json",
+        "packages/naive/src/records/examples/**/support/survey-responses/*.json"
+      ],
+      "refs": [
+        {
+          "field": "survey",
+          "to": "survey",
+          "checked_by": null
+        },
+        {
+          "field": "customer",
+          "to": "customer",
+          "checked_by": null
+        },
+        {
+          "field": "case",
+          "to": "support-case",
+          "checked_by": null
+        }
+      ],
+      "note": "One customer's answers to one survey, dated, with the case or customer it came from. It is appended once and never edited; a score is computed from the responses on each read."
+    },
+    {
+      "id": "recall",
+      "layer": "operations",
+      "function": "customer-service",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/recall.schema.json",
+      "generator": "packages/naive/src/engine/generators/recall.ts",
+      "route": "support/recalls",
+      "catalog": "packages/naive/src/functions/customer-service/record-types.json",
+      "paths": [
+        "instance/**/support/recalls/*.json",
+        "packages/naive/src/records/examples/**/support/recalls/*.json"
+      ],
+      "refs": [
+        {
+          "field": "product",
+          "to": "product",
+          "checked_by": null
+        },
+        {
+          "field": "decision",
+          "to": "decision-record",
+          "checked_by": null
+        }
+      ],
+      "note": "One recall or corrective action on a product already in customers' hands: the hazard, the affected units, the remedy, who is notified and how many were reached. Starting and closing one is a person's decision.",
+      "decision_class": "public-commitment"
+    },
+    {
+      "id": "return-authorisation",
+      "layer": "operations",
+      "function": "customer-service",
+      "level": "venture",
+      "data": "transactional",
+      "schema": "packages/naive/src/records/return-authorisation.schema.json",
+      "generator": "packages/naive/src/engine/generators/return-authorisation.ts",
+      "route": "support/returns",
+      "catalog": "packages/naive/src/functions/customer-service/record-types.json",
+      "paths": [
+        "instance/**/support/returns/*.json",
+        "packages/naive/src/records/examples/**/support/returns/*.json"
+      ],
+      "refs": [
+        {
+          "field": "customer",
+          "to": "customer",
+          "checked_by": null
+        },
+        {
+          "field": "case",
+          "to": "support-case",
+          "checked_by": null
+        }
+      ],
+      "note": "One customer's request to return goods, authorised or refused by the business, then received and refunded or replaced.",
+      "decision_class": "spend-money"
     }
   ],
   "ignore": [
@@ -4762,10 +5045,26 @@
     }
   ],
   "files": [
-    {"path": "instance/**/README.md", "kind": "record", "reason": "A folder's README: prose a venture keeps beside its records, written whole"},
-    {"path": "instance/**/AGENTS.md", "kind": "record", "reason": "The venture's map for agents, written whole"},
-    {"path": "instance/**/.gitkeep", "kind": "record", "reason": "An empty marker that keeps a folder in git"},
-    {"path": "instance/**/.gitignore", "kind": "record", "reason": "A venture folder's git ignore rules, such as money/.gitignore for synced bank streams"},
+    {
+      "path": "instance/**/README.md",
+      "kind": "record",
+      "reason": "A folder's README: prose a venture keeps beside its records, written whole"
+    },
+    {
+      "path": "instance/**/AGENTS.md",
+      "kind": "record",
+      "reason": "The venture's map for agents, written whole"
+    },
+    {
+      "path": "instance/**/.gitkeep",
+      "kind": "record",
+      "reason": "An empty marker that keeps a folder in git"
+    },
+    {
+      "path": "instance/**/.gitignore",
+      "kind": "record",
+      "reason": "A venture folder's git ignore rules, such as money/.gitignore for synced bank streams"
+    },
     {
       "path": "instance/**/artifacts/*.md",
       "kind": "derived",

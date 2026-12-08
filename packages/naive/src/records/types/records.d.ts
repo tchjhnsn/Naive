@@ -1170,6 +1170,10 @@ export type DataModel = {
     level: "method" | "workspace" | "venture";
     /** Path to the schema that governs it, or null when it has none yet */
     schema: string | null;
+    /** The route its records are served at, when it is not the layer and id: a catalog record type's folder (packages/naive/src/records/record-catalog.ts) */
+    route?: string;
+    /** The function catalog this entry is generated from by scripts/record-catalog.ts; such an entry is never edited by hand */
+    catalog?: string;
     /** EE-099: the record generator beside the schema; it describes what to ask and drafts one record that passes the schema, and stores nothing itself */
     generator?: string;
     /** Default json. json-list: the file holds a list of records. json-lines: one record per line, append-only. typescript: a TypeScript module (a recipe, <pattern>.recipe.ts); the schema, when there is one, governs the data the module exports, not the file, so packages/naive/src/records/validate.ts does not read it */
@@ -4540,6 +4544,23 @@ export type LifecyclePlaybook = {
   }[];
 };
 
+/** The lifecycle shapes catalog record types share, at packages/naive/src/records/lifecycle-shapes.json (F-record-types): each shape's start state, absorbing states and rows, each row an event from one state to another and who may fire it. */
+export type LifecycleShapes = {
+  note?: string;
+  shapes: {
+    [key: string]: {
+      start: string;
+      absorbing: string[];
+      rows: {
+        event: string;
+        from: string;
+        to: string;
+        who: "person" | "anyone" | "system";
+      }[];
+    };
+  };
+};
+
 /** One finding of a lint run, one line of <venture>/.naive/lint-findings.jsonl, the log every lint appends to whatever the finding's severity (packages/naive/src/engine/lint-findings.ts). lint says which lint wrote it: publish (packages/naive/src/engine/publish-lint.ts, a page's copy), artifact (packages/naive/src/checks/artifact-lint.ts, an artifact against its declared type, EE-231) or role (packages/naive/src/checks/role-program.ts, a role's program of checks on what it makes, EE-237). A line with no lint was written by the publish lint before the field existed. naive lint report aggregates the log by rule, role or harness. */
 export type LintFinding = {
   /**
@@ -7521,6 +7542,39 @@ export type RawSource = {
   self_reported?: boolean | null;
 };
 
+/** One recall or corrective action on a product already in customers' hands: the hazard, the affected units, the remedy, who is notified and how many were reached. Starting and closing one is a person's decision. At <business>/support/recalls/<id>.json (ISO 10393:2013 consumer product recall). */
+export type Recall = {
+  /** The business this record belongs to */
+  venture?: string;
+  id: string;
+  /** Where it stands in the case lifecycle; it starts open and moves only along that lifecycle's rows */
+  status?: "open" | "in-progress" | "resolved" | "closed" | "withdrawn";
+  /** The product id recalled */
+  product: string;
+  /** What can go wrong, in plain words */
+  hazard: string;
+  /** The risk level of ISO 10377 risk assessment */
+  severity?: "low" | "medium" | "high" | "serious";
+  /** Which units: lots, serial ranges or sale dates */
+  affected?: string;
+  /** How many units are affected */
+  units?: number;
+  remedy: "repair" | "replace" | "refund" | "warning";
+  /** The authority notified, when one is */
+  regulator?: string;
+  /** The decision id a person took to start it */
+  decision?: string;
+  /** How many holders were reached */
+  notified?: number;
+  /** How many units were remedied */
+  remedied?: number;
+  /**
+   * When it last changed
+   * @format date
+   */
+  updated?: string;
+};
+
 /** Every signal a recipe heard for one record, at <record>.reception.json beside it (competitors/acme/signals.reception.json beside competitors/acme/signals.json), as of one render (autoresearch design, everything-ecosystem docs/design/AUTORESEARCH_RECORDS_2026-11-06.md, "Noise stored beside the record"). Only the projector writes it. Each heard signal is salient or noise for this record (a noise reception the venture probed is marked with its rate), with its bitemporal stamps and the factors the engine computed, and later a hindsight label. Noise has a checked meaning: the recipe makes a byte-identical record without the signal. A signal heard by two recipes has a reception in each one's file, so it can be salient for one record and noise for another. The signal pull writes it beside each record a live recipe renders (build plan item 9). */
 export type Reception = {
   $schema?: string;
@@ -7606,6 +7660,45 @@ export type Recipe = {
 /** A number, a short string (a rating floor such as B2), a boolean, or a short list of them */
 export type RecipeKnob = number | boolean | string | (number | boolean | string)[];
 
+/** The record types one function module owns as data, at packages/naive/src/functions/<function>/record-types.json (F-record-types). scripts/record-catalog.ts writes every file a listed type needs from it: its schema with its lifecycle, its data-model entry and route, its need-now priors, its place in the owning package and a record generator. */
+export type RecordTypeCatalog = {
+  /** The owning function (a departments.json id), or shared for a type no function owns */
+  function: string;
+  types: {
+    id: string;
+    title: string;
+    /** What one record is, in a sentence or two */
+    description: string;
+    /** The logical folder its records sit in, one file per record; also its route */
+    folder: string;
+    data: "master" | "reference" | "transactional";
+    /** A shape of packages/naive/src/records/lifecycle-shapes.json, or null for a dated fact appended and never moved */
+    lifecycle: string | null;
+    /** The standard its fields follow */
+    standard: string;
+    /** Its own fields as JSON Schema, beside venture, id, status and updated, which every catalog record carries */
+    properties: {
+      [key: string]: unknown;
+    };
+    required?: string[];
+    refs?: {
+      field: string;
+      to: string;
+    }[];
+    decision_class?: string;
+    writer?: "function" | "person";
+    need_now: {
+      discovery: number;
+      validation: number;
+      beachhead: number;
+      scale: number;
+      platform: number;
+    };
+    /** Why a business needs it at the phases need_now names */
+    why: string;
+  }[];
+};
+
 /** A layer's references (EE-014): the sources behind its opinionated defaults and the alternatives it considered, each with the research method that found it (EE-233). One file per layer at <layer>/references/references.json. A URL is recorded when one exists and re-checked; the find-reference skill fills gaps from title, authors and year. */
 export type Reference = {
   layer: "purpose" | "knowledge" | "operations" | "evidence" | "governance" | "interface";
@@ -7674,6 +7767,40 @@ export type Requirement = {
 
 /** How a source was found (EE-233), worked in this order. standards: a standards body (ISO, IEEE, NIST, APQC, W3C, IETF) or a law, cited by its own term, version and clause (EE-014). scientific: peer-reviewed literature and systematic reviews, graded high to very low after GRADE. organizational: the business's own records, cited by record and hash. practitioner: practitioner and grey literature (vendor docs, books, talks, open-source code), saying who wrote it and what they sell; never the sole support for a default. stakeholder: the person and customers (interviews, decisions, values); only a person states a value. After evidence-based management's four sources (CEBMa), with standards first. */
 export type ResearchMethod = "standards" | "scientific" | "organizational" | "practitioner" | "stakeholder";
+
+/** One customer's request to return goods, authorised or refused by the business, then received and refunded or replaced. At <business>/support/returns/<id>.json (UBL 2.3 ReceiptAdvice; return merchandise authorisation). */
+export type ReturnAuthorisation = {
+  /** The business this record belongs to */
+  venture?: string;
+  id: string;
+  /** Where it stands in the request lifecycle; it starts draft and moves only along that lifecycle's rows */
+  status?: "draft" | "submitted" | "approved" | "rejected" | "fulfilled" | "cancelled";
+  customer: string;
+  /** The support case it came from */
+  case?: string;
+  /** The order or invoice the goods were sold on */
+  order?: string;
+  reason: string;
+  lines: {
+    item: string;
+    quantity: number;
+    condition?: string;
+  }[];
+  resolution?: "refund" | "replace" | "repair" | "credit";
+  amount?: {
+    value: number;
+    currency: string;
+  };
+  /**
+   * @format date
+   */
+  received?: string;
+  /**
+   * When it last changed
+   * @format date
+   */
+  updated?: string;
+};
 
 /** One entry of the venture's risk register (ISO 31000:2018 clauses 6.4 to 6.6: risk assessment, risk treatment, monitoring and review), at legal/risks/<id>.json (route legal/risks/[id]): what could happen, why, what it would cost, who owns it and what the venture does about it. Likelihood and impact are 90% ranges, not ordinal scores (Hubbard, The Failure of Risk Management; Cox 2008), so expected loss can be computed and compared. The impact cites a source or is marked an estimate, and expected loss carries the same label (EE-212). Every live risk has a person owner and a review date. The risk-and-compliance function owns it, and only the risk-and-compliance agent (role risk-and-compliance-agent) or a person writes it (writer function in packages/naive/src/records/data-model.json). */
 export type Risk = {
@@ -8704,6 +8831,71 @@ export type SupportPolicy = {
    */
   reviewed?: string;
   note?: string;
+};
+
+/** One customer's answers to one survey, dated, with the case or customer it came from. It is appended once and never edited; a score is computed from the responses on each read. At <business>/support/survey-responses/<id>.json (ISO 20252:2019 4.7 data collection). */
+export type SurveyResponse = {
+  /** The business this record belongs to */
+  venture?: string;
+  id: string;
+  /** The survey id it answers */
+  survey: string;
+  /** The customer id, when the response is not anonymous */
+  customer?: string;
+  /** The support case it followed, when it did */
+  case?: string;
+  /**
+   * @format date-time
+   */
+  answered_at: string;
+  answers: {
+    question: string;
+    score?: number;
+    choice?: string;
+    text?: string;
+  }[];
+  /**
+   * When it last changed
+   * @format date
+   */
+  updated?: string;
+};
+
+/** One survey the business runs among its customers: what it asks, who it goes to, when it is open and the score it reports. At <business>/support/surveys/<id>.json (ISO 20252:2019 market, opinion and social research; Net Promoter Score). */
+export type Survey = {
+  /** The business this record belongs to */
+  venture?: string;
+  id: string;
+  /** Where it stands in the program lifecycle; it starts proposed and moves only along that lifecycle's rows */
+  status?: "proposed" | "active" | "on-hold" | "completed" | "cancelled";
+  name: string;
+  /** What the business wants to learn */
+  purpose?: string;
+  /** Net Promoter Score, customer satisfaction, customer effort, or the business's own */
+  method?: "nps" | "csat" | "ces" | "custom";
+  questions: {
+    id: string;
+    text: string;
+    answer: "scale-0-10" | "scale-1-5" | "choice" | "text";
+    choices?: string[];
+  }[];
+  /** Who it goes to, in a sentence (a segment id, every customer of a product, the cases closed in a week) */
+  audience?: string;
+  /**
+   * @format date
+   */
+  opens?: string;
+  /**
+   * @format date
+   */
+  closes?: string;
+  /** The person or role who answers for it */
+  owner?: string;
+  /**
+   * When it last changed
+   * @format date
+   */
+  updated?: string;
 };
 
 /** Strengths, weaknesses, opportunities and threats, at <business>/foundation/swot.json (EE-283, Humphrey's SWOT). Each item says the point, the records that show it (bets, competitors, risks, results, interviews) and what the business will do about it, so the analysis cites evidence instead of holding it. The SWOT document, the strategic plan and the business plan read it. */

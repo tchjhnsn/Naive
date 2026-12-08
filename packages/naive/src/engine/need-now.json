@@ -1043,11 +1043,11 @@
     },
     "fund-thesis": {
       "base": {
-        "discovery": 0.0,
-        "validation": 0.0,
-        "beachhead": 0.0,
-        "scale": 0.0,
-        "platform": 0.0
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0,
+        "scale": 0,
+        "platform": 0
       },
       "when": [
         {
@@ -1059,11 +1059,11 @@
     },
     "fund-terms": {
       "base": {
-        "discovery": 0.0,
-        "validation": 0.0,
-        "beachhead": 0.0,
-        "scale": 0.0,
-        "platform": 0.0
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0,
+        "scale": 0,
+        "platform": 0
       },
       "when": [
         {
@@ -1075,11 +1075,11 @@
     },
     "deal": {
       "base": {
-        "discovery": 0.0,
-        "validation": 0.0,
-        "beachhead": 0.0,
-        "scale": 0.0,
-        "platform": 0.0
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0,
+        "scale": 0,
+        "platform": 0
       },
       "when": [
         {
@@ -1677,6 +1677,46 @@
         "platform": 0.3
       },
       "why": "One per order to a supplier, for ventures that buy goods to make or sell (APQC 4.2.3)"
+    },
+    "survey": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.2,
+        "beachhead": 0.6,
+        "scale": 0.8,
+        "platform": 0.8
+      },
+      "why": "Once there are paying customers, the business asks them how it is doing on a schedule instead of guessing"
+    },
+    "survey-response": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.2,
+        "beachhead": 0.5,
+        "scale": 0.7,
+        "platform": 0.7
+      },
+      "why": "A survey's answers are the evidence a score and a decision cite"
+    },
+    "recall": {
+      "base": {
+        "discovery": 0,
+        "validation": 0,
+        "beachhead": 0.3,
+        "scale": 0.5,
+        "platform": 0.5
+      },
+      "why": "A business that ships physical products needs a record of each recall, from the decision to the last unit remedied"
+    },
+    "return-authorisation": {
+      "base": {
+        "discovery": 0,
+        "validation": 0.1,
+        "beachhead": 0.5,
+        "scale": 0.7,
+        "platform": 0.7
+      },
+      "why": "A business that sells goods takes some back, and each return moves money and stock"
     }
   }
 }

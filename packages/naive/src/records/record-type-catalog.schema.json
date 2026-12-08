@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "record-type-catalog.schema.json",
+  "title": "Record type catalog",
+  "description": "The record types one function module owns as data, at packages/naive/src/functions/<function>/record-types.json (F-record-types). scripts/record-catalog.ts writes every file a listed type needs from it: its schema with its lifecycle, its data-model entry and route, its need-now priors, its place in the owning package and a record generator.",
+  "type": "object",
+  "required": ["function", "types"],
+  "additionalProperties": false,
+  "properties": {
+    "function": { "type": "string", "description": "The owning function (a departments.json id), or shared for a type no function owns" },
+    "types": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "description", "folder", "data", "lifecycle", "standard", "properties", "need_now", "why"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "title": { "type": "string", "minLength": 1 },
+          "description": { "type": "string", "minLength": 1, "description": "What one record is, in a sentence or two" },
+          "folder": { "type": "string", "pattern": "^[a-z0-9-]+(/[a-z0-9-]+)*$", "description": "The logical folder its records sit in, one file per record; also its route" },
+          "data": { "enum": ["master", "reference", "transactional"] },
+          "lifecycle": { "type": ["string", "null"], "description": "A shape of packages/naive/src/records/lifecycle-shapes.json, or null for a dated fact appended and never moved" },
+          "standard": { "type": "string", "minLength": 1, "description": "The standard its fields follow" },
+          "properties": { "type": "object", "description": "Its own fields as JSON Schema, beside venture, id, status and updated, which every catalog record carries" },
+          "required": { "type": "array", "items": { "type": "string" } },
+          "refs": {
+            "type": "array",
+            "items": { "type": "object", "required": ["field", "to"], "additionalProperties": false, "properties": { "field": { "type": "string" }, "to": { "type": "string" } } }
+          },
+          "decision_class": { "type": "string" },
+          "writer": { "enum": ["function", "person"] },
+          "need_now": {
+            "type": "object",
+            "required": ["discovery", "validation", "beachhead", "scale", "platform"],
+            "additionalProperties": false,
+            "properties": {
+              "discovery": { "type": "number", "minimum": 0, "maximum": 1 },
+              "validation": { "type": "number", "minimum": 0, "maximum": 1 },
+              "beachhead": { "type": "number", "minimum": 0, "maximum": 1 },
+              "scale": { "type": "number", "minimum": 0, "maximum": 1 },
+              "platform": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          },
+          "why": { "type": "string", "minLength": 1, "description": "Why a business needs it at the phases need_now names" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "function": "customer-service",
+  "types": [
+    {
+      "id": "survey",
+      "title": "Customer survey",
+      "description": "One survey the business runs among its customers: what it asks, who it goes to, when it is open and the score it reports.",
+      "folder": "support/surveys",
+      "data": "transactional",
+      "lifecycle": "program",
+      "standard": "ISO 20252:2019 market, opinion and social research; Net Promoter Score",
+      "required": ["name", "questions"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "purpose": { "type": "string", "description": "What the business wants to learn" },
+        "method": { "enum": ["nps", "csat", "ces", "custom"], "description": "Net Promoter Score, customer satisfaction, customer effort, or the business's own" },
+        "questions": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["id", "text", "answer"], "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "text": { "type": "string", "minLength": 1 },
+              "answer": { "enum": ["scale-0-10", "scale-1-5", "choice", "text"] },
+              "choices": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "audience": { "type": "string", "description": "Who it goes to, in a sentence (a segment id, every customer of a product, the cases closed in a week)" },
+        "opens": { "type": "string", "format": "date" },
+        "closes": { "type": "string", "format": "date" },
+        "owner": { "type": "string", "description": "The person or role who answers for it" }
+      },
+      "need_now": { "discovery": 0.0, "validation": 0.2, "beachhead": 0.6, "scale": 0.8, "platform": 0.8 },
+      "why": "Once there are paying customers, the business asks them how it is doing on a schedule instead of guessing"
+    },
+    {
+      "id": "survey-response",
+      "title": "Survey response",
+      "description": "One customer's answers to one survey, dated, with the case or customer it came from. It is appended once and never edited; a score is computed from the responses on each read.",
+      "folder": "support/survey-responses",
+      "data": "transactional",
+      "lifecycle": null,
+      "standard": "ISO 20252:2019 4.7 data collection",
+      "required": ["survey", "answered_at", "answers"],
+      "properties": {
+        "survey": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "The survey id it answers" },
+        "customer": { "type": "string", "description": "The customer id, when the response is not anonymous" },
+        "case": { "type": "string", "description": "The support case it followed, when it did" },
+        "answered_at": { "type": "string", "format": "date-time" },
+        "answers": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["question"], "additionalProperties": false,
+            "properties": {
+              "question": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "score": { "type": "number" },
+              "choice": { "type": "string" },
+              "text": { "type": "string" }
+            }
+          }
+        }
+      },
+      "refs": [{ "field": "survey", "to": "survey" }, { "field": "customer", "to": "customer" }, { "field": "case", "to": "support-case" }],
+      "need_now": { "discovery": 0.0, "validation": 0.2, "beachhead": 0.5, "scale": 0.7, "platform": 0.7 },
+      "why": "A survey's answers are the evidence a score and a decision cite"
+    },
+    {
+      "id": "recall",
+      "title": "Product recall",
+      "description": "One recall or corrective action on a product already in customers' hands: the hazard, the affected units, the remedy, who is notified and how many were reached. Starting and closing one is a person's decision.",
+      "folder": "support/recalls",
+      "data": "transactional",
+      "lifecycle": "case",
+      "standard": "ISO 10393:2013 consumer product recall",
+      "required": ["product", "hazard", "remedy"],
+      "properties": {
+        "product": { "type": "string", "description": "The product id recalled" },
+        "hazard": { "type": "string", "minLength": 1, "description": "What can go wrong, in plain words" },
+        "severity": { "enum": ["low", "medium", "high", "serious"], "description": "The risk level of ISO 10377 risk assessment" },
+        "affected": { "type": "string", "description": "Which units: lots, serial ranges or sale dates" },
+        "units": { "type": "integer", "minimum": 0, "description": "How many units are affected" },
+        "remedy": { "enum": ["repair", "replace", "refund", "warning"] },
+        "regulator": { "type": "string", "description": "The authority notified, when one is" },
+        "decision": { "type": "string", "description": "The decision id a person took to start it" },
+        "notified": { "type": "integer", "minimum": 0, "description": "How many holders were reached" },
+        "remedied": { "type": "integer", "minimum": 0, "description": "How many units were remedied" }
+      },
+      "refs": [{ "field": "product", "to": "product" }, { "field": "decision", "to": "decision-record" }],
+      "decision_class": "public-commitment",
+      "need_now": { "discovery": 0.0, "validation": 0.0, "beachhead": 0.3, "scale": 0.5, "platform": 0.5 },
+      "why": "A business that ships physical products needs a record of each recall, from the decision to the last unit remedied"
+    },
+    {
+      "id": "return-authorisation",
+      "title": "Return authorisation",
+      "description": "One customer's request to return goods, authorised or refused by the business, then received and refunded or replaced.",
+      "folder": "support/returns",
+      "data": "transactional",
+      "lifecycle": "request",
+      "standard": "UBL 2.3 ReceiptAdvice; return merchandise authorisation",
+      "required": ["customer", "lines", "reason"],
+      "properties": {
+        "customer": { "type": "string" },
+        "case": { "type": "string", "description": "The support case it came from" },
+        "order": { "type": "string", "description": "The order or invoice the goods were sold on" },
+        "reason": { "type": "string", "minLength": 1 },
+        "lines": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["item", "quantity"], "additionalProperties": false,
+            "properties": { "item": { "type": "string" }, "quantity": { "type": "integer", "minimum": 1 }, "condition": { "type": "string" } }
+          }
+        },
+        "resolution": { "enum": ["refund", "replace", "repair", "credit"] },
+        "amount": {
+          "type": "object", "required": ["value", "currency"], "additionalProperties": false,
+          "properties": { "value": { "type": "number", "minimum": 0 }, "currency": { "type": "string", "pattern": "^[A-Z]{3}$" } }
+        },
+        "received": { "type": "string", "format": "date" }
+      },
+      "refs": [{ "field": "customer", "to": "customer" }, { "field": "case", "to": "support-case" }],
+      "decision_class": "spend-money",
+      "need_now": { "discovery": 0.0, "validation": 0.1, "beachhead": 0.5, "scale": 0.7, "platform": 0.7 },
+      "why": "A business that sells goods takes some back, and each return moves money and stock"
+    }
+  ]
+}
