@@ -1,0 +1,74 @@
+// Tests the workflow run kind (EE-227, EE-300, workflow-run.ts): the table breaks none of the machine's rules, the
+// three end states absorb, only a person answers or abandons, a run with a person's step unanswered never finishes,
+// and a run line with its verdicts folds to the state the design names.
+//
+//   node packages/naive/src/engine/kinds/workflow-run-test.ts
+
+import type { Actor, EventOf, Instant, NodeState, StepCtx } from "../../platform/graph/machine.ts";
+import { kindProblems, step } from "../../platform/graph/machine.ts";
+import type { RunData, RunEvents, RunState } from "./workflow-run.ts";
+import { REGISTERED, RUN_STATES, runEvents, runStateOf, workflowRun } from "./workflow-run.ts";
+
+const at = "2026-01-01T00:00:00Z" as Instant;
+let failed = 0;
+const expect = (name: string, ok: boolean, detail: unknown = ""): void => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${JSON.stringify(detail)}`}`); if (!ok) failed++; };
+
+const PERSON: Actor = { kind: "person", id: "p", verified: true };
+const AGENT: Actor = { kind: "agent", id: "strategy-agent", session: null };
+const RUNNER: Actor = { kind: "system", id: "runner" };
+const ctx = (actor: Actor): StepCtx => ({ actor, at, depends: () => [], override: null, party: () => false, admitted: false });
+const state = (s: RunState, data: Partial<RunData> = {}): NodeState<RunState, RunData> => ({ s, data: { ...workflowRun.initial.data, ...data }, causes: [] });
+const fire = (st: NodeState<RunState, RunData>, event: EventOf<RunEvents>, actor: Actor) => step(workflowRun, st, event, ctx(actor));
+
+const SAMPLE: readonly EventOf<RunEvents>[] = [
+  { kind: "start", payload: { prerequisites: true } },
+  { kind: "step-done", payload: { step: "a" } },
+  { kind: "await-person", payload: { step: "ask" } },
+  { kind: "step-fail", payload: { step: "a", why: "unproven" } },
+  { kind: "answer", payload: { step: "ask" } },
+  { kind: "finish", payload: { steps: [] } },
+  { kind: "abandon", payload: { reason: "no longer needed" } },
+];
+
+const described = REGISTERED[0]!;
+const problems = kindProblems(new Map([[described.id, described]]));
+expect("the kind's table breaks none of the machine's rules", problems.length === 0, problems);
+expect("every state reads as a stage: running and waiting open, finished done, failed and abandoned gone",
+  described.stageOf("absent") === "absent" && described.stageOf("running") === "open" && described.stageOf("waiting") === "open"
+  && described.stageOf("finished") === "done" && described.stageOf("failed") === "gone" && described.stageOf("abandoned") === "gone");
+
+const ends: RunState[] = ["finished", "failed", "abandoned"];
+const everyMove = ends.flatMap((s) => SAMPLE.flatMap((e) => [PERSON, AGENT, RUNNER].map((a) => fire(state(s, { waiting: ["ask"], settled: ["a"] }), e, a))));
+expect("the three end states are absorbing: nothing moves a run out of one", everyMove.every((o, i) => o.to.s === ends[Math.floor(i / (SAMPLE.length * 3))]));
+
+const waiting = state("waiting", { waiting: ["ask"], settled: ["a"] });
+expect("only a person answers a person's step: an agent is refused, not held", fire(waiting, { kind: "answer", payload: { step: "ask" } }, AGENT).refused !== null && !fire(waiting, { kind: "answer", payload: { step: "ask" } }, AGENT).held);
+expect("a person's answer to the last waiting step moves the run back to running and settles the step", (() => { const o = fire(waiting, { kind: "answer", payload: { step: "ask" } }, PERSON); return o.to.s === "running" && o.to.data.waiting.length === 0 && o.to.data.settled.includes("ask"); })());
+expect("an answer to one of two waiting steps keeps the run waiting", fire(state("waiting", { waiting: ["ask", "sign"] }), { kind: "answer", payload: { step: "ask" } }, PERSON).to.s === "waiting");
+expect("an answer naming no waiting step is refused", fire(waiting, { kind: "answer", payload: { step: "other" } }, PERSON).refused !== null);
+expect("only a person abandons, and only with a reason", fire(waiting, { kind: "abandon", payload: { reason: "dropped" } }, AGENT).refused !== null
+  && fire(waiting, { kind: "abandon", payload: { reason: " " } }, PERSON).to.s === "waiting"
+  && fire(waiting, { kind: "abandon", payload: { reason: "dropped" } }, PERSON).to.s === "abandoned");
+expect("a waiting run never finishes", fire(waiting, { kind: "finish", payload: { steps: ["a"] } }, RUNNER).to.s === "waiting");
+expect("finish needs every named step settled", fire(state("running", { settled: ["a"] }), { kind: "finish", payload: { steps: ["a", "b"] } }, RUNNER).to.s === "running"
+  && fire(state("running", { settled: ["a", "b"] }), { kind: "finish", payload: { steps: ["a", "b"] } }, RUNNER).to.s === "finished");
+expect("start is refused while the prerequisites are not met", fire(state("absent"), { kind: "start", payload: { prerequisites: false } }, PERSON).to.s === "absent");
+expect("the runner's verdicts are reactions nobody refuses: an agent firing one is refused as the wrong party", fire(state("running"), { kind: "step-done", payload: { step: "a" } }, AGENT).refused !== null && fire(state("running"), { kind: "step-done", payload: { step: "a" } }, RUNNER).refused === null);
+
+// The fold from a run line and run-proof's verdicts.
+const s1 = runStateOf({ outcome: "done", steps: [{ step: "a", verdict: "proven", person: false }, { step: "b", verdict: "considered", person: false }], at });
+expect("a run whose every step settled is finished", s1.s === "finished" && s1.data.settled.join() === "a,b", s1);
+const s2 = runStateOf({ outcome: "done", steps: [{ step: "a", verdict: "proven", person: false }, { step: "ask", verdict: "skipped", person: true }, { step: "c", verdict: "proven", person: false }], at });
+expect("a run with a person's step skipped for a person waits, and the later steps still settle", s2.s === "waiting" && s2.data.waiting.join() === "ask" && s2.data.settled.join() === "a,c", s2);
+const s3 = runStateOf({ outcome: "done", steps: [{ step: "a", verdict: "unproven", person: false }, { step: "b", verdict: "proven", person: false }], at });
+expect("a step that is not a person's and did not settle fails the run on that step", s3.s === "failed" && s3.data.failed === "a", s3);
+const s4 = runStateOf({ outcome: "failed", steps: [{ step: "a", verdict: "proven", person: false }], at });
+expect("a run the runner stopped fails on its last result", s4.s === "failed" && s4.data.failed === "a", s4);
+const s5 = runStateOf({ outcome: "skipped", steps: [], why: "not this week", at });
+expect("an occurrence a person skipped is abandoned with the reason", s5.s === "abandoned" && s5.data.reason === "not this week", s5);
+expect("a skipped occurrence with no reason gets one, because abandoning needs a reason", runStateOf({ outcome: "skipped", steps: [], at }).s === "abandoned");
+expect("runEvents starts every run and stops at the first failed step", (() => { const ev = runEvents({ outcome: "done", steps: [{ step: "a", verdict: "missing", person: false }, { step: "b", verdict: "proven", person: false }] }); return ev[0]!.event.kind === "start" && ev.length === 2 && ev[1]!.event.kind === "step-fail"; })());
+expect("RUN_STATES lists the kind's states", RUN_STATES.every((s) => s in workflowRun.states) && Object.keys(workflowRun.states).length === RUN_STATES.length);
+
+console.log(failed ? `\n${failed} failed` : "\nworkflow run kind: all passed");
+process.exit(failed ? 1 : 0);

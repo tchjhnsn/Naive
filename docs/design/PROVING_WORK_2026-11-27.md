@@ -159,6 +159,7 @@ sequenceDiagram
 
 ### What the model does not cover
 
+- A run's own state is now a node kind (`packages/naive/src/engine/kinds/workflow-run.ts`, EE-300): running, waiting, finished, failed or abandoned, folded from the run line and `verifyRun`'s verdicts. A run waiting under `--wait` records no run line, so the kind does not see it (not built); it reaches waiting only from a person's step the runner skipped for a person.
 - The `began/<step>` fix helped only the durable engines (sqlite, postgres). On the memory engine a crashed run was reopened under the same id with every step rerun, and its earlier lines left those steps unproven (flow 3 above). Since EE-227's waiting work the start is no longer an activity at all: `stepBegan` in `packages/naive/src/core/effect/durable.ts` keeps each step's first start beside the open run, which every engine reads, so a step rerun in a new process keeps the window its first attempt wrote in. Rerunning every step on the memory engine is still how a crashed run is picked up; what is fixed is that the rerun no longer loses the first attempt's evidence.
 - Two runs of one workflow and subject at once share a run id and its sessions (`Concurrent.cfg` above). A lock that keeps them apart is not built.
 - A judge step killed after its answer line was logged and before its result was stored asks the judge again; the model has no judge step.
