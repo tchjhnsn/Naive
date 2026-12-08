@@ -22,6 +22,8 @@
 //     AGENTS.md and the harness rule folders (.claude/, .cursor/)   at the top, where every harness looks (VISIBLE)
 //     an AGENTS.md in any folder (Strategy/AGENTS.md)                where it is, because a harness reads the rules
 //                                                                   of the folder it works in (isAgentRules)
+//     package.json, the lockfiles and node_modules/                 at the top, the one place npm and npx read a
+//                                                                   project's manifest and its installed bins
 //     venture.json                                                 .naive/business.json
 //     naive.config.json                                            .naive/config.json
 //     provenance.jsonl                                             .naive/history/provenance.jsonl
@@ -131,9 +133,13 @@ export const RULES = `${HIDDEN}/rules`;
 export const HISTORY = `${HIDDEN}/history`;
 /** The names the hidden layout reserves inside .naive/, so no internal of the store can collide with a record's place. */
 export const RESERVED = ["business.json", "config.json", "records", "rules", "history", "releases"] as const;
-/** What stays visible at the top of a venture on the hidden layout: the rules any harness reads (section 5.1) and
- *  the folders that hold no record. Everything else moves into the hidden store. */
-export const VISIBLE = new Set(["AGENTS.md", "README.md", ".gitignore", ".claude", ".cursor", ".mcp.json", ".git", "node_modules", "repo", CODEBASE]);
+/** What stays visible at the top of a venture on the hidden layout: the rules any harness reads (section 5.1), the
+ *  folders that hold no record, and the npm manifest with its lockfiles. The manifest stays because npm and npx read
+ *  a project's manifest only at its root: `.mcp.json` runs the store's one door as `npx naive mcp` with the business
+ *  folder as its working directory, and npx finds the `naive` bin in `./node_modules/.bin` and its ancestors, never
+ *  in a folder below. Everything else moves into the hidden store. */
+export const VISIBLE = new Set(["AGENTS.md", "README.md", ".gitignore", ".claude", ".cursor", ".mcp.json", ".git", ".vscode",
+  "package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb", "node_modules", "repo", CODEBASE]);
 
 /** The rules for agents, which every harness reads at the top of the folder it works in (the business folder,
  *  section 5.1). The hidden layout leaves an AGENTS.md where it is at any depth instead of filing it in the store,
@@ -219,6 +225,33 @@ export function storeIgnore(layout: Layout): string {
   if (layout !== "hidden") return head + "*\n";
   return head + "# The hidden layout keeps the business itself in here, so only the internals are ignored.\n/*\n" +
     ["/.gitignore", ...RESERVED.map((n) => (n.endsWith(".json") ? `/${n}` : `/${n}/`))].map((p) => `!${p}\n`).join("");
+}
+
+/** What a venture's own `.gitignore` holds, by layout: installed packages, the operating system's clutter, a
+ *  founder's conversations and their supplied originals (EE-070), and a sensitive data stream's activity, of which
+ *  only its stream.json and summary.md are versioned. `create-venture` writes it once, when it makes the venture.
+ *
+ *  On the hidden layout the business itself is under `.naive/`, so this file must not ignore that folder: git never
+ *  descends into an excluded directory, so `.naive/.gitignore` (`storeIgnore`) could not re-include a single record
+ *  of it and the first commit would carry none of the business. The store's own ignore file keeps the internals out
+ *  instead, and the stream patterns here name the place this layout puts a package, `.naive/records/<package>/`. */
+export function ventureIgnore(layout: Layout): string {
+  const hidden = layout === "hidden";
+  // A sensitive stream versions only its stream.json and summary.md (EE-070), checked by check-data-packages.ts.
+  const streams = (base: string) => [`${base}/_streams/*/*`, `!${base}/_streams/*/stream.json`, `!${base}/_streams/*/summary.md`];
+  return [
+    "node_modules/",
+    ...(hidden ? ["# .naive/ is this business, so it is not ignored; the store's own .gitignore keeps its internals out."] : [`${HIDDEN}/`]),
+    ".DS_Store",
+    "# Founder conversations and what is caught in them stay local, in case a redaction misses something.",
+    "**/raw/sources/conversations-*/",
+    "**/raw/sources/diagnosis-*/",
+    "# Founder-supplied originals stay out of git (EE-070).",
+    "**/raw/**/original.*",
+    "# A data stream's activity (bank transactions, CRM events) stays out of git; only its stream.json and summary.md are versioned.",
+    ...(hidden ? streams(`/${RECORDS}/*`) : [...streams("/*"), ...streams(`/${KBASE}/*`)]),
+    "",
+  ].join("\n");
 }
 
 /** The venture-relative physical path of a logical path. */

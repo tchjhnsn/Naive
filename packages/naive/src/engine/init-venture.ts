@@ -25,7 +25,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CODE_OVER_DOCS } from "../core/code-over-docs.ts";
-import { BUSINESS, HIDDEN, KBASE, ventureFile } from "../core/venture-paths.ts";
+import { BUSINESS, HIDDEN, KBASE, storeIgnore, ventureFile } from "../core/venture-paths.ts";
 import { primaryAnatomy } from "./generators/anatomy-cells.ts";
 import { writeRecord, programWriter } from "../store/record-write.ts";
 import { LOCK, claimFolder, release, undo } from "./start-claim.ts";
@@ -117,7 +117,15 @@ if (layout === "hidden") {
   // layers yet, which venture.schema.json refuses. The whole record is written and logged below.
   venture.layout = "hidden";
   mkdirSync(join(dir, HIDDEN), { recursive: true });
-  writeFileSync(join(dir, BUSINESS), JSON.stringify(venture, null, 2) + "\n");
+  // The store's own .gitignore (C-17) is written beside business.json because on this layout the store is the
+  // business: it leaves every place a record moves to in git and keeps the cache, the blob store and the rest of
+  // the internals out. Nothing else writes it until the first release (router/orchestration/releases.ts), and by
+  // then the first commit has happened. Every other layout keeps the lazy write it always had.
+  const firstFiles: [string, string][] = [
+    [BUSINESS, JSON.stringify(venture, null, 2) + "\n"],
+    [join(HIDDEN, ".gitignore"), storeIgnore("hidden")],
+  ];
+  for (const [path, body] of firstFiles) writeFileSync(join(dir, path), body);
 }
 if (layout === "src") {
   // venture.json first, so every package path below resolves into src/<function>/, then the template's
