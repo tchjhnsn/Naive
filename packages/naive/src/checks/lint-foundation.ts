@@ -6,6 +6,10 @@
 // Rules are fail-open (warn) by default. naive.config.json foundation_lint.rules.<id>.mode
 // set to "fail-closed" makes that rule's findings fail the run (exit 1).
 // Every record is read through ventureFile. A missing or malformed record is skipped.
+// A mission or vision line rests only on a registered bet: a bet whose used_by names foundation/mission or
+// foundation/vision (or mission, vision, or either route with a #field) is a finding unless a person registered it
+// and no verdict refuted it (registered, supported or weakened). The bet's used_by is the citation, so the
+// statements themselves carry no field for it.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
@@ -35,7 +39,20 @@ export const RULES = [
   { id: "icp-no-jobs", description: "An ICP with no jobs", severity: "warn", mode: "fail-open" },
   { id: "alignment-no-check", description: "An alignment principle with no check", severity: "warn", mode: "fail-open" },
   { id: "problem-form-no-icp", description: "A problem form no ICP has", severity: "warn", mode: "fail-open" },
+  { id: "statement-rests-on-unregistered-bet", description: "A mission or vision that rests on a bet no person has registered", severity: "warn", mode: "fail-open" },
 ];
+
+/** The bet statuses a mission or vision line may rest on: a person fixed the claim, and no verdict refuted it. */
+export const STANDING = new Set(["registered", "supported", "weakened"]);
+/** The statements a bet's used_by can name, by route (with or without a #field) or by bare id. */
+const STATEMENTS = ["mission", "vision"] as const;
+
+/** The statement (mission or vision) a bet's used_by entry names, or null. Pure. */
+export function statementOf(entry: unknown): typeof STATEMENTS[number] | null {
+  if (typeof entry !== "string") return null;
+  const head = entry.trim().split("#")[0].replace(/\.json$/, "");
+  return STATEMENTS.find((s) => head === s || head === `foundation/${s}`) ?? null;
+}
 
 // A JSON file at a logical path, or a skip. Never throws. Directories are not records.
 function loadRecord(dir: string, rels: string[]): Loaded {
@@ -62,29 +79,32 @@ function loadRecord(dir: string, rels: string[]): Loaded {
 const isProfile = isLoose;
 const current = (profiles: Profile[]) => profiles.filter((p) => p.status !== "retired");
 
+// The JSON file names directly in a logical folder, sorted, or none when it is no folder.
+function jsonNames(dir: string, rel: string): string[] {
+  const folder = ventureFile(dir, rel);
+  return existsSync(folder) && statSync(folder).isDirectory() ? readdirSync(folder).filter((n) => n.endsWith(".json")).sort() : [];
+}
+
 // foundation/icp/<id>.json when that folder holds profiles, else the single ICP record.
 function icpProfiles(dir: string): { status: Loaded["status"], profiles: Profile[] } {
   try {
-    const folder = ventureFile(dir, "foundation/icp");
-    if (existsSync(folder) && statSync(folder).isDirectory()) {
-      const names = readdirSync(folder).filter((n) => n.endsWith(".json")).sort();
-      if (names.length) {
-        const profiles: Profile[] = [];
-        let skipped = false;
-        for (const name of names) {
-          const rel = `foundation/icp/${name}`;
-          const got = loadRecord(dir, [rel]);
-          if (got.status !== "ok") { skipped = true; continue; }
-          if (Array.isArray(got.value.profiles)) {
-            for (const p of got.value.profiles as unknown[]) {
-              if (isProfile(p)) profiles.push({ ...p, file: rel });
-              else skipped = true;
-            }
-          } else if (typeof got.value.id === "string") profiles.push({ ...got.value, file: rel });
-          else skipped = true;
-        }
-        return { status: (profiles.length || !skipped) ? "ok" : "skipped", profiles };
+    const names = jsonNames(dir, "foundation/icp");
+    if (names.length) {
+      const profiles: Profile[] = [];
+      let skipped = false;
+      for (const name of names) {
+        const rel = `foundation/icp/${name}`;
+        const got = loadRecord(dir, [rel]);
+        if (got.status !== "ok") { skipped = true; continue; }
+        if (Array.isArray(got.value.profiles)) {
+          for (const p of got.value.profiles as unknown[]) {
+            if (isProfile(p)) profiles.push({ ...p, file: rel });
+            else skipped = true;
+          }
+        } else if (typeof got.value.id === "string") profiles.push({ ...got.value, file: rel });
+        else skipped = true;
       }
+      return { status: (profiles.length || !skipped) ? "ok" : "skipped", profiles };
     }
   } catch {
     return { status: "skipped", profiles: [] };
@@ -149,6 +169,20 @@ export function lint(dir: string) {
       if (!isProfile(form) || typeof form.id !== "string" || !form.id || form.status === "dropped") continue;
       if (!claimed.has(form.id)) add("problem-form-no-icp", problem.file, `problem form ${form.id} is on no ICP`, `add ${form.id} to an ICP profile's problem_forms, or drop the form`);
     }
+  }
+
+  // A bet names the records that rest on it in used_by. A mission or vision line rests only on a bet a person registered.
+  let bets: string[] = [];
+  try { bets = jsonNames(dir, "foundation/bets"); } catch { bets = []; }
+  for (const name of bets) {
+    const got = loadRecord(dir, [`foundation/bets/${name}`]);
+    if (got.status !== "ok") continue;
+    const rests = [...new Set((Array.isArray(got.value.used_by) ? got.value.used_by as unknown[] : []).map(statementOf).filter((x) => x !== null))];
+    const status = typeof got.value.status === "string" ? got.value.status : "proposed";
+    if (!rests.length || STANDING.has(status)) continue;
+    const id = typeof got.value.id === "string" && got.value.id ? got.value.id : name.replace(/\.json$/, "");
+    const fix = status === "proposed" ? `a person registers it (naive bets register ${id} --by <person>), or the ${rests.join(" and ")} stops resting on it` : `the ${rests.join(" and ")} stops resting on it, or rests on a bet that stands`;
+    add("statement-rests-on-unregistered-bet", got.file, `the ${rests.join(" and ")} rest${rests.length === 1 ? "s" : ""} on bet ${id}, which is ${status}, not registered`, fix);
   }
 
   const failed = findings.some((x) => x.mode === "fail-closed");

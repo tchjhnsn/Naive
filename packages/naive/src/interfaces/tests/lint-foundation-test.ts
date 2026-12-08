@@ -219,4 +219,29 @@ const problem = (forms: unknown[] = [{ id: "next-step", statement: "The next ste
   expect("an ICP named in core.promised_to counts as named", !rulesOf(cli(dir, "--json")).has("mission-names-no-icp"));
 }
 
+// ---- A mission or vision line rests only on a bet a person registered (the bet names it in used_by).
+{
+  const bet = (id: string, status: string, used_by: string[]) => ({ id, kind: "empirical", statement: `Bet ${id}`, status, used_by });
+  const dir = venture(cleanRecords());
+  put(dir, "foundation/icp.json", icp());
+  put(dir, "foundation/alignment.json", alignment());
+  put(dir, "foundation/problem.json", problem());
+  put(dir, "foundation/bets/fixed.json", bet("fixed", "registered", ["foundation/mission"]));
+  put(dir, "foundation/bets/held-up.json", bet("held-up", "supported", ["foundation/vision#statement"]));
+  put(dir, "foundation/bets/elsewhere.json", bet("elsewhere", "proposed", ["foundation/goals/first-ten"]));
+  const clean = jsonOf(cli(dir, "--json"));
+  expect("bets that stand, and a proposed bet only a goal rests on, are no finding", clean?.findings.length === 0, clean);
+  put(dir, "foundation/bets/draft.json", bet("draft", "proposed", ["foundation/mission#statement", "vision"]));
+  put(dir, "foundation/bets/fell.json", bet("fell", "refuted", ["foundation/vision"]));
+  put(dir, "naive.config.json", { foundation_lint: { rules: { "statement-rests-on-unregistered-bet": { mode: "fail-closed" } } } });
+  const r = cli(dir, "--json");
+  const found = (jsonOf(r)?.findings ?? []).filter((f) => f.rule === "statement-rests-on-unregistered-bet");
+  const draft = found.find((f) => f.file === "foundation/bets/draft.json");
+  const fell = found.find((f) => f.file === "foundation/bets/fell.json");
+  expect("a proposed bet the mission and vision rest on is a finding that names the command to register it",
+    !!draft && /mission and vision rest on bet draft, which is proposed/.test(draft.message) && /naive bets register draft --by <person>/.test(draft.suggestion), draft);
+  expect("a refuted bet the vision rests on is a finding", !!fell && /vision rests on bet fell, which is refuted/.test(fell.message), fell);
+  expect("the rule is fail-closed when the config says so", r.status === 1 && found.length === 2, r.stdout);
+}
+
 process.exit(failed ? 1 : 0);
