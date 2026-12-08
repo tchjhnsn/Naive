@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { kindProblems } from "../../platform/graph/machine.ts";
 import { catalog } from "../documents.ts";
 import {
-  EVENTS, REGISTERED, STATUSES, changedRecords, claimedStatus, document, rungEvents, rungNode, rungStates,
+  EVENTS, REGISTERED, STATUSES, boundViews, claimedStatus, document, rungEdges, rungEvents, rungNode, rungStates,
   transition, unmetStatus, unreadySections, type ArtifactFacts, type RungInput,
 } from "./document.ts";
 
@@ -71,12 +71,32 @@ expect("the projection the kind owns is the approver and whether it went out",
 expect("an artifact that is not a record claims nothing", document.stored?.read("not a record") === null);
 expect("a rung with no artifact fires nothing", rungEvents({ artifact: null, hashes: new Map() }).length === 0);
 
-// Staleness, from the hashes the artifact kept.
+// Staleness, as the edges and the records propagation reads them. The rung hangs on each record it was built
+// from by a `binds` edge pinned to the hash it was built against, and the record's own view carries the hash it
+// has now; `EDGE_RULES.binds` is what compares the two, so nothing here compares a hash.
 const built: ArtifactFacts = { approved_by: "p-maya", built_from: [{ record: "a.json", sha256: "aa" }, { record: "b.json", sha256: "bb" }] };
-expect("nothing moved is nothing changed", changedRecords(built, new Map([["a.json", "aa"], ["b.json", "bb"]])).length === 0);
-expect("a record whose bytes moved is named", changedRecords(built, new Map([["a.json", "zz"], ["b.json", "bb"]])).join() === "a.json");
-expect("a record that is gone is named too", changedRecords(built, new Map([["a.json", "aa"]])).join() === "b.json");
-expect("an entry with no hash is not checked, because nothing recorded what it was", changedRecords({ built_from: [{ record: "a.json" }] }, new Map()).length === 0);
+const one = (artifact: ArtifactFacts, hashes: ReadonlyMap<string, string>) =>
+  (r: string): RungInput => (r === "reading-copy" ? { artifact, hashes } : { artifact: null, hashes: new Map() });
+{
+  const edges = rungEdges(catalog(), "site-copy", one(built, new Map([["a.json", "aa"], ["b.json", "bb"]])));
+  const binds = edges.filter((e) => e.kind === "binds");
+  expect("a rung binds each record it was built from, pinned to the hash it was built against",
+    binds.map((e) => `${e.on}=${e.pin}`).join() === "record/a.json=aa,record/b.json=bb", binds);
+  expect("and requires the rung below it, which the first rung has none of",
+    edges.filter((e) => e.kind === "requires").map((e) => `${e.dependent}>${e.on}`).join()
+      === "document/site-copy#interactive>document/site-copy#reading-copy,document/site-copy#live>document/site-copy#interactive",
+    edges.filter((e) => e.kind === "requires"));
+  expect("an entry with no hash hangs on nothing, because nothing recorded what it was",
+    rungEdges(catalog(), "site-copy", one({ built_from: [{ record: "a.json" }] }, new Map())).filter((e) => e.kind === "binds").length === 0);
+}
+{
+  const views = boundViews(catalog(), "site-copy", one(built, new Map([["a.json", "zz"], ["b.json", "bb"]])));
+  expect("a record's own view carries the hash it has now",
+    views.map((v) => `${v.id}=${v.version}`).join() === "record/a.json=zz,record/b.json=bb", views);
+  expect("a record that is gone is gone, with no hash to compare",
+    boundViews(catalog(), "site-copy", one(built, new Map([["a.json", "aa"]]))).map((v) => `${v.id}=${v.stage}`).join()
+      === "record/a.json=done,record/b.json=gone");
+}
 
 // The ladder of one kind, and the cascade. site-copy climbs reading-copy, interactive, live.
 const c = catalog();

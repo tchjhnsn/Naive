@@ -224,11 +224,8 @@ const readJournal = Effect.fnUntraced(function* (
       seq: typeof value.seq === "number" && Number.isInteger(value.seq) ? value.seq : null, index: 0,
     };
     const decoded = decodeProvenance(value, blobs);
-    out.push({
-      place, line: value,
-      events: decoded.ok ? eventsOf(journal, value, decoded.value) : [],
-      undecoded: decoded.ok ? null : decoded.why,
-    });
+    if (decoded.ok === false) out.push({ place, line: value, events: [], undecoded: decoded.why });
+    else out.push({ place, line: value, events: eventsOf(journal, value, decoded.value), undecoded: null });
   }
   return out;
 });

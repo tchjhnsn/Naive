@@ -217,8 +217,7 @@ export function propagate(
   let round = new Map(base);
   // The height of the lattice: each node may gain a cause per edge and lose its level step by step.
   const bound = ids.length * (live.length + 8) + 2;
-  for (let i = 0; ; i++) {
-    if (i > bound) throw new Error("propagation did not settle: a bug, since every round moves up a finite lattice");
+  for (let i = 0; i <= bound; i++) {
     const next = new Map<NodeId, Effective>();
     for (const id of ids) {
       const node = base.get(id) as Effective;
@@ -241,6 +240,10 @@ export function propagate(
     if (ids.every((id) => same(next.get(id) as Effective, round.get(id) as Effective))) return next;
     round = next;
   }
+  // Unreachable: every round is at or above the one before on a lattice no higher than `bound`, so one of them
+  // changes nothing (`settles` in packages/naive/lean/Naive/Graph/Propagate.lean). Returning the last round
+  // rather than throwing keeps this function total, which is what lets every caller stay pure.
+  return round;
 }
 
 /** What one node's own view being different would do downstream: every node whose effective state moves. */

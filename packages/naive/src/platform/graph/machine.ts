@@ -16,9 +16,9 @@
 //
 // What this file is not. It holds no node's own kind: those are layer B, one file per kind under
 // packages/naive/src/engine/kinds/, and nothing here imports them. It reads and writes nothing. The door that
-// admits a write is packages/naive/src/platform/graph/admit.ts. The timeline, propagation over edges and the
-// checkpoint cache are the files beside this one, and none of them is built yet. `describe` is the pure half every
-// test and generator uses. `register` and `kinds()` hold the kinds the door reads.
+// admits a write is packages/naive/src/platform/graph/admit.ts. The timeline is timeline.ts, propagation over edges
+// is propagate.ts, and the replay over every node with its checkpoint cache is checkpoints.ts, all beside this one.
+// `describe` is the pure half every test and generator uses. `register` and `kinds()` hold the kinds the door reads.
 //
 // Correspondence with the Lean model, which the generated cases check: `Table` is `MachineTable`, `Act` is the part
 // of an actor authority reads (its principal, the system it is, whether it is the party a field names and whether it
