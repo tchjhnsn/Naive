@@ -7,11 +7,17 @@
 //   node packages/naive/src/checks/check-clock.ts [--json]     exit 1 on a finding
 //
 // Tests and fixtures are not checked: a test may read the system clock to compare with. Comment lines are skipped.
+//
+// The files are read through VentureFs (EE-125) and a git that cannot list them fails with CannotRun, so the CLI
+// runs one Effect at the edge.
 
+import { Effect } from "effect";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CannotRun } from "../core/effect/errors.ts";
+import { VentureFs } from "../core/effect/fs.ts";
+import { runMain } from "../core/effect/run.ts";
 
 export type Finding = { readonly file: string; readonly line: number; readonly text: string };
 
@@ -42,18 +48,24 @@ export function findings(file: string, text: string): Finding[] {
 }
 
 /** Checks every tracked module under packages/naive/src in the repository at root. */
-export function check(root: string): Finding[] {
+export const check = Effect.fn("checkClock")(function* (root: string): Effect.fn.Return<Finding[], CannotRun, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
   const listed = spawnSync("git", ["ls-files", "packages/naive/src"], { cwd: root, encoding: "utf8" });
-  if (listed.status !== 0) throw new Error(`git ls-files failed: ${listed.stderr}`);
-  return listed.stdout.split("\n").filter(Boolean).flatMap((f) => findings(f, readFileSync(join(root, f), "utf8")));
-}
+  if (listed.status !== 0) return yield* new CannotRun({ message: `git ls-files failed: ${listed.stderr}` });
+  const out: Finding[] = [];
+  for (const f of listed.stdout.split("\n").filter(Boolean)) {
+    const text = yield* fs.readText(join(root, f)).pipe(Effect.mapError((e) => new CannotRun({ message: e.message, cause: e })));
+    out.push(...findings(f, text));
+  }
+  return out;
+});
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = join(fileURLToPath(new URL(".", import.meta.url)), "../../../..");
-  let found: Finding[];
-  try { found = check(root); } catch (e) { console.error(String(e)); process.exit(2); }
-  if (process.argv.includes("--json")) console.log(JSON.stringify({ ok: found.length === 0, findings: found }, null, 2));
-  else if (found.length === 0) console.log("pass  every module reads business time from the one clock (platform/clock.ts)");
-  else for (const f of found) console.log(`FAIL  ${f.file}:${f.line}  reads the system clock; use now(), nowMs() or nowIso() for business time, wallClock() for elapsed time: ${f.text}`);
-  process.exit(found.length === 0 ? 0 : 1);
+  await runMain(Effect.map(check(root), (found) => {
+    if (process.argv.includes("--json")) console.log(JSON.stringify({ ok: found.length === 0, findings: found }, null, 2));
+    else if (found.length === 0) console.log("pass  every module reads business time from the one clock (platform/clock.ts)");
+    else for (const f of found) console.log(`FAIL  ${f.file}:${f.line}  reads the system clock; use now(), nowMs() or nowIso() for business time, wallClock() for elapsed time: ${f.text}`);
+    if (found.length) process.exitCode = 1;
+  }).pipe(Effect.catchTag("CannotRun", (e) => Effect.sync(() => { console.error(`Error: ${e.message}`); process.exitCode = 2; }))));
 }

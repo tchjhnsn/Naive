@@ -10,7 +10,9 @@ import { join } from "node:path";
 import { hash, mayKnow, visibilityOf } from "../../../engine/visibility.ts";
 import { leaks } from "../../../engine/check-leaks.ts";
 import { audienceErrors } from "../../../engine/check-public.ts";
-import { build } from "./publish-build.ts";
+import { build as buildEffect } from "./publish-build.ts";
+import { runSync } from "../../../core/effect/run.ts";
+const build = (...a: Parameters<typeof buildEffect>) => runSync(buildEffect(...a));
 
 const repo = new URL("../../../../../..", import.meta.url).pathname;
 let failed = 0;

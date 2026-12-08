@@ -39,7 +39,7 @@ import { canonical, glob as routeFileGlob, routes, type RecordRoute } from "../r
 // Caching hook (F-12): the decision list is computed once per router action (packages/naive/src/engine/caching.ts).
 import { memo } from "./caching.ts";
 import { roles as ventureRoles } from "./venture-type.ts";
-import { isPersonRole, knownRoles, loadRoles } from "../roles/roles.ts";
+import { VENTURE_ROLES, isPersonRole, knownRoles, loadRoles } from "../roles/roles.ts";
 import { impact } from "./impact.ts";
 import { mark } from "./stale.ts";
 import { changedReasons, citesOf, stamp } from "./reasons.ts";
@@ -48,6 +48,8 @@ import { readDataModel, schemaNameOf, venturePaths } from "../records/index.ts";
 import { validateFile } from "../records/validate.ts";
 import { writeRecord } from "../store/record-write.ts";
 import { applyTargetPatch } from "./target-parts.ts";
+import { roleAdmission } from "./kinds/role.ts";
+import { actorOf } from "../platform/graph/admit.ts";
 import type { DataModel, DecisionRecord, DecisionRecordReason, DecisionRights, Delegation, People, StrategicFoundation, Venture } from "../records/types/records.d.ts";
 import { now as clockNow, nowMs } from "../platform/clock.ts";
 
@@ -584,6 +586,14 @@ export function merge(dir: string, id: string, { by, role, via = "cli", note, to
     const added = after.filter((l) => !before.includes(l));
     if (added.length) return { ok: false, error: `merging ${id} would make ${rel} not match schema/${schema}; nothing was written:\n${added.join("\n")}` };
   }
+  // A role's status moves only along the role kind's table (packages/naive/src/engine/kinds/role.ts, EE-300): a role
+  // that merges a promote-role decision under a grant is refused by the machine, as an agent is at naive workers promote.
+  for (const [rel, rec] of recs) {
+    if (!new RegExp(`^${VENTURE_ROLES}/[a-z0-9-]+/role\\.json$`).test(rel)) continue;
+    const f = ventureFile(dir, rel);
+    const admitted = roleAdmission(existsSync(f) ? load(f) : null, rec, actorOf(role ? "agent" : "person", by ?? null));
+    if (admitted.then !== "pass") return { ok: false, error: `merging ${id} is refused, nothing was written: ${admitted.why}` };
+  }
   const files: string[] = [];
   for (const t of targets) {
     // A merge may create the record, in a folder the venture does not have yet.
@@ -755,6 +765,11 @@ export function rollback(dir: string, id: string, to: string | number, { by, via
   const old = (d.versions ?? []).find((v) => v.version === Number(to));
   if (!old) return { ok: false, error: `${id} has no version ${to}` };
   if (old.status !== "decided") return { ok: false, error: `${id} version ${to} was never decided; only a decided version can be restored` };
+  // A rollback decides again, so it asks the table like approve does: a withdrawn decision stays withdrawn.
+  const moved = transition(d.status, d.status === "decided" ? "revise" : "decide", "person");
+  if (moved.refused) return { ok: false, error: `${id}: ${moved.refused.why}` };
+  // An idea a person took off the table is never the answer (EE-211), restored or not.
+  if (withdrawnCandidate(d, old.answer)) return { ok: false, error: `${id} version ${to} answered ${old.answer}, which was withdrawn: put it back with mentura option add (reopen ${id} first if it is decided), then roll back` };
   const n = nextVersion(d);
   const { signer: _claimed, signer_account: _account, ...restored } = old.provenance ?? {};
   const out = { ...n, status: "decided", answer: old.answer, ...(old.options ? { options: old.options } : {}), rolled_back_from: Number(to), provenance: { ...restored, drafted_by: old.provenance?.drafted_by ?? { kind: "person", id: by }, approved_by: by, approved_at: clockNow().toISOString().replace(/\.\d+Z$/, "Z"), phase: load(join(dir, "venture.json")).phase, wording: "own", via } };

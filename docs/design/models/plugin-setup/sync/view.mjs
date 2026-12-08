@@ -1,0 +1,3 @@
+export const title = "Sync link of a working copy";
+export const state = (v) => ({ unlinked: "Not linked", clean: "In step", ahead: "Local changes to push", behind: "Store changes to pull", diverged: "Both changed", conflicted: "Conflict, decision open" })[v.st];
+export const step = (a, f, t) => ({ PersonLinks: "a person links it (device sign-in)", LocalEdit: "someone edits locally", StoreChanges: "the store changes", Pull: "pull", PullMerges: "pull merges cleanly", PullConflicts: "pull finds a same-field conflict", PersonDecidesConflict: "a person decides the conflict", Push: "push", PersonUnlinks: "a person unlinks it" })[a] ?? null;

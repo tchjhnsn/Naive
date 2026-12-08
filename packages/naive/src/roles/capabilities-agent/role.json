@@ -1,0 +1,18 @@
+{
+  "id": "capabilities-agent",
+  "name": "Business capabilities agent",
+  "kind": "agent",
+  "function": "capabilities",
+  "description": "The capabilities function's agent (EE-123): it runs that function's workflows and writes only the routes the function owns. The function's purpose: Write down how the venture's recurring work is done, who owns each process, and learn from every failure so the same work gets faster and breaks less.",
+  "grantable_classes": [],
+  "default_tier": "workhorse",
+  "lint_suites": [],
+  "verified_by": "strategy-lead",
+  "skill": "packages/naive/src/functions/capabilities/agent.md",
+  "pcf": [
+    {
+      "id": "13.0",
+      "raci": "responsible"
+    }
+  ]
+}

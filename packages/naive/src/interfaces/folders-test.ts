@@ -6,6 +6,7 @@
 // person's own file is never touched.
 
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -133,7 +134,12 @@ expect("a page is the document renderer's reading copy: its title block, its sec
   plan.startsWith("# Budget\n") && plan.includes("**Steadfast Coaching**") && plan.includes("Written for ")
   && /\[\^1\]: Source: `finance\/budget\//.test(plan), plan.split("\n").slice(0, 5).join(" / "));
 expect("a fact no record holds yet is a hole on the page, never filled in", plan.includes("**Still to prepare**"));
-expect("a page carries no section marker, because the read-back that reads them is not built", !plan.includes("<!-- naive:"));
+expect("each section is wrapped in the markers the read-back matches an edit by, and the page says which kind it renders",
+  plan.includes("<!-- naive:section lines -->") && plan.includes("<!-- naive:end -->")
+  && plan.trimEnd().endsWith("<!-- naive:document budget -->"), plan.split("\n").filter((l) => l.startsWith("<!-- ")).join(" / "));
+expect("no marker names a record path, so no line of the page runs to the width of the records it reads",
+  !plan.includes("<!-- naive:rows") && plan.split("\n").filter((l) => l.startsWith("<!-- ")).every((l) => l.length < 60),
+  plan.split("\n").filter((l) => l.startsWith("<!-- ")).map((l) => l.length).join(", "));
 
 const questions = first.pages.filter((p) => p.kind === "decision");
 expect("each open question appears once, and only the open ones", questions.length === 5, questions.map((q) => q.path).join(", "));
@@ -147,8 +153,12 @@ expect("a page a document kind does not cover is a plain record page a person ca
   readFileSync(join(dir, `Finance/${DECISIONS}/Card on file.md`), "utf8").includes("naive decide card-on-file"));
 
 expect("the marker lives in the hidden store and names every file the run wrote", existsSync(join(dir, MARKER)) && MARKER.startsWith(".naive/"));
-const marked = (JSON.parse(readFileSync(join(dir, MARKER), "utf8")) as { wrote: string[] }).wrote;
+const markerBody = JSON.parse(readFileSync(join(dir, MARKER), "utf8")) as { wrote: string[]; pages: Record<string, string> };
+const marked = markerBody.wrote;
 expect("the marker names the pages and nothing else", marked.join(",") === [...paths].sort().join(","), `${marked.length} marked, ${paths.length} pages`);
+expect("the marker records the words it left on each page, so the read-back can tell an edit from a record that moved",
+  marked.every((p) => markerBody.pages[p] === createHash("sha256").update(readFileSync(join(dir, p), "utf8")).digest("hex")),
+  marked.filter((p) => markerBody.pages[p] !== createHash("sha256").update(readFileSync(join(dir, p), "utf8")).digest("hex")).join(", "));
 expect("a person reads what the run did, folder by folder", report(first)[0].includes("in 12 folders") && report(first).some((l) => l.startsWith("  Strategy/:")), report(first).slice(0, 2).join(" / "));
 
 // A rerun: the pages say the same thing, so nothing is written again.

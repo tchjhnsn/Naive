@@ -18,6 +18,7 @@ import { deployerReach, intersectWrites, narrowWrites, reachRefusal, roleReach, 
 import { loadRoles } from "../../roles/roles.ts";
 import { controlsActivation, countWorkers, deploy, deployPlan, move, movePlan, promote, readWorkers, rolePlan, shipped, ttlMillis, workerId, workerWriteRefusal, writeRole } from "../../engine/agents/workers.ts";
 import type { DeployContext } from "../../engine/agents/workers.ts";
+import { approve, merge, propose } from "../../engine/decisions.ts";
 import { frameworkCells } from "../../engine/anatomy/framework.ts";
 import { buildGraph, toJson, type ElementGraph, type GraphInput } from "../../engine/element-graph.ts";
 import type { AnatomyParts, AnatomyProfiles, Worker } from "../../records/types/records.d.ts";
@@ -313,6 +314,13 @@ try {
   writeFileSync(join(dir, "people/people.json"), JSON.stringify({ venture: "lab", mode: "solo", people: [{ id: "ana", name: PERSON, role: "founder" }] }, null, 2));
   const accepted = runSync(promote(dir, "pricing-analyst", PERSON));
   expect("a person accepts, and the role becomes durable", accepted.status === "durable" && (JSON.parse(readFileSync(join(dir, "governance/roles/pricing-analyst/role.json"), "utf8")) as { status?: string }).status === "durable", accepted);
+  // A merge that would move the role along a row the role kind lacks is refused, for a person too: durable never goes back to temporary.
+  const back = propose(dir, { at: "governance", id: "demote-pricing-analyst", question: "Make pricing-analyst temporary again?", options: ["temporary", "durable"],
+    applies_to: [{ file: "governance/roles/pricing-analyst/role.json", field: "status" }] }, { agentId: "strategy-lead", via: "cli" });
+  const decided = back.ok ? approve(dir, "demote-pricing-analyst", { by: PERSON, answer: "temporary" }) : back;
+  const demoted = decided.ok ? merge(dir, "demote-pricing-analyst", { by: PERSON }) : decided;
+  expect("merging a decision that moves a role against the role kind's table is refused, and the role stays durable", !demoted.ok && /does not go from durable to temporary/.test(demoted.error ?? "")
+    && (JSON.parse(readFileSync(join(dir, "governance/roles/pricing-analyst/role.json"), "utf8")) as { status?: string }).status === "durable", demoted);
   expect("every worker record still validates", runSync(readWorkers(dir)).length === 8);
 }
 catch (e) { expect("the test ran", false, e instanceof Error ? e.stack ?? e.message : String(e)); }

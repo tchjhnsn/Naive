@@ -9,10 +9,15 @@
 //
 // It reads words, so it is a lint: a clause that only mentions a file, with no write verb before it, passes,
 // and a write described without a verb is not caught (not built).
+//
+// The files are read through VentureFs (EE-125), and the CLI runs that one Effect at the edge.
 
+import { Effect } from "effect";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { CannotRun } from "../core/effect/errors.ts";
+import { VentureFs } from "../core/effect/fs.ts";
+import { runMain } from "../core/effect/run.ts";
 import { globRegExp } from "../records/index.ts";
 import { routes } from "../records/routes/routes.ts";
 
@@ -59,17 +64,29 @@ export function filesUnder(root: string): string[] {
   return tracked.split("\n").filter((f) => f && !f.startsWith("repos/")).sort();
 }
 
+/** Every finding in the skills, function agents and harness adapters of the repository at root. */
+export const checkRouteNotPath = Effect.fn("checkRouteNotPath")(function* (root: string): Effect.fn.Return<{ files: string[], findings: Finding[] }, CannotRun, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const table = writeRoutes();
+  const files = filesUnder(root);
+  const findings: Finding[] = [];
+  for (const f of files) {
+    const text = yield* fs.readText(join(root, f)).pipe(Effect.mapError((e) => new CannotRun({ message: e.message, cause: e })));
+    findings.push(...findingsIn(f, text, table));
+  }
+  return { files, findings };
+});
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const argv = process.argv.slice(2);
   const i = argv.indexOf("--root");
   const root = resolve(i < 0 ? new URL("../../../../", import.meta.url).pathname : argv[i + 1] ?? ".");
-  const table = writeRoutes();
-  const files = filesUnder(root);
-  const findings = files.flatMap((f) => findingsIn(f, readFileSync(join(root, f), "utf8"), table));
-  if (argv.includes("--json")) console.log(JSON.stringify({ files: files.length, findings }, null, 2));
-  else {
-    for (const f of findings) console.log(`FAIL  ${f.file}:${f.line}: ${f.path} is written through ${f.routes.join(" or ")}: name the route, not the file`);
-    console.log(`${findings.length ? "fail" : "pass"}  route, not path: ${files.length} skills, agents and adapters read, ${findings.length} lines name a record file to write instead of its route`);
-  }
-  process.exit(findings.length ? 1 : 0);
+  await runMain(Effect.map(checkRouteNotPath(root), ({ files, findings }) => {
+    if (argv.includes("--json")) console.log(JSON.stringify({ files: files.length, findings }, null, 2));
+    else {
+      for (const f of findings) console.log(`FAIL  ${f.file}:${f.line}: ${f.path} is written through ${f.routes.join(" or ")}: name the route, not the file`);
+      console.log(`${findings.length ? "fail" : "pass"}  route, not path: ${files.length} skills, agents and adapters read, ${findings.length} lines name a record file to write instead of its route`);
+    }
+    if (findings.length) process.exitCode = 1;
+  }));
 }

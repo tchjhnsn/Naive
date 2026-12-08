@@ -40,7 +40,7 @@ const json = (v: unknown) => JSON.stringify(v, null, 2) + "\n";
 const stub = (over: Partial<Role> = {}): Role => ({ id: "stub-role", name: "Stub", kind: "agent", description: "A role for the test.", ...over } as Role);
 const roles = loadRoles();
 const architect = roles.get("architect") as Role;
-const pdl = roles.get("product-design-lead") as Role;
+const productsAgent = roles.get("products-agent") as Role;
 
 // The default program, with no venture.
 const clean = await run(runProgram(defaultProgram(stub({ artifacts: [{ document_kind: "adr" }, { record_type: "product-capability" }], reads: ["goal"], lint_suites: ["product/lint"] })), stub(), input(), AT));
@@ -105,18 +105,18 @@ t("architect: an ADR built from no decision record is a protocol error", has(arc
 const archGone = await arch({ [`${V}/artifacts/adr-reading-copy.json`]: adr(["decisions/gone.decision.json"]) });
 t("architect: an ADR built from a decision the venture does not have is a protocol error", has(archGone, "adr-cites-decision", "error", /gone\.decision\.json/), archGone);
 
-// The product and design lead's role.ts: every live or building capability names a goal that exists.
-const pdlProgram = await Effect.runPromise(importProgram(programFile("product-design-lead") as string, "product-design-lead"));
+// The products agent's role.ts: every live or building capability names a goal that exists.
+const productsProgram = await Effect.runPromise(importProgram(programFile("products-agent") as string, "products-agent"));
 const cap = (id: string, over: Record<string, unknown> = {}) => [`${V}/product/capabilities/${id}.json`, json({ id, name: id, product: "cli", kind: "capability", parent: null, owner: "x", status: "live", ...over })];
-const pdlLines = await run(runProgram(pdlProgram, pdl, input({ venture: V, runSuite: suites([]) }), AT), Object.fromEntries([
+const productsLines = await run(runProgram(productsProgram, productsAgent, input({ venture: V, runSuite: suites([]) }), AT), Object.fromEntries([
   [`${V}/foundation/goals/scale.json`, json({ id: "scale" })],
   cap("served", { goals: ["scale/weekly-users"] }), cap("unserved"), cap("dangling", { goals: ["growth"] }),
   cap("group", { kind: "category" }), cap("old", { status: "retired" }),
 ]));
-const about = (rule: string) => pdlLines.filter((l) => l.rule === rule).map((l) => l.artifact).join(",");
-t("product-design-lead: a capability with no goal is a design warning", about("capability-names-goal") === "product/capabilities/unserved.json" && has(pdlLines, "capability-names-goal", "warn"), pdlLines);
-t("product-design-lead: a goal the venture lacks is a protocol error", about("capability-goal-exists") === "product/capabilities/dangling.json" && has(pdlLines, "capability-goal-exists", "error", /growth/), pdlLines);
-t("product-design-lead: a goal/measure resolves by its goal, and a category or retired capability is not asked", !pdlLines.some((l) => /\/(served|group|old)\.json$/.test(l.artifact ?? "")), pdlLines);
+const about = (rule: string) => productsLines.filter((l) => l.rule === rule).map((l) => l.artifact).join(",");
+t("products-agent: a capability with no goal is a design warning", about("capability-names-goal") === "product/capabilities/unserved.json" && has(productsLines, "capability-names-goal", "warn"), productsLines);
+t("products-agent: a goal the venture lacks is a protocol error", about("capability-goal-exists") === "product/capabilities/dangling.json" && has(productsLines, "capability-goal-exists", "error", /growth/), productsLines);
+t("products-agent: a goal/measure resolves by its goal, and a category or retired capability is not asked", !productsLines.some((l) => /\/(served|group|old)\.json$/.test(l.artifact ?? "")), productsLines);
 
 // checkRoles appends every line to the venture's log, against the schema.
 const files = { [`${V}/venture.json`]: json({ id: "v" }), [`${V}/artifacts/adr-reading-copy.json`]: adr(["foundation/problem.json"]) };

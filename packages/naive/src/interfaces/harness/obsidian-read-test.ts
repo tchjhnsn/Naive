@@ -7,6 +7,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mirrorVenture, writeMirror } from "./obsidian.ts";
+import { runPromise } from "../../core/effect/run.ts";
 import { documentEdits, readBack, sectionsOfNote } from "./obsidian-read.ts";
 import { catalog, passagesFrom } from "../../engine/documents.ts";
 
@@ -24,7 +25,7 @@ try {
   const { id, files } = mirrorVenture(dir);
   const mirror = writeMirror(join(tmp, "vault"), id, files);
 
-  expect("an untouched mirror reads back nothing", (await readBack(dir, mirror, { dryRun: true })).length === 0);
+  expect("an untouched mirror reads back nothing", (await runPromise(readBack(dir, mirror, { dryRun: true }))).length === 0);
 
   const planPath = join(mirror, "01 Strategy/Business plan.md");
   const plan = readFileSync(planPath, "utf8");
@@ -35,7 +36,7 @@ try {
   expect("the test's three edits all landed in the note", edited !== plan && edited.includes("We ask for nothing yet.") && edited.includes("After the kids") && / 199 \| USD/.test(edited));
   writeFileSync(planPath, edited);
 
-  const dry = await readBack(dir, mirror, { dryRun: true });
+  const dry = await runPromise(readBack(dir, mirror, { dryRun: true }));
   const planResult = dry.find((r) => r.kind === "business-plan");
   const routes = (planResult?.written ?? []).map((w) => `${w.route} (${w.fields.join(",")})`).sort();
   expect("only the edited document reads back", dry.length === 1 && !!planResult && planResult.refused.length === 0);
@@ -61,11 +62,11 @@ try {
   const pagerPath = join(mirror, "01 Strategy/One-pager.md");
   const pager = readFileSync(pagerPath, "utf8");
   writeFileSync(pagerPath, pager.replace("I stopped training after the kids,", "Since the kids I stopped training,"));
-  const clash = await readBack(dir, mirror, { dryRun: true });
+  const clash = await runPromise(readBack(dir, mirror, { dryRun: true }));
   expect("two notes that change one field differently are both refused", clash.filter((r) => r.refused.some((x) => /another note changes statement/.test(x.why))).length === 2);
   writeFileSync(pagerPath, pager);
 
-  const real = await readBack(dir, mirror);
+  const real = await runPromise(readBack(dir, mirror));
   const written = real.find((r) => r.kind === "business-plan");
   expect("a real run writes each record once, live, as the person", !!written && written.written.length === 3 && written.written.every((w) => !w.draft) && written.failed.length === 0);
   expect("the price is a number in the record", JSON.parse(readFileSync(join(dir, "service-delivery/offers/monthly-coaching.json"), "utf8")).price === 199);
@@ -77,7 +78,7 @@ try {
 
   // Mirrored again, the business reads back nothing: the edits are the records now.
   writeMirror(join(tmp, "vault"), id, mirrorVenture(dir).files);
-  expect("a fresh mirror after the read-back reads back nothing", (await readBack(dir, mirror, { dryRun: true })).length === 0);
+  expect("a fresh mirror after the read-back reads back nothing", (await runPromise(readBack(dir, mirror, { dryRun: true }))).length === 0);
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }

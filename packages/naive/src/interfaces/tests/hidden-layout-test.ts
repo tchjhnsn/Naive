@@ -14,9 +14,11 @@ import { entries } from "../../core/provenance.ts";
 import { readBlob } from "../../core/blobs.ts";
 import { scopeOf } from "../../core/scope.ts";
 import { BUSINESS, HIDDEN, HIDDEN_CONFIG, HISTORY, RECORDS, RULES, layoutOf, logical, logicalFiles, physical, storeIgnore, ventureFile } from "../../core/venture-paths.ts";
-import { syncable, syncablePaths } from "../../engine/sync.ts";
+import { syncable, syncablePaths as syncablePathsEffect } from "../../engine/sync.ts";
+import { runSync } from "../../core/effect/run.ts";
 import { call } from "../../router/router.ts";
 import { routes } from "../../records/routes/routes.ts";
+const syncablePaths = (dir: string): string[] => runSync(syncablePathsEffect(dir));
 
 const repo = new URL("../../../../..", import.meta.url).pathname;
 let failed = 0;

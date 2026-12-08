@@ -1,12 +1,13 @@
 {
-  "id": "product-design-lead",
-  "name": "Product and design lead (product manager)",
+  "id": "products-agent",
+  "name": "Products and services agent",
   "aliases": [
+    "product-design-lead",
     "product-manager"
   ],
   "kind": "agent",
   "function": "products",
-  "description": "Owns what the product is and for whom.",
+  "description": "The products function's agent (EE-123): it owns what the product is and for whom. It decides what to build for whom, checks each risk before building it, keeps the product cards and bug list true, runs the function's workflows and writes only the routes its function owns.",
   "grantable_classes": [
     "experience-design",
     "domain-fact"
@@ -19,7 +20,7 @@
   "also_verified_by": [
     "founder"
   ],
-  "skill": "packages/naive/library/packages/product/skill/SKILL.md",
+  "skill": "packages/naive/src/functions/products/agent.md",
   "pcf": [
     {
       "id": "2.0",

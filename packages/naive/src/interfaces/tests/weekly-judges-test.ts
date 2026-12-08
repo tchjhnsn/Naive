@@ -16,7 +16,7 @@ import { workflowsOf, type DueWorkflow } from "../../engine/due.ts";
 import { sessionOf, type Step } from "../../engine/run-proof.ts";
 import { judgeStep, type JudgeStepOutcome } from "../../engine/step-judge.ts";
 import { failedTwice, walk } from "../../engine/weekly-judges.ts";
-import { runWorkflow } from "../../engine/workflow-run.ts";
+import { finished, runWorkflow } from "../../engine/workflow-run.ts";
 
 let failed = 0;
 const expect = (name: string, ok: boolean, detail: unknown = ""): void => { console.log(`${ok ? "pass" : "FAIL"}  ${name}${ok ? "" : `  ${JSON.stringify(detail).slice(0, 900)}`}`); if (!ok) failed++; };
@@ -145,7 +145,7 @@ try {
   await put("operations/handoff/fix-invoices", { id: "fix-invoices", title: "Fix invoice totals", venture: "v", role: "builder", brief: "fix-invoices.md", decision_classes: ["implementation-detail"], done_criteria: [{ id: "tests", kind: "conformance", check: "npm test" }], status: "done", attempts: 1, max_attempts: 3, run_cap: "2h" });
   say({ "customer-visible": nl(0.05), "data-loss": nl(0.02), "reversed-door": nl(0.01), requested: nl(0.03) });
   const run = async () => {
-    const r = await runWorkflow(dir, "capabilities/postmortem", { harness: `${process.execPath} ${harness}`, log: () => {} });
+    const r = finished(await runWorkflow(dir, "capabilities/postmortem", { harness: `${process.execPath} ${harness}`, log: () => {} }));
     return { r, by: new Map((r.run.results ?? []).map((x) => [x.step, x])), handed: (lines(ran) as { run: string; step: string; prompt: string }[]).filter((x) => x.run === r.run.run) };
   };
   const p1 = await run();

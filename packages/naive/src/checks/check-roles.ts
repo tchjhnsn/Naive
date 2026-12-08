@@ -11,7 +11,7 @@
 //     researcher) and never the role itself;
 //   - ids and aliases are unique: no alias is another role's id or alias, in the library or once a venture's roles
 //     overlay it (a venture role with a library role's id replaces that role, which is the overlay); an alias may be
-//     the id of a role that extends the alias's role (Naive's product-manager extends product-design-lead);
+//     the id of a role that extends the alias's role (Naive's product-manager extends products-agent);
 //   - a person role grants no agent tier: its default_tier, when it has one, is person;
 //   - each role a merged role names in merged_from is a known role, not itself and not a person role, and a temporary
 //     role names who proposed it and when (the schema, EE-235);

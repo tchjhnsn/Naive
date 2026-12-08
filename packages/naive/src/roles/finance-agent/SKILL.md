@@ -11,4 +11,4 @@ An agent holds this role. Act only within the decision classes delegation grants
 
 Function: finance. Default tier: workhorse. Verified by: founder. Classes it may be granted: spend-register-upkeep, cancel-or-downgrade.
 
-The role's work draws on `packages/naive/library/packages/finance/skill/SKILL.md`.
+The role's work draws on `packages/naive/src/functions/finance/agent.md`, the function module's own instructions, and on `packages/naive/library/packages/finance/skill/SKILL.md`.
