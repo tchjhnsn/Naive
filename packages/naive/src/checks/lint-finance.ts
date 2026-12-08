@@ -15,9 +15,9 @@
 //   finance/costs.json                   optional cost by point name, when the point has no cost of its own
 //   finance/metrics.json                 metrics and a numeric target per phase
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { logical, ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, logical, ventureFile } from "../core/venture-paths.ts";
 
 const PHASES = ["discovery", "validation", "beachhead", "scale", "platform"];
 const PRICING = ["validation/pricing.json", "purpose/validation/pricing.json"];
@@ -56,7 +56,7 @@ function decisionFiles(dir: string) {
       const p = join(d, e.name);
       if (e.isDirectory()) {
         if (/^[._]/.test(e.name) || ["node_modules", "repo", "codebase"].includes(e.name)) continue;
-        if (depth > 0 && existsSync(join(p, "venture.json"))) continue;
+        if (depth > 0 && isVentureDir(p)) continue;
         walk(p, depth + 1);
       } else if (e.name.endsWith(".decision.json") && d.split("/").at(-1) === "decisions") out.push(p);
     }
@@ -184,7 +184,7 @@ export { financeCommands } from "../records/routes/commands.ts";
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.argv[2];
-  if (!dir || !existsSync(ventureFile(dir, "venture.json"))) {
+  if (!dir || !isVentureDir(dir)) {
     console.error("usage: node packages/naive/src/checks/lint-finance.ts <venture dir> [--json]");
     process.exit(2);
   }

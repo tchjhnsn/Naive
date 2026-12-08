@@ -16,7 +16,7 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 
 const PRODUCT_ID = /^[a-z0-9-]+$/;
 
@@ -171,7 +171,7 @@ export { customersLintCommands } from "../records/routes/commands.ts";
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.argv[2];
-  if (!dir || !existsSync(ventureFile(dir, "venture.json"))) { console.error("usage: node packages/naive/src/checks/lint-customers.ts <venture dir> [--json]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/checks/lint-customers.ts <venture dir> [--json]"); process.exit(2); }
   const r = lint(dir);
   if (process.argv.includes("--json")) console.log(JSON.stringify(r, null, 2));
   else {

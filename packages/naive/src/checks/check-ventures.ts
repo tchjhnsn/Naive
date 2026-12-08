@@ -23,9 +23,9 @@
 // (a legal form, or other members) has no governance layer. Warns when a version scope names a vision record the
 // venture does not hold, or a measure that record lacks.
 
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { COMMITTED, isSemver, statusOf } from "../engine/version-scopes.ts";
 import { knownRoutes, measuresOf, namingProblems } from "../engine/time-box-exit.ts";
 import { readDataModel, readSchema, schemaNameOf } from "../records/index.ts";
@@ -45,8 +45,8 @@ const dir = process.argv[2];
 if (!dir) { console.error("usage: node packages/naive/src/checks/check-ventures.ts <dir>"); process.exit(2); }
 const load = <T>(p: string): T => JSON.parse(readFileSync(p, "utf8")) as T;
 // node_modules is skipped, as the other checks skip it: an installed framework carries example ventures.
-const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.name === "node_modules" || e.name.startsWith(".") ? []
-  : e.isDirectory() ? walk(join(d, e.name)) : e.name === "venture.json" ? [join(d, e.name)] : []);
+const walk = (d: string): string[] => [...(isVentureDir(d) ? [d] : []), ...readdirSync(d, { withFileTypes: true })
+  .flatMap((e) => e.name === "node_modules" || e.name.startsWith(".") || !e.isDirectory() ? [] : walk(join(d, e.name)))];
 const jsonIn = (d: string) => existsSync(d) ? readdirSync(d).filter((f) => f.endsWith(".json")).map((f) => join(d, f)) : [];
 const accountsIn = (d: string) => existsSync(d) ? readdirSync(d).map((c) => join(d, c, "account.json")).filter(existsSync) : [];
 // The relationship records that may name a party: accounts, customers, investors and suppliers, each with where it is.
@@ -60,10 +60,10 @@ const relationshipsIn = (root: string, id: string): { at: string, party?: string
 type Loaded = { products: Product[], accounts: Account[], parties: Party[], views: SavedView[], related: { at: string, party?: string }[], capabilities: ProductCapability[], goals: Goal[], requirements: Requirement[], bugs: Bug[], versions: VersionScope[], timeBoxes: TimeBox[], root: string };
 const ventures = new Map<string | null, Venture & Loaded>();
 const errors: string[] = [], warnings: string[] = [];
-for (const f of walk(dir)) {
+for (const root of walk(dir)) {
+  const f = ventureFile(root, "venture.json");
   const v = load<Venture>(f);
   if (ventures.has(v.id)) errors.push(`${f}: duplicate venture id ${v.id}`);
-  const root = dirname(f);
   for (const [k, l] of Object.entries(v.layers ?? {})) if (l && !existsSync(ventureFile(root, l.location))) errors.push(`${v.id}: ${k} layer location ${l.location} not found (relative to the venture folder)`);
   const productFiles = [...jsonIn(ventureFile(root, "product")), ...jsonIn(ventureFile(root, "products"))];
   ventures.set(v.id, { ...v, products: productFiles.map((p) => load<Product>(p)), accounts: accountsIn(ventureFile(root, "accounts")).map((a) => load<Account>(a)),

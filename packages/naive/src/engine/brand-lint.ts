@@ -6,9 +6,9 @@
 // Rules are fail-open (warn) by default. naive.config.json brand_lint.rules.<id>.mode set to
 // "fail-closed" makes a rule's findings fail the run (exit 1).
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { DESIGN_SYSTEM } from "./design-system.ts";
 import { contentFiles } from "./brand.ts";
 import type { DecisionRecord, MarketingDesignSystem } from "../records/types/records.d.ts";
@@ -34,7 +34,7 @@ function decisionFiles(dir: string): string[] {
       const p = join(d, e.name);
       if (e.isDirectory()) {
         if (/^[._]/.test(e.name) || ["node_modules", "repo", "codebase"].includes(e.name)) continue;
-        if (depth > 0 && existsSync(join(p, "venture.json"))) continue;
+        if (depth > 0 && isVentureDir(p)) continue;
         walk(p, depth + 1);
       } else if (e.name.endsWith(".decision.json") && d.split("/").at(-1) === "decisions") out.push(p);
     }
@@ -87,7 +87,7 @@ export function lint(dir: string) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.argv[2];
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/engine/brand-lint.ts <venture dir> [--json]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/engine/brand-lint.ts <venture dir> [--json]"); process.exit(2); }
   const r = lint(dir);
   if (process.argv.includes("--json")) console.log(JSON.stringify(r, null, 2));
   else {

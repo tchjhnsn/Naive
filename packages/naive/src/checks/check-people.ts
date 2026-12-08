@@ -9,7 +9,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { roles as ROLES, types as TYPES } from "../engine/venture-type.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import type { Founder, People, Role, Venture, VentureTypes } from "../records/types/records.d.ts";
 
 /** people/people.json as this check reads it: hats are strings, since a hat that is not a function is a finding. */
@@ -18,8 +18,8 @@ type Roster = Omit<People, "people"> & { people: (Omit<People["people"][number],
 const ws = process.argv[2];
 if (!ws || !existsSync(ws)) { console.error("usage: node packages/naive/src/checks/check-people.ts <workspace>"); process.exit(2); }
 const load = <T>(p: string): T => JSON.parse(readFileSync(p, "utf8")) as T;
-const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.name === "node_modules" || e.name.startsWith(".") ? []
-  : e.isDirectory() ? walk(join(d, e.name)) : e.name === "venture.json" ? [d] : []);
+const walk = (d: string): string[] => [...(isVentureDir(d) ? [d] : []), ...readdirSync(d, { withFileTypes: true })
+  .flatMap((e) => e.name === "node_modules" || e.name.startsWith(".") || !e.isDirectory() ? [] : walk(join(d, e.name)))];
 
 const types = new Map((TYPES() as VentureTypes["types"]).map((t) => [t.id, t]));
 const roles = new Map<string, Role>(ROLES().map((r) => [r.id, r]));
@@ -27,7 +27,7 @@ const errors: string[] = [];
 let ventures = 0, rosters = 0;
 for (const dir of walk(ws)) {
   ventures++;
-  const v = load<Venture>(join(dir, "venture.json"));
+  const v = load<Venture>(ventureFile(dir, "venture.json"));
   const at = (m: string) => errors.push(`${v.id}: ${m}`);
   const type = v.type ? types.get(v.type) : null;
   if (v.type && !type) at(`type ${v.type} is not in packages/naive/src/engine/venture-types.json`);

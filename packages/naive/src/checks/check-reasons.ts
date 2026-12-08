@@ -15,6 +15,7 @@ import { join, relative } from "node:path";
 import { VentureFs } from "../core/effect/fs.ts";
 import { runMain } from "../core/effect/run.ts";
 import { decisions } from "../engine/decisions.ts";
+import { isVentureDirEffect } from "../core/venture-paths-effect.ts";
 
 /** A decision as decisions() lists it, with the cited reasons that changed since approval. */
 type Decided = { id: string, reasons_changed?: { ref: string }[] };
@@ -24,7 +25,7 @@ export type Stale = { readonly dir: string, readonly id: string, readonly ref: s
 /** Every venture at or under d, the nearest one in each branch, skipping dot and underscore folders. */
 const venturesUnder = Effect.fnUntraced(function* (d: string): Effect.fn.Return<string[], never, "naive/VentureFs"> {
   const fs = yield* VentureFs;
-  if (yield* fs.exists(join(d, "venture.json"))) return [d];
+  if (yield* isVentureDirEffect(d)) return [d];
   const out: string[] = [];
   for (const name of yield* fs.list(d).pipe(Effect.orElseSucceed((): string[] => []))) {
     if (name.startsWith(".") || name.startsWith("_") || !(yield* fs.isDirectory(join(d, name)))) continue;

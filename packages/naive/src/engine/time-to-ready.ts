@@ -15,7 +15,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { needNow } from "./need-now.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { git, isHosted } from "../core/runtime.ts";
 import { exitCriteria } from "./canonical.ts";
 import { readDataModel, venturePaths } from "../records/index.ts";
@@ -41,7 +41,7 @@ const glob = (g: string) => new RegExp("^" + g.replace(/[.+^${}()|[\]\\]/g, "\\$
 
 export function timeToReady(dir: string) {
   const model = readDataModel();
-  const v = load(join(dir, "venture.json"));
+  const v = load(ventureFile(dir, "venture.json"));
   const start = day(v.opened) ?? firstSeen(join(dir, "venture.json"));
   const here = files(dir);
   const where = (type: string): string[] => {
@@ -88,7 +88,7 @@ export function timeToReady(dir: string) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.argv[2];
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/engine/time-to-ready.ts <venture dir> [--json]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/engine/time-to-ready.ts <venture dir> [--json]"); process.exit(2); }
   const r = timeToReady(dir);
   if (process.argv.includes("--json")) { console.log(JSON.stringify(r, null, 2)); process.exit(0); }
   console.log(`${r.venture}: started ${r.started}, phase ${r.phase}`);

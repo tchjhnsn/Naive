@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VentureIndustry",
+  "description": "What the business produces, by its current flagship: the fields of venture.json `industry` a person writes through foundation/industry. Anything else in the venture record, such as id, name or phase, is refused.",
+  "type": "object",
+  "minProperties": 1,
+  "properties": {
+    "system": { "enum": ["naics"], "description": "NAICS (North American Industry Classification System), production-oriented. The only system Naive reads, and what a new industry starts as." },
+    "code": { "type": "string", "pattern": "^\\d{2,6}$", "description": "The NAICS 2022 code, two to six digits (packages/naive/src/functions/naics.json)." },
+    "label": { "type": "string", "pattern": "\\S", "description": "The industry in the business's own words. A business with no code yet cannot be labelled: the venture record requires the code." }
+  },
+  "additionalProperties": false
+}

@@ -9,6 +9,7 @@ import type { Json } from "../platform/merge.ts";
 import { readDataModel } from "../records/index.ts";
 import { recordFiles } from "./freshness.ts";
 import { readRecord, syncable, syncablePaths } from "./sync.ts";
+import { isVentureDir } from "../core/venture-paths.ts";
 
 export type RetrievalFormat = "jsonl" | "md";
 
@@ -243,7 +244,7 @@ function markerText(paths: readonly string[]): string {
 export function exportRetrieval(dir: string, out: string, format: RetrievalFormat): ExportSuccess | ExportFailure {
   const venture = resolve(dir);
   const dest = resolve(out);
-  if (!existsSync(join(venture, "venture.json"))) return { ok: false, code: 2, message: USAGE };
+  if (!isVentureDir(venture)) return { ok: false, code: 2, message: USAGE };
   const problem = outsideProblem(venture, dest);
   if (problem) return { ok: false, code: 1, message: problem };
   const { documents, omitted } = documentsIn(venture);

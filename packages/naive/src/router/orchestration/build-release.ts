@@ -11,17 +11,18 @@
 //
 // --port is accepted and ignored, so naive build and naive start can pass the same arguments.
 
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+
+
 import { add, build, exportRelease } from "./releases.ts";
 import { now as clockNow } from "../../platform/clock.ts";
+import { isVentureDir } from "../../core/venture-paths.ts";
 
 const args = process.argv.slice(2);
 const opt = (n: string) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : undefined; };
 const has = (n: string) => args.includes(`--${n}`);
 const values = new Set(["now", "add", "export", "port"].flatMap((n) => { const v = opt(n); return v !== undefined ? [v] : []; }));
 const dir = args.find((a) => !a.startsWith("--") && !values.has(a));
-if (!dir || !existsSync(join(dir, "venture.json"))) {
+if (!dir || !isVentureDir(dir)) {
   console.error("usage: node packages/naive/src/router/orchestration/build-release.ts <venture dir> [--now <iso>] [--json] [--dry-run] | --add <route> | --export <out dir>");
   process.exit(2);
 }

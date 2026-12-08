@@ -53,6 +53,7 @@ import type { Data, Effective, ElementEvent, Feeds, Own, Quality, Scenario, What
 import { freshness } from "./freshness.ts";
 import { functionsOf } from "./research-programs.ts";
 import { now as clockNow } from "../platform/clock.ts";
+import { ventureFile } from "../core/venture-paths.ts";
 
 /** The graph effects read: the element graph without its roles. */
 export const effectsGraph = (input: GraphInput): ElementGraph => buildGraph({ ...input, roles: [], documents: {} });
@@ -192,7 +193,7 @@ const retirementRecords = Effect.fnUntraced(function* (dir: string): Effect.fn.R
 
 /** Reads a venture's evidence at now. */
 export const evidenceOf = Effect.fn("evidenceOf")(function* (dir: string, now: string): Effect.fn.Return<VentureEvidence, NaiveError, "naive/VentureFs"> {
-  yield* readJson(join(dir, "venture.json"));
+  yield* readJson(ventureFile(dir, "venture.json"));
   const writes = (yield* entriesEffect(dir)).flatMap((e) => {
     if (!e.route || !e.at || !LIVE.has(e.activity)) return [];
     const r = resolve(e.route).r;

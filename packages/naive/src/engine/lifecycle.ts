@@ -35,12 +35,12 @@
 // or a decided change-the-thing once the evidence matches. As with proof, a person passes it only with --override and
 // a reason, which the phase change keeps. A venture with no target, or no accepted part, is never held by a gap.
 
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type EntryAgent } from "../core/provenance.ts";
 import { authorFromProcess } from "../terms/authorship.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { writeRecord } from "../store/record-write.ts";
 import { changePhase, type PhaseChanged } from "./freshness.ts";
 import { Effect } from "effect";
@@ -106,7 +106,7 @@ export const playbookOf = Effect.fnUntraced(function* (id: string): Effect.fn.Re
  * @param opts.decidedBy the person deciding the phase change, for the gate's authority item
  */
 export const lifecycle = Effect.fn("lifecycle")(function* (dir: string, { decidedBy }: { decidedBy?: string | null } = {}) {
-  const v = (yield* readJson(join(dir, "venture.json"))) as { id: string; phase: Venture["phase"]; lifecycle_playbook?: string };
+  const v = (yield* readJson(ventureFile(dir, "venture.json"))) as { id: string; phase: Venture["phase"]; lifecycle_playbook?: string };
   const i = PHASES.findIndex((p) => p.id === v.phase);
   // canonical.ts and the telos adapter it falls back to read their records synchronously; they have no Effect path yet.
   const ec = yield* Effect.try({ try: () => exitCriteria(dir, v.phase), catch: (cause) => new IoError({ path: dir, op: `read the ${v.phase} exit criteria of`, cause }) });
@@ -165,7 +165,7 @@ export function meet(dir: string, id: string, { evidence, by }: { evidence?: str
   const resolved = phaseAuthor(by, "only a person can say an exit criterion is met; an agent can propose it");
   if (resolved.ok === false) return { ok: false, error: resolved.error };
   const agent = resolved.agent;
-  const v: { phase: string } = load(join(dir, "venture.json"));
+  const v: { phase: string } = load(ventureFile(dir, "venture.json"));
   const ec = exitCriteria(dir, v.phase);
   if (!ec.file) return { ok: false, error: `the venture has no exit criteria for ${v.phase} yet, so none to meet` };
   const rec: unknown = ec.record;
@@ -314,7 +314,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const [dir, cmd, arg, ...rest] = process.argv.slice(2);
   const all = process.argv.slice(2);
   const opt = (k: string) => { const i = all.indexOf(`--${k}`); return i < 0 ? undefined : all[i + 1]; };
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/engine/lifecycle.ts <venture dir> [meet <criterion> | advance <phase> | recycle <phase> --by <person> --why <text>]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/engine/lifecycle.ts <venture dir> [meet <criterion> | advance <phase> | recycle <phase> --by <person> --why <text>]"); process.exit(2); }
   const named = opt("by");
   const by = named ? authorFromProcess({ via: "cli", by: named }) : undefined;
   const out = <R,>(r: { ok: boolean; error?: string; result?: R }): R => { if (!r.ok || r.result === undefined) { console.error(r.error); process.exit(1); } return r.result; };

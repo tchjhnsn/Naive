@@ -25,7 +25,7 @@ let lists = 0, checked = 0;
 for (const v of walk(dir)) {
   if (!existsSync(ventureFile(v, FILE))) continue;
   lists++;
-  const id = JSON.parse(readFileSync(join(v, "venture.json"), "utf8")).id;
+  const id = JSON.parse(readFileSync(ventureFile(v, "venture.json"), "utf8")).id;
   const ids = new Map(sourcesOf(v).sources.map((s) => [s.id, s]));
   for (const fact of (JSON.parse(readFileSync(ventureFile(v, FILE), "utf8")) as WhereUsed).facts) {
     const where = `${id}: ${fact.id}`;

@@ -21,8 +21,8 @@
 // them in one write, because an agent's write is held for a person and a second write would not see the first. The
 // verdict over the whole test is a person's and is written through the route, not here.
 
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+
 import { actingAgent } from "../../core/provenance.ts";
 import { runSync } from "../../core/effect/run.ts";
 import { CATALOG, experimentById, planFrom, readCatalog } from "../../engine/experiments.ts";
@@ -30,6 +30,7 @@ import { measureVerdict, registrationGaps } from "../../engine/pre-registration.
 import { call } from "../router.ts";
 import type { PreRegistration } from "../../records/types/records.d.ts";
 import { nowIso } from "../../platform/clock.ts";
+import { isVentureDir, ventureFile } from "../../core/venture-paths.ts";
 
 /** What one command answers with. ok false carries why; a write carries the route it landed on. */
 export type PreRegAnswer = { ok: boolean; error?: string; errors?: string[]; result?: unknown };
@@ -41,7 +42,7 @@ const ROUTE = "foundation/pre-registration";
 const route = (id: string) => `${ROUTE}/${id}`;
 const errorOf = (a: { ok: boolean; error?: string }) => a.error ?? "the router refused it";
 /** The venture's id, so the router finds its folder with the folder itself as the workspace. */
-const idOf = (dir: string): string => (JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")) as { id: string }).id;
+const idOf = (dir: string): string => (JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")) as { id: string }).id;
 
 /** Every pre-registration the venture has, or the one named, read through the router. */
 export async function show(dir: string, id?: string): Promise<PreRegList> {
@@ -166,7 +167,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const all = (n: string) => a.flatMap((x, i) => (x === `--${n}` ? [a[i + 1]] : []));
   const json = a.includes("--json");
   const usage = "usage: node packages/naive/src/router/orchestration/pre-registration.ts <venture dir> show [<id>] | draft <id> --experiment <catalog id> | register <id> --by <person> | result <id> --measure <measure>=<value> [--measure <measure>=<value>...] [--evidence <ref>] [--by <person>]";
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error(usage); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error(usage); process.exit(2); }
   const [what = "show", id] = a.filter((x, i) => !x.startsWith("--") && !a[i - 1]?.startsWith("--"));
   const now = opt("now");
   let r: PreRegAnswer;

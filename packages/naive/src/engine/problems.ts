@@ -36,7 +36,7 @@ import { Effect } from "effect";
 import { CannotRun } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
 import { describe, runMain } from "../core/effect/run.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { globRegExp, readDataModel, venturePaths } from "../records/index.ts";
 import { files as ventureFiles } from "../records/routes/routes.ts";
 import { configFor } from "./naive-config.ts";
@@ -368,7 +368,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const json = args.includes("--json");
   const [dir, what = "tree"] = args.filter((a) => !a.startsWith("--"));
-  if (!dir || !existsSync(ventureFile(dir, "venture.json")) || !["tree", "rank"].includes(what)) {
+  if (!dir || !isVentureDir(dir) || !["tree", "rank"].includes(what)) {
     console.error("usage: node packages/naive/src/engine/problems.ts <venture dir> [tree|rank] [--json]");
     process.exit(2);
   }

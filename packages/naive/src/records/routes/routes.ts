@@ -400,7 +400,7 @@ export function allowed(dir: string | null | undefined, actorId: string | null |
 
 const PACKAGE_ROUTE: Readonly<Record<string, string>> = {
   "validation-problem": "foundation/problem", icp: "foundation/icp", telos: "foundation/telos", alignment: "foundation/alignment",
-  goal: "foundation/goals", requirement: "foundation/requirements", "exit-criteria": "foundation/exit-criteria", constraints: "foundation/constraints", "venture-core": "foundation/core",
+  goal: "foundation/goals", requirement: "foundation/requirements", "exit-criteria": "foundation/exit-criteria", constraints: "foundation/constraints", "venture-core": "foundation/core", "venture-industry": "foundation/industry",
   "pre-registration": "foundation/pre-registration", bet: "foundation/bets",
   mission: "foundation/mission", vision: "foundation/vision", values: "foundation/values", "value-proposition": "foundation/value-proposition",
   "market-analysis": "foundation/market-analysis", "business-model": "foundation/business-model", swot: "foundation/swot", "strategic-initiative": "foundation/initiatives",

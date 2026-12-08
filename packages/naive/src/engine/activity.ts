@@ -18,7 +18,7 @@ import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { humanText, transcriptFiles } from "./transcripts.ts";
 import { addDays, localDate, daysBetween, zoneOf, now as clockNow } from "../platform/clock.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { findWorkspace } from "./workspace.ts";
 import { HostedRefusal, isHosted } from "../core/runtime.ts";
 import type { Activity, ActivitySummary, Venture } from "../records/types/records.d.ts";
@@ -38,14 +38,14 @@ export type VentureActivity = { venture: string; dir: string; time_zone: string;
 
 /** The ventures under a root: the root itself when it is one, else every venture.json below it. */
 export function venturesUnder(root: string): FoundVenture[] {
-  if (existsSync(join(root, "venture.json"))) return [ventureAt(root)];
+  if (isVentureDir(root)) return [ventureAt(root)];
   const out: FoundVenture[] = [];
   const visit = (d: string, depth: number) => {
     if (depth > 5 || !existsSync(d)) return;
     for (const e of readdirSync(d, { withFileTypes: true })) {
       if (!e.isDirectory() || [".git", "node_modules", ".naive", "raw", "codebase", "repo"].includes(e.name)) continue;
       const p = join(d, e.name);
-      if (existsSync(join(p, "venture.json"))) out.push(ventureAt(p));
+      if (isVentureDir(p)) out.push(ventureAt(p));
       visit(p, depth + 1);
     }
   };
@@ -53,7 +53,7 @@ export function venturesUnder(root: string): FoundVenture[] {
   return out;
 }
 function ventureAt(dir: string): FoundVenture {
-  const v: Partial<Venture> = readJson(join(dir, "venture.json")) ?? {};
+  const v: Partial<Venture> = readJson(ventureFile(dir, "venture.json")) ?? {};
   return { id: v.id ?? basename(dir), dir: resolve(dir), tz: zoneOf(dir) };
 }
 
@@ -169,7 +169,7 @@ export function writeActivity(result: VentureActivity[], now = clockNow()): stri
 
 function findRoot(from: string): string | null {
   for (let d = resolve(from); ; d = dirname(d)) {
-    if (existsSync(join(d, "venture.json"))) return d;
+    if (isVentureDir(d)) return d;
     if (dirname(d) === d) break;
   }
   return findWorkspace(resolve(from));

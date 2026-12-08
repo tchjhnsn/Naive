@@ -22,7 +22,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 import { entries, type Entry } from "../core/provenance.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import type { PublicAssets, PublicAssetsFacts, RawSource } from "../records/types/records.d.ts";
 
 /** What code reads from a file's bytes: the register's facts without filled_at. */
@@ -208,7 +208,7 @@ export function checkAssets(dir: string) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [dir, mode = "check"] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
   const json = process.argv.includes("--json");
-  if (!dir || !existsSync(join(dir, "venture.json")) || !statSync(dir).isDirectory()) { console.error("usage: node packages/naive/src/engine/assets.ts <venture dir> facts|check [--json]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir) || !statSync(dir).isDirectory()) { console.error("usage: node packages/naive/src/engine/assets.ts <venture dir> facts|check [--json]"); process.exit(2); }
   if (mode === "facts") { const f = facts(dir); console.log(json ? JSON.stringify({ facts: f }, null, 2) : f.map((x) => `${x.path}  ${x.type}${x.width ? ` ${x.width}x${x.height}` : ""}  ${x.bytes} bytes`).join("\n") || "public/ is empty"); process.exit(0); }
   const r = checkAssets(dir);
   if (json) console.log(JSON.stringify(r, null, 2));

@@ -106,7 +106,7 @@ import { frontmatter } from "../engine/check-public.ts";
 import { readVentureDelegation } from "../core/delegation.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { isFunction, programMethods, templateOf } from "../engine/research-programs.ts";
-import { coreOf, statementsIn, withCore } from "../engine/venture-core.ts";
+import { statementsIn, viewOf, withView } from "../engine/venture-views.ts";
 import { telosView } from "../../../../frameworks/telos/adapter.ts";
 import { migrated, scale } from "../engine/canonical.ts";
 import { schemaNameOf } from "../records/index.ts";
@@ -493,7 +493,7 @@ async function callInAction({ venture, route, action, input, actor = "agent", ac
       return { ok: true, result: null, not_found: { note: r.collection === "list" ? `no ${r.record} records yet` : `no ${r.record} record yet`, ...(remote ? { source: src.id } : {}), template: r.template, schema: r.schema, need_now: pub || cut !== null ? null : layout(r, dir).need_now ?? null, skills: fix(r).skills }, ...(pub ? {} : loading), ...asOfMark, ...deprecated };
     };
     if (!found.length) return absent();
-    const parse = (x: Item): unknown => r.view_of ? coreOf(JSON.parse(x.content)) : x.path.endsWith(".json") ? JSON.parse(x.content) : x.path.endsWith(".jsonl") ? x.content.split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l)) : x.content;
+    const parse = (x: Item): unknown => r.view_of ? viewOf(r.record, JSON.parse(x.content)) : x.path.endsWith(".json") ? JSON.parse(x.content) : x.path.endsWith(".jsonl") ? x.content.split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l)) : x.content;
     // Overlay each attribute mastered elsewhere with the value its system of record holds, and
     // cite where it came from. A source that holds nothing for it leaves the record's own value.
     const overlays = new Map<string, Obj>();
@@ -821,7 +821,7 @@ const writeRecordInner = Effect.fnUntraced(function* ({ dir, r, route, requested
     recordHeld = admission.then === "hold";
   }
   const base = r.view_of ? yield* fs.readText(ventureFile(dir, file)) : null;
-  const whole = base && JSON.stringify(withCore(JSON.parse(base), rec), null, 2) + "\n";
+  const whole = base && JSON.stringify(withView(r.record, JSON.parse(base), rec), null, 2) + "\n";
   if (whole) {
     const w = yield* schemaFailureEffect("venture.schema.json", JSON.parse(whole));
     if (w !== null) return { ok: false, error: `${file} does not match packages/naive/src/records/venture.schema.json, so nothing was written:\n${w}`, fix: fix(r) };
@@ -964,7 +964,7 @@ const writeRecordInner = Effect.fnUntraced(function* ({ dir, r, route, requested
         }
       }
     }
-    return { entry: yield* log(held2 ? held2.written : file, draft ? "draft" : provenance.activity ?? "write", r.view_of ? { statements: statementsIn(rec) } : {}) };
+    return { entry: yield* log(held2 ? held2.written : file, draft ? "draft" : provenance.activity ?? "write", r.view_of ? { statements: statementsIn(r.record, rec) } : {}) };
   });
   const committed = yield* (claimBase !== undefined && !held2 ? withRecordLockEffect(dir, file, commit) : commit);
   if (committed.refused) return committed.refused;
@@ -1057,7 +1057,7 @@ async function overview(venture: string | undefined, workspace: string | undefin
   const dir = ventureDir(venture, workspace);
   // callInAction answered "no venture" before reaching here, so dir is found.
   if (!dir) throw new Error(`no venture ${venture}`);
-  const v = load<Venture>(join(dir, "venture.json"));
+  const v = load<Venture>(ventureFile(dir, "venture.json"));
   const slot = async (name: string, f: () => unknown): Promise<Slot> => { try { return { slot: name, data: await f() }; } catch (e) { return { slot: name, error: messageOf(e).split("\n")[0] }; } };
   // Each slot names the shape of the command or record it reads (a parse boundary); a slot whose answer lacks a field fails alone, as before.
   const run = async <T>(route: string): Promise<T> => { const r = await callThrough({ venture, route, action: "run", workspace }, runEffect); if (!r.ok) throw new Error(r.error); return r.result as T; };

@@ -43,7 +43,7 @@ import { VENTURE_ROLES, isPersonRole, knownRoles, loadRoles } from "../roles/rol
 import { impact } from "./impact.ts";
 import { mark } from "./stale.ts";
 import { changedReasons, citesOf, stamp } from "./reasons.ts";
-import { grantBacked, layoutOf, liveGrant, logicalFiles, readDelegation, scopeWithin, ventureFile } from "../core/venture-paths.ts";
+import { grantBacked, isVentureDir, layoutOf, liveGrant, logicalFiles, readDelegation, scopeWithin, ventureFile } from "../core/venture-paths.ts";
 import { readDataModel, schemaNameOf, venturePaths } from "../records/index.ts";
 import { validateFile } from "../records/validate.ts";
 import { writeRecord, type WriteInput } from "../store/record-write.ts";
@@ -411,7 +411,7 @@ export function rank(ds: ResolvedDecision[], phase: string, now = nowMs()): Rank
 }
 
 export function holding(dir: string, file: string): { id: string; why: string } | null {
-  if (!existsSync(join(dir, "venture.json"))) return null;
+  if (!isVentureDir(dir)) return null;
   const record = recordOf(file);
   const m = decisions(dir).decisions.find((d) => d.source === "file" && (d.decides?.path === file || (!d.decides?.path && d.decides?.record === record))
     && (d.render === "waiting" || d.render === "stale" || (d.status === "open" && d.boundary === "fail-closed")));
@@ -426,7 +426,7 @@ export type Undecided = { decision: string; question: string; status: DecisionRe
  *  candidate comes whole, body and all, because this is where the ideas are compared. Reads the decision
  *  files, not the matrix, so a record read costs no more than it did. */
 export function undecidedFor(dir: string, file: string, venture?: string): Undecided[] {
-  if (!existsSync(join(dir, "venture.json"))) return [];
+  if (!isVentureDir(dir)) return [];
   const out: Undecided[] = [];
   // Caching hook (F-12): one action scans the decision files once, however many records it reads.
   const records = memo("decision-records", () => decisionFiles(dir).map((f): [string, DecisionRecord] => [f, load(ventureFile(dir, f))]), { dir });
@@ -450,7 +450,7 @@ const routeGlob = (g: string) => new RegExp("^" + g.replace(/[.+^${}()|[\]\\]/g,
  * write it names, an edit of a live record included, so the lock fails closed; a person corrects the record or decides.
  */
 export function locked(dir: string, route: string, actorId?: string | null): { id: string; question: string } | null {
-  if (!existsSync(join(dir, "venture.json"))) return null;
+  if (!isVentureDir(dir)) return null;
   const files = decisionFiles(dir).map((f): DecisionRecord => load(ventureFile(dir, f)));
   const d = files.find((x) => x.status !== "decided" && x.status !== "withdrawn" && (x.unlocks ?? []).some((u) =>
     (u.routes ?? []).some((g) => routeGlob(canonical(g)).test(canonical(route))) && (!u.for?.length || !actorId || u.for.includes(actorId))));
@@ -831,7 +831,7 @@ export function rollback(dir: string, id: string, to: string | number, { by, via
   if (withdrawnCandidate(d, old.answer)) return { ok: false, error: `${id} version ${to} answered ${old.answer}, which was withdrawn: put it back with mentura option add (reopen ${id} first if it is decided), then roll back` };
   const n = nextVersion(d);
   const { signer: _claimed, signer_account: _account, ...restored } = old.provenance ?? {};
-  const out = { ...n, status: "decided", answer: old.answer, ...(old.options ? { options: old.options } : {}), rolled_back_from: Number(to), provenance: { ...restored, drafted_by: old.provenance?.drafted_by ?? { kind: "person", id: by }, approved_by: by, approved_at: clockNow().toISOString().replace(/\.\d+Z$/, "Z"), phase: load(join(dir, "venture.json")).phase, wording: "own", via } };
+  const out = { ...n, status: "decided", answer: old.answer, ...(old.options ? { options: old.options } : {}), rolled_back_from: Number(to), provenance: { ...restored, drafted_by: old.provenance?.drafted_by ?? { kind: "person", id: by }, approved_by: by, approved_at: clockNow().toISOString().replace(/\.\d+Z$/, "Z"), phase: load(ventureFile(dir, "venture.json")).phase, wording: "own", via } };
   if (old.provenance?.reasons) out.reasons = old.provenance.reasons as DecisionRecordReason[];
   else delete out.reasons;
   const bad = validate(out);
@@ -878,7 +878,7 @@ export function approve(dir: string, id: string, { by, answer, via = "cli", note
   if (!answer && !d.answer) return { ok: false, error: `${id} has no wording to approve; give an answer` };
   const drafted = d.provenance?.drafted_by ?? { kind: "person", id: by };
   const wording = !d.answer || drafted.kind === "framework" ? "own" : answer && answer !== d.answer ? (drafted.kind === "person" && drafted.id === by ? "own" : "changed") : drafted.kind === "person" ? "own" : "approved";
-  const phase = load(join(dir, "venture.json")).phase;
+  const phase = load(ventureFile(dir, "venture.json")).phase;
   // Reasons given at approval join the drafted ones and freeze into this version's provenance, each local
   // citation with its sha256 now. On a later version every reason in d.reasons is inherited and keeps the
   // hash it was frozen at, so a citation that changed since still makes this version stale. A reason given
@@ -1019,7 +1019,7 @@ export function reopen(dir: string, id: string, { by, why, override = false, via
   const got = loaded(ventureFile(dir, file));
   const d: DecisionRecord = got.value;
   if (d.status !== "decided") return { ok: false, error: `${id} is ${d.status}, not decided: there is nothing to reopen` };
-  const phase: string = load(join(dir, "venture.json")).phase;
+  const phase: string = load(ventureFile(dir, "venture.json")).phase;
   const fluid = phase === "discovery" || phase === "validation";
   const oneWay = d.door === "one-way" || (d.class !== undefined && oneWayDoors(dir).has(d.class));
   // The table decides (packages/naive/src/engine/kinds/decision.ts): a late reopen passes only with the override and
@@ -1054,7 +1054,7 @@ export function matrix(r: Pick<Matrix, "decisions" | "phase">): ({ layer: string
 if (import.meta.url === `file://${process.argv[1]}`) {
   const arg = process.argv[2];
   if (!arg) { console.error("usage: node packages/naive/src/engine/decisions.ts <venture or workspace dir> [--json | --md]"); process.exit(2); }
-  const walk = (d: string): string[] => existsSync(join(d, "venture.json")) ? [d] : readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".") && !e.name.startsWith("_")).flatMap((e) => walk(join(d, e.name)));
+  const walk = (d: string): string[] => isVentureDir(d) ? [d] : readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".") && !e.name.startsWith("_")).flatMap((e) => walk(join(d, e.name)));
   const dirs = walk(arg);
   const rs = dirs.map((d) => ({ dir: d, ...decisions(d) }));
   if (process.argv.includes("--json")) console.log(JSON.stringify(rs.length === 1 ? rs[0] : rs, null, 2));

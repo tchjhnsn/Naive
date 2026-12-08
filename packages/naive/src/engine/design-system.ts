@@ -10,8 +10,8 @@
 // change upstream (a retired ICP, a new mission) shows which brand choices to revisit.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { ventureFile } from "../core/venture-paths.ts";
+
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 
 const load = (f: string) => JSON.parse(readFileSync(f, "utf8"));
 const read = (dir: string, rel: string) => (existsSync(ventureFile(dir, rel)) ? load(ventureFile(dir, rel)) : null);
@@ -76,7 +76,7 @@ export function check(dir: string): string[] {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [dir, mode = "inputs"] = process.argv.slice(2);
   const json = process.argv.includes("--json");
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/engine/design-system.ts <venture dir> inputs|check [--json]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/engine/design-system.ts <venture dir> inputs|check [--json]"); process.exit(2); }
   if (mode === "check") {
     const errs = check(dir);
     if (json) console.log(JSON.stringify({ ok: !errs.length, problems: errs }, null, 2));

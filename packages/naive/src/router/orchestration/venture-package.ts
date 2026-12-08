@@ -9,10 +9,11 @@
 //
 // --write renders the readable view into <venture>/package/ (write() in packages/naive/src/engine/packages.ts).
 
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+
 import { packages, request, write } from "../../engine/packages.ts";
 import { route } from "../../functions/strategy/frameworks/idea-map/route.ts";
+import { isVentureDir } from "../../core/venture-paths.ts";
 
 const load = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 
@@ -37,7 +38,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const has = (n: string) => args.includes(`--${n}`);
   if (args[0] === "request") { console.log(JSON.stringify(request(args[1]))); process.exit(0); }
   const dir = args[0];
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/router/orchestration/venture-package.ts <venture> [--raising] [--hiring] [--answers <jev.json>] [--write] [--json] | request <venture>"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/router/orchestration/venture-package.ts <venture> [--raising] [--hiring] [--answers <jev.json>] [--write] [--json] | request <venture>"); process.exit(2); }
   const answersFile = opt("answers");
   const answers = answersFile ? load(answersFile).answers : null;
   const r = venturePackage(dir, { flags: Object.fromEntries(["raising", "hiring"].filter(has).map((k) => [k, true])), answers });

@@ -32,7 +32,7 @@ import { join } from "node:path";
 import { entries as provenance } from "../core/provenance.ts";
 import { decisionFile, decisions, ownScore, PHASES } from "./decisions.ts";
 import { structural, ventureRecords } from "./impact.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { line } from "./detectors.ts";
 import { rank } from "./decision-queue.ts";
 import type { RankedDecision } from "./decisions.ts";
@@ -268,7 +268,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = argv[0];
   const mode = ["update", "rebuild", "read"].find((m) => argv.includes(m)) ?? "update";
   const since = argv.includes("--since") ? argv[argv.indexOf("--since") + 1] : undefined;
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/engine/decision-index.ts <venture dir> [update | rebuild | read] [--since <iso>] [--json]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/engine/decision-index.ts <venture dir> [update | rebuild | read] [--since <iso>] [--json]"); process.exit(2); }
   const idx = mode === "rebuild" ? rebuild(dir) : mode === "read" ? (read(dir) ?? rebuild(dir)) : update(dir, { since });
   const brief = { venture: idx.venture, phase: idx.phase, updated_at: idx.updated_at, last_update: { mode: idx.last_update.mode, events: idx.last_update.events, touched: idx.last_update.touched.length },
     flagged: idx.entries.filter((e) => e.flags.length).map((e) => ({ id: e.id, flags: e.flags.map((f) => f.why) })),

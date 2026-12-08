@@ -28,7 +28,7 @@ import { join } from "node:path";
 import { runPromise } from "../core/effect/run.ts";
 import { noulCall, type JudgeAnswer, type JudgeQuestion } from "../core/judge-protocol.ts";
 import { lineOf, question, questionsBeside } from "../core/judge-questions.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { choiceCall } from "./alignment.ts";
 import { judge, JudgeWithheld } from "./caching.ts";
 import { problemInputs, type Node } from "./problems.ts";
@@ -131,7 +131,7 @@ export async function codeInterview(dir: string, id: string, { cmd, send }: { cm
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [dir, id] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-  if (!dir || !id || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/engine/interview-coding.ts <venture dir> <interview id> [--json]"); process.exit(2); }
+  if (!dir || !id || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/engine/interview-coding.ts <venture dir> <interview id> [--json]"); process.exit(2); }
   const r = await codeInterview(dir, id);
   if (process.argv.includes("--json")) console.log(JSON.stringify(r, null, 2));
   else if ("withheld" in r) console.log(`judge not asked: ${r.withheld}`);

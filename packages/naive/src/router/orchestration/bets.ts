@@ -19,13 +19,14 @@
 // did-not-happen refuted, and mixed weakened. A selection rule is never resolved: it is a value, and `naive bets
 // resolve` says so rather than scoring it.
 
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+
 import { actingAgent } from "../../core/provenance.ts";
 import { brierOf, calibration, registrationGaps, statementForm, statusOf } from "../../engine/bets.ts";
 import { call } from "../router.ts";
 import type { Bet } from "../../records/types/records.d.ts";
 import { nowIso } from "../../platform/clock.ts";
+import { isVentureDir, ventureFile } from "../../core/venture-paths.ts";
 
 /** What one command answers with. ok false carries why; a write carries the route it landed on. */
 export type BetAnswer = { ok: boolean; error?: string; errors?: string[]; result?: unknown };
@@ -43,7 +44,7 @@ const ROUTE = "foundation/bets";
 const route = (id: string) => `${ROUTE}/${id}`;
 const errorOf = (a: { ok: boolean; error?: string }) => a.error ?? "the router refused it";
 /** The venture's id, so the router finds its folder with the folder itself as the workspace. */
-const idOf = (dir: string): string => (JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")) as { id: string }).id;
+const idOf = (dir: string): string => (JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")) as { id: string }).id;
 const isAgent = (by: string | undefined, act: string): string | null => {
   if (!by) return `${act} is a person's: name them with --by <person>`;
   const agent = actingAgent(by);
@@ -195,7 +196,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const all = (n: string) => a.flatMap((x, i) => (x === `--${n}` ? [a[i + 1]] : []));
   const json = a.includes("--json");
   const usage = "usage: node packages/naive/src/router/orchestration/bets.ts <venture dir> show [<id>] | register <id> --by <person> | confidence <id> --p <0..1> --by <person> --data-seen <answer> [--why <text>] | resolve <id> <happened|did-not-happen|mixed|unresolvable> --by <person> [--observed <value>] [--evidence <ref>] [--why <text>] | score";
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error(usage); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error(usage); process.exit(2); }
   const [what = "show", id, outcome] = a.filter((x, i) => !x.startsWith("--") && !a[i - 1]?.startsWith("--"));
   const now = opt("now");
   let r: BetAnswer;

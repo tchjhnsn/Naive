@@ -27,6 +27,7 @@ import { VentureFs } from "../core/effect/fs.ts";
 import { runMain } from "../core/effect/run.ts";
 import { GOALS, SETTLED, readDraftGoals, readGoals, readRequirements, statusOf, type GoalRecord } from "../engine/goals.ts";
 import type { Requirement } from "../records/types/records.d.ts";
+import { isVentureDirEffect } from "../core/venture-paths-effect.ts";
 
 /** What the rules read for one venture. */
 export interface LedgerInputs {
@@ -129,7 +130,7 @@ export const venturesIn = Effect.fn("venturesIn")(function* (dir: string): Effec
   const fs = yield* VentureFs;
   const out: string[] = [];
   const walk = Effect.fnUntraced(function* (d: string): Effect.fn.Return<void, NaiveError, "naive/VentureFs"> {
-    if (yield* fs.exists(join(d, "venture.json"))) out.push(d);
+    if (yield* isVentureDirEffect(d)) out.push(d);
     for (const name of yield* fs.list(d)) {
       if (name === "node_modules" || name.startsWith(".") || name.startsWith("_")) continue;
       if (yield* fs.isDirectory(join(d, name))) yield* walk(join(d, name));

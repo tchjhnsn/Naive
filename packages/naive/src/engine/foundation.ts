@@ -15,7 +15,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { canonicalHome, migrated } from "./canonical.ts";
 import { readDataModel, venturePaths } from "../records/index.ts";
 
@@ -163,7 +163,7 @@ export function problems(dir: string): string[] {
     if (profiles.length > 1 && primaries !== 1) out.push(`icp: ${primaries} primary profiles; exactly one is primary`);
     // promised-to is derived from the ICP; a hand-written one that differs has drifted.
     const p = profiles.find((x) => x.primary) ?? profiles[0];
-    const said = existsSync(join(dir, "venture.json")) ? load(join(dir, "venture.json")).core?.promised_to : undefined;
+    const said = isVentureDir(dir) ? load(ventureFile(dir, "venture.json")).core?.promised_to : undefined;
     if (p && filled(said) && said !== (p.short ?? p.who)) out.push(`venture core.promised_to differs from the ICP's short form ("${p.short ?? p.who}"); it is derived from the ICP`);
   }
   return out;
@@ -172,7 +172,7 @@ export function problems(dir: string): string[] {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const arg = process.argv[2];
   if (!arg) { console.error("usage: node packages/naive/src/engine/foundation.ts <venture or workspace dir> [--json]"); process.exit(2); }
-  const walk = (d: string): string[] => existsSync(join(d, "venture.json")) ? [d] : readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".") && !e.name.startsWith("_")).flatMap((e) => walk(join(d, e.name)));
+  const walk = (d: string): string[] => isVentureDir(d) ? [d] : readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".") && !e.name.startsWith("_")).flatMap((e) => walk(join(d, e.name)));
   const dirs = walk(arg);
   const errs = dirs.flatMap((d) => problems(d).map((p) => `${d}: ${p}`));
   if (process.argv.includes("--json")) console.log(JSON.stringify(dirs.length === 1 ? foundation(dirs[0]) : Object.fromEntries(dirs.map((d) => [d, foundation(d)])), null, 2));

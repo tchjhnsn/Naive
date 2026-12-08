@@ -39,7 +39,7 @@ import { Effect } from "effect";
 import { runMain } from "../../../core/effect/run.ts";
 import { leaks } from "../../../engine/check-leaks.ts";
 import { visibilityOf } from "../../../engine/visibility.ts";
-import { ventureFile } from "../../../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../../../core/venture-paths.ts";
 import { configFor } from "../../../engine/naive-config.ts";
 import { now } from "../../../platform/clock.ts";
 
@@ -108,7 +108,7 @@ export function internalWording(dir: string) {
     try { walk(rel, JSON.parse(readFileSync(f, "utf8")), ""); } catch { /* a record that does not parse has its own check */ }
   }
   // The venture's name and tagline are public by definition (check-public.ts allows them too).
-  const v = existsSync(join(dir, "venture.json")) ? JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")) : {};
+  const v = isVentureDir(dir) ? JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")) : {};
   const allowed = new Set([v.name, v.brand?.tagline].filter(Boolean));
   return found.filter((x) => !allowed.has(x.text));
 }
@@ -163,7 +163,7 @@ export const build = Effect.fnUntraced(function* (channel: string, dir: string, 
   const all = variants(dir);
   const record: BuildRecord = {
     channel,
-    venture: JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")).id ?? null,
+    venture: JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")).id ?? null,
     built_at: now().toISOString(),
     outputs: outputs.map((o) => ({ path: o.path, sha256: sha(readFileSync(o.file)) })),
     sources: all.filter((v) => v.approved).map(({ file, variant_of, approved_by, sha256 }) => ({ file, variant_of, approved_by, sha256 })),

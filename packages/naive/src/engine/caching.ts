@@ -40,7 +40,7 @@ import type { BinaryLike, Hash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { entries as provEntries, type Entry as ProvEntry } from "../core/provenance.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { type CommandResult, envCommand, type HostedRefusal, hostHook, isHosted } from "../core/runtime.ts";
 import { askJudge, commandArgv } from "../core/effect/host.ts";
 import { inputTokens, type JudgeAnswer, type JudgeRequest as ProtocolRequest, type JudgeResponse, readAnswer, requestErrors } from "../core/judge-protocol.ts";
@@ -376,7 +376,7 @@ export function judgeConsented(dir: string | null): boolean {
   try { const j = rawConfig(dir).judge; return j?.send === true && namedPerson(j.set_by); } catch { return false; }
 }
 
-const isVenture = (dir: string | null): dir is string => !!dir && existsSync(join(dir, "venture.json"));
+const isVenture = (dir: string | null): dir is string => !!dir && isVentureDir(dir);
 
 /**
  * The one judge seam (EE-252). Answers a typed request with every answer it can reuse and asks the judge only the rest,
@@ -578,7 +578,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const opt = (n: string) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : undefined; };
   const [cmd, dir] = argv;
   const usage: () => never = () => { console.error(readFileSync(new URL(import.meta.url), "utf8").split("\n").filter((l) => l.startsWith("//   node packages/naive/src/engine/caching.ts")).map((l) => l.slice(5)).join("\n")); process.exit(2); };
-  if (!cmd || !dir || !existsSync(join(dir, "venture.json"))) usage();
+  if (!cmd || !dir || !isVentureDir(dir)) usage();
   const identity = opt("as") ?? null;
   const out = (x: unknown) => console.log(typeof x === "string" ? x : JSON.stringify(x, null, 2));
   if (cmd === "stats") out(stats(dir, { identity }));

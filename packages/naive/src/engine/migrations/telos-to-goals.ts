@@ -12,7 +12,7 @@
 // Every change goes through ctx (packages/naive/src/engine/upgrades.ts).
 
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+
 import { ventureFile } from "../../core/venture-paths.ts";
 import { split, telosFile } from "../../../../../frameworks/telos/adapter.ts";
 import { toScaleGoal } from "../../../../../frameworks/ambition-tier/adapter.ts";
@@ -28,7 +28,7 @@ export const describe = "Splits telos.json into canonical goals and exit criteri
 const json = (x: unknown) => JSON.stringify(x, null, 2) + "\n";
 
 export function apply(dir: string, ctx: Ctx) {
-  const v: Record<string, unknown> & { id?: string; ambition?: string } = JSON.parse(readFileSync(join(dir, "venture.json"), "utf8"));
+  const v: Record<string, unknown> & { id?: string; ambition?: string } = JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8"));
   const old = telosFile(dir);
   const out: Out[] = [];
   if (old) {

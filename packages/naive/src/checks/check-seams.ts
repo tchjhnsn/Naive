@@ -29,6 +29,7 @@
 // that are not Effect yet.
 
 import { Effect } from "effect";
+import { isVentureDirEffect } from "../core/venture-paths-effect.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { CannotRun } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
@@ -153,7 +154,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = args.find((a) => !a.startsWith("--"));
   const main = Effect.gen(function* () {
     const fs = yield* VentureFs;
-    if (!dir || !(yield* fs.exists(`${dir}/venture.json`))) {
+    if (!dir || !(yield* isVentureDirEffect(dir))) {
       return yield* Effect.fail(new CannotRun({ message: "usage: node packages/naive/src/checks/check-seams.ts <venture dir> [--json]" }));
     }
     return sense(dir);

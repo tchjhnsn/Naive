@@ -7,15 +7,16 @@
 // that one Effect at the edge.
 
 import { Effect } from "effect";
-import { join } from "node:path";
+
 import { CannotRun } from "../core/effect/errors.ts";
 import { readJson } from "../core/effect/fs.ts";
 import { runMain } from "../core/effect/run.ts";
 import { judgeConduct, type ConductJudgment } from "../terms/conduct.ts";
+import { ventureFile } from "../core/venture-paths.ts";
 
 /** The conduct judgment on one venture's record. */
 export const checkVentureMode = Effect.fn("checkVentureMode")(function* (dir: string): Effect.fn.Return<ConductJudgment, CannotRun, "naive/VentureFs"> {
-  const raw = yield* readJson(join(dir, "venture.json")).pipe(Effect.mapError(() => new CannotRun({ message: `no venture.json in ${dir}` })));
+  const raw = yield* readJson(ventureFile(dir, "venture.json")).pipe(Effect.mapError(() => new CannotRun({ message: `no venture.json in ${dir}` })));
   return judgeConduct(raw);
 });
 

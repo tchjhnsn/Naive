@@ -21,7 +21,7 @@ import { decisionFile, propose, recordOf } from "./decisions.ts";
 import { HOME } from "./packages.ts";
 import { agentFromEnv, entries as provenance, type Entry } from "../core/provenance.ts";
 import { mark, notify } from "./stale.ts";
-import { layoutOf, logicalFiles, ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, layoutOf, logicalFiles, ventureFile } from "../core/venture-paths.ts";
 import { readDataModel } from "../records/index.ts";
 import { writeRecord } from "../store/record-write.ts";
 
@@ -121,7 +121,7 @@ const summary = (file: string, functions: FunctionImpact[], affected = functions
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [dir, id] = process.argv.slice(2);
-  if (!dir || !id || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/engine/impact.ts <venture dir> <decision id> [--json]"); process.exit(2); }
+  if (!dir || !id || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/engine/impact.ts <venture dir> <decision id> [--json]"); process.exit(2); }
   const r = impact(dir, id, { via: "cli" });
   if (!r.ok) { console.error(r.error); process.exit(1); }
   const result = r.result;

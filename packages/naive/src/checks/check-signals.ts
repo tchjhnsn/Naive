@@ -44,7 +44,7 @@ import { Effect } from "effect";
 import type { IoError } from "../core/effect/errors.ts";
 import { runPromise } from "../core/effect/run.ts";
 import { canonicalJson } from "../core/signal-id.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { routes } from "../records/routes/routes.ts";
 import { validateValue } from "../records/validate.ts";
 import { kitsEffect } from "../engine/kits.ts";
@@ -405,7 +405,7 @@ async function checkExamples(): Promise<Report> {
 
 /** What one folder is, and its check. */
 export async function checkDir(dir: string, naive: readonly SignalType[]): Promise<Report> {
-  if (existsSync(join(dir, "venture.json"))) return checkVenture(dir, dir, naive);
+  if (isVentureDir(dir)) return checkVenture(dir, dir, naive);
   if (existsSync(join(dir, "signals/types")) && !existsSync(join(dir, "library.json"))) {
     const t = loadTypes(join(dir, "signals/types"), `${dir}/signals/types`);
     const r = checkTypes(t.types, naive);

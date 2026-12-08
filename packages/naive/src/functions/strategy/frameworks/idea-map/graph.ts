@@ -40,6 +40,7 @@ import type * as Terms from "../../../../terms/terms.ts";
 import type * as Relations from "../../../../terms/relations.ts";
 import type { Target } from "../../../../terms/relations.ts";
 import { now as clockNow } from "../../../../platform/clock.ts";
+import { isVentureDir, ventureFile } from "../../../../core/venture-paths.ts";
 
 /** A dependency or a stated relation between two ideas: from the idea built on to the idea that builds on it. */
 type Edge = { from: string, to: string, p: number, by: string, relation?: string };
@@ -238,7 +239,7 @@ export function diff(a: { nodes: { id: string, hash: string }[] }, b: { nodes: {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [a, b, c] = process.argv.slice(2);
-  const venture = (d: string) => load(join(d, "venture.json")) as Venture;
+  const venture = (d: string) => load(ventureFile(d, "venture.json")) as Venture;
   const mapOf = (d: string) => parse(readFileSync(join(d, MAP), "utf8"));
   if (a === "request") console.log(JSON.stringify(request(mapOf(b).ideas, venture(b))));
   else if (a === "check" && b) {
@@ -260,7 +261,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const g = build(mapOf(b).ideas, { answers, phase: venture(b).phase, venture: venture(b).id, source: `${MAP}@${sha(readFileSync(join(b, MAP), "utf8")).slice(0, 16)}` });
     writeFileSync(join(b, GRAPH), JSON.stringify(g, null, 2) + "\n");
     console.log(`wrote ${GRAPH}: ${g.nodes.length} ideas, ${g.edges.filter(dependency).length} dependencies, ${g.edges.filter((e) => !dependency(e)).length} other relations, ${g.lanes.filter((l) => l.mode === "sync").length} sync lanes, ${g.lanes.filter((l) => l.mode === "async").length} async; root ${g.root}`);
-  } else if (a && existsSync(join(a, "venture.json"))) {
+  } else if (a && isVentureDir(a)) {
     if (!existsSync(join(a, GRAPH))) { console.error(`${GRAPH} does not exist yet: build it from the idea map (node graph.ts build <venture>)`); process.exit(1); }
     const g = load(join(a, GRAPH)) as IdeaGraph;
     if (process.argv.includes("--json")) console.log(JSON.stringify(g, null, 2));

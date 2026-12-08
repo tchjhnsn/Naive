@@ -21,10 +21,11 @@
 // --json prints the result as JSON.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { accept, adopt, check, CONFIRM, draft, drop, guide, plan, registry, reject, setChannel, stage, updateFramework, upgrade } from "./upgrades.ts";
 import { kitFor } from "./kits.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 
 const argv = process.argv.slice(2);
 const has = (n: string) => argv.includes(`--${n}`);
@@ -46,9 +47,9 @@ if (has("framework")) {
   process.exit(spawnSync("node", [new URL(import.meta.url).pathname, ...rest], { stdio: "inherit" }).status ?? 1);
 }
 
-if (!dirArg || !existsSync(join(dirArg, "venture.json"))) usage();
+if (!dirArg || !isVentureDir(dirArg)) usage();
 const dir = resolve(dirArg);
-const id = JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")).id;
+const id = JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")).id;
 
 const guideVersion = opt("guide"), adoptName = opt("adopt"), dropName = opt("drop");
 

@@ -89,7 +89,7 @@ for (const root of walk(dir)) {
     continue;
   }
   logs++;
-  const id = (JSON.parse(readFileSync(join(root, "venture.json"), "utf8")) as Venture).id;
+  const id = (JSON.parse(readFileSync(ventureFile(root, "venture.json"), "utf8")) as Venture).id;
   let prev: string | null = "genesis", at = "";
   const last = new Map<string, ProvenanceEntry>();
   readFileSync(f, "utf8").split("\n").forEach((l, i) => {

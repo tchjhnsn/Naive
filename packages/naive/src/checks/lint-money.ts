@@ -15,9 +15,9 @@
 // provenance.approved_by or decided_by is a finding, so executed is never silent about a missing
 // approver. An account is money/<id>.json, and it needs an owner string.
 
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { logicalFiles, ventureFile } from "../core/venture-paths.ts";
+import { readFileSync } from "node:fs";
+
+import { isVentureDir, logicalFiles, ventureFile } from "../core/venture-paths.ts";
 
 // The fields this lint reads from a decision, an account or naive.config.json. A record may be malformed, so every
 // leaf is unknown until checked: the generated record types describe valid records, and this lint reads any.
@@ -120,7 +120,7 @@ export { moneyCommands } from "../records/routes/commands.ts";
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.argv[2];
-  if (!dir || dir.startsWith("--") || !existsSync(join(dir, "venture.json"))) {
+  if (!dir || dir.startsWith("--") || !isVentureDir(dir)) {
     console.error("usage: node packages/naive/src/checks/lint-money.ts <venture dir> [--json]");
     process.exit(2);
   }

@@ -16,6 +16,7 @@ import { dirname, join } from "node:path";
 import { namedPerson, rawConfig } from "./naive-config.ts";
 import type { NaiveConfig } from "../records/types/records.d.ts";
 import { now as clockNow } from "../platform/clock.ts";
+import { ventureFile } from "../core/venture-paths.ts";
 
 // An event before it is checked: a caller's input or a line read back from the file.
 type Unchecked = Record<string, unknown>;
@@ -70,7 +71,7 @@ export function refuse(event: Unchecked): string | null {
 export function record(dir: string, input: Unchecked, { now = clockNow() }: { now?: Date } = {}) {
   if (!settings(dir).enabled) return { written: false, why: "telemetry is off (opt in with telemetry.enabled in naive.config.json)" };
   let id = "";
-  try { id = JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")).id ?? ""; } catch {}
+  try { id = JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")).id ?? ""; } catch {}
   const event = { name: input.name, capability: input.capability, at: input.at ?? now.toISOString(), venture: ventureHash(dir, id), session: input.session,
     ...(input.duration_ms !== undefined ? { duration_ms: input.duration_ms } : {}), outcome: input.outcome, ...(input.source ? { source: input.source } : {}) };
   const extra = Object.keys(input).filter((k) => !FIELDS.includes(k));

@@ -10,7 +10,7 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { readSchema } from "../records/index.ts";
 import type { Product, Venture } from "../records/types/records.d.ts";
 
@@ -49,7 +49,7 @@ function files(dir: string): string[] {
 }
 
 export function check(dir: string) {
-  const venture: Partial<Venture> = existsSync(join(dir, "venture.json")) ? JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")) : {};
+  const venture: Partial<Venture> = isVentureDir(dir) ? JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")) : {};
   const publicText = [venture.name, venture.brand?.tagline].filter((t): t is string => Boolean(t));
   const pdir = join(ventureFile(dir, "products"));
   if (existsSync(pdir)) for (const f of readdirSync(pdir).filter((f) => f.endsWith(".json"))) publicText.push((JSON.parse(readFileSync(join(pdir, f), "utf8")) as Product).name ?? "");

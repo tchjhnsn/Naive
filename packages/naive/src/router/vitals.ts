@@ -22,7 +22,7 @@ import { join } from "node:path";
 import { events } from "../core/instrumentation.ts";
 import type { InstrumentEvent } from "../core/instrumentation.ts";
 import { entries } from "../core/provenance.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { now as clockNow, nowMs } from "../platform/clock.ts";
 
 /** One instrumentation event (packages/naive/src/core/instrumentation.ts): a call or a judgment. */
@@ -103,7 +103,7 @@ export function trace(dir: string, session?: string) {
   const v = vitals(dir);
   const start = es.length ? new Date(Math.min(...es.map((e) => Date.parse(e.at) - (e.ms ?? 0)))).toISOString() : clockNow().toISOString();
   const end = es.at(-1)?.at ?? start;
-  return { name: `naive ${JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")).id}${session ? ` ${session}` : ""}`, run_type: "chain", start, end,
+  return { name: `naive ${JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")).id}${session ? ` ${session}` : ""}`, run_type: "chain", start, end,
     inputs: { session: session ?? null }, outputs: { calls: calls.filter((c) => !c.parent).length, judgments: judged.length },
     children: [...calls.filter((c) => !c.parent).map(node), ...judged].sort((a, b) => a.start.localeCompare(b.start)),
     feedback: Object.entries(v.vitals).filter(([, x]) => x.passed !== null).map(([key, x]) => ({ key, score: x.passed ? 1 : 0, comment: `p75 ${x.p75} against ${x.threshold}` })) };
@@ -111,7 +111,7 @@ export function trace(dir: string, session?: string) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.argv[2];
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/router/vitals.ts <venture dir> [--json] [--check] [--trace [--session <id>]]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/router/vitals.ts <venture dir> [--json] [--check] [--trace [--session <id>]]"); process.exit(2); }
   const arg = (n: string): string | undefined => { const i = process.argv.indexOf(`--${n}`); return i >= 0 ? process.argv[i + 1] : undefined; };
   if (process.argv.includes("--trace")) { console.log(JSON.stringify(trace(dir, arg("session")), null, 2)); process.exit(0); }
   const r = vitals(dir);

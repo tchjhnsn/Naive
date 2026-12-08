@@ -16,8 +16,8 @@
 // engine it takes the run's claim first, so a second search of the same pattern while one runs is refused at once
 // (rule one-run) and exits 5, opening nothing.
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+
 import { knobsIn, setKnob, stepsOf } from "../../engine/recipes/knobs.ts";
 import type { KnobValue } from "../../engine/recipes/knobs.ts";
 import { recipeExports } from "../../engine/recipes/sandbox.ts";
@@ -28,6 +28,7 @@ import { activityStep, claimedRun, engineLayer, isDurable, plainStep, runDurable
 import { Refused } from "../../core/effect/errors.ts";
 import { NodeFs } from "../../core/effect/fs.ts";
 import { describe } from "../../core/effect/run.ts";
+import { isVentureDir, ventureFile } from "../../core/venture-paths.ts";
 
 type Reply = { ok: boolean; error?: string; verdict?: string; retried?: boolean; result?: Record<string, unknown>; line?: { dev?: Dev; reason?: string } };
 type Dev = { score: number; tip_score: number | null; margin: number };
@@ -47,7 +48,7 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
 /** Coordinate descent over the knobs of the recipe at a pattern (see the top of this file). */
 export async function search(dir: string, pattern: string, o: SearchOptions = {}, step: DurableStep = plainStep): Promise<SearchResult> {
   const durable = step !== plainStep;
-  const venture = (JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")) as { id: string }).id;
+  const venture = (JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")) as { id: string }).id;
   const route = `recipes/${pattern}`;
   const at = (action: string, input?: unknown) => call({ venture, workspace: dir, route, action, input, ...SEARCHER }) as Promise<Reply>;
   const out: SearchResult = { ok: true, pattern, start: null, tip: null, kept: 0, spent: 0, steps: [], skipped: [], stopped: "" };
@@ -165,7 +166,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const [dir, pattern, ...a] = process.argv.slice(2);
   const opt = (n: string) => { const i = a.indexOf(`--${n}`); return i >= 0 ? a[i + 1] : undefined; };
   const num = (n: string) => (opt(n) === undefined ? undefined : Number(opt(n)));
-  if (!dir || !pattern || !existsSync(join(dir, "venture.json"))) {
+  if (!dir || !pattern || !isVentureDir(dir)) {
     console.error("usage: node packages/naive/src/router/orchestration/recipe-search.ts <venture dir> <pattern> [--factor 2] [--shrinks 2] [--max-writes 200] [--json]");
     process.exit(2);
   }

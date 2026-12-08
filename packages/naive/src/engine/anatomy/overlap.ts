@@ -27,6 +27,7 @@ import { readDataModel } from "../../records/index.ts";
 import { resolve, type SourceMap, type SourceRule } from "../../store/connectors/resolve.ts";
 import { decisionFile, PHASES, propose } from "../decisions.ts";
 import { buildGraph, narrowTo, shippedInput, type ElementGraph, type GraphNode } from "../element-graph.ts";
+import { ventureFile } from "../../core/venture-paths.ts";
 
 /** One write the graph attaches to an element. */
 export type Claim = { readonly record: string; readonly element: string; readonly function: string };
@@ -181,7 +182,7 @@ const textOf = (report: Report): string => [
 
 /** Reads the venture and classifies. With propose, files each open decision that is not already there. */
 export const overlap = Effect.fn("overlap")(function* (dir: string, proposeDecisions: boolean): Effect.fn.Return<Report, NaiveError, "naive/VentureFs"> {
-  const venture = yield* readJson(join(dir, "venture.json"));
+  const venture = yield* readJson(ventureFile(dir, "venture.json"));
   if (!isObject(venture) || !Array.isArray(venture.departments)) return yield* new CannotRun({ message: `${dir}/venture.json lists no function in departments` });
   const listed = venture.departments.filter((d): d is string => typeof d === "string");
   if (!listed.length) return yield* new CannotRun({ message: `${dir}/venture.json lists no function in departments` });

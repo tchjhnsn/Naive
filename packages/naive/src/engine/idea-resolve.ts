@@ -32,6 +32,7 @@ import { writeRecordEffect } from "../store/record-write.ts";
 import { refusedPerson } from "./decisions.ts";
 import type { FounderIdea } from "../records/types/records.d.ts";
 import { now as clockNow } from "../platform/clock.ts";
+import { isVentureDirEffect } from "../core/venture-paths-effect.ts";
 
 /** The resolution an idea carries. */
 export type Resolution = NonNullable<FounderIdea["resolved"]>;
@@ -75,7 +76,7 @@ export const resolveIdeaEffect = Effect.fn("resolveIdeaEffect")(function* (root:
   const dir = resolve(o.venture);
   const venture = relative(ws, dir);
   if (!inside(venture)) return yield* new Refused({ rule: "idea-venture", message: `${o.venture} is not a business inside the workspace ${ws}` });
-  if (!(yield* fs.exists(join(dir, "venture.json")))) return yield* new NotFound({ what: "venture.json", path: dir });
+  if (!(yield* isVentureDirEffect(dir))) return yield* new NotFound({ what: "venture.json", path: dir });
   const refused = yield* Effect.sync(() => refusedPerson(dir, o.by));
   if (refused) return yield* new Refused({ rule: "person-only", message: `only a person resolves an idea into a business: ${refused}` });
   if (o.override && !o.why?.trim()) return yield* new Refused({ rule: "idea-resolved", message: "an override needs the person's reason (--why)" });

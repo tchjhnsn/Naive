@@ -38,6 +38,7 @@
 
 import { join } from "node:path";
 import { Effect } from "effect";
+import { isVentureDirEffect } from "../core/venture-paths-effect.ts";
 import { ventureFile } from "../core/venture-paths.ts";
 import { CannotRun } from "../core/effect/errors.ts";
 import { readJson, VentureFs } from "../core/effect/fs.ts";
@@ -206,7 +207,7 @@ const departmentsOf = (v: unknown): string[] => {
 
 /** Every tool the roles acting in one business require that nothing they may reach answers. Reports, never fails. */
 export const toolGapsIn = Effect.fnUntraced(function* (v: string, id: string) {
-  const departments = departmentsOf(yield* readJson(join(v, "venture.json")).pipe(Effect.orElseSucceed((): unknown => null)));
+  const departments = departmentsOf(yield* readJson(ventureFile(v, "venture.json")).pipe(Effect.orElseSucceed((): unknown => null)));
   const connections = yield* readConnections(v);
   const out: ToolGap[] = [];
   for (const role of yield* rolesActingIn(v, departments)) {
@@ -219,7 +220,7 @@ export const toolGapsIn = Effect.fnUntraced(function* (v: string, id: string) {
 /** Every venture folder at or under d (a folder with a venture.json), skipping node_modules and dot folders. */
 const walk = Effect.fnUntraced(function* (d: string): Effect.fn.Return<string[], never, "naive/VentureFs"> {
   const fs = yield* VentureFs;
-  const out: string[] = (yield* fs.exists(join(d, "venture.json"))) ? [d] : [];
+  const out: string[] = (yield* isVentureDirEffect(d)) ? [d] : [];
   const names = yield* fs.list(d).pipe(Effect.orElseSucceed((): string[] => []));
   for (const name of names) {
     if (name === "node_modules" || name.startsWith(".") || !(yield* fs.isDirectory(join(d, name)))) continue;
@@ -238,7 +239,7 @@ export const checkConnections = Effect.fn("checkConnections")(function* (dir: st
     if (!(yield* fs.exists(dir))) return yield* Effect.fail(new CannotRun({ message: `no such folder: ${dir}` }));
     for (const v of yield* walk(dir)) {
       ventures++;
-      const j = yield* readJson(join(v, "venture.json")).pipe(Effect.orElseSucceed((): unknown => null));
+      const j = yield* readJson(ventureFile(v, "venture.json")).pipe(Effect.orElseSucceed((): unknown => null));
       const id = isObject(j) && typeof j.id === "string" ? j.id : v;
       gaps.push(...(yield* toolGapsIn(v, id)));
       const folder = ventureFile(v, CONNECTIONS);

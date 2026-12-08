@@ -71,7 +71,7 @@
     "packages/naive/src/router/router.ts -> packages/naive/src/engine/goals.ts",
     "packages/naive/src/router/router.ts -> packages/naive/src/engine/research-programs.ts",
     "packages/naive/src/router/router.ts -> packages/naive/src/engine/time-box-span.ts",
-    "packages/naive/src/router/router.ts -> packages/naive/src/engine/venture-core.ts",
+    "packages/naive/src/router/router.ts -> packages/naive/src/engine/venture-views.ts",
     "packages/naive/src/router/router.ts -> packages/naive/src/engine/version-scopes.ts",
     "packages/naive/src/router/router.ts -> packages/naive/src/engine/visibility.ts",
     "packages/naive/src/router/router.ts -> packages/naive/src/engine/workspace-rules.ts",

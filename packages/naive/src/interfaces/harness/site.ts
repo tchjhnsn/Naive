@@ -12,7 +12,7 @@
 
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+
 import { judgeCommand } from "../../engine/caching.ts";
 import { quarantineWhy, screenText } from "../../engine/screen.ts";
 import { envCommand, hostHook, isHosted, missingHook } from "../../core/runtime.ts";
@@ -66,7 +66,7 @@ export async function scan(url: string, { venture = null, flags = {}, pages = 10
     else log(`Jev failed (${j.err.trim().slice(0, 200)}); judging by keywords instead`);
   } else log("no judge (NAIVE_JUDGE_CMD): judging by keywords, which is rougher");
   const facts = factsOf(venture, flags);
-  const result = score(site, { answers, facts, icp, venture: venture ? JSON.parse(readFileSync(join(venture, "venture.json"), "utf8")).id : null });
+  const result = score(site, { answers, facts, icp, venture: venture ? JSON.parse(readFileSync(ventureFile(venture, "venture.json"), "utf8")).id : null });
   if (venture) writeRecord(venture, PRESENCE, result, { agent: programWriter("naive-site-presence", "harness"), activity: existsSync(ventureFile(venture, PRESENCE)) ? "write" : "create", note: `scored the site presence of ${result.site} (${result.judged_by})` });
   return result;
 }

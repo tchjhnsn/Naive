@@ -26,7 +26,7 @@ import { routes, glob, type RecordRoute } from "../records/routes/routes.ts";
 import { CONFIG, pins, readConfig, writeConfig } from "./naive-config.ts";
 import { packages as packageFit } from "./packages.ts";
 import { seedPrograms } from "./research-programs.ts";
-import { logicalFiles, ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, logicalFiles, ventureFile } from "../core/venture-paths.ts";
 import { git as runGit, isHosted, refusedBy } from "../core/runtime.ts";
 import { schemaNameOf } from "../records/index.ts";
 import { validateFile } from "../records/validate.ts";
@@ -106,7 +106,7 @@ async function loadMigration(m: Migration): Promise<LoadedMigration> {
  * migrations, and each package's pin before and after with the package migrations it runs.
  */
 export function plan(dir: string, { reg = registry() }: { reg?: Registry } = {}) {
-  if (!existsSync(join(dir, "venture.json"))) throw new Error(`${dir} is not a venture (no venture.json)`);
+  if (!isVentureDir(dir)) throw new Error(`${dir} is not a venture (no venture.json)`);
   const cfg: NaiveConfig = readConfig(dir);
   const from = versionOf(dir), to = reg.framework;
   const byId = new Map(reg.migrations.map((m) => [m.id, m]));
@@ -121,7 +121,7 @@ export function plan(dir: string, { reg = registry() }: { reg?: Registry } = {})
     return { name, from: was, to: info.version, channel: info.channel, early: !!current[name]?.early, migrations };
   });
   const pending = steps.length > 0 || pkgs.some((p) => !p.missing && (p.from === null || cmp(p.from, p.to) !== 0)) || cfg.naive?.version !== to;
-  return { venture: load(join(dir, "venture.json")).id, from, to, channel: cfg.naive?.channel ?? "stable", steps, packages: pkgs, pending };
+  return { venture: load(ventureFile(dir, "venture.json")).id, from, to, channel: cfg.naive?.channel ?? "stable", steps, packages: pkgs, pending };
 }
 
 // The changes one migration makes, all through here, so a dry run reports them and a real run logs them.

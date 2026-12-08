@@ -14,7 +14,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { approve } from "./decisions.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { writeRecord } from "../store/record-write.ts";
 import { now } from "../platform/clock.ts";
 
@@ -156,7 +156,7 @@ export function inbox(dir: string, owner?: string) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [dir] = process.argv.slice(2).filter((a, i, all) => !a.startsWith("--") && !(i && all[i - 1] === "--owner"));
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/engine/gate-drafts.ts <venture dir> [--owner <role>] [--json]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/engine/gate-drafts.ts <venture dir> [--owner <role>] [--json]"); process.exit(2); }
   const i = process.argv.indexOf("--owner");
   const rows = inbox(dir, i > 0 ? process.argv[i + 1] : undefined);
   if (process.argv.includes("--json")) console.log(JSON.stringify(rows, null, 2));

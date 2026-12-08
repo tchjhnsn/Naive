@@ -46,7 +46,7 @@ import { dirname, join, relative } from "node:path";
 import { call, draftOf, gateOf, glob, layout as routerLayout, resolve, routes, ventureDir } from "./router.ts";
 import { entries as provEntries } from "../core/provenance.ts";
 import { tokens } from "../core/instrumentation.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { readDataModel } from "../records/index.ts";
 import type { Answer, CallArgs, RouteEntry } from "./router.ts";
 import type { TeamPlan } from "../records/types/records.d.ts";
@@ -499,7 +499,7 @@ export async function budget(dir: string) {
 }
 
 async function measureBudget(dir: string) {
-  const v = load(join(dir, "venture.json"));
+  const v = load(ventureFile(dir, "venture.json"));
   const workspace = dirname(dir);
   const set = settings(dir);
   const rows: { route: string; error?: string; limit?: number; used?: number; over?: boolean; largest?: string; advice?: string }[] = [];
@@ -570,7 +570,7 @@ export async function cli(argv: string[], { workspace }: { workspace?: string } 
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [dir, what] = process.argv.slice(2);
-  if (!dir || !existsSync(join(dir, "venture.json")) || what !== "budget") { console.error("usage: node packages/naive/src/router/context.ts <venture dir> budget [--check] [--json]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir) || what !== "budget") { console.error("usage: node packages/naive/src/router/context.ts <venture dir> budget [--check] [--json]"); process.exit(2); }
   const r = await budget(dir);
   if (process.argv.includes("--json")) console.log(JSON.stringify(r, null, 2));
   else {

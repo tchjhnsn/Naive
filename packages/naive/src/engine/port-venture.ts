@@ -25,7 +25,7 @@ import { type Dirent, existsSync, lstatSync, mkdirSync, readdirSync, readFileSyn
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { agentFromEnv, record } from "../core/provenance.ts";
 import { writeRecord } from "../store/record-write.ts";
-import { CODEBASE, ventureFile } from "../core/venture-paths.ts";
+import { CODEBASE, isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { envCommand, git as runGit, hostHook, refusedBy } from "../core/runtime.ts";
 import type { KnowledgeSources } from "../records/types/records.d.ts";
 import { now } from "../platform/clock.ts";
@@ -123,7 +123,7 @@ const readMap = (dir: string): KnowledgeSources => existsSync(ventureFile(dir, M
 /** The planned move of `folder` into the venture at `dir`. Reads both, writes neither. */
 export function planOne(folder: string, dir: string, { to, links = [] }: { to?: string, links?: string[] } = {}) {
   if (!existsSync(folder) || !lstatSync(folder).isDirectory()) throw new Error(`${folder} is not a directory`);
-  if (!existsSync(join(dir, "venture.json"))) throw new Error(`${dir} is not a venture: create one first with naive init`);
+  if (!isVentureDir(dir)) throw new Error(`${dir} is not a venture: create one first with naive init`);
   const src = real(folder);
   const v = real(dir);
   if (inside(v, src)) throw new Error("the venture cannot sit inside the folder it ports");
@@ -156,7 +156,7 @@ export function planOne(folder: string, dir: string, { to, links = [] }: { to?: 
 /** Adds (or replaces) one folder's item in the venture's plan and writes it. */
 export function plan(folder: string, dir: string, opts: { to?: string, links?: string[] } = {}) {
   const item = planOne(folder, dir, opts);
-  const p: PortPlan = readPlan(dir) ?? { venture: JSON.parse(readFileSync(join(dir, "venture.json"), "utf8")).id, items: [] };
+  const p: PortPlan = readPlan(dir) ?? { venture: JSON.parse(readFileSync(ventureFile(dir, "venture.json"), "utf8")).id, items: [] };
   const others = p.items.filter((i) => i.from !== item.from && i.action === "move" && !i.done);
   if (others.some((i) => i.source === item.source)) Object.assign(item, { action: "leave", reason: `another planned move already uses the source id ${item.source}` });
   if (others.some((i) => i.to === item.to)) Object.assign(item, { action: "leave", reason: `another planned move already goes to ${item.to}` });

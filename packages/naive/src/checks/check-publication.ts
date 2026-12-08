@@ -18,7 +18,7 @@
 //
 //   node packages/naive/src/checks/check-publication.ts <workspace or venture dir>
 
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import { isPersonRole, loadRoles } from "../roles/roles.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -36,8 +36,8 @@ function main() {
 const dir = process.argv[2];
 if (!dir) { console.error("usage: node packages/naive/src/checks/check-publication.ts <workspace or venture dir>"); process.exit(2); }
 const load = <T>(p: string | URL): T => JSON.parse(readFileSync(p, "utf8")) as T;
-const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.name === "node_modules" || e.name.startsWith(".") ? []
-  : e.isDirectory() ? walk(join(d, e.name)) : e.name === "venture.json" ? [d] : []);
+const walk = (d: string): string[] => [...(isVentureDir(d) ? [d] : []), ...readdirSync(d, { withFileTypes: true })
+  .flatMap((e) => e.name === "node_modules" || e.name.startsWith(".") || !e.isDirectory() ? [] : walk(join(d, e.name)))];
 // The roles: the role library (EE-229).
 const roles = loadRoles();
 const errors: string[] = [], warnings: string[] = [];

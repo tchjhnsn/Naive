@@ -25,7 +25,7 @@ import { CONVENTIONS, MAP, parse } from "./ideamap.ts";
 import { GRAPH, ORDER } from "./graph.ts";
 import { confirmedIn } from "../../../../engine/foundation.ts";
 import { loadPackages } from "../../../../engine/load-packages.ts";
-import { ventureFile } from "../../../../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../../../../core/venture-paths.ts";
 import { readDataModel } from "../../../../records/index.ts";
 import type { IdeaGraph, Venture } from "../../../../records/types/records.d.ts";
 
@@ -87,7 +87,7 @@ function written(dir: string, key: string) {
 }
 
 export function route(dir: string, { now }: { now?: string | Date } = {}) {
-  const venture = load(join(dir, "venture.json")) as Venture;
+  const venture = load(ventureFile(dir, "venture.json")) as Venture;
   const g = existsSync(ventureFile(dir, GRAPH)) ? load(ventureFile(dir, GRAPH)) as IdeaGraph : null;
   const nodes: RouteNode[] = g?.nodes ?? (existsSync(ventureFile(dir, MAP)) ? parse(readFileSync(ventureFile(dir, MAP), "utf8")).ideas.map((i) => ({ ...i, signal: null, lane: null })) : []);
   if (!nodes.length) return { venture: venture.id, phase: venture.phase, waiting: "no idea map yet: map the idea dump first (purpose/ideas)" };
@@ -144,7 +144,7 @@ export function route(dir: string, { now }: { now?: string | Date } = {}) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.argv[2];
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node route.ts <venture> [--json]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node route.ts <venture> [--json]"); process.exit(2); }
   const r = route(dir);
   if (process.argv.includes("--json")) console.log(JSON.stringify(r, null, 2));
   else if ("waiting" in r) console.log(r.waiting);

@@ -31,7 +31,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { allowsCopy, factsOf, registerOf, REGISTER } from "./assets.ts";
-import { ventureFile } from "../core/venture-paths.ts";
+import { isVentureDir, ventureFile } from "../core/venture-paths.ts";
 import type { Glossary, MarketingBrand, MarketingBrandColors, MarketingBrandRule, MarketingSitemap } from "../records/types/records.d.ts";
 
 type Typeface = NonNullable<MarketingBrand["typefaces"]>[number];
@@ -345,7 +345,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const json = argv.includes("--json");
   const dir = argv[0];
   const mode = argv[1] && !argv[1].startsWith("--") ? argv[1] : null;
-  if (!dir || !existsSync(join(dir, "venture.json"))) { console.error("usage: node packages/naive/src/engine/brand.ts <venture dir> tokens|voice|check | --for <route> | --package <id> | --base <url> [--json]"); process.exit(2); }
+  if (!dir || !isVentureDir(dir)) { console.error("usage: node packages/naive/src/engine/brand.ts <venture dir> tokens|voice|check | --for <route> | --package <id> | --base <url> [--json]"); process.exit(2); }
   const print = (x: unknown, text?: string) => console.log(json ? JSON.stringify(x, null, 2) : text ?? JSON.stringify(x, null, 2));
   const forRoute = opt("for"), pkg = opt("package"), base = opt("base");
   if (forRoute !== undefined) {
