@@ -1,0 +1,15 @@
+import { scopes } from "./a.ts";
+import { Effect } from "effect";
+import { runMain } from "../core/effect/run.ts";
+import { IoError, NotFound } from "../core/effect/errors.ts";
+
+/** How many scopes the catalog names. */
+export const count = Effect.fnUntraced(function* (root: string): Effect.fn.Return<number, IoError | NotFound, "naive/VentureFs"> {
+  return (yield* scopes(root)).length;
+});
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  await runMain(Effect.gen(function* () {
+    console.log(yield* count(process.argv[2]));
+  }));
+}

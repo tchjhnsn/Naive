@@ -3,10 +3,12 @@
 //   node scripts/effect-codemods/run.ts --unit packages/naive/src/terms
 //   node scripts/effect-codemods/run.ts --unit packages/naive/src/roles --pattern fs-sync --dry-run
 //   node scripts/effect-codemods/run.ts --unit packages/naive/src/terms --list
+//   node scripts/effect-codemods/run.ts --unit packages/naive/src/terms --unit packages/naive/src/checks/check-nouns.ts
 //
 // A unit is a folder, because the codemods walk callers: a file read moves into Effect together with every function
 // in the unit that calls it. Outside the unit nothing is written, and a converted function that a file outside
-// imports is refused and named, so the operator widens the unit or stops.
+// imports is refused and named, so the operator widens the unit or stops. `--unit` given again adds a folder or one
+// named file, which is how a unit that one outside caller blocks is widened by exactly that caller and no more.
 //
 // The patterns run in this order, and each reads what the one before it wrote: async-fn first, because a function
 // that is both async and reads a file has to stop being async before it can yield; then fs-sync, which is what
@@ -52,11 +54,38 @@ const flag = (args: readonly string[], name: string): string | undefined => {
   return at >= 0 ? args[at + 1] : undefined;
 };
 
-/** Every file of the repository the foundation check reads, as text, by repository path. */
+/** Every value of a flag given more than once, in the order it was given. */
+const every = (args: readonly string[], name: string): string[] =>
+  args.flatMap((a, i) => (a === name && args[i + 1] !== undefined ? [args[i + 1]] : []));
+
+const SKIP_DIR = /^(node_modules|dist|repos|\.git|\.naive|lean)$/;
+const CALLER = /\.(ts|mts|mjs|cjs|js|tsx)$/;
+
+/**
+ * Every file that could call a function the codemods convert: every TypeScript or JavaScript file of the repository,
+ * tests included. The foundation check skips a test, because a test is not the debt it counts, but a test still calls
+ * what a codemod would change, so a converted function a test names has to be refused like any other caller's.
+ */
+const callers = Effect.fnUntraced(function* (root: string): Effect.fn.Return<string[], never, "naive/VentureFs"> {
+  const fs = yield* VentureFs;
+  const out: string[] = [];
+  const todo = ["packages", "scripts", "frameworks", "agents"];
+  for (let i = 0; i < todo.length; i++) {
+    const dir = todo[i];
+    for (const name of yield* fs.list(join(root, dir)).pipe(Effect.orElseSucceed(() => []))) {
+      const path = `${dir}/${name}`;
+      if (yield* fs.isDirectory(join(root, path))) { if (!SKIP_DIR.test(name)) todo.push(path); }
+      else if (CALLER.test(name) && !name.endsWith(".d.ts")) out.push(path);
+    }
+  }
+  return out.sort();
+});
+
+/** Every file the codemods may read, as text, by repository path: the ones the check reads, and every other caller. */
 const readAll = Effect.fnUntraced(function* (root: string): Effect.fn.Return<Record<string, string>, CannotRun, "naive/VentureFs"> {
   const fs = yield* VentureFs;
   const out: Record<string, string> = {};
-  for (const file of yield* sourceFiles(root)) {
+  for (const file of [...new Set([...(yield* sourceFiles(root)), ...(yield* callers(root))])].sort()) {
     out[file] = yield* fs.readText(join(root, file)).pipe(Effect.mapError((e) => new CannotRun({ message: `${file}: ${describe(e)}`, cause: e })));
   }
   return out;
@@ -72,19 +101,22 @@ export const refusalLines = (refusals: readonly Refusal[]): string[] =>
 if (import.meta.url === `file://${process.argv[1]}`) {
   const root = new URL("../..", import.meta.url).pathname;
   const args = process.argv.slice(2);
-  const unit = flag(args, "--unit");
+  const units = every(args, "--unit");
   const only = flag(args, "--pattern");
   const dry = args.includes("--dry-run");
   const list = args.includes("--list");
   const program: Effect.Effect<void, NaiveError, "naive/VentureFs"> = Effect.gen(function* () {
     const chosen = codemods(args.includes("--entry-points")).filter((c) => only === undefined || c.id === only);
     if (list) { for (const c of chosen) console.log(`${c.id}: ${c.says}`); return; }
-    if (unit === undefined) return yield* new CannotRun({ message: "say which unit to run on: --unit <path>, a folder under packages/naive/src, scripts or frameworks" });
+    if (units.length === 0) return yield* new CannotRun({ message: "say which unit to run on: --unit <path>, a folder or a file under packages/naive/src, scripts or frameworks; give it again to add a file another unit blocks on" });
     if (only !== undefined && chosen.length === 0) return yield* new CannotRun({ message: `no codemod called ${only}; they are ${codemods(false).map((c) => c.id).join(", ")}` });
     const all = yield* readAll(root);
-    const files = Object.keys(all).filter((f) => under(f, unit) && inScope(f) && !owned(f));
-    if (files.length === 0) return yield* new CannotRun({ message: `${unit} holds no file the foundation check reads` });
-    const skipped = Object.keys(all).filter((f) => under(f, unit) && owned(f));
+    const inUnit = (f: string): boolean => units.some((u) => under(f, u));
+    // A test beside the code is part of the unit: the ratchet does not count it, but it calls what the codemods
+    // convert, so it moves with them. A test outside the unit is a caller like any other, and refuses the file.
+    const files = Object.keys(all).filter((f) => inUnit(f) && !owned(f));
+    if (files.length === 0) return yield* new CannotRun({ message: `${units.join(", ")} holds no file the foundation check reads` });
+    const skipped = Object.keys(all).filter((f) => inUnit(f) && owned(f));
     for (const f of skipped) console.log(`skipped ${f}: another thread owns it (OWNED_ELSEWHERE in scripts/effect-codemods/run.ts)`);
 
     let current: Record<string, string> = Object.fromEntries(files.map((f) => [f, all[f]]));

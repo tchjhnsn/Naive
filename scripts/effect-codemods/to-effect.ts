@@ -136,3 +136,21 @@ function needsParens(call: ts.CallExpression): boolean {
 /** Text with every line after the first moved right by `by` spaces. Blank lines stay blank. */
 export const reindent = (text: string, by: string): string =>
   text.split("\n").map((line, i) => (i === 0 || line.trim() === "" ? line : `${by}${line}`)).join("\n");
+
+/**
+ * The edit that widens the error set of an `Effect.fn.Return<A, E, R>` or an `Effect.Effect<A, E, R>` already
+ * written on a function or a value, so a tagged error the codemod adds, or an Effect it now yields, is in its type.
+ * It returns no edit when the type is not one of those two, when the errors are already named, or when nothing to
+ * add; `widenNames` says which names the type then uses, so the caller imports them.
+ */
+export function widenErrors(src: ts.SourceFile, type: ts.TypeNode | undefined, errors: ReadonlySet<string>): { readonly edits: Edit[]; readonly names: string[] } {
+  if (type === undefined || errors.size === 0 || !ts.isTypeReferenceNode(type)) return { edits: [], names: [] };
+  const head = type.typeName.getText(src);
+  if (head !== "Effect.fn.Return" && head !== "Effect.Effect") return { edits: [], names: [] };
+  const slot = type.typeArguments?.[1];
+  if (slot === undefined) return { edits: [], names: [] };
+  const had = slot.getText(src).split("|").map((s) => s.trim()).filter((s) => s !== "");
+  const names = [...new Set(had.includes("never") ? [...errors] : [...had, ...errors])].sort();
+  if (names.length === had.length && names.every((n) => had.includes(n))) return { edits: [], names: [] };
+  return { edits: [{ from: slot.getStart(src), to: slot.end, text: names.join(" | ") }], names: names.filter((n) => /^[A-Z]\w*$/.test(n)) };
+}

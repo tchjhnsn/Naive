@@ -14,7 +14,8 @@
 // which is a type of its own and not this codemod's to replace.
 
 import ts from "typescript";
-import { addImport, applyEdits, type Codemod, type Edit, EMPTY, enclosingFn, importPath, inEffect, lineOf, namedFunctions, nodes, parse, type Refusal } from "./ast.ts";
+import { addImport, applyEdits, type Codemod, declaredType, type Edit, EMPTY, enclosingFn, identifierCalls, importPath, inEffect, isTest, lineOf, namedFunctions, nodes, parse, type Refusal } from "./ast.ts";
+import { widenErrors } from "./to-effect.ts";
 
 const ERRORS = "packages/naive/src/core/effect/errors.ts";
 
@@ -39,11 +40,14 @@ export const throwError: Codemod = {
     const files: Record<string, string> = {};
     const refusals: Refusal[] = [];
     for (const file of Object.keys(unit).sort()) {
+      if (isTest(file)) continue; // the ratchet does not read a test, so rewriting one is churn
       const text = unit[file];
       const src = parse(file, text);
       const named = namedFunctions(src);
       const edits: Edit[] = [];
       const tags = new Set<string>();
+      // Per already-Effect function, the tags a throw inside it becomes, so its declared error set can take them in.
+      const widen = new Map<string, Set<string>>();
       for (const n of nodes(src)) {
         if (!ts.isThrowStatement(n) || n.expression === undefined || !ts.isNewExpression(n.expression)) continue;
         const made = n.expression;
@@ -55,13 +59,39 @@ export const throwError: Codemod = {
         const { tag, fields } = tagFor(args[0].getText(src), kebab(holder?.name ?? file.split("/").pop()?.replace(/\.ts$/, "") ?? "naive"));
         tags.add(tag);
         const start = n.getStart(src);
-        if (inEffect(n)) edits.push({ from: start, to: made.end, text: `return yield* new ${tag}(${fields})` });
+        if (inEffect(n)) {
+          edits.push({ from: start, to: made.end, text: `return yield* new ${tag}(${fields})` });
+          if (holder !== undefined) { const have = widen.get(holder.name) ?? new Set<string>(); have.add(tag); widen.set(holder.name, have); }
+        }
         else {
           edits.push({ from: start, to: made.end, text: `throw new ${tag}(${fields})` });
           refusals.push({ file, line: lineOf(src, start), what: `throw new ${tag}`, why: `note: it is tagged now, but the function it sits in is not an Effect, so it is still a thrown defect and not a failure` });
         }
       }
       if (edits.length === 0) continue;
+      // A failure the function can now have belongs in the error set it declares, and in every caller's in this
+      // file that yields it, or the type says less than the code does. A caller elsewhere is named in a refusal.
+      for (let again = true; again;) {
+        again = false;
+        for (const [name, have] of [...widen]) {
+          for (const { call, name: callee } of identifierCalls(src)) {
+            if (callee !== name || !inEffect(call)) continue;
+            const up = [...named.values()].find((x) => x.fn === enclosingFn(call));
+            if (up === undefined || up.name === name) continue;
+            const mine = widen.get(up.name) ?? new Set<string>();
+            const before = mine.size;
+            for (const e of have) mine.add(e);
+            if (mine.size !== before || !widen.has(up.name)) { widen.set(up.name, mine); again = true; }
+          }
+        }
+      }
+      for (const [name, have] of widen) {
+        const holder = named.get(name);
+        if (holder === undefined) continue;
+        const made = widenErrors(src, declaredType(holder), have);
+        for (const e of made.edits) edits.push(e);
+        for (const n of made.names) tags.add(n);
+      }
       const all = applyEdits(text, [...edits, ...addImport(src, importPath(file, ERRORS), [...tags].sort())]);
       if (all.overlap !== undefined) { refusals.push({ file, line: 0, what: "the file", why: "two of its edits overlap, which is a bug in the codemod" }); continue; }
       files[file] = all.text;

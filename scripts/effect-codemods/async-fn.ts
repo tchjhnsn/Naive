@@ -16,7 +16,7 @@
 //   - an async function that is not a named function of the module, such as an async callback.
 
 import ts from "typescript";
-import { addImport, applyEdits, type Codemod, type Edit, EMPTY, enclosingFn, importPath, lineOf, type Named, namedFunctions, nodes, parse, type Refusal, valueUses } from "./ast.ts";
+import { addImport, applyEdits, type Codemod, type Edit, EMPTY, enclosingFn, importPath, lineOf, type Named, namedFunctions, nodes, parse, isTest, type Refusal, valueUses } from "./ast.ts";
 import { convertFunction } from "./to-effect.ts";
 
 const ERRORS = "packages/naive/src/core/effect/errors.ts";
@@ -37,6 +37,7 @@ export const asyncFn: Codemod = {
     const files: Record<string, string> = {};
     const refusals: Refusal[] = [];
     for (const file of Object.keys(unit).sort()) {
+      if (isTest(file)) continue; // the ratchet does not read a test, so rewriting one is churn
       const text = unit[file];
       const src = parse(file, text);
       const named = namedFunctions(src);

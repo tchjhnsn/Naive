@@ -60,6 +60,9 @@ export function nodes(src: ts.SourceFile): ts.Node[] {
 
 export type Fn = ts.FunctionDeclaration | ts.FunctionExpression | ts.ArrowFunction | ts.MethodDeclaration;
 
+/** A test file. The ratchet does not read one, so no codemod rewrites a test except to keep it running (fs-sync). */
+export const isTest = (file: string): boolean => /-test\.(ts|mts|mjs|cjs|js)$|(^|\/)test\.ts$|\.steps\.(ts|mjs)$/.test(file);
+
 export const isFn = (n: ts.Node): n is Fn =>
   ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n) || ts.isArrowFunction(n) || ts.isMethodDeclaration(n);
 
@@ -130,6 +133,16 @@ export function namedFunctions(src: ts.SourceFile): Map<string, Named> {
   return out;
 }
 
+/**
+ * The type written on a named function: its return type, or, for a value such as
+ * `const program: Effect.Effect<...> = Effect.gen(...)`, the type on the declaration.
+ */
+export function declaredType(named: Named): ts.TypeNode | undefined {
+  if (named.fn.type !== undefined) return named.fn.type;
+  if (!ts.isVariableStatement(named.decl)) return undefined;
+  return named.decl.declarationList.declarations[0]?.type;
+}
+
 /** Every call in the file whose callee is a plain identifier, with the name it calls. */
 export function identifierCalls(src: ts.SourceFile): { readonly call: ts.CallExpression; readonly name: string }[] {
   const out: { call: ts.CallExpression; name: string }[] = [];
@@ -147,6 +160,9 @@ export function valueUses(src: ts.SourceFile, name: string): ts.Identifier[] {
     if (ts.isFunctionDeclaration(p) || ts.isVariableDeclaration(p) || ts.isParameter(p) || ts.isBindingElement(p)) return;
     if (ts.isPropertyAccessExpression(p) && p.name === n) return;
     if (ts.isImportSpecifier(p) || ts.isExportSpecifier(p)) return;
+    // A name written as a key, not read as a value: `{ scopes: string[] }`, `{ scopes: x }`, `o.scopes`, `type T = scopes`.
+    if ((ts.isPropertySignature(p) || ts.isPropertyAssignment(p) || ts.isMethodSignature(p) || ts.isPropertyDeclaration(p) || ts.isEnumMember(p)) && p.name === n) return;
+    if (ts.isQualifiedName(p) || ts.isTypeReferenceNode(p)) return;
     out.push(n);
   });
   return out;

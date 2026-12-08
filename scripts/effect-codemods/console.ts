@@ -17,7 +17,7 @@
 
 import ts from "typescript";
 import { isEntry } from "../../packages/naive/src/checks/check-effect-foundation.ts";
-import { addImport, applyEdits, type Codemod, type Edit, EMPTY, importPath, inEffect, lineOf, mainGuard, nodes, parse, type Refusal } from "./ast.ts";
+import { addImport, applyEdits, type Codemod, type Edit, EMPTY, importPath, inEffect, lineOf, mainGuard, nodes, parse, isTest, type Refusal } from "./ast.ts";
 
 const PRINT = "packages/naive/src/core/effect/print.ts";
 
@@ -47,6 +47,7 @@ export const consolePrints = (entryPoints = false): Codemod => ({
     const files: Record<string, string> = {};
     const refusals: Refusal[] = [];
     for (const file of Object.keys(unit).sort()) {
+      if (isTest(file)) continue; // the ratchet does not read a test, so rewriting one is churn
       if (!entryPoints && isEntry(file)) { refusals.push({ file, line: 0, what: "the file", why: "it is an entry point, where printing is the design; pass --entry-points to rewrite it anyway" }); continue; }
       const text = unit[file];
       const src = parse(file, text);

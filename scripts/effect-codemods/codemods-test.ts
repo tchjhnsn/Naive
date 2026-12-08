@@ -39,7 +39,37 @@ const CASES: readonly Case[] = [
   { name: "throw-tagged", codemod: "throw-error", at: "packages/naive/src/terms/x.ts", refuses: ["still a thrown defect"] },
   { name: "async-effect", codemod: "async-fn", at: "packages/naive/src/engine/x.ts", refuses: [] },
   { name: "run-effect-lift", codemod: "run-effect", at: "packages/naive/src/engine/x.ts", refuses: ["the chain to lift is one -> two"] },
+  { name: "console-main-guard", codemod: "console", at: "packages/naive/src/terms/x.ts", refuses: [] },
 ];
+
+/** A unit of more than one file: the codemod walks the call from the test, through b.ts, to the read in a.ts. */
+const ACROSS = {
+  "packages/naive/src/terms/a.ts": "fs-sync-across-files.a",
+  "packages/naive/src/terms/b.ts": "fs-sync-across-files.b",
+  "packages/naive/src/terms/b-test.ts": "fs-sync-across-files.c",
+} as const;
+
+test("fs-sync walks a call across the files of a unit, and a test at the edge runs the Effect instead of becoming one", () => {
+  const unit = Object.fromEntries(Object.entries(ACROSS).map(([at, name]) => [at, readFileSync(join(fixtures, `${name}.input.txt`), "utf8")]));
+  const out = fsSync.run(unit, unit);
+  for (const [at, name] of Object.entries(ACROSS)) {
+    const got = out.files[at] ?? unit[at];
+    if (write) writeFileSync(join(fixtures, `${name}.expected.txt`), got);
+    assert.equal(got, readFileSync(join(fixtures, `${name}.expected.txt`), "utf8"), `${name} differs; run with --write to record it`);
+  }
+  assert.equal(out.refusals.filter((r) => !r.why.startsWith("note:")).length, 0, refusalLines(out.refusals).join("\n"));
+  const again = fsSync.run({ ...unit, ...out.files }, { ...unit, ...out.files });
+  for (const at of Object.keys(ACROSS)) assert.equal(again.files[at], undefined, `${at} is not idempotent`);
+});
+
+test("a file of the unit that refuses holds back the file whose Effects it calls, and the refusal names it", () => {
+  const unit = Object.fromEntries(Object.entries(ACROSS).map(([at, name]) => [at, readFileSync(join(fixtures, `${name}.input.txt`), "utf8")]));
+  // b.ts now calls the read inside a callback, which cannot yield, so neither b.ts nor a.ts may be converted.
+  unit["packages/naive/src/terms/b.ts"] = unit["packages/naive/src/terms/b.ts"].replace("return scopes(root).length;", "return [root].map((r) => scopes(r)).length;");
+  const out = fsSync.run(unit, unit);
+  assert.equal(out.files["packages/naive/src/terms/a.ts"], undefined, "a.ts was converted although its caller refused");
+  assert.ok(refusalLines(out.refusals).join("\n").includes("packages/naive/src/terms/b.ts calls it and is refused"));
+});
 
 for (const c of CASES) {
   test(`${c.name}: ${c.codemod} rewrites the fixture as expected and says why it left the rest`, () => {
@@ -60,6 +90,14 @@ for (const c of CASES) {
     assert.equal(again.files[c.at] ?? once, once, `${c.name} is not idempotent`);
   });
 }
+
+test("a print whose name the file already binds is refused, because the import would shadow it", () => {
+  const input = "import { Effect } from \"effect\";\nconst out = 1;\nexport const f = Effect.fnUntraced(function* () { console.log(out); });\n";
+  const at = "packages/naive/src/terms/x.ts";
+  const made = consolePrints(false).run({ [at]: input }, { [at]: input });
+  assert.equal(made.files[at], undefined);
+  assert.ok(refusalLines(made.refusals).join("\n").includes("it already declares out"));
+});
 
 test("a refused file is left exactly as it was, byte for byte", () => {
   const input = readFileSync(join(fixtures, "fs-sync-callback.input.txt"), "utf8");
