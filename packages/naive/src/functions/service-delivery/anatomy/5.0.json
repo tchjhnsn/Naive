@@ -1,0 +1,73 @@
+{
+  "element": "5.0",
+  "function": "service-delivery",
+  "name": "Deliver Services",
+  "purpose": "Say which services the venture sells and deliver each client engagement on time, inside its scope and with the client's written acceptance.",
+  "outcome": "Every service sold is an approved offer, and every running engagement shows each deliverable with an acceptance test and a status set from evidence.",
+  "practices": [
+    {
+      "name": "Engagement delivery",
+      "ref": "packages/naive/src/functions/service-delivery/skills/engagement-delivery/SKILL.md",
+      "note": "Every deliverable carries an acceptance test and every scope change is a change request the founder approves before it is worked."
+    },
+    {
+      "name": "Weekly engagement review",
+      "ref": "packages/naive/src/functions/service-delivery/workflows/weekly-engagement-review.json",
+      "note": "Each week deliverable status, open scope changes, margin and the founder's delivery hours are compared with the plan."
+    }
+  ],
+  "service_offered": "Delivered client work and its evidence, which finance bills from and sales sells against.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "11-1021.00",
+      "name": "General and Operations Managers"
+    }
+  ],
+  "skills": [
+    {
+      "id": "establish-service-delivery-governance-and",
+      "fact": "Category 5.0 has no SKILL.md of its own. This skill is how process group 5.1 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "manage-service-delivery-resources",
+      "fact": "Category 5.0 has no SKILL.md of its own. This skill is how process group 5.2 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "manage-and-operate-service-delivery-system",
+      "fact": "Category 5.0 has no SKILL.md of its own. This skill is how process group 5.3 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "deliver-service-to-customer",
+      "fact": "Category 5.0 has no SKILL.md of its own. This skill is how process group 5.4 is done inside it, and no SKILL.md names the category."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces this element's reach, gate, decision classes, one-writer rule and prerequisite lock. No other record says that for this element."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from the element is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}
