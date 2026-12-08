@@ -6,6 +6,8 @@ Up: [src](../README.md)
 
 Where an event enters the graph. Every write goes through one path here: the schema, the gate, the one-writer rule, agent reach, the rules that reserve a lifecycle move for a person, the provenance line and the blob behind it.
 
+A record type whose schema carries a `transitions` block is judged at the one door before any of that: `blockDoor(r.record)` says the type has a kind, the stored record is read, and `admitWrite` refuses a move the table has no row for (`gate_rule: "record-lifecycle"`), holds a person-only move by an agent as a draft, or passes. The router names no kind: the decoders are registered from [`../engine/agents/workers.ts`](../engine/agents/README.md), which it already loads.
+
 The routes' actions, shared by the CLI, the MCP server and the HTTP API (EE-030). Routes follow the Next.js App Router (EE-032). The route table itself is generated in [`packages/naive/src/records/routes`](../records/routes/README.md); renamed routes keep resolving through `route-aliases.json`.
 
 A write whose record has a `venture` field naming another venture is refused before the schema check, so a record carried over from one venture is never filed under another.
