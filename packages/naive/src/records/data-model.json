@@ -4665,6 +4665,10 @@
       "reason": "The framework's default patterns for internal text, read by packages/naive/src/engine/check-leaks.ts (the publishing gate); configuration, not a record"
     },
     {
+      "path": "packages/naive/src/engine/loop.json",
+      "reason": "EE-183: the unvalidated priors for the loop's retry of a start the harness refused (how many times it is asked, the first wait, the cap and the factor), read by packages/naive/src/engine/loop.ts and overridden under loops.retry in a venture's naive.config.json; configuration, not a record"
+    },
+    {
       "path": "packages/naive/src/engine/workers.json",
       "reason": "EE-235: the unvalidated priors for digital workers (how long a temporary worker's reach lasts, the level a role with none works at, how many deployments propose a temporary role as durable), read by packages/naive/src/engine/agents/workers.ts and overridden under workers in a venture's naive.config.json; configuration, not a record"
     },

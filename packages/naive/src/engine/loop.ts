@@ -23,6 +23,18 @@
 // asks first. A workflow whose prerequisites are not met (EE-217) is blocked: no mode starts it, and only a person
 // opens the lock. A tick holds a lock file, so two loops do not start the same workflow.
 //
+// A start the harness refused (exit 3) ran nothing, so the tick asks again, on an exponential schedule from
+// `loops.retry` in naive.config.json over Naive's priors in packages/naive/src/engine/loop.json: `attempts` asks in
+// all, the first wait `first`, each wait multiplied by `factor` and never longer than `cap`. A run that ran and
+// failed is a different thing and is never asked again inside the tick: its occurrence moves to failed and the next
+// tick asks a person first.
+//
+// The watch survives a restart. Each start is written to the journal `.naive/loop-watch.json`
+// (packages/naive/src/engine/loop-journal.ts) before the harness is asked and dropped once its outcome is known, and
+// every tick settles what a stopped tick left there before it plans anything: a start whose run was recorded is
+// dropped, and one with no run is recorded failed, so nothing is started twice and nothing is lost. The journal also
+// keeps the position, so a watch that starts again waits out what is left of its interval instead of ticking at once.
+//
 //   node packages/naive/src/engine/loop.ts <venture dir> [plan] [--at <iso>] [--json]   what a tick would do, ending with
 //                                                                                       how much skipped work waits; writes nothing
 //   node packages/naive/src/engine/loop.ts <venture dir> tick [--max <n>] [--at <iso>] [--json]
@@ -37,7 +49,7 @@
 // not: filing a question goes through decisions.ts's sync `propose` and `decisionFile`, which write and read outside
 // VentureFs, and starting a workflow is `startAgent`'s spawnSync, which blocks the fiber while the run lasts.
 
-import { Duration, Effect, Schedule } from "effect";
+import { Duration, Effect, Option, Schedule } from "effect";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { VentureFs, readJson } from "../core/effect/fs.ts";
@@ -49,9 +61,12 @@ import { runMain } from "../core/effect/run.ts";
 import { actingAgent, agentFromEnv, recordEffect, withLockFileEffect } from "../core/provenance.ts";
 import { envCommand } from "../core/runtime.ts";
 import { ventureFile } from "../core/venture-paths.ts";
+import { naivePath } from "./agents/function-spec.ts";
 import { decisionFile, propose } from "./decisions.ts";
 import { dueFor, readRuns, recordRun, workflowsOf } from "./due.ts";
 import type { CoveringBox, DueEntry } from "./due.ts";
+import { EMPTY, beginStart, dueIn, endStart, noteTick, readJournal, recoverStarts } from "./loop-journal.ts";
+import type { Recovered } from "./loop-journal.ts";
 import { CONFIG, writeConfigEffect } from "./naive-config.ts";
 import { functionsOfEffect } from "./research-programs.ts";
 import { skippedFor } from "./skipped.ts";
@@ -62,8 +77,10 @@ import type { OccurrenceEvent, OccurrencePayload, OccurrenceState } from "./kind
 
 export const MODES = ["manual", "ask", "auto"] as const;
 export type LoopMode = typeof MODES[number];
+/** How often a start the harness refused is asked again, and how long the tick waits between asks. */
+export type RetryConfig = { attempts: number; first: string; cap: string; factor: number };
 /** `loops` in naive.config.json. */
-export type LoopConfig = { mode?: LoopMode; functions?: Record<string, LoopMode>; workflows?: Record<string, LoopMode>; set_by?: { person: string; at: string } };
+export type LoopConfig = { mode?: LoopMode; functions?: Record<string, LoopMode>; workflows?: Record<string, LoopMode>; retry?: Partial<RetryConfig>; set_by?: { person: string; at: string } };
 export type ModeFrom = "workflow" | "time-box" | "function" | "venture" | "default";
 /** What a person said to the loop's question about one occurrence: the decision's status and answer. */
 export type Asked = { status: string; answer: string | null };
@@ -83,8 +100,8 @@ export interface LoopStep {
   /** Why the workflow is due, from naive due. */
   readonly due: string,
 }
-/** A step and what the tick did with it. */
-export interface LoopResult extends LoopStep { readonly did: "started-done" | "started-failed" | "started-waiting" | "asked" | "skipped" | "nothing" }
+/** A step and what the tick did with it. `attempts` is how many times a start was asked of the harness. */
+export interface LoopResult extends LoopStep { readonly did: "started-done" | "started-failed" | "started-waiting" | "asked" | "skipped" | "nothing"; readonly attempts?: number }
 /** Starts one due workflow and returns its exit code. */
 /**
  * Starts one due workflow and returns its exit code. A starter whose `records` is true records the run itself (the
@@ -95,6 +112,10 @@ export type Starter = ((dir: string, step: LoopStep) => number) & { records?: bo
 
 export const LOCK = ".naive/loop.lock";
 export const ASKER = "loop";
+/** Naive's priors for the loop: unvalidated, and overridden under `loops.retry` in naive.config.json. */
+export const DEFAULTS = "packages/naive/src/engine/loop.json";
+/** The exit code of a start the harness refused: nothing ran, so the tick asks again. */
+export const DID_NOT_START = 3;
 export const isMode = (m: unknown): m is LoopMode => typeof m === "string" && (MODES as readonly string[]).includes(m);
 
 /** The mode for one workflow: workflow, then the open time box that covers it, then function, then venture, then manual. A time box's mode counts only with the person who set it. */
@@ -174,6 +195,51 @@ export const loopConfig = Effect.fnUntraced(function* (dir: string): Effect.fn.R
   return ((yield* configOf(dir)) as { loops?: LoopConfig }).loops;
 });
 
+/** Naive's shipped priors for the loop, from `packages/naive/src/engine/loop.json`. */
+export const shippedRetry = Effect.fnUntraced(function* (): Effect.fn.Return<RetryConfig, NaiveError, "naive/VentureFs"> {
+  const d = (yield* readJson(naivePath(DEFAULTS))) as { retry?: Partial<RetryConfig> };
+  return { attempts: 3, first: "5 seconds", cap: "1 minute", factor: 2, ...(d.retry ?? {}) };
+});
+
+/** The venture's retry lines: `loops.retry` in naive.config.json over Naive's priors. */
+export const retryFor = Effect.fnUntraced(function* (dir: string): Effect.fn.Return<RetryConfig, NaiveError, "naive/VentureFs" | "naive/NaiveConfig"> {
+  const base = yield* shippedRetry();
+  const own = (yield* loopConfig(dir))?.retry ?? {};
+  return {
+    attempts: Number.isInteger(own.attempts) && (own.attempts as number) >= 1 ? own.attempts as number : base.attempts,
+    first: typeof own.first === "string" && own.first.trim() ? own.first.trim() : base.first,
+    cap: typeof own.cap === "string" && own.cap.trim() ? own.cap.trim() : base.cap,
+    factor: typeof own.factor === "number" && own.factor >= 1 ? own.factor : base.factor,
+  };
+});
+
+const duration = (s: string): Duration.Duration | null => Option.getOrNull(Duration.fromInput(s as Duration.Input));
+
+/**
+ * The schedule a refused start is asked again on: exponential from `first`, multiplied by `factor`, never waiting
+ * longer than `cap`, and at most `attempts - 1` times, because `attempts` counts the first ask. Pure.
+ */
+export function retrySchedule(cfg: RetryConfig): Schedule.Schedule<Duration.Duration> {
+  const first = duration(cfg.first) ?? Duration.seconds(5), cap = duration(cfg.cap) ?? Duration.minutes(1);
+  return Schedule.exponential(first, cfg.factor).pipe(
+    Schedule.modifyDelay(({ duration: d }) => Effect.succeed(Duration.min(d, cap))),
+    Schedule.upTo({ times: Math.max(0, cfg.attempts - 1) }),
+  );
+}
+
+/** Problems in `loops.retry`: a bound below one, a wait that is not a duration, and a cap shorter than the first wait. */
+export function retryProblems(retry: Partial<RetryConfig> | undefined): string[] {
+  if (!retry) return [];
+  const out: string[] = [];
+  if (retry.attempts !== undefined && !(Number.isInteger(retry.attempts) && retry.attempts >= 1)) out.push(`loops: retry.attempts is ${JSON.stringify(retry.attempts)}, and a whole number of 1 or more is how many times a refused start is asked, the first ask included`);
+  if (retry.factor !== undefined && !(typeof retry.factor === "number" && retry.factor >= 1)) out.push(`loops: retry.factor is ${JSON.stringify(retry.factor)}, and a number of 1 or more is what each wait is multiplied by`);
+  const waits: [string, string | undefined][] = [["first", retry.first], ["cap", retry.cap]];
+  for (const [k, v] of waits) if (v !== undefined && (typeof v !== "string" || duration(v) === null)) out.push(`loops: retry.${k} is ${JSON.stringify(v)}, not a duration such as "5 seconds"`);
+  const first = typeof retry.first === "string" ? duration(retry.first) : null, cap = typeof retry.cap === "string" ? duration(retry.cap) : null;
+  if (first && cap && Duration.toMillis(cap) < Duration.toMillis(first)) out.push(`loops: retry.cap (${retry.cap}) is shorter than retry.first (${retry.first}), and the cap is the longest wait between two asks`);
+  return out;
+}
+
 /** What a person has said to each question the loop could ask about these entries, each read through VentureFs. */
 const askedFor = Effect.fnUntraced(function* (dir: string, entries: readonly DueEntry[]): Effect.fn.Return<Map<string, Asked>, NaiveError, "naive/VentureFs"> {
   const out = new Map<string, Asked>();
@@ -218,14 +284,20 @@ const occurrenceMove = Effect.fnUntraced(function* (s: LoopStep, from: Occurrenc
 });
 
 /**
- * One tick: plan, then ask, skip and start, each a move the loop occurrence kind allows. Each started workflow is
- * recorded in the run log as done or failed, by its exit code, at the time `clock` gives when it ends, and a failed
- * one moves its occurrence to failed. At most `max` workflows are started in one tick; the rest wait for the next.
+ * One tick: recover what a stopped tick left in its journal, plan, then ask, skip and start, each a move the loop
+ * occurrence kind allows. Each started workflow is recorded in the run log as done or failed, by its exit code, at the
+ * time `clock` gives when it ends, and a failed one moves its occurrence to failed. A start the harness refused (exit
+ * 3) is asked again on the retry schedule (`loops.retry`), and a run that ran and failed is never asked again: the
+ * next tick asks a person. At most `max` workflows are started in one tick; the rest wait for the next.
  */
-export const tick = Effect.fnUntraced(function* (dir: string, now: string, opts: { start?: Starter; max?: number; canStart?: boolean; clock?: () => string } = {}): Effect.fn.Return<LoopResult[], NaiveError, "naive/VentureFs" | "naive/NaiveConfig"> {
+export const tick = Effect.fnUntraced(function* (dir: string, now: string, opts: { start?: Starter; max?: number; canStart?: boolean; clock?: () => string; onRecover?: (r: readonly Recovered[]) => void } = {}): Effect.fn.Return<LoopResult[], NaiveError, "naive/VentureFs" | "naive/NaiveConfig"> {
   const start = opts.start ?? startAgent, max = opts.max ?? Infinity;
   const clock = opts.clock ?? (() => new Date(Math.max(Date.parse(now), nowMs())).toISOString());
   const work = Effect.gen(function* () {
+    // Before anything is planned: a start a stopped tick left behind is settled, so it is never started twice.
+    const recovered = yield* recoverStarts(dir, now);
+    if (recovered.length) opts.onRecover?.(recovered);
+    const schedule = retrySchedule(yield* retryFor(dir));
     const entries = yield* dueFor(dir, now);
     const asked = yield* askedFor(dir, entries);
     const runs = yield* readRuns(dir);
@@ -255,14 +327,28 @@ export const tick = Effect.fnUntraced(function* (dir: string, now: string, opts:
       } else if (s.action === "start" && started < max) {
         const at = yield* occurrenceMove(s, from, "start", payload);
         started++;
-        const code = yield* Effect.try({ try: () => start(dir, s), catch: (cause) => cause }).pipe(Effect.orElseSucceed(() => 3));
+        const occurrence = e ? askId(e) : s.workflow;
+        // The journal holds this start until the loop knows its outcome, so a tick that stops here leaves it behind
+        // for the next tick to settle instead of starting it again (packages/naive/src/engine/loop-journal.ts).
+        yield* beginStart(dir, { workflow: s.workflow, occurrence, at: now, role: s.role });
+        let attempts = 0;
+        // A start the harness refused ran nothing, so asking again runs the workflow at most once. Any other exit is
+        // the run's own outcome and is never asked again.
+        const attempt: Effect.Effect<number, number> = Effect.suspend(() => {
+          attempts++;
+          return Effect.try({ try: () => start(dir, s), catch: () => DID_NOT_START }).pipe(
+            Effect.flatMap((code) => (code === DID_NOT_START ? Effect.fail(DID_NOT_START) : Effect.succeed(code))),
+          );
+        });
+        const code = yield* attempt.pipe(Effect.retry(schedule), Effect.orElseSucceed(() => DID_NOT_START));
         // The run is recorded when it ends, so the agent's own writes do not make its event workflow due again. The
         // observed runner records its own run; a start that did not run is recorded here as failed. A run that waits
         // on a person (exit 4) recorded nothing and is still open, so nothing is recorded for it and its occurrence
         // stays started.
-        if ((!start.records && code !== 4) || code === 3) yield* recordRun(dir, { workflow: s.workflow, at: clock(), outcome: code === 0 ? "done" : "failed", by: s.role });
+        if ((!start.records && code !== 4) || code === DID_NOT_START) yield* recordRun(dir, { workflow: s.workflow, at: clock(), outcome: code === 0 ? "done" : "failed", by: s.role });
+        yield* endStart(dir, occurrence);
         const end = code === 0 || code === 4 ? at : yield* occurrenceMove(s, at, "run-failed", payload, "evidence");
-        out.push({ ...s, did: code === 4 ? "started-waiting" : end === "failed" ? "started-failed" : "started-done" });
+        out.push({ ...s, attempts, did: code === 4 ? "started-waiting" : end === "failed" ? "started-failed" : "started-done" });
       } else out.push({ ...s, did: "nothing" });
     }
     return out;
@@ -276,13 +362,28 @@ export const tick = Effect.fnUntraced(function* (dir: string, now: string, opts:
   );
 });
 
-/** Ticks now and then again every `every`, until the process is stopped. A tick that fails is reported and the loop goes on. */
-export const watch = (dir: string, every: Duration.Input, opts: { start?: Starter; max?: number; report?: (r: LoopResult[] | string) => void } = {}): Effect.Effect<void, never, "naive/VentureFs" | "naive/NaiveConfig"> =>
-  Effect.suspend(() => tick(dir, clockNow().toISOString(), opts)).pipe(
-    Effect.match({ onSuccess: (r) => opts.report?.(r), onFailure: (e) => opts.report?.(e.message) }),
-    Effect.repeat(Schedule.spaced(every)),
-    Effect.asVoid,
-  );
+/**
+ * Ticks and then again every `every`, until the process is stopped. A tick that fails is reported and the loop goes
+ * on. It survives a restart: the journal (`.naive/loop-watch.json`) keeps the position, so a watch that starts again
+ * waits out what is left of the interval instead of ticking at once, and each tick settles the starts a stopped tick
+ * left behind before it plans anything.
+ */
+export const watch = Effect.fnUntraced(function* (dir: string, every: Duration.Input, opts: { start?: Starter; max?: number; report?: (r: LoopResult[] | string) => void } = {}): Effect.fn.Return<void, never, "naive/VentureFs" | "naive/NaiveConfig"> {
+  const span = Option.getOrElse(Duration.fromInput(every), () => Duration.minutes(15));
+  const round = Effect.gen(function* () {
+    const at = clockNow().toISOString();
+    const done = yield* tick(dir, at, { ...opts, onRecover: (r) => { for (const x of r) opts.report?.(`${x.workflow}: ${x.why}`); } });
+    yield* noteTick(dir, at, span);
+    return done;
+  }).pipe(Effect.match({ onSuccess: (r) => opts.report?.(r), onFailure: (e) => opts.report?.(e.message) }));
+  const journal = yield* readJournal(dir).pipe(Effect.orElseSucceed(() => EMPTY));
+  const waiting = dueIn(journal, span, clockNow().toISOString());
+  if (Duration.toMillis(waiting) > 0) {
+    opts.report?.(`the last tick was ${journal.last_tick ?? "never"}, so the next one is in ${Duration.format(waiting)}`);
+    yield* Effect.sleep(waiting);
+  }
+  yield* round.pipe(Effect.repeat(Schedule.spaced(span)), Effect.asVoid);
+});
 
 /** A person sets a mode: for the venture, a function or a workflow. Refused for an acting agent and for a name the venture does not have. */
 export const setMode = Effect.fnUntraced(function* (dir: string, mode: string, o: { function?: string; workflow?: string; by?: string; at?: string }): Effect.fn.Return<LoopConfig, NaiveError, "naive/VentureFs" | "naive/NaiveConfig"> {
@@ -311,7 +412,10 @@ export const setMode = Effect.fnUntraced(function* (dir: string, mode: string, o
   return loops;
 });
 
-/** Problems in `loops`: a mode outside the three, a function or workflow the venture does not have, and a mode past manual with no person named. */
+/**
+ * Problems in `loops`: a mode outside the three, a function or workflow the venture does not have, a mode past manual
+ * with no person named, and a retry line that is not a bound or a duration.
+ */
 export function loopProblems(loops: LoopConfig | undefined, functions: readonly string[], workflows: readonly string[]): string[] {
   if (!loops) return [];
   const out: string[] = [];
@@ -320,6 +424,7 @@ export function loopProblems(loops: LoopConfig | undefined, functions: readonly 
   for (const f of Object.keys(loops.functions ?? {})) if (!functions.includes(f)) out.push(`loops: functions names ${f}, which is not a function this venture lists`);
   for (const w of Object.keys(loops.workflows ?? {})) if (!workflows.includes(w)) out.push(`loops: workflows names ${w}, which is not a workflow of a function this venture lists`);
   if (all.some(([, v]) => v === "ask" || v === "auto") && !loops.set_by?.person?.trim()) out.push("loops: a mode of ask or auto counts only with set_by naming the person who set it");
+  out.push(...retryProblems(loops.retry));
   return out;
 }
 
