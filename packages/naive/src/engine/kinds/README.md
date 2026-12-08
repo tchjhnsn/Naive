@@ -163,6 +163,40 @@ stateDiagram-v2
   conflicted --> linked: conflicts-settled
 ```
 
+## The transitions block
+
+Most record types are not kinds. A record schema declares a status as an enum, and any write may set it to any word in that enum: a bug goes from `open` straight to `wont-fix` and back, a support case is reopened after it was dropped, and nothing says who may do it. Those statuses are the long tail of [`../../checks/graph-coverage.json`](../../checks/README.md), each listed as not built. Beside them sit hand-written rules off the machine, the goal's `LIFECYCLE` table in [`../goals.ts`](../goals.ts) among them, each with its own refusal wording and its own idea of who decides.
+
+A record schema may carry a `transitions` block instead, one per status field, and a generator turns each block into a `NodeKind` the one machine interprets. The block is data, so a record type joins the graph by declaring its own lifecycle and nothing else: no new file of code, no new entry in a list, no new door at the router. The shape is `$defs.block` of [`../../records/lifecycle-catalog.schema.json`](../../records/README.md), and the shared lifecycles a block extends are [`../../records/lifecycles.json`](../../records/README.md), record type `lifecycle-catalog`.
+
+A block names:
+
+- `field`, where the status sits, as a field path ([`../../core/field-path.ts`](../../core/field-path.ts)): `status` for the record's own, `agenda[].status` for each item of a list, which makes every item a node of its own, keyed by `part_id` (`id` by default).
+- `states`, each with its `stage` (the five words every surface reads) and, where nothing leaves it, `absorbing`. The generator adds `absent`, the state a record not yet written is in.
+- `events`, each with `by` (`anyone`, `person`, `{system: <id>}` or `{party: <field path>}`), what an actor who may not fire it gets (`agent`, a hold that becomes a draft a person accepts, or a refusal with one of the four refuse rules), and `why`, the one sentence a refusal prints.
+- `moves`, the rows: from a state or states, on an event, to a state or `same`.
+- `extends`, one of the six shared lifecycles, with `rename`, `drop` and the block's own states, events and rows merged over it.
+
+The six shared lifecycles are `document` (drafted, approved, retired), `case` (filed, worked, resolved, dropped), `request` (requested, approved, rejected, withdrawn), `transaction` (open, committed, completed, cancelled), `plan` (planned, active, done, missed, dropped) and `register-entry` (proposed, in force, retired, superseded). A lifecycle names no field, because the field is each record's own, and no two record types spell their statuses alike, so `rename` is how a lifecycle is worn: the bug's `case` becomes open, in-progress, fixed and wont-fix. Merging is total and has one rule each way. A state or event the block declares replaces the lifecycle's of that name, a state or event in `drop` goes with every row that names it, and for rows the block replaces per event: a block that gives any row for an event replaces every row the lifecycle gave for that event, and gives none otherwise. So a record tightens or widens one event without restating the rest.
+
+```mermaid
+flowchart LR
+  S["*.schema.json<br/>transitions block"] --> G["record-kind.ts<br/>block to NodeKind"]
+  L["lifecycles.json<br/>six shared lifecycles"] --> G
+  G --> I["kinds/index.ts<br/>generated, sorted"]
+  I --> D["admit.ts<br/>the one door"]
+  I --> C["graph-coverage.json<br/>covered keys"]
+  I --> Q["graph-lean.ts<br/>GraphTables.lean, GraphCases.lean"]
+  D --> R["router.ts<br/>pass, hold or refuse"]
+  Q --> M["Machine.lean<br/>the theorems, for free"]
+```
+
+The generator is the only writer of a block's entry in [`index.ts`](./index.ts) and of its key in [`../../checks/graph-coverage.json`](../../checks/README.md), so the two lists cannot drift from the schemas and nobody edits them by hand for a block. Each generated kind is held to `kindProblems` before anything is written, so a block that breaks a rule of the machine fails the generator rather than reaching Lean.
+
+At the door, a write of a record whose schema has a block is decoded by comparing the status stored with the status written, and the one event the table names between them is admitted. A move the table has no row for is refused, for a person too. A move only a person may make is held as a draft for an agent, or refused where the event says so. A record written for the first time may claim a state several hops from `absent`, because a business writes a bug that is already fixed, and each hop is judged for authority, so an agent cannot reach a person's state that way. An existing record moves exactly one hop, which is what keeps a goal from reaching `dropped` through `active` in one write.
+
+To give a record type a lifecycle, add a `transitions` array to its schema with one block per status field, run the generator, and move on. Nothing else is a change of code.
+
 ## Where things are
 
 | Path | Holds |

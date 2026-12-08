@@ -1,0 +1,138 @@
+{
+  "says": "The shared lifecycles a record schema's transitions block extends (EE-300, EE-305). Six families cover most of what a business writes down: a document written and approved, a case worked to a close, a request granted or refused, a transaction that moves one way to an outcome, a plan run to met or missed, and an entry of a register in force or not. A block names one in `extends`, renames its states into the record's own status words, drops what the record does not have and adds its own, so one table is written once and each record type says only how it differs. The shape is packages/naive/src/records/lifecycle-catalog.schema.json and the generator is packages/naive/src/engine/kinds/record-kind.ts.",
+  "lifecycles": {
+    "document": {
+      "says": "A thing someone writes, someone approves and someone retires. Only a person approves it, because approval is what makes the words the business's own, and only a person retires it.",
+      "states": {
+        "draft": { "stage": "proposed", "says": "Written, and nobody has approved it" },
+        "approved": { "stage": "open", "says": "A person stands behind the words" },
+        "retired": { "stage": "gone", "absorbing": true, "says": "No longer in use; a new document replaces it" }
+      },
+      "events": {
+        "draft": { "class": "act", "by": "anyone", "agent": "hold", "why": "anyone drafts {id} or revises the draft" },
+        "approve": { "class": "act", "by": "person", "agent": "hold", "why": "only a person approves {id}" },
+        "revise": { "class": "act", "by": "anyone", "agent": "hold", "why": "anyone revises an approved {id}, which puts it back in draft for a person to approve again" },
+        "retire": { "class": "act", "by": "person", "agent": "refuse", "refuse_rule": "person-originates", "why": "only a person retires {id}: a retired document stays retired" }
+      },
+      "moves": [
+        { "from": "absent", "on": "draft", "to": "draft" },
+        { "from": "draft", "on": "draft", "to": "same" },
+        { "from": "draft", "on": "approve", "to": "approved" },
+        { "from": "approved", "on": "revise", "to": "draft" },
+        { "from": ["draft", "approved"], "on": "retire", "to": "retired" }
+      ]
+    },
+    "case": {
+      "says": "A thing that arrives and is worked to a close: a defect, a customer contact, a risk, an action somebody owns. Anyone works it and resolves it, because that is the work; only a person drops it, because closing something without doing it is a judgment.",
+      "states": {
+        "open": { "stage": "open", "says": "Filed, and nobody has started it" },
+        "working": { "stage": "open", "says": "Someone is working it" },
+        "resolved": { "stage": "done", "says": "Done, with what fixed it on the record" },
+        "dropped": { "stage": "gone", "absorbing": true, "says": "It will not be worked; a new case is a new record" }
+      },
+      "events": {
+        "file": { "class": "act", "by": "anyone", "agent": "hold", "why": "anyone files {id}" },
+        "start": { "class": "act", "by": "anyone", "agent": "hold", "why": "anyone starts working {id}" },
+        "resolve": { "class": "act", "by": "anyone", "agent": "hold", "why": "anyone resolves {id}" },
+        "reopen": { "class": "act", "by": "anyone", "agent": "hold", "why": "anyone reopens {id} when it comes back" },
+        "drop": { "class": "act", "by": "person", "agent": "hold", "why": "only a person decides {id} will not be worked" }
+      },
+      "moves": [
+        { "from": "absent", "on": "file", "to": "open" },
+        { "from": "open", "on": "start", "to": "working" },
+        { "from": ["open", "working"], "on": "resolve", "to": "resolved" },
+        { "from": "resolved", "on": "reopen", "to": "open" },
+        { "from": ["open", "working"], "on": "drop", "to": "dropped" }
+      ]
+    },
+    "request": {
+      "says": "A thing asked for, then granted or refused: a change to an engagement, a seat on a team, a line of a budget. Anyone asks; only a person answers, because an answer commits the business.",
+      "states": {
+        "requested": { "stage": "proposed", "says": "Asked for, and nobody has answered" },
+        "approved": { "stage": "done", "says": "Granted" },
+        "rejected": { "stage": "gone", "absorbing": true, "says": "Refused; asking again is a new request" },
+        "withdrawn": { "stage": "gone", "absorbing": true, "says": "Taken back by whoever asked" }
+      },
+      "events": {
+        "request": { "class": "act", "by": "anyone", "agent": "hold", "why": "anyone asks for {id}" },
+        "approve": { "class": "act", "by": "person", "agent": "hold", "why": "only a person grants {id}" },
+        "reject": { "class": "act", "by": "person", "agent": "hold", "why": "only a person refuses {id}" },
+        "withdraw": { "class": "act", "by": "person", "agent": "hold", "why": "only a person takes {id} back" }
+      },
+      "moves": [
+        { "from": "absent", "on": "request", "to": "requested" },
+        { "from": "requested", "on": "approve", "to": "approved" },
+        { "from": "requested", "on": "reject", "to": "rejected" },
+        { "from": "requested", "on": "withdraw", "to": "withdrawn" }
+      ]
+    },
+    "transaction": {
+      "says": "A thing that moves one way to an outcome and then stops: an order, a payment, a deal. Only a person commits it, because a commitment binds the business, and only a person cancels one.",
+      "states": {
+        "open": { "stage": "open", "says": "Begun, and nothing is committed" },
+        "committed": { "stage": "open", "says": "The business is committed to it" },
+        "completed": { "stage": "done", "absorbing": true, "says": "Finished; it never moves again" },
+        "cancelled": { "stage": "gone", "absorbing": true, "says": "Ended before it completed" }
+      },
+      "events": {
+        "start": { "class": "act", "by": "anyone", "agent": "hold", "why": "anyone begins {id}" },
+        "commit": { "class": "act", "by": "person", "agent": "hold", "why": "only a person commits the business to {id}" },
+        "complete": { "class": "act", "by": "anyone", "agent": "hold", "why": "anyone records that {id} completed" },
+        "cancel": { "class": "act", "by": "person", "agent": "hold", "why": "only a person cancels {id}" }
+      },
+      "moves": [
+        { "from": "absent", "on": "start", "to": "open" },
+        { "from": "open", "on": "commit", "to": "committed" },
+        { "from": "committed", "on": "complete", "to": "completed" },
+        { "from": ["open", "committed"], "on": "cancel", "to": "cancelled" }
+      ]
+    },
+    "plan": {
+      "says": "A thing planned, then run, then met or missed: a goal, an initiative, a milestone, a raise. Anyone writes the plan; only a person adopts it or says how it ended, because saying a plan was met is a judgment about the business.",
+      "states": {
+        "planned": { "stage": "proposed", "says": "Written, and nobody has adopted it" },
+        "active": { "stage": "open", "says": "Adopted and being worked" },
+        "done": { "stage": "done", "says": "It happened" },
+        "missed": { "stage": "done", "says": "It did not happen" },
+        "dropped": { "stage": "gone", "says": "Given up; a person reopens it as a correction" }
+      },
+      "events": {
+        "plan": { "class": "act", "by": "anyone", "agent": "hold", "why": "anyone writes {id}" },
+        "activate": { "class": "act", "by": "person", "agent": "hold", "why": "only a person adopts {id}" },
+        "complete": { "class": "act", "by": "person", "agent": "hold", "why": "only a person says {id} was met" },
+        "miss": { "class": "act", "by": "person", "agent": "hold", "why": "only a person says {id} was missed" },
+        "drop": { "class": "act", "by": "person", "agent": "hold", "why": "only a person gives {id} up" },
+        "reopen": { "class": "act", "by": "person", "agent": "hold", "why": "only a person reopens {id}, which is how a status set by mistake is corrected" }
+      },
+      "moves": [
+        { "from": "absent", "on": "plan", "to": "planned" },
+        { "from": "planned", "on": "activate", "to": "active" },
+        { "from": "active", "on": "complete", "to": "done" },
+        { "from": "active", "on": "miss", "to": "missed" },
+        { "from": ["planned", "active"], "on": "drop", "to": "dropped" },
+        { "from": ["done", "missed", "dropped"], "on": "reopen", "to": "active" }
+      ]
+    },
+    "register-entry": {
+      "says": "A line of a register: it is in force, or it is not any more. A standard the business adopted, a noun of the ontology, a supplier on the approved list. Only a person puts one in force or retires it, because a register is what the business holds itself to.",
+      "states": {
+        "proposed": { "stage": "proposed", "says": "Put forward, and not in force" },
+        "in-force": { "stage": "open", "says": "The business holds itself to it" },
+        "retired": { "stage": "gone", "absorbing": true, "says": "Taken out of force and replaced by nothing" },
+        "superseded": { "stage": "gone", "absorbing": true, "says": "Replaced by a later entry" }
+      },
+      "events": {
+        "propose": { "class": "act", "by": "anyone", "agent": "hold", "why": "anyone puts {id} forward" },
+        "adopt": { "class": "act", "by": "person", "agent": "hold", "why": "only a person puts {id} in force" },
+        "retire": { "class": "act", "by": "person", "agent": "refuse", "refuse_rule": "person-originates", "why": "only a person retires {id}: a retired entry stays retired" },
+        "supersede": { "class": "act", "by": "anyone", "agent": "hold", "why": "anyone replaces {id} with a later entry" }
+      },
+      "moves": [
+        { "from": "absent", "on": "propose", "to": "proposed" },
+        { "from": "proposed", "on": "adopt", "to": "in-force" },
+        { "from": ["proposed", "in-force"], "on": "retire", "to": "retired" },
+        { "from": "in-force", "on": "supersede", "to": "superseded" }
+      ]
+    }
+  }
+}

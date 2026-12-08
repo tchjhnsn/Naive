@@ -4412,6 +4412,107 @@ export type Lease = {
   note?: string;
 };
 
+/** The shared lifecycles a record schema's transitions block extends, at packages/naive/src/records/lifecycles.json (EE-300, EE-305). A lifecycle is the states, the events and the rows a family of record types has in common: a document written and approved, a case worked to a close, a request granted or refused, a transaction that moves one way to an outcome, a plan run to met or missed, and an entry of a register in force or not. $defs.block is the shape of one transitions block, which a record schema carries as a top-level `transitions` array and packages/naive/src/engine/kinds/record-kind.ts turns into a node kind on the venture graph's one machine (packages/naive/src/platform/graph/machine.ts). The two shapes are in one file because a lifecycle body is a block with no field of its own. */
+export type LifecycleCatalog = {
+  says: string;
+  /** Each shared lifecycle by id. A block's `extends` names one */
+  lifecycles: {
+    [key: string]: LifecycleCatalogLifecycle;
+  };
+};
+
+/** A state's name, which for a record's own states is one of its status enum's words. `absent` is reserved: the generator gives every kind the absent state it starts in */
+export type LifecycleCatalogStateName = string;
+
+export type LifecycleCatalogEventName = string;
+
+export type LifecycleCatalogState = {
+  /** Where the node is in its own life, the five words every surface reads (Stage in machine.ts). `absent` is the generator's and is never written here */
+  stage: "proposed" | "open" | "done" | "gone";
+  /** Nothing leaves this state: no row may come from it, and no overridable event may reach it */
+  absorbing?: true;
+  says?: string;
+};
+
+/** Who may fire the event (Authority in machine.ts) */
+export type LifecycleCatalogBy = "anyone" | "person" | {
+  system: "clock" | "projector" | "evidence" | "evaluator" | "release" | "sync" | "judge" | "runner";
+} | {
+  /** The field path of the field that names the actor, such as requested_by */
+  party: string;
+};
+
+export type LifecycleCatalogEvent = {
+  /** An act is what an actor does. An observation is what happened and is never refused for the system that reports it. A timer and a reaction never arrive in a write */
+  class?: "act" | "observation" | "timer" | "reaction";
+  by: LifecycleCatalogBy;
+  /** What an actor who may not fire it gets: a hold is a draft a person accepts, a refusal is the end of the write. Read only when `by` is not anyone */
+  agent?: "hold" | "refuse";
+  /** Which of the four reasons a refusal names. Required when `agent` is refuse and `by` is not anyone, and never given otherwise */
+  refuse_rule?: "door-elsewhere" | "person-originates" | "grants-reach" | "wrong-party";
+  /** A person may pass a failed guard with a reason. Never on a move into an absorbing state */
+  overridable?: true;
+  /** The rule in one sentence, which a refusal prints. `{id}` and any other `{name}` is filled from the record's own string fields */
+  why: string;
+};
+
+/** One row: from this state, on this event, to that one. A block that gives any row for an event replaces every row its lifecycle gave for that event */
+export type LifecycleCatalogMove = {
+  /** The state or states the row comes from. The reserved name `absent` is the state a record not yet written is in */
+  from: LifecycleCatalogStateName | LifecycleCatalogStateName[];
+  on: LifecycleCatalogEventName;
+  /** Where it goes. The reserved name `same` keeps the status */
+  to: LifecycleCatalogStateName;
+};
+
+/** One shared lifecycle: the states, events and rows a family of record types has in common. It names no field, because the field is each record's own */
+export type LifecycleCatalogLifecycle = {
+  says: string;
+  states: {
+    [key: string]: LifecycleCatalogState;
+  };
+  events: {
+    [key: string]: LifecycleCatalogEvent;
+  };
+  moves: LifecycleCatalogMove[];
+};
+
+/** One transitions block of a record schema: where a record's status sits and how it moves. A record schema carries an array of them, one per status field, as its top-level `transitions` */
+export type LifecycleCatalogBlock = {
+  /** The field path of the status (packages/naive/src/core/field-path.ts): `status` for the record's own, `agenda[].status` for one of a list's items, each item then a node of its own */
+  field: string;
+  /** For a `[]` field, the field of each item that is its id, so one item is one node. Read only for a part */
+  part_id?: string;
+  /** The node kind's id. It defaults to the record type for a record's own status, and to `<record type>-<list>` for a part */
+  kind?: string;
+  says?: string;
+  /** The state a record with no value at `field` claims, for a status the schema leaves out. With none, a written record that names no status is refused */
+  default?: LifecycleCatalogStateName;
+  /** A shared lifecycle of this catalog, merged under the block's own states, events and rows */
+  extends?: string;
+  /** The lifecycle's names in this record's own words. Applied to the lifecycle before the block's own states, events and rows are merged in */
+  rename?: {
+    states?: {
+      [key: string]: LifecycleCatalogStateName;
+    };
+    events?: {
+      [key: string]: LifecycleCatalogEventName;
+    };
+  };
+  /** The lifecycle's states and events this record does not have. Every row naming one goes with it */
+  drop?: {
+    states?: LifecycleCatalogStateName[];
+    events?: LifecycleCatalogEventName[];
+  };
+  states?: {
+    [key: string]: LifecycleCatalogState;
+  };
+  events?: {
+    [key: string]: LifecycleCatalogEvent;
+  };
+  moves?: LifecycleCatalogMove[];
+};
+
 /** An ordering of the venture development lifecycle, at packages/naive/src/functions/products/frameworks/product-anatomy/playbooks/<id>.json. The five phases, their questions and their gates are fixed in the phase modules (packages/naive/src/phases/<id>/phase.json); a playbook varies the order of decisions, which decisions gate which phase, and the evidence that clears each gate. A venture names its playbook in venture.json lifecycle_playbook (default product-first); packages/naive/src/engine/lifecycle.ts reads the gate and its evidence from it. The founder chooses the playbook. */
 export type LifecyclePlaybook = {
   id: string;
