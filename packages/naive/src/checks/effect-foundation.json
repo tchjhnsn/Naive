@@ -68,7 +68,7 @@
     "packages/naive/src/core/effect/host.ts": { "async-fn": 1, "spawn-sync": 1, "gen-wrapper": 2 },
     "packages/naive/src/core/effect/node-sqlite.ts": { "async-fn": 1, "gen-wrapper": 1 },
     "packages/naive/src/core/effect/provenance.ts": { "gen-wrapper": 1 },
-    "packages/naive/src/core/effect/run.ts": { "async-fn": 2 },
+    "packages/naive/src/core/effect/run.ts": { "async-fn": 1 },
     "packages/naive/src/core/instrumentation.ts": { "fs-sync": 12, "throw-error": 2, "async-fn": 2 },
     "packages/naive/src/core/judge-questions.ts": { "fs-sync": 1, "throw-error": 4, "async-fn": 1 },
     "packages/naive/src/core/provenance.ts": { "throw-error": 2, "run-effect": 7, "spawn-sync": 2, "console": 2, "gen-wrapper": 8 },

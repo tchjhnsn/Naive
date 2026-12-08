@@ -56,14 +56,17 @@ export const describe = (error: NaiveError): string => {
   }
 };
 
-export const runMain = async <A>(effect: Effect.Effect<A, NaiveError, VentureServices>, on?: VentureRuntime): Promise<A | undefined> => {
-  const exit = await (on ?? runtime()).runPromiseExit(effect);
-  if (Exit.isSuccess(exit)) return exit.value;
-  const failure = Cause.findErrorOption(exit.cause);
-  if (failure._tag === "Some") { console.error(describe(failure.value)); process.exitCode = exitCode(failure.value); }
-  else { console.error(Cause.pretty(exit.cause)); process.exitCode = 2; }
-  return undefined;
-};
+/** One CLI run on the runtime it is given: the value, or undefined once the failure is printed and the exit code set. */
+const main = <A>(rt: VentureRuntime, effect: Effect.Effect<A, NaiveError, VentureServices>): Promise<A | undefined> =>
+  rt.runPromiseExit(effect).then((exit) => {
+    if (Exit.isSuccess(exit)) return exit.value;
+    const failure = Cause.findErrorOption(exit.cause);
+    if (failure._tag === "Some") { console.error(describe(failure.value)); process.exitCode = exitCode(failure.value); }
+    else { console.error(Cause.pretty(exit.cause)); process.exitCode = 2; }
+    return undefined;
+  });
+
+export const runMain = <A>(effect: Effect.Effect<A, NaiveError, VentureServices>, on?: VentureRuntime): Promise<A | undefined> => main(on ?? runtime(), effect);
 
 /**
  * Runs one command's Effect on a runtime built for the business at `dir`, and disposes it when the command is done.
