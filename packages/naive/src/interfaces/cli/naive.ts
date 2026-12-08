@@ -53,6 +53,8 @@
 //                                                   venture it fits, or in the workspace inbox when unsure
 //   naive capture resolve <idea> --venture <dir> --by <person> [--override --why <text>]
 //                                                   mark the moment an idea became that business (EE-271), a person's
+//   naive idea <show|next|read|listen|set|confirm|clear> <idea> [<slot>]
+//                                                   the slots of an idea's profile, which only its person confirms (EE-279)
 //   naive inbox [list | assign <chunk> <venture>]   the chunks waiting for the founder, and choosing their venture
 //   naive read <venture> <path>                     read another venture's published artifact, if the workspace allows
 //   naive framework list | new <id> | check [<id>] | publish <id> --dry-run
@@ -629,6 +631,12 @@ else if (cmd === "build" || cmd === "start") {
   // naive read names the venture this session is in as the one reading.
   const from = venture ? JSON.parse(readFileSync(ventureFile(venture, "venture.json"), "utf8")).id ?? basename(venture) : "";
   process.exit(run("packages/naive/src/engine/workspace.ts", cmd === "read" ? ["read", ws, from, ...args] : [cmd, ws, ...args]));
+} else if (cmd === "idea") {
+  // The idea generator's slot engine (packages/naive/src/engine/idea.ts, EE-279): the workspace above the venture this runs in, else above this folder.
+  const ws = findWorkspace(opt("venture") ? here() : findVenture() ?? process.cwd());
+  if (!ws) { console.error("no naive-workspace.json here or above"); process.exit(1); }
+  const args = rest.filter((a, i) => a !== "--venture" && rest[i - 1] !== "--venture");
+  process.exit(run("packages/naive/src/engine/idea.ts", [ws, ...(args.length ? args : ["show"])]));
 } else if (cmd === "framework") {
   // A founder's own frameworks (packages/naive/src/engine/user-frameworks.ts): the workspace above the venture, else above this folder.
   const from = opt("venture") ? here() : process.cwd();

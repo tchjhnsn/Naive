@@ -1,6 +1,0 @@
-{
-  "file": "packages/naive/src/engine/README.md",
-  "anchor": "bdf800e815fa4048",
-  "owner": "F-onboarding",
-  "text": "| Golden ruling | `packages/naive/src/records/golden-ruling.schema.json`, `scripts/golden-ruling-test.ts`, `docs/reviews/ontology-golden/README.md` | defined | Torian's ruling on one field of one idea record, at `docs/reviews/ontology-golden/<idea>.<field>.json`: the idea id, the field (status, importance, relation or scope), his value in the shape that field takes in `packages/naive/src/records/founder-idea.schema.json`, its source and the date. A ruling cites exactly one source: `comment`, the URL of Torian's GitHub comment, or `card`, the decision card he tapped (`thread` and `message`, each `cmsg_` then letters and digits, and `chosen_at`, the UTC time of the tap). Only Torian's rulings go in that folder. The sample is `packages/naive/src/records/examples/ontology-golden/n-001.scope.json`. Patterns end with `$(?![\\s\\S])`, so a value ending in a newline is rejected. The reconcile runner compares labels with rulings; the agreement report is not built |"
-}

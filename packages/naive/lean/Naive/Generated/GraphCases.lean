@@ -5196,6 +5196,85 @@ example : step hazardous_substance "absent" "no-such-event" { principal := .agen
 example : step hazardous_substance "absent" "no-such-event" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
 example : step hazardous_substance "absent" "no-such-event" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "absent", verdict := .refused .noEvent } := by decide
 
+/-! ## idea-slot: 76 cases over 3 states and 4 events -/
+
+example : step idea_slot "empty" "read" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "empty", verdict := .refused .guard } := by decide
+example : step idea_slot "empty" "read" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "empty", verdict := .refused .guard } := by decide
+example : step idea_slot "empty" "read" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "empty", verdict := .refused .guard } := by decide
+example : step idea_slot "empty" "read" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "empty", verdict := .refused .guard } := by decide
+example : step idea_slot "empty" "read" { principal := .person, system := "", party := false, overriding := false } (fun n => (["quoted"] : List String).contains n) = { to := "empty", verdict := .refused .guard } := by decide
+example : step idea_slot "empty" "read" { principal := .agent, system := "", party := false, overriding := false } (fun n => (["quoted"] : List String).contains n) = { to := "empty", verdict := .refused .guard } := by decide
+example : step idea_slot "empty" "read" { principal := .agent, system := "", party := true, overriding := false } (fun n => (["quoted"] : List String).contains n) = { to := "empty", verdict := .refused .guard } := by decide
+example : step idea_slot "empty" "read" { principal := .system, system := "clock", party := false, overriding := false } (fun n => (["quoted"] : List String).contains n) = { to := "empty", verdict := .refused .guard } := by decide
+example : step idea_slot "empty" "read" { principal := .person, system := "", party := false, overriding := false } (fun n => (["sure-enough"] : List String).contains n) = { to := "empty", verdict := .refused .guard } := by decide
+example : step idea_slot "empty" "read" { principal := .agent, system := "", party := false, overriding := false } (fun n => (["sure-enough"] : List String).contains n) = { to := "empty", verdict := .refused .guard } := by decide
+example : step idea_slot "empty" "read" { principal := .agent, system := "", party := true, overriding := false } (fun n => (["sure-enough"] : List String).contains n) = { to := "empty", verdict := .refused .guard } := by decide
+example : step idea_slot "empty" "read" { principal := .system, system := "clock", party := false, overriding := false } (fun n => (["sure-enough"] : List String).contains n) = { to := "empty", verdict := .refused .guard } := by decide
+example : step idea_slot "empty" "read" { principal := .person, system := "", party := false, overriding := false } (fun n => (["quoted", "sure-enough"] : List String).contains n) = { to := "unconfirmed", verdict := .moved } := by decide
+example : step idea_slot "empty" "read" { principal := .agent, system := "", party := false, overriding := false } (fun n => (["quoted", "sure-enough"] : List String).contains n) = { to := "unconfirmed", verdict := .moved } := by decide
+example : step idea_slot "empty" "read" { principal := .agent, system := "", party := true, overriding := false } (fun n => (["quoted", "sure-enough"] : List String).contains n) = { to := "unconfirmed", verdict := .moved } := by decide
+example : step idea_slot "empty" "read" { principal := .system, system := "clock", party := false, overriding := false } (fun n => (["quoted", "sure-enough"] : List String).contains n) = { to := "unconfirmed", verdict := .moved } := by decide
+example : step idea_slot "empty" "set" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "confirmed", verdict := .moved } := by decide
+example : step idea_slot "empty" "set" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "empty", verdict := .refused .authority } := by decide
+example : step idea_slot "empty" "set" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "empty", verdict := .refused .authority } := by decide
+example : step idea_slot "empty" "set" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "empty", verdict := .refused .authority } := by decide
+example : step idea_slot "empty" "confirm" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "empty", verdict := .refused .noRow } := by decide
+example : step idea_slot "empty" "confirm" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "empty", verdict := .refused .noRow } := by decide
+example : step idea_slot "empty" "confirm" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "empty", verdict := .refused .noRow } := by decide
+example : step idea_slot "empty" "confirm" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "empty", verdict := .refused .noRow } := by decide
+example : step idea_slot "empty" "clear" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "empty", verdict := .moved } := by decide
+example : step idea_slot "empty" "clear" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "empty", verdict := .refused .authority } := by decide
+example : step idea_slot "empty" "clear" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "empty", verdict := .refused .authority } := by decide
+example : step idea_slot "empty" "clear" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "empty", verdict := .refused .authority } := by decide
+example : step idea_slot "unconfirmed" "read" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "unconfirmed", verdict := .refused .guard } := by decide
+example : step idea_slot "unconfirmed" "read" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "unconfirmed", verdict := .refused .guard } := by decide
+example : step idea_slot "unconfirmed" "read" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "unconfirmed", verdict := .refused .guard } := by decide
+example : step idea_slot "unconfirmed" "read" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "unconfirmed", verdict := .refused .guard } := by decide
+example : step idea_slot "unconfirmed" "read" { principal := .person, system := "", party := false, overriding := false } (fun n => (["quoted"] : List String).contains n) = { to := "unconfirmed", verdict := .refused .guard } := by decide
+example : step idea_slot "unconfirmed" "read" { principal := .agent, system := "", party := false, overriding := false } (fun n => (["quoted"] : List String).contains n) = { to := "unconfirmed", verdict := .refused .guard } := by decide
+example : step idea_slot "unconfirmed" "read" { principal := .agent, system := "", party := true, overriding := false } (fun n => (["quoted"] : List String).contains n) = { to := "unconfirmed", verdict := .refused .guard } := by decide
+example : step idea_slot "unconfirmed" "read" { principal := .system, system := "clock", party := false, overriding := false } (fun n => (["quoted"] : List String).contains n) = { to := "unconfirmed", verdict := .refused .guard } := by decide
+example : step idea_slot "unconfirmed" "read" { principal := .person, system := "", party := false, overriding := false } (fun n => (["sure-enough"] : List String).contains n) = { to := "unconfirmed", verdict := .refused .guard } := by decide
+example : step idea_slot "unconfirmed" "read" { principal := .agent, system := "", party := false, overriding := false } (fun n => (["sure-enough"] : List String).contains n) = { to := "unconfirmed", verdict := .refused .guard } := by decide
+example : step idea_slot "unconfirmed" "read" { principal := .agent, system := "", party := true, overriding := false } (fun n => (["sure-enough"] : List String).contains n) = { to := "unconfirmed", verdict := .refused .guard } := by decide
+example : step idea_slot "unconfirmed" "read" { principal := .system, system := "clock", party := false, overriding := false } (fun n => (["sure-enough"] : List String).contains n) = { to := "unconfirmed", verdict := .refused .guard } := by decide
+example : step idea_slot "unconfirmed" "read" { principal := .person, system := "", party := false, overriding := false } (fun n => (["quoted", "sure-enough"] : List String).contains n) = { to := "unconfirmed", verdict := .moved } := by decide
+example : step idea_slot "unconfirmed" "read" { principal := .agent, system := "", party := false, overriding := false } (fun n => (["quoted", "sure-enough"] : List String).contains n) = { to := "unconfirmed", verdict := .moved } := by decide
+example : step idea_slot "unconfirmed" "read" { principal := .agent, system := "", party := true, overriding := false } (fun n => (["quoted", "sure-enough"] : List String).contains n) = { to := "unconfirmed", verdict := .moved } := by decide
+example : step idea_slot "unconfirmed" "read" { principal := .system, system := "clock", party := false, overriding := false } (fun n => (["quoted", "sure-enough"] : List String).contains n) = { to := "unconfirmed", verdict := .moved } := by decide
+example : step idea_slot "unconfirmed" "set" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "confirmed", verdict := .moved } := by decide
+example : step idea_slot "unconfirmed" "set" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "unconfirmed", verdict := .refused .authority } := by decide
+example : step idea_slot "unconfirmed" "set" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "unconfirmed", verdict := .refused .authority } := by decide
+example : step idea_slot "unconfirmed" "set" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "unconfirmed", verdict := .refused .authority } := by decide
+example : step idea_slot "unconfirmed" "confirm" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "confirmed", verdict := .moved } := by decide
+example : step idea_slot "unconfirmed" "confirm" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "unconfirmed", verdict := .refused .authority } := by decide
+example : step idea_slot "unconfirmed" "confirm" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "unconfirmed", verdict := .refused .authority } := by decide
+example : step idea_slot "unconfirmed" "confirm" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "unconfirmed", verdict := .refused .authority } := by decide
+example : step idea_slot "unconfirmed" "clear" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "empty", verdict := .moved } := by decide
+example : step idea_slot "unconfirmed" "clear" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "unconfirmed", verdict := .refused .authority } := by decide
+example : step idea_slot "unconfirmed" "clear" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "unconfirmed", verdict := .refused .authority } := by decide
+example : step idea_slot "unconfirmed" "clear" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "unconfirmed", verdict := .refused .authority } := by decide
+example : step idea_slot "confirmed" "read" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "confirmed", verdict := .refused .noRow } := by decide
+example : step idea_slot "confirmed" "read" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "confirmed", verdict := .refused .noRow } := by decide
+example : step idea_slot "confirmed" "read" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "confirmed", verdict := .refused .noRow } := by decide
+example : step idea_slot "confirmed" "read" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "confirmed", verdict := .refused .noRow } := by decide
+example : step idea_slot "confirmed" "set" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "confirmed", verdict := .moved } := by decide
+example : step idea_slot "confirmed" "set" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "confirmed", verdict := .refused .authority } := by decide
+example : step idea_slot "confirmed" "set" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "confirmed", verdict := .refused .authority } := by decide
+example : step idea_slot "confirmed" "set" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "confirmed", verdict := .refused .authority } := by decide
+example : step idea_slot "confirmed" "confirm" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "confirmed", verdict := .moved } := by decide
+example : step idea_slot "confirmed" "confirm" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "confirmed", verdict := .refused .authority } := by decide
+example : step idea_slot "confirmed" "confirm" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "confirmed", verdict := .refused .authority } := by decide
+example : step idea_slot "confirmed" "confirm" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "confirmed", verdict := .refused .authority } := by decide
+example : step idea_slot "confirmed" "clear" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "empty", verdict := .moved } := by decide
+example : step idea_slot "confirmed" "clear" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "confirmed", verdict := .refused .authority } := by decide
+example : step idea_slot "confirmed" "clear" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "confirmed", verdict := .refused .authority } := by decide
+example : step idea_slot "confirmed" "clear" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "confirmed", verdict := .refused .authority } := by decide
+example : step idea_slot "empty" "no-such-event" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "empty", verdict := .refused .noEvent } := by decide
+example : step idea_slot "empty" "no-such-event" { principal := .agent, system := "", party := false, overriding := false } (fun _ => false) = { to := "empty", verdict := .refused .noEvent } := by decide
+example : step idea_slot "empty" "no-such-event" { principal := .agent, system := "", party := true, overriding := false } (fun _ => false) = { to := "empty", verdict := .refused .noEvent } := by decide
+example : step idea_slot "empty" "no-such-event" { principal := .system, system := "clock", party := false, overriding := false } (fun _ => false) = { to := "empty", verdict := .refused .noEvent } := by decide
+
 /-! ## incident: 148 cases over 6 states and 6 events -/
 
 example : step incident "absent" "create" { principal := .person, system := "", party := false, overriding := false } (fun _ => false) = { to := "open", verdict := .moved } := by decide
