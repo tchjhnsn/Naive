@@ -47,12 +47,12 @@
 // and 4 when the run waits on a person, which records no run: the run stays open until it is picked up again.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { Effect } from "effect";
+import { mkdirSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { activityStep, closeRun, engineLayer, openRun, openRuns, runDurable, stepBegan, type DurableEngine } from "../core/effect/durable.ts";
 import { CannotRun, Refused, type NaiveError } from "../core/effect/errors.ts";
-import { NodeFs } from "../core/effect/fs.ts";
+import { NodeFs, VentureFs } from "../core/effect/fs.ts";
 import { runPromise, runSync } from "../core/effect/run.ts";
 import { actingAgent, entriesEffect } from "../core/provenance.ts";
 import { envCommand } from "../core/runtime.ts";
@@ -104,23 +104,27 @@ export function stepTask(flow: DueWorkflow & { goal?: string }, step: Step, sess
 
 /** One step: the harness run under the step's session, timed by the runner, its evidence read from the log. */
 export function runStep(dir: string, flow: DueWorkflow, step: Step, run: string, role: string, harness: string, judged?: string, about?: string | null, subject?: string, began?: string): StepResult & { failed?: string } {
+  // The run's folder exists before the harness starts, so the agent can write its result file into it.
+  mkdirSync(join(dir, ".naive", "runs", run), { recursive: true });
+  return runSync(stepEffect(dir, flow, step, run, role, harness, judged, about, subject, began));
+}
+
+/** The step as one Effect program: files through VentureFs, the harness the one synchronous call it waits on. */
+export const stepEffect = Effect.fn("stepEffect")(function* (dir: string, flow: DueWorkflow, step: Step, run: string, role: string, harness: string, judged?: string, about?: string | null, subject?: string, began?: string) {
+  const fs = yield* VentureFs;
   const session = sessionOf(run, step.id);
   const file = join(dir, ".naive", "runs", run, `${step.id}.json`);
-  mkdirSync(join(dir, ".naive", "runs", run), { recursive: true });
   // Evidence first on resume (docs/design/models/workflow-run/WorkflowRun.tla): a run id is new for every run, so a
   // result file already under this run is from this step's attempt before a crash. The agent finished and wrote
   // it, so the step is settled from that file and the log, and the agent is not started again.
-  const before = readResult(file);
-  if (before) {
-    const ended = statSync(file).mtime.toISOString();
-    return settle(dir, step.id, session, before, began ?? ended, ended);
-  }
-  rmSync(file, { force: true });
+  const before = yield* readResult(file);
+  if (before.said && before.at) return (yield* settle(dir, step.id, session, before.said, began ?? before.at, before.at)) as StepResult & { failed?: string };
+  yield* fs.remove(file);
   const b = agentBrief(role, dir);
-  if (b instanceof Error) return { step: step.id, status: "skipped", why: `no brief for ${role}: ${b.message}`, session, failed: b.message };
+  if (b instanceof Error) return { step: step.id, status: "skipped", why: `no brief for ${role}: ${b.message}`, session, failed: b.message } as StepResult & { failed?: string };
   // An attempt that died midway left lines under this session and no result: the agent is told what it already
   // wrote, so it carries on from there instead of writing the step a second time.
-  const written = runSync(entriesEffect(dir)).filter((l) => l.agent?.session === session && l.hash);
+  const written = (yield* entriesEffect(dir)).filter((l) => l.agent?.session === session && l.hash);
   const resumeNote = written.length ? `This step was started before and stopped before it finished. Under this session you already wrote: ${written.map((l) => `${l.activity} ${l.route ?? l.entity ?? ""}`.trim()).join("; ")}. Carry on from there; do not write those records again unless they need to change.` : "";
   const prompt = agentPrompt({ ...b, workflows: (b.workflows ?? []).filter((w) => w.id === flow.id) }, [stepTask(flow, step, session, judged, about), resumeNote].filter(Boolean).join("\n\n"), dir);
   // A step run again after a crash keeps the start it had (began, stored as its own activity), so the lines its first
@@ -129,34 +133,44 @@ export function runStep(dir: string, flow: DueWorkflow, step: Step, run: string,
   const [bin, ...args] = harness.trim().split(/\s+/);
   const p = spawnSync(bin, args, { input: prompt, stdio: ["pipe", "inherit", "inherit"], cwd: dir, env: { ...process.env, MENTURA_ACTOR_ID: role, MENTURA_SESSION: session, NAIVE_RUN: run, NAIVE_STEP: step.id, NAIVE_STEP_RESULT: file, ...(subject ? { NAIVE_SUBJECT: subject } : {}) } });
   const ended = now().toISOString();
-  if (p.error) return { step: step.id, status: "skipped", why: `the harness did not start: ${p.error.message}`, session, started, ended, failed: p.error.message };
-  let said: Said | null = null;
-  if (existsSync(file)) said = readResult(file) ?? { status: "skipped", why: "the step's result file is not JSON" };
-  if (!said && p.status !== 0) return { step: step.id, status: "skipped", why: `the harness exited with ${p.status} and reported no result`, session, started, ended, failed: `exit ${p.status}` };
-  return settle(dir, step.id, session, said, started, ended);
-}
+  if (p.error) return { step: step.id, status: "skipped", why: `the harness did not start: ${p.error.message}`, session, started, ended, failed: p.error.message } as StepResult & { failed?: string };
+  const after = yield* readResult(file);
+  const said: Said | null = after.at ? after.said ?? { status: "skipped", why: "the step's result file is not JSON" } : null;
+  if (!said && p.status !== 0) return { step: step.id, status: "skipped", why: `the harness exited with ${p.status} and reported no result`, session, started, ended, failed: `exit ${p.status}` } as StepResult & { failed?: string };
+  return (yield* settle(dir, step.id, session, said, started, ended)) as StepResult & { failed?: string };
+});
 
 type Said = { status?: unknown; why?: unknown };
 
-/** The step's result file as the agent wrote it, or null when there is none or it is not a JSON object. */
-function readResult(file: string): Said | null {
-  if (!existsSync(file)) return null;
-  try { const v: unknown = JSON.parse(readFileSync(file, "utf8")); return v && typeof v === "object" ? v as Said : null; } catch { return null; }
-}
+/**
+ * The step's result file as the agent wrote it, with when it was last written: `said` null when there is no file,
+ * `parsed` false when there is one that is not a JSON object.
+ */
+export const readResult = Effect.fn("readResult")(function* (file: string) {
+  const fs = yield* VentureFs;
+  const stat = yield* fs.stat(file);
+  if (!stat) return { said: null, parsed: false, at: null };
+  const text = yield* fs.readText(file).pipe(Effect.orElseSucceed(() => ""));
+  const said = yield* Effect.try({ try: (): unknown => JSON.parse(text), catch: () => null }).pipe(Effect.orElseSucceed((): unknown => null));
+  const ok = said !== null && typeof said === "object";
+  return { said: ok ? said as Said : null, parsed: ok, at: new Date(stat.mtimeMs).toISOString() };
+});
 
 /** A step's result from what the agent said, with its evidence gathered from the log under its session. */
-function settle(dir: string, id: string, session: string, said: Said | null, started: string, ended: string): StepResult {
+export const settle = Effect.fn("settle")(function* (dir: string, id: string, session: string, said: Said | null, started: string, ended: string) {
   const status = (said && STATUSES.has(String(said.status)) ? said.status : said ? "skipped" : "done") as StepResult["status"];
   const why = typeof said?.why === "string" ? said.why : said && !STATUSES.has(String(said.status)) ? `the result named no known status (${String(said.status)})` : undefined;
-  const evidence = status === "done" ? evidenceFor(runSync(entriesEffect(dir)), session) : [];
-  return { step: id, status, ...(why ? { why } : {}), session, started, ended, ...(status === "done" ? { evidence } : {}) };
-}
+  const evidence = status === "done" ? evidenceFor(yield* entriesEffect(dir), session) : [];
+  const result: StepResult = { step: id, status, ...(why ? { why } : {}), session, started, ended, ...(status === "done" ? { evidence } : {}) };
+  return result;
+});
 
 /** A person's step settled from their answer on its decision, with whatever they wrote under its session. */
-export function settlePerson(dir: string, step: Step, run: string, w: Waiting, a: Answered, began: string): StepResult {
+export const settlePerson = Effect.fn("settlePerson")(function* (dir: string, step: Step, run: string, w: Waiting, a: Answered, began: string) {
   const { status, why } = answerStatus(step, w, a);
-  return { ...settle(dir, step.id, sessionOf(run, step.id), { status, why }, began, now().toISOString()), engine: { declared: "person", by: "person" } };
-}
+  const result: StepResult = { ...(yield* settle(dir, step.id, sessionOf(run, step.id), { status, why }, began, now().toISOString())), engine: { declared: "person", by: "person" } };
+  return result;
+});
 
 /**
  * What a run of one workflow needs before it starts: the workflow, the sentence every step carries naming what the
@@ -272,7 +286,7 @@ export async function runWorkflow(dir: string, key: string, { role, harness = en
         }
         waiting = null;
         const said: Answered = answered;
-        r = yield* Effect.promise(() => step(`step/${s.id}`, async () => settlePerson(dir, s, run, asked, said, began)));
+        r = yield* Effect.promise(() => step(`step/${s.id}`, async () => runSync(settlePerson(dir, s, run, asked, said, began))));
       } else {
         r = yield* Effect.promise(() => step(`step/${s.id}`, async () => runEngineStep(dir, flow, s, run, actor, harness, prior, about, given, began, rules)));
       }

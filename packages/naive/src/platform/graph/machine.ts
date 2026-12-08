@@ -67,7 +67,7 @@ export function parseNodeId(raw: string): { readonly kind: KindId; readonly key:
 }
 
 /** The systems that fire events of their own. No system is a person, and none holds a grant. */
-export type SystemId = "clock" | "projector" | "evidence" | "evaluator" | "release" | "sync" | "judge";
+export type SystemId = "clock" | "projector" | "evidence" | "evaluator" | "release" | "sync" | "judge" | "runner";
 /** Who fired an event. One shape replaces every scattered test of whether a person or an agent is acting. */
 export type Actor =
   | { readonly kind: "person"; readonly id: string; readonly verified: boolean }
