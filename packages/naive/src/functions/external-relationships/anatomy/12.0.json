@@ -1,0 +1,77 @@
+{
+  "element": "12.0",
+  "function": "external-relationships",
+  "name": "Manage External Relationships",
+  "purpose": "Keep the venture's investors, board, regulators and public informed and its fundraising on track, with a person approving everything that goes out.",
+  "outcome": "Every investor, raise and stakeholder update is on the record, and every outside message was drafted from cited records and sent only by a person.",
+  "practices": [
+    {
+      "name": "Monthly investor update",
+      "ref": "packages/naive/src/functions/external-relationships/workflows/monthly-investor-update.json",
+      "note": "The update keeps last month's metrics, each citing its source, puts bad news first and asks for three things at most."
+    },
+    {
+      "name": "Fundraise as a bounded project",
+      "ref": "packages/naive/src/functions/external-relationships/skills/fundraise/SKILL.md",
+      "note": "A raise is one record with an ask, a milestone, a start and a stop date, its securities exemption and its pipeline."
+    }
+  ],
+  "service_offered": "Drafted outside messages and a true record of who the venture owes information to, which the founder reviews and sends.",
+  "external_links": [
+    {
+      "framework": "onet",
+      "code": "11-1011.00",
+      "name": "Chief Executives"
+    }
+  ],
+  "skills": [
+    {
+      "id": "build-investor-relationships",
+      "fact": "Category 12.0 has no SKILL.md of its own. This skill is how process group 12.1 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "manage-government-and-industry-relationships",
+      "fact": "Category 12.0 has no SKILL.md of its own. This skill is how process group 12.2 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "manage-relations-with-board-of-directors",
+      "fact": "Category 12.0 has no SKILL.md of its own. This skill is how process group 12.3 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "manage-legal-and-ethical-issues",
+      "fact": "Category 12.0 has no SKILL.md of its own. This skill is how process group 12.4 is done inside it, and no SKILL.md names the category."
+    },
+    {
+      "id": "manage-public-relations-program",
+      "fact": "Category 12.0 has no SKILL.md of its own. This skill is how process group 12.5 is done inside it, and no SKILL.md names the category."
+    }
+  ],
+  "controls": [
+    {
+      "id": "router",
+      "engine": "code",
+      "state": "built",
+      "fact": "The router enforces this element's reach, gate, decision classes, one-writer rule and prerequisite lock. No other record says that for this element."
+    },
+    {
+      "id": "harness",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "naive sandbox can print settings that deny direct writes. Installing them is not built."
+    },
+    {
+      "id": "os-sandbox",
+      "engine": "code",
+      "state": "not-built",
+      "fact": "An operating system sandbox policy generated from the element is designed and not built."
+    }
+  ],
+  "provenance": {
+    "drafted_by": {
+      "kind": "agent",
+      "id": "claude"
+    },
+    "decision": "EE-302",
+    "drafted_at": "2026-12-08"
+  }
+}
