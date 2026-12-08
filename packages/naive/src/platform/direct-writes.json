@@ -129,6 +129,10 @@
       "writes": 1,
       "why": "Cannot move yet: copies a function's research program template into a venture once; the program is a record only a person writes, so the copy needs an author and a line of its own first"
     },
+    "packages/naive/src/engine/recipes/types.ts": {
+      "writes": 1,
+      "why": "With naive typegen, the generated type files a venture's recipes import, under .naive/types/; a generated file is no record, so it has no schema, no route and no provenance line"
+    },
     "packages/naive/src/engine/retrieval-export.ts": {
       "writes": 1,
       "why": "With naive export retrieval, a derived export under --out, outside any venture, no record"

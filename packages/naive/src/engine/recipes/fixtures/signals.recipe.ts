@@ -1,8 +1,8 @@
 // The example recipe from everything-ecosystem docs/design/AUTORESEARCH_RECORDS_2026-11-06.md ("The recipe"):
 // competitors/[id]/signals.recipe.ts, the one recipe for every competitor's signals record. The sandbox test
-// renders it. In a venture its types come from JSON Schema through `naive typegen` (not built); here they are
-// declared in the file, and the sandbox erases them before the module runs. No literal here may equal a subject
-// id or a signal address.
+// renders it. In a venture a recipe can `import type` its types from the .naive/types/recipes.d.ts that `naive
+// typegen` writes; this one runs with no venture, so they are declared in the file. The sandbox erases them before
+// the module runs. No literal here may equal a subject id or a signal address.
 
 type Json = null | boolean | number | string | readonly Json[] | { readonly [k: string]: Json };
 type JsonObject = { readonly [k: string]: Json };

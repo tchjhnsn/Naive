@@ -17,6 +17,10 @@ Node's docs say `vm` is not a security boundary. This sandbox is layered defence
 
 The hardening path is QuickJS compiled to wasm behind the same interface (not built).
 
+### Types for recipe authors
+
+`naive typegen`, run inside a venture or with `--venture <dir>`, writes two files into the venture's `.naive/types/` through `types.ts`: `records.d.ts`, Naive's record types generated from JSON Schema, and `recipes.d.ts`, which holds `RecipeInput` and `SignalView` (what `recipeInput` in `outcomes.ts` gives a recipe), `Reception` and `RecipeOutput` (what `checkOutput` accepts), `Render`, and `Patterns`, each projected route pattern with the record type it makes, read through `RecordOf<pattern>`. A recipe imports them with `import type`; the types are stripped before the lint reads the module, so the import is gone and the recipe still imports nothing. An `import { type X } from` leaves an import statement behind and is refused, as every other import is. The fixture and the example recipe in `packages/naive/src/records/examples/signals/` still declare their own types: the fixture runs with no venture, and the example's sha is named by its experiment log and its receptions, so `types-test.ts` rewrites a copy of it to import the generated types and shows it lints, renders the same and type-checks in strict mode.
+
 ### Eval sets and scoring (build plan item 5)
 
 How a recipe is scored ("The metric", "The eval plan" and "Noise stored beside the record" in the design):
@@ -76,6 +80,8 @@ The signal pull ([`packages/naive/src/router/orchestration/signals.ts`](../../ro
 | [`probe-outcomes.ts`](./probe-outcomes.ts) | `recordOutcome` (`naive recipes outcome`) and `estimateProbes` (`naive recipes estimate`), and pure: `standingOutcomes` and `loggedOf`. |
 | [`probe-outcomes-test.ts`](./probe-outcomes-test.ts) | On a temporary venture with a live recipe and a probe: every refusal, a person's outcome and its supersession, an agent's outcome left unread, and the estimate of a candidate against the live recipe. |
 | [`probes-test.ts`](./probes-test.ts) | The rate and its schema, the draw's share and stability, the mark and the reception schema, propensities, and the estimate recovering a known mean from a 20 percent probe while no probe scores nothing. |
+| [`types.ts`](./types.ts) | `patternTypes`, `recipeTypes` (the text of `recipes.d.ts`), `TYPES_DIR` and `writeRecipeTypes(dir)`, the Effect `naive typegen` runs to write `.naive/types/records.d.ts` and `recipes.d.ts` in a venture. |
+| [`types-test.ts`](./types-test.ts) | Both files written, every projected pattern mapped to its record type, and the example recipe rewritten to import them: it lints, renders the same, and `tsc` accepts it in strict mode and refuses a record that does not fit. |
 | [`fixtures/signals.recipe.ts`](./fixtures/signals.recipe.ts) | The design's example recipe, `competitors/[id]/signals`, with knobs. |
 
 ## Run and test
@@ -84,6 +90,7 @@ The signal pull ([`packages/naive/src/router/orchestration/signals.ts`](../../ro
 - `node packages/naive/src/interfaces/tests/recipe-render-test.ts` tests init and rendering through recipes end to end over two ventures (the starter equals the plain fold, one signal is salient at one venture and noise at the other, hindsight is written past the horizon and only once, a second pull writes nothing, a probe rate of 0 writes the same bytes and a rate of 1 marks every noise reception and nothing else, uptake, explain, and a monitor that fails is reported). `node packages/naive/src/interfaces/tests/recipe-accept-test.ts` shows a pull's monitor proposing the rollback decision. `node test.ts` runs both.
 - `node packages/naive/src/engine/recipes/sandbox-test.ts` renders the example recipe; shows the clock, randomness, `new Function` and `eval`, static and dynamic imports, an endless loop (killed at the wall time, and by the per-call limit, also in a microtask), state between calls, the heap cap, the file system (`require`, `process`) and the environment (`process.env`, `Intl`) each fail closed; checks the lint and the reception coverage; and times 1,000 calls with 40 signals each in one child (about 1.5 to 3 seconds on Node 22.23). `node test.ts` runs it.
 - `node packages/naive/src/engine/recipes/knobs-test.ts` and `node packages/naive/src/engine/recipes/probes-test.ts` test knobs and probes. The search is tested end to end by `node packages/naive/src/interfaces/tests/recipe-search-test.ts`, and probe outcomes and the estimate by `node packages/naive/src/engine/recipes/probe-outcomes-test.ts`. `node test.ts` runs all four.
+- `node packages/naive/src/engine/recipes/types-test.ts` tests the generated recipe types. `node test.ts` runs it.
 
 ## How it connects
 
@@ -97,7 +104,6 @@ The signal pull ([`packages/naive/src/router/orchestration/signals.ts`](../../ro
 - Rendering a pattern without `[id]` through a recipe is not built. Uptake reads the provenance log alone, so the traces of the runs behind a decision are not built into it.
 - The cross-file check of what exists, `packages/naive/src/checks/check-recipes.ts`, is built (item 11).
 - Hindsight in the signal pull still gives a forecast resolved by a decision outcome null, because `render.ts` reads the signal resolver alone; the plan, the eval set and the monitor's forward set read both. A plan that freezes decisions is tested through the pure resolvers only, because no record type in the data model declares a decision forecast yet. Who ran `naive signals emit` is not checked, so a `probe-outcome` an agent emits that way is logged as a person's. A plan for a pattern without `[id]`, and libraries in connectors other than filesystem are not built. Their schemas exist (item 3, `packages/naive/src/records/recipe.schema.json`, `eval-plan.schema.json`, `experiment.schema.json` and `reception.schema.json`), and the data model's recipe record type covers this folder's fixture.
-- Record and reception types generated from JSON Schema through `naive typegen`; the fixture and the example recipe in `packages/naive/src/records/examples/signals/` declare their own types.
 - Type stripping needs Node 22.13 or later. On an older Node every recipe fails closed with that reason.
 - QuickJS compiled to wasm as a second realm behind the same interface.
 

@@ -19,6 +19,9 @@ import { catalog } from "./departments.ts";
 import { Effect } from "effect";
 import type { IoError, NotFound, ParseError } from "../core/effect/errors.ts";
 import { VentureFs, readJson } from "../core/effect/fs.ts";
+import { RESEARCH_METHODS } from "../records/research-methods.ts";
+import type { ResearchMethod } from "../records/research-methods.ts";
+import { frontmatter } from "./frontmatter.ts";
 
 const root = new URL("../../../..", import.meta.url).pathname;
 
@@ -27,6 +30,27 @@ export const PROGRAMS = "programs";
 
 /** The venture-relative path of one function's research program. */
 export const programPath = (fn: string) => `${PROGRAMS}/${fn}.md`;
+
+/**
+ * The research methods a program lets its researcher use: `methods: [...]` in its front matter, each a value of
+ * packages/naive/src/records/research-method.schema.json (EE-233). They come back in the order the methods are worked,
+ * whatever order the program lists them in. A program that names no methods gives null, and its researcher works every
+ * method in that order. A value that is not a method, a method named twice, an empty list or a value that is not a list
+ * is a problem, and the methods are then null.
+ */
+export function programMethods(text: string): { methods: ResearchMethod[] | null; problems: string[] } {
+  const { meta } = frontmatter(text);
+  if (!("methods" in meta)) return { methods: null, problems: [] };
+  const listed = meta.methods;
+  const known = `one or more of ${RESEARCH_METHODS.join(", ")}`;
+  if (!Array.isArray(listed)) return { methods: null, problems: [`methods is a list in the front matter, such as methods: [organizational, stakeholder], of ${known}`] };
+  if (!listed.length) return { methods: null, problems: [`methods names no method: list ${known}, or leave the field out to work every method`] };
+  const problems = [
+    ...listed.filter((m) => !(RESEARCH_METHODS as readonly string[]).includes(m)).map((m) => `methods names ${JSON.stringify(m)}, which is not a research method: use ${known}`),
+    ...[...new Set(listed.filter((m, i) => listed.indexOf(m) !== i))].map((m) => `methods names ${m} twice`),
+  ];
+  return problems.length ? { methods: null, problems } : { methods: RESEARCH_METHODS.filter((m) => listed.includes(m)), problems: [] };
+}
 
 /** The repository path of one function's starter research program. */
 export const templateOf = (fn: string) => `packages/naive/src/functions/${fn}/templates/research-program.md`;

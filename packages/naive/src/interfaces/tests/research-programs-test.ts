@@ -3,8 +3,10 @@
 // router lands live with provenance and its bytes in the blob store; every agent's write is refused before anything
 // else, a <function>-researcher's included, through the router and the agent filesystem. Each function module ships
 // a starter, which init (through add-department) and naive upgrade copy in only when the venture lists the function
-// and the file is missing, so a founder's program is never touched. The research skill is listed. Every venture lives
-// in a temporary workspace.
+// and the file is missing, so a founder's program is never touched. A program names the research methods its
+// researcher may use in its front matter (methods, EE-233): the router refuses a person's write that names anything
+// else, and check-research-programs.ts catches a hand edit. The research skill is listed. Every venture lives in a
+// temporary workspace.
 //
 //   node packages/naive/src/interfaces/tests/research-programs-test.ts
 
@@ -19,7 +21,8 @@ import { blobHash, hasBlob } from "../../core/blobs.ts";
 import { readAsOf } from "../../store/as-of.ts";
 import { writerRule } from "../../engine/gate.ts";
 import { catalog } from "../../engine/departments.ts";
-import { functionsOf, seedPrograms, templateOf } from "../../engine/research-programs.ts";
+import { functionsOf, programMethods, seedPrograms, templateOf } from "../../engine/research-programs.ts";
+import { RESEARCH_METHODS } from "../../records/research-methods.ts";
 import { upgrade } from "../../engine/upgrades.ts";
 import { draft as draftProgram } from "../../engine/generators/research-program.ts";
 
@@ -47,6 +50,17 @@ try {
   expect("strategy's starter has a section for competitors/[id]/signals", /### competitors\/\[id\]\/signals/.test(template("strategy")));
   const unlisted = fns.filter((fn: string) => !readFileSync(join(repo, `packages/naive/src/functions/${fn}/README.md`), "utf8").includes("templates/research-program.md"));
   expect("each function README lists its starter", unlisted.length === 0, unlisted.join(", "));
+  const unmethodical = fns.filter((fn: string) => JSON.stringify(programMethods(template(fn)).methods) !== JSON.stringify(RESEARCH_METHODS));
+  expect("each starter names every research method, in the order they are worked", unmethodical.length === 0, unmethodical.join(", "));
+  expect("methods come back in the order they are worked, whatever order the program lists them in",
+    JSON.stringify(programMethods("---\nmethods: [stakeholder, organizational]\n---\n# P\n").methods) === '["organizational","stakeholder"]');
+  expect("a block list reads the same as a flow list", JSON.stringify(programMethods("---\nmethods:\n  - practitioner\n  - standards\n---\n# P\n").methods) === '["standards","practitioner"]');
+  expect("a program with no methods names none and has no problem", JSON.stringify(programMethods("# P\n")) === '{"methods":null,"problems":[]}');
+  for (const [what, front, says] of [["a value that is not a method", "methods: [standards, vibes]", /"vibes", which is not a research method/], ["a method named twice", "methods: [scientific, scientific]", /scientific twice/],
+    ["an empty list", "methods: []", /names no method/], ["a value that is not a list", "methods: standards", /is a list/]] as const) {
+    const r = programMethods(`---\n${front}\n---\n# P\n`);
+    expect(`${what} is a problem`, r.methods === null && r.problems.some((p) => says.test(p)), JSON.stringify(r));
+  }
   const gen = draftProgram({ function: "products" });
   expect("the generator drafts a function's starter", gen.ok && gen.file === "programs/products.md" && gen.draft === template("products"), JSON.stringify(gen.errors));
   expect("the generator refuses an id that is not a function", !draftProgram({ function: "nope" }).ok);
@@ -109,6 +123,21 @@ try {
   expect("a program for an id that is not a function is refused", !notFn.ok && /not a function/.test(notFn.error ?? ""), JSON.stringify(notFn));
   const empty = await ask({ route: "operations/research-program/strategy", action: "write", input: { text: "  " }, actor: "person" });
   expect("an empty program is refused", !empty.ok && unchanged());
+  const vibes = await ask({ route: "operations/research-program/strategy", action: "write", input: { text: `---\nmethods: [standards, vibes]\n---\n${text}` }, actor: "person" });
+  expect("a person's program naming a value that is not a research method is refused, naming it", !vibes.ok && /"vibes", which is not a research method/.test(vibes.error ?? "") && unchanged(), JSON.stringify(vibes));
+  const narrowed = `---\nmethods: [organizational, stakeholder]\n---\n${text}`;
+  const named = await ask({ route: "operations/research-program/strategy", action: "write", input: { text: narrowed }, actor: "person" });
+  expect("a person's program naming research methods lands live", named.ok && readFileSync(join(dir, "programs/strategy.md"), "utf8") === narrowed, JSON.stringify(named));
+  const checked = node("packages/naive/src/checks/check-research-programs.ts", dir, "--json");
+  const report = JSON.parse(checked.stdout || "{}") as { ok?: boolean, programs?: { path: string, methods: string[] | null }[] };
+  expect("check-research-programs passes and reads each program's methods", checked.status === 0 && report.ok === true
+    && JSON.stringify(report.programs?.find((x) => x.path === "programs/strategy.md")?.methods) === '["organizational","stakeholder"]', checked.stdout + checked.stderr);
+  writeFileSync(join(dir, "programs/strategy.md"), `---\nmethods: [hunches]\n---\n${text}`);
+  const edited = node("packages/naive/src/checks/check-research-programs.ts", dir);
+  expect("check-research-programs fails on a program edited by hand to name a value that is not a method", edited.status === 1 && /programs\/strategy\.md: methods names "hunches"/.test(edited.stderr), edited.stdout + edited.stderr);
+  writeFileSync(join(dir, "programs/strategy.md"), text);
+  const bareCheck = node("packages/naive/src/checks/check-research-programs.ts", dir);
+  expect("a program that names no methods passes with a warning", bareCheck.status === 0 && /strategy\.md names no research methods/.test(bareCheck.stderr), bareCheck.stdout + bareCheck.stderr);
 
   // naive upgrade copies only missing programs of listed functions, and only once.
   const venture = JSON.parse(readFileSync(join(dir, "venture.json"), "utf8"));
