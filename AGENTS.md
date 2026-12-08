@@ -1237,6 +1237,10 @@ How a business folder begins, moves to a newer Naive and takes in what was made 
   The site has no docs pages for now: they were removed on 2026-12-04.
 - The docs (docs/, every README.md and every SKILL.md) state only what is decided and built.
   A thing the code does not do yet says `not built` in that sentence.
+- Every such line is owned (V4 of the debt program): `node packages/naive/src/checks/check-not-built.ts` reads every living doc, each README.md, AGENTS.md and SKILL.md outside `repos/`, `docs/archive/` and the dotted folders, takes one item per line holding that phrase outside a code span and outside a fenced block and per bullet under a heading named `Not built`, and holds the set to `docs/debt/not-built.json`, where each entry names the workstream that builds it.
+  A writer who adds such a line adds its entry in the same change, with an owner `docs/debt/README.md` lists; the ledger never grows by itself, and `--fix` drops only the entries whose line is gone.
+  `--report` prints the count per owner and the files holding the most, and a doc whose fences do not close is a finding, because an unclosed fence hides the lines after it.
+  A dated design under `docs/design/` is a record of what was true when it was written and not a living doc, so none is read (Torian, 2026-12-08).
 - Ideas go through `naive capture`, not into the docs.
 - READMEs are docs as code: each sits next to the code it describes, the code is the source of truth, and new ones follow `docs/readme-template.md`.
   READMEs link each other with relative links, which work on GitHub and in an editor.
